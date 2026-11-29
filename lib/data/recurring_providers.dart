@@ -6,6 +6,8 @@ import '../core/engine/nw_history.dart';
 import '../core/engine/recurring.dart';
 import '../core/engine/recurring_plan.dart';
 import '../core/engine/spend_report.dart';
+import '../core/engine/subscriptions.dart';
+import '../core/engine/valuation.dart' show notificationIdFor;
 import '../core/household/household_engine.dart' show billShares;
 import '../household/household_providers.dart';
 import 'providers.dart';
@@ -28,10 +30,19 @@ class RecurringChoicesNotifier extends AsyncNotifier<Map<String, RecChoice>> {
   Future<Map<String, RecChoice>> build() =>
       ref.watch(recurringStoreProvider).choices();
 
-  Future<void> choose(Series s, RecChoice? choice) async {
+  Future<void> choose(Series s, RecChoice? choice) =>
+      chooseKey(s.key, s.merchant, choice, cadence: s.cadence);
+
+  /// Same, for a subscription that is not a series yet (a first charge).
+  Future<void> chooseKey(
+    String key,
+    String merchant,
+    RecChoice? choice, {
+    String cadence = 'monthly',
+  }) async {
     await ref
         .read(recurringStoreProvider)
-        .setChoice(s.key, choice, merchant: s.merchant);
+        .setChoice(key, choice, merchant: merchant);
     state = AsyncData(await ref.read(recurringStoreProvider).choices());
     // The projected bills in Safe to spend depend on what is ignored.
     ref.invalidate(safeToSpendProvider);
@@ -39,7 +50,7 @@ class RecurringChoicesNotifier extends AsyncNotifier<Map<String, RecChoice>> {
     if (choice == RecChoice.confirmed) {
       ref
           .read(analyticsProvider)
-          .track(AnalyticsEvent.recurringConfirmed(s.cadence));
+          .track(AnalyticsEvent.recurringConfirmed(cadence));
     }
   }
 }
@@ -57,6 +68,59 @@ final recurringSeriesProvider = FutureProvider<List<Series>>((ref) async {
   final charges = await ref.watch(recurringChargesProvider.future);
   return detect(charges, ref.watch(recurringTodayProvider));
 });
+
+/// The flat Subscriptions list: detected series, first charges and trials
+/// that turned paid, with what deserves a look.
+final subRadarProvider = FutureProvider<SubRadar>((ref) async {
+  final (series, charges, choices) = await (
+    ref.watch(recurringSeriesProvider.future),
+    ref.watch(recurringChargesProvider.future),
+    ref.watch(recurringChoicesProvider.future),
+  ).wait;
+  final today = ref.watch(recurringTodayProvider);
+  return buildRadar(
+    series: series,
+    candidates: detectCandidates(
+      charges,
+      today,
+      seriesKeys: {for (final s in series) s.key.split('#').first},
+    ),
+    today: today,
+    choices: choices,
+  );
+});
+
+/// Re-registers the renewal reminders (a few days before each renewal).
+/// Safe to call on every app open: each call replaces the last. Stopped or
+/// hidden subscriptions have theirs cancelled.
+final rescheduleSubscriptionRemindersProvider =
+    Provider<Future<void> Function()>(
+      (ref) =>
+          () => _rescheduleSubscriptionReminders(ref),
+    );
+
+Future<void> _rescheduleSubscriptionReminders(Ref ref) async {
+  final reminders = ref.read(remindersProvider);
+  final radar = await ref.read(subRadarProvider.future);
+  final series = await ref.read(recurringSeriesProvider.future);
+  final choices = await ref.read(recurringChoicesProvider.future);
+  for (final k in {
+    ...choices.keys,
+    for (final s in series) s.key,
+    for (final i in radar.items) i.key,
+  }) {
+    await reminders.cancel(notificationIdFor('sub-renew:$k'));
+  }
+  final today = ref.read(recurringTodayProvider);
+  for (final r in renewalReminders(radar, today: today, now: DateTime.now())) {
+    await reminders.schedule(
+      id: notificationIdFor('sub-renew:${r.key}'),
+      title: r.title,
+      body: r.body,
+      at: r.at,
+    );
+  }
+}
 
 /// The month the Recurring screen shows (first of month).
 class RecurringMonthNotifier extends Notifier<CalDate> {
