@@ -25,7 +25,7 @@ Future<void> open(
   bool household = false,
 }) async {
   PulseTheme.useGoogleFonts = false;
-  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.physicalSize = const Size(1170, 4800);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final store = household
