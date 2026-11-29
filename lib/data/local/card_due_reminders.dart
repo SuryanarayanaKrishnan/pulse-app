@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/engine/due_reminders.dart';
+import '../../core/engine/tabby_instalments.dart';
+import 'tabby_instalments_store.dart';
 import 'card_dues_store.dart';
 import 'database.dart';
 import 'reminders.dart';
@@ -33,11 +35,7 @@ class CardDueReminderService {
         }
       }
       final plan = planDueReminders(loaded.cards, _clock());
-      if (plan.isNotEmpty && await db.setting(_askedKey) == null) {
-        // Asked once, the first time there is a bill to remind about.
-        await db.putSetting(_askedKey, '1');
-        await reminders.requestPermission();
-      }
+      if (plan.isNotEmpty) await _askPermissionOnce();
       for (final r in plan) {
         await reminders.schedule(
           id: r.notificationId,
@@ -46,10 +44,51 @@ class CardDueReminderService {
           at: r.at,
         );
       }
+      await _rescheduleInstalments();
       return plan;
     } on Object catch (e) {
       debugPrint('Card due reminders not planned: $e');
       return const [];
+    }
+  }
+
+  /// Asked once, the first time there is something to remind about.
+  Future<void> _askPermissionOnce() async {
+    if (await db.setting(_askedKey) != null) return;
+    await db.putSetting(_askedKey, '1');
+    await reminders.requestPermission();
+  }
+
+  /// Removes a plan and its pending reminders.
+  Future<void> deletePlan(InstalmentPlan p) async {
+    for (var i = 0; i < p.items.length; i++) {
+      for (final o in instalmentReminderOffsets) {
+        await reminders.cancel(instalmentNotificationId(p.id, i, o));
+      }
+    }
+    await deleteInstalmentPlan(db, p.id);
+  }
+
+  /// Tabby pay-in-4: settle what captured payments paid, then plan the
+  /// reminders for what is still open.
+  Future<void> _rescheduleInstalments() async {
+    final plans = await autoMarkInstalments(db);
+    for (final p in plans) {
+      for (var i = 0; i < p.items.length; i++) {
+        for (final o in instalmentReminderOffsets) {
+          await reminders.cancel(instalmentNotificationId(p.id, i, o));
+        }
+      }
+    }
+    final ahead = planInstalmentReminders(plans, _clock());
+    if (ahead.isNotEmpty) await _askPermissionOnce();
+    for (final r in ahead) {
+      await reminders.schedule(
+        id: r.notificationId,
+        title: r.title,
+        body: r.body,
+        at: r.at,
+      );
     }
   }
 }
