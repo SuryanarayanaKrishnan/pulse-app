@@ -13,6 +13,12 @@ import '../../data/welcome_offers_providers.dart';
 
 final _day = DateFormat('d MMM yyyy');
 
+String evidenceLabel(WelcomeOffer o) => switch (o.evidence) {
+  OfferEvidence.bank => 'Bank source',
+  OfferEvidence.aggregator => 'Comparison site, not the bank',
+  OfferEvidence.unverified => 'Not verified yet',
+};
+
 String deadlineText(WelcomeOffer o) {
   final until = o.validUntil;
   if (until == null) return 'No end date published';
