@@ -405,8 +405,8 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
           dense: true,
           title: 'Cashback earned',
           subtitle: review.estimated
-              ? 'Estimate, from unverified card terms'
-              : null,
+              ? 'Per statement cycle. Estimate, from unverified card terms'
+              : 'Per card statement cycle',
           trailing: Text(
             Money.aed(review.earnedMinor / 100, decimals: false),
             style: PulseTheme.amount(c.positive, size: 15),

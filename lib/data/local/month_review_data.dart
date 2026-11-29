@@ -9,16 +9,30 @@ import 'database.dart';
 
 /// The monthly review for the calendar month containing [anyDay], built from
 /// the card payments on the device.
+///
+/// Each card is counted over its own statement cycle: the one containing the
+/// month's last day, or [today] for the month in progress (a card with no
+/// statement day uses the calendar month).
 Future<MonthReview> buildMonthReviewData(
   PulseDatabase db,
   CalDate anyDay,
+  CalDate today,
 ) async {
   final cards = await loadOwnedCards(db);
   if (cards.isEmpty) return MonthReview.empty;
   final start = CalDate(anyDay.year, anyDay.month, 1);
-  final end = CalDate(anyDay.year, anyDay.month + 1, 1).addDays(-1);
+  final monthEnd = CalDate(anyDay.year, anyDay.month + 1, 1).addDays(-1);
+  final ref = monthEnd < today ? monthEnd : today;
+  final windows = {
+    for (final c in cards)
+      c.account.id: cycleBounds(
+        ref < start ? start : ref,
+        c.account.statementDay,
+      ),
+  };
   final spends = <ReviewSpend>[];
   for (final c in cards) {
+    final (start, end) = windows[c.account.id]!;
     final rows =
         await (db.select(db.transactions)
               ..where(
@@ -66,6 +80,8 @@ Future<MonthReview> buildMonthReviewData(
           spec: c.spec,
           order: c.order,
           unverified: c.catalog.verifiedOn == null,
+          from: windows[c.account.id]!.$1,
+          to: windows[c.account.id]!.$2,
         ),
     ],
     spends: spends,

@@ -89,4 +89,36 @@ void main() {
     expect(r.missedMinor, 0);
     expect(r.estimated, isTrue);
   });
+
+  test('only payments inside a card statement cycle count for that card', () {
+    final cyc = ReviewCard(
+      id: 'a',
+      title: 'Alpha',
+      spec: flat(0.01),
+      from: const CalDate(2026, 11, 10),
+      to: const CalDate(2026, 12, 9),
+    );
+    final r = reviewMonth(
+      cards: [cyc],
+      spends: [pay('a', 5, 1000), pay('a', 12, 1000)],
+    );
+    expect(r.earnedMinor, 1000);
+    expect(r.cards.single.spendMinor, 100000);
+  });
+
+  test('a cap resets with the cycle, not the calendar month', () {
+    final capped = ReviewCard(
+      id: 'a',
+      title: 'Alpha',
+      spec: flat(0.05, cap: 10),
+      from: const CalDate(2026, 11, 20),
+      to: const CalDate(2026, 12, 19),
+    );
+    // Two payments that hit the cap in one cycle: only AED 10 earned.
+    final r = reviewMonth(
+      cards: [capped],
+      spends: [pay('a', 21, 1000), pay('a', 25, 1000)],
+    );
+    expect(r.earnedMinor, 1000);
+  });
 }

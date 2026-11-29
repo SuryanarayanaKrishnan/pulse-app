@@ -2402,7 +2402,7 @@ class LocalPulseRepository
 
   /// Cashback earned and missed in the month containing [anyDay].
   Future<MonthReview> monthReview(CalDate anyDay) =>
-      buildMonthReviewData(db, anyDay);
+      buildMonthReviewData(db, anyDay, _today);
 
   /// The banner content for a capture outcome that earned something.
   Future<RewardMomentData?> momentFor(IngestOutcome o) async {
