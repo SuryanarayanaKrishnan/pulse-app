@@ -2461,6 +2461,7 @@ class LocalPulseRepository
   Future<MonthReview> monthReview(CalDate anyDay) async => buildMonthReviewData(
     db,
     anyDay,
+    _today,
     payday: (await payCycle()).payday,
   );
 
