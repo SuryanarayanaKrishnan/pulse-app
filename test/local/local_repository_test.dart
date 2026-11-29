@@ -810,6 +810,35 @@ void main() {
       expect(b.trend[4].spent, 100, reason: '10 Feb is in the cycle before');
     });
 
+    test(
+      'cash flow, account totals and the review follow the payday',
+      () async {
+        final r = await rig();
+        await r.repo.addBankAccount(
+          bank: 'ENBD',
+          name: 'Salary',
+          kind: BankAccountKind.current,
+          balance: 1000,
+        );
+        Future<void> spend(String m, DateTime d) => r.repo.addManualTransaction(
+          merchant: m,
+          amount: 100,
+          category: SpendCategory.dining,
+          date: d,
+        );
+        await spend('Early March', DateTime.utc(2026, 3, 3, 9));
+        await spend('Late Feb', DateTime.utc(2026, 2, 27, 9));
+        var cf = await r.repo.cashflow();
+        expect(cf.months.last.spend, 100);
+        await r.repo.setPayCycleDay(25);
+        cf = await r.repo.cashflow();
+        expect(cf.months.last.spend, 200, reason: '25 Feb to 24 Mar');
+        expect(cf.months.last.label, 'Feb');
+        final review = await r.repo.monthReview(const CalDate(2026, 2, 1));
+        expect(review.hasCards, isFalse);
+      },
+    );
+
     test('goals reserve their monthly amount, show per goal, and pausing gives it back', () async {
       final r = await withCard();
       final store = LocalGoalStore(r.db);

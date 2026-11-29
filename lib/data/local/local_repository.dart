@@ -1728,6 +1728,7 @@ class LocalPulseRepository
   Future<List<BankAccount>> bankAccounts() async {
     final accounts = await _liquidAccounts();
     final today = _today;
+    final cycle = payCycleOn(today, (await payCycle()).payday);
     final out = <BankAccount>[];
     for (final (i, a) in accounts.indexed) {
       var inflow = 0, outflow = 0;
@@ -1741,7 +1742,7 @@ class LocalPulseRepository
               .get();
       for (final t in rows) {
         final d = toDubaiDate(t.postedAt);
-        if (d.year != today.year || d.month != today.month) continue;
+        if (!cycle.contains(d)) continue;
         if (t.direction == 'credit') {
           inflow += t.amountMinor;
         } else {
@@ -2208,9 +2209,11 @@ class LocalPulseRepository
   Future<Cashflow> cashflow() async {
     final now = _clock();
     final today = _today;
+    final payday = (await payCycle()).payday;
+    final cycle = payCycleOn(today, payday);
     final since = DateTime.utc(
       today.year,
-      today.month - 5,
+      today.month - 6,
       1,
     ).subtract(const Duration(days: 1));
     final (rows, accounts, cats, cash) = await (
@@ -2223,11 +2226,15 @@ class LocalPulseRepository
       for (final t in rows)
         if (t.currency == 'AED') _toTx(t, accounts, cats),
     ];
-    final months = cashflowFromTransactions(domain, now: now);
-    final end = DateTime(today.year, today.month + 1, 0);
+    final months = cashflowFromTransactions(
+      domain,
+      now: now,
+      payday: payday,
+    );
+    final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
     final dues = (await _dueBefore(end))
         .fold<double>(0, (a, c) => a + c.totalDue);
-    final bills = _aed(await _billsLeft(rows));
+    final bills = _aed(await _billsLeft(rows, until: cycle.end));
     final committed = dues + bills;
     return Cashflow(
       months: months,
@@ -2236,8 +2243,8 @@ class LocalPulseRepository
       projectedEndBalance: projectEndBalance(
         balanceNow: cash,
         spentSoFar: months.last.spend,
-        dayOfMonth: today.day,
-        daysInMonth: DateUtils.getDaysInMonth(today.year, today.month),
+        dayOfMonth: today.daysSince(cycle.start) + 1,
+        daysInMonth: cycle.lengthDays,
         committed: committed,
       ),
     );
@@ -2451,8 +2458,11 @@ class LocalPulseRepository
   Future<CardValueReport> cardValueReport() => buildCardValueReport(db, _today);
 
   /// Cashback earned and missed in the month containing [anyDay].
-  Future<MonthReview> monthReview(CalDate anyDay) =>
-      buildMonthReviewData(db, anyDay);
+  Future<MonthReview> monthReview(CalDate anyDay) async => buildMonthReviewData(
+    db,
+    anyDay,
+    payday: (await payCycle()).payday,
+  );
 
   /// The banner content for a capture outcome that earned something.
   Future<RewardMomentData?> momentFor(IngestOutcome o) async {
