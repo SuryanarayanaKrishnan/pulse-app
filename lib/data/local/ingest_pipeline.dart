@@ -25,6 +25,7 @@ import 'card_cycles.dart';
 import 'database.dart';
 import 'ids.dart';
 import 'own_transfers_store.dart';
+import 'remittance_store.dart';
 
 /// Structured fields supplied by a capture that already knows them (the iOS
 /// Shortcut, a wallet notification parsed natively).
@@ -891,6 +892,14 @@ class IngestPipeline {
     final transfer = asHold
         ? null
         : await detectOwnTransfer(db, txId, text: text);
+    // Money sent abroad is tagged for the remittance tracker.
+    if (!asHold && transfer == null) {
+      try {
+        await detectRemittance(db, txId, text: text, now: _clock());
+      } on Object catch (e) {
+        debugPrint('Remittance detection failed: $e');
+      }
+    }
     final paysCardBill =
         transfer?.kind == OwnTransferKind.cardBill &&
         direction == Direction.debit &&

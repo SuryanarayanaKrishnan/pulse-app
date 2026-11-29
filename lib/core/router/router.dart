@@ -21,6 +21,7 @@ import '../../features/budgets/budget_import_screen.dart';
 import '../../features/budgets/budget_setup_screen.dart';
 import '../../features/categories/categories_screen.dart';
 import '../../features/recurring/recurring_screen.dart';
+import '../../features/remittance/remittance_screen.dart';
 import '../../features/reports/reports_screen.dart';
 import '../../features/review/review_screen.dart';
 import '../../features/splits/group_screen.dart';
@@ -85,6 +86,7 @@ abstract class Routes {
   static const goals = '/goals';
   static const recurring = '/recurring';
   static const reports = '/reports';
+  static const remittances = '/remittances';
   static const household = '/household';
   static const restore = '/restore';
 
@@ -239,6 +241,11 @@ GoRouter buildRouter({
         path: Routes.recurring,
         name: 'recurring',
         builder: (c, s) => const RecurringScreen(),
+      ),
+      GoRoute(
+        path: Routes.remittances,
+        name: 'remittances',
+        builder: (c, s) => const RemittanceScreen(),
       ),
       GoRoute(
         path: Routes.reports,
