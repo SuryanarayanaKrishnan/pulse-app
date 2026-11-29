@@ -166,3 +166,45 @@ Future<void> setRemittanceDetails(
     TransactionsCompanion(tags: Value(jsonEncode(tags))),
   );
 }
+
+/// "Mark as sent home": the person says this debit went abroad, whether or not
+/// the detector knew the service. Anything the text still tells us (provider,
+/// what arrived, fee) is kept; otherwise it is filed under "Other" and the
+/// details can be typed in later. Returns false when it cannot be one (not a
+/// debit, or already own-account money).
+Future<bool> flagRemittance(
+  PulseDatabase db,
+  String txId, {
+  String? text,
+  DateTime? now,
+}) async {
+  final t = await (db.select(
+    db.transactions,
+  )..where((x) => x.id.equals(txId))).getSingleOrNull();
+  if (t == null || t.deletedAt != null || t.direction != 'debit') return false;
+  final tags = _tags(t);
+  if (tags.contains(remittanceTag)) return true;
+  if (tags.contains('own_transfer')) return false;
+  final hit = classifyRemittance(
+    merchant: t.merchantRaw,
+    text: text ?? t.notes,
+    direction: Direction.debit,
+    currency: t.currency,
+    amountMinor: t.amountMinor,
+  );
+  tags.addAll([
+    remittanceTag,
+    '$remProviderPrefix${hit?.provider.id ?? otherRemitProvider.id}',
+  ]);
+  if (hit?.currency != null) tags.add('$remCurrencyPrefix${hit!.currency}');
+  if (hit?.destMinor != null) tags.add('$remDestPrefix${hit!.destMinor}');
+  if (hit?.feeMinor != null) tags.add('$remFeePrefix${hit!.feeMinor}');
+  if (hit?.currency != null) {
+    final mid = await midRateFor(db, hit!.currency!, t.postedAt, now: now);
+    if (mid != null) tags.add('$remMidPrefix$mid');
+  }
+  await (db.update(db.transactions)..where((r) => r.id.equals(txId))).write(
+    TransactionsCompanion(tags: Value(jsonEncode(tags))),
+  );
+  return true;
+}

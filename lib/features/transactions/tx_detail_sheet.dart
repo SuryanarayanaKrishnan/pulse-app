@@ -13,6 +13,8 @@ import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/local/remittance_store.dart';
+import '../../data/remittance_providers.dart';
 import '../../data/rules.dart';
 import '../categories/category_picker.dart';
 import '../household/ownership_widgets.dart';
@@ -238,6 +240,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                   ),
                 ),
               TxSplitRow(tx: tx),
+              if (!tx.isIncome && !tx.isOwnTransfer) _SentHomeRow(tx.id),
               OwnerRow(table: 'transactions', id: tx.id, title: tx.merchant),
               ListRow(
                 dense: true,
@@ -618,6 +621,38 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One row: send this payment to the Sent home tracker, or take it back out.
+class _SentHomeRow extends ConsumerWidget {
+  const _SentHomeRow(this.txId);
+  final String txId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final flagged =
+        ref.watch(remittancesProvider).value?.any((e) => e.id == txId) ?? false;
+    Future<void> toggle() async {
+      final db = ref.read(localDatabaseProvider);
+      if (db == null) return;
+      if (flagged) {
+        await unflagRemittance(db, txId);
+      } else {
+        await flagRemittance(db, txId);
+      }
+      ref.invalidate(remittancesProvider);
+    }
+
+    return ListRow(
+      key: const Key('tx_sent_home'),
+      dense: true,
+      leading: const Icon(Icons.flight_takeoff_rounded, size: 22),
+      title: flagged ? 'Counted as sent home' : 'Mark as sent home',
+      subtitle: flagged ? 'Shows in Sent home. Budgets are unchanged.' : null,
+      trailing: flagged ? const Text('Undo') : null,
+      onTap: toggle,
     );
   }
 }
