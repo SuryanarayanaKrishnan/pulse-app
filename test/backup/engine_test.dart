@@ -57,8 +57,11 @@ void main() {
         'Gold ring',
         'Title deed',
         'Shop 5',
-        'sms',
       ]) {
+        // Ciphertext is random, so a short needle (three bytes is 1 in 16M per
+        // position) turns up by chance in a big enough backup. Six bytes or
+        // more cannot, in practice.
+        expect(secret.length, greaterThanOrEqualTo(6));
         expect(
           text,
           isNot(contains(secret)),

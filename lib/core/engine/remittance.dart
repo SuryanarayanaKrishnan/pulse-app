@@ -91,6 +91,16 @@ const bankRemitProvider = RemitProvider(
   r'(?:OUTWARD|OVERSEAS|INTERNATIONAL|FOREIGN) (?:REMITTANCE|TRANSFER|MONEY TRANSFER|PAYMENT)|SWIFT (?:TRANSFER|PAYMENT)|TELEGRAPHIC TRANSFER|TT TO|SEND MONEY ABROAD|REMITTANCE (?:TO|SENT)',
 );
 
+/// A transfer the person marked as sent home by hand: no provider known.
+const otherRemitProvider = RemitProvider('other', 'Other', 'other', r'(?!)');
+
+/// Every provider an entry can carry.
+List<RemitProvider> get allRemitProviders => [
+  ...remitProviders,
+  bankRemitProvider,
+  otherRemitProvider,
+];
+
 /// Countries by currency code. Only places people commonly send money to.
 const remitCountries = <String, ({String name, String flag})>{
   'INR': (name: 'India', flag: '🇮🇳'),
@@ -264,10 +274,10 @@ class RemitEntry {
   /// Mid-market AED per one unit of [currency], saved when it was captured.
   final double? midAedPerUnit;
 
-  RemitProvider get provider => [
-    ...remitProviders,
-    bankRemitProvider,
-  ].firstWhere((p) => p.id == providerId, orElse: () => bankRemitProvider);
+  RemitProvider get provider => allRemitProviders.firstWhere(
+    (p) => p.id == providerId,
+    orElse: () => otherRemitProvider,
+  );
 
   /// What the person got per AED, all in (fee included in what was paid).
   double? get effectiveRate =>

@@ -207,10 +207,12 @@ class _ProviderCost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    String name(String id) => [
-      ...remitProviders,
-      bankRemitProvider,
-    ].firstWhere((p) => p.id == id, orElse: () => bankRemitProvider).name;
+    String name(String id) => RemitEntry(
+      id: '',
+      date: DateTime.utc(2000),
+      aedMinor: 0,
+      providerId: id,
+    ).provider.name;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
       child: Column(
