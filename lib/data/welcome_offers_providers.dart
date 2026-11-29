@@ -10,9 +10,9 @@ import 'card_combos.dart';
 import 'card_upsell_providers.dart';
 import 'providers.dart';
 
-/// The catalog the offers are built from: the phone's own copy, else the
+/// The catalog the offers and freshness labels are built from: the phone's own copy, else the
 /// bundled one (web, demo, tests).
-final _offersCatalogProvider = FutureProvider<List<CatalogCard>>((ref) async {
+final factsCatalogProvider = FutureProvider<List<CatalogCard>>((ref) async {
   final stored = await ref.watch(upsellCatalogProvider.future);
   if (stored.isNotEmpty) return stored;
   try {
@@ -27,7 +27,7 @@ final _offersCatalogProvider = FutureProvider<List<CatalogCard>>((ref) async {
 
 /// Every live welcome offer for a card the person does not hold.
 final welcomeOffersProvider = FutureProvider<List<WelcomeOffer>>((ref) async {
-  final catalog = await ref.watch(_offersCatalogProvider.future);
+  final catalog = await ref.watch(factsCatalogProvider.future);
   final combos = ref.watch(cardCombosProvider).value ?? const [];
   final mine = ref.watch(myCardsProvider).value ?? const [];
   return welcomeOffers(
