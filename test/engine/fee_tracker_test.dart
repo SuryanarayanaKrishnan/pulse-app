@@ -3,6 +3,7 @@ import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/fee_tracker.dart';
 
 void main() {
+  inferenceTests();
   const today = CalDate(2026, 11, 29);
   FeeRule rule({int? spend = 1000000, bool confirmed = true}) =>
       FeeRule(feeMinor: 19900, spendMinor: spend, confirmed: confirmed);
@@ -239,5 +240,66 @@ void main() {
     expect(feeAed(19900), 'AED 199');
     expect(feeAed(1234500), 'AED 12,345');
     expect(feeAed(100000000), 'AED 1,000,000');
+  });
+}
+
+void inferenceTests() {
+  const today = CalDate(2026, 11, 29);
+  const rule = FeeRule(feeMinor: 19900, confirmed: true);
+  FeeEvidence ev(String text, int amount, CalDate d) =>
+      FeeEvidence(d, amount, text);
+
+  group('inferFeeDate', () {
+    test('a past annual-fee charge wins, latest first', () {
+      final g = inferFeeDate(
+        rule: rule,
+        today: today,
+        charges: [
+          ev('ANNUAL FEE', 19900, const CalDate(2025, 3, 12)),
+          ev('Annual card fee', 20895, const CalDate(2026, 3, 14)),
+        ],
+        firstSeen: const CalDate(2024, 1, 1),
+      )!;
+      expect(g.kind, FeeGuessKind.charge);
+      expect(g.date, const CalDate(2026, 3, 14));
+      expect(g.amountMinor, 20895);
+    });
+    test('wording or amount alone is not enough; other fees are skipped', () {
+      for (final e in [
+        ev('Annual fee', 5000, const CalDate(2026, 3, 1)), // wrong amount
+        ev('Late payment fee', 19900, const CalDate(2026, 3, 1)),
+        ev('SMS statement fee', 19900, const CalDate(2026, 3, 1)),
+        ev('Joining fee', 19900, const CalDate(2026, 3, 1)),
+        ev('Netflix', 19900, const CalDate(2026, 3, 1)),
+      ]) {
+        expect(
+          inferFeeDate(rule: rule, today: today, charges: [e]),
+          isNull,
+          reason: e.text,
+        );
+      }
+    });
+    test('first transaction only counts when old enough', () {
+      expect(
+        inferFeeDate(
+          rule: rule,
+          today: today,
+          charges: const [],
+          firstSeen: const CalDate(2026, 10, 15),
+        ),
+        isNull,
+      );
+      final g = inferFeeDate(
+        rule: rule,
+        today: today,
+        charges: const [],
+        firstSeen: const CalDate(2025, 6, 9),
+      )!;
+      expect(g.kind, FeeGuessKind.firstSeen);
+      expect(g.date, const CalDate(2025, 6, 9));
+    });
+    test('nothing to go on', () {
+      expect(inferFeeDate(rule: rule, today: today, charges: const []), isNull);
+    });
   });
 }

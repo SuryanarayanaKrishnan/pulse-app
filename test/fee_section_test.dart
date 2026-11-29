@@ -18,6 +18,8 @@ CardValueReport _report({
   String? sourceUrl = 'https://www.sib.ae/fees',
   String? verifiedOn = '2026-11-24',
   int? spend = 1000000,
+  List<FeeEvidence> evidence = const [],
+  CalDate? firstSeen,
 }) => CardValueReport(
   extras: {
     'a': CardExtras(
@@ -33,6 +35,8 @@ CardValueReport _report({
         sourceUrl: sourceUrl,
       ),
       feeSpends: const [FeeSpendItem(CalDate(2026, 10, 1), 400000)],
+      feeEvidence: evidence,
+      firstSeen: firstSeen,
     ),
   },
 );
@@ -130,5 +134,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Fees coming up'), findsNothing);
     expect(reminders.scheduled, isEmpty);
+  });
+
+  testWidgets('suggests the date from a past fee charge; confirm saves it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const CardValueSection('a'),
+        overrides(
+          _report(
+            evidence: const [
+              FeeEvidence(CalDate(2026, 3, 12), 19900, 'ANNUAL CARD FEE'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Looks like the fee posted on 12 Mar 2026'),
+      findsOneWidget,
+    );
+    expect(kv.data[feePrefsKey], isNull); // nothing saved yet
+    await tester.tap(find.byKey(const Key('fee_guess_confirm')));
+    await tester.pumpAndSettle();
+    expect(kv.data[feePrefsKey], contains('"a":"2026-03-12"'));
+    expect(find.byKey(const Key('fee_guess_row')), findsNothing);
+    expect(find.text('Posts 12 Mar · in 103 days'), findsOneWidget);
+  });
+
+  testWidgets('first-transaction guess is labelled rough', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const CardValueSection('a'),
+        overrides(_report(firstSeen: const CalDate(2025, 6, 9))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Rough guess: around 9 Jun'), findsOneWidget);
   });
 }
