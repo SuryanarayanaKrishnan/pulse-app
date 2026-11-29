@@ -283,6 +283,8 @@ class AnnualFeeSection extends ConsumerWidget {
               chevron: true,
               onTap: setDate,
             ),
+            if (date == null && fee.guess != null)
+              _GuessRow(fee.guess!, rule, fee.accountId),
             ListRow(
               leading: IconWell(
                 Icons.verified_outlined,
@@ -328,6 +330,39 @@ class AnnualFeeSection extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A suggested fee date from a past fee charge or the first transaction on
+/// the card. Nothing is saved until the user confirms it.
+class _GuessRow extends ConsumerWidget {
+  const _GuessRow(this.guess, this.rule, this.accountId);
+  final FeeDateGuess guess;
+  final FeeRule rule;
+  final String accountId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final d = guess.date;
+    final label = '${feeDateLabel(d)} ${d.year}';
+    final charge = guess.kind == FeeGuessKind.charge;
+    return ListRow(
+      key: const Key('fee_guess_row'),
+      leading: IconWell(Icons.lightbulb_outline_rounded, color: c.calm),
+      title: charge
+          ? 'Looks like the fee posted on $label'
+          : 'Rough guess: around ${feeDateLabel(d)} each year',
+      subtitle: charge
+          ? 'We found a ${feeAed(guess.amountMinor ?? rule.feeMinor)} fee charge. Same date next year?'
+          : 'Based on your first transaction on this card ($label)',
+      trailing: TextButton(
+        key: const Key('fee_guess_confirm'),
+        onPressed: () =>
+            ref.read(feePrefsProvider.notifier).setFeeDate(accountId, d),
+        child: const Text('Confirm'),
+      ),
     );
   }
 }

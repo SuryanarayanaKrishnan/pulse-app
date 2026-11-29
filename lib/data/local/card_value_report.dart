@@ -22,6 +22,8 @@ class CardExtras {
     this.title = '',
     this.feeRule,
     this.feeSpends = const [],
+    this.feeEvidence = const [],
+    this.firstSeen,
   });
   final String accountId;
 
@@ -33,6 +35,11 @@ class CardExtras {
 
   /// AED spend on this card over the last 12 months, for the fee year.
   final List<FeeSpendItem> feeSpends;
+
+  /// Debits on this card that might be a past annual fee, and the date of the
+  /// first transaction on it; used to suggest the fee date.
+  final List<FeeEvidence> feeEvidence;
+  final CalDate? firstSeen;
   final MilestoneRing? feeWaiver, welcome;
   final List<Benefit> benefits;
   final List<CardHint> hints;
@@ -105,6 +112,9 @@ Future<CardValueReport> buildCardValueReport(
       for (final d in allDated)
         if (d.date >= yearStart) d,
     ];
+    final (evidence, firstSeen) = c.catalog.annualFeeMinor > 0
+        ? await _feeEvidence(db, c.account.id)
+        : (const <FeeEvidence>[], null);
     final rankStart = cycleBounds(
       today.addDays(-(rankWindowDays - 1)),
       c.account.statementDay,
@@ -156,6 +166,8 @@ Future<CardValueReport> buildCardValueReport(
         verifiedOn: c.catalog.verifiedOn,
         sourceUrl: c.catalog.source,
       ),
+      feeEvidence: evidence,
+      firstSeen: firstSeen,
       feeSpends: [
         for (final d in allDated) FeeSpendItem(d.date, d.spend.amountMinor),
       ],
@@ -164,5 +176,42 @@ Future<CardValueReport> buildCardValueReport(
   return CardValueReport(
     ranking: rankByNetValue(inputs, today),
     extras: extras,
+  );
+}
+
+/// Debits whose wording hints at an annual fee, and the first transaction on
+/// the card, for suggesting the fee date.
+Future<(List<FeeEvidence>, CalDate?)> _feeEvidence(
+  PulseDatabase db,
+  String accountId,
+) async {
+  final hits =
+      await (db.select(db.transactions)..where(
+            (t) =>
+                t.accountId.equals(accountId) &
+                t.deletedAt.isNull() &
+                t.direction.equals('debit') &
+                (t.categoryId.equals('fees') |
+                    t.merchantRaw.like('%fee%') |
+                    t.merchantRaw.like('%charge%') |
+                    t.merchantNormalized.like('%fee%')),
+          ))
+          .get();
+  final first =
+      await (db.select(db.transactions)
+            ..where((t) => t.accountId.equals(accountId) & t.deletedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.asc(t.postedAt)])
+            ..limit(1))
+          .getSingleOrNull();
+  return (
+    [
+      for (final t in hits)
+        FeeEvidence(
+          toDubaiDate(t.postedAt),
+          t.amountMinor,
+          '${t.merchantRaw ?? ''} ${t.merchantNormalized ?? ''} ${t.notes ?? ''}',
+        ),
+    ],
+    first == null ? null : toDubaiDate(first.postedAt),
   );
 }

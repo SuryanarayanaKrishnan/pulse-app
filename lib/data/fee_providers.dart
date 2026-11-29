@@ -6,6 +6,7 @@ import '../capture/providers.dart' show kvStoreProvider;
 import '../core/engine/dates.dart';
 import '../core/engine/fee_tracker.dart';
 import '../core/utils/app_clock.dart';
+import 'local/database.dart';
 import 'providers.dart';
 
 /// What the user told us about annual fees, kept on this phone: the date each
@@ -19,10 +20,22 @@ class FeePrefsState {
 const feePrefsKey = 'cards.fee_prefs';
 
 class FeePrefs extends AsyncNotifier<FeePrefsState> {
+  /// Fee dates live in the encrypted on-device database (so they travel with
+  /// the backup and survive a new phone). Off-device (demo) they fall back to
+  /// the preferences store.
+  PulseDatabase? get _db => ref.read(localDatabaseProvider);
+
   @override
   Future<FeePrefsState> build() async {
+    ref.watch(localDatabaseProvider);
     try {
-      final raw = await ref.read(kvStoreProvider).read(feePrefsKey);
+      final db = _db;
+      var raw = await db?.setting(feePrefsKey);
+      if (raw == null) {
+        // First run after the move from preferences: carry the old data over.
+        raw = await ref.read(kvStoreProvider).read(feePrefsKey);
+        if (raw != null && db != null) await db.putSetting(feePrefsKey, raw);
+      }
       if (raw == null) return const FeePrefsState();
       final j = jsonDecode(raw) as Map<String, dynamic>;
       final dates = <String, CalDate>{};
@@ -44,17 +57,16 @@ class FeePrefs extends AsyncNotifier<FeePrefsState> {
   Future<void> _save(FeePrefsState s) async {
     state = AsyncData(s);
     try {
-      await ref
-          .read(kvStoreProvider)
-          .write(
-            feePrefsKey,
-            jsonEncode({
-              'dates': {
-                for (final e in s.feeDates.entries) e.key: e.value.toIso(),
-              },
-              'sent': (s.sent.toList()..sort()).reversed.take(80).toList(),
-            }),
-          );
+      final raw = jsonEncode({
+        'dates': {for (final e in s.feeDates.entries) e.key: e.value.toIso()},
+        'sent': (s.sent.toList()..sort()).reversed.take(80).toList(),
+      });
+      final db = _db;
+      if (db != null) {
+        await db.putSetting(feePrefsKey, raw);
+      } else {
+        await ref.read(kvStoreProvider).write(feePrefsKey, raw);
+      }
     } on Object {
       // A convenience store; the in-memory state still applies.
     }
@@ -82,9 +94,13 @@ final feePrefsProvider = AsyncNotifierProvider<FeePrefs, FeePrefsState>(
 
 /// One card's fee standing, with the title to show.
 class CardFee {
-  const CardFee(this.accountId, this.title, this.outlook);
+  const CardFee(this.accountId, this.title, this.outlook, {this.guess});
   final String accountId, title;
   final FeeOutlook outlook;
+
+  /// A suggested fee date for the user to confirm; null once a date is set or
+  /// when there is nothing to go on.
+  final FeeDateGuess? guess;
 }
 
 /// Every owned card that has an annual fee, soonest fee first; cards without
@@ -97,16 +113,20 @@ final cardFeesProvider = FutureProvider<List<CardFee>>((ref) async {
   for (final x in report.extras.values) {
     final rule = x.feeRule;
     if (rule == null) continue;
+    final set = prefs.feeDates[x.accountId];
     out.add(
       CardFee(
         x.accountId,
         x.title,
-        feeOutlook(
-          rule: rule,
-          today: today,
-          spends: x.feeSpends,
-          feeDate: prefs.feeDates[x.accountId],
-        ),
+        feeOutlook(rule: rule, today: today, spends: x.feeSpends, feeDate: set),
+        guess: set != null
+            ? null
+            : inferFeeDate(
+                rule: rule,
+                today: today,
+                charges: x.feeEvidence,
+                firstSeen: x.firstSeen,
+              ),
       ),
     );
   }

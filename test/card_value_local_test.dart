@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/engine/fee_tracker.dart';
 import 'package:pulse/core/engine/types.dart' show TxnSource;
 import 'package:pulse/data/local/catalog_service.dart';
 import 'package:pulse/data/local/database.dart';
@@ -129,4 +130,22 @@ void main() {
       expect(r.extras.values.every((e) => e.estimated), isTrue);
     },
   );
+
+  test('the report carries fee evidence and the first transaction', () async {
+    await repo.addCard(
+      catalogId: 'mashreq-solitaire',
+      last4: '3333',
+      limit: 20000,
+    );
+    await pay('3333', 120000, 'ANNUAL CARD FEE', 'f1');
+    await pay('3333', 5000, 'Carrefour', 'f2');
+    final x = (await repo.cardValueReport()).extras.values.single;
+    expect(x.feeRule!.feeMinor, 120000);
+    expect(
+      x.feeEvidence.where((e) => looksLikeAnnualFee(e, x.feeRule!)),
+      hasLength(1),
+    );
+    expect(x.firstSeen, isNotNull);
+    expect(x.feeSpends, isNotEmpty);
+  });
 }

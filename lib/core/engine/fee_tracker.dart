@@ -271,3 +271,83 @@ FeeNudge? feeNudge({
     body: body,
   );
 }
+
+// ---------------------------------------------------------------------------
+// Guessing the fee date
+// ---------------------------------------------------------------------------
+
+/// A debit on the card that might be the annual fee.
+class FeeEvidence {
+  const FeeEvidence(this.date, this.amountMinor, this.text);
+  final CalDate date;
+  final int amountMinor;
+  final String text;
+}
+
+enum FeeGuessKind {
+  /// A past annual-fee charge on this card was found.
+  charge,
+
+  /// Only the first transaction we saw on the card: a rough guess.
+  firstSeen,
+}
+
+class FeeDateGuess {
+  const FeeDateGuess(this.date, this.kind, {this.amountMinor});
+
+  /// The date the fee last posted (charge) or the card's first transaction.
+  final CalDate date;
+  final FeeGuessKind kind;
+  final int? amountMinor;
+}
+
+final _feeText = RegExp(
+  r'(annual|yearly|renewal)\s+(card\s+)?(membership\s+)?(fee|charge)|'
+  r'card\s+(annual\s+)?fee|membership\s+fee',
+  caseSensitive: false,
+);
+final _notAnnual = RegExp(
+  r'late|over.?limit|cash\s*advance|interest|finance|sms|statement|joining|'
+  r'replacement|issuance|supplementary|add.?on',
+  caseSensitive: false,
+);
+
+/// Whether [e] reads like the card's annual fee: the wording says so and the
+/// amount is within a fifth of the catalog fee (VAT and rounding differ by
+/// bank). The wording alone is not enough; many fees share it.
+bool looksLikeAnnualFee(FeeEvidence e, FeeRule rule) {
+  if (!_feeText.hasMatch(e.text) || _notAnnual.hasMatch(e.text)) return false;
+  final lo = rule.feeMinor * 0.8, hi = rule.feeMinor * 1.2;
+  return e.amountMinor >= lo && e.amountMinor <= hi;
+}
+
+/// Days of history the first transaction must have before it is offered as a
+/// guess; a newer first transaction mostly means the app was installed then.
+const minFirstSeenDays = 60;
+
+/// Best guess at when the fee posts, for the user to confirm. A past fee
+/// charge wins; otherwise the card's first transaction when it is old enough
+/// to be more than the install date. Null when there is nothing to go on.
+FeeDateGuess? inferFeeDate({
+  required FeeRule rule,
+  required CalDate today,
+  required List<FeeEvidence> charges,
+  CalDate? firstSeen,
+}) {
+  FeeEvidence? best;
+  for (final c in charges) {
+    if (c.date > today || !looksLikeAnnualFee(c, rule)) continue;
+    if (best == null || c.date > best.date) best = c;
+  }
+  if (best != null) {
+    return FeeDateGuess(
+      best.date,
+      FeeGuessKind.charge,
+      amountMinor: best.amountMinor,
+    );
+  }
+  if (firstSeen != null && today.daysSince(firstSeen) >= minFirstSeenDays) {
+    return FeeDateGuess(firstSeen, FeeGuessKind.firstSeen);
+  }
+  return null;
+}
