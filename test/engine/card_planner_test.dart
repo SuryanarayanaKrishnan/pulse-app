@@ -307,6 +307,46 @@ void main() {
     expect(p.totalNetValueAed, 800);
   });
 
+  test(
+    'bank notes need a quote and an https source, else they are dropped',
+    () {
+      final o = offer(
+        'n',
+        value: 100,
+        minSpend: 100000,
+        window: 30,
+        extraOffer: {
+          'cancel_notes': [
+            {
+              'text': 'Closing within 6 months blocks re-applying',
+              'quote': 'not applicable for customers who have closed',
+              'source_url': 'https://bank.example/terms',
+            },
+            {
+              'text': 'no quote',
+              'quote': '',
+              'source_url': 'https://b.example',
+            },
+            {
+              'text': 'http only',
+              'quote': 'q',
+              'source_url': 'http://b.example',
+            },
+          ],
+        },
+      );
+      final notes = bankNotes(o);
+      expect(notes, hasLength(1));
+      expect(notes.single.sourceUrl, 'https://bank.example/terms');
+      final p = planChurn(
+        offers: [o],
+        monthlySpendMinor: 600000,
+        now: DateTime(2026, 11, 29),
+      );
+      expect(p.steps.single.notes, hasLength(1));
+    },
+  );
+
   group('usualMonthlySpendMinor', () {
     LedgerSpend sp(int y, int m, int minor) =>
         LedgerSpend(CalDate(y, m, 10), minor, 'other');

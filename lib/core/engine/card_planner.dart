@@ -59,6 +59,37 @@ class CancelAdvice {
   bool get sourced => earliest != null;
 }
 
+/// One thing the bank's own terms say about closing the card or keeping the
+/// bonus, with the bank's wording and page.
+class BankNote {
+  const BankNote({
+    required this.text,
+    required this.quote,
+    required this.sourceUrl,
+  });
+  final String text;
+  final String quote;
+  final String sourceUrl;
+}
+
+/// The offer's `cancel_notes`; an entry without a quote or an https source is
+/// dropped, never shown.
+List<BankNote> bankNotes(WelcomeOffer o) {
+  final raw = o.card.perks['welcome_offer'];
+  final list = raw is Map ? raw['cancel_notes'] : null;
+  if (list is! List) return const [];
+  final out = <BankNote>[];
+  for (final n in list) {
+    if (n is! Map) continue;
+    final text = (n['text'] as String?)?.trim() ?? '';
+    final quote = (n['quote'] as String?)?.trim() ?? '';
+    final url = (n['source_url'] as String?) ?? '';
+    if (text.isEmpty || quote.isEmpty || !url.startsWith('https://')) continue;
+    out.add(BankNote(text: text, quote: quote, sourceUrl: url));
+  }
+  return out;
+}
+
 class ChurnOption {
   const ChurnOption({
     required this.offer,
@@ -70,6 +101,7 @@ class ChurnOption {
     required this.firstYearFeeMinor,
     required this.netValueAed,
     required this.cancel,
+    this.notes = const [],
     required this.feeAnniversary,
     required this.caveats,
   });
@@ -96,6 +128,9 @@ class ChurnOption {
   /// Offer value less year-one fees; null without a catalog value.
   final double? netValueAed;
   final CancelAdvice cancel;
+
+  /// What the bank's terms say about closing the card (sourced quotes).
+  final List<BankNote> notes;
 
   /// When year two's fee falls due at the earliest (one year after issue);
   /// null when no fee follows.
@@ -271,6 +306,7 @@ ChurnPlan planChurn({
         firstYearFeeMinor: fee,
         netValueAed: o.valueAed == null ? null : o.valueAed! - fee / 100,
         cancel: _cancelAdvice(o, lands),
+        notes: bankNotes(o),
         feeAnniversary: nextFee > 0
             ? DateTime(cursor.year + 1, cursor.month, cursor.day)
             : null,

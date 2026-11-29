@@ -257,6 +257,16 @@ class PlanStepSheet extends ConsumerWidget {
                 : 'Not before ${_d.format(s.cancel.earliest!)}. ${s.cancel.text}',
             key: const Key('plan_cancel'),
           ),
+          for (final n in s.notes) ...[
+            line('The bank says', '${n.text}\n"${n.quote}"'),
+            TextAction(
+              'Open the bank\'s terms',
+              onTap: () => launchUrl(
+                Uri.parse(n.sourceUrl),
+                mode: LaunchMode.externalApplication,
+              ),
+            ),
+          ],
           if (dbr != null && dbr.headroomMinor != null)
             line(
               'Debt burden',
