@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/router.dart';
@@ -164,8 +165,8 @@ class SafeToSpendTile extends ConsumerWidget {
                       value: v.today,
                       color: none ? c.warning : null,
                       caption: none
-                          ? 'Bills, card dues and goals take what is left this month'
-                          : '${Money.aed(v.available, decimals: false)} free for the next ${v.daysLeft} days, after bills, card dues and goals',
+                          ? 'Bills, card dues and goals take what is left until ${v.nextPayday == null ? 'month end' : 'payday'}'
+                          : '${Money.aed(v.available, decimals: false)} free ${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} (${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})'}, after bills, card dues and goals',
                       footer: Row(
                         children: [
                           _Figure('Bills', v.bills),

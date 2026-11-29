@@ -62,7 +62,12 @@ class SafeToSpend {
     this.cash = double.infinity,
     this.budgetLeft = double.infinity,
     this.basis = SafeBasis.categories,
+    this.nextPayday,
   });
+
+  /// The next payday when budgets run payday to payday; null on the
+  /// calendar month. [daysLeft] counts down to it.
+  final DateTime? nextPayday;
 
   /// Cash in the bank, used for the cash limit.
   final double cash;
@@ -98,6 +103,7 @@ class SafeToSpend {
     daysLeft: daysLeft,
     goalLines: goalLines,
     basis: b,
+    nextPayday: nextPayday,
   );
 }
 
@@ -128,6 +134,7 @@ SafeToSpend computeSafeToSpend({
   required int daysLeft,
   List<GoalLine> goalLines = const [],
   SafeBasis basis = SafeBasis.categories,
+  DateTime? nextPayday,
 }) {
   final byBudget = budgetLeft - bills - goals;
   final byCash = cash - bills - cardDues - goals;
@@ -144,6 +151,7 @@ SafeToSpend computeSafeToSpend({
     cash: cash,
     budgetLeft: budgetLeft,
     basis: basis,
+    nextPayday: nextPayday,
   );
 }
 

@@ -1,0 +1,176 @@
+/// Monthly review: what the cards earned in a month and what a better card
+/// choice would have added. Pure and deterministic; the data layer feeds it
+/// the month's card payments in order.
+///
+/// Each payment is replayed in date order against fresh cycle state for the
+/// month, so caps bind the way they did at the time. For every payment the
+/// card used is compared with the best card the user owns on that day (the
+/// same rule as the per-payment check in `card_value.dart`). A tie never
+/// counts as a miss, and misses under [minMissedMinor] are ignored.
+library;
+
+import 'card_value.dart' show minMissedMinor;
+import 'dates.dart';
+import 'rewards.dart';
+
+class ReviewCard {
+  const ReviewCard({
+    required this.id,
+    required this.title,
+    required this.spec,
+    this.order = 0,
+    this.unverified = false,
+  });
+  final String id, title;
+  final CardSpec spec;
+  final int order;
+
+  /// Catalog terms not verified against the issuer.
+  final bool unverified;
+}
+
+/// One card payment in the month.
+class ReviewSpend {
+  const ReviewSpend({
+    required this.cardId,
+    required this.date,
+    required this.spend,
+    this.merchant = '',
+  });
+  final String cardId;
+  final CalDate date;
+  final Spend spend;
+  final String merchant;
+}
+
+class MissedSpend {
+  const MissedSpend({
+    required this.date,
+    required this.merchant,
+    required this.paidTitle,
+    required this.bestTitle,
+    required this.spendMinor,
+    required this.missedMinor,
+  });
+  final CalDate date;
+  final String merchant, paidTitle, bestTitle;
+  final int spendMinor, missedMinor;
+}
+
+class CardEarned {
+  const CardEarned(this.id, this.title, this.earnedMinor, this.spendMinor);
+  final String id, title;
+  final int earnedMinor, spendMinor;
+}
+
+class MonthReview {
+  const MonthReview({
+    this.cards = const [],
+    this.earnedMinor = 0,
+    this.missedMinor = 0,
+    this.missed = const [],
+    this.checked = 0,
+    this.estimated = false,
+  });
+  static const empty = MonthReview();
+
+  /// Per card, most earned first.
+  final List<CardEarned> cards;
+  final int earnedMinor;
+
+  /// Total left on the table by using a worse card, in fils.
+  final int missedMinor;
+
+  /// The biggest misses first (all of them; the screen shows a few).
+  final List<MissedSpend> missed;
+
+  /// Payments that were compared (needs two or more cards).
+  final int checked;
+
+  /// Some figure rests on unverified catalog terms.
+  final bool estimated;
+
+  bool get hasCards => cards.isNotEmpty;
+}
+
+MonthReview reviewMonth({
+  required List<ReviewCard> cards,
+  required List<ReviewSpend> spends,
+}) {
+  if (cards.isEmpty) return MonthReview.empty;
+  final byId = {for (final c in cards) c.id: c};
+  final state = {for (final c in cards) c.id: CycleResult()};
+  final spentBy = {for (final c in cards) c.id: 0};
+  final ordered = [...spends]..sort((a, b) => a.date.compareTo(b.date));
+  final missed = <MissedSpend>[];
+  var checked = 0, missedTotal = 0;
+  var estimated = false;
+
+  for (final s in ordered) {
+    final card = byId[s.cardId];
+    if (card == null || s.spend.amountMinor <= 0) continue;
+    if (cards.length >= 2) {
+      final ranked = rankCards(
+        [
+          for (final c in cards)
+            RankableCard(
+              id: c.id,
+              title: c.title,
+              spec: c.spec,
+              state: state[c.id]!,
+              createdOrder: c.order,
+            ),
+        ],
+        category: s.spend.category,
+        merchantKey: s.spend.merchantKey,
+        amountMinor: s.spend.amountMinor,
+      );
+      final paid = ranked.firstWhere((r) => r.card.id == s.cardId);
+      final best = ranked.first;
+      if (best.quote.valueMinor > 0) {
+        checked++;
+        final miss = best.quote.valueMinor == paid.quote.valueMinor
+            ? 0
+            : best.quote.valueMinor - paid.quote.valueMinor;
+        if (miss >= minMissedMinor) {
+          missedTotal += miss;
+          estimated =
+              estimated || card.unverified || byId[best.card.id]!.unverified;
+          missed.add(
+            MissedSpend(
+              date: s.date,
+              merchant: s.merchant,
+              paidTitle: card.title,
+              bestTitle: best.card.title,
+              spendMinor: s.spend.amountMinor,
+              missedMinor: miss,
+            ),
+          );
+        }
+      }
+    }
+    final st = state[s.cardId]!;
+    st.spendMinor += s.spend.amountMinor;
+    st.earnedUnits += earn(card.spec, s.spend, st.usage).$1;
+    spentBy[s.cardId] = spentBy[s.cardId]! + s.spend.amountMinor;
+  }
+
+  final per = [
+    for (final c in cards)
+      CardEarned(
+        c.id,
+        c.title,
+        state[c.id]!.earnedValueMinor(c.spec),
+        spentBy[c.id]!,
+      ),
+  ]..sort((a, b) => b.earnedMinor.compareTo(a.earnedMinor));
+  missed.sort((a, b) => b.missedMinor.compareTo(a.missedMinor));
+  return MonthReview(
+    cards: per,
+    earnedMinor: per.fold(0, (a, c) => a + c.earnedMinor),
+    missedMinor: missedTotal,
+    missed: missed,
+    checked: checked,
+    estimated: estimated || cards.any((c) => c.unverified),
+  );
+}

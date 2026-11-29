@@ -30,8 +30,13 @@ class RuleSpec {
     this.categories = const {},
     this.merchants = const [],
     this.capUnits,
+    this.channel,
   });
   final String name;
+
+  /// Where the issuer says the rate applies: `online` (saved-card online and
+  /// wallet payments), `international`, or null for any channel.
+  final String? channel;
   final double rate;
   final Set<String> categories;
   final List<String> merchants;
@@ -107,6 +112,11 @@ CardSpec parseStructure(Map<String, Object?> data) {
         categories: cats.toSet(),
         merchants: [for (final x in merchants) x.toLowerCase()],
         capUnits: (m['monthly_cap_units'] as num?)?.toDouble(),
+        channel: switch (m['channel']) {
+          'online' => 'online',
+          'international' => 'international',
+          _ => null,
+        },
       ),
     );
   }

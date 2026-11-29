@@ -11,6 +11,8 @@ import '../../core/widgets/widgets.dart';
 import '../../data/card_util.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/cap_providers.dart' show capSnapshotProvider;
+import 'checkout_view.dart';
 import 'upsell_widgets.dart';
 
 /// Categories worth asking about before a purchase.
@@ -35,11 +37,24 @@ String _days(int d) => d == 0
     ? '${-d}d late'
     : '$d days';
 
-Future<void> showWhichCard(BuildContext context, WidgetRef ref) {
+Future<void> showWhichCard(BuildContext context, WidgetRef ref) async {
   ref
       .read(analyticsProvider)
       .track(AnalyticsEvent.cardRecommendationViewed('which_card'));
-  return showPulseSheet<void>(context, builder: (_) => const WhichCardSheet());
+  // With the real ledger the answer reads each card's remaining caps and the
+  // stacking chains; on demo data there is no cycle state, so the category
+  // sheet answers from the display model.
+  var real = false;
+  try {
+    real = (await ref.read(capSnapshotProvider.future)).held.isNotEmpty;
+  } on Object {
+    real = false;
+  }
+  if (!context.mounted) return;
+  return showPulseSheet<void>(
+    context,
+    builder: (_) => real ? const CheckoutSheet() : const WhichCardSheet(),
+  );
 }
 
 /// "Which card should I use?" before paying: pick what you are buying,

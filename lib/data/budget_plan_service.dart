@@ -1,6 +1,8 @@
 import '../core/engine/budget_moves.dart';
 import '../core/engine/budget_overrun.dart';
+import '../core/engine/dates.dart' show CalDate;
 import '../core/engine/flex_budget.dart';
+import '../core/engine/pay_cycle.dart';
 import 'local/budget_plan_store.dart';
 import 'local/ids.dart';
 import 'models.dart';
@@ -92,8 +94,30 @@ class BudgetPlanService {
     required this.transactions,
     this.onModeChanged,
     this.onMoved,
+    this.payday,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
+
+  /// The payday months run from (1 to 31). Without it, months are calendar
+  /// months. A month is named by the one its cycle starts in.
+  final Future<int> Function()? payday;
+
+  Future<int> _payday() async => await payday?.call() ?? 1;
+
+  /// The budget month today falls in, as `YYYY-MM-01`.
+  Future<String> currentKey() async =>
+      cycleKeyFor(_calDate(_clock()), await _payday());
+
+  /// The first day of the budget month today falls in.
+  Future<DateTime> currentMonth() async {
+    final c = payCycleOn(_calDate(_clock()), await _payday());
+    return DateTime(c.start.year, c.start.month, 1);
+  }
+
+  /// The payday currently in force, for callers that group by month.
+  Future<int> currentPayday() => _payday();
+
+  static CalDate _calDate(DateTime d) => CalDate(d.year, d.month, d.day);
 
   final BudgetPlanStore store;
   final Future<List<Transaction>> Function() transactions;
@@ -141,7 +165,10 @@ class BudgetPlanService {
 
   /// Spend per category per month. Income, transfers and excluded payments
   /// do not count.
-  static Map<String, Map<String, int>> spendByMonth(Iterable<Transaction> txs) {
+  static Map<String, Map<String, int>> spendByMonth(
+    Iterable<Transaction> txs, {
+    int payday = 1,
+  }) {
     final out = <String, Map<String, int>>{};
     for (final t in txs) {
       if (t.isIncome ||
@@ -149,7 +176,7 @@ class BudgetPlanService {
           t.category.isTransfer ||
           t.category.isIncome)
         continue;
-      final m = monthKeyFor(t.date);
+      final m = cycleKeyFor(_calDate(t.date), payday);
       final byMonth = out.putIfAbsent(t.category.id, () => {});
       byMonth[m] = (byMonth[m] ?? 0) + (t.amount * 100).round();
     }
@@ -158,14 +185,15 @@ class BudgetPlanService {
 
   Future<BudgetPlanView> view(DateTime month) async {
     final key = monthKeyFor(month);
-    final (mode, cats, limits, moves, txs) = await (
+    final (mode, cats, limits, moves, txs, pd) = await (
       store.mode(),
       store.categories(),
       store.limits(),
       store.moves(),
       transactions(),
+      _payday(),
     ).wait;
-    final spend = spendByMonth(txs);
+    final spend = spendByMonth(txs, payday: pd);
     final firstLimit = <String, String>{};
     for (final l in limits) {
       final cur = firstLimit[l.categoryId];
@@ -273,14 +301,15 @@ class BudgetPlanService {
   Future<OverrunReport> overruns({
     Map<String, Set<String>> marked = const {},
   }) async {
-    final key = monthKeyFor(_clock());
-    final (cats, limits, moves, txs) = await (
+    final (cats, limits, moves, txs, pd) = await (
       store.categories(),
       store.limits(),
       store.moves(),
       transactions(),
+      _payday(),
     ).wait;
-    final spend = spendByMonth(txs);
+    final key = cycleKeyFor(_calDate(_clock()), pd);
+    final spend = spendByMonth(txs, payday: pd);
     final firstLimit = <String, String>{};
     for (final l in limits) {
       final cur = firstLimit[l.categoryId];
@@ -314,7 +343,7 @@ class BudgetPlanService {
     // ago with no ledger behind it is not "normal months".
     String? firstSeen;
     for (final t in txs) {
-      final tm = monthKeyFor(t.date);
+      final tm = cycleKeyFor(_calDate(t.date), pd);
       if (firstSeen == null || tm.compareTo(firstSeen) < 0) firstSeen = tm;
     }
     final catOf = <String, SpendCategory>{};
@@ -326,7 +355,7 @@ class BudgetPlanService {
           t.category.isTransfer ||
           t.category.isIncome)
         continue;
-      final m = monthKeyFor(t.date);
+      final m = cycleKeyFor(_calDate(t.date), pd);
       if (!window.contains(m)) continue;
       catOf[t.category.id] = t.category;
       txsBy

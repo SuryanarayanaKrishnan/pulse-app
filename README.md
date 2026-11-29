@@ -203,6 +203,8 @@ Set it up (also shown in the in-app guide, `ApplePaySetupScreen`):
 
 **Fallback: the `pulse://` deep link.** If you prefer, the automation can run **Open URL** `pulse://ingest?amount=[Amount]&merchant=[Merchant]&card=[Card or Pass]` (optional `currency`, `ts`, `direction`). The scheme is registered in `ios/Runner/Info.plist`; go_router rewrites it to `/apple-ingest`, which parses it (`ShortcutTransaction`) and runs it through the same queue and local pipeline. This opens the app on every payment, so the App Intent is preferred.
 
+**Which card at the till: `pulse://which-card`.** Opens the card advisor, optionally pre-filled: `pulse://which-card?merchant=Carrefour&amount=120&channel=card` (`channel` is `wallet`, the default, or `card`; `merchant` and `amount` are optional). iPhone: in Shortcuts add an **Open URL** action with that link (or "Ask for Input" for the merchant and amount first), then "Add to Home Screen". Android: long-press the app icon for the **Which card?** shortcut and drag it onto the home screen.
+
 **Uncompiled.** The Swift file (about 130 lines: inbox, Flutter channel, App Intent, `AppShortcutsProvider`) was written without Xcode and has never been built or run. It is added to `Runner.xcodeproj` by hand; open the project, build once, and fix anything the compiler finds. The Dart side (`AppleInboxCapturePlatform`) is covered by tests with a mocked channel. The shared "Transaction" Shortcut link (`APPLE_SHORTCUT_URL`) is still a placeholder.
 
 ## Status

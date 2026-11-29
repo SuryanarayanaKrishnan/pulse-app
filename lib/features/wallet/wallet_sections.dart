@@ -10,6 +10,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/cap_providers.dart';
 import '../../household/household_providers.dart' show jointDataProvider;
+import '../../data/capture_health.dart';
 import '../../data/card_ranking.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -187,6 +188,13 @@ class CardDetailBody extends ConsumerWidget {
           ),
           ('Earned this month', Money.aed(earned), c.positive),
         ]),
+        CaptureHealthRow(
+          capture: evaluateCaptureHealth(
+            txs: txs,
+            now: DateTime.now(),
+            issuer: card.issuer,
+          ),
+        ),
         RowGroup(
           indent: ListRow.leadingInset,
           children: [
@@ -222,6 +230,59 @@ class CardDetailBody extends ConsumerWidget {
         const SectionHeader('Recent'),
         _Recent(txs),
       ],
+    );
+  }
+}
+
+/// Green or amber dot with one plain line about whether this card is still
+/// being captured. Nothing is shown while Pulse is still learning the card's
+/// normal rhythm, so a rarely used card never raises a false alarm.
+class CaptureHealthRow extends StatelessWidget {
+  const CaptureHealthRow({super.key, required this.capture});
+  final CaptureHealth capture;
+
+  @override
+  Widget build(BuildContext context) {
+    if (capture.level == CaptureHealthLevel.learning) {
+      return const SizedBox.shrink();
+    }
+    final c = context.pc;
+    final warn = capture.needsAttention;
+    final color = warn ? c.warning : c.positive;
+    final text = warn
+        ? capture.hint!
+        : 'Capturing normally, last ${capture.source!.label} '
+              '${capture.silentDays == 0 ? 'today' : capture.silentDays == 1 ? 'yesterday' : '${capture.silentDays} days ago'}';
+    return Semantics(
+      container: true,
+      label: warn ? 'Capture needs attention. $text' : text,
+      child: Padding(
+        key: const Key('capture_health_row'),
+        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Container(
+                key: Key(warn ? 'capture_dot_amber' : 'capture_dot_green'),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+            ),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: warn ? c.textPrimary : c.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
