@@ -15,6 +15,7 @@ import 'goal_store.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/networth.dart';
 import '../../core/engine/nw_history.dart';
+import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/recategorise.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/recurring.dart' as recurring;
@@ -666,6 +667,43 @@ class LocalPulseRepository
     await _planSalary();
   }
 
+  // ---- pay cycle ------------------------------------------------------------
+
+  static const _payCycleKey = 'paycycle.day';
+
+  @override
+  Future<PayCycleInfo> payCycle() async {
+    final chosen = int.tryParse(await db.setting(_payCycleKey) ?? '');
+    final today = _today;
+    // Salary credits only: the planned one Pulse adds for a typed salary is
+    // not evidence of when pay really lands.
+    final credits =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.categoryId.equals('salary') &
+                  t.direction.equals('credit') &
+                  t.postedAt.isBiggerOrEqualValue(
+                    DateTime.utc(today.year, today.month - 5, 1),
+                  ),
+            ))
+            .get();
+    return resolvePayCycle(
+      chosen: chosen,
+      detected: detectPayday([
+        for (final t in credits)
+          if (!t.id.startsWith('salary-plan-')) toDubaiDate(t.postedAt),
+      ], today),
+      salaryDay: (await manualSalary())?.day,
+    );
+  }
+
+  @override
+  Future<void> setPayCycleDay(int? day) => db.putSetting(
+    _payCycleKey,
+    day == null || day < 1 || day > 31 ? '' : '$day',
+  );
+
   /// Keeps this month's salary credit in step with the salary you entered:
   /// a planned credit appears on payday, and gives way to the real one the
   /// moment a salary credit is detected (which also updates the amount).
@@ -880,10 +918,13 @@ class LocalPulseRepository
   @override
   Future<BudgetOverview> budgetOverview() async {
     final today = _today;
-    final dim = daysInMonth(today.year, today.month);
+    // Budgets run payday to payday; with no payday known this is the
+    // calendar month.
+    final payday = (await payCycle()).payday;
+    final cycle = payCycleOn(today, payday);
     final since = DateTime.utc(
       today.year,
-      today.month - 5,
+      today.month - 6,
       1,
     ).subtract(const Duration(days: 1));
     final (rows, accounts, cats, budgets) = await (
@@ -894,9 +935,7 @@ class LocalPulseRepository
     ).wait;
     final thisMonth = [
       for (final t in rows)
-        if (toDubaiDate(t.postedAt).year == today.year &&
-            toDubaiDate(t.postedAt).month == today.month)
-          t,
+        if (cycle.contains(toDubaiDate(t.postedAt))) t,
     ];
     final spend = [
       for (final t in thisMonth)
@@ -907,10 +946,7 @@ class LocalPulseRepository
       final k = t.categoryId ?? 'other';
       spentByCat[k] = (spentByCat[k] ?? 0) + t.amountMinor;
     }
-    final limits = _effectiveBudgets(
-      budgets,
-      _monthKey(today.year, today.month),
-    );
+    final limits = _effectiveBudgets(budgets, cycle.key);
     // Every category with a limit, plus every category that was spent in but
     // has none: spending must show up in the donut and lists even before the
     // person has set a budget (it used to read "No spending yet" next to a
@@ -928,20 +964,25 @@ class LocalPulseRepository
     final spent = spend.fold<int>(0, (a, t) => a + t.amountMinor);
 
     final trend = <MonthlyTotal>[];
-    for (var i = 5; i >= 0; i--) {
-      final idx = today.year * 12 + today.month - 1 - i;
-      final y = idx ~/ 12, m = idx % 12 + 1;
+    var back = cycle;
+    for (var i = 0; i < 6; i++) {
+      final key = back.key;
       var s = 0;
       for (final t in rows) {
-        final d = toDubaiDate(t.postedAt);
-        if (d.year == y && d.month == m && _countsAsSpend(t, cats))
+        if (_countsAsSpend(t, cats) &&
+            cycleKeyFor(toDubaiDate(t.postedAt), payday) == key) {
           s += t.amountMinor;
+        }
       }
       final p = _effectiveBudgets(
         budgets,
-        _monthKey(y, m),
+        key,
       ).values.fold<int>(0, (a, b) => a + b);
-      trend.add(MonthlyTotal(_months[m - 1], _aed(s), _aed(p)));
+      trend.insert(
+        0,
+        MonthlyTotal(_months[back.start.month - 1], _aed(s), _aed(p)),
+      );
+      back = payCycleOn(back.start.addDays(-1), payday);
     }
 
     final byMerchant = <String, (SpendCategory, int, int)>{};
@@ -967,8 +1008,8 @@ class LocalPulseRepository
     return BudgetOverview(
       planned: _aed(planned),
       spent: _aed(spent),
-      daysLeft: dim - today.day + 1,
-      daysInMonth: dim,
+      daysLeft: cycle.daysLeft(today),
+      daysInMonth: cycle.lengthDays,
       lines: lines,
       trend: trend,
       topMerchants: merchants.take(5).toList(),
@@ -2237,7 +2278,7 @@ class LocalPulseRepository
   }
 
   /// Known recurring payments still to come before month end.
-  Future<int> _billsLeft(List<TxRow> rows) async {
+  Future<int> _billsLeft(List<TxRow> rows, {CalDate? until}) async {
     final today = _today;
     final dismissed = {
       for (final r in await db.select(db.recurringChoices).get())
@@ -2256,11 +2297,9 @@ class LocalPulseRepository
               t.categoryId,
             ),
     ];
-    final end = CalDate(
-      today.year,
-      today.month,
-      daysInMonth(today.year, today.month),
-    );
+    final end =
+        until ??
+        CalDate(today.year, today.month, daysInMonth(today.year, today.month));
     var total = 0;
     for (final s in recurring.detect(charges, today)) {
       if (dismissed.contains(s.key) || s.status == 'lapsed') continue;
@@ -2290,7 +2329,11 @@ class LocalPulseRepository
   @override
   Future<SafeToSpend> safeToSpend() async {
     final today = _today;
-    final end = DateTime(today.year, today.month + 1, 0);
+    // Until the next payday: bills and card dues are counted up to the day
+    // before it, and the allowance is spread over those days.
+    final info = await payCycle();
+    final cycle = info.on(today);
+    final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
     final since = DateTime.utc(today.year - 1, today.month, 1);
     final (budget, cash, dues, rows, goals) = await (
       budgetOverview(),
@@ -2299,8 +2342,15 @@ class LocalPulseRepository
       _txRows(since: since),
       _goalReserve(),
     ).wait;
-    final bills = _aed(await _billsLeft(rows));
+    final bills = _aed(await _billsLeft(rows, until: cycle.end));
     return computeSafeToSpend(
+      nextPayday: info.isCalendar
+          ? null
+          : DateTime(
+              cycle.nextStart.year,
+              cycle.nextStart.month,
+              cycle.nextStart.day,
+            ),
       cash: cash,
       // Without budgets only the cash limit applies.
       budgetLeft: budget.planned > 0 ? budget.remaining : double.infinity,
