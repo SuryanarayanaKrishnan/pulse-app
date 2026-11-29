@@ -20,6 +20,13 @@ String signInErrorText(Object e) {
     if (m.contains('expired') || m.contains('invalid')) {
       return 'That code did not work or has expired. Ask for a new one.';
     }
+    if (m.contains('timeout') ||
+        m.contains('upstream') ||
+        m.contains('sending') ||
+        m.contains('smtp') ||
+        (int.tryParse(e.statusCode ?? '') ?? 0) >= 500) {
+      return 'We could not send the code right now. Try again in a minute.';
+    }
     return e.message;
   }
   return 'Could not reach the sign-in service. Check your connection and try again.';
@@ -73,6 +80,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       }
     } catch (e) {
       setState(() => _error = signInErrorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resend() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(sessionProvider).requestEmailOtp(_email.text.trim());
+      if (mounted) setState(() => _error = 'New code sent. Check your inbox.');
+    } catch (e) {
+      if (mounted) setState(() => _error = signInErrorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -169,6 +191,29 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       icon: Icons.g_mobiledata_rounded,
                       secondary: true,
                       onPressed: _done,
+                    ),
+                  ],
+                  if (_codeSent) ...[
+                    const SizedBox(height: Space.sm),
+                    Column(
+                      children: [
+                        TextButton(
+                          key: const Key('sign_in_change_email'),
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                  _codeSent = false;
+                                  _code.clear();
+                                  _error = null;
+                                }),
+                          child: const Text('Use a different email'),
+                        ),
+                        TextButton(
+                          key: const Key('sign_in_resend'),
+                          onPressed: _busy ? null : _resend,
+                          child: const Text('Resend code'),
+                        ),
+                      ],
                     ),
                   ],
                   const SizedBox(height: Space.md),
