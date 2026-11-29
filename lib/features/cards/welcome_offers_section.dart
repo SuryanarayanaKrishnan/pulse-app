@@ -3,19 +3,15 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/engine/freshness.dart';
 import '../../core/engine/welcome_offers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/providers.dart';
 import '../../data/welcome_offers_providers.dart';
 
 final _day = DateFormat('d MMM yyyy');
-
-String evidenceLabel(WelcomeOffer o) => switch (o.evidence) {
-  OfferEvidence.bank => 'Bank source',
-  OfferEvidence.aggregator => 'Comparison site, not the bank',
-  OfferEvidence.unverified => 'Not verified yet',
-};
 
 String deadlineText(WelcomeOffer o) {
   final until = o.validUntil;
@@ -138,6 +134,13 @@ class OfferSheet extends ConsumerWidget {
     final offers = ref.watch(welcomeOffersProvider).value ?? const [];
     final o = offers.where((x) => x.card.id == cardId).firstOrNull;
     if (o == null) return const SizedBox.shrink();
+    final fresh = factFreshness(
+      issuer: o.card.issuer,
+      sourceUrl: o.sourceUrl,
+      checkedOn: o.checkedOn,
+      now: DateTime.now(),
+      status: ref.watch(sourceStatusProvider)[o.card.id],
+    );
     final watched = ref.watch(watchedOffersProvider).value ?? const {};
     final on = watched.contains(o.card.id);
     Widget line(String k, String v, {Color? color}) => Padding(
@@ -190,16 +193,11 @@ class OfferSheet extends ConsumerWidget {
             line('Annual fee', 'You must pay the first fee to get this'),
           line(
             'Source',
-            '${evidenceLabel(o)}'
-                '${o.checkedOn == null ? '' : ', checked ${_day.format(o.checkedOn!)}'}',
+            fresh.label,
+            color: fresh.level == FreshnessLevel.fresh ? null : c.warning,
           ),
-          if (o.stale)
-            line(
-              'Heads up',
-              'Last checked a while ago. Confirm the terms with the bank '
-                  'before applying.',
-              color: c.warning,
-            ),
+          if (fresh.detail != null)
+            line('Heads up', fresh.detail!, color: c.warning),
           if (o.lowConfidenceCard)
             line(
               'Heads up',

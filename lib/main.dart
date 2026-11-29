@@ -85,7 +85,7 @@ Future<void> main() async {
     config: remoteConfig,
     dio: Env.useApi ? buildApiClient() : null,
   );
-  await packs.load(const ['tips', 'walkthrough', 'parser_rules']);
+  await packs.load(const ['tips', 'walkthrough', 'parser_rules', 'source_status']);
   // Bank-text wordings from the pack (bundled or last verified download).
   applyParserRules(defaultParserRegistry, packs.pack('parser_rules'));
   unawaited(
