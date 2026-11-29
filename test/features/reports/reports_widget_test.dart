@@ -69,7 +69,7 @@ void main() {
     (tester) async {
       final rec = Rec();
       await open(tester, rec);
-      expect(find.text('Reports'), findsWidgets);
+      expect(find.text('Monthly review'), findsWidgets);
       expect(find.byKey(const Key('treemap')), findsOneWidget);
       expect(find.text('November 2026'), findsOneWidget);
       expect(find.byKey(const Key('report_row_rent')), findsOneWidget);

@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/dates.dart';
+import '../../core/engine/month_review.dart';
+import '../../core/engine/nw_history.dart';
 import '../../core/engine/spend_report.dart';
 import '../../core/household/household_engine.dart' as hh;
 import '../../core/router/router.dart';
@@ -12,6 +14,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/budget_plan_service.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
@@ -19,6 +22,11 @@ import '../../household/household_providers.dart';
 import 'treemap_view.dart';
 
 enum ReportView { category, member }
+
+final _reviewBudgetProvider = FutureProvider.family<BudgetPlanView, CalDate>(
+  (ref, m) =>
+      ref.watch(budgetPlanServiceProvider).view(DateTime(m.year, m.month)),
+);
 
 class _ViewNotifier extends Notifier<ReportView> {
   @override
@@ -122,7 +130,12 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 80),
         children: [
-          const ScreenHeader('Reports', subtitle: 'Where the money went'),
+          ScreenHeader(
+            span == ReportSpan.month ? 'Monthly review' : 'Reports',
+            subtitle: span == ReportSpan.month
+                ? 'Your month in one screen'
+                : 'Where the money went',
+          ),
           if (joint != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -179,6 +192,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 : '${total >= prevTotal ? '+' : '-'}${((total - prevTotal).abs() / prevTotal * 100).round()}% vs the period before',
             captionColor: total > prevTotal ? c.warning : c.positive,
           ),
+          if (span == ReportSpan.month && view == ReportView.category)
+            _MonthReviewCard(month: CalDate(end.year, end.month, 1)),
           if (rows.isLoading && view == ReportView.category)
             const SkeletonList(rows: 3)
           else if (shown.isEmpty)
@@ -338,6 +353,134 @@ class _ReportMonthBar extends StatelessWidget {
           arrow(Icons.chevron_right_rounded, 'Later', canFwd, onFwd),
         ],
       ),
+    );
+  }
+}
+
+String _signedAed(int minor) =>
+    '${minor < 0 ? '-' : '+'}${Money.aed(minor.abs() / 100, decimals: false)}';
+
+/// The review rows under the month's total: cashback earned, cashback missed
+/// by using another card, spend against plan, and net worth change. A row
+/// appears only when there is data behind it.
+class _MonthReviewCard extends ConsumerStatefulWidget {
+  const _MonthReviewCard({required this.month});
+  final CalDate month;
+
+  @override
+  ConsumerState<_MonthReviewCard> createState() => _MonthReviewCardState();
+}
+
+class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
+  bool _showMissed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final month = widget.month;
+    final review =
+        ref.watch(monthReviewProvider(month)).value ?? MonthReview.empty;
+    final plan = ref.watch(_reviewBudgetProvider(month)).value;
+    final history = ref.watch(netWorthHistoryProvider).value;
+    final today = ref.watch(recurringTodayProvider);
+
+    NwChange? nw;
+    if (history != null && history.length >= 2) {
+      final endDay = CalDate(month.year, month.month + 1, 1).addDays(-1);
+      final upTo = endDay < today ? endDay : today;
+      final sorted = [...history]..sort((a, b) => a.date.compareTo(b.date));
+      final start = sorted.where((p) => p.date < month).lastOrNull;
+      final from = start ?? sorted.where((p) => p.date >= month).firstOrNull;
+      final to = sorted.where((p) => p.date <= upTo).lastOrNull;
+      if (from != null && to != null && to.date > from.date) {
+        nw = changeOver([from, to]);
+      }
+    }
+
+    final planned = plan?.plannedMinor ?? 0;
+    final rows = <Widget>[
+      if (review.hasCards)
+        ListRow(
+          key: const Key('review_earned'),
+          dense: true,
+          title: 'Cashback earned',
+          subtitle: review.estimated
+              ? 'Estimate, from unverified card terms'
+              : null,
+          trailing: Text(
+            Money.aed(review.earnedMinor / 100, decimals: false),
+            style: PulseTheme.amount(c.positive, size: 15),
+          ),
+        ),
+      if (review.checked > 0)
+        ListRow(
+          key: const Key('review_missed'),
+          dense: true,
+          title: 'Missed by card choice',
+          subtitle: review.missedMinor == 0
+              ? 'Right card every time'
+              : '${review.missed.length} payment${review.missed.length == 1 ? '' : 's'} had a better card',
+          onTap: review.missed.isEmpty
+              ? null
+              : () => setState(() => _showMissed = !_showMissed),
+          trailing: Text(
+            review.missedMinor == 0
+                ? 'None'
+                : Money.aed(review.missedMinor / 100, decimals: false),
+            style: PulseTheme.amount(
+              review.missedMinor == 0 ? c.positive : c.warning,
+              size: 15,
+            ),
+          ),
+        ),
+      if (_showMissed)
+        for (final m in review.missed.take(5))
+          ListRow(
+            key: Key('review_missed_${m.date.toIso()}_${m.spendMinor}'),
+            dense: true,
+            title: m.merchant.isEmpty ? 'Payment' : m.merchant,
+            subtitle: 'Use ${m.bestTitle} instead of ${m.paidTitle}',
+            trailing: Text(
+              Money.aed(m.missedMinor / 100, decimals: false),
+              style: PulseTheme.amount(c.textSecondary, size: 14),
+            ),
+          ),
+      if (plan != null && planned > 0)
+        ListRow(
+          key: const Key('review_budget'),
+          dense: true,
+          title: 'Spend vs plan',
+          subtitle:
+              '${(plan.spentMinor / planned * 100).round()}% of ${Money.aed(planned / 100, decimals: false)} planned',
+          trailing: Text(
+            Money.aed(plan.spentMinor / 100, decimals: false),
+            style: PulseTheme.amount(
+              plan.spentMinor > planned ? c.warning : c.textPrimary,
+              size: 15,
+            ),
+          ),
+        ),
+      if (nw != null)
+        ListRow(
+          key: const Key('review_networth'),
+          dense: true,
+          title: 'Net worth',
+          subtitle: nw.pct == 0
+              ? null
+              : '${nw.deltaMinor >= 0 ? '+' : '-'}${nw.pct.abs().toStringAsFixed(1)}% this month',
+          trailing: Text(
+            _signedAed(nw.deltaMinor),
+            style: PulseTheme.amount(
+              nw.deltaMinor >= 0 ? c.positive : c.warning,
+              size: 15,
+            ),
+          ),
+        ),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.md),
+      child: RowGroup(key: const Key('month_review'), children: rows),
     );
   }
 }
