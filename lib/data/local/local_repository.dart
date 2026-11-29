@@ -2634,9 +2634,25 @@ class LocalPulseRepository
   }
 
   @override
-  Future<void> keepCapturedTransaction(String txId) async {
+  Future<void> keepCapturedTransaction(String txId, {bool keep = true}) async {
     final svc = statementService;
-    if (svc != null) await svc.keepCaptured(txId);
+    if (svc != null) await svc.keepCaptured(txId, keep: keep);
+  }
+
+  @override
+  Future<void> undoStatementMerge({
+    required String capturedId,
+    required String statementRowId,
+    required int previousAmountMinor,
+  }) async {
+    final svc = statementService;
+    if (svc != null) {
+      await svc.undoMerge(
+        capturedId: capturedId,
+        statementRowId: statementRowId,
+        previousAmountMinor: previousAmountMinor,
+      );
+    }
   }
 
   @override

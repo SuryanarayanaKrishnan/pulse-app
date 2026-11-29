@@ -226,7 +226,7 @@ abstract class PulseRepository {
 
   /// "Keep" on a payment the statement does not list: it is real, stop
   /// flagging it.
-  Future<void> keepCapturedTransaction(String txId);
+  Future<void> keepCapturedTransaction(String txId, {bool keep = true});
 
   /// "Same purchase": the captured payment and the row a statement created
   /// are one purchase. The captured row takes the bank's amount; the other row
@@ -234,6 +234,13 @@ abstract class PulseRepository {
   Future<void> mergeStatementDuplicate({
     required String capturedId,
     required String statementRowId,
+  });
+
+  /// Undo of [mergeStatementDuplicate].
+  Future<void> undoStatementMerge({
+    required String capturedId,
+    required String statementRowId,
+    required int previousAmountMinor,
   });
   Future<List<StatementPassword>> statementPasswords();
 
@@ -327,8 +334,15 @@ mixin LocalOnlyFeatures implements PulseRepository {
       _unsupported('Restoring payments');
 
   @override
-  Future<void> keepCapturedTransaction(String txId) =>
+  Future<void> keepCapturedTransaction(String txId, {bool keep = true}) =>
       _unsupported('Statement fixes');
+
+  @override
+  Future<void> undoStatementMerge({
+    required String capturedId,
+    required String statementRowId,
+    required int previousAmountMinor,
+  }) => _unsupported('Statement fixes');
 
   @override
   Future<void> mergeStatementDuplicate({
