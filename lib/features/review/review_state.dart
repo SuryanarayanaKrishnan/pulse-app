@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../capture/providers.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/review.dart';
+import '../../core/engine/review_inbox.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 
@@ -11,26 +12,70 @@ final reviewClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
 const _kvKey = 'review.zero_days';
 
-/// The unreviewed payments in review order (see [orderReviewQueue]).
-final reviewQueueProvider = FutureProvider<List<Transaction>>((ref) async {
+const _distinctKey = 'review.distinct_pairs';
+
+/// Everything waiting for a tap, in the order to show it: possible duplicate
+/// payments first, then category checks and own-account transfers.
+final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
   final txs = await ref.watch(transactionsProvider.future);
-  final byId = {for (final t in txs) t.id: t};
-  final order = orderReviewQueue([
+  final kv = ref.read(kvStoreProvider);
+  final distinct = decodeDistinct(await kv.read(_distinctKey));
+  final pairs = findPossibleDuplicates([
     for (final t in txs)
-      ReviewCandidate(
+      DupCandidate(
         id: t.id,
-        amount: t.amount,
-        confidence: t.confidence,
+        merchant: t.merchant,
+        amountMinor: (t.amount * 100).round(),
+        isIncome: t.isIncome,
+        cardId: t.cardId,
         date: t.date,
+        source: t.source.name,
         reviewed: t.reviewed,
+        confidence: t.confidence,
+        skip: t.isOwnTransfer || t.pendingHold || t.excluded,
       ),
+  ], distinct: distinct);
+  final byId = {for (final t in txs) t.id: t};
+  final inPair = {for (final p in pairs) ...p};
+  return orderInbox([
+    for (final p in pairs)
+      ReviewItem(
+        id: 'dup:${pairKey(p[0], p[1])}',
+        kind: ReviewKind.duplicate,
+        txIds: p,
+        amount: byId[p[0]]!.amount,
+        date: byId[p[0]]!.date,
+      ),
+    for (final t in txs)
+      if (!t.reviewed && !inPair.contains(t.id))
+        ReviewItem(
+          id: 'tx:${t.id}',
+          kind: t.isOwnTransfer ? ReviewKind.transfer : ReviewKind.category,
+          txIds: [t.id],
+          amount: t.amount,
+          confidence: t.confidence,
+          date: t.date,
+        ),
   ]);
-  return [for (final id in order) byId[id]!];
 });
 
-/// How many payments are waiting.
+/// Remembers that two rows are two payments, so they are not offered again.
+Future<void> rememberDistinct(WidgetRef ref, String a, String b) async {
+  final kv = ref.read(kvStoreProvider);
+  final cur = decodeDistinct(await kv.read(_distinctKey))..add(pairKey(a, b));
+  await kv.write(_distinctKey, encodeDistinct(cur));
+}
+
+Future<void> forgetDistinct(WidgetRef ref, String a, String b) async {
+  final kv = ref.read(kvStoreProvider);
+  final cur = decodeDistinct(await kv.read(_distinctKey))
+    ..remove(pairKey(a, b));
+  await kv.write(_distinctKey, encodeDistinct(cur));
+}
+
+/// How many things are waiting.
 final reviewCountProvider = Provider<AsyncValue<int>>(
-  (ref) => ref.watch(reviewQueueProvider).whenData((q) => q.length),
+  (ref) => ref.watch(reviewInboxProvider).whenData((q) => q.length),
 );
 
 /// Days the inbox reached zero. Kept on this device only.
