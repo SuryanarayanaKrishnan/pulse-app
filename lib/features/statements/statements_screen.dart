@@ -455,6 +455,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
   final _dob = TextEditingController();
   final _mobile = TextEditingController();
   final _first = TextEditingController();
+  final _card6 = TextEditingController();
   bool _detailsSaved = false;
   bool _showDetails = false;
 
@@ -478,6 +479,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
     _dob.dispose();
     _mobile.dispose();
     _first.dispose();
+    _card6.dispose();
     super.dispose();
   }
 
@@ -495,6 +497,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
       birthDate: _dobValue,
       mobile: _mobile.text.replaceAll(RegExp(r'\D'), ''),
       firstName: _first.text.trim(),
+      cardLast6: _card6.text.replaceAll(RegExp(r'\D'), ''),
     );
     if (d.isEmpty) return;
     setState(() => _busy = true);
@@ -503,6 +506,7 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
       _dob.clear();
       _mobile.clear();
       _first.clear();
+      _card6.clear();
       await ref.read(localStatementServiceProvider)?.retryLocked();
       ref.invalidate(statementsProvider);
       Haptics.success();
@@ -669,6 +673,15 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   autocorrect: false,
                   decoration: const InputDecoration(
                     hintText: 'First name as on the card',
+                  ),
+                ),
+                const SizedBox(height: Space.sm),
+                TextField(
+                  key: const Key('details_card6'),
+                  controller: _card6,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    hintText: 'Last 6 digits of your HSBC card (HSBC only)',
                   ),
                 ),
                 const SizedBox(height: Space.sm),

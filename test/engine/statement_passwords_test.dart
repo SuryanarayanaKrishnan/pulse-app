@@ -8,6 +8,7 @@ const d = StatementDetails(
   birthDate: CalDate(1980, 3, 5),
   mobile: '+971 50 123 4567',
   firstName: 'Sara',
+  cardLast6: '123456',
 );
 
 void main() {
@@ -17,6 +18,7 @@ void main() {
     expect(derivedPasswords('enbd', d), ['sara0503', 'Sara0503']);
     expect(derivedPasswords('eib', d), ['sara0503', 'Sara0503']);
     expect(derivedPasswords('fab', d), ['19804567']);
+    expect(derivedPasswords('hsbc', d), ['050380123456']);
   });
 
   test('long names use the first four letters', () {
@@ -38,7 +40,13 @@ void main() {
         ),
         isEmpty,
       );
-      expect(derivedPasswords('hsbc', d), isEmpty);
+      expect(
+        derivedPasswords(
+          'hsbc',
+          const StatementDetails(birthDate: CalDate(1980, 3, 5)),
+        ),
+        isEmpty,
+      );
     },
   );
 
