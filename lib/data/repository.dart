@@ -223,6 +223,18 @@ abstract class PulseRepository {
     String? institution,
   });
   Future<void> reprocessStatement(String statementId);
+
+  /// "Keep" on a payment the statement does not list: it is real, stop
+  /// flagging it.
+  Future<void> keepCapturedTransaction(String txId);
+
+  /// "Same purchase": the captured payment and the row a statement created
+  /// are one purchase. The captured row takes the bank's amount; the other row
+  /// is removed.
+  Future<void> mergeStatementDuplicate({
+    required String capturedId,
+    required String statementRowId,
+  });
   Future<List<StatementPassword>> statementPasswords();
 
   /// Write-only: the password is never read back.
@@ -313,6 +325,16 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> restoreTransaction(String txId) =>
       _unsupported('Restoring payments');
+
+  @override
+  Future<void> keepCapturedTransaction(String txId) =>
+      _unsupported('Statement fixes');
+
+  @override
+  Future<void> mergeStatementDuplicate({
+    required String capturedId,
+    required String statementRowId,
+  }) => _unsupported('Statement fixes');
 
   @override
   Future<ManualSalary?> manualSalary() async => null;

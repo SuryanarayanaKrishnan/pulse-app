@@ -1596,6 +1596,7 @@ class MockPulseRepository
           computedClosing: 3190,
           diff: -238,
           linked: 41,
+          matchedPercent: 98,
           statementOnly: [
             ReconLine(
               date: DateTime(end.year, end.month, 18),
@@ -1616,6 +1617,7 @@ class MockPulseRepository
         computedClosing: 8420.5,
         diff: 0,
         linked: 37,
+        matchedPercent: 100,
       ),
     );
   }

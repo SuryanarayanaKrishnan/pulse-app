@@ -174,6 +174,7 @@ class ReconLine {
     required this.amount,
     this.credit = false,
     this.reason,
+    this.transactionId,
   });
   final DateTime date;
   final String description;
@@ -183,6 +184,26 @@ class ReconLine {
   /// For an own-account movement: why it looks like one ("Paying your Tabby
   /// card"). Null for ordinary lines.
   final String? reason;
+
+  /// The ledger row behind this line, when there is one: what a fix acts on.
+  final String? transactionId;
+}
+
+/// A statement-created row and the captured payment it probably duplicates,
+/// for the one-tap "Same purchase" fix.
+class ReconMerge {
+  const ReconMerge({
+    required this.statementLine,
+    required this.captured,
+    required this.why,
+  });
+
+  /// What the bank lists (already a row in the ledger).
+  final ReconLine statementLine;
+
+  /// What Pulse captured earlier.
+  final ReconLine captured;
+  final String why;
 }
 
 class Reconciliation {
@@ -197,6 +218,10 @@ class Reconciliation {
     this.statementOnly = const [],
     this.capturedOnly = const [],
     this.ownTransfers = const [],
+    this.added = const [],
+    this.late = const [],
+    this.merges = const [],
+    this.matchedPercent,
     this.warnings = const [],
   });
   final String statementId;
@@ -219,7 +244,31 @@ class Reconciliation {
   /// Statement lines that are money moving between your own accounts or
   /// paying one of your cards. Not spending, so not "missing" either.
   final List<ReconLine> ownTransfers;
+
+  /// Lines Pulse had missed that the statement import added to the ledger.
+  final List<ReconLine> added;
+
+  /// Captured in the last days of the period: the bank may list them on the
+  /// next statement, so they are not counted as extra.
+  final List<ReconLine> late;
+
+  /// Captured payments that look like a statement line seen twice.
+  final List<ReconMerge> merges;
+
+  /// Share of the statement's purchases Pulse had already captured, 0 to 100.
+  /// Null when nothing else captured this account (the statement is then the
+  /// only record, so a percentage would mean nothing).
+  final int? matchedPercent;
   final List<String> warnings;
+
+  /// Purchases on the statement Pulse had not captured.
+  int get missing => added.length + statementOnly.length;
+
+  /// Captured payments the bank does not list.
+  int get extra => capturedOnly.length;
+
+  /// Nothing left to look at.
+  bool get clean => missing == 0 && extra == 0;
 }
 
 class StatementPassword {
