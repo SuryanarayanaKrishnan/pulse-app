@@ -1,0 +1,11 @@
+Thanks for your payment
+Here’s your receipt for Example Shop.
+Manage payments
+Order # REDACTED
+Paid today
+   25.00
+Total due
+   25.01
+Next payment
+10 Nov, 2026
+View payment schedule

@@ -1,0 +1,30 @@
+There's a payment coming up
+Your Example Shop payment of   25.00 is due in 5 days.
+It will be automatically charged to your linked card. Need more flexibility? You can also extend your due date up to 21 days.
+Pay   25.00 Extend
+Example Shop
+10 Aug, 2026
+   25.00
+10 Sep, 2026
+   25.00
+10 Oct, 2026
+   25.00
+10 Nov, 2026
+   25.01
+Due payment
+   25.00
+Date of purchase
+10 Aug, 2026
+Order number
+#REDACTED
+Total order amount
+   100.01
+Linked card
+Apple Pay Charged on due date
+Get more days to pay
+Extend your due date for even more payment flexibility
++ 7 days
++ 14 days
++ 21 days
+What if I miss a payment?
+A collection charge of   8.00 will be applied and you'll be unable to make further purchases until outstanding balances are settled.

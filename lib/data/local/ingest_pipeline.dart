@@ -23,6 +23,8 @@ import '../../core/engine/superapps.dart';
 import '../../core/engine/types.dart';
 import 'card_cycles.dart';
 import 'card_dues_store.dart' show recordDueNotice;
+import 'tabby_instalments_store.dart'
+    show recordTabbyReceipt, recordTabbySchedule;
 import 'database.dart';
 import 'ids.dart';
 import 'own_transfers_store.dart';
@@ -266,6 +268,16 @@ class IngestPipeline {
       if (await recordDueNotice(db, text, input.receivedAt ?? _clock())) {
         _dueChanges.add(null);
         return const IngestOutcome(IngestStatus.ignored, reason: 'card_due');
+      }
+      // Tabby pay-later emails: the schedule, or a receipt for one payment.
+      final at = input.receivedAt ?? _clock();
+      if (await recordTabbySchedule(db, text, at) ||
+          await recordTabbyReceipt(db, text, at)) {
+        _dueChanges.add(null);
+        return const IngestOutcome(
+          IngestStatus.ignored,
+          reason: 'tabby_instalments',
+        );
       }
     }
     await voidExpiredHolds();
