@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/analytics/event_schema.dart';
 import '../../core/learning/learning_controller.dart';
+import '../../core/privacy/app_lock.dart';
+import '../../core/privacy/data_flows.dart';
 import '../../core/router/router.dart';
 import '../../core/analytics/privacy_controller.dart';
 import '../../core/theme/tokens.dart';
@@ -50,12 +52,52 @@ class PrivacyScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: Space.sm),
                   Text(
-                    'Pulse can share a few anonymous facts about how the app is used, '
-                    'so we can fix what is confusing. It is off unless you turn it on, '
-                    'and you can change your mind at any time.',
+                    'Pulse does its work on this phone. This page lists what is '
+                    'kept here and every way something can leave it. It is '
+                    'written from the same list the app is checked against.',
                     style: context.tt.bodyMedium,
                   ),
                 ],
+              ),
+            ),
+            const SectionHeader('Stays on this phone'),
+            RowGroup(
+              indent: ListRow.leadingInset,
+              children: [
+                for (final s in localStores)
+                  ListRow(
+                    leading: const IconWell(Icons.phone_iphone_rounded),
+                    title: s.title,
+                    subtitle: s.text,
+                  ),
+              ],
+            ),
+            const SectionHeader('App lock'),
+            const _LockSection(),
+            const SectionHeader('Can leave this phone'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: Text(
+                'Everything below is off until you turn it on, or carries '
+                'nothing about you. Nothing else is sent.',
+                style: small,
+              ),
+            ),
+            for (final f in dataFlows.where((f) => f.id != 'platform'))
+              _FlowBlock(f),
+            const SectionHeader('Without internet'),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: Callout(
+                icon: Icons.wifi_off_rounded,
+                title: 'Everything on this phone keeps working',
+                text:
+                    'Logging payments, budgets, cards, goals, assets and the '
+                    'vault need no connection. Only things that involve '
+                    'someone else wait: backup and sync, shared splits, '
+                    'Gmail statements and fresh prices. They catch up when '
+                    'you are back online, and prices show the last saved '
+                    'value until then.',
               ),
             ),
             const SectionHeader('Anonymous usage'),
@@ -69,6 +111,7 @@ class PrivacyScreen extends ConsumerWidget {
                       ? 'On. Thank you.'
                       : (privacy.asked ? 'Off' : 'Off until you choose'),
                   trailing: Switch(
+                    key: const Key('usage-switch'),
                     value: privacy.sharing,
                     onChanged: (v) => privacy.setSharing(v),
                   ),
@@ -115,26 +158,6 @@ class PrivacyScreen extends ConsumerWidget {
                     'the shop names and categories described under Help improve '
                     'categories, and only if you turn that on.',
               ),
-            ),
-            const SectionHeader('Where your data lives'),
-            RowGroup(
-              indent: ListRow.leadingInset,
-              children: const [
-                ListRow(
-                  leading: IconWell(Icons.phone_iphone_rounded),
-                  title: 'On this phone',
-                  subtitle:
-                      'Your payments, cards, budgets and splits are kept in an encrypted database here. '
-                      'Your choice on this page and the anonymous id are stored here too.',
-                ),
-                ListRow(
-                  leading: IconWell(Icons.cloud_done_outlined),
-                  title: 'Synced, encrypted',
-                  subtitle:
-                      'If you turn on backup or sync, your data is scrambled on the phone '
-                      'with a key only you hold, before it is uploaded. We cannot read it.',
-                ),
-              ],
             ),
             const SectionHeader('Exactly what is shared when this is on'),
             Padding(
@@ -238,6 +261,7 @@ class _LearningSection extends ConsumerWidget {
                     ? 'On. Thank you.'
                     : 'Off. Nothing is shared.',
                 trailing: Switch(
+                  key: const Key('learning-switch'),
                   value: learning.optIn,
                   onChanged: (v) async {
                     final analytics = ref.read(analyticsProvider);
@@ -280,5 +304,145 @@ class _LearningSection extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// One way data can leave, in the order the person would ask about it.
+class _FlowBlock extends StatelessWidget {
+  const _FlowBlock(this.flow);
+  final DataFlow flow;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final sub = context.tt.bodySmall!.copyWith(color: c.textSecondary);
+    Widget line(String label, String text) => Padding(
+      padding: const EdgeInsets.only(top: Space.xs),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label ',
+              style: context.tt.bodySmall!.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            TextSpan(text: text),
+          ],
+        ),
+        style: context.tt.bodySmall,
+      ),
+    );
+    return Padding(
+      key: Key('flow-${flow.id}'),
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.lg,
+        Space.gutter,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(flow.title, style: context.tt.titleSmall),
+          Text(flow.trigger.label, style: sub),
+          line('Sent:', flow.leaves),
+          line('Never:', flow.never),
+          line('Offline:', flow.offline),
+        ],
+      ),
+    );
+  }
+}
+
+/// Face ID / fingerprint / passcode lock for the whole app.
+class _LockSection extends ConsumerWidget {
+  const _LockSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lock = ref.watch(appLockProvider);
+    final small = context.tt.bodySmall!.copyWith(
+      color: context.pc.textSecondary,
+    );
+    return ListenableBuilder(
+      listenable: lock,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RowGroup(
+            indent: ListRow.leadingInset,
+            children: [
+              ListRow(
+                leading: const IconWell(Icons.face_unlock_outlined),
+                title: 'Lock Pulse',
+                subtitle: lock.enabled
+                    ? 'On. Face ID, fingerprint or your phone passcode.'
+                    : (lock.supported
+                          ? 'Off'
+                          : 'Set a passcode on this phone to use this.'),
+                trailing: Switch(
+                  key: const Key('lock-switch'),
+                  value: lock.enabled,
+                  onChanged: lock.supported || lock.enabled
+                      ? (v) => _toggle(context, lock, v)
+                      : null,
+                ),
+              ),
+              if (lock.enabled)
+                ListRow(
+                  leading: const IconWell(Icons.timer_outlined),
+                  title: 'Ask again',
+                  subtitle: lock.delay.label,
+                  trailing: PopupMenuButton<LockDelay>(
+                    key: const Key('lock-delay'),
+                    tooltip: 'Ask again',
+                    icon: const Icon(Icons.expand_more_rounded),
+                    onSelected: lock.setDelay,
+                    itemBuilder: (_) => [
+                      for (final d in LockDelay.values)
+                        PopupMenuItem(value: d, child: Text(d.label)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.md,
+              Space.gutter,
+              0,
+            ),
+            child: Text(
+              'Pulse only hears yes or no from the phone. Your face and '
+              'fingerprint never reach Pulse. The lock also hides the screen '
+              'in the app switcher. This choice stays on this phone.',
+              style: small,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggle(
+    BuildContext context,
+    AppLockController lock,
+    bool on,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (on) {
+      final r = await lock.enable();
+      if (r == LockEnableResult.notSupported) {
+        messenger?.showSnackBar(
+          const SnackBar(
+            content: Text('Set a passcode or Face ID on this phone first.'),
+          ),
+        );
+      }
+    } else {
+      await lock.disable();
+    }
   }
 }

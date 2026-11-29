@@ -35,7 +35,7 @@ final _map = GlobalMerchantMap(
 Future<({LearningController learning, _Sink sink, PrivacyController privacy})>
 _pump(WidgetTester tester, {String start = Routes.privacy}) async {
   PulseTheme.useGoogleFonts = false;
-  tester.view.physicalSize = const Size(1170, 3200);
+  tester.view.physicalSize = const Size(1170, 45000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final learning = LearningController(MemoryKvStore(), map: _map);
@@ -70,14 +70,13 @@ void main() {
     'Privacy: the toggle is off by default, independent of usage sharing',
     (tester) async {
       final t = await _pump(tester);
-      final switches = find.byType(Switch);
-      expect(switches, findsNWidgets(2));
-      // First switch: anonymous usage. Second: help improve categories.
-      expect(tester.widget<Switch>(switches.at(0)).value, isFalse);
-      expect(tester.widget<Switch>(switches.at(1)).value, isFalse);
+      final usage = find.byKey(const Key('usage-switch'));
+      final cats = find.byKey(const Key('learning-switch'));
+      expect(tester.widget<Switch>(usage).value, isFalse);
+      expect(tester.widget<Switch>(cats).value, isFalse);
       expect(find.text('Off. Nothing is shared.'), findsOneWidget);
 
-      await tester.tap(switches.at(1));
+      await tester.tap(cats);
       await tester.pumpAndSettle();
       expect(t.learning.optIn, isTrue);
       expect(
@@ -85,12 +84,12 @@ void main() {
         isFalse,
         reason: 'analytics consent is untouched',
       );
-      expect(tester.widget<Switch>(find.byType(Switch).at(1)).value, isTrue);
+      expect(tester.widget<Switch>(find.byKey(const Key('learning-switch'))).value, isTrue);
 
-      await tester.tap(find.byType(Switch).at(0));
+      await tester.tap(find.byKey(const Key('usage-switch')));
       await tester.pumpAndSettle();
       expect(t.privacy.sharing, isTrue);
-      await tester.tap(find.byType(Switch).at(0));
+      await tester.tap(find.byKey(const Key('usage-switch')));
       await tester.pumpAndSettle();
       expect(
         t.learning.optIn,
@@ -121,9 +120,9 @@ void main() {
     'Privacy: toggling reports only yes or no through the analytics gate',
     (tester) async {
       final t = await _pump(tester);
-      await tester.tap(find.byType(Switch).at(1));
+      await tester.tap(find.byKey(const Key('learning-switch')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(Switch).at(1));
+      await tester.tap(find.byKey(const Key('learning-switch')));
       await tester.pumpAndSettle();
       final ev = t.sink.events
           .where((e) => e.name == 'learning_opt_in')
@@ -148,7 +147,7 @@ void main() {
     );
     expect(t.learning.queue.isEmpty, isFalse);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch).at(1));
+    await tester.tap(find.byKey(const Key('learning-switch')));
     await tester.pumpAndSettle();
     expect(t.learning.optIn, isFalse);
     expect(t.learning.queue.isEmpty, isTrue);

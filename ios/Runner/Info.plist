@@ -4,6 +4,8 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Unlock Pulse with Face ID. Pulse is only told yes or no. Your face is never read or stored by Pulse.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos of jewellery and documents, and scan a household invite QR code. Photos are kept on this phone and never uploaded; scanned codes are never sent anywhere.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

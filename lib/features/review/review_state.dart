@@ -4,6 +4,7 @@ import '../../capture/providers.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
+import '../../data/capture_health_providers.dart';
 import '../../data/models.dart';
 import '../../core/engine/recurring_plan.dart' show RecChoice;
 import '../../core/engine/subscriptions.dart';
@@ -42,15 +43,20 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
   ], distinct: distinct);
   final radar = await ref.watch(subRadarProvider.future);
   final choices = ref.read(recurringChoicesProvider.notifier);
+  // Read up front: the provider rebuilds once a choice is saved, after which
+  // this ref can no longer be used.
+  final reschedule = ref.read(rescheduleSubscriptionRemindersProvider);
   Future<void> decide(SubItem i, RecChoice? v) async {
     await choices.chooseKey(i.key, i.merchant, v, cadence: i.cadence);
-    await ref.read(rescheduleSubscriptionRemindersProvider)();
+    await reschedule();
   }
 
   final byId = {for (final t in txs) t.id: t};
   final fromStatements = await ref.watch(statementReviewItemsProvider.future);
+  final quiet = await ref.watch(captureReviewItemsProvider.future);
   final inPair = {for (final p in pairs) ...p};
   return orderInbox([
+    ...quiet,
     ...fromStatements,
     for (final p in pairs)
       ReviewItem(

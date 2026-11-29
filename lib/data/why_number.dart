@@ -1,6 +1,7 @@
 import '../core/engine/cap_tracker.dart';
 import '../core/engine/dates.dart';
 import 'models.dart';
+import 'splits_util.dart';
 
 /// "Why this number": the exact payments behind a figure and where each one
 /// came from. Pure Dart over the on-device ledger, so the sheet can show the
@@ -198,4 +199,224 @@ String _pct(double rate) {
   return (v - v.roundToDouble()).abs() < 0.005
       ? v.round().toString()
       : v.toStringAsFixed(1);
+}
+
+// ---------------------------------------------------------------------------
+// Figures that are built from holdings, balances or cards rather than from
+// payments: net worth, card rewards.
+// ---------------------------------------------------------------------------
+
+/// How a holding's value was arrived at.
+enum ValueBasis {
+  typed('Typed by you'),
+  market('Priced from the market'),
+  balance('Balance from your captured payments'),
+  owed('Balance owed on the card'),
+  estimate('Estimated by Pulse');
+
+  const ValueBasis(this.label);
+  final String label;
+}
+
+ValueBasis basisOf(Asset a) {
+  final id = a.id;
+  if (id.startsWith('fund:') ||
+      id.startsWith('stock:') ||
+      id.startsWith('jewel:')) {
+    return ValueBasis.market;
+  }
+  if (id.startsWith('card:')) return ValueBasis.owed;
+  if (id.startsWith('account:')) return ValueBasis.balance;
+  return a.editable ? ValueBasis.typed : ValueBasis.estimate;
+}
+
+class WhyRow {
+  const WhyRow(this.title, this.amount, {this.subtitle, this.basis});
+  final String title;
+  final double amount;
+  final String? subtitle;
+  final ValueBasis? basis;
+}
+
+class WhySection {
+  const WhySection(this.title, this.rows);
+  final String title;
+  final List<WhyRow> rows;
+  double get subtotal => rows.fold(0.0, (a, r) => a + r.amount);
+}
+
+/// A figure shown as sections of holdings. [signed] sections add, the
+/// negative ones (what you owe) are subtracted from the total.
+class WhyTree {
+  const WhyTree({
+    required this.title,
+    required this.total,
+    required this.sections,
+    this.negative = const {},
+    this.note,
+    this.prices = const [],
+    this.pricesLive = true,
+    this.estimate = false,
+  });
+  final String title;
+  final double total;
+  final List<WhySection> sections;
+
+  /// Titles of sections that are taken off.
+  final Set<String> negative;
+  final String? note;
+  final List<PriceInput> prices;
+
+  /// False when the prices are cached or bundled values.
+  final bool pricesLive;
+  final bool estimate;
+
+  double get itemised => sections.fold(
+    0.0,
+    (a, s) => a + (negative.contains(s.title) ? -s.subtotal : s.subtotal),
+  );
+  double get gap {
+    final g = total - itemised;
+    return g.abs() < 0.5 ? 0 : g;
+  }
+
+  bool get hasGap => gap != 0;
+}
+
+/// What makes up net worth: each holding with how it was valued, what you
+/// owe, and the prices used.
+WhyTree whyNetWorth(List<Asset> assets, NetWorth nw) {
+  final byKind = <AssetKind, List<Asset>>{};
+  for (final a in assets) {
+    byKind.putIfAbsent(a.kind, () => []).add(a);
+  }
+  WhySection section(AssetKind k) {
+    final rows = [
+      for (final a in byKind[k]!)
+        WhyRow(
+          a.name,
+          a.value,
+          subtitle: a.note.isEmpty ? null : a.note,
+          basis: basisOf(a),
+        ),
+    ]..sort((a, b) => b.amount.compareTo(a.amount));
+    return WhySection(k.label, rows);
+  }
+
+  final owned = [
+    for (final k in AssetKind.values)
+      if (k != AssetKind.liability && byKind.containsKey(k)) section(k),
+  ]..sort((a, b) => b.subtotal.compareTo(a.subtotal));
+  final owe = byKind.containsKey(AssetKind.liability)
+      ? [section(AssetKind.liability)]
+      : <WhySection>[];
+  return WhyTree(
+    title: 'Net worth',
+    total: nw.total,
+    sections: [...owned, ...owe],
+    negative: {for (final s in owe) s.title},
+    note:
+        'Everything you own, minus everything you owe, worked out on this '
+        'phone.',
+    prices: nw.prices,
+    pricesLive: nw.pricesLive,
+  );
+}
+
+/// Card rewards by card: [perCard] is (card name, reward in AED).
+WhyTree whyRewards(List<(String, double)> perCard, {required double total}) {
+  final rows = [
+    for (final (name, v) in perCard)
+      if (v > 0) WhyRow(name, v, basis: ValueBasis.estimate),
+  ]..sort((a, b) => b.amount.compareTo(a.amount));
+  return WhyTree(
+    title: 'Card rewards, last 90 days',
+    total: total,
+    sections: [WhySection('By card', rows)],
+    estimate: true,
+    note:
+        'Worked out from your spending and each card\'s published earn '
+        'rates and caps. Your statement shows what the bank actually paid.',
+  );
+}
+
+/// Expected cash at month end: what is in your accounts, what is already
+/// promised, and the typical spending still to come.
+///
+/// [accounts] and [dues] are rows with positive amounts. [committed] is the
+/// engine's total of bills and card dues; whatever [dues] do not explain is
+/// shown as recurring bills.
+WhyTree whyCashFlow({
+  required List<WhyRow> accounts,
+  required List<WhyRow> dues,
+  required double cashNow,
+  required double committed,
+  required double projectedEnd,
+}) {
+  final dueSum = dues.fold(0.0, (a, r) => a + r.amount);
+  final bills = committed - dueSum;
+  final goingOut = [
+    ...dues,
+    if (bills > 0.5)
+      WhyRow(
+        'Recurring bills still to come',
+        bills,
+        subtitle: 'Rent, subscriptions and other repeats this month',
+      ),
+  ];
+  final typical = cashNow - committed - projectedEnd;
+  return WhyTree(
+    title: 'Expected at month end',
+    total: projectedEnd,
+    estimate: true,
+    sections: [
+      WhySection('Cash today', accounts),
+      WhySection('Still to go out', goingOut),
+      if (typical.abs() > 0.5)
+        WhySection('Typical spending still to come', [
+          WhyRow(
+            'Based on your spending so far this month',
+            typical,
+            basis: ValueBasis.estimate,
+          ),
+        ]),
+    ],
+    negative: const {'Still to go out', 'Typical spending still to come'},
+    note:
+        'What you have now, less known bills and card dues, less what you '
+        'usually spend over the rest of the month.',
+  );
+}
+
+/// Who owes whom, group by group: your balance in each split group.
+WhyTree whySplits(List<SplitGroup> groups) {
+  final owed = <WhyRow>[], owe = <WhyRow>[];
+  for (final g in groups) {
+    final v = groupBalances(g)['me'] ?? 0;
+    if (v.abs() < 0.005) continue;
+    final n = g.expenses.length;
+    final row = WhyRow(
+      g.name,
+      v.abs(),
+      subtitle: '$n expense${n == 1 ? '' : 's'}',
+    );
+    (v > 0 ? owed : owe).add(row);
+  }
+  for (final l in [owed, owe]) {
+    l.sort((a, b) => b.amount.compareTo(a.amount));
+  }
+  final o = owed.fold(0.0, (a, r) => a + r.amount);
+  final w = owe.fold(0.0, (a, r) => a + r.amount);
+  return WhyTree(
+    title: 'Splits',
+    total: o - w,
+    sections: [
+      if (owed.isNotEmpty) WhySection('You are owed', owed),
+      if (owe.isNotEmpty) WhySection('You owe', owe),
+    ],
+    negative: const {'You owe'},
+    note:
+        'Your balance in each group: what you paid for others, less your '
+        'share, after confirmed settlements.',
+  );
 }

@@ -30,19 +30,24 @@ class SpendRow {
 
 /// A reporting window: whole months, ending with [end]'s month.
 class ReportRange {
-  // ignore: prefer_initializing_formals
-  const ReportRange(this.start, this.end, {int? months, this.payday = 1})
-    : _months = months;
+  const ReportRange(
+    this.start,
+    this.end, {
+    this.explicitMonths,
+    this.payday = 1,
+  });
   final CalDate start, end;
 
   /// The day pay lands (1 is the calendar month). Months run from one payday
   /// to the day before the next and are named by the month they start in.
   final int payday;
-  final int? _months;
+
+  /// Set by the factories; when null the count is read off [start] and [end].
+  final int? explicitMonths;
 
   /// How many budget months the range covers.
   int get months =>
-      _months ??
+      explicitMonths ??
       (end.year * 12 + end.month) - (start.year * 12 + start.month) + 1;
 
   bool contains(CalDate d) => d >= start && d <= end;
@@ -57,7 +62,7 @@ class ReportRange {
     return ReportRange(
       payCycleStartingIn(idx ~/ 12, idx % 12 + 1, payday).start,
       payCycleStartingIn(anyDay.year, anyDay.month, payday).end,
-      months: months,
+      explicitMonths: months,
       payday: payday,
     );
   }

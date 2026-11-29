@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/router/router.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -33,6 +35,26 @@ Future<void> showWhySheet(
   full: true,
   builder: (_) => WhySheet(figure: build, activityCategory: activityCategory),
 );
+
+/// "Why this number" for the month's spending, or one category of it.
+void showWhySpent(
+  BuildContext context,
+  double total, {
+  SpendCategory? category,
+}) {
+  final today = toDubaiDate(AppClock.now());
+  showWhySheet(
+    context,
+    (all) => whySpent(
+      all,
+      today: today,
+      total: total,
+      categoryId: category?.id,
+      categoryLabel: category == null ? null : 'Spent on ${category.label}',
+    ),
+    activityCategory: category?.id,
+  );
+}
 
 class WhySheet extends ConsumerWidget {
   const WhySheet({super.key, required this.figure, this.activityCategory});
@@ -220,6 +242,119 @@ class _Line extends StatelessWidget {
       ),
       onTap: () =>
           showPulseSheet<void>(context, builder: (_) => TxDetailSheet(tx: t)),
+    );
+  }
+}
+
+/// Opens "Why this number" for a figure built from holdings or cards. [build]
+/// reads the live providers and returns null while they load.
+Future<void> showWhyTreeSheet(
+  BuildContext context,
+  WhyTree? Function(WidgetRef ref) build,
+) => showPulseSheet<void>(
+  context,
+  full: true,
+  builder: (_) => WhyTreeSheet(figure: build),
+);
+
+class WhyTreeSheet extends ConsumerWidget {
+  const WhyTreeSheet({super.key, required this.figure});
+  final WhyTree? Function(WidgetRef ref) figure;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final w = figure(ref);
+    if (w == null) return const SkeletonList(rows: 5, height: 56);
+    return ListView(
+      key: const Key('why_tree_sheet'),
+      padding: const EdgeInsets.fromLTRB(0, Space.lg, 0, Space.xxxl),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Why this number', style: context.tt.bodyMedium),
+              const SizedBox(height: Space.xs),
+              Text(w.title, style: context.tt.titleLarge),
+              const SizedBox(height: Space.sm),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${w.estimate ? 'About ' : ''}${Money.aed(w.total, decimals: false)}',
+                  key: const Key('why_total'),
+                  style: PulseTheme.amount(c.textPrimary, size: 34),
+                ),
+              ),
+              if (w.note != null) ...[
+                const SizedBox(height: Space.sm),
+                Text(
+                  w.note!,
+                  style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+                ),
+              ],
+            ],
+          ),
+        ),
+        for (final s in w.sections) ...[
+          SectionHeader(
+            '${w.negative.contains(s.title) ? 'Minus: ' : ''}${s.title} · '
+            '${Money.aed(s.subtotal, decimals: false)}',
+          ),
+          RowGroup(
+            children: [
+              for (final r in s.rows)
+                ListRow(
+                  title: r.title,
+                  subtitle: [?r.subtitle, ?r.basis?.label].join(' · '),
+                  trailing: Text(
+                    Money.aed(r.amount, decimals: false),
+                    style: PulseTheme.amount(c.textPrimary),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (w.hasGap)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.md,
+              Space.gutter,
+              0,
+            ),
+            child: SurfaceCard(
+              key: const Key('why_gap'),
+              padding: const EdgeInsets.all(Space.md),
+              child: Text(
+                '${Money.aed(w.gap.abs())} of the figure is not itemised above.',
+                style: context.tt.bodySmall,
+              ),
+            ),
+          ),
+        if (w.prices.isNotEmpty) ...[
+          SectionHeader(
+            w.pricesLive ? 'Prices used' : 'Prices used (saved, not live)',
+          ),
+          RowGroup(
+            children: [
+              for (final p in w.prices)
+                ListRow(
+                  dense: true,
+                  title: p.name,
+                  subtitle:
+                      '${p.source} · ${DateFormat('d MMM, HH:mm').format(p.updatedAt)}',
+                  trailing: Text(
+                    p.value,
+                    style: PulseTheme.amount(c.textPrimary, size: 15),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
