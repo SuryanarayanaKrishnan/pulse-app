@@ -284,6 +284,7 @@ const dataFlows = <DataFlow>[
       'lib/features/wealth/cas_import_screen.dart',
       'lib/features/budgets/budget_import_screen.dart',
       'lib/capture/shortcut_links.dart',
+      'lib/features/cards/card_planner_section.dart',
     ],
   ),
   DataFlow(
