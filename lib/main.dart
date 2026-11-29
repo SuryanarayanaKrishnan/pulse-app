@@ -23,25 +23,31 @@ import 'core/packs/content_packs.dart';
 import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
+import 'core/privacy/reset_everything.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'data/local/database.dart';
 import 'data/local/open.dart';
 import 'data/providers.dart';
-import 'features/auth/reset.dart';
 import 'features/auth/session.dart';
 import 'features/onboarding/start_choice.dart';
 
+var _started = false;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  BugLog.instance.installErrorHooks();
-
-  if (Env.hasSupabase) {
-    await Supabase.initialize(
-      url: Env.supabaseUrl,
-      publishableKey: Env.supabaseAnonKey,
-    );
+  // "Sign out" runs main again to rebuild everything: set these up only once.
+  if (!_started) {
+    _started = true;
+    BugLog.instance.installErrorHooks();
+    if (Env.hasSupabase) {
+      await Supabase.initialize(
+        url: Env.supabaseUrl,
+        publishableKey: Env.supabaseAnonKey,
+      );
+    }
   }
+  appRestartHook = main;
 
   // The app lock is off until chosen; its choice lives on this phone only.
   final appLock = AppLockController(
@@ -94,12 +100,7 @@ Future<void> main() async {
     config: remoteConfig,
     dio: Env.useApi ? buildApiClient() : null,
   );
-  await packs.load(const [
-    'tips',
-    'walkthrough',
-    'parser_rules',
-    'source_status',
-  ]);
+  await packs.load(const ['tips', 'walkthrough', 'parser_rules', 'source_status']);
   // Bank-text wordings from the pack (bundled or last verified download).
   applyParserRules(defaultParserRegistry, packs.pack('parser_rules'));
   unawaited(
@@ -133,29 +134,25 @@ Future<void> main() async {
   }
 
   // Remembered first-launch steps and the sample/fresh choice: a returning
-  // person goes straight in. Signing out wipes them and restarts from here.
-  Future<Widget> buildApp() async {
-    await appLock.load();
-    await privacy.load();
-    await learning.load();
-    await merchantMemory.load();
-    final kv = SharedPrefsKvStore();
-    final session = await SessionController.load(kv);
-    String? choice;
+  // person goes straight in.
+  final kv = SharedPrefsKvStore();
+  final session = await SessionController.load(kv);
+  String? choice;
+  try {
+    choice = await kv.read(startChoiceKey);
+  } catch (_) {}
+  var sample = StartChoice.parse(choice) == StartChoice.sample;
+  if (sample && !Env.sampleAllowed) {
+    // Release builds never run on sample data: move earlier testers who
+    // picked it onto their own ledger.
+    sample = false;
     try {
-      choice = await kv.read(startChoiceKey);
+      await kv.write(startChoiceKey, StartChoice.fresh.name);
     } catch (_) {}
-    var sample = StartChoice.parse(choice) == StartChoice.sample;
-    if (sample && !Env.sampleAllowed) {
-      // Release builds never run on sample data: move earlier testers who
-      // picked it onto their own ledger.
-      sample = false;
-      try {
-        await kv.write(startChoiceKey, StartChoice.fresh.name);
-      } catch (_) {}
-    }
+  }
 
-    return ProviderScope(
+  runApp(
+    ProviderScope(
       overrides: [
         sessionProvider.overrideWith((ref) {
           ref.onDispose(session.dispose);
@@ -177,20 +174,6 @@ Future<void> main() async {
           ),
       ],
       child: const PulseApp(),
-    );
-  }
-
-  Widget? first = await buildApp();
-  runApp(
-    AppRestart(
-      builder: (context, _) => FutureBuilder<Widget>(
-        future: () {
-          final f = first;
-          first = null;
-          return f != null ? Future.value(f) : buildApp();
-        }(),
-        builder: (context, snap) => snap.data ?? const SizedBox.shrink(),
-      ),
     ),
   );
 }
