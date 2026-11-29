@@ -42,7 +42,7 @@ Future<MonthReview> buildMonthReviewData(
     for (final t in rows) {
       final d = toDubaiDate(t.postedAt);
       if (d < start || d > end) continue;
-      final name = t.merchantNormalized ?? t.merchantRaw;
+      final name = t.merchantNormalized ?? t.merchantRaw ?? '';
       spends.add(
         ReviewSpend(
           cardId: c.account.id,
