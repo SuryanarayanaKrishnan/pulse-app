@@ -22,6 +22,7 @@ import 'core/engine/sms_parser.dart' show defaultParserRegistry;
 import 'core/packs/content_packs.dart';
 import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
+import 'core/privacy/app_lock.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'data/local/database.dart';
@@ -40,6 +41,13 @@ Future<void> main() async {
       publishableKey: Env.supabaseAnonKey,
     );
   }
+
+  // The app lock is off until chosen; its choice lives on this phone only.
+  final appLock = AppLockController(
+    SharedPrefsKvStore(),
+    LocalAuthAuthenticator(),
+  );
+  await appLock.load();
 
   // Sharing is off until the person says yes; everything goes through the gate.
   final privacy = PrivacyController(SharedPrefsKvStore());
@@ -146,6 +154,7 @@ Future<void> main() async {
         remoteConfigProvider.overrideWithValue(remoteConfig),
         contentPacksProvider.overrideWithValue(packs),
         privacyControllerProvider.overrideWithValue(privacy),
+        appLockProvider.overrideWithValue(appLock),
         learningControllerProvider.overrideWithValue(learning),
         globalMerchantMapProvider.overrideWithValue(merchantMap),
         merchantMemoryProvider.overrideWithValue(merchantMemory),

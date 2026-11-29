@@ -1,0 +1,165 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/env/env.dart';
+import '../../core/privacy/app_lock.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/widgets.dart';
+
+/// Sits above the whole app. While the lock is on it hides everything behind a
+/// plain screen when the app is locked, and also while it is in the phone's
+/// app switcher, so a balance never shows in a thumbnail.
+class LockGate extends ConsumerStatefulWidget {
+  const LockGate({super.key, required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<LockGate> createState() => _LockGateState();
+}
+
+class _LockGateState extends ConsumerState<LockGate>
+    with WidgetsBindingObserver {
+  bool _inactive = false;
+  bool _askedThisTime = false;
+  bool _wentBackground = false;
+
+  late final AppLockController _lock;
+
+  @override
+  void initState() {
+    super.initState();
+    _lock = ref.read(appLockProvider);
+    WidgetsBinding.instance.addObserver(this);
+    _lock.addListener(_changed);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAsk());
+  }
+
+  @override
+  void dispose() {
+    _lock.removeListener(_changed);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final lock = _lock;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        lock.onReturned();
+        setState(() => _inactive = false);
+        // Only a real trip to the background asks again. The phone's own
+        // prompt can also pause and resume the app, and a cancelled prompt
+        // must not open another one straight away.
+        if (_wentBackground) {
+          _wentBackground = false;
+          _askedThisTime = false;
+          _maybeAsk();
+        }
+      case AppLifecycleState.inactive:
+        setState(() => _inactive = true);
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        if (!lock.busy) _wentBackground = true;
+        lock.onLeft();
+        setState(() => _inactive = true);
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  /// Opens the phone's prompt once per return, so a cancel does not loop.
+  Future<void> _maybeAsk() async {
+    if (!mounted || _askedThisTime || !_lock.locked || _lock.busy) return;
+    _askedThisTime = true;
+    await _lock.unlock();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lock = ref.watch(appLockProvider);
+    final locked = lock.locked;
+    final cover = locked || (lock.enabled && _inactive);
+    return Stack(
+      textDirection: TextDirection.ltr,
+      children: [
+        // Kept alive underneath, so unlocking returns to where you were, but
+        // never painted, tapped or read aloud while locked.
+        Positioned.fill(
+          child: Offstage(offstage: locked, child: widget.child),
+        ),
+        if (cover)
+          Positioned.fill(
+            child: _LockScreen(
+              showButton: locked,
+              busy: lock.busy,
+              onUnlock: () {
+                _askedThisTime = true;
+                lock.unlock();
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LockScreen extends StatelessWidget {
+  const _LockScreen({
+    required this.showButton,
+    required this.busy,
+    required this.onUnlock,
+  });
+  final bool showButton;
+  final bool busy;
+  final VoidCallback onUnlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Material(
+      key: const Key('lock-screen'),
+      color: c.bg,
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(Space.gutter),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 40,
+                  color: c.textSecondary,
+                ),
+                const SizedBox(height: Space.md),
+                Text('${Env.appName} is locked', style: context.tt.titleLarge),
+                const SizedBox(height: Space.xs),
+                Text(
+                  'Your money stays on this phone.',
+                  style: context.tt.bodyMedium!.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+                if (showButton) ...[
+                  const SizedBox(height: Space.xl),
+                  PrimaryButton(
+                    label: 'Unlock',
+                    icon: Icons.lock_open_rounded,
+                    loading: busy,
+                    expand: false,
+                    onPressed: busy ? null : onUnlock,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ import 'data/recurring_providers.dart'
 import 'dart:async';
 
 import 'bugreport/shake_host.dart';
+import 'features/privacy/lock_gate.dart';
 import 'core/learning/learning_controller.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -184,8 +185,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
       themeAnimationCurve: Curves.easeInOut,
       routerConfig: _router,
       scaffoldMessengerKey: AutoSettleHost.messengerKey,
-      builder: (context, child) => ShakeHost(
-        child: AutoSettleHost(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => LockGate(
+        child: ShakeHost(
+          child: AutoSettleHost(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }
