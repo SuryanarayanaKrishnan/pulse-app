@@ -176,6 +176,21 @@ class Layout {
 
   /// The same layout with the options real Mashreq and Sharjah Islamic card
   /// PDFs need, tried when nothing was found with the standard row format.
+  /// Credit-card rows where a minus sign means a purchase rather than a refund.
+  Layout withNegativeIsDebit() => Layout(
+    labels: labels,
+    useSecondDate: useSecondDate,
+    foreignBeforeLocal: foreignBeforeLocal,
+    hasBalanceColumn: hasBalanceColumn,
+    negativeIsCredit: false,
+    inferCreditFromText: inferCreditFromText,
+    summaryTable: summaryTable,
+    extraNoise: extraNoise,
+    yearlessDates: yearlessDates,
+    trailingMinusIsCredit: trailingMinusIsCredit,
+    collapseDuplicateAmounts: collapseDuplicateAmounts,
+  );
+
   Layout asYearless() => Layout(
     labels: labels,
     useSecondDate: useSecondDate,
@@ -200,6 +215,7 @@ class StatementLine {
     this.foreignAmountMinor,
     this.foreignCurrency,
     this.balanceMinor,
+    this.rawNegative = false,
   });
   final CalDate postedOn;
   final String description;
@@ -209,6 +225,9 @@ class StatementLine {
   final String? foreignCurrency;
   final int? balanceMinor;
 
+  /// The row's amount was printed with a minus sign.
+  final bool rawNegative;
+
   StatementLine withDescription(String d) => StatementLine(
     postedOn: postedOn,
     description: d,
@@ -217,6 +236,7 @@ class StatementLine {
     foreignAmountMinor: foreignAmountMinor,
     foreignCurrency: foreignCurrency,
     balanceMinor: balanceMinor,
+    rawNegative: rawNegative,
   );
 }
 
@@ -235,6 +255,9 @@ class ParsedStatement {
   final lines = <StatementLine>[];
   final warnings = <String>[];
   String parser = '';
+
+  /// Parsed with the `dd/mm` row layout.
+  bool usedYearless = false;
 }
 
 StatementKind detectKind(String text) =>
@@ -377,6 +400,9 @@ RegExp _labelRe(List<String> alts) => RegExp(
         layout.negativeIsCredit &&
         amt.negative) {
       direction = Direction.credit;
+    } else if (kind == StatementKind.creditCard && !layout.negativeIsCredit) {
+      // Purchases printed as negatives, credits as positives.
+      direction = amt.negative ? Direction.debit : Direction.credit;
     } else if (kind == StatementKind.bankAccount && amt.negative) {
       direction = Direction.debit;
     } else if (layout.inferCreditFromText && _creditWords.hasMatch(desc)) {
@@ -395,6 +421,7 @@ RegExp _labelRe(List<String> alts) => RegExp(
       foreignAmountMinor: foreignAmt,
       foreignCurrency: foreignCcy,
       balanceMinor: balance,
+      rawNegative: amt.negative,
     ),
     note,
   );
@@ -436,8 +463,37 @@ ParsedStatement parseStatementText(
       ? stmt.openingMinor
       : null;
   var canContinue = false;
+  // A row whose amounts are printed on a later line (foreign purchases:
+  // "09/10 10/10 SHOP CITY CTRY", "USD/AED 3.81", "USD -1,140.00 -4,344.72").
+  (CalDate, CalDate?, String)? pending;
+  final fxRow = RegExp(r'^([A-Z]{3})\s+(-?[\d,]+\.\d{2})\s+(-?[\d,]+\.\d{2})$');
   for (final ln in lines) {
     final m = rowStart.firstMatch(ln);
+    if (m == null && pending != null) {
+      final fx = fxRow.firstMatch(ln);
+      if (fx != null && _knownCcy.contains(fx[1])) {
+        final p = pending;
+        pending = null;
+        final (line, note) = _rowToLine(
+          p.$1,
+          p.$2,
+          p.$3,
+          [fx[2]!, fx[3]!],
+          fx[1],
+          kind,
+          layout,
+          prevBalance,
+        );
+        if (line != null) {
+          stmt.lines.add(line);
+          canContinue = false;
+        }
+        if (note != null) stmt.warnings.add('$note: ${_clip(ln)}');
+        continue;
+      }
+      if (RegExp(r'^[A-Z]{3}/[A-Z]{3}\s+[\d.]+$').hasMatch(ln)) continue;
+      pending = null;
+    }
     if (m == null) {
       if (canContinue &&
           _continuation.hasMatch(ln) &&
@@ -455,6 +511,7 @@ ParsedStatement parseStatementText(
       continue;
     }
     canContinue = false;
+    pending = null;
     final d1 = rowDate(m.namedGroup('d1'));
     final d2 = rowDate(m.namedGroup('d2'));
     if (d1 == null) continue;
@@ -464,6 +521,13 @@ ParsedStatement parseStatementText(
           !layout.foreignBeforeLocal && kind == StatementKind.creditCard,
       trailingMinus: layout.trailingMinusIsCredit,
     );
+    if (tokens.isEmpty &&
+        layout.yearlessDates &&
+        desc.length > 3 &&
+        !extraNoise.any((p) => p.hasMatch(ln))) {
+      pending = (d1, d2, desc);
+      continue;
+    }
     if (tokens.isEmpty || extraNoise.any((p) => p.hasMatch(ln))) continue;
     if (_openingRow.hasMatch(desc) || _closingRow.hasMatch(desc)) {
       final value = parseMoney(tokens.last);
@@ -547,7 +611,17 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
   };
   final dueRe = _labelRe(l.dueDate), stmtDateRe = _labelRe(l.statementDate);
   final dateFind = RegExp(lineDate, caseSensitive: false);
-  for (final ln in lines) {
+  final rewardRe = RegExp(
+    r'cash ?back|rewards?|points|miles|loyalty',
+    caseSensitive: false,
+  );
+  for (var li = 0; li < lines.length; li++) {
+    final ln = lines[li];
+    // A cashback box also has an "Opening balance 0.00 67.75" row (before and
+    // after); a real balance row carries one amount.
+    final inRewards = lines
+        .sublist(li < 4 ? 0 : li - 4, li + 1)
+        .any(rewardRe.hasMatch);
     if (_rowStart.hasMatch(ln) ||
         (layout.yearlessDates && _rowStartYearless.hasMatch(ln))) {
       continue;
@@ -600,6 +674,11 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
     ]) {
       final mm = patterns[name]!.firstMatch(ln);
       if (mm == null) continue;
+      if (inRewards &&
+          (name == 'opening' || name == 'closing') &&
+          RegExp(amountRe).allMatches(ln.substring(mm.end)).length >= 2) {
+        continue;
+      }
       final value = _firstMoney(ln, mm.end);
       if (value == null) continue;
       switch (name) {
@@ -627,6 +706,7 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
   _enbdSummary(lines, stmt);
   _sibSummary(lines, stmt);
   _fabDates(lines, stmt);
+  _unlabelledSummary(lines, stmt);
 }
 
 final _valueToken = RegExp('$lineDate|[\\d,]+\\.\\d{2}|\\d+');
@@ -693,8 +773,8 @@ void _sibSummary(List<String> lines, ParsedStatement stmt) {
   for (var i = 0; i < lines.length - 1; i++) {
     final m = head.firstMatch(lines[i]);
     if (m == null) continue;
-    final next = lines[i + 1].split(RegExp(r'\s+'));
-    if (next.length != 5 || !next.every(_plainMoney.hasMatch)) continue;
+    final next = _sibValues(lines, i + 1);
+    if (next == null) continue;
     CalDate? d(String v) => parseDate(v.replaceAll('/', '-'));
     stmt.statementDate ??= d(m[1]!);
     stmt.dueDate ??= d(m[4]!);
@@ -710,6 +790,155 @@ void _sibSummary(List<String> lines, ParsedStatement stmt) {
     return;
   }
 }
+
+const _ordinalMonth =
+    r'(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*';
+final _ordinalDate = RegExp(
+  '^(\\d{1,2})(?:st|nd|rd|th)\\s+($_ordinalMonth)\\s+(\\d{4})\$',
+  caseSensitive: false,
+);
+final _barePeriod = RegExp(
+  '(?<a>$lineDate)\\s*(?:to|-|–|through|till)\\s*(?<b>$lineDate)',
+  caseSensitive: false,
+);
+final _wholeDate = RegExp('^(?:$lineDate)\$', caseSensitive: false);
+final _limitRow = RegExp(
+  r'^(\d+(?:\.\d{2})?|[\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s+'
+  r'(?<d1>\d{1,2}/\d{1,2}/\d{4})\s+(?<d2>\d{1,2}/\d{1,2}/\d{4})\s+'
+  r'([\d,]+\.\d{2})$',
+);
+final _eiRow = RegExp(
+  r'^([\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s+'
+  r'(\d{1,2}/\d{1,2}/\d{2,4})\s+([\d,]+\.\d{2})$',
+);
+
+/// Summary rows whose labels the PDF text does not keep next to the values.
+/// Every shape is matched by what the values are (counts, dates, and for
+/// amounts that they add up), not by where the labels landed.
+void _unlabelledSummary(List<String> lines, ParsedStatement stmt) {
+  // Statement period printed bare ("29-Sep-26 to 28-Oct-26").
+  if (stmt.periodStart == null) {
+    for (final ln in lines) {
+      final pm = _barePeriod.firstMatch(ln);
+      final a = pm == null ? null : parseDate(pm.namedGroup('a')!);
+      final b = pm == null ? null : parseDate(pm.namedGroup('b')!);
+      if (a != null && b != null && a <= b && b.daysSince(a) < 100) {
+        stmt.periodStart = a;
+        stmt.periodEnd = b;
+        break;
+      }
+    }
+  }
+  // Emirates Islamic: two lines "11th Oct 2026" / "10th Nov 2026".
+  if (stmt.periodStart == null) {
+    for (var i = 0; i < lines.length - 1; i++) {
+      final a = _ordinal(lines[i]), b = _ordinal(lines[i + 1]);
+      if (a != null && b != null && a <= b && b.daysSince(a) < 100) {
+        stmt.periodStart = a;
+        stmt.periodEnd = b;
+        break;
+      }
+    }
+  }
+  // A masked card number on its own line ("4111 XXXX XXXX 1234").
+  if (stmt.last4 == null && stmt.kind == StatementKind.creditCard) {
+    final mask = RegExp(r'^\d{4,6}[ ]?[Xx*]{4}[ ]?[Xx*]{4}[ ]?(\d{4})$');
+    for (final ln in lines) {
+      final mm = mask.firstMatch(ln);
+      if (mm != null) {
+        stmt.last4 = mm[1];
+        break;
+      }
+    }
+  }
+  for (var i = 0; i < lines.length; i++) {
+    final ln = lines[i];
+    // Emirates NBD: limit, available, statement date, due date, minimum.
+    final lm = _limitRow.firstMatch(ln);
+    if (lm != null) {
+      final sd = parseDate(lm.namedGroup('d1')!);
+      final dd = parseDate(lm.namedGroup('d2')!);
+      if (sd != null && dd != null && dd > sd) {
+        stmt.creditLimitMinor ??= parseMinorUnits(lm[1]!.replaceAll(',', ''));
+        stmt.statementDate ??= sd;
+        stmt.dueDate ??= dd;
+        stmt.minDueMinor ??= parseMinorUnits(lm[5]!);
+      }
+    }
+    // Emirates Islamic: limit, available, minimum due, due date, total due,
+    // then "profit/charges  current balance" (negative = credit balance).
+    final em = _eiRow.firstMatch(ln);
+    if (em != null) {
+      final dueDate = parseDate(em[4]!);
+      final cur = RegExp(r'^([\d,]+\.\d{2})\s+(-?[\d,]+\.\d{2})$');
+      for (var j = i + 1; j < lines.length && j <= i + 4; j++) {
+        final cm = cur.firstMatch(lines[j]);
+        if (cm == null || dueDate == null) continue;
+        stmt.creditLimitMinor ??= parseMinorUnits(em[1]!);
+        stmt.minDueMinor ??= parseMinorUnits(em[3]!);
+        stmt.dueDate ??= dueDate;
+        stmt.closingMinor ??= _signed(cm[2]!);
+        break;
+      }
+    }
+    // Six amounts that add up: previous + purchases + charges - payments =
+    // total due (Emirates NBD's summary table).
+    final t = ln.split(RegExp(r'\s+'));
+    if (t.length == 6 && t.every(_plainMoney.hasMatch)) {
+      final v = [for (final x in t) _signed(x)];
+      if (v[0] + v[1] + v[2] - v[3] == v[4]) {
+        stmt.openingMinor ??= v[0];
+        stmt.totalPurchasesMinor ??= v[1];
+        stmt.totalPaymentsMinor ??= v[3];
+        stmt.closingMinor ??= v[4];
+      }
+    }
+  }
+  // Mashreq prints the labels as pictures and the dates on their own lines:
+  // the earlier of two dates 10 to 40 days apart is the statement date.
+  if (stmt.statementDate == null && stmt.dueDate == null) {
+    final dates = <CalDate>{
+      for (final ln in lines)
+        if (_wholeDate.hasMatch(ln) && parseDate(ln) != null) parseDate(ln)!,
+    }.toList()..sort();
+    for (var i = 0; i + 1 < dates.length; i++) {
+      final gap = dates[i + 1].daysSince(dates[i]);
+      if (gap >= 10 && gap <= 40) {
+        stmt.statementDate = dates[i];
+        stmt.dueDate = dates[i + 1];
+        break;
+      }
+    }
+  }
+}
+
+CalDate? _ordinal(String ln) {
+  final m = _ordinalDate.firstMatch(ln.trim());
+  return m == null ? null : parseDate('${m[1]} ${m[2]} ${m[3]}');
+}
+
+/// The five SIB summary values. Normally one row; the PDF text can split the
+/// closing balance onto a later line, so the first four are read from the row
+/// and the fifth from the next lone amount, accepted only when they add up.
+List<String>? _sibValues(List<String> lines, int at) {
+  final first = lines[at].split(RegExp(r'\s+'));
+  if (!first.every(_plainMoney.hasMatch)) return null;
+  if (first.length == 5) return first;
+  if (first.length != 4) return null;
+  for (var j = at + 1; j < lines.length && j <= at + 5; j++) {
+    final t = lines[j].trim();
+    if (!_plainMoney.hasMatch(t)) continue;
+    final v = [...first, t];
+    // Negative means owed: previous + purchases + charges + payments = closing.
+    final sum = [for (final x in v.take(4)) _signed(x)]
+        .fold(0, (a, b) => a + b);
+    return sum == _signed(v[4]) ? v : null;
+  }
+  return null;
+}
+
+int _signed(String v) =>
+    (v.startsWith('-') ? -1 : 1) * parseMinorUnits(v.replaceAll('-', ''))!;
 
 /// Dubai First (FAB) cards: "CREDIT 22-Oct-2026 16-Nov-2026" (statement date,
 /// payment due date); the labels are not extractable from the PDF.
@@ -826,6 +1055,16 @@ final _accountLayouts = <String, Layout>{
   ),
 };
 
+bool _closes(ParsedStatement s) {
+  final o = s.openingMinor, c = s.closingMinor;
+  if (o == null || c == null) return false;
+  var net = 0;
+  for (final l in s.lines) {
+    net += l.direction == Direction.debit ? l.amountMinor : -l.amountMinor;
+  }
+  return c == o + net;
+}
+
 /// Parses statement text for [institution] (null = generic layout). Returns
 /// null when no transaction lines were found.
 ParsedStatement? parseStatement(
@@ -841,10 +1080,30 @@ ParsedStatement? parseStatement(
   if (stmt.lines.isEmpty && k == StatementKind.creditCard) {
     // Real Mashreq and Sharjah Islamic cards print rows as "dd/mm dd/mm ...".
     final retry = parseStatementText(text, k, layout.asYearless());
-    if (retry.lines.isNotEmpty) stmt = retry;
+    if (retry.lines.isNotEmpty) {
+      stmt = retry;
+      stmt.usedYearless = true;
+    }
+  }
+  // Some issuers print purchases as negative amounts (SIB's older layout):
+  // when the rows do not add up to the printed balances under the usual sign
+  // convention, try the other one and keep whichever closes.
+  if (k == StatementKind.creditCard &&
+      stmt.lines.isNotEmpty &&
+      !_closes(stmt) &&
+      stmt.lines.any((l) => l.rawNegative)) {
+    final flipped = parseStatementText(
+      text,
+      k,
+      (stmt.usedYearless ? layout.asYearless() : layout).withNegativeIsDebit(),
+    );
+    if (flipped.lines.isNotEmpty && _closes(flipped)) stmt = flipped;
   }
   stmt.institution = institution;
   stmt.parser =
       '${institution ?? 'generic'}:${k == StatementKind.creditCard ? 'credit_card' : 'bank_account'}';
-  return stmt.lines.isEmpty ? null : stmt;
+  // A statement with no purchases is still a statement when its summary was
+  // read (a card unused this month); anything else with no rows is not one.
+  final readable = stmt.closingMinor != null || stmt.dueDate != null;
+  return stmt.lines.isEmpty && !readable ? null : stmt;
 }

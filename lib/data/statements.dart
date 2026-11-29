@@ -35,6 +35,9 @@ const _passwordHints = <String, String>{
   'enbd':
       'The first 4 letters of your name in lowercase, then your birth day and '
       'month as ddmm. For example, Sara with a 5 March birthday is sara0503.',
+  'eib':
+      'The first 4 letters of your name in lowercase, then your birth day and '
+      'month as ddmm. For example, Sara with a 5 March birthday is sara0503.',
   'hsbc':
       'Your date of birth as ddmmyy followed by the last 6 digits of your '
       'card number.',

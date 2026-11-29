@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../core/engine/statement_passwords.dart';
 import 'statements.dart';
 
 /// Statement PDF passwords, kept on this device only.
@@ -14,6 +17,13 @@ abstract class StatementPasswordStore {
   Future<String?> read(String institution);
   Future<void> save(String institution, String password);
   Future<void> remove(String institution);
+
+  /// Birth date, mobile and name the user gave once, so Pulse can work out
+  /// banks' passwords. Same rules as passwords: this device only, never
+  /// synced, never shown again.
+  Future<StatementDetails?> readDetails();
+  Future<void> saveDetails(StatementDetails details);
+  Future<void> clearDetails();
 }
 
 class SecureStatementPasswordStore implements StatementPasswordStore {
@@ -61,6 +71,26 @@ class SecureStatementPasswordStore implements StatementPasswordStore {
     await _storage.delete(key: '$_prefix$institution');
     await _storage.delete(key: '$_prefix$institution$_atSuffix');
   }
+
+  static const _detailsKey = 'pulse.statement_details.v1';
+
+  @override
+  Future<StatementDetails?> readDetails() async {
+    final raw = await _storage.read(key: _detailsKey);
+    if (raw == null) return null;
+    try {
+      return StatementDetails.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveDetails(StatementDetails details) =>
+      _storage.write(key: _detailsKey, value: jsonEncode(details.toJson()));
+
+  @override
+  Future<void> clearDetails() => _storage.delete(key: _detailsKey);
 }
 
 /// For tests and demo data.
@@ -87,4 +117,16 @@ class MemoryStatementPasswordStore implements StatementPasswordStore {
     _pw.remove(institution);
     _at.remove(institution);
   }
+
+  StatementDetails? _details;
+
+  @override
+  Future<StatementDetails?> readDetails() async => _details;
+
+  @override
+  Future<void> saveDetails(StatementDetails details) async =>
+      _details = details;
+
+  @override
+  Future<void> clearDetails() async => _details = null;
 }

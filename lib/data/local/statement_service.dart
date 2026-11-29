@@ -15,6 +15,7 @@ import '../../core/engine/split_settle.dart';
 import '../../core/engine/statement_import.dart';
 import '../../core/engine/statement_match.dart';
 import '../../core/engine/statement_parser.dart';
+import '../../core/engine/statement_passwords.dart';
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/statement_transfers.dart';
 import '../../core/engine/types.dart';
@@ -249,7 +250,15 @@ class LocalStatementService {
       ...saved.where((s) => s.institution == institution),
       ...saved.where((s) => s.institution != institution),
     ];
-    return [for (final s in ordered) ?await passwords.read(s.institution)];
+    final out = [for (final s in ordered) ?await passwords.read(s.institution)];
+    // Then the ones the user's own details give for this bank.
+    final details = await passwords.readDetails();
+    if (details != null) {
+      for (final p in derivedPasswords(institution, details)) {
+        if (!out.contains(p)) out.add(p);
+      }
+    }
+    return out;
   }
 
   /// Reads a statement file of any supported kind (PDF, CSV, Excel .xlsx,

@@ -1,0 +1,23 @@
+Credit Card Statement
+Credit Limit
+Available Credit Limit (AED)
+Statement Date
+Payment Due Date Minimum Payment Due
+Transaction Date
+Posting Date Description
+Amount
+Card Number:
+Statement Period:
+EXAMPLE NAME
+4111 XXXX XXXX 1234
+Example Visa Credit Card
+29-Sep-26 to 28-Oct-26 Page 2 of 5
+20000 15,000.00 28/10/2026 22/11/2026 150.00
+27/09/2026 29/09/2026 EXAMPLE STORE ONE DUBAI ARE 100.00
+29/09/2026 29/09/2026 TRANSFER PAYMENT RECEIVED THANK YOU 80.00CR
+05/10/2026 07/10/2026 EXAMPLE STORE TWO DUBAI ARE 400.00
+Previous Statement
+Due (AED)
+Payments/Credits (AED) Total Payment Due (AED)
+Current Balance (AED)
+200.00 500.00 0.00 80.00 620.00 620.00

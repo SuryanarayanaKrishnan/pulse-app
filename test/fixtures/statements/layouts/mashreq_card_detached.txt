@@ -1,0 +1,17 @@
+Cashback Credit Card
+Card No
+Minimum payment due
+Payment due date
+Statement date
+Summary
+Previous balance
+0.00
+09/12/2026
+4600 XXXX XXXX 1234
+12/11/2026
+Category Total Amount Spent Cash Back Cash Back Earned
+Opening balance 0.00 10.00
+Closing Balance 0.00 10.00
+transaction date posting date description transaction reference AED amount
+29/10 29/10 mobile paymentdubai 1700000001 44.00 -
+11/11 12/11 EXAMPLE SHOP DUBAI ARE 1700000002 20.00
