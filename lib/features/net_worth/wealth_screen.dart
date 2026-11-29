@@ -14,6 +14,8 @@ import '../../core/engine/valuation.dart' show FundValue;
 import '../../data/goal_models.dart' show GoalView;
 import '../../data/investing_service.dart' show StockView;
 import '../../data/models.dart';
+import '../../data/why_number.dart';
+import '../why/why_sheet.dart';
 import '../../data/wealth_service.dart' show FundView;
 import '../../data/providers.dart';
 import '../../core/household/household_engine.dart' show NwScope;
@@ -32,6 +34,13 @@ import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
 
 /// "12 min ago", "3 h ago", "6 days ago".
+/// "Why this number" for net worth: holdings, debts, prices used.
+void showNetWorthWhy(BuildContext context) => showWhyTreeSheet(context, (ref) {
+  final nw = ref.watch(netWorthProvider).value;
+  final assets = ref.watch(assetsProvider).value;
+  return nw == null || assets == null ? null : whyNetWorth(assets, nw);
+});
+
 String ago(DateTime t, {DateTime? now}) {
   final d = (now ?? DateTime.now()).difference(t);
   if (d.inMinutes < 1) return 'just now';
@@ -97,6 +106,7 @@ class WealthScreen extends ConsumerWidget {
                     child: HeroNumber(
                       label: 'Net worth',
                       value: nw.total,
+                      onTap: () => showNetWorthWhy(context),
                       caption:
                           '${nw.changePct >= 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
                       captionColor: nw.changePct >= 0 ? c.positive : c.negative,

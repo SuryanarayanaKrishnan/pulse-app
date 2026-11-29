@@ -1,3 +1,5 @@
+import 'package:flutter/painting.dart' show Color;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -41,6 +43,8 @@ SpendCategory cat(String id) =>
     SpendCategory.defaults.firstWhere((c) => c.id == id);
 
 void main() {
+  whyTreeTests();
+  whyCashSplitTests();
   const today = CalDate(2026, 11, 20);
   final d = DateTime.utc(2026, 11, 10, 8);
 
@@ -147,5 +151,125 @@ void main() {
       expect(w.estimate, isTrue);
       expect(w.hasGap, isFalse);
     });
+  });
+}
+
+void whyTreeTests() {
+  group('whyNetWorth', () {
+    const nw = NetWorth(
+      total: 9000,
+      series: [9000],
+      changePct: 0,
+      changeAed: 0,
+    );
+    final assets = [
+      const Asset(
+        id: 'account:1',
+        name: 'ENBD current',
+        kind: AssetKind.cash,
+        value: 5000,
+        note: 'Account balance',
+        editable: true,
+      ),
+      const Asset(
+        id: 'fund:abc',
+        name: 'Index fund',
+        kind: AssetKind.funds,
+        value: 6000,
+      ),
+      const Asset(
+        id: 'card:1',
+        name: 'SIB Cashback',
+        kind: AssetKind.liability,
+        value: 2000,
+        note: 'Card balance',
+      ),
+    ];
+
+    test('assets minus debts reconcile and each holding says how', () {
+      final w = whyNetWorth(assets, nw);
+      expect(w.sections.map((s) => s.title), [
+        'Mutual funds',
+        'Cash',
+        'Liabilities',
+      ]);
+      expect(w.negative, {'Liabilities'});
+      expect(w.itemised, 9000);
+      expect(w.hasGap, isFalse);
+      final fund = w.sections.first.rows.single;
+      expect(fund.basis, ValueBasis.market);
+      expect(w.sections[1].rows.single.basis, ValueBasis.balance);
+      expect(w.sections[2].rows.single.basis, ValueBasis.owed);
+    });
+
+    test('a figure that differs from the holdings shows a gap', () {
+      const off = NetWorth(
+        total: 9500,
+        series: [9500],
+        changePct: 0,
+        changeAed: 0,
+      );
+      final w = whyNetWorth(assets, off);
+      expect(w.gap, 500);
+      expect(w.hasGap, isTrue);
+    });
+  });
+
+  test('whyRewards lists cards, biggest first, and drops zeros', () {
+    final w = whyRewards([('A', 10), ('B', 40), ('C', 0)], total: 50);
+    expect(w.sections.single.rows.map((r) => r.title), ['B', 'A']);
+    expect(w.estimate, isTrue);
+    expect(w.hasGap, isFalse);
+  });
+}
+
+void whyCashSplitTests() {
+  test(
+    'cash flow: cash minus promised minus typical spend equals the figure',
+    () {
+      final w = whyCashFlow(
+        accounts: const [WhyRow('Current', 10000)],
+        dues: const [WhyRow('SIB card', 2000)],
+        cashNow: 10000,
+        committed: 3500,
+        projectedEnd: 4000,
+      );
+      expect(w.sections.map((s) => s.title), [
+        'Cash today',
+        'Still to go out',
+        'Typical spending still to come',
+      ]);
+      // bills = 3500 - 2000 = 1500 shown as its own row
+      expect(w.sections[1].rows.map((r) => r.amount), [2000, 1500]);
+      expect(w.sections[2].rows.single.amount, 2500);
+      expect(w.itemised, 4000);
+      expect(w.hasGap, isFalse);
+    },
+  );
+
+  test('splits: per group balances, owed minus owe', () {
+    const me = Member('me', 'Me', Color(0xFF000000));
+    const you = Member('u', 'Sam', Color(0xFF111111));
+    SplitGroup g(String name, String paidBy) => SplitGroup(
+      id: name,
+      name: name,
+      emoji: '',
+      members: const [me, you],
+      expenses: [
+        SplitExpense(
+          id: 'e$name',
+          title: 'Dinner',
+          paidBy: paidBy,
+          amount: 100,
+          participants: const ['me', 'u'],
+          date: DateTime(2026, 11, 1),
+        ),
+      ],
+    );
+    final w = whySplits([g('Trip', 'me'), g('Flat', 'u')]);
+    expect(w.sections.map((s) => s.title), ['You are owed', 'You owe']);
+    expect(w.total, 0);
+    expect(w.sections.first.rows.single.amount, 50);
+    expect(w.hasGap, isFalse);
   });
 }
