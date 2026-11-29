@@ -1,0 +1,201 @@
+import '../core/engine/cap_tracker.dart';
+import '../core/engine/dates.dart';
+import 'models.dart';
+
+/// "Why this number": the exact payments behind a figure and where each one
+/// came from. Pure Dart over the on-device ledger, so the sheet can show the
+/// same working that produced the figure, and tests can pin it.
+
+/// How a payment reached Pulse, one step finer than [TxSource]: a matched
+/// emailed receipt is proof of its own.
+enum Evidence {
+  sms('SMS', 'Bank text message'),
+  shortcut('Shortcut', 'Apple Pay Shortcut'),
+  wallet('Wallet', 'Wallet notification'),
+  statement('Statement', 'Card statement'),
+  email('Email', 'Emailed receipt'),
+  manual('Manual', 'Typed in by you');
+
+  const Evidence(this.label, this.long);
+  final String label;
+  final String long;
+
+  /// Read by Pulse from a bank message or statement, not typed.
+  bool get automatic => this != manual;
+}
+
+Evidence evidenceOf(Transaction t) => switch (t.source) {
+  TxSource.sms => Evidence.sms,
+  TxSource.applePayShortcut => Evidence.shortcut,
+  TxSource.walletNotification => Evidence.wallet,
+  TxSource.statement => Evidence.statement,
+  TxSource.manual => t.receiptRef != null ? Evidence.email : Evidence.manual,
+};
+
+/// A payment that counts toward Spent (same rule the Budget uses): money out,
+/// not hidden, not a move between your own accounts, an expense category.
+bool countsAsSpend(Transaction t) =>
+    !t.isIncome &&
+    !t.excluded &&
+    !t.isOwnTransfer &&
+    t.category.kind == CategoryKind.expense;
+
+/// One payment in the working, with what it adds to the figure.
+class WhyLine {
+  const WhyLine(this.tx, this.amount, {this.overCap = false});
+  final Transaction tx;
+
+  /// What this payment adds to the figure (AED).
+  final double amount;
+
+  /// A cap working only: the cap was already full when this one came, so it
+  /// earned nothing.
+  final bool overCap;
+}
+
+/// How many payments, and how much, came in through one [Evidence].
+class SourceShare {
+  const SourceShare(this.evidence, this.count, this.amount);
+  final Evidence evidence;
+  final int count;
+  final double amount;
+}
+
+class WhyBreakdown {
+  const WhyBreakdown({
+    required this.title,
+    required this.total,
+    required this.lines,
+    this.unit = 'AED',
+    this.note,
+    this.estimate = false,
+  });
+
+  final String title;
+
+  /// The figure on the screen the person tapped.
+  final double total;
+  final List<WhyLine> lines;
+  final String unit;
+
+  /// One honest line about how the figure was worked out.
+  final String? note;
+
+  /// The figure is a close estimate (a cap's cashback at its category rate).
+  final bool estimate;
+
+  double get itemised => lines.fold(0.0, (a, l) => a + l.amount);
+
+  /// The part of [total] that no listed payment explains (a split's share
+  /// taken off, say). Zero when the lines add up.
+  double get gap {
+    final g = total - itemised;
+    return g.abs() < 0.5 ? 0 : g;
+  }
+
+  bool get hasGap => gap != 0;
+
+  List<SourceShare> get bySource {
+    final count = <Evidence, int>{};
+    final amount = <Evidence, double>{};
+    for (final l in lines) {
+      final e = evidenceOf(l.tx);
+      count[e] = (count[e] ?? 0) + 1;
+      amount[e] = (amount[e] ?? 0) + l.amount;
+    }
+    return [
+      for (final e in Evidence.values)
+        if (count.containsKey(e)) SourceShare(e, count[e]!, amount[e]!),
+    ]..sort((a, b) => b.amount.compareTo(a.amount));
+  }
+
+  /// Share of the listed amount Pulse read itself, 0 to 1.
+  double get autoShare {
+    final sum = lines.fold(0.0, (a, l) => a + l.amount.abs());
+    if (sum == 0) return 1;
+    final auto = lines
+        .where((l) => evidenceOf(l.tx).automatic)
+        .fold(0.0, (a, l) => a + l.amount.abs());
+    return auto / sum;
+  }
+
+  /// Payments you have not looked at yet.
+  int get unreviewed => lines.where((l) => !l.tx.reviewed).length;
+}
+
+List<WhyLine> _newestFirst(List<WhyLine> l) =>
+    l..sort((a, b) => b.tx.date.compareTo(a.tx.date));
+
+/// The payments behind "Spent" for the month holding [today], or for one
+/// category of it. [total] is the figure that was on screen.
+WhyBreakdown whySpent(
+  List<Transaction> all, {
+  required CalDate today,
+  required double total,
+  String? categoryId,
+  String? categoryLabel,
+}) {
+  final lines = <WhyLine>[];
+  for (final t in all) {
+    if (!countsAsSpend(t)) continue;
+    final d = toDubaiDate(t.date);
+    if (d.year != today.year || d.month != today.month) continue;
+    if (categoryId != null && t.category.id != categoryId) continue;
+    lines.add(WhyLine(t, t.amount));
+  }
+  return WhyBreakdown(
+    title: categoryLabel ?? 'Spent this month',
+    total: total,
+    lines: _newestFirst(lines),
+    note:
+        'Card and account payments this month, not your own transfers or '
+        'anything you excluded.',
+  );
+}
+
+/// The payments behind a cashback cap meter: this cycle's spend on the card
+/// (and any card sharing its cap) in the meter's categories, each with the
+/// cashback it earns at the meter's rate, up to the cap.
+WhyBreakdown whyCap(List<Transaction> all, CardCapStatus card, CapMeter m) {
+  final cards = {card.cardId, ...card.sharedWith};
+  final rate = m.rate;
+  final picked = <Transaction>[];
+  for (final t in all) {
+    if (!cards.contains(t.cardId) || !countsAsSpend(t)) continue;
+    final d = toDubaiDate(t.date);
+    if (d < card.cycleStart || d > card.cycleEnd) continue;
+    if (!m.isTotal && !m.categories.contains(_slug(t.category.id))) continue;
+    picked.add(t);
+  }
+  picked.sort((a, b) => a.date.compareTo(b.date));
+  var left = m.capAed;
+  final lines = <WhyLine>[];
+  for (final t in picked) {
+    final want = rate == null ? 0.0 : t.amount * rate;
+    final got = want < left ? want : left;
+    left -= got;
+    lines.add(WhyLine(t, got, overCap: want > 0 && got < want - 0.005));
+  }
+  return WhyBreakdown(
+    title: m.isTotal ? '${card.title} cashback' : '${card.title}, ${m.label}',
+    total: m.earnedAed,
+    unit: m.isCashback ? 'AED' : 'AED value',
+    estimate: true,
+    lines: _newestFirst(lines),
+    note: rate == null
+        ? 'This rule pays nothing itself.'
+        : 'Each payment at ${_pct(rate)}%, '
+              'stopping at the AED ${m.capAed.toStringAsFixed(0)} cap. '
+              'The bank\'s own figure on your statement is final.',
+  );
+}
+
+/// Reward rules see a custom category as `other`.
+String _slug(String id) => id.startsWith('c_') ? 'other' : id;
+
+String _pct(double rate) {
+  final v = rate * 100;
+  return (v - v.roundToDouble()).abs() < 0.005
+      ? v.round().toString()
+      : v.toStringAsFixed(1);
+}
