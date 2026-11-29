@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_which_card_short">Which card?</string>
+    <string name="shortcut_which_card_long">Which card should I use?</string>
+</resources>
