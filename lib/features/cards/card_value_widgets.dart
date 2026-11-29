@@ -252,7 +252,7 @@ class AnnualFeeSection extends ConsumerWidget {
 
     final source = rule.sourceUrl == null ? null : _host(rule.sourceUrl!);
     final String ruleNote = rule.confirmed
-        ? 'Checked ${rule.verifiedOn}${source == null ? '' : ' · $source'}'
+        ? '“${rule.quote}” · ${source ?? 'bank'} · checked ${rule.verifiedOn}'
         : 'Not confirmed with the bank. Check before relying on it.';
     final String? action = switch (o.state) {
       FeeState.waived => null,

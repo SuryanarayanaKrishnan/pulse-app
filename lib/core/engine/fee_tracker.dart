@@ -20,6 +20,7 @@ class FeeRule {
     this.confirmed = false,
     this.sourceUrl,
     this.verifiedOn,
+    this.quote,
   });
 
   final int feeMinor;
@@ -32,10 +33,15 @@ class FeeRule {
   /// The rule as the catalog words it, shown verbatim.
   final String? text;
 
-  /// True when the catalog entry carries a verification date.
+  /// True when the waiver itself carries an official source and the day it
+  /// was read there. A card-level check does not count: the page it was
+  /// verified against may say nothing about the waiver.
   final bool confirmed;
   final String? sourceUrl;
   final String? verifiedOn;
+
+  /// The bank's own words for the rule, when sourced.
+  final String? quote;
 
   bool get hasSpendWaiver => spendMinor != null && spendMinor! > 0;
 }
@@ -45,22 +51,28 @@ FeeRule? parseFeeRule({
   required int annualFeeMinor,
   required Map<String, Object?> perks,
   int? specWaiverSpendMinor,
-  String? verifiedOn,
-  String? sourceUrl,
 }) {
   if (annualFeeMinor <= 0) return null;
   final raw = perks['fee_waiver'];
   final w = raw is Map ? Map<String, Object?>.from(raw) : <String, Object?>{};
   final spend = (w['spend_minor'] as num?)?.toInt() ?? specWaiverSpendMinor;
   final text = w['text'];
+  final url = w['source_url'], on = w['verified_on'], quote = w['quote'];
+  final sourced =
+      url is String &&
+      url.startsWith('https://') &&
+      on is String &&
+      quote is String &&
+      quote.trim().isNotEmpty;
   return FeeRule(
     feeMinor: annualFeeMinor,
     spendMinor: (spend != null && spend > 0) ? spend : null,
     firstYearFree: w['first_year_free'] == true,
     text: text is String && text.trim().isNotEmpty ? text.trim() : null,
-    confirmed: verifiedOn != null,
-    sourceUrl: sourceUrl,
-    verifiedOn: verifiedOn,
+    confirmed: sourced,
+    sourceUrl: sourced ? url : null,
+    verifiedOn: sourced ? on : null,
+    quote: sourced ? quote.trim() : null,
   );
 }
 
