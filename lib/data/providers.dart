@@ -27,6 +27,7 @@ import '../core/engine/budget_moves.dart';
 import 'budget_plan_service.dart';
 import 'goal_models.dart';
 import 'local/budget_plan_store.dart';
+import 'local/card_due_reminders.dart';
 import 'goal_service.dart';
 import 'local/goal_store.dart';
 import 'local/attachments.dart';
@@ -220,6 +221,17 @@ final remindersProvider = Provider<Reminders>(
       ? const NoopReminders()
       : LocalNotificationReminders(),
 );
+
+/// Notifications before each card's payment is due, with the amount that
+/// avoids interest. Null with no on-device database.
+final cardDueRemindersProvider = Provider<CardDueReminderService?>((ref) {
+  final db = ref.watch(localDatabaseProvider);
+  if (db == null) return null;
+  return CardDueReminderService(
+    db: db,
+    reminders: ref.watch(remindersProvider),
+  );
+});
 
 /// Gold and FX prices: fetched from the shared snapshot when `API_BASE_URL`
 /// is set, cached locally, with a bundled fallback.
@@ -555,6 +567,9 @@ final Provider<LocalStatementService?> localStatementServiceProvider =
         passwords: ref.watch(statementPasswordStoreProvider),
         locked: kIsWeb ? MemoryLockedFileStore() : PrivateLockedFileStore(),
         pipeline: ref.watch(ingestPipelineProvider),
+        onDuesChanged: () async {
+          await ref.read(cardDueRemindersProvider)?.reschedule();
+        },
         onTransfer: (c, minor) =>
             ref.read(autoSettleServiceProvider).handle(c, minor),
       );

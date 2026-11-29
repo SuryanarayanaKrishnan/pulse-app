@@ -51,6 +51,10 @@ Future<void> _pump(WidgetTester t, String route, OverrunReport report) async {
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
         overrunKvProvider.overrideWithValue(MemoryKvStore()),
+        // Home shows one insight and a due bill outranks an overrun. The mock
+        // cards' fixed due date is overdue by the wall clock, so no cards here:
+        // this test is about the overrun line, not bills.
+        myCardsProvider.overrideWith((ref) async => const <CreditCard>[]),
         overrunReportProvider.overrideWith((ref) async => report),
         sessionProvider.overrideWith(
           (ref) => SessionController(
