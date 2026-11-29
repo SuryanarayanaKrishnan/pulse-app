@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/engine/dates.dart';
+import '../../core/engine/statement_passwords.dart';
 import '../../core/router/router.dart';
 
 import 'package:intl/intl.dart';
@@ -450,11 +452,82 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
   bool _busy = false;
   bool _obscure = true;
   String? _wrong;
+  final _dob = TextEditingController();
+  final _mobile = TextEditingController();
+  final _first = TextEditingController();
+  bool _detailsSaved = false;
+  bool _showDetails = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ref
+        .read(statementPasswordStoreProvider)
+        .readDetails()
+        .then((d) {
+          if (mounted && d != null && !d.isEmpty) {
+            setState(() => _detailsSaved = true);
+          }
+        })
+        .catchError((_) {});
+  }
 
   @override
   void dispose() {
     _pw.dispose();
+    _dob.dispose();
+    _mobile.dispose();
+    _first.dispose();
     super.dispose();
+  }
+
+  /// Birth date typed as ddmmyyyy (or dd/mm/yyyy).
+  CalDate? get _dobValue {
+    final t = _dob.text.replaceAll(RegExp(r'\D'), '');
+    if (t.length != 8) return null;
+    return parseDate(
+      '${t.substring(0, 2)}/${t.substring(2, 4)}/${t.substring(4)}',
+    );
+  }
+
+  Future<void> _saveDetails() async {
+    final d = StatementDetails(
+      birthDate: _dobValue,
+      mobile: _mobile.text.replaceAll(RegExp(r'\D'), ''),
+      firstName: _first.text.trim(),
+    );
+    if (d.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(statementPasswordStoreProvider).saveDetails(d);
+      _dob.clear();
+      _mobile.clear();
+      _first.clear();
+      await ref.read(localStatementServiceProvider)?.retryLocked();
+      ref.invalidate(statementsProvider);
+      Haptics.success();
+      if (mounted) {
+        setState(() {
+          _detailsSaved = true;
+          _showDetails = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your details on this device.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _clearDetails() async {
+    await ref.read(statementPasswordStoreProvider).clearDetails();
+    if (mounted) setState(() => _detailsSaved = false);
   }
 
   Future<void> _save() async {
@@ -541,6 +614,78 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
           if (_inst != null) ...[
             Text(statementPasswordHint(_inst), style: context.tt.bodyMedium),
             const SizedBox(height: Space.md),
+            if (derivableBanks.contains(_inst)) ...[
+              if (_detailsSaved)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: c.positive,
+                    ),
+                    const SizedBox(width: Space.xs),
+                    Expanded(
+                      child: Text(
+                        'Pulse can work this password out from your details.',
+                        key: const Key('details_saved'),
+                        style: context.tt.bodySmall,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _clearDetails,
+                      child: const Text('Remove'),
+                    ),
+                  ],
+                )
+              else if (!_showDetails)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const Key('use_my_details'),
+                    onPressed: () => setState(() => _showDetails = true),
+                    child: const Text('Work it out from my details instead'),
+                  ),
+                )
+              else ...[
+                TextField(
+                  key: const Key('details_dob'),
+                  controller: _dob,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    hintText: 'Date of birth (ddmmyyyy)',
+                  ),
+                ),
+                const SizedBox(height: Space.sm),
+                TextField(
+                  key: const Key('details_mobile'),
+                  controller: _mobile,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(hintText: 'Mobile number'),
+                ),
+                const SizedBox(height: Space.sm),
+                TextField(
+                  key: const Key('details_name'),
+                  controller: _first,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    hintText: 'First name as on the card',
+                  ),
+                ),
+                const SizedBox(height: Space.sm),
+                OutlinedButton(
+                  key: const Key('save_details'),
+                  onPressed: _busy ? null : _saveDetails,
+                  child: const Text('Save my details'),
+                ),
+                const SizedBox(height: Space.xs),
+                Text(
+                  'Kept only in this phone\'s secure storage, used to open '
+                  'statements, never uploaded or shown again.',
+                  style: context.tt.bodySmall,
+                ),
+              ],
+              const SizedBox(height: Space.md),
+            ],
           ],
           TextField(
             controller: _pw,

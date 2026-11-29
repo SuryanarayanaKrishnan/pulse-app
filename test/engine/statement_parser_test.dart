@@ -140,6 +140,73 @@ void realLayoutTests() {
     });
   });
 
+  test('SIB with signed amounts: purchases negative, closing on a later line, '
+      'foreign purchase over three lines', () {
+    expect(read('sib_card_signed.txt'), {
+      'last4': '1234',
+      'statement': '2026-10-14',
+      'due': '2026-10-30',
+      'min': 5000,
+      'opening': 0,
+      'closing': 65400,
+      'lines': 6,
+      'credits': 2,
+      'recon': 'matched',
+    });
+    final fx = parseStatement(
+      File('test/fixtures/statements/layouts/sib_card_signed.txt')
+          .readAsStringSync(),
+    )!.lines.firstWhere((l) => l.foreignCurrency == 'USD');
+    expect(fx.amountMinor, 73400);
+    expect(fx.foreignAmountMinor, 20000);
+  });
+
+  test('Emirates NBD with the labels apart from the values', () {
+    expect(read('enbd_card_detached.txt', institution: 'enbd'), {
+      'last4': '1234',
+      'statement': '2026-10-28',
+      'due': '2026-11-22',
+      'min': 15000,
+      'opening': 20000,
+      'closing': 62000,
+      'lines': 3,
+      'credits': 1,
+      'recon': 'matched',
+    });
+  });
+
+  test('Emirates Islamic with no purchases is still a statement', () {
+    final s = parseStatement(
+      File('test/fixtures/statements/layouts/ei_card_empty.txt')
+          .readAsStringSync(),
+      institution: 'eib',
+    );
+    expect(s, isNotNull);
+    expect(s!.lines, isEmpty);
+    expect(s.periodStart?.toIso(), '2026-10-11');
+    expect(s.periodEnd?.toIso(), '2026-11-10');
+    expect(s.closingMinor, -5200);
+    expect(s.dueDate?.toIso(), '2026-12-05');
+  });
+
+  test(
+    'Mashreq: dates on their own lines, cashback box is not the balance',
+    () {
+      final s = parseStatement(
+        File('test/fixtures/statements/layouts/mashreq_card_detached.txt')
+            .readAsStringSync(),
+        institution: 'mashreq',
+      )!;
+      expect(s.statementDate?.toIso(), '2026-11-12');
+      expect(s.dueDate?.toIso(), '2026-12-09');
+      expect(s.closingMinor, isNull);
+      expect(s.lines.map((l) => l.postedOn.toIso()), [
+        '2026-10-29',
+        '2026-11-11',
+      ]);
+    },
+  );
+
   test(
     'Dubai First: statement and due date come from the line after "CREDIT"',
     () {
