@@ -29,6 +29,7 @@ import '../rewards/reward_moment.dart';
 import '../coach/coach_progress.dart';
 import '../discover/all_features_sheet.dart';
 import '../onboarding/start_choice.dart';
+import '../tour/nudges.dart';
 import '../tour/tour_progress.dart';
 
 String _ordinal(int d) => (d % 100 >= 11 && d % 100 <= 13)
@@ -379,6 +380,14 @@ class HelpSettings extends ConsumerWidget {
         indent: ListRow.leadingInset,
         children: [
           ListRow(
+            key: const Key('what_pulse_can_do'),
+            leading: const IconWell(Icons.auto_awesome_outlined),
+            title: 'What Pulse can do',
+            subtitle: 'Every feature in one list, with search',
+            chevron: true,
+            onTap: () => showAllFeaturesSheet(context),
+          ),
+          ListRow(
             leading: const IconWell(Icons.play_circle_outline_rounded),
             title: 'Replay the tour',
             subtitle: 'Four short moments, about 20 seconds',
@@ -406,6 +415,7 @@ class HelpSettings extends ConsumerWidget {
             subtitle: 'Show the first-visit tip on each tab again',
             onTap: () async {
               await ref.read(tourProgressProvider.notifier).resetTips();
+              await ref.read(nudgeProvider.notifier).resetAll();
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(

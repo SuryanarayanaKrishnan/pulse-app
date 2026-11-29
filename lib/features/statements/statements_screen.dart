@@ -647,7 +647,9 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   child: TextButton(
                     key: const Key('use_my_details'),
                     onPressed: () => setState(() => _showDetails = true),
-                    child: const Text('Work it out from my details instead'),
+                    child: const Text(
+                      'Or let Pulse work it out from my details',
+                    ),
                   ),
                 )
               else ...[
@@ -656,7 +658,8 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   controller: _dob,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    hintText: 'Date of birth (ddmmyyyy)',
+                    labelText: 'Date of birth',
+                    hintText: 'ddmmyyyy, for example 05031980',
                   ),
                 ),
                 const SizedBox(height: Space.sm),
@@ -664,7 +667,10 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   key: const Key('details_mobile'),
                   controller: _mobile,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(hintText: 'Mobile number'),
+                  decoration: const InputDecoration(
+                    labelText: 'Mobile number',
+                    hintText: 'The number your bank has on file',
+                  ),
                 ),
                 const SizedBox(height: Space.sm),
                 TextField(
@@ -672,7 +678,8 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   controller: _first,
                   autocorrect: false,
                   decoration: const InputDecoration(
-                    hintText: 'First name as on the card',
+                    labelText: 'First name',
+                    hintText: 'As printed on the card',
                   ),
                 ),
                 const SizedBox(height: Space.sm),
@@ -681,8 +688,14 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   controller: _card6,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    hintText: 'Last 6 digits of your HSBC card (HSBC only)',
+                    labelText: 'Card digits (HSBC only)',
+                    hintText: 'Last 6 digits of your HSBC card',
                   ),
+                ),
+                const SizedBox(height: Space.sm),
+                Text(
+                  'All optional. Fill in only what your bank uses for the password.',
+                  style: context.tt.bodySmall,
                 ),
                 const SizedBox(height: Space.sm),
                 OutlinedButton(
@@ -707,7 +720,8 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
             enableSuggestions: false,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: 'PDF password',
+              labelText: 'PDF password',
+              hintText: 'The password your bank set on this PDF',
               suffixIcon: IconButton(
                 tooltip: _obscure ? 'Show' : 'Hide',
                 icon: Icon(
@@ -740,6 +754,15 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
             label: 'Save password',
             loading: _busy,
             onPressed: _inst != null && _pw.text.isNotEmpty ? _save : null,
+          ),
+          const SizedBox(height: Space.sm),
+          Center(
+            child: TextAction(
+              'Skip for now',
+              key: const Key('password_skip'),
+              color: c.textSecondary,
+              onTap: () => Navigator.of(context).pop(),
+            ),
           ),
         ],
       ),

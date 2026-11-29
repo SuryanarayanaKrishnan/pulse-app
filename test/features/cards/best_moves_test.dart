@@ -77,7 +77,9 @@ void main() {
 
   group('on screen', () {
     MemoryKvStore tourKv() {
-      final k = MemoryKvStore()..data['tour.seen'] = '1';
+      final k = MemoryKvStore()
+        ..data['tour.seen'] = '1'
+        ..data['nudge.last'] = '${DateTime.now().millisecondsSinceEpoch}';
       for (final t in ['home', 'budget', 'cards', 'splits', 'wealth']) {
         k.data['tips.seen.$t'] = '1';
       }
