@@ -9,6 +9,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/card_util.dart';
+import '../../../data/models.dart';
 import '../../../data/providers.dart';
 import '../../../data/splits_util.dart';
 import '../../cards/card_widgets.dart';
@@ -21,6 +22,9 @@ import '../../goals/goals_screen.dart';
 import '../../budgets/overrun_section.dart';
 import '../../cards/best_moves_strip.dart';
 import '../../cards/cap_watch_card.dart';
+import '../../net_worth/wealth_screen.dart' show showNetWorthWhy;
+import '../../why/why_sheet.dart';
+import '../../../data/why_number.dart';
 import '../home_extras.dart';
 import '../home_sheets.dart';
 import 'dashboard_layout.dart';
@@ -245,9 +249,14 @@ class _BudgetTile extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    Money.aed(b.spent, decimals: false),
-                    style: PulseTheme.amount(c.textPrimary, size: 24),
+                  GestureDetector(
+                    key: const Key('home_spent_why'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => showWhySpent(context, b.spent),
+                    child: Text(
+                      Money.aed(b.spent, decimals: false),
+                      style: PulseTheme.amount(c.textPrimary, size: 24),
+                    ),
                   ),
                   const SizedBox(width: Space.sm),
                   Expanded(
@@ -352,8 +361,13 @@ class _RewardsTile extends ConsumerWidget {
           ListRow(
             title: Money.aed(total, decimals: false),
             titleStyle: PulseTheme.amount(context.pc.textPrimary, size: 24),
-            subtitle: sub,
-            onTap: open,
+            subtitle: '$sub · tap to see why',
+            onTap: () => showWhyTreeSheet(
+              context,
+              (_) => whyRewards([
+                for (final k in best) (k.title, k.windowRewardsMinor / 100),
+              ], total: total),
+            ),
             chevron: true,
           ),
           for (final k in best.take(2))
@@ -410,9 +424,14 @@ class _NetWorthTile extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                Money.aed(nw.total, decimals: false),
-                style: PulseTheme.amount(c.textPrimary, size: 28),
+              GestureDetector(
+                key: const Key('home_networth_why'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showNetWorthWhy(context),
+                child: Text(
+                  Money.aed(nw.total, decimals: false),
+                  style: PulseTheme.amount(c.textPrimary, size: 28),
+                ),
               ),
               const SizedBox(height: 2),
               Text(change, style: context.tt.bodySmall!.copyWith(color: tone)),
@@ -474,7 +493,7 @@ class _CategoryTile extends ConsumerWidget {
                 Money.aed(l.spent, decimals: false),
                 style: _num(context),
               ),
-              onTap: open,
+              onTap: () => showWhySpent(context, l.spent, category: l.category),
             ),
         ],
       ),
@@ -505,6 +524,35 @@ class _CashFlowTile extends ConsumerWidget {
         onTap: open,
       );
     }
+    void why() => showWhyTreeSheet(context, (r) {
+      final assets = r.watch(assetsProvider).value;
+      final cards = r.watch(myCardsProvider).value;
+      if (assets == null || cards == null) return null;
+      final end = DateTime(DateTime.now().year, DateTime.now().month + 1, 0);
+      return whyCashFlow(
+        accounts: [
+          for (final a in assets)
+            if (a.id.startsWith('account:') && a.kind == AssetKind.cash)
+              WhyRow(a.name, a.value, subtitle: a.note),
+        ],
+        dues: [
+          for (final k in cards)
+            if (k.totalDue > 0 &&
+                k.hasDueDate &&
+                !k.dueDate.isAfter(end) &&
+                !dueInfo(k).overdue)
+              WhyRow(
+                k.name,
+                k.totalDue,
+                subtitle:
+                    'Card payment, due ${DateFormat('d MMM').format(k.dueDate)}',
+              ),
+        ],
+        cashNow: f.balanceNow,
+        committed: f.committed,
+        projectedEnd: f.projectedEndBalance,
+      );
+    });
     return _Section(
       'Cash flow',
       RowGroup(
@@ -515,7 +563,7 @@ class _CashFlowTile extends ConsumerWidget {
               Money.aed(f.balanceNow, decimals: false),
               style: _num(context),
             ),
-            onTap: open,
+            onTap: why,
           ),
           ListRow(
             title: 'Still to go out',
@@ -524,7 +572,7 @@ class _CashFlowTile extends ConsumerWidget {
               Money.aed(f.committed, decimals: false),
               style: _num(context),
             ),
-            onTap: open,
+            onTap: why,
           ),
           ListRow(
             title: 'Expected at ${ref.watch(payCycleProvider).value?.isCalendar == false ? 'payday' : 'month end'}',
@@ -536,7 +584,7 @@ class _CashFlowTile extends ConsumerWidget {
                 f.projectedEndBalance < 0 ? c.negative : null,
               ),
             ),
-            onTap: open,
+            onTap: why,
           ),
         ],
       ),
@@ -638,6 +686,10 @@ class _SplitsTile extends ConsumerWidget {
         onTap: open,
       );
     }
+    void why() => showWhyTreeSheet(
+      context,
+      (r) => whySplits(r.watch(splitGroupsProvider).value ?? groups),
+    );
     return _Section(
       'Splits',
       RowGroup(
@@ -648,7 +700,7 @@ class _SplitsTile extends ConsumerWidget {
               Money.aed(owed, decimals: false),
               style: _num(context, owed > 0 ? c.positive : c.textSecondary),
             ),
-            onTap: open,
+            onTap: why,
           ),
           ListRow(
             title: 'You owe',
@@ -656,7 +708,7 @@ class _SplitsTile extends ConsumerWidget {
               Money.aed(owe, decimals: false),
               style: _num(context, owe > 0 ? null : c.textSecondary),
             ),
-            onTap: open,
+            onTap: why,
           ),
         ],
       ),

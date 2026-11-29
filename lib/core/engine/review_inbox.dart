@@ -159,6 +159,8 @@ List<ReviewItem> orderInbox(Iterable<ReviewItem> items) {
   final list = items.toList();
   int rank(ReviewItem i) => switch (i.kind) {
     ReviewKind.duplicate => 0,
+    // A card that stopped capturing means every later payment is missing too.
+    ReviewKind.other when i.id.startsWith('cap:') => 0,
     _ => 1,
   };
   final byId = {for (final i in list) i.id: i};

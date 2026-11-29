@@ -11,19 +11,33 @@ import 'database.dart';
 /// The monthly review for the budget month named by [anyDay]'s month (the
 /// calendar month when [payday] is 1; otherwise the cycle that starts on
 /// payday in that month), built from the card payments on the device.
-/// Cashback caps in the replay start fresh with the window, as before.
+///
+/// Each card is counted over its own statement cycle, because that is when its
+/// caps reset: the cycle containing the budget month's last day, or [today]
+/// for the month in progress. A card with no statement day uses the budget
+/// month itself.
 Future<MonthReview> buildMonthReviewData(
   PulseDatabase db,
-  CalDate anyDay, {
+  CalDate anyDay,
+  CalDate today, {
   int payday = 1,
 }) async {
   final cards = await loadOwnedCards(db);
   if (cards.isEmpty) return MonthReview.empty;
-  final cycle = payCycleStartingIn(anyDay.year, anyDay.month, payday);
-  final start = cycle.start;
-  final end = cycle.end;
+  final period = payCycleStartingIn(anyDay.year, anyDay.month, payday);
+  final ref = period.end < today ? period.end : today;
+  final windows = {
+    for (final c in cards)
+      c.account.id: c.account.statementDay == null
+          ? (period.start, period.end)
+          : cycleBounds(
+              ref < period.start ? period.start : ref,
+              c.account.statementDay,
+            ),
+  };
   final spends = <ReviewSpend>[];
   for (final c in cards) {
+    final (start, end) = windows[c.account.id]!;
     final rows =
         await (db.select(db.transactions)
               ..where(
@@ -71,6 +85,8 @@ Future<MonthReview> buildMonthReviewData(
           spec: c.spec,
           order: c.order,
           unverified: c.catalog.verifiedOn == null,
+          from: windows[c.account.id]!.$1,
+          to: windows[c.account.id]!.$2,
         ),
     ],
     spends: spends,

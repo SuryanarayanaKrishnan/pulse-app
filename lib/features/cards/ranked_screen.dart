@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/capture_health_providers.dart' show CaptureDotBadge;
+
 import '../../core/router/router.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -191,7 +193,12 @@ class _StandingRow extends StatelessWidget {
           const SizedBox(width: Space.md),
           SizedBox(
             width: 44,
-            child: CreditCardVisual(card: s.card, compact: true),
+            child: CaptureDotBadge(
+              cardId: s.card.id,
+              size: 10,
+              inset: -2,
+              child: CreditCardVisual(card: s.card, compact: true),
+            ),
           ),
         ],
       ),

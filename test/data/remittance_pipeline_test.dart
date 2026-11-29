@@ -145,4 +145,50 @@ void main() {
       expect(tagsOf(row).where((t) => t.startsWith('rem')), isEmpty);
     },
   );
+
+  test('marking a payment as sent home by hand files it under Other', () async {
+    await sent(30000, 'SOME CORNER SHOP');
+    final id = (await db.select(db.transactions).get()).single.id;
+    expect(await loadRemittances(db), isEmpty);
+    expect(await flagRemittance(db, id, now: now), isTrue);
+    final e = (await loadRemittances(db)).single;
+    expect(e.providerId, 'other');
+    expect(e.provider.name, 'Other');
+    expect(e.destMinor, isNull);
+    // Flagging twice changes nothing; undo takes it out again.
+    expect(await flagRemittance(db, id, now: now), isTrue);
+    expect(await loadRemittances(db), hasLength(1));
+    await unflagRemittance(db, id);
+    expect(await loadRemittances(db), isEmpty);
+  });
+
+  test('a manual flag still reads a known service from the line', () async {
+    await rate(0.0425);
+    await sent(100000, 'WISE', text: 'Sent INR 22,000');
+    final id = (await db.select(db.transactions).get()).single.id;
+    await unflagRemittance(db, id);
+    await flagRemittance(db, id, text: 'Sent INR 22,000', now: now);
+    final e = (await loadRemittances(db)).single;
+    expect(e.providerId, 'wise');
+    expect(e.destMinor, 2200000);
+  });
+
+  test('income and own transfers cannot be marked', () async {
+    await pipeline.ingest(
+      IngestInput(
+        channel: TxnSource.sms,
+        externalId: 'in1',
+        receivedAt: now,
+        fields: IngestFields(
+          amountMinor: 500000,
+          merchant: 'SALARY',
+          last4: '1111',
+          direction: 'credit',
+          postedAt: now,
+        ),
+      ),
+    );
+    final id = (await db.select(db.transactions).get()).single.id;
+    expect(await flagRemittance(db, id), isFalse);
+  });
 }

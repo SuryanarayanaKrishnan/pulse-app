@@ -2,8 +2,10 @@
 /// choice would have added. Pure and deterministic; the data layer feeds it
 /// the month's card payments in order.
 ///
-/// Each payment is replayed in date order against fresh cycle state for the
-/// month, so caps bind the way they did at the time. For every payment the
+/// Each payment is replayed in date order against fresh cycle state, so caps
+/// bind the way they did at the time. Each card counts its own statement
+/// cycle ([ReviewCard.from] to [ReviewCard.to]), because that is when its
+/// caps reset and what the bank's figures cover. For every payment the
 /// card used is compared with the best card the user owns on that day (the
 /// same rule as the per-payment check in `card_value.dart`). A tie never
 /// counts as a miss, and misses under [minMissedMinor] are ignored.
@@ -20,8 +22,14 @@ class ReviewCard {
     required this.spec,
     this.order = 0,
     this.unverified = false,
+    this.from,
+    this.to,
   });
   final String id, title;
+
+  /// The reward cycle counted for this card (its statement cycle). Payments
+  /// outside it are left out; null counts everything given.
+  final CalDate? from, to;
   final CardSpec spec;
   final int order;
 
@@ -109,6 +117,10 @@ MonthReview reviewMonth({
   for (final s in ordered) {
     final card = byId[s.cardId];
     if (card == null || s.spend.amountMinor <= 0) continue;
+    final from = card.from, to = card.to;
+    if ((from != null && s.date < from) || (to != null && s.date > to)) {
+      continue;
+    }
     if (cards.length >= 2) {
       final ranked = rankCards(
         [
