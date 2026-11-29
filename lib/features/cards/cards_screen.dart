@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/capture_health_providers.dart' show CaptureDotBadge;
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
@@ -228,8 +230,10 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               const SizedBox(height: Space.sm),
               WalletStack(
                 count: list.length,
-                faceBuilder: (_, i) =>
-                    CreditCardVisual(card: list[i], elevated: true),
+                faceBuilder: (_, i) => CaptureDotBadge(
+                  cardId: list[i].id,
+                  child: CreditCardVisual(card: list[i], elevated: true),
+                ),
                 heroTag: (i) => 'card-${list[i].id}',
                 semanticLabel: (i) => cardName(list[i]),
                 onTap: (i) {
