@@ -14,6 +14,7 @@ import 'database.dart';
 import 'ids.dart';
 import 'ingest_pipeline.dart';
 import 'own_transfers_store.dart';
+import 'remittance_store.dart';
 
 /// What importing a statement's lines did.
 class StatementTxnResult {
@@ -372,7 +373,8 @@ Future<StatementTxnResult> importStatementTransactions(
   // Same detection as live capture: card bill payments and own transfers stay
   // out of spending, pair with the other leg and wait for one tap.
   for (final e in newIds.entries) {
-    await detectOwnTransfer(db, e.key, text: e.value);
+    final moved = await detectOwnTransfer(db, e.key, text: e.value);
+    if (moved == null) await detectRemittance(db, e.key, text: e.value);
   }
   return StatementTxnResult(
     created: created,
