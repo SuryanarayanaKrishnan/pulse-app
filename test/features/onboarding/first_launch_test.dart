@@ -99,7 +99,7 @@ void main() {
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Connect your money'), findsOneWidget);
+    expect(find.text('Which cards do you hold?'), findsOneWidget);
     expect(signInText, findsNothing);
     expect(kv.data[startChoiceKey], 'fresh');
   });
@@ -163,4 +163,83 @@ void main() {
       },
     );
   }
+
+  group('three-minute setup', () {
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    Future<SessionController> toSetup(WidgetTester tester) async {
+      final session = SessionController(onboarded: true, requireSignIn: false);
+      await _pump(tester, session: session);
+      return session;
+    }
+
+    testWidgets('three pages, each skippable, ending at home', (tester) async {
+      final session = await toSetup(tester);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+      expect(find.text('Which cards do you hold?'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('setup-cards-next')));
+      await settle(tester);
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+      expect(find.text('Let Pulse see your payments'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('setup-capture-next')));
+      await settle(tester);
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+      expect(find.text('Fill your first month'), findsOneWidget);
+      expect(session.connected, isFalse);
+
+      await tester.tap(find.byKey(const Key('setup-finish')));
+      await settle(tester);
+      expect(session.connected, isTrue);
+      expect(find.text('Safe to spend today'), findsOneWidget);
+    });
+
+    testWidgets('picking cards adds them in one go', (tester) async {
+      await toSetup(tester);
+      final tile = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('setup-card-') &&
+            w.key != const Key('setup-card-search'),
+      );
+      expect(tile, findsWidgets);
+      await tester.tap(tile.first);
+      await tester.pump();
+      await tester.tap(tile.at(1));
+      await tester.pump();
+      expect(find.text('Add 2 cards'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('setup-cards-next')));
+      await settle(tester);
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets(
+        'setup fits 360px at text scale 1.5 (${dark ? 'dark' : 'light'})',
+        (tester) async {
+          await _pump(
+            tester,
+            session: SessionController(onboarded: true, requireSignIn: false),
+            size: const Size(360, 640),
+            dpr: 2,
+            textScale: 1.5,
+            brightness: dark ? Brightness.dark : Brightness.light,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const Key('setup-cards-next')));
+          await settle(tester);
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const Key('setup-capture-next')));
+          await settle(tester);
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('setup-finish')), findsOneWidget);
+        },
+      );
+    }
+  });
 }

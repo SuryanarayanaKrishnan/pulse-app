@@ -18,6 +18,7 @@ import '../../data/local/local_repository.dart';
 import '../wallet/add_sheets.dart';
 import '../wallet/wallet_sections.dart';
 import '../wallet/wallet_stack.dart';
+import 'card_value_widgets.dart' show FeeWatchStrip;
 import 'card_widgets.dart';
 import 'combo_widgets.dart';
 import 'credit_capacity.dart';
@@ -258,6 +259,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                 ),
               ],
               const TabbyInstalmentsSection(),
+              const FeeWatchStrip(),
             ],
             if (_pane == _CardsPane.combos) ...[
               const CardSuggestionsSection(),

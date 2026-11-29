@@ -16,7 +16,7 @@ class _Repo extends MockPulseRepository {
   Future<Reconciliation> reconciliation(String statementId) async => recon;
 
   @override
-  Future<void> keepCapturedTransaction(String txId) async {
+  Future<void> keepCapturedTransaction(String txId, {bool keep = true}) async {
     calls.add('keep $txId');
     recon = _without(txId);
   }
