@@ -199,3 +199,142 @@ String _pct(double rate) {
       ? v.round().toString()
       : v.toStringAsFixed(1);
 }
+
+// ---------------------------------------------------------------------------
+// Figures that are built from holdings, balances or cards rather than from
+// payments: net worth, card rewards.
+// ---------------------------------------------------------------------------
+
+/// How a holding's value was arrived at.
+enum ValueBasis {
+  typed('Typed by you'),
+  market('Priced from the market'),
+  balance('Balance from your captured payments'),
+  owed('Balance owed on the card'),
+  estimate('Estimated by Pulse');
+
+  const ValueBasis(this.label);
+  final String label;
+}
+
+ValueBasis basisOf(Asset a) {
+  final id = a.id;
+  if (id.startsWith('fund:') ||
+      id.startsWith('stock:') ||
+      id.startsWith('jewel:')) {
+    return ValueBasis.market;
+  }
+  if (id.startsWith('card:')) return ValueBasis.owed;
+  if (id.startsWith('account:')) return ValueBasis.balance;
+  return a.editable ? ValueBasis.typed : ValueBasis.estimate;
+}
+
+class WhyRow {
+  const WhyRow(this.title, this.amount, {this.subtitle, this.basis});
+  final String title;
+  final double amount;
+  final String? subtitle;
+  final ValueBasis? basis;
+}
+
+class WhySection {
+  const WhySection(this.title, this.rows);
+  final String title;
+  final List<WhyRow> rows;
+  double get subtotal => rows.fold(0.0, (a, r) => a + r.amount);
+}
+
+/// A figure shown as sections of holdings. [signed] sections add, the
+/// negative ones (what you owe) are subtracted from the total.
+class WhyTree {
+  const WhyTree({
+    required this.title,
+    required this.total,
+    required this.sections,
+    this.negative = const {},
+    this.note,
+    this.prices = const [],
+    this.pricesLive = true,
+    this.estimate = false,
+  });
+  final String title;
+  final double total;
+  final List<WhySection> sections;
+
+  /// Titles of sections that are taken off.
+  final Set<String> negative;
+  final String? note;
+  final List<PriceInput> prices;
+
+  /// False when the prices are cached or bundled values.
+  final bool pricesLive;
+  final bool estimate;
+
+  double get itemised => sections.fold(
+    0.0,
+    (a, s) => a + (negative.contains(s.title) ? -s.subtotal : s.subtotal),
+  );
+  double get gap {
+    final g = total - itemised;
+    return g.abs() < 0.5 ? 0 : g;
+  }
+
+  bool get hasGap => gap != 0;
+}
+
+/// What makes up net worth: each holding with how it was valued, what you
+/// owe, and the prices used.
+WhyTree whyNetWorth(List<Asset> assets, NetWorth nw) {
+  final byKind = <AssetKind, List<Asset>>{};
+  for (final a in assets) {
+    byKind.putIfAbsent(a.kind, () => []).add(a);
+  }
+  WhySection section(AssetKind k) {
+    final rows = [
+      for (final a in byKind[k]!)
+        WhyRow(
+          a.name,
+          a.value,
+          subtitle: a.note.isEmpty ? null : a.note,
+          basis: basisOf(a),
+        ),
+    ]..sort((a, b) => b.amount.compareTo(a.amount));
+    return WhySection(k.label, rows);
+  }
+
+  final owned = [
+    for (final k in AssetKind.values)
+      if (k != AssetKind.liability && byKind.containsKey(k)) section(k),
+  ]..sort((a, b) => b.subtotal.compareTo(a.subtotal));
+  final owe = byKind.containsKey(AssetKind.liability)
+      ? [section(AssetKind.liability)]
+      : <WhySection>[];
+  return WhyTree(
+    title: 'Net worth',
+    total: nw.total,
+    sections: [...owned, ...owe],
+    negative: {for (final s in owe) s.title},
+    note:
+        'Everything you own, minus everything you owe, worked out on this '
+        'phone.',
+    prices: nw.prices,
+    pricesLive: nw.pricesLive,
+  );
+}
+
+/// Card rewards by card: [perCard] is (card name, reward in AED).
+WhyTree whyRewards(List<(String, double)> perCard, {required double total}) {
+  final rows = [
+    for (final (name, v) in perCard)
+      if (v > 0) WhyRow(name, v, basis: ValueBasis.estimate),
+  ]..sort((a, b) => b.amount.compareTo(a.amount));
+  return WhyTree(
+    title: 'Card rewards, last 90 days',
+    total: total,
+    sections: [WhySection('By card', rows)],
+    estimate: true,
+    note:
+        'Worked out from your spending and each card\'s published earn '
+        'rates and caps. Your statement shows what the bank actually paid.',
+  );
+}

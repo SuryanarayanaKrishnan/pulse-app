@@ -102,6 +102,7 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
                     child: _NeedsYou(s),
                   ),
               ],
+              ..._byCard(current),
               if (rest.isNotEmpty) ...[
                 const SectionHeader('This month'),
                 RowGroup(children: [for (final s in rest) _StatementRow(s)]),
@@ -149,6 +150,61 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// One tile per card: how much of its latest statement Pulse had already
+/// captured. Tap for the missing and extra lines.
+List<Widget> _byCard(List<Statement> current) {
+  final latest = <String, Statement>{};
+  for (final s in current) {
+    if (s.parse != ParseStatus.parsed) continue;
+    final key = s.accountId ?? s.accountLabel;
+    final seen = latest[key];
+    final a = s.periodEnd, b = seen?.periodEnd;
+    if (seen == null || (a != null && (b == null || a.isAfter(b)))) {
+      latest[key] = s;
+    }
+  }
+  if (latest.isEmpty) return const [];
+  return [
+    const SectionHeader('Matched by card'),
+    const SizedBox(height: Space.sm),
+    SummaryGrid(
+      key: const Key('matched_by_card'),
+      tiles: [for (final s in latest.values) _CardMatchTile(s)],
+    ),
+  ];
+}
+
+class _CardMatchTile extends ConsumerWidget {
+  const _CardMatchTile(this.s);
+  final Statement s;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final r = ref.watch(_reconProvider(s.id)).value;
+    final pct = r?.matchedPercent;
+    final parts = r == null
+        ? 'Checking'
+        : [
+            if (r.missing > 0) '${r.missing} missing',
+            if (r.extra > 0) '${r.extra} extra',
+          ].join(' · ');
+    return SummaryTile(
+      key: Key('match_tile_${s.id}'),
+      icon: Icons.credit_card_rounded,
+      label: s.accountLabel,
+      value: r == null ? '–' : (pct == null ? 'No match yet' : '$pct%'),
+      caption: r == null ? parts : (parts.isEmpty ? 'Nothing missing' : parts),
+      captionColor: r != null && !r.clean ? c.warning : null,
+      onTap: () => showPulseSheet<void>(
+        context,
+        full: true,
+        builder: (_) => ReconciliationSheet(statement: s),
       ),
     );
   }

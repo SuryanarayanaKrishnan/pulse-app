@@ -72,6 +72,7 @@ Future<void> _pump(WidgetTester tester, Widget home) async {
 }
 
 void main() {
+  whyTreeWidgetTest();
   testWidgets('tapping a cap shows the payments, their source and cashback', (
     tester,
   ) async {
@@ -119,5 +120,54 @@ void main() {
     // 2,500 listed against 2,600 shown: the AED 100 is called out.
     expect(find.byKey(const Key('why_gap')), findsOneWidget);
     expect(find.byKey(const Key('why_auto')), findsOneWidget);
+  });
+}
+
+void whyTreeWidgetTest() {
+  testWidgets('net worth sheet lists holdings, debts and prices', (
+    tester,
+  ) async {
+    PulseTheme.useGoogleFonts = false;
+    tester.view.physicalSize = const Size(360 * 3, 1200 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final tree = WhyTree(
+      title: 'Net worth',
+      total: 4000,
+      sections: const [
+        WhySection('Cash', [
+          WhyRow('ENBD current', 5000, basis: ValueBasis.balance),
+        ]),
+        WhySection('Liabilities', [
+          WhyRow('SIB Cashback', 1000, basis: ValueBasis.owed),
+        ]),
+      ],
+      negative: const {'Liabilities'},
+      prices: [
+        PriceInput(
+          name: 'Gold 24K',
+          value: 'AED 400 / g',
+          source: 'Dubai gold rate',
+          updatedAt: DateTime(2026, 11, 29, 9),
+        ),
+      ],
+      pricesLive: false,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PulseTheme.light,
+        home: Scaffold(
+          body: ProviderScope(child: WhyTreeSheet(figure: (_) => tree)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('AED 4,000'), findsOneWidget);
+    expect(find.text('ENBD current'), findsOneWidget);
+    expect(find.textContaining('Minus: Liabilities'), findsOneWidget);
+    expect(find.textContaining('Balance owed on the card'), findsOneWidget);
+    expect(find.text('Prices used (saved, not live)'), findsOneWidget);
+    expect(find.text('Gold 24K'), findsOneWidget);
+    expect(find.byKey(const Key('why_gap')), findsNothing);
   });
 }

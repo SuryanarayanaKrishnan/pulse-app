@@ -20,6 +20,9 @@ import '../../goals/goals_screen.dart';
 import '../../budgets/overrun_section.dart';
 import '../../cards/best_moves_strip.dart';
 import '../../cards/cap_watch_card.dart';
+import '../../net_worth/wealth_screen.dart' show showNetWorthWhy;
+import '../../why/why_sheet.dart';
+import '../../../data/why_number.dart';
 import '../home_extras.dart';
 import '../home_sheets.dart';
 import 'dashboard_layout.dart';
@@ -244,9 +247,14 @@ class _BudgetTile extends ConsumerWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    Money.aed(b.spent, decimals: false),
-                    style: PulseTheme.amount(c.textPrimary, size: 24),
+                  GestureDetector(
+                    key: const Key('home_spent_why'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => showWhySpent(context, b.spent),
+                    child: Text(
+                      Money.aed(b.spent, decimals: false),
+                      style: PulseTheme.amount(c.textPrimary, size: 24),
+                    ),
                   ),
                   const SizedBox(width: Space.sm),
                   Expanded(
@@ -351,8 +359,13 @@ class _RewardsTile extends ConsumerWidget {
           ListRow(
             title: Money.aed(total, decimals: false),
             titleStyle: PulseTheme.amount(context.pc.textPrimary, size: 24),
-            subtitle: sub,
-            onTap: open,
+            subtitle: '$sub · tap to see why',
+            onTap: () => showWhyTreeSheet(
+              context,
+              (_) => whyRewards([
+                for (final k in best) (k.title, k.windowRewardsMinor / 100),
+              ], total: total),
+            ),
             chevron: true,
           ),
           for (final k in best.take(2))
@@ -409,9 +422,14 @@ class _NetWorthTile extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                Money.aed(nw.total, decimals: false),
-                style: PulseTheme.amount(c.textPrimary, size: 28),
+              GestureDetector(
+                key: const Key('home_networth_why'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showNetWorthWhy(context),
+                child: Text(
+                  Money.aed(nw.total, decimals: false),
+                  style: PulseTheme.amount(c.textPrimary, size: 28),
+                ),
               ),
               const SizedBox(height: 2),
               Text(change, style: context.tt.bodySmall!.copyWith(color: tone)),
@@ -473,7 +491,7 @@ class _CategoryTile extends ConsumerWidget {
                 Money.aed(l.spent, decimals: false),
                 style: _num(context),
               ),
-              onTap: open,
+              onTap: () => showWhySpent(context, l.spent, category: l.category),
             ),
         ],
       ),

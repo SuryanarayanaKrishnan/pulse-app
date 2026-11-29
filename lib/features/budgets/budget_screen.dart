@@ -11,9 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/budget_plan_service.dart' show PlanRow;
-import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../data/models.dart';
-import '../../data/why_number.dart';
 import '../why/why_sheet.dart';
 import '../../data/providers.dart';
 import 'export_action.dart';
@@ -147,7 +145,7 @@ class _Body extends ConsumerWidget {
             child: HeroNumber(
               label: 'Spent this month',
               value: o.spent,
-              onTap: () => _whySpent(context, o.spent),
+              onTap: () => showWhySpent(context, o.spent),
               caption: o.planned == 0
                   ? 'No budget set yet · ${o.daysLeft} days left'
                   : 'of ${Money.aed(o.planned, decimals: false)} · ${o.daysLeft} days left',
@@ -305,22 +303,6 @@ class _Body extends ConsumerWidget {
   }
 }
 
-/// "Why this number" for the month's spending, or one category of it.
-void _whySpent(BuildContext context, double total, {SpendCategory? category}) {
-  final today = toDubaiDate(AppClock.now());
-  showWhySheet(
-    context,
-    (all) => whySpent(
-      all,
-      today: today,
-      total: total,
-      categoryId: category?.id,
-      categoryLabel: category == null ? null : 'Spent on ${category.label}',
-    ),
-    activityCategory: category?.id,
-  );
-}
-
 /// Spent, left and days left: the numbers that matter, always above the charts.
 class _KeyNumbers extends StatelessWidget {
   const _KeyNumbers(this.o);
@@ -367,7 +349,7 @@ class _KeyNumbers extends StatelessWidget {
           stat(
             'Spent',
             Money.aed(o.spent, decimals: false),
-            onTap: () => _whySpent(context, o.spent),
+            onTap: () => showWhySpent(context, o.spent),
           ),
           const SizedBox(width: Space.md),
           stat(
@@ -408,7 +390,7 @@ class _CategoryTile extends StatelessWidget {
               : (l.progress >= 0.9 ? c.warning : c.textSecondary));
     return SurfaceCard(
       padding: const EdgeInsets.all(Space.md),
-      onTap: () => _whySpent(context, l.spent, category: l.category),
+      onTap: () => showWhySpent(context, l.spent, category: l.category),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

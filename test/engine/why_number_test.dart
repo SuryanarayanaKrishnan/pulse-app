@@ -41,6 +41,7 @@ SpendCategory cat(String id) =>
     SpendCategory.defaults.firstWhere((c) => c.id == id);
 
 void main() {
+  whyTreeTests();
   const today = CalDate(2026, 11, 20);
   final d = DateTime.utc(2026, 11, 10, 8);
 
@@ -147,5 +148,74 @@ void main() {
       expect(w.estimate, isTrue);
       expect(w.hasGap, isFalse);
     });
+  });
+}
+
+void whyTreeTests() {
+  group('whyNetWorth', () {
+    const nw = NetWorth(
+      total: 9000,
+      series: [9000],
+      changePct: 0,
+      changeAed: 0,
+    );
+    final assets = [
+      const Asset(
+        id: 'account:1',
+        name: 'ENBD current',
+        kind: AssetKind.cash,
+        value: 5000,
+        note: 'Account balance',
+        editable: true,
+      ),
+      const Asset(
+        id: 'fund:abc',
+        name: 'Index fund',
+        kind: AssetKind.funds,
+        value: 6000,
+      ),
+      const Asset(
+        id: 'card:1',
+        name: 'SIB Cashback',
+        kind: AssetKind.liability,
+        value: 2000,
+        note: 'Card balance',
+      ),
+    ];
+
+    test('assets minus debts reconcile and each holding says how', () {
+      final w = whyNetWorth(assets, nw);
+      expect(w.sections.map((s) => s.title), [
+        'Mutual funds',
+        'Cash',
+        'Liabilities',
+      ]);
+      expect(w.negative, {'Liabilities'});
+      expect(w.itemised, 9000);
+      expect(w.hasGap, isFalse);
+      final fund = w.sections.first.rows.single;
+      expect(fund.basis, ValueBasis.market);
+      expect(w.sections[1].rows.single.basis, ValueBasis.balance);
+      expect(w.sections[2].rows.single.basis, ValueBasis.owed);
+    });
+
+    test('a figure that differs from the holdings shows a gap', () {
+      const off = NetWorth(
+        total: 9500,
+        series: [9500],
+        changePct: 0,
+        changeAed: 0,
+      );
+      final w = whyNetWorth(assets, off);
+      expect(w.gap, 500);
+      expect(w.hasGap, isTrue);
+    });
+  });
+
+  test('whyRewards lists cards, biggest first, and drops zeros', () {
+    final w = whyRewards([('A', 10), ('B', 40), ('C', 0)], total: 50);
+    expect(w.sections.single.rows.map((r) => r.title), ['B', 'A']);
+    expect(w.estimate, isTrue);
+    expect(w.hasGap, isFalse);
   });
 }
