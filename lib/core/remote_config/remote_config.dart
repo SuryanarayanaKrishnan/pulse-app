@@ -138,8 +138,7 @@ class RemoteConfigService {
   bool isKilled(String name) => _config.killSwitches.contains(name);
 
   /// True when this phone is inside [pct] percent for [key] (stable per phone).
-  bool inRollout(String key, int pct) =>
-      pct >= 100 || (pct > 0 && rolloutBucket(_installId, key) < pct);
+  bool inRollout(String key, int pct) => pct >= 100 || (pct > 0 && rolloutBucket(_installId, key) < pct);
 
   /// Loads cached or bundled config. Call once at startup; never throws.
   Future<void> load() async {

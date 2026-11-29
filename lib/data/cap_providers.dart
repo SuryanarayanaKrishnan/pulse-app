@@ -124,11 +124,7 @@ final partnerCapCatalogsProvider = FutureProvider<Set<String>>((ref) async {
   return <String>{};
 });
 
-Future<void> setPartnerHolds(
-  WidgetRef ref,
-  String catalogId,
-  bool holds,
-) async {
+Future<void> setPartnerHolds(WidgetRef ref, String catalogId, bool holds) async {
   final repo = ref.read(repositoryProvider);
   if (repo is! CapShareSettings) return;
   await (repo as CapShareSettings).setPartnerHolds(catalogId, holds);

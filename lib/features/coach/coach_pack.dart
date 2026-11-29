@@ -17,11 +17,7 @@ List<CoachStep> coachStepsFor(CoachScreen screen, Map<String, Object?>? pack) {
   for (final r in raw) {
     if (r is! Map) continue;
     final id = r['id'], title = r['title'], body = r['body'];
-    if (id is String &&
-        title is String &&
-        body is String &&
-        title.isNotEmpty &&
-        body.isNotEmpty) {
+    if (id is String && title is String && body is String && title.isNotEmpty && body.isNotEmpty) {
       out.add(CoachStep(id, title, body));
     }
   }

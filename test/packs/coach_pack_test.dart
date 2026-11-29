@@ -17,10 +17,7 @@ void main() {
     };
     final steps = coachStepsFor(CoachScreen.home, pack);
     expect(steps.single.title, 'New title');
-    expect(
-      coachStepsFor(CoachScreen.budget, pack),
-      coachSteps[CoachScreen.budget],
-    );
+    expect(coachStepsFor(CoachScreen.budget, pack), coachSteps[CoachScreen.budget]);
   });
 
   test('malformed pack steps fall back to built-in', () {
@@ -34,4 +31,5 @@ void main() {
     };
     expect(coachStepsFor(CoachScreen.home, pack), coachSteps[CoachScreen.home]);
   });
+
 }
