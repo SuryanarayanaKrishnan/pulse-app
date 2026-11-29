@@ -209,4 +209,49 @@ void main() {
     expect(rec.missing, 0);
     expect(rec.added, isEmpty);
   });
+
+  test('undo of Keep and of Same purchase puts everything back', () async {
+    await sms(10000, 'AMAZON', DateTime.utc(2026, 3, 4, 10));
+    await sms(77700, 'GHOST SHOP', DateTime.utc(2026, 3, 12, 11));
+    final up = await svc.upload(
+      bytes: csv([salary, '05/03/2026,AMAZON.AE,103.00,,5000.00', netflix]),
+      filename: 'march.csv',
+    );
+    var rec = await svc.reconciliation(up.id);
+    final ghost = rec.capturedOnly.firstWhere(
+      (l) => l.description == 'Ghost Shop',
+    );
+    await svc.keepCaptured(ghost.transactionId!);
+    expect(
+      (await svc.reconciliation(up.id)).capturedOnly.map((l) => l.description),
+      ['Amazon.ae'],
+    );
+    await svc.keepCaptured(ghost.transactionId!, keep: false);
+    rec = await svc.reconciliation(up.id);
+    expect(
+      rec.capturedOnly.map((l) => l.description),
+      containsAll(['Ghost Shop', 'Amazon.ae']),
+    );
+
+    final m = rec.merges.single;
+    await svc.mergeDuplicate(
+      capturedId: m.captured.transactionId!,
+      statementRowId: m.statementLine.transactionId!,
+    );
+    await svc.undoMerge(
+      capturedId: m.captured.transactionId!,
+      statementRowId: m.statementLine.transactionId!,
+      previousAmountMinor: 10000,
+    );
+    rec = await svc.reconciliation(up.id);
+    expect(rec.merges, hasLength(1));
+    expect(rec.added.map((l) => l.description), contains('AMAZON.AE'));
+    final amazon = (await live()).firstWhere((t) => t.merchantRaw == 'AMAZON');
+    expect(amazon.amountMinor, 10000);
+    expect(amazon.statementLocked, isFalse);
+    expect(jsonDecode(amazon.sources), ['sms']);
+    // And the statement still does not duplicate on a re-read.
+    await svc.reprocess(up.id);
+    expect(await live(), hasLength(5));
+  });
 }
