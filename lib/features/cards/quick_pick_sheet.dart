@@ -7,6 +7,15 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../wallet/add_sheets.dart' show AddCardSheet;
 
+/// Adds each catalog card (no last four yet) and refreshes the wallet.
+Future<void> addCatalogCards(WidgetRef ref, Iterable<String> catalogIds) async {
+  final repo = ref.read(repositoryProvider);
+  for (final id in catalogIds) {
+    await repo.addCard(catalogId: id, last4: '');
+  }
+  invalidateWallet(ref);
+}
+
 /// Tick every card you hold, add them all at once. No per-card popup: last
 /// digits, limit and due dates can be added later from the card.
 class QuickPickCardsSheet extends ConsumerStatefulWidget {
@@ -27,12 +36,11 @@ class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
 
   Future<void> _save(List<CreditCard> catalog) async {
     setState(() => _busy = true);
-    final repo = ref.read(repositoryProvider);
     try {
-      for (final k in catalog.where((k) => _picked.contains(k.id))) {
-        await repo.addCard(catalogId: k.id, last4: '');
-      }
-      invalidateWallet(ref);
+      await addCatalogCards(ref, [
+        for (final k in catalog)
+          if (_picked.contains(k.id)) k.id,
+      ]);
       if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
