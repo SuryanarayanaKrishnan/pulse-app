@@ -69,7 +69,7 @@ void main() {
     // Still amber on the card: only the inbox item is snoozed.
     expect(c.read(captureHealthProvider)[id]!.needsAttention, isTrue);
 
-    await cap.single.onUndo!();
+    await c.read(captureSnoozeProvider.notifier).clear(id);
     items = await c.read(reviewInboxProvider.future);
     expect(items.where((i) => i.id == 'cap:$id'), hasLength(1));
   });

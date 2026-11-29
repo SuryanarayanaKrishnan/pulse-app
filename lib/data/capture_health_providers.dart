@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../capture/kv_store.dart';
+import '../capture/providers.dart' show kvStoreProvider;
+import '../core/engine/review_inbox.dart';
 import '../core/theme/tokens.dart';
 import 'capture_health.dart';
 import 'models.dart';
@@ -33,27 +34,76 @@ final captureHealthProvider = Provider<Map<String, CaptureHealth>>((ref) {
 
 String _snoozeKey(String cardId) => 'capture.snooze.$cardId';
 
-/// Hides a card's warning from the review inbox until [until] (the dot stays,
-/// because it is still true).
-Future<void> snoozeCaptureWarning(
-  KvStore kv,
-  String cardId,
-  DateTime until,
-) => kv.write(_snoozeKey(cardId), until.toIso8601String());
+/// Hides a card's warning from the review inbox for a while. The dot stays,
+/// because it is still true. Holding the state in a notifier (not in a
+/// provider's `ref`) keeps the inbox buttons working after the inbox rebuilds.
+class CaptureSnooze extends Notifier<int> {
+  @override
+  int build() => 0;
 
-Future<void> clearCaptureSnooze(KvStore kv, String cardId) =>
-    kv.remove(_snoozeKey(cardId));
+  Future<void> snooze(String cardId, int days) async {
+    final now = ref.read(captureHealthClockProvider)();
+    await ref
+        .read(kvStoreProvider)
+        .write(
+          _snoozeKey(cardId),
+          now.add(Duration(days: days)).toIso8601String(),
+        );
+    state++;
+  }
 
-/// True while the person has asked not to be reminded about [cardId].
-Future<bool> captureWarningSnoozed(
-  KvStore kv,
-  String cardId,
-  DateTime now,
-) async {
-  final raw = await kv.read(_snoozeKey(cardId));
-  final until = raw == null ? null : DateTime.tryParse(raw);
-  return until != null && now.isBefore(until);
+  Future<void> clear(String cardId) async {
+    await ref.read(kvStoreProvider).remove(_snoozeKey(cardId));
+    state++;
+  }
+
+  /// True while the person has asked not to be reminded about [cardId].
+  Future<bool> isSnoozed(String cardId) async {
+    final raw = await ref.read(kvStoreProvider).read(_snoozeKey(cardId));
+    final until = raw == null ? null : DateTime.tryParse(raw);
+    return until != null && ref.read(captureHealthClockProvider)().isBefore(until);
+  }
 }
+
+final captureSnoozeProvider = NotifierProvider<CaptureSnooze, int>(
+  CaptureSnooze.new,
+);
+
+/// One review-inbox item per card whose capture went quiet and is not
+/// snoozed.
+final captureReviewItemsProvider = FutureProvider<List<ReviewItem>>((
+  ref,
+) async {
+  final cards = await ref.watch(myCardsProvider.future);
+  await ref.watch(transactionsProvider.future);
+  ref.watch(captureSnoozeProvider);
+  final health = ref.watch(captureHealthProvider);
+  final snooze = ref.read(captureSnoozeProvider.notifier);
+  final now = ref.read(captureHealthClockProvider)();
+  final out = <ReviewItem>[];
+  for (final card in cards) {
+    final h = health[card.id];
+    if (h == null || !h.needsAttention) continue;
+    if (await snooze.isSnoozed(card.id)) continue;
+    out.add(
+      ReviewItem(
+        id: 'cap:${card.id}',
+        kind: ReviewKind.other,
+        amount: 0,
+        confidence: 0.3,
+        date: h.lastSeen ?? now,
+        title: '${card.issuer} ${card.name} stopped capturing',
+        subtitle: h.hint,
+        acceptLabel: 'Fixed, check again',
+        rejectLabel: 'Remind me in a week',
+        onAccept: () => snooze.snooze(card.id, 2),
+        onReject: () => snooze.snooze(card.id, 7),
+        onUndo: () => snooze.clear(card.id),
+      ),
+    );
+  }
+  return out;
+});
 
 /// A small amber dot on the corner of [child] when [cardId] has stopped
 /// capturing. Nothing extra when capture is healthy or still being learned.

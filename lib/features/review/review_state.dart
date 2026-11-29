@@ -51,48 +51,9 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
     await reschedule();
   }
 
-  // Cards whose capture went quiet: one item each, until the person says it
-  // is fixed or snoozes it.
-  final health = ref.watch(captureHealthProvider);
-  final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
-  final clock = ref.read(captureHealthClockProvider);
-  final quiet = <ReviewItem>[];
-  for (final card in cards) {
-    final h = health[card.id];
-    if (h == null || !h.needsAttention) continue;
-    if (await captureWarningSnoozed(kv, card.id, clock())) continue;
-    Future<void> later(int days) async {
-      await snoozeCaptureWarning(
-        kv,
-        card.id,
-        clock().add(Duration(days: days)),
-      );
-      ref.invalidateSelf();
-    }
-
-    quiet.add(
-      ReviewItem(
-        id: 'cap:${card.id}',
-        kind: ReviewKind.other,
-        amount: 0,
-        confidence: 0.3,
-        date: h.lastSeen ?? clock(),
-        title: '${card.issuer} ${card.name} stopped capturing',
-        subtitle: h.hint,
-        acceptLabel: 'Fixed, check again',
-        rejectLabel: 'Remind me in a week',
-        onAccept: () => later(2),
-        onReject: () => later(7),
-        onUndo: () async {
-          await clearCaptureSnooze(kv, card.id);
-          ref.invalidateSelf();
-        },
-      ),
-    );
-  }
-
   final byId = {for (final t in txs) t.id: t};
   final fromStatements = await ref.watch(statementReviewItemsProvider.future);
+  final quiet = await ref.watch(captureReviewItemsProvider.future);
   final inPair = {for (final p in pairs) ...p};
   return orderInbox([
     ...quiet,
