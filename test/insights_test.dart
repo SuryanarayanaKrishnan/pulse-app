@@ -100,6 +100,41 @@ void main() {
     );
   });
 
+  test(
+    'cashflow by payday cycle files spend with the salary that funds it',
+    () {
+      Transaction tx(double a, DateTime d, {bool income = false}) =>
+          Transaction(
+            id: '$a$d',
+            merchant: 'm',
+            amount: a,
+            category: income ? SpendCategory.salary : SpendCategory.groceries,
+            date: d,
+            source: TxSource.sms,
+            cardId: 'c',
+            accountLabel: 'x',
+            isIncome: income,
+          );
+      final months = cashflowFromTransactions(
+        [
+          tx(20000, DateTime(2026, 10, 25), income: true),
+          tx(300, DateTime(2026, 11, 3)),
+          tx(20000, DateTime(2026, 11, 25), income: true),
+          tx(150, DateTime(2026, 11, 27)),
+          tx(70, DateTime(2026, 12, 20)),
+        ],
+        now: DateTime(2026, 12, 29),
+        months: 3,
+        payday: 25,
+      );
+      // Cycles: Oct 25 to Nov 24, Nov 25 to Dec 24, Dec 25 to Jan 24.
+      expect(months.map((m) => m.label), ['Oct', 'Nov', 'Dec']);
+      expect((months[0].income, months[0].spend), (20000, 300));
+      expect((months[1].income, months[1].spend), (20000, 220));
+      expect((months[2].income, months[2].spend), (0, 0));
+    },
+  );
+
   test('projected balance extends the daily pace to month end', () {
     final p = projectEndBalance(
       balanceNow: 10000,
