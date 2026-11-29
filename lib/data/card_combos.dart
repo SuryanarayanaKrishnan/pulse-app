@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/engine/which_card.dart' show ChainSpec;
+
 /// A default stacking combo or tip from the bundled card-intel set
 /// (`assets/catalog/combos.json`, exported from the backend). Works offline
 /// and without any cards.
@@ -68,6 +70,7 @@ class CardCombo {
     this.confidenceText,
     this.steps = const [],
     this.breakdown = const [],
+    this.chains = const [],
   });
 
   final String id;
@@ -98,6 +101,10 @@ class CardCombo {
 
   /// The saving's working, line by line. The figure is the sum of these.
   final List<BreakdownLine> breakdown;
+
+  /// Spend-here, repay-there chains of a money-flow combo, priced against the
+  /// user's own cards by the which-card engine.
+  final List<ChainSpec> chains;
 
   bool get hasSaving => annualSavingAed != null && annualSavingAed! > 0;
 
@@ -141,6 +148,13 @@ class CardCombo {
     breakdown: [
       for (final b in (j['breakdown'] as List? ?? const []))
         BreakdownLine.fromJson(b as Map<String, dynamic>),
+    ],
+    chains: [
+      for (final c in (j['chains'] as List? ?? const []))
+        ChainSpec.fromJson(
+          Map<String, Object?>.from(c as Map),
+          comboId: j['id'] as String,
+        ),
     ],
   );
 }

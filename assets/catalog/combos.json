@@ -99,6 +99,17 @@
      "confidence": "unverified"
     }
    ],
+   "chains": [
+    {
+     "spend_card_id": "tabby-card",
+     "repay_card_id": "sib-cashback",
+     "rule": "Online and wallet spend",
+     "fee_rate": 0.01,
+     "confidence": "reported",
+     "confidence_label": "Based on community reports, not confirmed by the bank",
+     "how": "Pay the Tabby bill with the SIB Cashback card through Apple Pay or Google Pay (not by typing the card number), up to the point where the monthly cap is used."
+    }
+   ],
    "breakdown": [
     {
      "kind": "earn",
@@ -209,29 +220,6 @@
    "last_confirmed": "2026-11-25",
    "sources": [
     "https://kredit.ae/credit-cards/food-delivery"
-   ]
-  },
-  {
-   "id": "white-friday-2026-noon-stack",
-   "kind": "combo",
-   "title": "White Friday: ENBD noon One stacks with noon grocery offer",
-   "body": "From a community deals thread: noon groceries had a 40% discount (up to AED 25) on any Visa from 23 to 27 Nov, and the ENBD noon card adds 10% cashback on top, for roughly 50% off. ADIB cards had a 30% noon discount (max AED 150) from 19 to 27 Nov. Offers end 27 Nov.",
-   "severity": "info",
-   "tier": "plus",
-   "confidence": "reported",
-   "card_ids": [
-    "enbd-noon-one",
-    "adib-cashback-covered"
-   ],
-   "owned_card_ids": [],
-   "missing_card_ids": [
-    "enbd-noon-one",
-    "adib-cashback-covered"
-   ],
-   "valid_until": "2026-11-27",
-   "last_confirmed": "2026-11-25",
-   "sources": [
-    "https://www.reddit.com/r/UAECreditCards/comments/1xzp9x8/"
    ]
   },
   {
