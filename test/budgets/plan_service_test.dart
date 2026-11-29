@@ -305,6 +305,49 @@ void main() {
     });
   });
 
+  test('spend files under the cycle that started on the last payday', () {
+    final by = BudgetPlanService.spendByMonth([
+      tx('1', SpendCategory.dining, 10, DateTime(2026, 11, 24)),
+      tx('2', SpendCategory.dining, 20, DateTime(2026, 11, 25)),
+      tx('3', SpendCategory.dining, 30, DateTime(2026, 12, 24)),
+    ], payday: 25);
+    expect(by, {
+      'dining': {'2026-10-01': 1000, '2026-11-01': 5000},
+    });
+  });
+
+  test('the current budget month follows the payday', () async {
+    BudgetPlanService at(DateTime now, int? payday) => BudgetPlanService(
+      store: store(),
+      transactions: () async => txs,
+      payday: payday == null ? null : () async => payday,
+      clock: () => now,
+    );
+    // 10 November, paid on the 25th: still in the cycle that began in October.
+    expect(await at(nov, 25).currentKey(), '2026-10-01');
+    expect(await at(nov, 25).currentMonth(), DateTime(2026, 10, 1));
+    expect(await at(DateTime(2026, 11, 25), 25).currentKey(), '2026-11-01');
+    expect(await at(nov, null).currentKey(), '2026-11-01');
+  });
+
+  test('the plan view puts spend in the right cycle', () async {
+    txs = [
+      tx('1', SpendCategory.dining, 100, DateTime(2026, 10, 27)),
+      tx('2', SpendCategory.dining, 40, DateTime(2026, 11, 3)),
+      tx('3', SpendCategory.dining, 70, DateTime(2026, 11, 26)),
+    ];
+    final x = BudgetPlanService(
+      store: store(),
+      transactions: () async => txs,
+      payday: () async => 25,
+      clock: () => nov,
+    );
+    final oct = await x.view(DateTime(2026, 10, 1));
+    expect(oct.row('dining')!.spentMinor, 14000, reason: '27 Oct + 3 Nov');
+    final novView = await x.view(DateTime(2026, 11, 1));
+    expect(novView.row('dining')!.spentMinor, 7000, reason: '26 Nov');
+  });
+
   group('the drift store behaves like the memory one', () {
     late PulseDatabase db;
     setUp(() => db = memoryDb());

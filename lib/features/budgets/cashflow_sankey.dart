@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/dates.dart' show CalDate;
 import '../../core/engine/flex_budget.dart' show monthKeyFor;
+import '../../core/engine/pay_cycle.dart' show cycleKeyFor;
 import '../../core/engine/sankey.dart';
 import '../../core/icons/category_tint.dart';
 import '../../core/router/router.dart';
@@ -28,15 +30,16 @@ class MonthFlows {
   static MonthFlows of(
     Iterable<Transaction> txs,
     DateTime month,
-    List<SpendCategory> cats,
-  ) {
+    List<SpendCategory> cats, {
+    int payday = 1,
+  }) {
     final key = monthKeyFor(month);
     final inc = <String, int>{}, out = <String, int>{};
     final by = <String, List<Transaction>>{};
     String label(String id) =>
         cats.where((c) => c.id == id).firstOrNull?.label ?? id;
     for (final t in txs) {
-      if (t.excluded || t.category.isTransfer || monthKeyFor(t.date) != key)
+      if (t.excluded || t.category.isTransfer || cycleKeyFor(CalDate(t.date.year, t.date.month, t.date.day), payday) != key)
         continue;
       final minor = (t.amount * 100).round();
       final id = t.category.id;
@@ -80,6 +83,7 @@ class _SankeySectionState extends ConsumerState<CashflowSankeySection> {
         if (widget.showHeader) const SectionHeader('Where the money flows'),
         MonthSwitcher(
           month: month,
+          payday: ref.watch(payCycleProvider).value?.payday ?? 1,
           onChanged: (m) {
             setState(() => _selected = null);
             ref.read(budgetMonthProvider.notifier).set(m);
@@ -89,7 +93,12 @@ class _SankeySectionState extends ConsumerState<CashflowSankeySection> {
           const SizedBox(height: 120)
         else
           SankeyCard(
-            flows: MonthFlows.of(txs, month, cats),
+            flows: MonthFlows.of(
+              txs,
+              month,
+              cats,
+              payday: ref.watch(payCycleProvider).value?.payday ?? 1,
+            ),
             month: month,
             selected: _selected,
             onSelect: (id) =>

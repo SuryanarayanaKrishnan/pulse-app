@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../core/engine/dates.dart' show CalDate;
+import '../core/engine/pay_cycle.dart';
 import 'models.dart';
 
 /// One month of cashflow.
@@ -62,7 +64,12 @@ class SafeToSpend {
     this.cash = double.infinity,
     this.budgetLeft = double.infinity,
     this.basis = SafeBasis.categories,
+    this.nextPayday,
   });
+
+  /// The next payday when budgets run payday to payday; null on the
+  /// calendar month. [daysLeft] counts down to it.
+  final DateTime? nextPayday;
 
   /// Cash in the bank, used for the cash limit.
   final double cash;
@@ -98,6 +105,7 @@ class SafeToSpend {
     daysLeft: daysLeft,
     goalLines: goalLines,
     basis: b,
+    nextPayday: nextPayday,
   );
 }
 
@@ -128,6 +136,7 @@ SafeToSpend computeSafeToSpend({
   required int daysLeft,
   List<GoalLine> goalLines = const [],
   SafeBasis basis = SafeBasis.categories,
+  DateTime? nextPayday,
 }) {
   final byBudget = budgetLeft - bills - goals;
   final byCash = cash - bills - cardDues - goals;
@@ -144,6 +153,7 @@ SafeToSpend computeSafeToSpend({
     cash: cash,
     budgetLeft: budgetLeft,
     basis: basis,
+    nextPayday: nextPayday,
   );
 }
 
@@ -241,6 +251,7 @@ List<CashflowMonth> cashflowFromTransactions(
   List<Transaction> txs, {
   required DateTime now,
   int months = 6,
+  int payday = 1,
 }) {
   const names = [
     'Jan',
@@ -256,13 +267,22 @@ List<CashflowMonth> cashflowFromTransactions(
     'Nov',
     'Dec',
   ];
+  // Cycles from payday to payday, newest last; payday 1 is calendar months.
+  final cycles = <PayCycle>[
+    payCycleOn(CalDate(now.year, now.month, now.day), payday),
+  ];
+  while (cycles.length < months) {
+    cycles.insert(0, payCycleOn(cycles.first.start.addDays(-1), payday));
+  }
   return [
-    for (var i = months - 1; i >= 0; i--)
+    for (final cycle in cycles)
       () {
-        final m = DateTime(now.year, now.month - i);
+        final m = DateTime(cycle.start.year, cycle.start.month);
         var income = 0.0, spend = 0.0;
         for (final t in txs) {
-          if (t.date.year != m.year || t.date.month != m.month) continue;
+          if (!cycle.contains(CalDate(t.date.year, t.date.month, t.date.day))) {
+            continue;
+          }
           if (t.excluded || t.category.isTransfer) continue;
           if (t.isIncome) {
             income += t.amount;

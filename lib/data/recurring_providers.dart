@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/analytics/analytics.dart';
 import '../core/engine/dates.dart';
 import '../core/engine/nw_history.dart';
+import '../core/engine/pay_cycle.dart';
 import '../core/engine/recurring.dart';
 import '../core/engine/recurring_plan.dart';
 import '../core/engine/spend_report.dart';
@@ -215,7 +216,14 @@ final reportSpanProvider = NotifierProvider<ReportSpanNotifier, ReportSpan>(
 
 class ReportEndNotifier extends Notifier<CalDate> {
   @override
-  CalDate build() => monthStart(ref.watch(recurringTodayProvider));
+  CalDate build() {
+    // The budget month today is in: with payday the 25th, 10 December is
+    // still in the cycle that began in November.
+    final today = ref.watch(recurringTodayProvider);
+    final p = ref.watch(payCycleProvider).value;
+    return monthStart(payCycleOn(today, p?.payday ?? 1).start);
+  }
+
   void set(CalDate d) => state = monthStart(d);
 }
 

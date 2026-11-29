@@ -4,6 +4,8 @@ import '../cards/digit_widgets.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/dates.dart' show CalDate;
+import '../../core/engine/pay_cycle.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -16,6 +18,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../cards/card_value_widgets.dart';
 import '../cards/card_widgets.dart';
+import '../cards/freshness_line.dart';
 import '../transactions/tx_detail_sheet.dart';
 import '../transactions/tx_tile.dart';
 import 'wallet_detail.dart';
@@ -63,9 +66,13 @@ class FigureRow extends StatelessWidget {
   }
 }
 
-bool _thisMonth(Transaction t) {
+/// In the current budget month: payday to payday, or the calendar month.
+bool _thisMonth(Transaction t, int payday) {
   final n = DateTime.now();
-  return t.date.year == n.year && t.date.month == n.month;
+  return payCycleOn(
+    CalDate(n.year, n.month, n.day),
+    payday,
+  ).contains(CalDate(t.date.year, t.date.month, t.date.day));
 }
 
 bool _spend(Transaction t) =>
@@ -173,7 +180,8 @@ class CardDetailBody extends ConsumerWidget {
     final txs = (ref.watch(transactionsProvider).value ?? const [])
         .where((t) => t.cardId == card.id)
         .toList();
-    final month = txs.where((t) => _thisMonth(t) && _spend(t)).toList();
+    final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
+    final month = txs.where((t) => _thisMonth(t, payday) && _spend(t)).toList();
     final earned = earnedOn(card, month);
     final u = card.utilisation;
     return Column(
@@ -195,6 +203,7 @@ class CardDetailBody extends ConsumerWidget {
             issuer: card.issuer,
           ),
         ),
+        FreshnessLine.forCatalogId(card.catalogId),
         RowGroup(
           indent: ListRow.leadingInset,
           children: [
@@ -252,7 +261,11 @@ class CaptureHealthRow extends StatelessWidget {
     final text = warn
         ? capture.hint!
         : 'Capturing normally, last ${capture.source!.label} '
-              '${capture.silentDays == 0 ? 'today' : capture.silentDays == 1 ? 'yesterday' : '${capture.silentDays} days ago'}';
+              '${capture.silentDays == 0
+                  ? 'today'
+                  : capture.silentDays == 1
+                  ? 'yesterday'
+                  : '${capture.silentDays} days ago'}';
     return Semantics(
       container: true,
       label: warn ? 'Capture needs attention. $text' : text,
@@ -275,9 +288,8 @@ class CaptureHealthRow extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: warn ? c.textPrimary : c.textSecondary,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: warn ? c.textPrimary : c.textSecondary),
               ),
             ),
           ],
@@ -298,7 +310,8 @@ class AccountDetailBody extends ConsumerWidget {
     final txs = (ref.watch(transactionsProvider).value ?? const [])
         .where((t) => account.matchLabels.contains(t.accountLabel))
         .toList();
-    final month = txs.where((t) => _thisMonth(t) && _spend(t)).toList();
+    final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
+    final month = txs.where((t) => _thisMonth(t, payday) && _spend(t)).toList();
     final net = account.monthNet;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
