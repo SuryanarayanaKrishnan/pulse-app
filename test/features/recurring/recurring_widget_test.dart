@@ -91,6 +91,20 @@ void main() {
     expect(find.textContaining('36 more a year'), findsOneWidget);
   });
 
+  testWidgets('the Subscriptions view is one flat list with totals', (
+    tester,
+  ) async {
+    await open(tester, Rec());
+    await tester.tap(find.text('Subscriptions'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('subs_list')), findsOneWidget);
+    expect(find.text('Subscriptions a month'), findsOneWidget);
+    expect(find.text('Committed this month'), findsNothing);
+    expect(find.text('FitBox Gym'), findsOneWidget);
+    // Rent and bills are not subscriptions.
+    expect(find.text('Powergrid'), findsNothing);
+  });
+
   testWidgets('the calendar shows a dot on due days and the day list below', (
     tester,
   ) async {

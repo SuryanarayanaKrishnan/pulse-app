@@ -1,4 +1,6 @@
 import 'data/welcome_offers_providers.dart';
+import 'data/recurring_providers.dart'
+    show rescheduleSubscriptionRemindersProvider;
 
 import 'dart:async';
 
@@ -126,6 +128,11 @@ class _PulseAppState extends ConsumerState<PulseApp>
       await svc.rescheduleReminders();
       final inv = ref.read(investingServiceProvider);
       await inv.rescheduleBuyReminders();
+      try {
+        await ref.read(rescheduleSubscriptionRemindersProvider)();
+      } on Object {
+        // renewal reminders are best-effort
+      }
       try {
         await ref
             .read(watchedOffersProvider.notifier)
