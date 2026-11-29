@@ -21,6 +21,7 @@ import 'database.dart';
 import 'ids.dart';
 import 'ingest_pipeline.dart';
 import 'statement_txns.dart';
+import 'card_dues_store.dart';
 
 // ---- PDF text -----------------------------------------------------------------
 
@@ -153,6 +154,7 @@ class LocalStatementService {
     LockedFileStore? locked,
     this.onTransfer,
     this.pipeline,
+    this.onDuesChanged,
   }) : _extractor = extractor ?? const PdfrxTextExtractor(),
        _locked = locked ?? MemoryLockedFileStore();
 
@@ -162,6 +164,10 @@ class LocalStatementService {
   /// When set, a statement's lines become transactions (merged with what was
   /// already captured) as soon as they are read.
   final IngestPipeline? pipeline;
+
+  /// Called after a card statement's due date and amounts were saved, so the
+  /// due-date reminders can be planned again.
+  final Future<void> Function()? onDuesChanged;
   final PdfTextExtractor _extractor;
   final LockedFileStore _locked;
 
@@ -525,6 +531,12 @@ class LocalStatementService {
     });
     await _settleTransfers(id, parsed);
     await _fillCardFromStatement(parsed, inst);
+    try {
+      await recordStatementDue(db, parsed, inst);
+      await onDuesChanged?.call();
+    } on Object catch (e) {
+      debugPrint('Card due not recorded: $e');
+    }
     final p = pipeline;
     if (p != null) {
       try {
@@ -806,18 +818,12 @@ Map<String, Object?> summaryJson(ParsedStatement s) => {
   'warnings': s.warnings,
 };
 
-/// A card added with only its name gets its limit, statement day and due day
-/// from the first statement that names it, however the statement arrived
-/// (uploaded PDF, or the summary of an emailed one). Only empty fields are
-/// filled, so anything the person typed stays. The card is the one with the
-/// same last four digits, or the only card of that bank still without digits.
-Future<void> fillCardFromSummary(
+/// The card a statement belongs to: same last four digits, else the only card
+/// of that bank still without digits. Null when unclear.
+Future<AccountRow?> findCardForStatement(
   PulseDatabase db, {
   String? last4,
   String? institution,
-  int? limitMinor,
-  int? statementDay,
-  int? dueDay,
 }) async {
   final cards = await (db.select(
     db.accounts,
@@ -849,6 +855,27 @@ Future<void> fillCardFromSummary(
     ];
     if (same.length == 1) target = same.single;
   }
+  return target;
+}
+
+/// A card added with only its name gets its limit, statement day and due day
+/// from the first statement that names it, however the statement arrived
+/// (uploaded PDF, or the summary of an emailed one). Only empty fields are
+/// filled, so anything the person typed stays. The card is the one with the
+/// same last four digits, or the only card of that bank still without digits.
+Future<void> fillCardFromSummary(
+  PulseDatabase db, {
+  String? last4,
+  String? institution,
+  int? limitMinor,
+  int? statementDay,
+  int? dueDay,
+}) async {
+  final target = await findCardForStatement(
+    db,
+    last4: last4,
+    institution: institution,
+  );
   if (target == null) return;
   final t = target;
   await (db.update(db.accounts)..where((a) => a.id.equals(t.id))).write(

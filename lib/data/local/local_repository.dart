@@ -627,6 +627,13 @@ class LocalPulseRepository
     );
   }
 
+  @override
+  Future<void> restoreTransaction(String txId) async {
+    await (db.update(db.transactions)..where((t) => t.id.equals(txId))).write(
+      const TransactionsCompanion(deletedAt: Value(null)),
+    );
+  }
+
   // ---- manual salary ------------------------------------------------------
 
   static const _salaryKey = 'salary.manual';

@@ -22,6 +22,7 @@ import '../../core/engine/sms_parser.dart';
 import '../../core/engine/superapps.dart';
 import '../../core/engine/types.dart';
 import 'card_cycles.dart';
+import 'card_dues_store.dart' show recordDueNotice;
 import 'database.dart';
 import 'ids.dart';
 import 'own_transfers_store.dart';
@@ -240,7 +241,16 @@ class IngestPipeline {
   /// Every outcome that produced a new transaction, for the reward banner.
   Stream<IngestOutcome> get results => _results.stream;
 
-  Future<void> dispose() => _results.close();
+  Future<void> dispose() async {
+    await _results.close();
+    await _dueChanges.close();
+  }
+
+  final _dueChanges = StreamController<void>.broadcast();
+
+  /// Fires when a card's due date or amount was learned from a message (a
+  /// Tabby "payment due" email), so reminders can be planned again.
+  Stream<void> get cardDueChanges => _dueChanges.stream;
 
   /// Runs one message through the pipeline. Never throws for bad input.
   Future<IngestOutcome> ingest(IngestInput input) async {
@@ -249,6 +259,14 @@ class IngestPipeline {
     if (input.fields == null &&
         (isOtpMessage(text) || isOtpMessage(input.title ?? ''))) {
       return const IngestOutcome(IngestStatus.ignored, reason: 'otp');
+    }
+    if (input.fields == null && text.isNotEmpty) {
+      // A card's "payment due" message is not a purchase: keep its due date
+      // and amount for the reminders.
+      if (await recordDueNotice(db, text, input.receivedAt ?? _clock())) {
+        _dueChanges.add(null);
+        return const IngestOutcome(IngestStatus.ignored, reason: 'card_due');
+      }
     }
     await voidExpiredHolds();
     final notice = input.fields == null

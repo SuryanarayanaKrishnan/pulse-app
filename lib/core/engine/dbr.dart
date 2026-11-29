@@ -12,6 +12,14 @@
 ///   including credit card debt. https://rulebook.centralbank.ae/en/rulebook/article-3-important-ratios
 ///   Lenders are told not to apply the maximum automatically, so being under
 ///   the cap does not guarantee approval.
+/// * CHECKED 2026-11-29, NO SHARE PUBLISHED. Read for a card-limit share and
+///   found none: Consumer Protection Standards Art. 7 (rulebook node 4237),
+///   Circular 8/2020 sections 7.1.4 and 7.1.5, Circular 31/2013 Art. 3, and
+///   Regulation 29/2011 (Individual Customers) Art. 5 and 7 with its Clarifications
+///   Manual. They only say card repayments count toward the 50 percent cap
+///   (Art. 7(a): "...overdraft facilities, and credit cards faculties"). Banks
+///   convert a limit to a monthly figure under their own credit policy, which is
+///   not published. So the 5 percent below cannot be replaced by an official one.
 /// * NOT VERIFIED. The share of a card limit that counts as a monthly
 ///   obligation. The CBUAE pages read for this feature do not state a
 ///   percentage. 5 percent is a widely quoted bank practice, so it is only a

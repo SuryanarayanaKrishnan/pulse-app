@@ -815,7 +815,18 @@ class MockPulseRepository
   }
 
   @override
+  Future<void> restoreTransaction(String txId) async {
+    final back = _deletedTx.remove(txId);
+    if (back != null) _tx = [back, ..._tx];
+  }
+
+  final _deletedTx = <String, Transaction>{};
+
+  @override
   Future<void> deleteTransaction(String txId) async {
+    for (final t in _tx) {
+      if (t.id == txId) _deletedTx[txId] = t;
+    }
     _tx = [
       for (final t in _tx)
         if (t.id != txId) t,
