@@ -28,6 +28,7 @@ import 'backup/background.dart';
 import 'data/local/database.dart';
 import 'data/local/open.dart';
 import 'data/providers.dart';
+import 'features/auth/reset.dart';
 import 'features/auth/session.dart';
 import 'features/onboarding/start_choice.dart';
 
@@ -93,7 +94,12 @@ Future<void> main() async {
     config: remoteConfig,
     dio: Env.useApi ? buildApiClient() : null,
   );
-  await packs.load(const ['tips', 'walkthrough', 'parser_rules', 'source_status']);
+  await packs.load(const [
+    'tips',
+    'walkthrough',
+    'parser_rules',
+    'source_status',
+  ]);
   // Bank-text wordings from the pack (bundled or last verified download).
   applyParserRules(defaultParserRegistry, packs.pack('parser_rules'));
   unawaited(
@@ -127,25 +133,29 @@ Future<void> main() async {
   }
 
   // Remembered first-launch steps and the sample/fresh choice: a returning
-  // person goes straight in.
-  final kv = SharedPrefsKvStore();
-  final session = await SessionController.load(kv);
-  String? choice;
-  try {
-    choice = await kv.read(startChoiceKey);
-  } catch (_) {}
-  var sample = StartChoice.parse(choice) == StartChoice.sample;
-  if (sample && !Env.sampleAllowed) {
-    // Release builds never run on sample data: move earlier testers who
-    // picked it onto their own ledger.
-    sample = false;
+  // person goes straight in. Signing out wipes them and restarts from here.
+  Future<Widget> buildApp() async {
+    await appLock.load();
+    await privacy.load();
+    await learning.load();
+    await merchantMemory.load();
+    final kv = SharedPrefsKvStore();
+    final session = await SessionController.load(kv);
+    String? choice;
     try {
-      await kv.write(startChoiceKey, StartChoice.fresh.name);
+      choice = await kv.read(startChoiceKey);
     } catch (_) {}
-  }
+    var sample = StartChoice.parse(choice) == StartChoice.sample;
+    if (sample && !Env.sampleAllowed) {
+      // Release builds never run on sample data: move earlier testers who
+      // picked it onto their own ledger.
+      sample = false;
+      try {
+        await kv.write(startChoiceKey, StartChoice.fresh.name);
+      } catch (_) {}
+    }
 
-  runApp(
-    ProviderScope(
+    return ProviderScope(
       overrides: [
         sessionProvider.overrideWith((ref) {
           ref.onDispose(session.dispose);
@@ -167,6 +177,20 @@ Future<void> main() async {
           ),
       ],
       child: const PulseApp(),
+    );
+  }
+
+  Widget? first = await buildApp();
+  runApp(
+    AppRestart(
+      builder: (context, _) => FutureBuilder<Widget>(
+        future: () {
+          final f = first;
+          first = null;
+          return f != null ? Future.value(f) : buildApp();
+        }(),
+        builder: (context, snap) => snap.data ?? const SizedBox.shrink(),
+      ),
     ),
   );
 }

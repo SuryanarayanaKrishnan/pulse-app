@@ -14,6 +14,7 @@ import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
 import 'home_extras.dart';
 import '../coach/coach.dart';
+import '../tour/nudges.dart';
 
 /// Home answers one question: how much can I safely spend today?
 class HomeScreen extends ConsumerWidget {
@@ -90,6 +91,7 @@ class HomeScreen extends ConsumerWidget {
                         ],
                 ),
                 const CalmOfferHost(),
+                if (!empty && !editing) const NudgeCard(),
                 if (empty)
                   const _GetStarted()
                 else ...[

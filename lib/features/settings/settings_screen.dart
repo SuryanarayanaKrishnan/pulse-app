@@ -9,6 +9,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../auth/reset.dart';
 import '../auth/session.dart';
 import '../discover/all_features_sheet.dart';
 
@@ -148,11 +149,49 @@ class SettingsScreen extends ConsumerWidget {
             child: TextAction(
               'Sign out',
               color: c.negative,
-              onTap: () => ref.read(sessionProvider).signOut(),
+              onTap: () => _confirmSignOut(context, ref),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Sign out wipes this phone: the ledger, saved passwords and every
+/// remembered choice. The app then starts again from the first screen.
+Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Sign out and reset?'),
+      content: const Text(
+        'This removes everything Pulse holds on this phone: transactions, '
+        'cards, goals, saved passwords and settings. A backup, if you made '
+        'one, can restore it.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          key: const Key('confirm_sign_out'),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('Sign out'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final session = ref.read(sessionProvider);
+  final db =
+      ref.read(localDatabaseProvider) ??
+      (ref.read(databaseHolderProvider.notifier).useOwn()
+          ? ref.read(databaseHolderProvider)
+          : null);
+  final passwords = ref.read(statementPasswordStoreProvider);
+  await session.signOut();
+  await wipeLocalData(db: db, passwords: passwords);
+  if (context.mounted) AppRestart.restart(context);
 }
