@@ -171,6 +171,46 @@ void main() {
       expect(r.previous.start, const CalDate(2026, 10, 1));
     });
 
+    test('payday ranges run from payday to the day before the next', () {
+      final r = ReportRange.month(const CalDate(2026, 11, 1), payday: 25);
+      expect(r.start, const CalDate(2026, 11, 25));
+      expect(r.end, const CalDate(2026, 12, 24));
+      expect(r.previous.start, const CalDate(2026, 10, 25));
+      expect(r.previous.end, const CalDate(2026, 11, 24));
+      final three = ReportRange.lastMonths(
+        const CalDate(2026, 11, 1),
+        3,
+        payday: 25,
+      );
+      expect(three.start, const CalDate(2026, 9, 25));
+      expect(three.end, const CalDate(2026, 12, 24));
+      expect(three.previous.start, const CalDate(2026, 6, 25));
+      expect(three.previous.end, const CalDate(2026, 9, 24));
+      final spend = spendByCategory(const [
+        SpendRow(
+          date: CalDate(2026, 11, 24),
+          amountMinor: 100,
+          categoryId: 'a',
+        ),
+        SpendRow(
+          date: CalDate(2026, 11, 25),
+          amountMinor: 200,
+          categoryId: 'a',
+        ),
+        SpendRow(
+          date: CalDate(2026, 12, 24),
+          amountMinor: 400,
+          categoryId: 'a',
+        ),
+        SpendRow(
+          date: CalDate(2026, 12, 25),
+          amountMinor: 800,
+          categoryId: 'a',
+        ),
+      ], r);
+      expect(spend.single.totalMinor, 600);
+    });
+
     test('small categories fold into other, totals unchanged', () {
       final slices = [
         const SpendSlice('a', 5000, 5),
