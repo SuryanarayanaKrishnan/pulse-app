@@ -176,9 +176,20 @@ void main() {
     if (find.text('No thanks').evaluate().isNotEmpty)
       await tapText('No thanks');
 
-    // Intro -> Start fresh -> connect (later) -> home. No sign-in without a backend.
+    // Intro -> Start fresh -> three setup pages, each skippable -> home. No
+    // sign-in without a backend.
     await tapText('Start fresh with Pulse');
-    await tapText('Skip for now');
+    for (final key in const [
+      'setup-cards-next',
+      'setup-capture-next',
+      'setup-finish',
+    ]) {
+      final next = find.byKey(Key(key));
+      expect(next, findsOneWidget, reason: 'setup page with "$key"');
+      await tester.ensureVisible(next);
+      await tester.tap(next, warnIfMissed: false);
+      await settle();
+    }
     expect(find.text('Home'), findsWidgets);
 
     // Add two cards through the quick picker: tick both, one button, no per-card popup.
