@@ -21,6 +21,7 @@ import 'combo_widgets.dart';
 import 'credit_capacity.dart';
 import 'digit_widgets.dart';
 import 'quick_pick_sheet.dart';
+import 'tabby_instalments_section.dart';
 import 'suggestion_widgets.dart';
 import 'card_planner_section.dart';
 import 'welcome_offers_section.dart';
@@ -252,6 +253,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   ],
                 ),
               ],
+              const TabbyInstalmentsSection(),
             ],
             if (_pane == _CardsPane.combos) ...[
               const CardSuggestionsSection(),
