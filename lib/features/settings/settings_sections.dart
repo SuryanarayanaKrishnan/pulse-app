@@ -1,4 +1,5 @@
 import 'learning_stats_row.dart';
+import 'pay_cycle_sheet.dart' show PayCycleSheet, payCycleSummary;
 import 'salary_sheet.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -143,6 +144,18 @@ class MoneySettings extends ConsumerWidget {
               context,
               builder: (_) =>
                   SalarySheet(current: ref.read(manualSalaryProvider).value),
+            ),
+          ),
+          ListRow(
+            key: const Key('settings_paycycle'),
+            leading: const IconWell(Icons.date_range_rounded),
+            title: 'Budget month',
+            subtitle: payCycleSummary(ref.watch(payCycleProvider).value),
+            chevron: true,
+            onTap: () => showPulseSheet<void>(
+              context,
+              builder: (_) =>
+                  PayCycleSheet(current: ref.read(payCycleProvider).value),
             ),
           ),
           ListRow(

@@ -3,32 +3,37 @@ import 'package:drift/drift.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/month_review.dart';
+import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/rewards.dart';
 import 'card_cycles.dart';
 import 'database.dart';
 
-/// The monthly review for the calendar month containing [anyDay], built from
-/// the card payments on the device.
+/// The monthly review for the budget month named by [anyDay]'s month (the
+/// calendar month when [payday] is 1; otherwise the cycle that starts on
+/// payday in that month), built from the card payments on the device.
 ///
-/// Each card is counted over its own statement cycle: the one containing the
-/// month's last day, or [today] for the month in progress (a card with no
-/// statement day uses the calendar month).
+/// Each card is counted over its own statement cycle, because that is when its
+/// caps reset: the cycle containing the budget month's last day, or [today]
+/// for the month in progress. A card with no statement day uses the budget
+/// month itself.
 Future<MonthReview> buildMonthReviewData(
   PulseDatabase db,
   CalDate anyDay,
-  CalDate today,
-) async {
+  CalDate today, {
+  int payday = 1,
+}) async {
   final cards = await loadOwnedCards(db);
   if (cards.isEmpty) return MonthReview.empty;
-  final start = CalDate(anyDay.year, anyDay.month, 1);
-  final monthEnd = CalDate(anyDay.year, anyDay.month + 1, 1).addDays(-1);
-  final ref = monthEnd < today ? monthEnd : today;
+  final period = payCycleStartingIn(anyDay.year, anyDay.month, payday);
+  final ref = period.end < today ? period.end : today;
   final windows = {
     for (final c in cards)
-      c.account.id: cycleBounds(
-        ref < start ? start : ref,
-        c.account.statementDay,
-      ),
+      c.account.id: c.account.statementDay == null
+          ? (period.start, period.end)
+          : cycleBounds(
+              ref < period.start ? period.start : ref,
+              c.account.statementDay,
+            ),
   };
   final spends = <ReviewSpend>[];
   for (final c in cards) {

@@ -14,7 +14,7 @@ import '../../data/household_service.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../core/engine/budget_moves.dart';
-import '../../core/engine/flex_budget.dart' show monthKeyFor;
+import '../../core/engine/pay_cycle.dart';
 import '../budgets/move_money_sheet.dart';
 import '../goals/goal_widgets.dart' show aedMinor;
 import 'household_common.dart';
@@ -68,10 +68,14 @@ class JointBudgetView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final now = this.now ?? DateTime.now();
+    // Months run payday to payday when a payday is known.
+    final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
+    final cycle = payCycleOn(CalDate(now.year, now.month, now.day), payday);
+    final label = DateTime(cycle.start.year, cycle.start.month, 1);
     final cats = ref.watch(categoriesProvider).value ?? SpendCategory.defaults;
     // Money moved between joint limits this month sits on top of the limits.
     final moves = ref.watch(budgetMovesProvider).value ?? const <BudgetMove>[];
-    final monthKey = monthKeyFor(now);
+    final monthKey = cycle.key;
     final delta = moveDeltas(moves, month: monthKey, scope: MoveScope.joint);
     final b = jointBudget(
       [
@@ -84,7 +88,17 @@ class JointBudgetView extends ConsumerWidget {
           ),
       ],
       j.txs,
-      month: now,
+      month: label,
+      windowFrom: DateTime.utc(
+        cycle.start.year,
+        cycle.start.month,
+        cycle.start.day,
+      ),
+      windowTo: DateTime.utc(
+        cycle.nextStart.year,
+        cycle.nextStart.month,
+        cycle.nextStart.day,
+      ),
       me: j.me,
       shareMine: j.shareMine,
     );
@@ -92,8 +106,16 @@ class JointBudgetView extends ConsumerWidget {
       for (final m in moves.reversed)
         if (m.month == monthKey && m.scope == MoveScope.joint) m,
     ];
-    final from = DateTime.utc(now.year, now.month, 1),
-        to = DateTime.utc(now.year, now.month + 1, 1);
+    final from = DateTime.utc(
+          cycle.start.year,
+          cycle.start.month,
+          cycle.start.day,
+        ),
+        to = DateTime.utc(
+          cycle.nextStart.year,
+          cycle.nextStart.month,
+          cycle.nextStart.day,
+        );
     final by = spendByMember(
       j.txs,
       from: from,
@@ -105,7 +127,7 @@ class JointBudgetView extends ConsumerWidget {
     final today = CalDate(now.year, now.month, now.day);
     final bills = upcomingBills(j.bills, today, j.me);
     final goals = jointGoals(j.goals, me: j.me, shareMine: j.shareMine);
-    final daysLeft = DateTime.utc(now.year, now.month + 1, 0).day - now.day;
+    final daysLeft = cycle.daysUntilPayday(today) - 1;
     final hasLimits = b.lines.isNotEmpty;
 
     return Column(
@@ -180,7 +202,7 @@ class JointBudgetView extends ConsumerWidget {
                 onTap: () => showMoveMoney(
                   context,
                   ref,
-                  month: now,
+                  month: label,
                   scope: MoveScope.joint,
                   sources: [
                     for (final l in b.lines)
