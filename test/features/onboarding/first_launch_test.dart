@@ -199,6 +199,16 @@ void main() {
       expect(find.text('Safe to spend today'), findsOneWidget);
     });
 
+    testWidgets('every card tile shows its name', (tester) async {
+      await toSetup(tester);
+      final names = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('setup-name-'),
+      );
+      expect(names, findsWidgets);
+    });
+
     testWidgets('picking cards adds them in one go', (tester) async {
       await toSetup(tester);
       final tile = find.byWidgetPredicate(
