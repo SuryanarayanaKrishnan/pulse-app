@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/engine/dates.dart';
 import '../../core/engine/tabby_instalments.dart';
+import '../../core/engine/tabby_schedule_parser.dart';
 import 'database.dart';
 import 'ids.dart';
 
@@ -14,8 +15,7 @@ Future<List<InstalmentPlan>> loadInstalmentPlans(PulseDatabase db) async {
   if (raw == null) return [];
   try {
     return [
-      for (final j in jsonDecode(raw) as List)
-        ?InstalmentPlan.fromJson(j),
+      for (final j in jsonDecode(raw) as List) ?InstalmentPlan.fromJson(j),
     ];
   } on Object {
     return [];
@@ -127,4 +127,97 @@ Future<List<InstalmentPlan>> autoMarkInstalments(PulseDatabase db) async {
   final next = matchInstalmentPayments(plans, payments);
   await saveInstalmentPlans(db, next);
   return next;
+}
+
+/// A Tabby "payment coming up" email: adds the order's whole schedule, or
+/// refreshes it when the same order was seen before (dates move when the
+/// person asks for more days). Instalments before the one the email is about
+/// are paid already. Returns true when [text] was such an email.
+Future<bool> recordTabbySchedule(
+  PulseDatabase db,
+  String text,
+  DateTime receivedAt,
+) async {
+  final TabbySchedule? s;
+  try {
+    s = parseTabbySchedule(text, receivedAt: receivedAt);
+  } on Object {
+    return false;
+  }
+  if (s == null) return false;
+  final today = CalDate(receivedAt.year, receivedAt.month, receivedAt.day);
+  final plans = await loadInstalmentPlans(db);
+  final old = plans.where((p) => p.key == s!.key).firstOrNull;
+  final items = <Instalment>[
+    for (var i = 0; i < s.items.length; i++)
+      () {
+        final it = s!.items[i];
+        final before = old != null && i < old.items.length
+            ? old.items[i]
+            : null;
+        final alreadyPaid = s.nextDueOn != null && it.dueOn < s.nextDueOn!;
+        final keep =
+            before != null &&
+            before.paid &&
+            before.amountMinor == it.amountMinor;
+        return Instalment(
+          dueOn: it.dueOn,
+          amountMinor: it.amountMinor,
+          paidOn: keep
+              ? before.paidOn
+              : (alreadyPaid ? (it.dueOn < today ? it.dueOn : today) : null),
+          paidTxId: keep ? before.paidTxId : null,
+        );
+      }(),
+  ];
+  final plan = InstalmentPlan(
+    id: old?.id ?? newId(),
+    merchant: s.merchant,
+    items: items,
+    key: s.key,
+  );
+  await saveInstalmentPlans(db, [
+    for (final p in plans)
+      if (p.id != plan.id) p,
+    plan,
+  ]);
+  return true;
+}
+
+/// A Tabby "Thanks for your payment" receipt: marks the matching instalment
+/// (same shop, same amount, nearest due date within a week) paid.
+Future<bool> recordTabbyReceipt(
+  PulseDatabase db,
+  String text,
+  DateTime receivedAt,
+) async {
+  final TabbyReceipt? r;
+  try {
+    r = parseTabbyReceipt(text);
+  } on Object {
+    return false;
+  }
+  if (r == null) return false;
+  final today = CalDate(receivedAt.year, receivedAt.month, receivedAt.day);
+  final plans = await loadInstalmentPlans(db);
+  String? planId;
+  var index = -1, best = 8;
+  for (final p in plans) {
+    if (p.merchant.toLowerCase() != r.merchant.toLowerCase()) continue;
+    for (var i = 0; i < p.items.length; i++) {
+      final it = p.items[i];
+      if (it.paid || it.amountMinor != r.paidMinor) continue;
+      final gap = it.dueOn.daysSince(today).abs();
+      if (gap < best) {
+        best = gap;
+        planId = p.id;
+        index = i;
+      }
+    }
+  }
+  if (planId != null) {
+    await setInstalmentPaid(db, planId, index, paid: true, today: today);
+  }
+  // It was a Tabby receipt either way: it is not a purchase.
+  return true;
 }
