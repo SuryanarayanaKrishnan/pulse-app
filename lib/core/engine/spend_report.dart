@@ -30,8 +30,8 @@ class SpendRow {
 
 /// A reporting window: whole months, ending with [end]'s month.
 class ReportRange {
-  // ignore: prefer_initializing_formals
   const ReportRange(this.start, this.end, {int? months, this.payday = 1})
+    // ignore: prefer_initializing_formals
     : _months = months;
   final CalDate start, end;
 
