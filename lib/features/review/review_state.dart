@@ -5,7 +5,11 @@ import '../../core/engine/dates.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
 import '../../data/models.dart';
+import '../../core/engine/recurring_plan.dart' show RecChoice;
+import '../../core/engine/subscriptions.dart';
 import '../../data/providers.dart';
+import '../../data/recurring_providers.dart';
+import '../recurring/subscriptions_list.dart' show flagText;
 
 /// Now, as a function so tests can move the clock.
 final reviewClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
@@ -35,6 +39,13 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         skip: t.isOwnTransfer || t.pendingHold || t.excluded,
       ),
   ], distinct: distinct);
+  final radar = await ref.watch(subRadarProvider.future);
+  final choices = ref.read(recurringChoicesProvider.notifier);
+  Future<void> decide(SubItem i, RecChoice? v) async {
+    await choices.chooseKey(i.key, i.merchant, v, cadence: i.cadence);
+    await ref.read(rescheduleSubscriptionRemindersProvider)();
+  }
+
   final byId = {for (final t in txs) t.id: t};
   final inPair = {for (final p in pairs) ...p};
   return orderInbox([
@@ -46,6 +57,22 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         amount: byId[p[0]]!.amount,
         date: byId[p[0]]!.date,
       ),
+    for (final i in radar.items)
+      if (!i.confirmed && (i.needsLook || i.flags.contains(SubFlag.newSub)))
+        ReviewItem(
+          id: 'sub:${i.key}',
+          kind: ReviewKind.other,
+          amount: i.amountMinor / 100,
+          confidence: 0.4,
+          date: _at(i.candidate?.lastOn ?? i.series!.lastChargeOn),
+          title: i.merchant,
+          subtitle: flagText(i),
+          acceptLabel: 'Keep, remind me',
+          rejectLabel: 'Not a subscription',
+          onAccept: () => decide(i, RecChoice.confirmed),
+          onReject: () => decide(i, RecChoice.ignored),
+          onUndo: () => decide(i, null),
+        ),
     for (final t in txs)
       if (!t.reviewed && !inPair.contains(t.id))
         ReviewItem(
@@ -123,3 +150,5 @@ String? rewardsNote(Transaction tx, List<CreditCard> cards) {
 
 String _pct(double r) =>
     '${r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toStringAsFixed(1)}%';
+
+DateTime _at(CalDate d) => DateTime(d.year, d.month, d.day, 12);

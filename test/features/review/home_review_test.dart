@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/engine/subscriptions.dart' show SubRadar;
+import 'package:pulse/data/recurring_providers.dart' show subRadarProvider;
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
@@ -30,6 +32,7 @@ Future<void> pumpHome(WidgetTester t, {bool allReviewed = false}) async {
       overrides: [
         repositoryProvider.overrideWithValue(repo),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        subRadarProvider.overrideWith((ref) async => const SubRadar([])),
         kvStoreProvider.overrideWithValue(
           MemoryKvStore()
             ..data[DashboardController.calmMigrationKey] = '1'
