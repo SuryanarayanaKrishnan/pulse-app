@@ -86,6 +86,7 @@ class _FlexState extends ConsumerState<FlexBudgetSection> {
         ),
         MonthSwitcher(
           month: month,
+          payday: ref.watch(payCycleProvider).value?.payday ?? 1,
           onChanged: (m) => ref.read(budgetMonthProvider.notifier).set(m),
         ),
         Padding(

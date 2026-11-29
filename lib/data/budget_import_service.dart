@@ -1,5 +1,4 @@
 import '../core/engine/budget_suggest.dart';
-import '../core/engine/flex_budget.dart' show monthKeyFor;
 import '../core/engine/sheet_import.dart';
 import 'budget_plan_service.dart';
 import 'models.dart';
@@ -57,8 +56,12 @@ class BudgetImportService {
 
   /// A typical month of spending per category from the ledger, in fils.
   Future<Map<String, int>> historyByCategory() async {
-    final byMonth = BudgetPlanService.spendByMonth(await repo.transactions());
-    final now = monthKeyFor(DateTime.now());
+    final pd = await plan.currentPayday();
+    final byMonth = BudgetPlanService.spendByMonth(
+      await repo.transactions(),
+      payday: pd,
+    );
+    final now = await plan.currentKey();
     // This month is not finished; leave it out.
     return typicalMonthly({
       for (final e in byMonth.entries)

@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/engine/types.dart';
 import 'package:pulse/core/engine/dates.dart';
+import 'package:pulse/core/engine/pay_cycle.dart';
 import 'package:pulse/core/engine/goals.dart';
 import 'package:pulse/data/api/api_exception.dart';
 import 'package:pulse/data/goal_models.dart';
@@ -751,6 +752,62 @@ void main() {
       s = await r.repo.safeToSpend();
       expect(s.available, 1000);
       expect(s.today, 50);
+    });
+
+    test(
+      'budget month follows payday: safe to spend counts down to it',
+      () async {
+        final r = await withCard();
+        // No payday known: calendar month (12 March -> 20 days left).
+        expect((await r.repo.payCycle()).source, PayCycleSource.calendar);
+        expect((await r.repo.safeToSpend()).nextPayday, isNull);
+
+        // A salary day typed in with the salary becomes the payday.
+        await r.repo.setManualSalary(
+          const ManualSalary(amountMinor: 1500000, day: 25),
+        );
+        var p = await r.repo.payCycle();
+        expect((p.payday, p.source), (25, PayCycleSource.salary));
+        var s = await r.repo.safeToSpend();
+        expect(s.daysLeft, 13, reason: '12 March to 24 March');
+        expect(s.nextPayday, DateTime(2026, 3, 25));
+        final b = await r.repo.budgetOverview();
+        expect(b.daysLeft, 13);
+        expect(b.daysInMonth, 28, reason: '25 Feb to 24 Mar');
+
+        // Choosing the calendar month on purpose wins over the salary day.
+        await r.repo.setPayCycleDay(1);
+        p = await r.repo.payCycle();
+        expect((p.payday, p.source), (1, PayCycleSource.chosen));
+        s = await r.repo.safeToSpend();
+        expect(s.daysLeft, 20);
+        expect(s.nextPayday, isNull);
+
+        // Back to automatic.
+        await r.repo.setPayCycleDay(null);
+        expect((await r.repo.payCycle()).payday, 25);
+      },
+    );
+
+    test('spend before payday belongs to the previous budget month', () async {
+      final r = await rig();
+      Future<void> spend(String m, DateTime d) => r.repo.addManualTransaction(
+        merchant: m,
+        amount: 100,
+        category: SpendCategory.dining,
+        date: d,
+      );
+      await spend('Early March', DateTime.utc(2026, 3, 3, 9));
+      await spend('Late Feb', DateTime.utc(2026, 2, 27, 9));
+      await spend('Mid Feb', DateTime.utc(2026, 2, 10, 9));
+      // Calendar month: only 3 March is "this month".
+      expect((await r.repo.budgetOverview()).spent, 100);
+      // Payday the 25th: the cycle is 25 Feb to 24 Mar, so 27 Feb counts too.
+      await r.repo.setPayCycleDay(25);
+      final b = await r.repo.budgetOverview();
+      expect(b.spent, 200);
+      expect(b.trend.last.spent, 200);
+      expect(b.trend[4].spent, 100, reason: '10 Feb is in the cycle before');
     });
 
     test('goals reserve their monthly amount, show per goal, and pausing gives it back', () async {

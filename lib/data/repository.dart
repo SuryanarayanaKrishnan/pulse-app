@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../core/engine/nw_history.dart';
+import '../core/engine/pay_cycle.dart';
 import 'api/api_exception.dart';
 import 'digit_suggestion.dart';
 import 'insights.dart';
@@ -61,6 +62,14 @@ abstract class PulseRepository {
 
   /// Sets (or clears, with null) the manual salary.
   Future<void> setManualSalary(ManualSalary? salary);
+
+  /// The payday the budget runs on, and where it came from. Without one,
+  /// budgets run on the calendar month.
+  Future<PayCycleInfo> payCycle();
+
+  /// Fixes the payday (1 to 31; 1 is the calendar month on purpose), or
+  /// hands it back to Pulse to work out (null).
+  Future<void> setPayCycleDay(int? day);
 
   /// Adds dated payments from an imported sheet. Ones already imported
   /// (same day, amount, name and category) are skipped, so importing the same
@@ -226,7 +235,7 @@ abstract class PulseRepository {
 
   /// "Keep" on a payment the statement does not list: it is real, stop
   /// flagging it.
-  Future<void> keepCapturedTransaction(String txId);
+  Future<void> keepCapturedTransaction(String txId, {bool keep = true});
 
   /// "Same purchase": the captured payment and the row a statement created
   /// are one purchase. The captured row takes the bank's amount; the other row
@@ -234,6 +243,13 @@ abstract class PulseRepository {
   Future<void> mergeStatementDuplicate({
     required String capturedId,
     required String statementRowId,
+  });
+
+  /// Undo of [mergeStatementDuplicate].
+  Future<void> undoStatementMerge({
+    required String capturedId,
+    required String statementRowId,
+    required int previousAmountMinor,
   });
   Future<List<StatementPassword>> statementPasswords();
 
@@ -327,8 +343,15 @@ mixin LocalOnlyFeatures implements PulseRepository {
       _unsupported('Restoring payments');
 
   @override
-  Future<void> keepCapturedTransaction(String txId) =>
+  Future<void> keepCapturedTransaction(String txId, {bool keep = true}) =>
       _unsupported('Statement fixes');
+
+  @override
+  Future<void> undoStatementMerge({
+    required String capturedId,
+    required String statementRowId,
+    required int previousAmountMinor,
+  }) => _unsupported('Statement fixes');
 
   @override
   Future<void> mergeStatementDuplicate({
@@ -338,6 +361,12 @@ mixin LocalOnlyFeatures implements PulseRepository {
 
   @override
   Future<ManualSalary?> manualSalary() async => null;
+
+  @override
+  Future<PayCycleInfo> payCycle() async => PayCycleInfo.calendar;
+
+  @override
+  Future<void> setPayCycleDay(int? day) async {}
 
   @override
   Future<void> setManualSalary(ManualSalary? salary) =>

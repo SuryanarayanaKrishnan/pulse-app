@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/card_value.dart';
+import '../../core/engine/fee_tracker.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/fee_providers.dart';
 import '../../data/providers.dart';
+import '../wealth/wealth_widgets.dart' show pickDate;
 
 double _aed(int minor) => minor / 100;
 
@@ -78,8 +81,10 @@ class CardValueSection extends ConsumerWidget {
     final x = ref.watch(cardValueProvider).value?.extras[cardId];
     if (x == null) return const SizedBox.shrink();
     final c = context.pc;
-    final rings = [?x.feeWaiver, ?x.welcome];
-    if (rings.isEmpty && x.benefits.isEmpty && x.hints.isEmpty) {
+    final fee = ref.watch(cardFeeProvider(cardId));
+    // The fee section carries its own ring, so the generic one steps aside.
+    final rings = [if (fee == null) ?x.feeWaiver, ?x.welcome];
+    if (rings.isEmpty && x.benefits.isEmpty && x.hints.isEmpty && fee == null) {
       return const SizedBox.shrink();
     }
     return Column(
@@ -101,6 +106,7 @@ class CardValueSection extends ConsumerWidget {
             ],
           ),
         ],
+        if (fee != null) AnnualFeeSection(fee),
         if (rings.isNotEmpty) ...[
           const SectionHeader('Progress'),
           Padding(
@@ -200,6 +206,168 @@ class NetValueRanking extends ConsumerWidget {
                     v.netAnnualMinor < 0 ? c.negative : c.textPrimary,
                   ),
                 ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String _host(String url) =>
+    Uri.tryParse(url)?.host.replaceFirst('www.', '') ?? url;
+
+/// The card's annual fee: what it is, when it posts, the waiver rule with its
+/// source, progress toward the waiver, and what to do if it will not be met.
+class AnnualFeeSection extends ConsumerWidget {
+  const AnnualFeeSection(this.fee, {super.key});
+  final CardFee fee;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final o = fee.outlook;
+    final rule = o.rule;
+    final date = o.feeDate;
+    final days = o.daysToFee;
+    final target = rule.spendMinor;
+    final ring = target == null
+        ? null
+        : MilestoneRing(
+            label: 'Fee waiver',
+            currentMinor: o.spentMinor,
+            targetMinor: target,
+            state: o.state == FeeState.waived
+                ? RingState.complete
+                : RingState.active,
+            daysLeft: days,
+            rewardMinor: rule.feeMinor,
+          );
+    Future<void> setDate() async {
+      final d = await pickDate(context, initial: date, future: true);
+      if (d != null) {
+        await ref.read(feePrefsProvider.notifier).setFeeDate(fee.accountId, d);
+      }
+    }
+
+    final source = rule.sourceUrl == null ? null : _host(rule.sourceUrl!);
+    final String ruleNote = rule.confirmed
+        ? 'Checked ${rule.verifiedOn}${source == null ? '' : ' · $source'}'
+        : 'Not confirmed with the bank. Check before relying on it.';
+    final String? action = switch (o.state) {
+      FeeState.waived => null,
+      FeeState.needsSpend when date != null && days != null && days <= 14 =>
+        'Not on track? Ask the bank to waive it or close the card before '
+            '${feeDateLabel(date)}.',
+      FeeState.noSpendWaiver when date != null =>
+        'No spend waiver on file. Ask the bank to waive it or close the card '
+            'before ${feeDateLabel(date)}.',
+      _ => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Annual fee'),
+        RowGroup(
+          indent: ListRow.leadingInset,
+          children: [
+            ListRow(
+              key: const Key('fee_date_row'),
+              leading: IconWell(Icons.event_rounded, color: c.accent),
+              title: '${feeAed(rule.feeMinor)} a year',
+              subtitle: date == null
+                  ? 'Tell us when it posts to get a countdown'
+                  : days == 0
+                  ? 'Posts today'
+                  : 'Posts ${feeDateLabel(date)} · in $days ${days == 1 ? 'day' : 'days'}',
+              chevron: true,
+              onTap: setDate,
+            ),
+            ListRow(
+              leading: IconWell(
+                Icons.verified_outlined,
+                color: rule.confirmed ? c.positive : c.warning,
+              ),
+              title: rule.text ?? 'No waiver rule on file',
+              subtitle: ruleNote,
+            ),
+            if (action != null)
+              ListRow(
+                key: const Key('fee_action_row'),
+                leading: IconWell(
+                  Icons.support_agent_rounded,
+                  color: c.warning,
+                ),
+                title: action,
+              ),
+          ],
+        ),
+        if (ring != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.md,
+              Space.gutter,
+              0,
+            ),
+            child: MilestoneRingView(ring),
+          ),
+        if (o.state == FeeState.needsSpend && o.perDayMinor != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.sm,
+              Space.gutter,
+              0,
+            ),
+            child: Text(
+              o.onPace
+                  ? 'On pace to waive it.'
+                  : 'About ${feeAed(o.perDayMinor!)} a day reaches it in time.',
+              style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Cards whose fee posts within two months and is not yet waived. Hidden when
+/// there are none; also sends the fee nudges as local notifications.
+class FeeWatchStrip extends ConsumerWidget {
+  const FeeWatchStrip({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(feeNotifyProvider);
+    final fees = ref.watch(cardFeesProvider).value ?? const <CardFee>[];
+    final soon = [
+      for (final f in fees)
+        if (f.outlook.daysToFee != null &&
+            f.outlook.daysToFee! <= feeNudgeStages.first &&
+            f.outlook.state != FeeState.waived)
+          f,
+    ];
+    if (soon.isEmpty) return const SizedBox.shrink();
+    final c = context.pc;
+    return Column(
+      key: const Key('fee_watch'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Fees coming up'),
+        RowGroup(
+          indent: ListRow.leadingInset,
+          children: [
+            for (final f in soon)
+              ListRow(
+                leading: IconWell(Icons.event_rounded, color: c.warning),
+                title: f.title,
+                subtitle: f.outlook.state == FeeState.needsSpend
+                    ? '${feeAed(f.outlook.remainingMinor)} more spend waives '
+                          '${feeAed(f.outlook.rule.feeMinor)} · '
+                          '${feeDateLabel(f.outlook.feeDate!)}'
+                    : '${feeAed(f.outlook.rule.feeMinor)} posts '
+                          '${feeDateLabel(f.outlook.feeDate!)}, no spend waiver',
               ),
           ],
         ),

@@ -25,7 +25,7 @@ Future<void> open(
   bool household = false,
 }) async {
   PulseTheme.useGoogleFonts = false;
-  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.physicalSize = const Size(1170, 4800);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final store = household
@@ -69,7 +69,7 @@ void main() {
     (tester) async {
       final rec = Rec();
       await open(tester, rec);
-      expect(find.text('Reports'), findsWidgets);
+      expect(find.text('Monthly review'), findsWidgets);
       expect(find.byKey(const Key('treemap')), findsOneWidget);
       expect(find.text('November 2026'), findsOneWidget);
       expect(find.byKey(const Key('report_row_rent')), findsOneWidget);

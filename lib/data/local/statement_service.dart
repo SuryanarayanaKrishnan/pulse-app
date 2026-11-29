@@ -753,6 +753,46 @@ class LocalStatementService {
     );
   }
 
+  /// Undo of [mergeDuplicate]: the statement's own row comes back and the
+  /// captured row has its earlier amount, and no statement lock, again.
+  Future<void> undoMerge({
+    required String capturedId,
+    required String statementRowId,
+    required int previousAmountMinor,
+  }) async {
+    final cap = await (db.select(
+      db.transactions,
+    )..where((x) => x.id.equals(capturedId))).getSingleOrNull();
+    if (cap == null) return;
+    final sources = [
+      for (final x in jsonDecode(cap.sources) as List)
+        if (x != 'statement') '$x',
+    ];
+    await db.transaction(() async {
+      await (db.update(
+        db.transactions,
+      )..where((x) => x.id.equals(capturedId))).write(
+        TransactionsCompanion(
+          amountMinor: Value(previousAmountMinor),
+          sources: Value(jsonEncode(sources)),
+          statementId: const Value(null),
+          statementLocked: const Value(false),
+        ),
+      );
+      await (db.update(db.transactions)
+            ..where((x) => x.id.equals(statementRowId)))
+          .write(const TransactionsCompanion(deletedAt: Value(null)));
+      await (db.update(db.statementLines)
+            ..where((x) => x.transactionId.equals(capturedId)))
+          .write(StatementLinesCompanion(transactionId: Value(statementRowId)));
+      await db.customStatement(
+        'UPDATE raw_ingests SET payload = REPLACE(payload, ?, ?) '
+        'WHERE channel = ?',
+        ['"$capturedId"', '"$statementRowId"', 'statement'],
+      );
+    });
+  }
+
   String? _knownAccountId(
     ({OwnAccountRef source, List<OwnAccountRef> all})? o,
   ) {
@@ -762,16 +802,22 @@ class LocalStatementService {
 
   /// "Keep": the payment is real even though this statement does not list it
   /// (the bank posts it later, or it is on another card's statement). It stops
-  /// showing up as extra.
-  Future<void> keepCaptured(String txId) async {
+  /// showing up as extra. [keep] false takes the mark off again (Undo).
+  Future<void> keepCaptured(String txId, {bool keep = true}) async {
     final t = await (db.select(
       db.transactions,
     )..where((x) => x.id.equals(txId))).getSingleOrNull();
     if (t == null) return;
     final tags = [for (final x in jsonDecode(t.tags) as List) '$x'];
-    if (tags.contains(reconKeptTag)) return;
+    if (tags.contains(reconKeptTag) == keep) return;
+    final next = keep
+        ? [...tags, reconKeptTag]
+        : [
+            for (final x in tags)
+              if (x != reconKeptTag) x,
+          ];
     await (db.update(db.transactions)..where((x) => x.id.equals(txId))).write(
-      TransactionsCompanion(tags: Value(jsonEncode([...tags, reconKeptTag]))),
+      TransactionsCompanion(tags: Value(jsonEncode(next))),
     );
   }
 

@@ -1,3 +1,5 @@
+import '../core/engine/dates.dart' show CalDate;
+import '../core/engine/pay_cycle.dart';
 import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
 import '../core/packs/content_packs.dart';
@@ -47,6 +49,7 @@ import 'local/wealth_store.dart';
 import 'wealth_models.dart';
 import 'wealth_service.dart';
 import 'insights.dart';
+import '../core/engine/month_review.dart' show MonthReview;
 import 'local/card_value_report.dart';
 import 'local/catalog_service.dart';
 import 'local/database.dart';
@@ -399,6 +402,7 @@ final budgetPlanServiceProvider = Provider<BudgetPlanService>(
   (ref) => BudgetPlanService(
     store: ref.watch(budgetPlanStoreProvider),
     transactions: () => ref.read(repositoryProvider).transactions(),
+    payday: () async => (await ref.read(repositoryProvider).payCycle()).payday,
     onModeChanged: (m) => ref
         .read(analyticsProvider)
         .track(AnalyticsEvent.budgetModeChanged(m.key)),
@@ -410,8 +414,12 @@ final budgetPlanServiceProvider = Provider<BudgetPlanService>(
 class BudgetMonthNotifier extends Notifier<DateTime> {
   @override
   DateTime build() {
+    // The budget month today is in: with a payday of the 25th, 10 December
+    // is still in the cycle that began on 25 November.
+    final p = ref.watch(payCycleProvider).value;
     final n = DateTime.now();
-    return DateTime(n.year, n.month, 1);
+    final c = payCycleOn(CalDate(n.year, n.month, n.day), p?.payday ?? 1);
+    return DateTime(c.start.year, c.start.month, 1);
   }
 
   void set(DateTime m) => state = DateTime(m.year, m.month, 1);
@@ -516,6 +524,17 @@ final cardValueProvider = FutureProvider<CardValueReport>((ref) async {
       : const CardValueReport();
 });
 
+/// Cashback earned and missed in a month; empty off-device (demo data).
+final monthReviewProvider = FutureProvider.family<MonthReview, CalDate>((
+  ref,
+  month,
+) async {
+  final repo = ref.watch(repositoryProvider);
+  return repo is LocalPulseRepository
+      ? repo.monthReview(month)
+      : MonthReview.empty;
+});
+
 final transactionsProvider = FutureProvider<List<Transaction>>(
   (ref) => ref.watch(repositoryProvider).transactions(),
 );
@@ -577,6 +596,23 @@ final Provider<LocalStatementService?> localStatementServiceProvider =
 final statementPasswordsProvider = FutureProvider<List<StatementPassword>>(
   (ref) => ref.watch(statementPasswordStoreProvider).saved(),
 );
+
+/// The payday the budget runs on, and where Pulse got it.
+final payCycleProvider = FutureProvider<PayCycleInfo>((ref) {
+  // New salary credits and a changed salary can move the payday.
+  ref.watch(manualSalaryProvider);
+  return ref.watch(repositoryProvider).payCycle();
+});
+
+/// Changes the payday (null: let Pulse work it out) and refreshes everything
+/// that is counted from it.
+Future<void> setPayCycleDay(WidgetRef ref, int? day) async {
+  await ref.read(repositoryProvider).setPayCycleDay(day);
+  ref.invalidate(payCycleProvider);
+  invalidateBudgetPlan(ref);
+  ref.invalidate(budgetMonthProvider);
+  ref.invalidate(cashflowProvider);
+}
 
 /// The salary typed in by hand (amount + payday), if any.
 final manualSalaryProvider = FutureProvider<ManualSalary?>(
