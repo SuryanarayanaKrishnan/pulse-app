@@ -1,3 +1,5 @@
+import 'package:flutter/painting.dart' show Color;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -42,6 +44,7 @@ SpendCategory cat(String id) =>
 
 void main() {
   whyTreeTests();
+  whyCashSplitTests();
   const today = CalDate(2026, 11, 20);
   final d = DateTime.utc(2026, 11, 10, 8);
 
@@ -216,6 +219,57 @@ void whyTreeTests() {
     final w = whyRewards([('A', 10), ('B', 40), ('C', 0)], total: 50);
     expect(w.sections.single.rows.map((r) => r.title), ['B', 'A']);
     expect(w.estimate, isTrue);
+    expect(w.hasGap, isFalse);
+  });
+}
+
+void whyCashSplitTests() {
+  test(
+    'cash flow: cash minus promised minus typical spend equals the figure',
+    () {
+      final w = whyCashFlow(
+        accounts: const [WhyRow('Current', 10000)],
+        dues: const [WhyRow('SIB card', 2000)],
+        cashNow: 10000,
+        committed: 3500,
+        projectedEnd: 4000,
+      );
+      expect(w.sections.map((s) => s.title), [
+        'Cash today',
+        'Still to go out',
+        'Typical spending still to come',
+      ]);
+      // bills = 3500 - 2000 = 1500 shown as its own row
+      expect(w.sections[1].rows.map((r) => r.amount), [2000, 1500]);
+      expect(w.sections[2].rows.single.amount, 2500);
+      expect(w.itemised, 4000);
+      expect(w.hasGap, isFalse);
+    },
+  );
+
+  test('splits: per group balances, owed minus owe', () {
+    const me = Member('me', 'Me', Color(0xFF000000));
+    const you = Member('u', 'Sam', Color(0xFF111111));
+    SplitGroup g(String name, String paidBy) => SplitGroup(
+      id: name,
+      name: name,
+      emoji: '',
+      members: const [me, you],
+      expenses: [
+        SplitExpense(
+          id: 'e$name',
+          title: 'Dinner',
+          paidBy: paidBy,
+          amount: 100,
+          participants: const ['me', 'u'],
+          date: DateTime(2026, 11, 1),
+        ),
+      ],
+    );
+    final w = whySplits([g('Trip', 'me'), g('Flat', 'u')]);
+    expect(w.sections.map((s) => s.title), ['You are owed', 'You owe']);
+    expect(w.total, 0);
+    expect(w.sections.first.rows.single.amount, 50);
     expect(w.hasGap, isFalse);
   });
 }

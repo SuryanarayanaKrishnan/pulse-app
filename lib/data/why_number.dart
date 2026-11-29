@@ -1,6 +1,7 @@
 import '../core/engine/cap_tracker.dart';
 import '../core/engine/dates.dart';
 import 'models.dart';
+import 'splits_util.dart';
 
 /// "Why this number": the exact payments behind a figure and where each one
 /// came from. Pure Dart over the on-device ledger, so the sheet can show the
@@ -336,5 +337,86 @@ WhyTree whyRewards(List<(String, double)> perCard, {required double total}) {
     note:
         'Worked out from your spending and each card\'s published earn '
         'rates and caps. Your statement shows what the bank actually paid.',
+  );
+}
+
+/// Expected cash at month end: what is in your accounts, what is already
+/// promised, and the typical spending still to come.
+///
+/// [accounts] and [dues] are rows with positive amounts. [committed] is the
+/// engine's total of bills and card dues; whatever [dues] do not explain is
+/// shown as recurring bills.
+WhyTree whyCashFlow({
+  required List<WhyRow> accounts,
+  required List<WhyRow> dues,
+  required double cashNow,
+  required double committed,
+  required double projectedEnd,
+}) {
+  final dueSum = dues.fold(0.0, (a, r) => a + r.amount);
+  final bills = committed - dueSum;
+  final goingOut = [
+    ...dues,
+    if (bills > 0.5)
+      WhyRow(
+        'Recurring bills still to come',
+        bills,
+        subtitle: 'Rent, subscriptions and other repeats this month',
+      ),
+  ];
+  final typical = cashNow - committed - projectedEnd;
+  return WhyTree(
+    title: 'Expected at month end',
+    total: projectedEnd,
+    estimate: true,
+    sections: [
+      WhySection('Cash today', accounts),
+      WhySection('Still to go out', goingOut),
+      if (typical.abs() > 0.5)
+        WhySection('Typical spending still to come', [
+          WhyRow(
+            'Based on your spending so far this month',
+            typical,
+            basis: ValueBasis.estimate,
+          ),
+        ]),
+    ],
+    negative: const {'Still to go out', 'Typical spending still to come'},
+    note:
+        'What you have now, less known bills and card dues, less what you '
+        'usually spend over the rest of the month.',
+  );
+}
+
+/// Who owes whom, group by group: your balance in each split group.
+WhyTree whySplits(List<SplitGroup> groups) {
+  final owed = <WhyRow>[], owe = <WhyRow>[];
+  for (final g in groups) {
+    final v = groupBalances(g)['me'] ?? 0;
+    if (v.abs() < 0.005) continue;
+    final n = g.expenses.length;
+    final row = WhyRow(
+      g.name,
+      v.abs(),
+      subtitle: '$n expense${n == 1 ? '' : 's'}',
+    );
+    (v > 0 ? owed : owe).add(row);
+  }
+  for (final l in [owed, owe]) {
+    l.sort((a, b) => b.amount.compareTo(a.amount));
+  }
+  final o = owed.fold(0.0, (a, r) => a + r.amount);
+  final w = owe.fold(0.0, (a, r) => a + r.amount);
+  return WhyTree(
+    title: 'Splits',
+    total: o - w,
+    sections: [
+      if (owed.isNotEmpty) WhySection('You are owed', owed),
+      if (owe.isNotEmpty) WhySection('You owe', owe),
+    ],
+    negative: const {'You owe'},
+    note:
+        'Your balance in each group: what you paid for others, less your '
+        'share, after confirmed settlements.',
   );
 }

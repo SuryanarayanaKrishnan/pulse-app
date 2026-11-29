@@ -9,6 +9,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/card_util.dart';
+import '../../../data/models.dart';
 import '../../../data/providers.dart';
 import '../../../data/splits_util.dart';
 import '../../cards/card_widgets.dart';
@@ -523,6 +524,35 @@ class _CashFlowTile extends ConsumerWidget {
         onTap: open,
       );
     }
+    void why() => showWhyTreeSheet(context, (r) {
+      final assets = r.watch(assetsProvider).value;
+      final cards = r.watch(myCardsProvider).value;
+      if (assets == null || cards == null) return null;
+      final end = DateTime(DateTime.now().year, DateTime.now().month + 1, 0);
+      return whyCashFlow(
+        accounts: [
+          for (final a in assets)
+            if (a.id.startsWith('account:') && a.kind == AssetKind.cash)
+              WhyRow(a.name, a.value, subtitle: a.note),
+        ],
+        dues: [
+          for (final k in cards)
+            if (k.totalDue > 0 &&
+                k.hasDueDate &&
+                !k.dueDate.isAfter(end) &&
+                !dueInfo(k).overdue)
+              WhyRow(
+                k.name,
+                k.totalDue,
+                subtitle:
+                    'Card payment, due ${DateFormat('d MMM').format(k.dueDate)}',
+              ),
+        ],
+        cashNow: f.balanceNow,
+        committed: f.committed,
+        projectedEnd: f.projectedEndBalance,
+      );
+    });
     return _Section(
       'Cash flow',
       RowGroup(
@@ -533,7 +563,7 @@ class _CashFlowTile extends ConsumerWidget {
               Money.aed(f.balanceNow, decimals: false),
               style: _num(context),
             ),
-            onTap: open,
+            onTap: why,
           ),
           ListRow(
             title: 'Still to go out',
@@ -542,7 +572,7 @@ class _CashFlowTile extends ConsumerWidget {
               Money.aed(f.committed, decimals: false),
               style: _num(context),
             ),
-            onTap: open,
+            onTap: why,
           ),
           ListRow(
             title: 'Expected at month end',
@@ -554,7 +584,7 @@ class _CashFlowTile extends ConsumerWidget {
                 f.projectedEndBalance < 0 ? c.negative : null,
               ),
             ),
-            onTap: open,
+            onTap: why,
           ),
         ],
       ),
@@ -656,6 +686,10 @@ class _SplitsTile extends ConsumerWidget {
         onTap: open,
       );
     }
+    void why() => showWhyTreeSheet(
+      context,
+      (r) => whySplits(r.watch(splitGroupsProvider).value ?? groups),
+    );
     return _Section(
       'Splits',
       RowGroup(
@@ -666,7 +700,7 @@ class _SplitsTile extends ConsumerWidget {
               Money.aed(owed, decimals: false),
               style: _num(context, owed > 0 ? c.positive : c.textSecondary),
             ),
-            onTap: open,
+            onTap: why,
           ),
           ListRow(
             title: 'You owe',
@@ -674,7 +708,7 @@ class _SplitsTile extends ConsumerWidget {
               Money.aed(owe, decimals: false),
               style: _num(context, owe > 0 ? null : c.textSecondary),
             ),
-            onTap: open,
+            onTap: why,
           ),
         ],
       ),
