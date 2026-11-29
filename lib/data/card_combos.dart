@@ -66,6 +66,8 @@ class CardCombo {
     this.annualSavingAed,
     this.savingNote,
     this.confidenceText,
+    this.lastConfirmed,
+    this.sourceUrls = const [],
     this.steps = const [],
     this.breakdown = const [],
   });
@@ -92,6 +94,10 @@ class CardCombo {
   /// The server's own wording for how well the figures are backed, when the
   /// combo is a worked money flow.
   final String? confidenceText;
+
+  /// The day someone last re-read this combo's sources, and those sources.
+  final DateTime? lastConfirmed;
+  final List<String> sourceUrls;
 
   /// Numbered steps of a money-flow combo, empty for plain tips.
   final List<ComboStep> steps;
@@ -134,6 +140,10 @@ class CardCombo {
     annualSavingAed: (j['annual_saving_aed'] as num?)?.toDouble(),
     savingNote: j['saving_note'] as String?,
     confidenceText: j['confidence_label'] as String?,
+    lastConfirmed: DateTime.tryParse(j['last_confirmed'] as String? ?? ''),
+    sourceUrls: [
+      for (final u in (j['sources'] as List? ?? const [])) u as String,
+    ],
     steps: [
       for (final s in (j['steps'] as List? ?? const []))
         ComboStep.fromJson(s as Map<String, dynamic>),

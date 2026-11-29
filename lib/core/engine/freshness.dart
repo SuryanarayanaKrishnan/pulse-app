@@ -124,3 +124,45 @@ FactFreshness factFreshness({
   }
   return FactFreshness(FreshnessLevel.fresh, label);
 }
+
+/// Freshness of a combo: when it was last confirmed, and where from.
+/// [cardStatuses] are the watcher notes for the cards it uses; a changed bank
+/// page on any of them means the combo's figures may be stale.
+FactFreshness comboFreshness({
+  required DateTime? lastConfirmed,
+  required List<String> sourceUrls,
+  required DateTime now,
+  Iterable<SourceStatus?> cardStatuses = const [],
+}) {
+  if (lastConfirmed == null || sourceUrls.isEmpty) {
+    return const FactFreshness(
+      FreshnessLevel.unverified,
+      'Not confirmed against a source yet',
+    );
+  }
+  final today = DateTime(now.year, now.month, now.day);
+  final days = today
+      .difference(
+        DateTime(lastConfirmed.year, lastConfirmed.month, lastConfirmed.day),
+      )
+      .inDays;
+  final host = Uri.tryParse(sourceUrls.first)?.host.replaceFirst('www.', '');
+  final label =
+      'Confirmed ${_ago(days)}${host == null || host.isEmpty ? '' : ' from $host'}';
+  if (cardStatuses.any((s) => s?.status == 'changed')) {
+    return FactFreshness(
+      FreshnessLevel.needsCheck,
+      label,
+      detail:
+          'A bank page for one of these cards changed since. We are re-checking.',
+    );
+  }
+  if (days > factAgingAfterDays) {
+    return FactFreshness(
+      FreshnessLevel.aging,
+      label,
+      detail: 'A while ago. Confirm with the bank before relying on it.',
+    );
+  }
+  return FactFreshness(FreshnessLevel.fresh, label);
+}

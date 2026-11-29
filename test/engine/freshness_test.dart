@@ -86,4 +86,43 @@ void main() {
     expect(m['a']!.readOn, DateTime(2026, 11, 29));
     expect(sourceStatusFromPack(null), isEmpty);
   });
+
+  group('combos', () {
+    const src = ['https://www.mastercard.com/news/x'];
+    test('says when it was confirmed and from where', () {
+      final r = comboFreshness(
+        lastConfirmed: DateTime(2026, 11, 28),
+        sourceUrls: src,
+        now: now,
+      );
+      expect(r.label, 'Confirmed 3 days ago from mastercard.com');
+      expect(r.level, FreshnessLevel.fresh);
+    });
+
+    test('a changed bank page on one of its cards flags it', () {
+      final r = comboFreshness(
+        lastConfirmed: DateTime(2026, 11, 28),
+        sourceUrls: src,
+        now: now,
+        cardStatuses: const [null, SourceStatus(status: 'changed')],
+      );
+      expect(r.level, FreshnessLevel.needsCheck);
+    });
+
+    test('old or unsourced combos are never shown as fresh', () {
+      expect(
+        comboFreshness(
+          lastConfirmed: DateTime(2026, 8, 1),
+          sourceUrls: src,
+          now: now,
+        ).level,
+        FreshnessLevel.aging,
+      );
+      expect(
+        comboFreshness(lastConfirmed: null, sourceUrls: const [], now: now)
+            .level,
+        FreshnessLevel.unverified,
+      );
+    });
+  });
 }
