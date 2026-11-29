@@ -1,0 +1,40 @@
+Page 1
+Statement Period: From 11 September 26 to 11 October 26
+Total Outstanding
+on Statement Date
+(1 )
+AED 36.32 CR
+Amount Over Credit Limit
+AED 0.00
+Payment Due Date
+2026 November 05
+Total Amount
+payable for
+this statement
+AED 0.00
+Minimum Payment
+Due
+AED 0.00
+Overdue Payment Due Now: Statement Currency: Credit Limit:
+0.00 AED 10,500.00
+4111-2222-3333-1234
+EXAMPLE NAME
+Page 2
+Transaction Date
+Posting Date
+Transaction Details
+Original Amount
+VAT
+Total Amount
+Opening Balance 100.00 CR
+05-Oct-26 05-Oct-26 TO 4111 2222 3333 1234 50.00 CR 50.00CR
+- 06-Oct-26 06-Oct-26 TO 4111 2222 3333 1234 0.00 CR 0.00CR
+- 12-Sept-26 14-Sept-26 NFC - (AP-PAY)-EXAMPLE MARKET
+DUBAI AE
+19.00 19.00
+- 15-Sept-26 17-Sept-26 IAP - (AP-PAY)-EXAMPLE UTILITY DUBAI
+AE
+92.83 92.83
+- 04-Oct-26 05-Oct-26 EXAMPLE FOOD Abu Dhabi AE 1.85 1.85
+- 05-Oct-26 06-Oct-26 EXAMPLE PLUS Dubai AE 1.00 1.00
+- 05-Oct-26 06-Oct-26 EXAMPLE PLUS Dubai AE 1.00 CR 1.00CR

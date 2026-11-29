@@ -7,7 +7,12 @@ import 'dates.dart';
 
 /// What the user told Pulse once. Kept only in the device keychain.
 class StatementDetails {
-  const StatementDetails({this.birthDate, this.mobile, this.firstName});
+  const StatementDetails({
+    this.birthDate,
+    this.mobile,
+    this.firstName,
+    this.cardLast6,
+  });
   final CalDate? birthDate;
 
   /// Digits only; the last four are what banks use.
@@ -16,29 +21,34 @@ class StatementDetails {
   /// As printed on the card.
   final String? firstName;
 
+  /// Last six digits of the HSBC card (its statement password uses them).
+  final String? cardLast6;
+
   bool get isEmpty =>
       birthDate == null &&
       (mobile == null || mobile!.isEmpty) &&
-      (firstName == null || firstName!.isEmpty);
+      (firstName == null || firstName!.isEmpty) &&
+      (cardLast6 == null || cardLast6!.isEmpty);
 
   Map<String, String> toJson() => {
     if (birthDate != null) 'dob': birthDate!.toIso(),
     if (mobile != null && mobile!.isNotEmpty) 'mobile': mobile!,
     if (firstName != null && firstName!.isNotEmpty) 'name': firstName!,
+    if (cardLast6 != null && cardLast6!.isNotEmpty) 'card6': cardLast6!,
   };
 
   static StatementDetails fromJson(Map<String, dynamic> j) => StatementDetails(
     birthDate: j['dob'] is String ? parseDate(j['dob'] as String) : null,
     mobile: j['mobile'] as String?,
     firstName: j['name'] as String?,
+    cardLast6: j['card6'] as String?,
   );
 }
 
 /// Banks whose password is built from the customer's details, and how.
 /// Verified against statements those banks sent (SIB, Mashreq, ENBD, Emirates
-/// Islamic) or the bank's own instructions (FAB). HSBC also needs card digits
-/// and is not derived.
-const derivableBanks = {'sib', 'mashreq', 'enbd', 'eib', 'fab'};
+/// Islamic, HSBC) or the bank's own instructions (FAB).
+const derivableBanks = {'sib', 'mashreq', 'enbd', 'eib', 'fab', 'hsbc'};
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -78,6 +88,12 @@ List<String> derivedPasswords(String? institution, StatementDetails d) {
     case 'fab':
       if (dob != null && digits.length >= 4) {
         add('${dob.year}${digits.substring(digits.length - 4)}');
+      }
+    case 'hsbc':
+      final card = (d.cardLast6 ?? '').replaceAll(RegExp(r'\D'), '');
+      final yy = ddmmyy();
+      if (yy != null && card.length >= 6) {
+        add('$yy${card.substring(card.length - 6)}');
       }
     case null:
       for (final b in derivableBanks) {

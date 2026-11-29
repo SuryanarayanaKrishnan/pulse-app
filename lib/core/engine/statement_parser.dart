@@ -159,6 +159,7 @@ class Layout {
     this.yearlessDates = false,
     this.trailingMinusIsCredit = false,
     this.collapseDuplicateAmounts = false,
+    this.amountsOnLaterLine = false,
   });
   final Labels labels;
   final bool useSecondDate, foreignBeforeLocal, hasBalanceColumn;
@@ -173,6 +174,10 @@ class Layout {
 
   /// "AED 40.89 40.89": the amount is printed twice (original and AED).
   final bool collapseDuplicateAmounts;
+
+  /// A row's amounts can be on a later line, after the rest of the merchant
+  /// name (HSBC): the row is finished by the next line that is only amounts.
+  final bool amountsOnLaterLine;
 
   /// The same layout with the options real Mashreq and Sharjah Islamic card
   /// PDFs need, tried when nothing was found with the standard row format.
@@ -189,6 +194,7 @@ class Layout {
     yearlessDates: yearlessDates,
     trailingMinusIsCredit: trailingMinusIsCredit,
     collapseDuplicateAmounts: collapseDuplicateAmounts,
+    amountsOnLaterLine: amountsOnLaterLine,
   );
 
   Layout asYearless() => Layout(
@@ -203,6 +209,7 @@ class Layout {
     yearlessDates: true,
     trailingMinusIsCredit: true,
     collapseDuplicateAmounts: true,
+    amountsOnLaterLine: amountsOnLaterLine,
   );
 }
 
@@ -439,7 +446,7 @@ ParsedStatement parseStatementText(
     for (final ln in text.split('\n'))
       if (ln.replaceAll(RegExp(r'[ \t ]+'), ' ').trim() case final c
           when c.isNotEmpty)
-        c,
+        c.replaceFirst(RegExp(r'^- (?=\d{1,2}[-/ ])'), ''),
   ];
   _extractSummary(lines, stmt, layout);
   final rowStart = layout.yearlessDates ? _rowStartYearless : _rowStart;
@@ -469,6 +476,36 @@ ParsedStatement parseStatementText(
   final fxRow = RegExp(r'^([A-Z]{3})\s+(-?[\d,]+\.\d{2})\s+(-?[\d,]+\.\d{2})$');
   for (final ln in lines) {
     final m = rowStart.firstMatch(ln);
+    if (m == null && pending != null && layout.amountsOnLaterLine) {
+      final (rest, toks, _) = _moneyTokens(ln);
+      if (toks.isNotEmpty && rest.isEmpty) {
+        final p = pending;
+        pending = null;
+        final (line, note) = _rowToLine(
+          p.$1,
+          p.$2,
+          p.$3,
+          toks,
+          null,
+          kind,
+          layout,
+          prevBalance,
+        );
+        if (line != null) {
+          stmt.lines.add(line);
+          canContinue = false;
+        }
+        if (note != null) stmt.warnings.add('$note: ${_clip(ln)}');
+        continue;
+      }
+      if (_continuation.hasMatch(ln) &&
+          !_noise.hasMatch(ln) &&
+          pending.$3.length < 120) {
+        pending = (pending.$1, pending.$2, '${pending.$3} $ln');
+        continue;
+      }
+      pending = null;
+    }
     if (m == null && pending != null) {
       final fx = fxRow.firstMatch(ln);
       if (fx != null && _knownCcy.contains(fx[1])) {
@@ -522,7 +559,7 @@ ParsedStatement parseStatementText(
       trailingMinus: layout.trailingMinusIsCredit,
     );
     if (tokens.isEmpty &&
-        layout.yearlessDates &&
+        (layout.yearlessDates || layout.amountsOnLaterLine) &&
         desc.length > 3 &&
         !extraNoise.any((p) => p.hasMatch(ln))) {
       pending = (d1, d2, desc);
@@ -707,6 +744,7 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
   _sibSummary(lines, stmt);
   _fabDates(lines, stmt);
   _unlabelledSummary(lines, stmt);
+  _hsbcSummary(lines, stmt);
 }
 
 final _valueToken = RegExp('$lineDate|[\\d,]+\\.\\d{2}|\\d+');
@@ -842,7 +880,9 @@ void _unlabelledSummary(List<String> lines, ParsedStatement stmt) {
   }
   // A masked card number on its own line ("4111 XXXX XXXX 1234").
   if (stmt.last4 == null && stmt.kind == StatementKind.creditCard) {
-    final mask = RegExp(r'^\d{4,6}[ ]?[Xx*]{4}[ ]?[Xx*]{4}[ ]?(\d{4})$');
+    final mask = RegExp(
+      r'^(?:\d{4,6}[ ]?[Xx*]{4}[ ]?[Xx*]{4}|\d{4}[- ]\d{4}[- ]\d{4})[ -]?(\d{4})$',
+    );
     for (final ln in lines) {
       final mm = mask.firstMatch(ln);
       if (mm != null) {
@@ -908,6 +948,43 @@ void _unlabelledSummary(List<String> lines, ParsedStatement stmt) {
         stmt.dueDate = dates[i + 1];
         break;
       }
+    }
+  }
+}
+
+/// HSBC cards print the figures as "AED 0.00" lines after their labels, and
+/// the due date as "2026 December 05". A "CR" suffix means a credit balance.
+void _hsbcSummary(List<String> lines, ParsedStatement stmt) {
+  final at = lines.indexWhere((l) => l == 'Total Outstanding');
+  if (at < 0) return;
+  final aed = RegExp(r'^AED ([\d,]+\.\d{2})( CR)?$');
+  final vals = <int>[];
+  for (var i = at; i < lines.length && i < at + 40 && vals.length < 4; i++) {
+    final m = aed.firstMatch(lines[i]);
+    if (m != null) {
+      final v = parseMinorUnits(m[1]!)!;
+      vals.add(m[2] == null ? v : -v);
+    }
+  }
+  // Outstanding, amount over limit, total payable, minimum due.
+  if (vals.length == 4) {
+    stmt.closingMinor ??= vals[0];
+    stmt.minDueMinor ??= vals[3].abs();
+  }
+  final due = RegExp('^(\\d{4}) ($_ordinalMonth) (\\d{1,2})(?!\\d)');
+  for (var i = at; i < lines.length && i < at + 40; i++) {
+    final m = due.firstMatch(lines[i]);
+    if (m != null) {
+      stmt.dueDate ??= parseDate('${m[3]} ${m[2]} ${m[1]}');
+      break;
+    }
+  }
+  final lim = RegExp(r'^[\d,.]+ AED ([\d,]+\.\d{2})$');
+  for (var i = at; i < lines.length && i < at + 60; i++) {
+    final m = lim.firstMatch(lines[i]);
+    if (m != null) {
+      stmt.creditLimitMinor ??= parseMinorUnits(m[1]!);
+      break;
     }
   }
 }
@@ -1026,6 +1103,8 @@ final _cardLayouts = <String, Layout>{
   'fab': const Layout(hasBalanceColumn: false, useSecondDate: true),
   'hsbc': const Layout(
     hasBalanceColumn: false,
+    collapseDuplicateAmounts: true,
+    amountsOnLaterLine: true,
     labels: Labels(
       closing: [r'statement balance', r'total amount due', r'closing balance'],
     ),

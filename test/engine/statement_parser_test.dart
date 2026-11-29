@@ -207,6 +207,20 @@ void realLayoutTests() {
     },
   );
 
+  test('HSBC: amounts on a later line, "- " row prefix, "Sept" months', () {
+    expect(read('hsbc_card.txt', institution: 'hsbc'), {
+      'last4': '1234',
+      'statement': null,
+      'due': '2026-11-05',
+      'min': 0,
+      'opening': -10000,
+      'closing': -3632,
+      'lines': 6,
+      'credits': 2,
+      'recon': 'matched',
+    });
+  });
+
   test(
     'Dubai First: statement and due date come from the line after "CREDIT"',
     () {
