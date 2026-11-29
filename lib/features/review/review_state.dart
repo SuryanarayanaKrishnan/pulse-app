@@ -42,9 +42,12 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
   ], distinct: distinct);
   final radar = await ref.watch(subRadarProvider.future);
   final choices = ref.read(recurringChoicesProvider.notifier);
+  // Read up front: the provider rebuilds once a choice is saved, after which
+  // this ref can no longer be used.
+  final reschedule = ref.read(rescheduleSubscriptionRemindersProvider);
   Future<void> decide(SubItem i, RecChoice? v) async {
     await choices.chooseKey(i.key, i.merchant, v, cadence: i.cadence);
-    await ref.read(rescheduleSubscriptionRemindersProvider)();
+    await reschedule();
   }
 
   // Cards whose capture went quiet: one item each, until the person says it

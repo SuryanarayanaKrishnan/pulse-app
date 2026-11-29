@@ -54,7 +54,7 @@ void main() {
   test('a quiet card is one amber item in the inbox, snoozable', () async {
     final repo = MockPulseRepository(latency: Duration.zero, now: _now);
     final id = (await repo.myCards()).first.id;
-    final (c, kv) = await _container(_quiet(id));
+    final (c, _) = await _container(_quiet(id));
     expect(c.read(captureHealthProvider)[id]!.needsAttention, isTrue);
 
     var items = await c.read(reviewInboxProvider.future);
@@ -69,7 +69,7 @@ void main() {
     // Still amber on the card: only the inbox item is snoozed.
     expect(c.read(captureHealthProvider)[id]!.needsAttention, isTrue);
 
-    await clearCaptureSnooze(kv, id);
+    await cap.single.onUndo!();
     items = await c.read(reviewInboxProvider.future);
     expect(items.where((i) => i.id == 'cap:$id'), hasLength(1));
   });
