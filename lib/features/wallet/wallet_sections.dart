@@ -16,6 +16,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../cards/card_value_widgets.dart';
 import '../cards/card_widgets.dart';
+import '../cards/freshness_line.dart';
 import '../transactions/tx_detail_sheet.dart';
 import '../transactions/tx_tile.dart';
 import 'wallet_detail.dart';
@@ -195,6 +196,7 @@ class CardDetailBody extends ConsumerWidget {
             issuer: card.issuer,
           ),
         ),
+        FreshnessLine.forCatalogId(card.catalogId),
         RowGroup(
           indent: ListRow.leadingInset,
           children: [
