@@ -533,6 +533,111 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
   }
 }
 
+/// "98% matched" with the counts that explain it.
+class _MatchHeadline extends StatelessWidget {
+  const _MatchHeadline(this.r);
+  final Reconciliation r;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final pct = r.matchedPercent;
+    final tt = context.tt;
+    final String title;
+    final String detail;
+    if (pct == null) {
+      title = r.missing == 0
+          ? 'Nothing to compare'
+          : '${r.missing} on this statement';
+      detail = r.linked == 0
+          ? 'Nothing else captured this account in the period, so the '
+                'statement is your record for it.'
+          : '';
+    } else {
+      title = '$pct% matched';
+      final total = r.linked + r.missing;
+      detail =
+          '${r.linked} of $total purchases on the statement were already captured.';
+    }
+    final parts = [
+      if (r.missing > 0) '${r.missing} missing',
+      if (r.extra > 0) '${r.extra} extra',
+    ];
+    final color = r.clean
+        ? c.positive
+        : (pct != null && pct < 90 ? c.warning : c.textPrimary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          key: const Key('recon_headline'),
+          style: tt.headlineSmall!.copyWith(color: color),
+        ),
+        if (detail.isNotEmpty) ...[
+          const SizedBox(height: Space.xs),
+          Text(detail, style: tt.bodyMedium),
+        ],
+        const SizedBox(height: Space.sm),
+        Row(
+          children: [
+            Dot(r.clean ? c.positive : c.warning),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Text(
+                parts.isEmpty
+                    ? 'Nothing missing, nothing extra'
+                    : parts.join(' · '),
+                key: const Key('recon_counts'),
+                style: tt.titleSmall,
+              ),
+            ),
+          ],
+        ),
+        if (r.status == ReconStatus.mismatch) ...[
+          const SizedBox(height: Space.xs),
+          Text(
+            'Balances are off by ${Money.aed(r.diff?.abs() ?? 0)}',
+            style: tt.bodySmall,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _FixButton extends StatelessWidget {
+  const _FixButton(this.label, {required this.onTap, this.quiet = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
+        decoration: BoxDecoration(
+          color: quiet ? Colors.transparent : c.surfaceElevated,
+          borderRadius: BorderRadius.circular(Radii.pill),
+        ),
+        child: Text(
+          label,
+          style: context.tt.labelMedium!.copyWith(
+            color: c.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Balances and differences for one statement.
 class ReconciliationSheet extends ConsumerWidget {
   const ReconciliationSheet({super.key, required this.statement});
@@ -556,47 +661,121 @@ class ReconciliationSheet extends ConsumerWidget {
         ),
         data: (r) {
           final mismatch = r.status == ReconStatus.mismatch;
+          Future<void> fix(Future<void> Function() action) async {
+            try {
+              await action();
+              invalidateLedger(ref);
+              ref.invalidate(_reconProvider(statement.id));
+              Haptics.success();
+            } catch (_) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Could not change that. Try again.'),
+                  ),
+                );
+              }
+            }
+          }
+
+          final repo = ref.read(repositoryProvider);
+          final mergedIds = {
+            for (final m in r.merges) m.captured.transactionId,
+          };
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Dot(mismatch ? c.warning : c.positive),
-                  const SizedBox(width: Space.sm),
-                  Text(
-                    mismatch
-                        ? 'Off by ${Money.aed(r.diff?.abs() ?? 0)}'
-                        : 'Matches what Pulse captured',
-                    style: context.tt.titleMedium,
-                  ),
-                ],
-              ),
-              const SizedBox(height: Space.lg),
-              RowGroup(
-                padding: EdgeInsets.zero,
-                children: [
-                  ListRow(
-                    dense: true,
-                    title: 'Opening balance',
-                    trailing: money(r.opening),
-                  ),
-                  ListRow(
-                    dense: true,
-                    title: 'Closing on statement',
-                    trailing: money(r.closing),
-                  ),
-                  ListRow(
-                    dense: true,
-                    title: 'Closing from transactions',
-                    trailing: money(r.computedClosing),
-                  ),
-                  ListRow(
-                    dense: true,
-                    title: 'Matched to captured',
-                    trailing: Text('${r.linked}', style: num()),
-                  ),
-                ],
-              ),
+              _MatchHeadline(r),
+              if (r.merges.isNotEmpty) ...[
+                const SizedBox(height: Space.xl),
+                Text('Probably the same purchase', style: context.tt.bodySmall),
+                RowGroup(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final m in r.merges)
+                      ListRow(
+                        key: Key('recon_merge_${m.captured.transactionId}'),
+                        title: m.statementLine.description,
+                        subtitle:
+                            'Bank: ${DateFormat('d MMM').format(m.statementLine.date)} · '
+                            '${Money.aed(m.statementLine.amount)}\n'
+                            'Captured: ${DateFormat('d MMM').format(m.captured.date)} · '
+                            '${Money.aed(m.captured.amount)}\n${m.why}',
+                        trailing: _FixButton(
+                          'Same purchase',
+                          onTap: () => fix(
+                            () => repo.mergeStatementDuplicate(
+                              capturedId: m.captured.transactionId!,
+                              statementRowId: m.statementLine.transactionId!,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+              if (r.capturedOnly.any(
+                (l) => !mergedIds.contains(l.transactionId),
+              )) ...[
+                const SizedBox(height: Space.xl),
+                Text(
+                  'Captured, not on the statement',
+                  style: context.tt.bodySmall,
+                ),
+                RowGroup(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final l in r.capturedOnly)
+                      if (!mergedIds.contains(l.transactionId))
+                        ListRow(
+                          key: Key('recon_extra_${l.transactionId}'),
+                          title: l.description,
+                          subtitle:
+                              '${DateFormat('d MMM').format(l.date)} · ${Money.aed(l.credit ? l.amount : -l.amount)}',
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _FixButton(
+                                'Keep',
+                                quiet: true,
+                                onTap: () => fix(
+                                  () => repo.keepCapturedTransaction(
+                                    l.transactionId!,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: Space.sm),
+                              _FixButton(
+                                'Remove',
+                                onTap: () => fix(
+                                  () =>
+                                      repo.deleteTransaction(l.transactionId!),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                  ],
+                ),
+              ],
+              if (r.added.isNotEmpty) ...[
+                const SizedBox(height: Space.xl),
+                Text(
+                  'Missed by capture, added from the statement',
+                  style: context.tt.bodySmall,
+                ),
+                RowGroup(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final l in r.added)
+                      ListRow(
+                        title: l.description,
+                        subtitle: DateFormat('d MMM').format(l.date),
+                        trailing: money(l.credit ? l.amount : -l.amount),
+                      ),
+                  ],
+                ),
+              ],
               if (r.statementOnly.isNotEmpty) ...[
                 const SizedBox(height: Space.xl),
                 Text(
@@ -613,6 +792,14 @@ class ReconciliationSheet extends ConsumerWidget {
                         trailing: money(l.credit ? l.amount : -l.amount),
                       ),
                   ],
+                ),
+              ],
+              if (r.late.isNotEmpty) ...[
+                const SizedBox(height: Space.lg),
+                Text(
+                  '${r.late.length} captured in the last days of this period '
+                  'may appear on the next statement.',
+                  style: context.tt.bodySmall,
                 ),
               ],
               if (r.ownTransfers.isNotEmpty) ...[
@@ -634,24 +821,28 @@ class ReconciliationSheet extends ConsumerWidget {
                   ],
                 ),
               ],
-              if (r.capturedOnly.isNotEmpty) ...[
-                const SizedBox(height: Space.xl),
-                Text(
-                  'Captured, not on the statement',
-                  style: context.tt.bodySmall,
-                ),
-                RowGroup(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    for (final l in r.capturedOnly)
-                      ListRow(
-                        title: l.description,
-                        subtitle: DateFormat('d MMM').format(l.date),
-                        trailing: money(l.credit ? l.amount : -l.amount),
-                      ),
-                  ],
-                ),
-              ],
+              const SizedBox(height: Space.xl),
+              Text('Balances', style: context.tt.bodySmall),
+              RowGroup(
+                padding: EdgeInsets.zero,
+                children: [
+                  ListRow(
+                    dense: true,
+                    title: 'Opening balance',
+                    trailing: money(r.opening),
+                  ),
+                  ListRow(
+                    dense: true,
+                    title: 'Closing on statement',
+                    trailing: money(r.closing),
+                  ),
+                  ListRow(
+                    dense: true,
+                    title: 'Closing from transactions',
+                    trailing: money(r.computedClosing),
+                  ),
+                ],
+              ),
               for (final w in r.warnings)
                 Padding(
                   padding: const EdgeInsets.only(top: Space.md),

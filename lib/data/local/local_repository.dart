@@ -2628,6 +2628,26 @@ class LocalPulseRepository
   }
 
   @override
+  Future<void> keepCapturedTransaction(String txId) async {
+    final svc = statementService;
+    if (svc != null) await svc.keepCaptured(txId);
+  }
+
+  @override
+  Future<void> mergeStatementDuplicate({
+    required String capturedId,
+    required String statementRowId,
+  }) async {
+    final svc = statementService;
+    if (svc != null) {
+      await svc.mergeDuplicate(
+        capturedId: capturedId,
+        statementRowId: statementRowId,
+      );
+    }
+  }
+
+  @override
   Future<UploadResult> uploadStatement({
     required Uint8List bytes,
     required String filename,
