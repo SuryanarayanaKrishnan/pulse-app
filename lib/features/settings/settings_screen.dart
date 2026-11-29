@@ -9,6 +9,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../core/privacy/reset_everything.dart';
 import '../auth/session.dart';
 import '../discover/all_features_sheet.dart';
 
@@ -148,11 +149,45 @@ class SettingsScreen extends ConsumerWidget {
             child: TextAction(
               'Sign out',
               color: c.negative,
-              onTap: () => ref.read(sessionProvider).signOut(),
+              onTap: () => _confirmSignOut(context, ref),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Signing out clears this phone completely, so ask once first.
+Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Sign out and clear this phone?'),
+      content: const Text(
+        'Everything stored on this phone is removed: your transactions, cards, '
+        'budgets and settings. If you have a backup you can restore it after '
+        'signing back in.',
+      ),
+      actions: [
+        TextButton(
+          key: const Key('sign_out_cancel'),
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          key: const Key('sign_out_confirm'),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Sign out'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  final holder = ref.read(databaseHolderProvider.notifier);
+  holder.useOwn();
+  await resetEverything(
+    session: ref.read(sessionProvider),
+    db: ref.read(databaseHolderProvider),
+  );
 }
