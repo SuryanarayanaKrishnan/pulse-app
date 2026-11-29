@@ -24,21 +24,36 @@ Future<PrivacyController> _pump(WidgetTester tester, {bool on = false}) async {
   return privacy;
 }
 
+Future<void> _toUsage(WidgetTester tester) async {
+  final list = find.byType(Scrollable).first;
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('usage-switch')),
+    300,
+    scrollable: list,
+  );
+  await tester.ensureVisible(find.byKey(const Key('usage-switch')));
+  await tester.pump();
+}
+
 void main() {
   testWidgets('toggle is off by default and turns sharing on and off', (
     tester,
   ) async {
     final p = await _pump(tester);
-    expect(find.text('Share anonymous usage'), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch).first).value, isFalse);
+    await _toUsage(tester);
+    expect(find.byKey(const Key('usage-switch')), findsOneWidget);
+    expect(
+      tester.widget<Switch>(find.byKey(const Key('usage-switch'))).value,
+      isFalse,
+    );
     expect(find.text('Reset anonymous id'), findsNothing);
 
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(find.byKey(const Key('usage-switch')));
     await tester.pump();
     expect(p.sharing, isTrue);
     expect(find.text('Reset anonymous id'), findsOneWidget);
 
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(find.byKey(const Key('usage-switch')));
     await tester.pump();
     expect(p.sharing, isFalse);
     expect(p.installId, isNull);
@@ -49,7 +64,11 @@ void main() {
   ) async {
     await _pump(tester);
     final list = find.byType(Scrollable).first;
-    for (final t in ['On this phone', 'Synced, encrypted']) {
+    for (final t in [
+      'Stays on this phone',
+      'Can leave this phone',
+      'Without internet',
+    ]) {
       await tester.scrollUntilVisible(find.text(t), 300, scrollable: list);
       expect(find.text(t), findsOneWidget);
     }
@@ -57,7 +76,7 @@ void main() {
       find.textContaining(
         'Amounts, merchants, names, contacts or message text',
       ),
-      -300,
+      300,
       scrollable: list,
     );
     expect(
@@ -81,7 +100,13 @@ void main() {
 
   testWidgets('Reset anonymous id replaces the id', (tester) async {
     final p = await _pump(tester, on: true);
+    await _toUsage(tester);
     final before = p.installId;
+    await tester.scrollUntilVisible(
+      find.text('Reset anonymous id'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Reset anonymous id'));
     await tester.pump();
     expect(p.installId, isNot(before));
