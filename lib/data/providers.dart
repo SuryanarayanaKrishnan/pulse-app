@@ -1,6 +1,7 @@
 import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
 import '../core/packs/content_packs.dart';
+import '../core/engine/freshness.dart';
 import '../core/packs/tips.dart';
 import '../core/remote_config/remote_config.dart';
 import '../core/engine/receipts/receipt_source.dart';
@@ -96,6 +97,14 @@ final contentPacksProvider = Provider<ContentPackService>((ref) {
 /// copy when newer, else the bundled one.
 final packTipsProvider = Provider.autoDispose<List<PackTip>>(
   (ref) => tipsFromPack(ref.watch(contentPacksProvider).pack('tips')),
+);
+
+/// What the weekly watcher last saw on each card's official pages (the
+/// `source_status` pack): bundled copy or newer download.
+final sourceStatusProvider = Provider.autoDispose<Map<String, SourceStatus>>(
+  (ref) => sourceStatusFromPack(
+    ref.watch(contentPacksProvider).pack('source_status'),
+  ),
 );
 
 /// True when [flag] is on for this phone.
