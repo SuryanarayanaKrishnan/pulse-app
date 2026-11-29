@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/engine/card_value.dart';
 import '../../core/engine/dates.dart';
+import '../../core/engine/fee_tracker.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/rewards.dart';
 import 'card_cycles.dart';
@@ -18,8 +19,20 @@ class CardExtras {
     this.benefits = const [],
     this.hints = const [],
     this.estimated = true,
+    this.title = '',
+    this.feeRule,
+    this.feeSpends = const [],
   });
   final String accountId;
+
+  /// Issuer and product name, for the fee overview and notifications.
+  final String title;
+
+  /// The annual fee and its waiver terms; null when the card has no fee.
+  final FeeRule? feeRule;
+
+  /// AED spend on this card over the last 12 months, for the fee year.
+  final List<FeeSpendItem> feeSpends;
   final MilestoneRing? feeWaiver, welcome;
   final List<Benefit> benefits;
   final List<CardHint> hints;
@@ -52,6 +65,8 @@ Future<CardValueReport> buildCardValueReport(
   final cards = await loadOwnedCards(db);
   if (cards.isEmpty) return const CardValueReport();
   final yearStart = today.addDays(-364);
+  // The fee year can start a day before the trailing window.
+  final feeStart = today.addDays(-366);
   final rankables = await rankablesFor(db, cards, today);
   final inputs = <CardValueInput>[];
   final extras = <String, CardExtras>{};
@@ -67,7 +82,7 @@ Future<CardValueReport> buildCardValueReport(
                     t.direction.equals('debit') &
                     t.currency.equals('AED') &
                     t.postedAt.isBiggerOrEqualValue(
-                      atDate(yearStart).subtract(const Duration(hours: 12)),
+                      atDate(feeStart).subtract(const Duration(hours: 12)),
                     ),
               )
               ..orderBy([
@@ -75,7 +90,7 @@ Future<CardValueReport> buildCardValueReport(
                 (t) => OrderingTerm.asc(t.id),
               ]))
             .get();
-    final dated = [
+    final allDated = [
       for (final t in rows)
         DatedSpend(
           toDubaiDate(t.postedAt),
@@ -85,6 +100,10 @@ Future<CardValueReport> buildCardValueReport(
             merchantKey(t.merchantNormalized ?? t.merchantRaw),
           ),
         ),
+    ];
+    final dated = [
+      for (final d in allDated)
+        if (d.date >= yearStart) d,
     ];
     final rankStart = cycleBounds(
       today.addDays(-(rankWindowDays - 1)),
@@ -129,6 +148,17 @@ Future<CardValueReport> buildCardValueReport(
         cycleEnd: cycleBounds(today, c.account.statementDay).$2,
       ),
       estimated: unverified,
+      title: c.title,
+      feeRule: parseFeeRule(
+        annualFeeMinor: fee,
+        perks: perks,
+        specWaiverSpendMinor: c.spec.feeWaiverSpendMinor,
+        verifiedOn: c.catalog.verifiedOn,
+        sourceUrl: c.catalog.source,
+      ),
+      feeSpends: [
+        for (final d in allDated) FeeSpendItem(d.date, d.spend.amountMinor),
+      ],
     );
   }
   return CardValueReport(
