@@ -40,6 +40,8 @@ import 'card_cycles.dart'
     as cc
     show separateCapCatalogs, setCapShared, partnerCapCatalogs, setPartnerHolds;
 import 'card_value_report.dart';
+import 'month_review_data.dart';
+import '../../core/engine/month_review.dart' show MonthReview;
 import 'catalog_service.dart';
 import 'database.dart';
 import 'own_transfers_store.dart';
@@ -2397,6 +2399,10 @@ class LocalPulseRepository
 
   /// Rewards, benefits, rings and hints per owned card, all on the device.
   Future<CardValueReport> cardValueReport() => buildCardValueReport(db, _today);
+
+  /// Cashback earned and missed in the month containing [anyDay].
+  Future<MonthReview> monthReview(CalDate anyDay) =>
+      buildMonthReviewData(db, anyDay);
 
   /// The banner content for a capture outcome that earned something.
   Future<RewardMomentData?> momentFor(IngestOutcome o) async {

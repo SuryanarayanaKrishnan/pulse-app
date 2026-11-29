@@ -47,6 +47,8 @@ import 'local/wealth_store.dart';
 import 'wealth_models.dart';
 import 'wealth_service.dart';
 import 'insights.dart';
+import '../core/engine/dates.dart' show CalDate;
+import '../core/engine/month_review.dart' show MonthReview;
 import 'local/card_value_report.dart';
 import 'local/catalog_service.dart';
 import 'local/database.dart';
@@ -514,6 +516,17 @@ final cardValueProvider = FutureProvider<CardValueReport>((ref) async {
   return repo is LocalPulseRepository
       ? repo.cardValueReport()
       : const CardValueReport();
+});
+
+/// Cashback earned and missed in a month; empty off-device (demo data).
+final monthReviewProvider = FutureProvider.family<MonthReview, CalDate>((
+  ref,
+  month,
+) async {
+  final repo = ref.watch(repositoryProvider);
+  return repo is LocalPulseRepository
+      ? repo.monthReview(month)
+      : MonthReview.empty;
 });
 
 final transactionsProvider = FutureProvider<List<Transaction>>(
