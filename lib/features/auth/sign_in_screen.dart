@@ -195,8 +195,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   ],
                   if (_codeSent) ...[
                     const SizedBox(height: Space.sm),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Column(
                       children: [
                         TextButton(
                           key: const Key('sign_in_change_email'),
