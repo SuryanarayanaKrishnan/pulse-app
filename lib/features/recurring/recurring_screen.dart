@@ -12,8 +12,9 @@ import '../../core/widgets/widgets.dart';
 import '../../data/recurring_providers.dart';
 import 'recurring_calendar.dart';
 import 'recurring_detail_sheet.dart';
+import 'subscriptions_list.dart';
 
-enum _View { list, calendar }
+enum _View { list, subs, calendar }
 
 String dayLabel(CalDate d) =>
     DateFormat('d MMM').format(DateTime(d.year, d.month, d.day));
@@ -48,6 +49,8 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
   @override
   Widget build(BuildContext context) {
     final month = ref.watch(recurringMonthProvider);
+    final hasSubs =
+        ref.watch(subRadarProvider).value?.items.isNotEmpty ?? false;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -66,7 +69,7 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
             loading: const SkeletonList(rows: 4),
             onRetry: () => ref.invalidate(recurringMonthProvider),
             builder: (m) {
-              if (m.items.isEmpty && m.lapsed.isEmpty) {
+              if (m.items.isEmpty && m.lapsed.isEmpty && !hasSubs) {
                 return EmptyState(
                   icon: Icons.event_repeat_rounded,
                   title: 'Nothing recurring yet',
@@ -161,17 +164,21 @@ class _Body extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Space.md),
-        HeroNumber(
-          label: 'Committed this month',
-          value: m.committedMinor / 100,
-          caption:
-              '${Money.aed(m.paidMinor / 100, decimals: false)} paid · '
-              '${Money.aed(m.leftMinor / 100, decimals: false)} still to come',
-          footer: Padding(
-            padding: const EdgeInsets.only(top: Space.sm),
-            child: Meter(value: progress.clamp(0, 1).toDouble(), color: c.calm),
+        if (view != _View.subs)
+          HeroNumber(
+            label: 'Committed this month',
+            value: m.committedMinor / 100,
+            caption:
+                '${Money.aed(m.paidMinor / 100, decimals: false)} paid · '
+                '${Money.aed(m.leftMinor / 100, decimals: false)} still to come',
+            footer: Padding(
+              padding: const EdgeInsets.only(top: Space.sm),
+              child: Meter(
+                value: progress.clamp(0, 1).toDouble(),
+                color: c.calm,
+              ),
+            ),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.gutter,
@@ -180,15 +187,22 @@ class _Body extends ConsumerWidget {
             0,
           ),
           child: Segmented<_View>(
-            segments: const {_View.list: 'List', _View.calendar: 'Calendar'},
+            segments: const {
+              _View.list: 'List',
+              _View.subs: 'Subscriptions',
+              _View.calendar: 'Calendar',
+            },
             value: view,
             onChanged: onView,
           ),
         ),
-        if (m.hints.isNotEmpty) _Hints(m),
+        if (view == _View.subs)
+          const SubscriptionsList()
+        else if (m.hints.isNotEmpty)
+          _Hints(m),
         if (view == _View.calendar)
           RecurringCalendar(m)
-        else ...[
+        else if (view == _View.list) ...[
           if (m.overdue.isNotEmpty)
             _Section('Overdue', m.overdue, tint: c.warning),
           if (m.upcoming.isNotEmpty) _Section('Upcoming', m.upcoming),

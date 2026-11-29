@@ -21,7 +21,9 @@ import 'combo_widgets.dart';
 import 'credit_capacity.dart';
 import 'digit_widgets.dart';
 import 'quick_pick_sheet.dart';
+import 'tabby_instalments_section.dart';
 import 'suggestion_widgets.dart';
+import 'card_planner_section.dart';
 import 'welcome_offers_section.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
@@ -251,6 +253,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   ],
                 ),
               ],
+              const TabbyInstalmentsSection(),
             ],
             if (_pane == _CardsPane.combos) ...[
               const CardSuggestionsSection(),
@@ -272,7 +275,10 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                       ),
               ),
             ],
-            if (_pane == _CardsPane.offers) const WelcomeOffersSection(),
+            if (_pane == _CardsPane.offers) ...const [
+              CardPlannerSection(),
+              WelcomeOffersSection(),
+            ],
             if (_pane == _CardsPane.credit) ...[
               SummaryGrid(
                 tiles: [

@@ -52,6 +52,9 @@ abstract class PulseRepository {
   /// Removes a payment from every total. Only on-device ledgers delete.
   Future<void> deleteTransaction(String txId);
 
+  /// Brings back a payment removed by [deleteTransaction] (undo).
+  Future<void> restoreTransaction(String txId);
+
   /// The salary you entered by hand, if any. It feeds cash flow until a
   /// salary credit is detected, which then confirms or updates it.
   Future<ManualSalary?> manualSalary();
@@ -306,6 +309,10 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> deleteTransaction(String txId) =>
       _unsupported('Deleting payments');
+
+  @override
+  Future<void> restoreTransaction(String txId) =>
+      _unsupported('Restoring payments');
 
   @override
   Future<ManualSalary?> manualSalary() async => null;
