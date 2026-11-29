@@ -14,6 +14,7 @@ import 'database.dart';
 import 'ids.dart';
 import 'ingest_pipeline.dart';
 import 'own_transfers_store.dart';
+import 'remittance_store.dart';
 
 /// What importing a statement's lines did.
 class StatementTxnResult {
@@ -79,6 +80,24 @@ Future<AccountRow?> resolveStatementAccount(
   return c.length == 1 ? c.first : null;
 }
 
+Future<void> _writeLineLinks(
+  PulseDatabase db,
+  String statementId,
+  Map<int, (String id, String status)> lineTx,
+) async {
+  for (final e in lineTx.entries) {
+    await (db.update(db.statementLines)..where(
+          (x) => x.statementId.equals(statementId) & x.lineNo.equals(e.key),
+        ))
+        .write(
+          StatementLinesCompanion(
+            transactionId: Value(e.value.$1),
+            matchStatus: Value(e.value.$2),
+          ),
+        );
+  }
+}
+
 /// Turns a parsed statement's lines into transactions, one row per purchase
 /// however many sources saw it:
 ///
@@ -118,18 +137,33 @@ Future<StatementTxnResult> importStatementTransactions(
     final n = seen.update(base, (v) => v + 1, ifAbsent: () => 0);
     keys.add(sha256.convert(utf8.encode('$base|$n')).toString());
   }
-  final done = {
+  final earlier = {
     for (final r in await (db.select(
       db.rawIngests,
     )..where((r) => r.externalHash.isIn(keys))).get())
-      r.externalHash,
+      r.externalHash: r.payload,
   };
+  final done = earlier.keys.toSet();
+  // Which transaction each line ended up as, kept on the statement line so the
+  // reconciliation reads the ledger's own answer instead of guessing again.
+  final lineTx = <int, (String id, String status)>{};
+  for (var i = 0; i < keys.length; i++) {
+    final p = earlier[keys[i]];
+    if (p == null) continue;
+    try {
+      final id = (jsonDecode(p) as Map)['transaction_id'];
+      if (id is String) lineTx[i] = (id, 'linked');
+    } on Object {
+      // An unreadable marker just leaves the line unlinked.
+    }
+  }
 
   final fresh = <int>[
     for (var i = 0; i < parsed.lines.length; i++)
       if (!done.contains(keys[i])) i,
   ];
   if (fresh.isEmpty) {
+    await _writeLineLinks(db, statementId, lineTx);
     return StatementTxnResult(
       skipped: parsed.lines.length,
       accountId: account.id,
@@ -243,6 +277,7 @@ Future<StatementTxnResult> importStatementTransactions(
           ),
         );
         txId = m.id;
+        lineTx[i] = (txId, 'linked');
         merged++;
       } else {
         final direction = l.direction;
@@ -311,6 +346,7 @@ Future<StatementTxnResult> importStatementTransactions(
               ),
             );
         newIds[txId] = l.description;
+        lineTx[i] = (txId, 'created');
         created++;
       }
       await db
@@ -331,12 +367,14 @@ Future<StatementTxnResult> importStatementTransactions(
             ),
           );
     }
+    await _writeLineLinks(db, statementId, lineTx);
   });
 
   // Same detection as live capture: card bill payments and own transfers stay
   // out of spending, pair with the other leg and wait for one tap.
   for (final e in newIds.entries) {
-    await detectOwnTransfer(db, e.key, text: e.value);
+    final moved = await detectOwnTransfer(db, e.key, text: e.value);
+    if (moved == null) await detectRemittance(db, e.key, text: e.value);
   }
   return StatementTxnResult(
     created: created,

@@ -5,7 +5,12 @@ import '../../core/engine/dates.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
 import '../../data/models.dart';
+import '../../core/engine/recurring_plan.dart' show RecChoice;
+import '../../core/engine/subscriptions.dart';
 import '../../data/providers.dart';
+import '../../data/recurring_providers.dart';
+import '../recurring/subscriptions_list.dart' show flagText;
+import '../../data/statements.dart';
 
 /// Now, as a function so tests can move the clock.
 final reviewClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
@@ -35,9 +40,18 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         skip: t.isOwnTransfer || t.pendingHold || t.excluded,
       ),
   ], distinct: distinct);
+  final radar = await ref.watch(subRadarProvider.future);
+  final choices = ref.read(recurringChoicesProvider.notifier);
+  Future<void> decide(SubItem i, RecChoice? v) async {
+    await choices.chooseKey(i.key, i.merchant, v, cadence: i.cadence);
+    await ref.read(rescheduleSubscriptionRemindersProvider)();
+  }
+
   final byId = {for (final t in txs) t.id: t};
+  final fromStatements = await ref.watch(statementReviewItemsProvider.future);
   final inPair = {for (final p in pairs) ...p};
   return orderInbox([
+    ...fromStatements,
     for (final p in pairs)
       ReviewItem(
         id: 'dup:${pairKey(p[0], p[1])}',
@@ -46,6 +60,22 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         amount: byId[p[0]]!.amount,
         date: byId[p[0]]!.date,
       ),
+    for (final i in radar.items)
+      if (!i.confirmed && (i.needsLook || i.flags.contains(SubFlag.newSub)))
+        ReviewItem(
+          id: 'sub:${i.key}',
+          kind: ReviewKind.other,
+          amount: i.amountMinor / 100,
+          confidence: 0.4,
+          date: _at(i.candidate?.lastOn ?? i.series!.lastChargeOn),
+          title: i.merchant,
+          subtitle: flagText(i),
+          acceptLabel: 'Keep, remind me',
+          rejectLabel: 'Not a subscription',
+          onAccept: () => decide(i, RecChoice.confirmed),
+          onReject: () => decide(i, RecChoice.ignored),
+          onUndo: () => decide(i, null),
+        ),
     for (final t in txs)
       if (!t.reviewed && !inPair.contains(t.id))
         ReviewItem(
@@ -123,3 +153,125 @@ String? rewardsNote(Transaction tx, List<CreditCard> cards) {
 
 String _pct(double r) =>
     '${r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toStringAsFixed(1)}%';
+
+DateTime _at(CalDate d) => DateTime(d.year, d.month, d.day, 12);
+
+/// How far back a statement still asks questions.
+const statementReviewDays = 100;
+
+/// What a recent statement says about the ledger that needs one tap: a
+/// captured payment the bank does not list (keep it or remove it) and a pair
+/// that looks like one purchase seen twice. Purchases the statement had to add
+/// are already in the ledger and reach the inbox like any other new payment.
+final statementReviewItemsProvider = FutureProvider<List<ReviewItem>>((
+  ref,
+) async {
+  // Rebuilds whenever the ledger changes, so a fixed item disappears.
+  final txs = await ref.watch(transactionsProvider.future);
+  final repo = ref.watch(repositoryProvider);
+  final List<Statement> statements;
+  try {
+    statements = await ref.watch(statementsProvider.future);
+  } on Object {
+    return const [];
+  }
+  final now = ref.read(reviewClockProvider)();
+  final byId = {for (final t in txs) t.id: t};
+  final out = <ReviewItem>[];
+  final seen = <String>{};
+  for (final st in statements) {
+    final end = st.periodEnd;
+    if (st.state != CloseState.matched &&
+        st.state != CloseState.mismatch &&
+        st.state != CloseState.imported) {
+      continue;
+    }
+    if (st.accountId == null ||
+        end == null ||
+        now.difference(end).inDays > statementReviewDays) {
+      continue;
+    }
+    final Reconciliation r;
+    try {
+      r = await repo.reconciliation(st.id);
+    } on Object {
+      continue;
+    }
+    final bank = st.accountLabel;
+    final mergedCaptured = {for (final m in r.merges) m.captured.transactionId};
+    for (final m in r.merges) {
+      final cap = byId[m.captured.transactionId], row = m.statementLine;
+      if (cap == null || row.transactionId == null) continue;
+      final id = 'stmt:merge:${cap.id}';
+      if (!seen.add(id)) continue;
+      final before = (cap.amount * 100).round();
+      var merged = false;
+      out.add(
+        ReviewItem(
+          id: id,
+          kind: ReviewKind.other,
+          txIds: [cap.id],
+          amount: row.amount,
+          confidence: 0.6,
+          date: m.captured.date,
+          title: 'Same purchase as on your $bank statement?',
+          subtitle:
+              'You captured ${cap.merchant} for AED ${cap.amount.toStringAsFixed(2)}. '
+              'The statement lists ${row.description} for '
+              'AED ${row.amount.toStringAsFixed(2)}.',
+          acceptLabel: 'Same purchase',
+          rejectLabel: 'Keep both',
+          onAccept: () async {
+            await repo.mergeStatementDuplicate(
+              capturedId: cap.id,
+              statementRowId: row.transactionId!,
+            );
+            merged = true;
+          },
+          onReject: () => repo.keepCapturedTransaction(cap.id),
+          onUndo: () async {
+            // Either answer can be taken back: a merge restores the row it
+            // removed, "keep both" lifts the mark.
+            if (merged) {
+              await repo.undoStatementMerge(
+                capturedId: cap.id,
+                statementRowId: row.transactionId!,
+                previousAmountMinor: before,
+              );
+            }
+            await repo.keepCapturedTransaction(cap.id, keep: false);
+          },
+        ),
+      );
+    }
+    for (final l in r.capturedOnly) {
+      final id = l.transactionId;
+      if (id == null || mergedCaptured.contains(id)) continue;
+      final tx = byId[id];
+      if (tx == null || !seen.add('stmt:extra:$id')) continue;
+      out.add(
+        ReviewItem(
+          id: 'stmt:extra:$id',
+          kind: ReviewKind.other,
+          txIds: [id],
+          amount: tx.amount,
+          confidence: 0.6,
+          date: tx.date,
+          title: 'Not on your $bank statement',
+          subtitle:
+              '${tx.merchant} on ${l.date.day}/${l.date.month}. Is it a real '
+              'payment, or a duplicate or a cancelled one?',
+          acceptLabel: 'Real, keep it',
+          rejectLabel: 'Remove it',
+          onAccept: () => repo.keepCapturedTransaction(id),
+          onReject: () => repo.deleteTransaction(id),
+          onUndo: () async {
+            await repo.restoreTransaction(id);
+            await repo.keepCapturedTransaction(id, keep: false);
+          },
+        ),
+      );
+    }
+  }
+  return out;
+});

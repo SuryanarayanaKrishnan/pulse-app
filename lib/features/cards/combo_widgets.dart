@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/freshness.dart';
 import '../../core/entitlement/entitlement.dart';
 import '../../core/entitlement/plus_gate.dart';
 import '../../core/theme/tokens.dart';
@@ -9,6 +10,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/best_moves.dart';
 import '../../data/card_combos.dart';
 import '../../data/providers.dart';
+import 'freshness_line.dart';
 
 /// "Card combos" for everyone, with or without cards. Free items read in full;
 /// Plus items show their title and a lock until the user has Plus.
@@ -145,6 +147,22 @@ class ComboDetailSheet extends StatelessWidget {
               Text(
                 combo.confidenceLabel,
                 style: context.tt.labelMedium!.copyWith(color: c.textSecondary),
+              ),
+              const SizedBox(height: Space.xs),
+              Consumer(
+                builder: (context, ref, _) {
+                  final statuses = ref.watch(sourceStatusProvider);
+                  return FreshnessLine(
+                    comboFreshness(
+                      lastConfirmed: combo.lastConfirmed,
+                      sourceUrls: combo.sourceUrls,
+                      now: DateTime.now(),
+                      cardStatuses: [
+                        for (final id in combo.cardIds) statuses[id],
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: Space.lg),
               Text(combo.body, style: context.tt.bodyLarge),

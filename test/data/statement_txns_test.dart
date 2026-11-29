@@ -213,16 +213,22 @@ void main() {
     expect(await live(), isEmpty);
   });
 
-  test('the reconciliation sheet counts imported lines as matched', () async {
-    final up = await svc.upload(
-      bytes: csv([salary, carrefour, careem, netflix]),
-      filename: 'march.csv',
-    );
-    final rec = await svc.reconciliation(up.id);
-    expect(rec.linked, 4);
-    expect(rec.statementOnly, isEmpty);
-    expect(rec.capturedOnly, isEmpty);
-  });
+  test(
+    'lines the statement added are reported as missed, not matched',
+    () async {
+      final up = await svc.upload(
+        bytes: csv([salary, carrefour, careem, netflix]),
+        filename: 'march.csv',
+      );
+      final rec = await svc.reconciliation(up.id);
+      expect(rec.linked, 0);
+      expect(rec.added, hasLength(4));
+      expect(rec.statementOnly, isEmpty);
+      expect(rec.capturedOnly, isEmpty);
+      // Nothing else captured this account: no percentage to show.
+      expect(rec.matchedPercent, isNull);
+    },
+  );
 
   test(
     'a bank line that names the sub-service enriches a bare captured row',

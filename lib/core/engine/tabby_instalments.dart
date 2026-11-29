@@ -78,8 +78,13 @@ class InstalmentPlan {
     required this.id,
     required this.merchant,
     required this.items,
+    this.key,
   });
   final String id, merchant;
+
+  /// Identifies the order a schedule email described, so a re-sent email
+  /// updates this plan instead of adding another. Null for typed-in plans.
+  final String? key;
   final List<Instalment> items;
 
   int get totalMinor => items.fold(0, (a, i) => a + i.amountMinor);
@@ -88,25 +93,24 @@ class InstalmentPlan {
   bool get done => items.every((i) => i.paid);
 
   InstalmentPlan withItems(List<Instalment> next) =>
-      InstalmentPlan(id: id, merchant: merchant, items: next);
+      InstalmentPlan(id: id, merchant: merchant, items: next, key: key);
 
   Map<String, Object?> toJson() => {
     'id': id,
     'merchant': merchant,
+    'key': key,
     'items': [for (final i in items) i.toJson()],
   };
 
   static InstalmentPlan? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String || j['items'] is! List) return null;
-    final items = [
-      for (final i in j['items'] as List)
-        ?Instalment.fromJson(i),
-    ];
+    final items = [for (final i in j['items'] as List) ?Instalment.fromJson(i)];
     if (items.isEmpty) return null;
     return InstalmentPlan(
       id: j['id'] as String,
       merchant: (j['merchant'] as String?) ?? 'Tabby',
       items: items,
+      key: j['key'] as String?,
     );
   }
 }

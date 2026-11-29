@@ -68,6 +68,7 @@ class HeroNumber extends StatelessWidget {
     this.captionColor,
     this.color,
     this.footer,
+    this.onTap,
   });
   final String label;
   final double value;
@@ -75,6 +76,9 @@ class HeroNumber extends StatelessWidget {
   final Color? captionColor;
   final Color? color;
   final Widget? footer;
+
+  /// Tap the number to see what is behind it.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -84,15 +88,17 @@ class HeroNumber extends StatelessWidget {
       children: [
         Text(label, style: context.tt.bodyMedium),
         const SizedBox(height: Space.xs),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: AmountText(
-            value,
-            size: 40,
-            weight: FontWeight.w700,
-            color:
-                color ?? (value < 0 ? context.pc.negative : context.tabInk()),
+        _tappable(
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AmountText(
+              value,
+              size: 40,
+              weight: FontWeight.w700,
+              color:
+                  color ?? (value < 0 ? context.pc.negative : context.tabInk()),
+            ),
           ),
         ),
         if (caption != null) ...[
@@ -106,4 +112,16 @@ class HeroNumber extends StatelessWidget {
       ],
     ),
   );
+
+  Widget _tappable(Widget child) => onTap == null
+      ? child
+      : Semantics(
+          button: true,
+          hint: 'Shows the payments behind this number',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: child,
+          ),
+        );
 }

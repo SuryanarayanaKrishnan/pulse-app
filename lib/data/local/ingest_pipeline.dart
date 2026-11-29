@@ -23,9 +23,12 @@ import '../../core/engine/superapps.dart';
 import '../../core/engine/types.dart';
 import 'card_cycles.dart';
 import 'card_dues_store.dart' show recordDueNotice;
+import 'tabby_instalments_store.dart'
+    show recordTabbyReceipt, recordTabbySchedule;
 import 'database.dart';
 import 'ids.dart';
 import 'own_transfers_store.dart';
+import 'remittance_store.dart';
 
 /// Structured fields supplied by a capture that already knows them (the iOS
 /// Shortcut, a wallet notification parsed natively).
@@ -266,6 +269,16 @@ class IngestPipeline {
       if (await recordDueNotice(db, text, input.receivedAt ?? _clock())) {
         _dueChanges.add(null);
         return const IngestOutcome(IngestStatus.ignored, reason: 'card_due');
+      }
+      // Tabby pay-later emails: the schedule, or a receipt for one payment.
+      final at = input.receivedAt ?? _clock();
+      if (await recordTabbySchedule(db, text, at) ||
+          await recordTabbyReceipt(db, text, at)) {
+        _dueChanges.add(null);
+        return const IngestOutcome(
+          IngestStatus.ignored,
+          reason: 'tabby_instalments',
+        );
       }
     }
     await voidExpiredHolds();
@@ -909,6 +922,14 @@ class IngestPipeline {
     final transfer = asHold
         ? null
         : await detectOwnTransfer(db, txId, text: text);
+    // Money sent abroad is tagged for the remittance tracker.
+    if (!asHold && transfer == null) {
+      try {
+        await detectRemittance(db, txId, text: text, now: _clock());
+      } on Object catch (e) {
+        debugPrint('Remittance detection failed: $e');
+      }
+    }
     final paysCardBill =
         transfer?.kind == OwnTransferKind.cardBill &&
         direction == Direction.debit &&

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/engine/subscriptions.dart' show SubRadar;
+import 'package:pulse/data/recurring_providers.dart' show subRadarProvider;
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
@@ -81,6 +83,7 @@ Future<void> pump(
       overrides: [
         repositoryProvider.overrideWithValue(repo),
         analyticsProvider.overrideWithValue(rec),
+        subRadarProvider.overrideWith((ref) async => const SubRadar([])),
         kvStoreProvider.overrideWithValue(kv),
         if (now != null) reviewClockProvider.overrideWithValue(() => now),
       ],
@@ -338,6 +341,7 @@ Future<void> pumpWithKv(WidgetTester t, MemoryKvStore store) async {
       overrides: [
         repositoryProvider.overrideWithValue(r),
         analyticsProvider.overrideWithValue(Rec()),
+        subRadarProvider.overrideWith((ref) async => const SubRadar([])),
         kvStoreProvider.overrideWithValue(store),
         reviewClockProvider.overrideWithValue(() => DateTime(2026, 3, 12, 10)),
       ],

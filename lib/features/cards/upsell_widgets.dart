@@ -9,6 +9,7 @@ import '../../data/card_upsell_providers.dart';
 import '../../data/models.dart';
 import 'card_widgets.dart' show cardName;
 import 'credit_capacity.dart';
+import 'freshness_line.dart';
 import 'quick_pick_sheet.dart';
 
 const _surface = 'which_card';
@@ -167,6 +168,13 @@ class UpsellDetailSheet extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: Space.sm),
+          FreshnessLine.forCard(
+            cardId: u.card.id,
+            issuer: u.card.issuer,
+            sourceUrl: u.card.source,
+            checkedOn: u.card.verifiedOn,
           ),
           const SizedBox(height: Space.sm),
           Text(

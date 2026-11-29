@@ -8,9 +8,12 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/engine/dates.dart';
+import '../../core/engine/dedupe.dart' as dd;
 import '../../core/engine/sheet_import.dart' show parseCsv, readXlsx;
 import '../../core/engine/split_settle.dart';
 import '../../core/engine/statement_import.dart';
+import '../../core/engine/statement_match.dart';
 import '../../core/engine/statement_parser.dart';
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/statement_transfers.dart';
@@ -580,72 +583,139 @@ class LocalStatementService {
               ..where((t) => t.statementId.equals(statementId))
               ..orderBy([(t) => OrderingTerm.asc(t.lineNo)]))
             .get();
-    final captured =
-        await (db.select(db.transactions)..where(
-              (t) =>
-                  t.deletedAt.isNull() &
-                  (t.source.equals('statement').not() |
-                      t.statementId.equals(statementId)),
-            ))
-            .get();
-    final a = _day(row.periodStart), b = _day(row.periodEnd);
-    final inPeriod = captured.where((t) {
-      if (a == null || b == null) return false;
-      final d = DateTime.utc(t.postedAt.year, t.postedAt.month, t.postedAt.day);
-      return !d.isBefore(DateTime.utc(a.year, a.month, a.day)) &&
-          !d.isAfter(DateTime.utc(b.year, b.month, b.day));
-    }).toList();
-    final used = <String>{};
-    var linked = 0;
-    final only = <ReconLine>[];
-    final transfers = <ReconLine>[];
     final own = await _ownAccounts(row);
-    for (final l in lines) {
-      final day = DateTime.parse(l.postedOn).toUtc();
-      final hit = inPeriod.where((t) {
-        if (used.contains(t.id)) return false;
-        return t.amountMinor == l.amountMinor &&
-            t.direction == l.direction &&
-            t.postedAt.toUtc().difference(day).inDays.abs() <= 1;
-      }).firstOrNull;
-      if (hit != null) {
-        used.add(hit.id);
-        linked++;
-      } else {
-        // Paying a card or moving money between your own accounts is not a
-        // purchase to chase: it is listed on its own, never as missing spend.
-        final verdict = own == null
-            ? null
-            : classifyOwnTransfer(
-                merchant: l.description,
-                text: l.description,
-                direction: l.direction == 'credit'
-                    ? Direction.credit
-                    : Direction.debit,
-                source: own.source,
-                accounts: own.all,
-              );
-        (verdict == null ? only : transfers).add(
-          ReconLine(
-            date: DateTime.parse(l.postedOn),
-            description: l.description,
-            amount: l.amountMinor / 100,
-            credit: l.direction == 'credit',
-            reason: verdict?.reason,
-          ),
-        );
+    final accountId = row.accountId ?? _knownAccountId(own);
+    final a = _day(row.periodStart), b = _day(row.periodEnd);
+    final start = a == null ? null : CalDate(a.year, a.month, a.day);
+    final end = b == null ? null : CalDate(b.year, b.month, b.day);
+
+    // This account's live transactions around the period, plus whatever the
+    // import linked the lines to, wherever it is dated.
+    final linkedIds = {
+      for (final l in lines)
+        if (l.transactionId != null) l.transactionId!,
+    };
+    // With no account known, lines are still paired against everything (so a
+    // captured payment links), but "captured, not on the statement" needs an
+    // account to mean anything and is left out.
+    final txRows =
+        await (db.select(db.transactions)..where((t) {
+              final near = accountId == null
+                  ? const Constant(true)
+                  : t.accountId.equals(accountId);
+              final window = start == null || end == null
+                  ? near
+                  : near &
+                        t.postedAt.isBetweenValues(
+                          atDate(start.addDays(-dd.dateWindowDays - 1)),
+                          atDate(end.addDays(dd.dateWindowDays + 2)),
+                        );
+              return t.deletedAt.isNull() &
+                  (linkedIds.isEmpty ? window : window | t.id.isIn(linkedIds));
+            }))
+            .get();
+    final byId = {for (final t in txRows) t.id: t};
+
+    List<String> sourcesOf(TxRow t) {
+      try {
+        return [for (final s in jsonDecode(t.sources) as List) '$s'];
+      } on Object {
+        return const [];
       }
     }
-    final missing = [
-      for (final t in inPeriod)
-        if (!used.contains(t.id))
-          ReconLine(
-            date: t.postedAt,
-            description: t.merchantNormalized ?? t.merchantRaw ?? 'Transaction',
-            amount: t.amountMinor / 100,
-            credit: t.direction == 'credit',
-          ),
+
+    bool kept(TxRow t) => t.tags.contains('"$reconKeptTag"');
+
+    final inputs = [
+      for (final l in lines)
+        ReconLineIn(
+          index: l.lineNo,
+          postedOn: CalDate.parse(l.postedOn),
+          description: l.description,
+          amountMinor: l.amountMinor,
+          currency: l.currency,
+          direction: l.direction == 'credit'
+              ? Direction.credit
+              : Direction.debit,
+          foreignAmountMinor: l.foreignAmountMinor,
+          foreignCurrency: l.foreignCurrency,
+          txnId: l.transactionId,
+          ownTransfer:
+              own != null &&
+              classifyOwnTransfer(
+                    merchant: l.description,
+                    text: l.description,
+                    direction: l.direction == 'credit'
+                        ? Direction.credit
+                        : Direction.debit,
+                    source: own.source,
+                    accounts: own.all,
+                  ) !=
+                  null,
+        ),
     ];
+    final outcome = matchStatement(
+      lines: inputs,
+      txns: [
+        for (final t in txRows)
+          ReconTxnIn(
+            id: t.id,
+            postedAt: t.postedAt,
+            amountMinor: t.amountMinor,
+            currency: t.currency,
+            direction: Direction.tryParse(t.direction) ?? Direction.debit,
+            source: t.source,
+            sources: sourcesOf(t),
+            merchant: t.merchantNormalized ?? t.merchantRaw,
+            statementLocked: t.statementLocked,
+            acknowledged: kept(t),
+          ),
+      ],
+      periodStart: accountId == null ? null : start,
+      periodEnd: accountId == null ? null : end,
+    );
+
+    ReconLine ofLine(ReconLineIn l, {String? txId, String? reason}) =>
+        ReconLine(
+          date: l.postedOn.toUtcMidnight(),
+          description: l.description,
+          amount: l.amountMinor / 100,
+          credit: l.direction == Direction.credit,
+          reason: reason,
+          transactionId: txId,
+        );
+    ReconLine ofTxn(TxRow t) => ReconLine(
+      date: t.postedAt,
+      description: t.merchantNormalized ?? t.merchantRaw ?? 'Transaction',
+      amount: t.amountMinor / 100,
+      credit: t.direction == 'credit',
+      transactionId: t.id,
+    );
+
+    final only = <ReconLine>[],
+        transfers = <ReconLine>[],
+        added = <ReconLine>[];
+    for (final r in outcome.lines) {
+      final l = inputs.firstWhere((x) => x.index == r.index);
+      switch (r.state) {
+        case LineState.notCaptured:
+          only.add(ofLine(l));
+        case LineState.ownTransfer:
+          final v = classifyOwnTransfer(
+            merchant: l.description,
+            text: l.description,
+            direction: l.direction,
+            source: own!.source,
+            accounts: own.all,
+          );
+          transfers.add(ofLine(l, reason: v?.reason));
+        case LineState.added:
+          added.add(ofLine(l, txId: r.txnId));
+        case LineState.matched || LineState.dismissed:
+          break;
+      }
+    }
+    final inputOf = {for (final l in inputs) l.index: l};
     final diff = row.diffMinor;
     final closing = row.closingBalanceMinor;
     return Reconciliation(
@@ -659,10 +729,21 @@ class LocalStatementService {
           ? null
           : (closing - diff) / 100,
       diff: diff == null ? null : diff / 100,
-      linked: linked,
+      linked: outcome.matched,
       statementOnly: only,
-      capturedOnly: missing,
+      capturedOnly: [for (final id in outcome.extras) ofTxn(byId[id]!)],
       ownTransfers: transfers,
+      added: added,
+      late: [for (final id in outcome.late) ofTxn(byId[id]!)],
+      merges: [
+        for (final m in outcome.suggestions)
+          ReconMerge(
+            statementLine: ofLine(inputOf[m.lineIndex]!, txId: m.addedTxnId),
+            captured: ofTxn(byId[m.capturedTxnId]!),
+            why: m.why,
+          ),
+      ],
+      matchedPercent: outcome.matchedPercent,
       warnings: [
         for (final w
             in (jsonDecode(row.summary ?? '{}') as Map)['warnings'] as List? ??
@@ -670,6 +751,127 @@ class LocalStatementService {
           '$w',
       ],
     );
+  }
+
+  /// Undo of [mergeDuplicate]: the statement's own row comes back and the
+  /// captured row has its earlier amount, and no statement lock, again.
+  Future<void> undoMerge({
+    required String capturedId,
+    required String statementRowId,
+    required int previousAmountMinor,
+  }) async {
+    final cap = await (db.select(
+      db.transactions,
+    )..where((x) => x.id.equals(capturedId))).getSingleOrNull();
+    if (cap == null) return;
+    final sources = [
+      for (final x in jsonDecode(cap.sources) as List)
+        if (x != 'statement') '$x',
+    ];
+    await db.transaction(() async {
+      await (db.update(
+        db.transactions,
+      )..where((x) => x.id.equals(capturedId))).write(
+        TransactionsCompanion(
+          amountMinor: Value(previousAmountMinor),
+          sources: Value(jsonEncode(sources)),
+          statementId: const Value(null),
+          statementLocked: const Value(false),
+        ),
+      );
+      await (db.update(db.transactions)
+            ..where((x) => x.id.equals(statementRowId)))
+          .write(const TransactionsCompanion(deletedAt: Value(null)));
+      await (db.update(db.statementLines)
+            ..where((x) => x.transactionId.equals(capturedId)))
+          .write(StatementLinesCompanion(transactionId: Value(statementRowId)));
+      await db.customStatement(
+        'UPDATE raw_ingests SET payload = REPLACE(payload, ?, ?) '
+        'WHERE channel = ?',
+        ['"$capturedId"', '"$statementRowId"', 'statement'],
+      );
+    });
+  }
+
+  String? _knownAccountId(
+    ({OwnAccountRef source, List<OwnAccountRef> all})? o,
+  ) {
+    final id = o?.source.id;
+    return id == null || id.startsWith('statement:') ? null : id;
+  }
+
+  /// "Keep": the payment is real even though this statement does not list it
+  /// (the bank posts it later, or it is on another card's statement). It stops
+  /// showing up as extra. [keep] false takes the mark off again (Undo).
+  Future<void> keepCaptured(String txId, {bool keep = true}) async {
+    final t = await (db.select(
+      db.transactions,
+    )..where((x) => x.id.equals(txId))).getSingleOrNull();
+    if (t == null) return;
+    final tags = [for (final x in jsonDecode(t.tags) as List) '$x'];
+    if (tags.contains(reconKeptTag) == keep) return;
+    final next = keep
+        ? [...tags, reconKeptTag]
+        : [
+            for (final x in tags)
+              if (x != reconKeptTag) x,
+          ];
+    await (db.update(db.transactions)..where((x) => x.id.equals(txId))).write(
+      TransactionsCompanion(tags: Value(jsonEncode(next))),
+    );
+  }
+
+  /// "Same purchase": the bank's line and a captured payment are one purchase.
+  /// The captured row (with its category and notes) takes the bank's amount and
+  /// is locked to the statement; the row the statement created is removed.
+  Future<void> mergeDuplicate({
+    required String capturedId,
+    required String statementRowId,
+  }) async {
+    final cap = await (db.select(
+      db.transactions,
+    )..where((x) => x.id.equals(capturedId))).getSingleOrNull();
+    final stmt = await (db.select(
+      db.transactions,
+    )..where((x) => x.id.equals(statementRowId))).getSingleOrNull();
+    if (cap == null || stmt == null || cap.deletedAt != null) return;
+    final sources = {
+      for (final s in jsonDecode(cap.sources) as List) '$s',
+      if ((jsonDecode(cap.sources) as List).isEmpty) cap.source,
+      'statement',
+    }.toList();
+    await db.transaction(() async {
+      await (db.update(
+        db.transactions,
+      )..where((x) => x.id.equals(capturedId))).write(
+        TransactionsCompanion(
+          amountMinor: Value(stmt.amountMinor),
+          currency: Value(stmt.currency),
+          sources: Value(jsonEncode(sources)),
+          statementId: Value(stmt.statementId),
+          statementLocked: const Value(true),
+        ),
+      );
+      await (db.update(
+        db.transactions,
+      )..where((x) => x.id.equals(statementRowId))).write(
+        TransactionsCompanion(deletedAt: Value(DateTime.now().toUtc())),
+      );
+      // The statement's lines now point at the surviving row.
+      await (db.update(
+        db.statementLines,
+      )..where((x) => x.transactionId.equals(statementRowId))).write(
+        StatementLinesCompanion(
+          transactionId: Value(capturedId),
+          matchStatus: const Value('linked'),
+        ),
+      );
+      await db.customStatement(
+        'UPDATE raw_ingests SET payload = REPLACE(payload, ?, ?) '
+        'WHERE channel = ?',
+        ['"$statementRowId"', '"$capturedId"', 'statement'],
+      );
+    });
   }
 
   /// The account this statement is for, and all the user's accounts, for

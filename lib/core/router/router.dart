@@ -21,11 +21,13 @@ import '../../features/budgets/budget_import_screen.dart';
 import '../../features/budgets/budget_setup_screen.dart';
 import '../../features/categories/categories_screen.dart';
 import '../../features/recurring/recurring_screen.dart';
+import '../../features/remittance/remittance_screen.dart';
 import '../../features/reports/reports_screen.dart';
 import '../../features/review/review_screen.dart';
 import '../../features/splits/group_screen.dart';
 import '../../features/statements/statements_screen.dart';
 import '../../features/cards/cards_screen.dart';
+import '../../features/cards/checkout_view.dart';
 import '../../features/cards/ranked_screen.dart';
 import '../../features/family/family_screen.dart';
 import '../../features/goals/goal_detail_screen.dart';
@@ -73,6 +75,7 @@ abstract class Routes {
   static const statements = '/statements';
   static const family = '/family';
   static const cardsRanked = '/cards-ranked';
+  static const whichCard = '/which-card';
   static const legacy = '/legacy';
   static const backup = '/backup';
   static const backupSetup = '/backup/setup';
@@ -85,6 +88,7 @@ abstract class Routes {
   static const goals = '/goals';
   static const recurring = '/recurring';
   static const reports = '/reports';
+  static const remittances = '/remittances';
   static const household = '/household';
   static const restore = '/restore';
 
@@ -135,6 +139,15 @@ GoRouter buildRouter({
       // Custom-scheme deep link: pulse://ingest?amount=..&merchant=..&card=..
       if (state.uri.scheme == Env.urlScheme) {
         final u = state.uri;
+        if (u.host == 'which-card' || u.path == '/which-card') {
+          // pulse://which-card?merchant=Carrefour&amount=120&channel=card
+          return Uri(
+            path: Routes.whichCard,
+            queryParameters: u.queryParameters.isEmpty
+                ? null
+                : u.queryParameters,
+          ).toString();
+        }
         return (u.host == 'ingest' || u.path == '/ingest')
             ? Uri(
                 path: Routes.appleIngest,
@@ -241,6 +254,11 @@ GoRouter buildRouter({
         builder: (c, s) => const RecurringScreen(),
       ),
       GoRoute(
+        path: Routes.remittances,
+        name: 'remittances',
+        builder: (c, s) => const RemittanceScreen(),
+      ),
+      GoRoute(
         path: Routes.reports,
         name: 'reports',
         builder: (c, s) => const ReportsScreen(),
@@ -304,6 +322,11 @@ GoRouter buildRouter({
         path: Routes.automations,
         name: 'automations',
         builder: (c, s) => const AutomationsScreen(),
+      ),
+      GoRoute(
+        path: Routes.whichCard,
+        name: 'which-card',
+        builder: (c, s) => WhichCardScreen(params: s.uri.queryParameters),
       ),
       GoRoute(
         path: Routes.cardsRanked,

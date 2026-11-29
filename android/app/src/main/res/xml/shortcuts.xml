@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Long-press the app icon: jump straight to "Which card should I use?".
+         Drag it to the home screen to pin it. -->
+    <shortcut
+        android:shortcutId="which_card"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_which_card_short"
+        android:shortcutLongLabel="@string/shortcut_which_card_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="pulse://which-card"
+            android:targetPackage="com.pulse.pulse"
+            android:targetClass="com.pulse.pulse.MainActivity"/>
+    </shortcut>
+</shortcuts>

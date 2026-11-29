@@ -7,6 +7,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/cap_providers.dart';
+import '../../data/why_number.dart';
+import '../why/why_sheet.dart';
 
 /// Shown next to every forecast-based pick: it is an estimate, not a promise.
 const capForecastCaveat =
@@ -87,26 +89,30 @@ class _CapRow extends StatelessWidget {
               '${spend == null ? '' : ', about ${Money.aed(spend, decimals: false)} more spend'}.';
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(status.title, style: context.tt.labelLarge),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(Radii.pill),
-            child: LinearProgressIndicator(
-              value: (m.pct / 100).clamp(0.0, 1.0),
-              minHeight: 6,
-              backgroundColor: c.border,
-              color: hit ? c.warning : c.accent,
+      child: Pressable(
+        key: Key('cap_why_${status.cardId}'),
+        onTap: () => showWhySheet(context, (all) => whyCap(all, status, m)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(status.title, style: context.tt.labelLarge),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              child: LinearProgressIndicator(
+                value: (m.pct / 100).clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: c.border,
+                color: hit ? c.warning : c.accent,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            line,
-            style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              line,
+              style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+            ),
+          ],
+        ),
       ),
     );
   }
