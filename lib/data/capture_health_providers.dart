@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../capture/kv_store.dart';
-import '../core/theme/theme.dart';
+import '../core/theme/tokens.dart';
 import 'capture_health.dart';
 import 'models.dart';
 import 'providers.dart';
