@@ -287,7 +287,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
               maxCrossAxisExtent: 220,
               mainAxisSpacing: Space.lg,
               crossAxisSpacing: Space.md,
-              childAspectRatio: 1.45,
+              childAspectRatio: 1.0,
             ),
             itemCount: shown.length,
             itemBuilder: (context, i) {
@@ -526,11 +526,28 @@ class _CardTile extends StatelessWidget {
                   width: 2,
                 ),
               ),
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: 1.586,
-                  child: CreditCardVisual(card: card, compact: true),
-                ),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: AspectRatio(
+                        aspectRatio: 1.586,
+                        child: CreditCardVisual(card: card, compact: true),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    '${card.issuer} ${card.name}',
+                    key: Key('setup-name-${card.id}'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: context.tt.bodySmall!.copyWith(
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ],
               ),
             ),
             Positioned(
