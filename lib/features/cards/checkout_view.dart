@@ -14,6 +14,7 @@ import '../../data/card_util.dart' show formatRate;
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'card_widgets.dart' show recommendableCategories;
+import 'freshness_line.dart';
 
 /// The chains the user's own cards can run: every counted chain of the
 /// bundled combos, matched to held cards inside the engine.
@@ -284,6 +285,11 @@ class _Answer extends StatelessWidget {
           key: const Key('checkout_earns'),
           style: context.tt.bodyMedium!.copyWith(color: c.textPrimary),
         ),
+        if (shown?.catalogId != null)
+          FreshnessLine.forCatalogId(
+            shown!.catalogId,
+            padding: const EdgeInsets.only(top: Space.xs),
+          ),
         if (best.caveat != null) ...[
           const SizedBox(height: Space.xs),
           Text(

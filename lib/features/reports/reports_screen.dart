@@ -7,6 +7,7 @@ import '../../core/analytics/analytics.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/month_review.dart';
 import '../../core/engine/nw_history.dart';
+import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/spend_report.dart';
 import '../../core/household/household_engine.dart' as hh;
 import '../../core/router/router.dart';
@@ -71,9 +72,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final span = ref.watch(reportSpanProvider);
     final end = ref.watch(reportEndProvider);
     final today = ref.watch(recurringTodayProvider);
+    final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
     final range = span == ReportSpan.month
-        ? ReportRange.month(end)
-        : ReportRange.lastMonths(end, span.months);
+        ? ReportRange.month(end, payday: payday)
+        : ReportRange.lastMonths(end, span.months, payday: payday);
     final rows = ref.watch(spendRowsProvider);
     final cats = ref.watch(categoriesProvider).value ?? SpendCategory.defaults;
     String catLabel(String id) =>
@@ -109,13 +111,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final prevTotal = before.fold(0, (a, s) => a + s.totalMinor);
     final sel = shown.where((s) => s.id == _selected).firstOrNull;
     final label = switch (span) {
+      ReportSpan.month when payday > 1 =>
+        '${DateFormat('d MMM').format(DateTime(range.start.year, range.start.month, range.start.day))} – ${DateFormat('d MMM').format(DateTime(range.end.year, range.end.month, range.end.day))}',
       ReportSpan.month => DateFormat(
         'MMMM y',
       ).format(DateTime(end.year, end.month)),
       _ =>
         '${DateFormat('MMM y').format(DateTime(range.start.year, range.start.month))} to ${DateFormat('MMM y').format(DateTime(end.year, end.month))}',
     };
-    final base = today.year * 12 + today.month - 1;
+    final cur = payCycleOn(today, payday).start;
+    final base = cur.year * 12 + cur.month - 1;
     final idx = end.year * 12 + end.month - 1;
     CalDate at(int i) => CalDate(i ~/ 12, i % 12 + 1, 1);
 
@@ -193,7 +198,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             captionColor: total > prevTotal ? c.warning : c.positive,
           ),
           if (span == ReportSpan.month && view == ReportView.category)
-            _MonthReviewCard(month: CalDate(end.year, end.month, 1)),
+            _MonthReviewCard(
+              month: CalDate(end.year, end.month, 1),
+              payday: payday,
+            ),
           if (rows.isLoading && view == ReportView.category)
             const SkeletonList(rows: 3)
           else if (shown.isEmpty)
@@ -364,8 +372,9 @@ String _signedAed(int minor) =>
 /// by using another card, spend against plan, and net worth change. A row
 /// appears only when there is data behind it.
 class _MonthReviewCard extends ConsumerStatefulWidget {
-  const _MonthReviewCard({required this.month});
+  const _MonthReviewCard({required this.month, this.payday = 1});
   final CalDate month;
+  final int payday;
 
   @override
   ConsumerState<_MonthReviewCard> createState() => _MonthReviewCardState();
@@ -386,11 +395,13 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
 
     NwChange? nw;
     if (history != null && history.length >= 2) {
-      final endDay = CalDate(month.year, month.month + 1, 1).addDays(-1);
+      final cycle = payCycleStartingIn(month.year, month.month, widget.payday);
+      final endDay = cycle.end;
       final upTo = endDay < today ? endDay : today;
       final sorted = [...history]..sort((a, b) => a.date.compareTo(b.date));
-      final start = sorted.where((p) => p.date < month).lastOrNull;
-      final from = start ?? sorted.where((p) => p.date >= month).firstOrNull;
+      final start = sorted.where((p) => p.date < cycle.start).lastOrNull;
+      final from =
+          start ?? sorted.where((p) => p.date >= cycle.start).firstOrNull;
       final to = sorted.where((p) => p.date <= upTo).lastOrNull;
       if (from != null && to != null && to.date > from.date) {
         nw = changeOver([from, to]);

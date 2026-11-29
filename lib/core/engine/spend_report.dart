@@ -4,6 +4,7 @@
 library;
 
 import 'dates.dart';
+import 'pay_cycle.dart';
 import 'types.dart';
 
 /// One payment, already filtered to what counts as spend by the caller's
@@ -29,32 +30,52 @@ class SpendRow {
 
 /// A reporting window: whole months, ending with [end]'s month.
 class ReportRange {
-  const ReportRange(this.start, this.end);
+  const ReportRange(
+    this.start,
+    this.end, {
+    this.explicitMonths,
+    this.payday = 1,
+  });
   final CalDate start, end;
+
+  /// The day pay lands (1 is the calendar month). Months run from one payday
+  /// to the day before the next and are named by the month they start in.
+  final int payday;
+
+  /// Set by the factories; when null the count is read off [start] and [end].
+  final int? explicitMonths;
+
+  /// How many budget months the range covers.
+  int get months =>
+      explicitMonths ??
+      (end.year * 12 + end.month) - (start.year * 12 + start.month) + 1;
 
   bool contains(CalDate d) => d >= start && d <= end;
 
   /// The month of [anyDay].
-  factory ReportRange.month(CalDate anyDay) => ReportRange(
-    CalDate(anyDay.year, anyDay.month, 1),
-    CalDate(anyDay.year, anyDay.month + 1, 1).addDays(-1),
-  );
+  factory ReportRange.month(CalDate anyDay, {int payday = 1}) =>
+      ReportRange.lastMonths(anyDay, 1, payday: payday);
 
   /// The last [months] whole months up to and including [anyDay]'s month.
-  factory ReportRange.lastMonths(CalDate anyDay, int months) {
+  factory ReportRange.lastMonths(CalDate anyDay, int months, {int payday = 1}) {
     final idx = anyDay.year * 12 + anyDay.month - 1 - (months - 1);
     return ReportRange(
-      CalDate(idx ~/ 12, idx % 12 + 1, 1),
-      CalDate(anyDay.year, anyDay.month + 1, 1).addDays(-1),
+      payCycleStartingIn(idx ~/ 12, idx % 12 + 1, payday).start,
+      payCycleStartingIn(anyDay.year, anyDay.month, payday).end,
+      explicitMonths: months,
+      payday: payday,
     );
   }
 
   /// The same number of whole months immediately before this range.
   ReportRange get previous {
-    final months =
-        (end.year * 12 + end.month) - (start.year * 12 + start.month) + 1;
-    final idx = start.year * 12 + start.month - 1 - months;
-    return ReportRange(CalDate(idx ~/ 12, idx % 12 + 1, 1), start.addDays(-1));
+    // The range is named by the month its first cycle starts in.
+    final before = start.year * 12 + start.month - 2;
+    return ReportRange.lastMonths(
+      CalDate(before ~/ 12, before % 12 + 1, 1),
+      months,
+      payday: payday,
+    );
   }
 }
 
