@@ -261,6 +261,7 @@ class _LearningSection extends ConsumerWidget {
                     ? 'On. Thank you.'
                     : 'Off. Nothing is shared.',
                 trailing: Switch(
+                  key: const Key('learning-switch'),
                   value: learning.optIn,
                   onChanged: (v) async {
                     final analytics = ref.read(analyticsProvider);

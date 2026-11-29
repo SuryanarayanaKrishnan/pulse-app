@@ -280,7 +280,7 @@ void main() {
     await tester.tap(privacyRow);
     await settle();
     expect(
-      find.text('Share anonymous usage'),
+      find.text('Stays on this phone'),
       findsWidgets,
       reason: 'Privacy screen open',
     );

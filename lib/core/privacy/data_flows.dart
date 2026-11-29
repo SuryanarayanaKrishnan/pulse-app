@@ -226,7 +226,7 @@ const dataFlows = <DataFlow>[
     trigger: FlowTrigger.optIn,
     leaves:
         'Shop names in plain lower case with a category and a small count, '
-        'once a week, only for shops you confirmed at least twice. You can '
+        'once a week, only for shops you have confirmed more than once. You can '
         'preview it first.',
     never: 'Amounts, dates, accounts, names, ids or message text.',
     offline: 'Waits for the next week.',
