@@ -497,7 +497,7 @@ class _CashFlowTile extends ConsumerWidget {
       return _compactRow(
         context,
         title: 'Cash flow',
-        subtitle: 'Expected at month end',
+        subtitle: 'Expected at ${ref.watch(payCycleProvider).value?.isCalendar == false ? 'payday' : 'month end'}',
         trailing: Text(
           Money.aed(f.projectedEndBalance, decimals: false),
           style: _num(context, f.projectedEndBalance < 0 ? c.negative : null),
@@ -527,7 +527,7 @@ class _CashFlowTile extends ConsumerWidget {
             onTap: open,
           ),
           ListRow(
-            title: 'Expected at month end',
+            title: 'Expected at ${ref.watch(payCycleProvider).value?.isCalendar == false ? 'payday' : 'month end'}',
             titleStyle: context.tt.titleMedium,
             trailing: Text(
               Money.aed(f.projectedEndBalance, decimals: false),

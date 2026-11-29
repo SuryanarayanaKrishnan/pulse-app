@@ -243,9 +243,12 @@ JointBudget jointBudget(
   required DateTime month,
   required String me,
   bool shareMine = true,
+  DateTime? windowFrom,
+  DateTime? windowTo,
 }) {
-  final from = DateTime.utc(month.year, month.month, 1);
-  final to = DateTime.utc(month.year, month.month + 1, 1);
+  // Normally the calendar month; a payday-to-payday window can replace it.
+  final from = windowFrom ?? DateTime.utc(month.year, month.month, 1);
+  final to = windowTo ?? DateTime.utc(month.year, month.month + 1, 1);
   final lines = <JointBudgetLine>[];
   for (final l in limits) {
     var spent = 0;
