@@ -36,6 +36,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     with WidgetsBindingObserver {
   late final GoRouter _router;
   StreamSubscription<CaptureReply>? _confirmSub;
+  StreamSubscription<Object?>? _dueSub, _dueNoticeSub;
 
   Future<void> _onCaptureReply(CaptureReply r) async {
     final db = ref.read(localDatabaseProvider);
@@ -57,6 +58,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
         .replies
         .listen(_onCaptureReply);
     _refreshWealth();
+    // A captured card payment may clear a bill; a Tabby due email may set one.
+    final pipeline = ref.read(ingestPipelineProvider);
+    _dueSub = pipeline?.results.listen((_) => _refreshCardDues());
+    _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
     _noteOpen();
     _vaultCheckIn();
     _router = buildRouter(
@@ -105,7 +110,17 @@ class _PulseAppState extends ConsumerState<PulseApp>
   /// In the background on open and resume: re-register reminders, fetch fresh
   /// prices and NAVs when a backend is configured (a no-op otherwise), store
   /// today's valuations. Never blocks the UI; failures keep the cache.
+  /// Plans the card payment reminders again. Never throws.
+  Future<void> _refreshCardDues() async {
+    try {
+      await ref.read(cardDueRemindersProvider)?.reschedule();
+    } on Object catch (e) {
+      debugPrint('Card due reminders skipped: $e');
+    }
+  }
+
   Future<void> _refreshWealth() async {
+    unawaited(_refreshCardDues());
     try {
       final svc = ref.read(wealthServiceProvider);
       await svc.rescheduleReminders();
@@ -136,6 +151,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
   @override
   void dispose() {
     _confirmSub?.cancel();
+    _dueSub?.cancel();
+    _dueNoticeSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router.dispose();
     super.dispose();
