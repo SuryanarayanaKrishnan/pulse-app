@@ -12,29 +12,43 @@ void main() {
     test('null without a fee', () {
       expect(parseFeeRule(annualFeeMinor: 0, perks: {}), isNull);
     });
-    test('reads the waiver block and flags unverified cards', () {
-      final r = parseFeeRule(
+    test('a waiver is confirmed only by its own source, quote and date', () {
+      final base = {
+        'spend_minor': 1000000,
+        'first_year_free': true,
+        'text': ' AED 10,000 in a year ',
+      };
+      final plain = parseFeeRule(
+        annualFeeMinor: 19900,
+        perks: {'fee_waiver': base},
+      )!;
+      expect(plain.spendMinor, 1000000);
+      expect(plain.firstYearFree, isTrue);
+      expect(plain.text, 'AED 10,000 in a year');
+      expect(plain.confirmed, isFalse);
+      FeeRule sourced(Map<String, Object?> extra) => parseFeeRule(
         annualFeeMinor: 19900,
         perks: {
-          'fee_waiver': {
-            'spend_minor': 1000000,
-            'first_year_free': true,
-            'text': ' AED 10,000 in a year ',
-          },
+          'fee_waiver': {...base, ...extra},
         },
       )!;
-      expect(r.spendMinor, 1000000);
-      expect(r.firstYearFree, isTrue);
-      expect(r.text, 'AED 10,000 in a year');
-      expect(r.confirmed, isFalse);
-      expect(
-        parseFeeRule(
-          annualFeeMinor: 100,
-          perks: {},
-          verifiedOn: '2026-11-24',
-        )!.confirmed,
-        isTrue,
-      );
+      const full = {
+        'source_url': 'https://bank.ae/p',
+        'quote': ' waived at AED 10,000 ',
+        'verified_on': '2026-11-29',
+      };
+      final ok = sourced(full);
+      expect(ok.confirmed, isTrue);
+      expect(ok.quote, 'waived at AED 10,000');
+      expect(ok.sourceUrl, 'https://bank.ae/p');
+      expect(ok.verifiedOn, '2026-11-29');
+      for (final broken in [
+        {...full, 'quote': ''},
+        {...full, 'verified_on': null},
+        {...full, 'source_url': 'http://bank.ae/p'},
+      ]) {
+        expect(sourced(broken).confirmed, isFalse, reason: '$broken');
+      }
     });
     test(
       'falls back to the reward-spec threshold; null spend is no waiver',

@@ -33,6 +33,9 @@ CardValueReport _report({
         confirmed: verifiedOn != null,
         verifiedOn: verifiedOn,
         sourceUrl: sourceUrl,
+        quote: verifiedOn == null
+            ? null
+            : 'AED 10,000 in retail spend during the card cycle',
       ),
       feeSpends: const [FeeSpendItem(CalDate(2026, 10, 1), 400000)],
       feeEvidence: evidence,
@@ -78,7 +81,12 @@ void main() {
     expect(find.text('AED 199 a year'), findsOneWidget);
     expect(find.textContaining('Tell us when it posts'), findsOneWidget);
     expect(find.textContaining('waives the fee'), findsOneWidget);
-    expect(find.textContaining('Checked 2026-11-24 · sib.ae'), findsOneWidget);
+    expect(
+      find.textContaining(
+        '“AED 10,000 in retail spend during the card cycle” · sib.ae · checked 2026-11-24',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Fee waiver'), findsOneWidget);
     expect(find.textContaining('AED 6,000 to go'), findsOneWidget);
   });

@@ -163,8 +163,6 @@ Future<CardValueReport> buildCardValueReport(
         annualFeeMinor: fee,
         perks: perks,
         specWaiverSpendMinor: c.spec.feeWaiverSpendMinor,
-        verifiedOn: c.catalog.verifiedOn,
-        sourceUrl: c.catalog.source,
       ),
       feeEvidence: evidence,
       firstSeen: firstSeen,
