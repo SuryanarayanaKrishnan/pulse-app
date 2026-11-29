@@ -23,6 +23,7 @@ import 'core/packs/content_packs.dart';
 import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
+import 'core/privacy/reset_everything.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'data/local/database.dart';
@@ -31,16 +32,22 @@ import 'data/providers.dart';
 import 'features/auth/session.dart';
 import 'features/onboarding/start_choice.dart';
 
+var _started = false;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  BugLog.instance.installErrorHooks();
-
-  if (Env.hasSupabase) {
-    await Supabase.initialize(
-      url: Env.supabaseUrl,
-      publishableKey: Env.supabaseAnonKey,
-    );
+  // "Sign out" runs main again to rebuild everything: set these up only once.
+  if (!_started) {
+    _started = true;
+    BugLog.instance.installErrorHooks();
+    if (Env.hasSupabase) {
+      await Supabase.initialize(
+        url: Env.supabaseUrl,
+        publishableKey: Env.supabaseAnonKey,
+      );
+    }
   }
+  appRestartHook = main;
 
   // The app lock is off until chosen; its choice lives on this phone only.
   final appLock = AppLockController(
