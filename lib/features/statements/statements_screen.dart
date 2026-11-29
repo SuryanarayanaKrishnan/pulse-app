@@ -747,10 +747,29 @@ class ReconciliationSheet extends ConsumerWidget {
                               const SizedBox(width: Space.sm),
                               _FixButton(
                                 'Remove',
-                                onTap: () => fix(
-                                  () =>
-                                      repo.deleteTransaction(l.transactionId!),
-                                ),
+                                onTap: () async {
+                                  await fix(
+                                    () => repo.deleteTransaction(
+                                      l.transactionId!,
+                                    ),
+                                  );
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Removed ${l.description}.',
+                                      ),
+                                      action: SnackBarAction(
+                                        label: 'Undo',
+                                        onPressed: () => fix(
+                                          () => repo.restoreTransaction(
+                                            l.transactionId!,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ],
                           ),

@@ -28,6 +28,11 @@ class _Repo extends MockPulseRepository {
   }
 
   @override
+  Future<void> restoreTransaction(String txId) async {
+    calls.add('restore $txId');
+  }
+
+  @override
   Future<void> mergeStatementDuplicate({
     required String capturedId,
     required String statementRowId,
@@ -154,6 +159,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(repo.calls, ['remove c1']);
     expect(find.text('Ghost Shop'), findsNothing);
+    expect(find.text('Undo'), findsOneWidget);
 
     await tester.tap(
       find.descendant(
