@@ -43,9 +43,11 @@ class CapturePath {
           '${Env.appName} on its own. About a minute.',
       testHint: 'Tap Start test, then pay with any card you ticked.',
       failHint:
-          'No payment arrived. Check the automation says Run Immediately, '
-          'that the card you paid with is ticked, and that Amount and '
-          'Merchant show blue chips. Then test again.',
+          'No payment arrived. Check the automation says Run Immediately and '
+          'that the card you paid with is ticked. Still nothing? Delete it '
+          'and start again, but scroll to the top of the app list and tap '
+          'New Blank Automation, then Add Action, ${Env.appName}, Record '
+          'Payment.',
     ),
     CapturePath(
       source: CaptureSource.bankSms,
@@ -67,12 +69,12 @@ class CapturePath {
           'double-tap the back of the phone. The screenshot is read on the '
           'phone and thrown away.',
       testHint:
-          'Tap Start test, show a receipt or alert with an amount, then '
+          'Tap Start test, screenshot a receipt or alert with an amount, then '
           'double-tap the back of the phone.',
       failHint:
-          'Nothing arrived. The screen needs a visible amount such as '
-          '"AED 45.00". Check Back Tap points at Capture to Pulse.',
-      canRunNow: true,
+          'Nothing arrived. Take the screenshot first, make sure it shows an '
+          'amount such as "AED 45.00", and allow Photos access. Check Back '
+          'Tap points at Capture to Pulse.',
     ),
     CapturePath(
       source: CaptureSource.nudge,

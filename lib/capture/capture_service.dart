@@ -114,8 +114,12 @@ class CaptureService {
           for (final e in events) {
             // One-time codes are never queued, parsed or stored anywhere.
             if (isOtpMessage(e.body) || isOtpMessage(e.title ?? '')) continue;
-            await queue.enqueue(e.toPending(now));
             final src = e.source;
+            if (e.shortcut?.isPlaceholder ?? false) {
+              if (src != null) await _markSeen(src, now);
+              continue;
+            }
+            await queue.enqueue(e.toPending(now));
             if (src != null) await _markSeen(src, now);
           }
           // Only after the items are durably queued.

@@ -60,6 +60,7 @@ IngestQueue _queue(KvStore kv) =>
     IngestQueue(store: kv, sender: (_) async => SendOutcome.sent);
 
 void main() {
+  walletTextTests();
   group('evaluateTest', () {
     final t0 = DateTime(2026, 1, 1, 12);
     test('idle until started', () {
@@ -365,30 +366,18 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('screenshot guide: no link builds it, a link adds one step', (
+    testWidgets('screenshot guide has nothing to build or install', (
       tester,
     ) async {
-      expect(
-        guideFor(CaptureSource.screenshot).length,
-        greaterThan(
-          guideFor(
-            CaptureSource.screenshot,
-            link: Uri.parse('https://www.icloud.com/shortcuts/abc'),
-          ).length,
-        ),
-      );
-      final (_, _, opened) = await pump(
-        tester,
-        at: '${Routes.captureGuide}/screenshot',
-        links: const ShortcutLinks({
-          CaptureSource.screenshot: 'https://www.icloud.com/shortcuts/abc',
-        }),
-      );
-      await tester.tap(find.byKey(const Key('guide_next')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('guide_install')));
-      await tester.pump();
-      expect(opened.single.toString(), 'https://www.icloud.com/shortcuts/abc');
+      await pump(tester, at: '${Routes.captureGuide}/screenshot');
+      final total = guideFor(CaptureSource.screenshot).length;
+      expect(total, lessThanOrEqualTo(3));
+      for (var i = 0; i < total - 1; i++) {
+        await tester.tap(find.byKey(const Key('guide_next')));
+        await tester.pump();
+      }
+      expect(find.byKey(const Key('guide_install')), findsNothing);
+      expect(find.byKey(const Key('guide_test')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });
@@ -449,6 +438,34 @@ void main() {
         eval(first: {for (final p in paths) p: now}, acked: true).kind,
         AutoCaptureCardKind.none,
       );
+    });
+  });
+}
+
+void walletTextTests() {
+  group('wallet input as text', () {
+    final now = DateTime(2026, 11, 30, 12);
+    test('reads amount, merchant and card from the whole input', () {
+      final tx = ShortcutTransaction.fromWalletText(
+        'Carrefour\nAED 45.50 at Carrefour City ending 4821',
+        now: now,
+      )!;
+      expect(tx.amountMinor, 4550);
+      expect(tx.currency, 'AED');
+      expect(tx.merchant, 'Carrefour City');
+      expect(tx.last4, '4821');
+    });
+    test('no amount at all becomes a placeholder, not a payment', () {
+      final t = ShortcutTransaction.walletTap(now);
+      expect(t.isPlaceholder, isTrue);
+      expect(t.merchant, 'Wallet tap');
+    });
+    test('works with only an amount and drops text with none', () {
+      expect(
+        ShortcutTransaction.fromWalletText('45.50 AED', now: now)!.amountMinor,
+        4550,
+      );
+      expect(ShortcutTransaction.fromWalletText('hello', now: now), isNull);
     });
   });
 }

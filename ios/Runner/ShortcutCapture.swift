@@ -12,6 +12,7 @@
 import AppIntents
 import Flutter
 import Foundation
+import Photos
 import Vision
 
 // MARK: - Inbox
@@ -32,7 +33,9 @@ enum ShortcutInbox {
   /// Appends one payment. `amount` is the raw text from Shortcuts ("AED 45.50");
   /// Dart parses it.
   @discardableResult
-  static func append(amount: String, merchant: String, card: String?) throws -> String {
+  static func append(
+    amount: String, merchant: String, card: String?, raw: String? = nil
+  ) throws -> String {
     let id = UUID().uuidString
     var item: [String: Any] = [
       "id": id,
@@ -40,6 +43,8 @@ enum ShortcutInbox {
       "merchant": merchant,
       "ts": Int(Date().timeIntervalSince1970),
     ]
+    // The whole Shortcut Input as text, for when no field was mapped.
+    if let raw = raw, !raw.isEmpty { item["raw"] = raw }
     if let card = card, !card.isEmpty { item["card"] = card }
     let data = try JSONSerialization.data(withJSONObject: item)
     lock.lock()
@@ -148,9 +153,13 @@ final class ShortcutInboxPlugin: NSObject, FlutterPlugin {
 
 // MARK: - App Intent
 
-/// The action a Shortcuts Wallet automation runs. It does not open the
-/// app and does not touch the network. Only Amount is needed; Merchant and
-/// Card are optional so the user maps as little as possible.
+/// The action a Shortcuts Wallet automation runs. It does not open the app
+/// and does not touch the network. `input` connects to the previous result,
+/// which for the first action of an automation is the Shortcut Input (the
+/// Wallet transaction as text), so the user maps nothing and the iOS app
+/// picker's one-action automation works. Amount, Merchant and Card are
+/// optional extras for anyone who maps them by hand; Pulse reads the amount,
+/// merchant and card from the input text when they are empty.
 @available(iOS 16.0, *)
 struct RecordPaymentIntent: AppIntent {
   static let title: LocalizedStringResource = "Record Payment"
@@ -159,22 +168,28 @@ struct RecordPaymentIntent: AppIntent {
   static let openAppWhenRun: Bool = false
 
   static var parameterSummary: some ParameterSummary {
-    Summary("Record \(\.$amount) at \(\.$merchant)") {
+    Summary("Record payment \(\.$input)") {
+      \.$amount
+      \.$merchant
       \.$card
     }
   }
 
-  @Parameter(title: "Amount")
-  var amount: String
+  @Parameter(title: "Payment", inputConnectionBehavior: .connectToPreviousIntentResult)
+  var input: String
 
-  @Parameter(title: "Merchant", default: "Apple Pay")
-  var merchant: String
+  @Parameter(title: "Amount")
+  var amount: String?
+
+  @Parameter(title: "Merchant")
+  var merchant: String?
 
   @Parameter(title: "Card")
   var card: String?
 
   func perform() async throws -> some IntentResult {
-    try ShortcutInbox.append(amount: amount, merchant: merchant, card: card)
+    try ShortcutInbox.append(
+      amount: amount ?? "", merchant: merchant ?? "", card: card, raw: input)
     return .result()
   }
 }
@@ -222,10 +237,41 @@ enum ScreenshotReader {
   }
 
   static func text(from file: IntentFile) throws -> String {
+    try text(fromData: file.data)
+  }
+
+  /// The newest screenshot in Photos taken in the last [maxAge] seconds, or
+  /// nil without photo access or when there is none. Asks for access the
+  /// first time. The image is read here and never saved or sent anywhere.
+  static func latestScreenshotData(maxAge: TimeInterval = 300) async -> Data? {
+    var status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+    if status == .notDetermined {
+      status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+    }
+    guard status == .authorized || status == .limited else { return nil }
+    let options = PHFetchOptions()
+    options.predicate = NSPredicate(
+      format: "(mediaSubtypes & %d) != 0", PHAssetMediaSubtype.photoScreenshot.rawValue)
+    options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+    options.fetchLimit = 1
+    guard let asset = PHAsset.fetchAssets(with: .image, options: options).firstObject,
+      let taken = asset.creationDate, Date().timeIntervalSince(taken) < maxAge
+    else { return nil }
+    return await withCheckedContinuation { cont in
+      let request = PHImageRequestOptions()
+      request.deliveryMode = .highQualityFormat
+      request.isNetworkAccessAllowed = true
+      PHImageManager.default().requestImageDataAndOrientation(for: asset, options: request) {
+        data, _, _, _ in cont.resume(returning: data)
+      }
+    }
+  }
+
+  static func text(fromData data: Data) throws -> String {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.usesLanguageCorrection = false
-    let handler = VNImageRequestHandler(data: file.data, options: [:])
+    let handler = VNImageRequestHandler(data: data, options: [:])
     try handler.perform([request])
     return (request.results ?? [])
       .compactMap { $0.topCandidates(1).first?.string }
@@ -245,13 +291,22 @@ struct CaptureScreenshotIntent: AppIntent {
     categoryName: "Capture")
   static let openAppWhenRun: Bool = false
 
-  @Parameter(
-    title: "Screenshot", supportedTypeIdentifiers: ["public.image"],
-    inputConnectionBehavior: .connectToPreviousIntentResult)
-  var screenshot: IntentFile
+  /// Optional: run on its own (Back Tap, Action Button, Siri), it reads the
+  /// newest screenshot in Photos itself, so nothing has to be built.
+  @Parameter(title: "Screenshot", supportedTypeIdentifiers: ["public.image"])
+  var screenshot: IntentFile?
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let text = try ScreenshotReader.text(from: screenshot)
+    let text: String
+    if let file = screenshot {
+      text = try ScreenshotReader.text(from: file)
+    } else if let data = await ScreenshotReader.latestScreenshotData() {
+      text = try ScreenshotReader.text(fromData: data)
+    } else {
+      return .result(
+        dialog:
+          "No new screenshot. Take one first (side button + volume up), then try again. Allow Photos access if asked.")
+    }
     // Back Tap and the Action Button run with the screen still showing the
     // other app, so say in one line whether anything was found. The real
     // parsing and the Undo/Edit prompt happen in Pulse.

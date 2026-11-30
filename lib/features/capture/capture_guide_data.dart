@@ -2,7 +2,7 @@ import '../../capture/capture_source.dart';
 import '../../core/env/env.dart';
 
 /// What the one tap on a guide step does besides moving on.
-enum GuideAction { openShortcuts, install, test }
+enum GuideAction { openShortcuts, test }
 
 /// A drawing of the iOS screen the person should be looking at. Data only, so
 /// the guide stays testable; [IosMock] draws it.
@@ -19,7 +19,17 @@ class MockSpec {
     this.highlightSearch = false,
     this.highlightButton = false,
     this.caption,
+    this.sections = const [],
+    this.editor = false,
+    this.highlightDone = false,
   });
+
+  /// Labelled groups, drawn instead of [rows] when not empty.
+  final List<MockSection> sections;
+
+  /// Draws the editor's X and Done buttons.
+  final bool editor;
+  final bool highlightDone;
 
   /// Navigation title, centred.
   final String? title;
@@ -42,9 +52,19 @@ class MockSpec {
   final String? caption;
 }
 
+class MockSection {
+  const MockSection(this.label, this.rows);
+  final String? label;
+  final List<MockRow> rows;
+}
+
 class MockRow {
   const MockRow(
     this.label, {
+    this.menu,
+    this.toggle,
+    this.chevron = false,
+    this.big = false,
     this.value,
     this.hint = false,
     this.highlight = false,
@@ -52,6 +72,16 @@ class MockRow {
     this.chip,
   });
   final String label;
+
+  /// Value shown with the up-down arrows of an iOS pop-up menu.
+  final String? menu;
+
+  /// Draws an iOS switch, on or off.
+  final bool? toggle;
+  final bool chevron;
+
+  /// A collapsed action row: icon above a bold title, chevron on the right.
+  final bool big;
 
   /// Grey text on the right, such as "Choose".
   final String? value;
@@ -80,6 +110,47 @@ const bankSmsTestText = 'Purchase of AED 12.00 at TEST using card ending 0000';
 const guideLooksDifferent =
     'Looks different on your phone? Shake it to send us a screenshot.';
 
+/// The automation editor as current iOS shows it: an Automation card, a When
+/// card, and a Do card whose action is a collapsed row until tapped.
+MockSpec _editor({
+  String action = 'Record Payment',
+  String when = 'When I tap any of your Wallet passes or payment cards',
+  bool openAction = false,
+  List<MockRow> fields = const [],
+  bool hiRun = false,
+  bool hiAction = false,
+  bool hiDone = false,
+}) => MockSpec(
+  editor: true,
+  highlightDone: hiDone,
+  sections: [
+    MockSection(null, [
+      MockRow('Automation', menu: 'Run Immediately', highlight: hiRun),
+      const MockRow('Notify When Run', toggle: false),
+    ]),
+    MockSection('When', [MockRow(when, chevron: true)]),
+    MockSection('Do', [
+      MockRow(
+        action,
+        big: !openAction,
+        chevron: !openAction,
+        highlight: hiAction,
+      ),
+      ...fields,
+    ]),
+  ],
+);
+
+MockSpec _appList(String chosen) => MockSpec(
+  title: 'Choose an app',
+  rows: [
+    const MockRow('Phone', value: 'Call Favourites…'),
+    const MockRow('Photos', value: 'Collections…'),
+    MockRow(Env.appName, value: 'Chosen: $chosen', highlight: true),
+    const MockRow('Reminders', value: 'Pinned Lists…'),
+  ],
+);
+
 const _automations = ['Time of Day', 'Alarm', 'Message', 'Email', 'Wallet'];
 
 List<MockRow> _triggerRows(String pick) => [
@@ -87,18 +158,13 @@ List<MockRow> _triggerRows(String pick) => [
 ];
 
 /// The hand-held steps for [source]. Every label is the one iOS 17 and 18
-/// show in the Shortcuts app. [link] is the iCloud share link of the one
-/// shortcut that can be shared (screenshot); null when it is not published.
-List<GuideStep> guideFor(CaptureSource source, {Uri? link}) => switch (source) {
+/// shows. Nothing needs building: Apple's own pickers do the work.
+List<GuideStep> guideFor(CaptureSource source) => switch (source) {
   CaptureSource.wallet => _wallet,
   CaptureSource.bankSms => _sms,
-  CaptureSource.screenshot => _screenshot(link),
+  CaptureSource.screenshot => _screenshot,
   CaptureSource.nudge => const [],
 };
-
-/// Whether the guide for [source] is hand-built. Apple does not let anyone
-/// share an automation, so wallet and bank SMS are always built by the user.
-bool guideNeedsLink(CaptureSource s) => s == CaptureSource.screenshot;
 
 const _intro =
     'Apple only lets you build this yourself, so Pulse cannot do it '
@@ -145,8 +211,8 @@ final _wallet = <GuideStep>[
     ),
   ),
   const GuideStep(
-    'Choose Run Immediately',
-    'Under the cards, tap Run Immediately. If you see Notify When Run, turn it '
+    'Run Immediately, then Next',
+    'Tap Run Immediately (not Run After Confirmation). Leave Notify When Run '
         'off. Then tap Next.',
     mock: MockSpec(
       title: 'Wallet',
@@ -158,65 +224,18 @@ final _wallet = <GuideStep>[
       button: 'Next',
     ),
   ),
-  const GuideStep(
-    'New Blank Automation',
-    'Tap New Blank Automation, then Add Action.',
-    mock: MockSpec(
-      title: 'New Automation',
-      rows: [MockRow('New Blank Automation', highlight: true)],
-    ),
+  GuideStep(
+    'Tap ${Env.appName}, then Record Payment',
+    'iOS now shows a list of apps. Scroll to ${Env.appName}, tap it, then tap '
+        'Record Payment. The row then says "Chosen: Record Payment". There is '
+        'nothing to fill in.',
+    mock: _appList('Record Payment'),
   ),
   GuideStep(
-    'Find ${Env.appName}',
-    'In the search box type ${Env.appName}. Under ${Env.appName} tap '
-        'Record Payment.',
-    mock: MockSpec(
-      title: 'Add Action',
-      search: Env.appName,
-      highlightSearch: true,
-      rows: [MockRow('Record Payment', highlight: true)],
-    ),
-  ),
-  const GuideStep(
-    'Fill in Amount',
-    'Tap the faded Amount field and pick Shortcut Input from the list above '
-        'the keyboard. A blue Shortcut Input chip appears.',
-    mock: MockSpec(
-      title: 'New Automation',
-      rows: [
-        MockRow('Record', chip: 'Shortcut Input', highlight: true),
-        MockRow('Amount', hint: true),
-      ],
-    ),
-  ),
-  const GuideStep(
-    'Make that chip say Amount',
-    'Tap the blue Shortcut Input chip and choose Amount from the list. The '
-        'chip now says Amount.',
-    mock: MockSpec(
-      title: 'Amount',
-      rows: [
-        MockRow('Shortcut Input'),
-        MockRow('Amount', check: true, highlight: true),
-        MockRow('Merchant'),
-        MockRow('Card'),
-      ],
-    ),
-  ),
-  const GuideStep(
-    'Do the same for Merchant',
-    'Tap Merchant, pick Shortcut Input, tap the blue chip and choose '
-        'Merchant. Card is optional, skip it. Then tap Done.',
-    mock: MockSpec(
-      title: 'New Automation',
-      rows: [
-        MockRow('Amount', chip: 'Amount'),
-        MockRow('Merchant', chip: 'Merchant', highlight: true),
-        MockRow('Card', hint: true),
-      ],
-      button: 'Done',
-      highlightButton: true,
-    ),
+    'Tap Done',
+    'Tap Done at the top right. That is all: it fills itself in from the '
+        'payment.',
+    mock: _editor(openAction: false, hiDone: true),
   ),
   const GuideStep(
     'Try it',
@@ -266,36 +285,32 @@ final _sms = <GuideStep>[
     ),
   ),
   const GuideStep(
-    'Choose Run Immediately',
-    'Tap Run Immediately and turn Notify When Run off. Then tap Next.',
+    'Run Immediately, then Next',
+    'Tap Run Immediately (not Run After Confirmation). Leave Notify When Run '
+        'off. Then tap Next.',
     mock: MockSpec(
       title: 'Message',
       rows: [
+        MockRow('Sender', value: 'ADCB'),
         MockRow('Run Immediately', check: true, highlight: true),
         MockRow('Run After Confirmation'),
-        MockRow('Notify When Run', value: 'Off'),
       ],
       button: 'Next',
     ),
   ),
-  const GuideStep(
-    'New Blank Automation',
-    'Tap New Blank Automation, then Add Action.',
-    mock: MockSpec(
-      title: 'New Automation',
-      rows: [MockRow('New Blank Automation', highlight: true)],
-    ),
+  GuideStep(
+    'Tap ${Env.appName}, then Record Bank SMS',
+    'iOS shows a list of apps. Scroll to ${Env.appName}, tap it, then tap '
+        'Record Bank SMS. Nothing to fill in.',
+    mock: _appList('Record Bank SMS'),
   ),
   GuideStep(
-    'Find ${Env.appName}',
-    'Search ${Env.appName} and tap Record Bank SMS. Message should already '
-        'show Shortcut Input. If it does not, tap Message and pick Shortcut '
-        'Input. Tap Done.',
-    mock: MockSpec(
-      title: 'Add Action',
-      search: Env.appName,
-      highlightSearch: true,
-      rows: [MockRow('Record Bank SMS', highlight: true)],
+    'Tap Done',
+    'Tap Done at the top right.',
+    mock: _editor(
+      action: 'Record Bank SMS',
+      when: 'When I get a message from ADCB',
+      hiDone: true,
     ),
   ),
   const GuideStep(
@@ -311,62 +326,19 @@ final _sms = <GuideStep>[
   ),
 ];
 
-List<GuideStep> _screenshot(Uri? link) => [
+final _screenshot = <GuideStep>[
   GuideStep(
-    'Read any screen by double-tapping',
-    'For Tabby and apps that send no text: when a payment is on screen, '
-        'tap the back of your phone twice. ${Env.appName} reads the amount '
-        'and throws the screenshot away. Nothing leaves this phone.',
+    'Read any screen with two taps',
+    'For Tabby and apps that send no text: take a normal screenshot of the '
+        'payment, then double-tap the back of your phone. ${Env.appName} '
+        'reads the amount and throws the screenshot away. Nothing leaves this '
+        'phone. Nothing to build.',
   ),
-  if (link != null)
-    const GuideStep(
-      'Add the shortcut',
-      'Tap Add Shortcut, then Add Shortcut again. It is called '
-          '"Capture to Pulse".',
-      action: GuideAction.install,
-    )
-  else ...[
-    const GuideStep(
-      'Start a new shortcut',
-      'Tap Open Shortcuts, then tap Shortcuts at the bottom and + at the top '
-          'right.',
-      action: GuideAction.openShortcuts,
-      mock: MockSpec(
-        title: 'Shortcuts',
-        tab: 0,
-        plus: true,
-        highlightPlus: true,
-      ),
-    ),
-    GuideStep(
-      'Add two actions',
-      'Search Take Screenshot and add it. Then search ${Env.appName} and add '
-          'Capture to Pulse. It connects to the screenshot on its own.',
-      mock: const MockSpec(
-        title: 'New Shortcut',
-        rows: [
-          MockRow('Take Screenshot', highlight: true),
-          MockRow('Capture to Pulse', highlight: true),
-        ],
-      ),
-    ),
-    const GuideStep(
-      'Name it',
-      'Tap the name at the top, choose Rename, type Capture to Pulse and '
-          'tap Done.',
-      mock: MockSpec(
-        title: 'Capture to Pulse',
-        rows: [MockRow('Take Screenshot'), MockRow('Capture to Pulse')],
-        button: 'Done',
-        highlightButton: true,
-      ),
-    ),
-  ],
   const GuideStep(
     'Set Back Tap',
     'Open Settings, then Accessibility, Touch, Back Tap. Tap Double Tap and '
-        'choose Capture to Pulse. On iPhone 15 Pro or newer you can use '
-        'Settings, Action Button, Shortcut instead.',
+        'pick Capture to Pulse from the list. On iPhone 15 Pro or newer you '
+        'can use Settings, Action Button instead.',
     mock: MockSpec(
       title: 'Double Tap',
       rows: [
@@ -377,8 +349,9 @@ List<GuideStep> _screenshot(Uri? link) => [
   ),
   const GuideStep(
     'Try it',
-    'Tap Start test. Show any receipt or alert with an amount such as '
-        '"AED 45.00" and double-tap the back of the phone.',
+    'Tap Start test. Take a screenshot of anything showing an amount such '
+        'as "AED 45.00", then double-tap the back of the phone. The first '
+        'time, tap Allow Full Access when iOS asks about Photos.',
     action: GuideAction.test,
   ),
 ];

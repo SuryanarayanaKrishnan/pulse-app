@@ -81,10 +81,7 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final link = guideNeedsLink(_src)
-        ? ref.watch(shortcutLinksProvider).linkFor(_src)
-        : null;
-    final steps = guideFor(_src, link: link);
+    final steps = guideFor(_src);
     final i = _i.clamp(0, steps.length - 1);
     final step = steps[i];
     final last = i == steps.length - 1;
@@ -133,13 +130,6 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
             IosMock(step.mock!),
           ],
           const SizedBox(height: Space.lg),
-          if (step.action == GuideAction.install)
-            PrimaryButton(
-              key: const Key('guide_install'),
-              label: 'Add Shortcut',
-              icon: Icons.open_in_new_rounded,
-              onPressed: () => _open(link!),
-            ),
           if (step.action == GuideAction.openShortcuts)
             PrimaryButton(
               key: const Key('guide_open'),

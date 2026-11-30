@@ -246,28 +246,33 @@ class AppleInboxCapturePlatform extends UnsupportedCapturePlatform {
         }
         continue;
       }
-      final tx = ShortcutTransaction.tryParse(
-        Uri(
-          scheme: 'pulse',
-          host: 'ingest',
-          queryParameters: {
-            for (final k in const [
-              'amount',
-              'merchant',
-              'card',
-              'currency',
-              'ts',
-              'direction',
-            ])
-              if (m[k] != null) k: '${m[k]}',
-          },
-        ),
+      final ts = DateTime.fromMillisecondsSinceEpoch(
+        ((m['ts'] as num?) ?? 0).toInt() * 1000,
       );
-      if (tx == null) {
-        garbage.add(id);
-      } else {
-        out.add(CapturedEvent.fromShortcut(id, tx));
-      }
+      final tx =
+          ShortcutTransaction.tryParse(
+            Uri(
+              scheme: 'pulse',
+              host: 'ingest',
+              queryParameters: {
+                for (final k in const [
+                  'amount',
+                  'merchant',
+                  'card',
+                  'currency',
+                  'ts',
+                  'direction',
+                ])
+                  if (m[k] != null && '${m[k]}'.isNotEmpty) k: '${m[k]}',
+              },
+            ),
+          ) ??
+          // Nothing was mapped: read the whole Shortcut Input as text.
+          ShortcutTransaction.fromWalletText('${m['raw'] ?? ''}', now: ts) ??
+          // The tap happened but iOS passed no amount: still proof the
+          // automation works. Not stored as a payment.
+          ShortcutTransaction.walletTap(ts);
+      out.add(CapturedEvent.fromShortcut(id, tx));
     }
     // An item without a usable amount can never succeed: drop it now.
     if (garbage.isNotEmpty) await ackPending(garbage);
