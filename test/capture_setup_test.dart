@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/capture/apple_shortcut.dart';
+import 'package:pulse/capture/auto_capture_state.dart';
 import 'package:pulse/capture/capture_config.dart';
 import 'package:pulse/capture/capture_platform.dart';
 import 'package:pulse/capture/capture_service.dart';
@@ -18,6 +19,7 @@ import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/router/router.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/capture/capture_guide_data.dart';
 
 class _Platform implements CapturePlatform {
   final buffer = <CapturedEvent>[];
@@ -265,33 +267,33 @@ void main() {
       return (0, platform, opened);
     }
 
-    testWidgets('no link: falls back to Shortcuts and shortest steps', (
+    testWidgets('list is optional, wallet first, nudge path hidden', (
       tester,
     ) async {
-      final (_, _, opened) = await pump(tester, at: Routes.applePaySetup);
-      expect(find.text('Open Shortcuts'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('install_wallet')));
-      await tester.pump();
-      expect(opened.single.toString(), 'shortcuts://');
-      expect(find.textContaining('Record Payment'), findsWidgets);
+      await pump(tester, at: Routes.applePaySetup);
+      expect(find.textContaining('works fully without this'), findsOneWidget);
+      expect(find.byKey(const Key('path_wallet')), findsOneWidget);
+      expect(find.byKey(const Key('path_nudge')), findsNothing);
+      expect(find.text('0 of 3 working'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('with a link: one tap opens the iCloud share link', (
+    testWidgets('Guide me opens a one-step-per-screen wallet guide', (
       tester,
     ) async {
-      final (_, _, opened) = await pump(
-        tester,
-        at: Routes.applePaySetup,
-        links: const ShortcutLinks({
-          CaptureSource.wallet: 'https://www.icloud.com/shortcuts/abc',
-        }),
-      );
-      expect(find.text('Add Shortcut'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('install_wallet')));
+      final (_, _, opened) = await pump(tester, at: Routes.applePaySetup);
+      await tester.tap(find.byKey(const Key('guide_wallet')));
+      await tester.pumpAndSettle();
+      final total = guideFor(CaptureSource.wallet).length;
+      expect(find.text('Step 1 of $total'), findsOneWidget);
+      expect(find.byKey(const Key('guide_back')), findsNothing);
+      await tester.tap(find.byKey(const Key('guide_next')));
       await tester.pump();
-      expect(opened.single.toString(), 'https://www.icloud.com/shortcuts/abc');
-      expect(find.textContaining('Pulse Wallet Payment'), findsWidgets);
+      expect(find.byKey(const Key('ios_mock')), findsOneWidget);
+      expect(find.textContaining('Automation at the bottom'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('guide_open')));
+      await tester.pump();
+      expect(opened.single.toString(), 'shortcuts://');
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -314,9 +316,9 @@ void main() {
       await tester.pump();
       expect(
         tester.widget<Text>(find.byKey(const Key('test_status_wallet'))).data,
-        contains('It works'),
+        contains('working'),
       );
-      expect(find.text('1 of 4 working'), findsOneWidget);
+      expect(find.text('1 of 3 working'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -336,43 +338,117 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('Bank SMS guide: one step per screen, test fails after 30s', (
+    testWidgets('Bank SMS guide: test fails after 30s with a hint', (
       tester,
     ) async {
-      await pump(tester, at: Routes.bankSmsSetup);
-      expect(find.text('Step 1 of 6'), findsOneWidget);
-      expect(find.byKey(const Key('bank_sms_back')), findsNothing);
-      for (var i = 0; i < 5; i++) {
-        await tester.tap(find.byKey(const Key('bank_sms_next')));
+      await pump(tester, at: '${Routes.captureGuide}/bankSms');
+      final total = guideFor(CaptureSource.bankSms).length;
+      for (var i = 0; i < total - 1; i++) {
+        await tester.tap(find.byKey(const Key('guide_next')));
         await tester.pump();
       }
-      expect(find.text('Step 6 of 6'), findsOneWidget);
+      expect(find.text('Step $total of $total'), findsOneWidget);
       expect(find.textContaining('AED 12.00 at TEST'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('bank_sms_test')));
+      await tester.tap(find.byKey(const Key('guide_test')));
       await tester.pump();
       expect(
-        tester.widget<Text>(find.byKey(const Key('bank_sms_status'))).data,
+        tester.widget<Text>(find.byKey(const Key('guide_status'))).data,
         contains('Waiting'),
       );
       clock = clock.add(const Duration(seconds: 31));
       await tester.pump(const Duration(seconds: 31));
       expect(
-        tester.widget<Text>(find.byKey(const Key('bank_sms_status'))).data,
-        contains('Nothing arrived after 30 seconds'),
+        tester.widget<Text>(find.byKey(const Key('guide_status'))).data,
+        contains('No text arrived'),
       );
-      expect(find.text('Skip for now'), findsOneWidget);
+      expect(find.byKey(const Key('guide_skip')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('Bank SMS guide step 2 opens Shortcuts', (tester) async {
-      final (_, _, opened) = await pump(tester, at: Routes.bankSmsSetup);
-      await tester.tap(find.byKey(const Key('bank_sms_next')));
+    testWidgets('screenshot guide: no link builds it, a link adds one step', (
+      tester,
+    ) async {
+      expect(
+        guideFor(CaptureSource.screenshot).length,
+        greaterThan(
+          guideFor(
+            CaptureSource.screenshot,
+            link: Uri.parse('https://www.icloud.com/shortcuts/abc'),
+          ).length,
+        ),
+      );
+      final (_, _, opened) = await pump(
+        tester,
+        at: '${Routes.captureGuide}/screenshot',
+        links: const ShortcutLinks({
+          CaptureSource.screenshot: 'https://www.icloud.com/shortcuts/abc',
+        }),
+      );
+      await tester.tap(find.byKey(const Key('guide_next')));
       await tester.pump();
-      expect(find.textContaining('Automation at the bottom'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('bank_sms_open')));
+      await tester.tap(find.byKey(const Key('guide_install')));
       await tester.pump();
-      expect(opened.single.toString(), 'shortcuts://');
+      expect(opened.single.toString(), 'https://www.icloud.com/shortcuts/abc');
       await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('home card rules', () {
+    final now = DateTime(2026, 11, 30, 12);
+    const paths = [
+      CaptureSource.wallet,
+      CaptureSource.bankSms,
+      CaptureSource.screenshot,
+    ];
+    AutoCaptureCardState eval({
+      Map<CaptureSource, DateTime?> first = const {},
+      Map<CaptureSource, DateTime?> done = const {},
+      DateTime? snooze,
+      bool acked = false,
+    }) => evaluateAutoCaptureCard(
+      paths: paths,
+      firstSeen: first,
+      guideDone: done,
+      snoozedUntil: snooze,
+      workingAcked: acked,
+      now: now,
+    );
+
+    test('fresh install offers the wallet guide', () {
+      final s = eval();
+      expect(s.kind, AutoCaptureCardKind.start);
+      expect(s.source, CaptureSource.wallet);
+    });
+    test('snoozed hides it', () {
+      expect(
+        eval(snooze: now.add(const Duration(days: 1))).kind,
+        AutoCaptureCardKind.none,
+      );
+    });
+    test('first capture shows working once, then offers the next path', () {
+      final first = {CaptureSource.wallet: now};
+      expect(eval(first: first).kind, AutoCaptureCardKind.working);
+      final next = eval(first: first, acked: true);
+      expect(next.kind, AutoCaptureCardKind.next);
+      expect(next.source, CaptureSource.bankSms);
+    });
+    test('guide finished a day ago with nothing arrived asks gently', () {
+      final s = eval(
+        done: {CaptureSource.wallet: now.subtract(const Duration(hours: 25))},
+      );
+      expect(s.kind, AutoCaptureCardKind.checkSetup);
+      expect(
+        eval(
+          done: {CaptureSource.wallet: now.subtract(const Duration(hours: 2))},
+        ).kind,
+        AutoCaptureCardKind.start,
+      );
+    });
+    test('everything working and acknowledged shows nothing', () {
+      expect(
+        eval(first: {for (final p in paths) p: now}, acked: true).kind,
+        AutoCaptureCardKind.none,
+      );
     });
   });
 }

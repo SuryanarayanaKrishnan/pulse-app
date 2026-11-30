@@ -3,6 +3,7 @@ import '../theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../capture/capture_source.dart';
 import '../../features/auth/session.dart';
 import '../../features/backup/backup_screen.dart';
 import '../../features/privacy/learning_preview_screen.dart';
@@ -13,7 +14,7 @@ import '../../features/backup/backup_setup_screen.dart';
 import '../../features/backup/restore_screen.dart';
 import '../../features/capture/apple_ingest_screen.dart';
 import '../../features/capture/apple_pay_setup_screen.dart';
-import '../../features/capture/bank_sms_setup_screen.dart';
+import '../../features/capture/capture_guide_screen.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/automations/automations_screen.dart';
 import '../../features/budgets/budget_screen.dart';
@@ -66,7 +67,7 @@ abstract class Routes {
   static const connections = '/settings/connections';
   static String settingsSection(String s) => '/settings/$s';
   static const applePaySetup = '/apple-pay-setup';
-  static const bankSmsSetup = '/bank-sms-setup';
+  static const captureGuide = '/capture-guide';
   static const appleIngest = '/apple-ingest';
   static const categories = '/categories';
   static const budgetSetup = '/budget-setup';
@@ -165,11 +166,8 @@ GoRouter buildRouter({
       }
       if (!session.connected) {
         // The Apple Pay guide is part of the connect step.
-        return {
-              Routes.connect,
-              Routes.applePaySetup,
-              Routes.bankSmsSetup,
-            }.contains(loc)
+        return {Routes.connect, Routes.applePaySetup}.contains(loc) ||
+                loc.startsWith('${Routes.captureGuide}/')
             ? null
             : Routes.connect;
       }
@@ -234,9 +232,14 @@ GoRouter buildRouter({
         builder: (c, s) => const ApplePaySetupScreen(),
       ),
       GoRoute(
-        path: Routes.bankSmsSetup,
-        name: 'bank_sms_setup',
-        builder: (c, s) => const BankSmsSetupScreen(),
+        path: '${Routes.captureGuide}/:source',
+        name: 'capture_guide',
+        builder: (c, s) => CaptureGuideScreen(
+          source: CaptureSource.values.firstWhere(
+            (e) => e.name == s.pathParameters['source'],
+            orElse: () => CaptureSource.wallet,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.appleIngest,

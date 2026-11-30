@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../capture/auto_capture_card.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -91,6 +92,7 @@ class HomeScreen extends ConsumerWidget {
                         ],
                 ),
                 const CalmOfferHost(),
+                if (!empty && !editing) const AutoCaptureCard(),
                 if (!empty && !editing) const NudgeCard(),
                 if (empty)
                   const _GetStarted()
