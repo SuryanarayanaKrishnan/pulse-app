@@ -62,24 +62,43 @@ class IosMock extends StatelessWidget {
                 ),
               ),
             ],
-            if (spec.rows.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Container(
-                decoration: BoxDecoration(
-                  color: _card,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < spec.rows.length; i++) ...[
-                      if (i > 0)
-                        const Divider(height: 1, indent: 14, color: _sep),
-                      _row(spec.rows[i], ring),
+            for (final sec
+                in spec.sections.isNotEmpty
+                    ? spec.sections
+                    : [MockSection(null, spec.rows)])
+              if (sec.rows.isNotEmpty) ...[
+                if (sec.label != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 12, 0, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        sec.label!,
+                        style: const TextStyle(
+                          color: _label,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: _card,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < sec.rows.length; i++) ...[
+                        if (i > 0)
+                          const Divider(height: 1, indent: 14, color: _sep),
+                        _row(sec.rows[i], ring),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
             if (spec.caption != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6, left: 4),
@@ -149,6 +168,37 @@ class IosMock extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
+        if (spec.editor) ...[
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Icon(Icons.close_rounded, color: _label, size: 22),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: _ringed(
+              spec.highlightDone,
+              ring,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: _blue,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Text(
+                  'Done',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         if (spec.plus)
           Align(
             alignment: Alignment.centerRight,
@@ -170,36 +220,102 @@ class IosMock extends StatelessWidget {
       r.label,
       style: TextStyle(
         color: r.hint ? _grey.withValues(alpha: 0.6) : _label,
-        fontSize: 15,
+        fontSize: r.big ? 16 : 15,
+        fontWeight: r.big ? FontWeight.w600 : FontWeight.w400,
       ),
       overflow: TextOverflow.ellipsis,
+      maxLines: 2,
     );
+    final trailing = <Widget>[
+      if (r.menu != null) ...[
+        Flexible(
+          child: Text(
+            r.menu!,
+            style: const TextStyle(color: _grey, fontSize: 15),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const Icon(Icons.unfold_more_rounded, color: _grey, size: 18),
+      ],
+      if (r.value != null)
+        Flexible(
+          child: Text(
+            r.value!,
+            style: const TextStyle(color: _grey, fontSize: 15),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      if (r.check) const Icon(Icons.check_rounded, color: _blue, size: 20),
+      if (r.toggle != null)
+        Container(
+          width: 40,
+          height: 24,
+          padding: const EdgeInsets.all(2),
+          alignment: r.toggle! ? Alignment.centerRight : Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: r.toggle!
+                ? const Color(0xFF34C759)
+                : const Color(0xFFD1D1D6),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const CircleAvatar(radius: 10, backgroundColor: Colors.white),
+        ),
+      if (r.chevron)
+        const Icon(Icons.chevron_right_rounded, color: _grey, size: 22),
+    ];
+    final left = r.big
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF34A27A),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: const Icon(
+                  Icons.monitor_heart_outlined,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(height: 6),
+              label,
+            ],
+          )
+        : Row(
+            children: [
+              Flexible(child: label),
+              if (r.chip != null) ...[
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _blue.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      r.chip!,
+                      style: const TextStyle(color: _blue, fontSize: 14),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          );
     final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: Row(
         children: [
-          Flexible(child: label),
-          if (r.chip != null) ...[
-            const SizedBox(width: 6),
-            Flexible(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: _blue.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  r.chip!,
-                  style: const TextStyle(color: _blue, fontSize: 14),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-          ],
-          const Spacer(),
-          if (r.value != null)
-            Text(r.value!, style: const TextStyle(color: _grey, fontSize: 15)),
-          if (r.check) const Icon(Icons.check_rounded, color: _blue, size: 20),
+          Expanded(child: left),
+          const SizedBox(width: 8),
+          ...trailing,
         ],
       ),
     );

@@ -75,6 +75,55 @@ class ShortcutTransaction {
     );
   }
 
+  /// A Wallet tap iOS gave no amount for. Counts as a working automation but
+  /// is never stored as a payment.
+  factory ShortcutTransaction.walletTap(DateTime at) => ShortcutTransaction(
+    amountMinor: 0,
+    merchant: 'Wallet tap',
+    currency: 'AED',
+    timestamp: at,
+  );
+
+  bool get isPlaceholder => amountMinor == 0;
+
+  /// Reads a payment out of the whole Wallet Shortcut Input as text, for an
+  /// action nobody mapped by hand. All it needs is a currency and an amount
+  /// ("AED 45.50", "45.50 AED"); merchant comes from "at X" or a line with no
+  /// digits, card from "ending 1234" or "•••• 1234".
+  static ShortcutTransaction? fromWalletText(
+    String raw, {
+    required DateTime now,
+  }) {
+    final m = RegExp(
+      r'\b([A-Za-z]{3})\s?(\d[\d.,]*)|(\d[\d.,]*)\s?([A-Za-z]{3})\b',
+    ).firstMatch(raw);
+    if (m == null) return null;
+    final amountText = m.group(2) ?? m.group(3)!;
+    final cur = (m.group(1) ?? m.group(4))!;
+    final parsed = parseAmount('$cur $amountText');
+    if (parsed == null) return null;
+    var merchant = RegExp(
+      r'(?:\bat|@)\s+([^\n,]+?)(?=\s+(?:ending|using|with|on)\b|[\n,]|$)',
+      caseSensitive: false,
+    ).firstMatch(raw)?.group(1)?.trim();
+    merchant ??= raw
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty && !RegExp(r'\d').hasMatch(l))
+        .firstOrNull;
+    final last4 = RegExp(
+      r'(?:ending|[•*]{2,})\s*(\d{4})',
+      caseSensitive: false,
+    ).firstMatch(raw)?.group(1);
+    return ShortcutTransaction(
+      amountMinor: toMinor(parsed.$1),
+      merchant: (merchant == null || merchant.isEmpty) ? 'Apple Pay' : merchant,
+      currency: parsed.$2 ?? 'AED',
+      timestamp: now,
+      last4: last4,
+    );
+  }
+
   /// Parses Shortcuts amount text such as `45.50`, `AED 1,234.50`, `45,50`.
   /// Returns (value, currency?) or null if no positive number is found.
   static (double, String?)? parseAmount(String raw) {
