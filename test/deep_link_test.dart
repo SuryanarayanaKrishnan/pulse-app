@@ -127,20 +127,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('0 of 4 working'), findsOneWidget);
-      expect(find.textContaining('optional'), findsNothing);
+      expect(find.text('0 of 3 working'), findsOneWidget);
       expect(find.text('Apple Pay and Wallet cards'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Ask after shopping apps'),
-        200,
-      );
-      expect(find.text('Ask after shopping apps'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Apple Pay and Wallet cards'),
-        -200,
-      );
-      expect(find.textContaining('When I tap any of my Wallet'), findsWidgets);
-      expect(find.textContaining('Run Immediately'), findsWidgets);
+      expect(find.text('Guide me step by step'), findsOneWidget);
+      expect(find.text('Ask after shopping apps'), findsNothing);
       await tester.pumpWidget(const SizedBox());
       session.dispose();
     },

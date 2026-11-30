@@ -11,6 +11,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../capture/capture_paths.dart';
 import '../capture/capture_setup_sheet.dart';
 import '../statements/statement_actions.dart';
 
@@ -91,20 +92,21 @@ class ConnectionsScreen extends ConsumerWidget {
                 ListRow(
                   key: const Key('connection_iphone'),
                   leading: const IconWell(Icons.apple),
-                  title: 'Apple Pay and bank texts',
+                  title: 'Auto-capture',
                   subtitle: ref
                       .watch(captureProgressProvider)
                       .maybeWhen(
-                        data: (d) => d.length >= 4
-                            ? 'All 4 working'
-                            : '${d.length} of 4 working. Finish setup so payments are not missed.',
+                        data: (d) {
+                          final n = d.where(CapturePath.guided.contains).length;
+                          final all = CapturePath.guided.length;
+                          return n >= all
+                              ? 'All $all working'
+                              : n == 0
+                              ? 'Optional. Payments log themselves, no typing.'
+                              : '$n of $all working. Add more any time.';
+                        },
                         orElse: () => 'Shortcuts that send alerts to Pulse',
                       ),
-                  subtitleColor:
-                      (ref.watch(captureProgressProvider).value?.length ?? 4) <
-                          4
-                      ? c.warning
-                      : null,
                   chevron: true,
                   onTap: () => context.push(Routes.applePaySetup),
                 ),
