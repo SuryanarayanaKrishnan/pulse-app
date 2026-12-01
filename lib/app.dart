@@ -187,7 +187,13 @@ class _PulseAppState extends ConsumerState<PulseApp>
       scaffoldMessengerKey: AutoSettleHost.messengerKey,
       builder: (context, child) => LockGate(
         child: ShakeHost(
-          child: AutoSettleHost(child: child ?? const SizedBox.shrink()),
+          // The iOS number pad has no return key, so tapping anywhere outside
+          // a field, or scrolling, must close the keyboard.
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: AutoSettleHost(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );
