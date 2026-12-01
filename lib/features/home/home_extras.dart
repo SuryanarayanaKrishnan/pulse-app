@@ -60,7 +60,7 @@ class ReviewTile extends ConsumerWidget {
                   ),
                   Text(
                     n > 0
-                        ? 'Swipe through, one at a time'
+                        ? 'Check them in one list'
                         : (streak ?? 'All caught up'),
                     style: context.tt.bodySmall,
                   ),

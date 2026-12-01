@@ -24,6 +24,7 @@ import '../../features/categories/categories_screen.dart';
 import '../../features/recurring/recurring_screen.dart';
 import '../../features/remittance/remittance_screen.dart';
 import '../../features/reports/reports_screen.dart';
+import '../../features/review/review_list_screen.dart';
 import '../../features/review/review_screen.dart';
 import '../../features/splits/group_screen.dart';
 import '../../features/statements/statements_screen.dart';
@@ -86,6 +87,7 @@ abstract class Routes {
   static const privacy = '/privacy';
   static const learningPreview = '/privacy/learning';
   static const review = '/review';
+  static const reviewStack = '/review/stack';
   static const goals = '/goals';
   static const recurring = '/recurring';
   static const reports = '/reports';
@@ -250,6 +252,11 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.review,
         name: 'review',
+        pageBuilder: (c, s) => fade(s, const ReviewListScreen()),
+      ),
+      GoRoute(
+        path: Routes.reviewStack,
+        name: 'review_stack',
         pageBuilder: (c, s) => fade(s, const ReviewScreen()),
       ),
       GoRoute(
