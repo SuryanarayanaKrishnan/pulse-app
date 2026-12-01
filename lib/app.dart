@@ -1,3 +1,4 @@
+import 'features/assistant/assistant_sheet.dart';
 import 'data/welcome_offers_providers.dart';
 import 'data/recurring_providers.dart'
     show rescheduleSubscriptionRemindersProvider;
@@ -192,10 +193,39 @@ class _PulseAppState extends ConsumerState<PulseApp>
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: AutoSettleHost(child: child ?? const SizedBox.shrink()),
+            child: AutoSettleHost(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: child ?? const SizedBox.shrink()),
+                  ListenableBuilder(
+                    listenable: _router.routeInformationProvider,
+                    builder: (context, _) {
+                      final path =
+                          _router.routeInformationProvider.value.uri.path;
+                      if (_noAssistantOn.any(path.startsWith)) {
+                        return const SizedBox.shrink();
+                      }
+                      return AssistantButton(location: path);
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+/// Screens where the floating assistant button would be in the way: the
+/// first-run flow, sign-in and the tour.
+const _noAssistantOn = [
+  Routes.onboarding,
+  Routes.signIn,
+  Routes.connect,
+  Routes.tour,
+  Routes.restore,
+  Routes.applePaySetup,
+  Routes.captureGuide,
+];

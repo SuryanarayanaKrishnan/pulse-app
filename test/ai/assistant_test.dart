@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/ai/assistant_catalog.dart';
 import 'package:pulse/core/ai/assistant_routes.dart';
+import 'package:pulse/core/ai/assistant_services.dart';
 import 'package:pulse/core/ai/assistant_tools.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/core/ai/local_model.dart';
@@ -19,14 +20,21 @@ Assistant build(
     learned: store,
     registry: ParserRegistry(fallback: GenericParser()),
     navigate: (r) => opened.add(r),
+    services: fakeServices,
   ),
 );
 final opened = <String>[];
+var fakeServices = FakeServices();
+
+List<String> turnSummaries(AssistantTurn t) => [
+  for (final p in t.proposals) p.summary,
+];
 
 void main() {
   late MockPulseRepository repo;
   late LearnedTemplateStore store;
   setUp(() {
+    fakeServices = FakeServices();
     repo = MockPulseRepository(latency: Duration.zero);
     store = LearnedTemplateStore(MemoryKvStore());
   });
@@ -141,6 +149,66 @@ void main() {
     },
   );
 
+  Future<AssistantTurn> run(List<String> replies) =>
+      build(FakeLocalModel([...replies, '{"say":"ok"}']), repo, store).ask('x');
+
+  test('subscriptions, investing, reminders and Home widgets: ask first', () async {
+    final t = await run([
+      '{"tool":"set_subscription","args":{"name":"netflix","status":"ignored"}}',
+      '{"tool":"add_invest_rule","args":{"symbol":"voo","amount":200,"day":5}}',
+      '{"tool":"update_invest_rule","args":{"plan":"VOO","amount":250,"active":false}}',
+      '{"tool":"confirm_buy","args":{"buy":"VOO","price":500}}',
+      '{"tool":"remind_buy_tomorrow","args":{"buy":"o1"}}',
+      '{"tool":"add_home_widget","args":{"widget":"Net worth"}}',
+    ]);
+    expect(turnSummaries(t), hasLength(6));
+    expect(fakeServices.log, isEmpty);
+    final a = build(FakeLocalModel(), repo, store);
+    await a.apply(t.proposals);
+    expect(fakeServices.log, [
+      'sub netflix ignored',
+      'addrule VOO 20000 USD monthly 5',
+      'updrule r1 25000 null null false',
+      'buy o1 500.0',
+      'remind o1',
+      'wadd net_worth',
+    ]);
+  });
+
+  test('bad names and values are refused with a reason', () async {
+    final m = FakeLocalModel([
+      '{"tool":"set_subscription","args":{"name":"zzz","status":"ignored"}}',
+      '{"tool":"set_subscription","args":{"name":"netflix","status":"maybe"}}',
+      '{"tool":"add_invest_rule","args":{"symbol":"VOO","amount":-5}}',
+      '{"tool":"add_home_widget","args":{"widget":"sparkles"}}',
+      '{"tool":"delete_dashboard","args":{}}',
+      '{"say":"sorry"}',
+    ]);
+    final t = await build(m, repo, store).ask('x');
+    expect(t.proposals, isEmpty);
+    expect(m.prompts.last, contains('no subscription'));
+    expect(m.prompts.last, contains('status must be'));
+    expect(m.prompts.last, contains('above zero'));
+    expect(m.prompts.last, contains('unknown widget'));
+    expect(m.prompts.last, contains('keep at least one dashboard'));
+  });
+
+  test('read tools list subscriptions, plans, buys and widgets', () async {
+    final m = FakeLocalModel([
+      '{"tool":"list_subscriptions","args":{}}',
+      '{"tool":"list_invest_rules","args":{}}',
+      '{"tool":"list_pending_buys","args":{}}',
+      '{"tool":"list_home_widgets","args":{}}',
+      '{"say":"ok"}',
+    ]);
+    await build(m, repo, store).ask('x');
+    final p = m.prompts.last;
+    expect(p, contains('Netflix 55'));
+    expect(p, contains('VOO 200 USD monthly on day 5'));
+    expect(p, contains('id o1'));
+    expect(p, contains('Everyday (showing)'));
+  });
+
   test('change tools never touch data until applied', () async {
     final before = (await repo.transactions()).length;
     final tx = (await repo.transactions()).first;
@@ -155,4 +223,103 @@ void main() {
     await a.apply(turn.proposals);
     expect((await repo.transactions()).length, before - 1);
   });
+}
+
+class FakeServices implements AssistantServices {
+  final log = <String>[];
+  var subs = [
+    const SubLine(
+      key: 'netflix',
+      merchant: 'Netflix',
+      cadence: 'monthly',
+      amountMinor: 5500,
+      nextOn: '2026-12-10',
+      flags: ['priceRise'],
+    ),
+  ];
+  var rules = [
+    const InvestRuleLine(
+      id: 'r1',
+      symbol: 'VOO',
+      amountMinor: 20000,
+      currency: 'USD',
+      frequency: 'monthly',
+      day: 5,
+      active: true,
+    ),
+  ];
+  var buys = [
+    const PendingBuyLine(
+      id: 'o1',
+      symbol: 'VOO',
+      amountMinor: 20000,
+      currency: 'USD',
+      due: '2026-12-05',
+    ),
+  ];
+  var dash = [
+    const DashboardLine(
+      id: 'everyday',
+      name: 'Everyday',
+      active: true,
+      widgets: ['safe_to_spend:regular'],
+    ),
+  ];
+
+  @override
+  Future<List<SubLine>> subscriptions() async => subs;
+  @override
+  Future<void> setSubscription(String key, String merchant, String? c) async =>
+      log.add('sub $key $c');
+  @override
+  Future<List<InvestRuleLine>> investRules() async => rules;
+  @override
+  Future<void> addInvestRule({
+    required String symbol,
+    required int amountMinor,
+    required String currency,
+    required String frequency,
+    required int day,
+  }) async => log.add('addrule $symbol $amountMinor $currency $frequency $day');
+  @override
+  Future<void> updateInvestRule(
+    String id, {
+    int? amountMinor,
+    int? day,
+    String? frequency,
+    bool? active,
+  }) async => log.add('updrule $id $amountMinor $day $frequency $active');
+  @override
+  Future<void> deleteInvestRule(String id) async => log.add('delrule $id');
+  @override
+  Future<List<PendingBuyLine>> pendingBuys() async => buys;
+  @override
+  Future<bool> confirmBuy(String id, {double? price}) async {
+    log.add('buy $id $price');
+    return true;
+  }
+
+  @override
+  Future<void> skipBuy(String id) async => log.add('skip $id');
+  @override
+  Future<void> remindBuyTomorrow(String id) async => log.add('remind $id');
+  @override
+  Future<List<DashboardLine>> dashboards() async => dash;
+  @override
+  Future<void> addHomeWidget(String k) async => log.add('wadd $k');
+  @override
+  Future<void> removeHomeWidget(String k) async => log.add('wrem $k');
+  @override
+  Future<void> resizeHomeWidget(String k, {required bool compact}) async =>
+      log.add('wsize $k $compact');
+  @override
+  Future<void> moveHomeWidget(String k, int i) async => log.add('wmove $k $i');
+  @override
+  Future<void> createDashboard(String n) async => log.add('dnew $n');
+  @override
+  Future<void> switchDashboard(String id) async => log.add('dsw $id');
+  @override
+  Future<void> renameDashboard(String n) async => log.add('dren $n');
+  @override
+  Future<void> deleteDashboard() async => log.add('ddel');
 }
