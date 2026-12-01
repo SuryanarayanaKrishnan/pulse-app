@@ -48,4 +48,33 @@ object SmsBackfill {
         if (items.isNotEmpty()) CaptureStore.add(context, items)
         return items.size
     }
+
+    /**
+     * Recent texts that read like a payment, from any sender with a name (not a phone number), so
+     * the person can pick the one from their bank. Read-only: nothing is stored or buffered.
+     */
+    fun recentPaymentTexts(context: Context, days: Int, limit: Int): List<Map<String, Any?>> {
+        val since = System.currentTimeMillis() - days.coerceIn(1, 90) * DAY_MS
+        val out = ArrayList<Map<String, Any?>>()
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+            "${Telephony.Sms.DATE} >= ?",
+            arrayOf(since.toString()),
+            "${Telephony.Sms.DATE} DESC",
+        )?.use { cursor ->
+            val iAddress = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
+            val iBody = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
+            val iDate = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
+            while (cursor.moveToNext() && out.size < limit) {
+                val address = cursor.getString(iAddress).orEmpty()
+                if (address.none { it.isLetter() }) continue
+                val body = cursor.getString(iBody).orEmpty()
+                if (body.isBlank() || CaptureConfig.looksLikeOtp(body)) continue
+                if (CaptureSummary.parse(body) == null) continue
+                out += mapOf("sender" to address, "body" to body, "ts" to cursor.getLong(iDate))
+            }
+        }
+        return out
+    }
 }

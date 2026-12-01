@@ -149,6 +149,7 @@ GoRouter buildRouter({
                 : u.queryParameters,
           ).toString();
         }
+        if (u.host == 'review' || u.path == '/review') return Routes.review;
         return (u.host == 'ingest' || u.path == '/ingest')
             ? Uri(
                 path: Routes.appleIngest,
