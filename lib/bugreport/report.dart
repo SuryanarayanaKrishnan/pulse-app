@@ -52,6 +52,9 @@ class DeviceSnapshot {
       final p = await PackageInfo.fromPlatform();
       version = p.version;
       build = p.buildNumber;
+      // Commit the binary was built from, so a report can be matched to a release.
+      const sha = String.fromEnvironment('GIT_SHA');
+      if (sha.isNotEmpty) build = '$build ($sha)';
     } on Object {
       // No plugin (tests, desktop): leave unknown.
     }

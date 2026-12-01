@@ -138,6 +138,7 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
         ),
       ),
       body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(
           Space.gutter,
           Space.sm,
