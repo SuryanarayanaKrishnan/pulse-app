@@ -109,6 +109,17 @@ final _spentWords = RegExp(
 bool isPaymentReminder(String text) =>
     _dueReminder.hasMatch(text) && !_spentWords.hasMatch(text);
 
+final _noticeWords = RegExp(
+  r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
+  caseSensitive: false,
+);
+
+/// Adverts, statement notices and transfers between the person's own
+/// accounts name an amount but are not spending, so they are never logged.
+/// Anything that also says money was spent still goes through.
+bool isNonTransactionNotice(String text) =>
+    _noticeWords.hasMatch(text) && !_spentWords.hasMatch(text);
+
 /// True for one-time-password style messages. These are never parsed, stored
 /// or queued anywhere.
 bool isOtpMessage(String text) =>
@@ -386,7 +397,7 @@ class ParserRegistry {
     String? sender,
     DateTime? receivedAt,
   }) {
-    if (isPaymentReminder(text)) return null;
+    if (isPaymentReminder(text) || isNonTransactionNotice(text)) return null;
     final parser = resolve(institution, sender, text);
     if (parser == null) return null;
     var parsed = parser.parse(text, receivedAt: receivedAt);

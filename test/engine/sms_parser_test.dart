@@ -93,6 +93,9 @@ void main() {
         'Your minimum payment of AED 150.00 is due on 12 Dec.',
         'Total amount due AED 1,200.00. Pay by 20 Dec to avoid charges.',
         'Get a personal loan up to AED 500,000 at 2.99%. Call 800 2020.',
+        'Your e-statement for Nov is ready. Total spend AED 3,400.00.',
+        'Special offer: 20% discount, pay AED 99 today. Apply now!',
+        'AED 2,000.00 transfer between your own account 1234 and account 5678 completed.',
       ]) {
         expect(registry.parse(t, sender: 'MASHREQ'), isNull, reason: t);
         expect(registry.parse(t), isNull, reason: t);
