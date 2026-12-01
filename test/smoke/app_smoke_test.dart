@@ -221,6 +221,9 @@ void main() {
       warnIfMissed: false,
     );
     await settle();
+    // The list is long enough that the last rows sit under the bottom bar.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await settle();
     await tapText('Help and about');
     await settle();
     await tapText('Simulate a card tap');

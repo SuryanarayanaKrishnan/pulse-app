@@ -1,3 +1,4 @@
+import '../core/ai/ai_providers.dart';
 import '../core/engine/dates.dart' show CalDate;
 import '../core/engine/pay_cycle.dart';
 import '../core/utils/app_clock.dart';
@@ -182,6 +183,15 @@ final ingestPipelineProvider = Provider<IngestPipeline?>((ref) {
     db,
     globalMap: ref.watch(globalMerchantMapProvider),
     memory: ref.read(merchantMemoryProvider),
+    // Only reached when the rules read nothing; a no-op unless the AI is on.
+    aiFallback: (input) => ref
+        .read(aiSmsFallbackProvider)
+        .parse(
+          input.rawText ?? '',
+          sender: input.sender,
+          institution: input.institution,
+          receivedAt: input.receivedAt,
+        ),
   );
   ref.onDispose(p.dispose);
   return p;
