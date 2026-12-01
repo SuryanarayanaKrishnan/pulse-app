@@ -234,8 +234,8 @@ final _wallet = <GuideStep>[
   GuideStep(
     'Tap ${Env.appName}, then Record Payment',
     'iOS now shows a list of apps. Scroll to ${Env.appName}, tap it, then tap '
-        'Record Payment. The row then says "Chosen: Record Payment". There is '
-        'nothing to fill in.',
+        'Record Payment. If a Payment field shows, tap it and choose Shortcut Input '
+        '(Amount, Merchant and Card can stay empty). Nothing needs typing.',
     mock: _appList('Record Payment'),
   ),
   GuideStep(
