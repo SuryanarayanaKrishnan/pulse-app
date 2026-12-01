@@ -56,6 +56,10 @@ class FakePlatform implements CapturePlatform {
     return 1;
   }
 
+  final inbox = <InboxMessage>[];
+  @override
+  Future<List<InboxMessage>> recentMessages({int days = 30}) async =>
+      List.of(inbox);
   @override
   Future<List<CapturedEvent>> peekPending() async => List.of(buffer);
   @override

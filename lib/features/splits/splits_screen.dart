@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
 import 'create_group_sheet.dart';
+import 'split_from_transaction_sheet.dart';
 import 'split_widgets.dart';
 import 'splits_errors.dart';
 import '../tour/tab_tip.dart';
@@ -62,11 +63,22 @@ class SplitsScreen extends ConsumerWidget {
                         icon: Icons.people_outline_rounded,
                         title: 'No groups yet',
                         message: 'Create a group to split bills with friends.',
-                        action: PrimaryButton(
-                          label: 'Create group',
-                          icon: Icons.group_add_rounded,
-                          expand: false,
-                          onPressed: () => showCreateGroupSheet(context),
+                        action: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PrimaryButton(
+                              label: 'Create group',
+                              icon: Icons.group_add_rounded,
+                              expand: false,
+                              onPressed: () => showCreateGroupSheet(context),
+                            ),
+                            const SizedBox(height: Space.sm),
+                            TextAction(
+                              'Split from a transaction',
+                              key: const Key('splits-from-transaction'),
+                              onTap: () => showSplitFromTransaction(context),
+                            ),
+                          ],
                         ),
                       );
                     }
@@ -165,6 +177,7 @@ class _Body extends ConsumerWidget {
     final c = context.pc;
     final (owed, owe) = myTotals(groups);
     final net = owed - owe;
+    final people = peopleBalances(groups);
     // Payments others say they made to you, waiting on you.
     final toConfirm = [
       for (final g in groups)
@@ -184,6 +197,31 @@ class _Body extends ConsumerWidget {
           caption:
               '${Money.aed(owed, decimals: false)} owed to you · ${Money.aed(owe, decimals: false)} you owe',
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.sm,
+            Space.gutter,
+            0,
+          ),
+          child: PrimaryButton(
+            key: const Key('splits-add-expense'),
+            label: 'Add expense',
+            icon: Icons.add_rounded,
+            onPressed: () => showPulseSheet<void>(
+              context,
+              full: true,
+              builder: (_) => AddSplitSheet(groups: groups),
+            ),
+          ),
+        ),
+        Center(
+          child: TextAction(
+            'Split from a transaction',
+            key: const Key('splits-from-transaction'),
+            onTap: () => showSplitFromTransaction(context),
+          ),
+        ),
         if (toConfirm.isNotEmpty) ...[
           const SectionHeader('Needs you'),
           RowGroup(
@@ -198,6 +236,28 @@ class _Body extends ConsumerWidget {
                   trailing: TextAction(
                     'Confirm',
                     onTap: () => confirmReceived(context, ref, g, s),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (people.isNotEmpty) ...[
+          const SectionHeader('People'),
+          RowGroup(
+            indent: ListRow.leadingInset,
+            children: [
+              for (final (m, v) in people)
+                ListRow(
+                  key: ValueKey('person-${m.name}'),
+                  leading: MemberAvatar(m),
+                  title: m.name,
+                  subtitle: v > 0 ? 'owes you' : 'you owe',
+                  subtitleColor: v > 0 ? c.positive : null,
+                  trailing: Text(
+                    Money.aed(v.abs()),
+                    style: PulseTheme.amount(
+                      v > 0 ? c.positive : c.textPrimary,
+                    ),
                   ),
                 ),
             ],

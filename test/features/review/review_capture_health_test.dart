@@ -104,7 +104,10 @@ void main() {
       child: MaterialApp(
         theme: PulseTheme.light,
         home: Scaffold(
-          body: CaptureDotBadge(cardId: id, child: const SizedBox(width: 100, height: 60)),
+          body: CaptureDotBadge(
+            cardId: id,
+            child: const SizedBox(width: 100, height: 60),
+          ),
         ),
       ),
     );

@@ -40,6 +40,10 @@ class _Platform implements CapturePlatform {
   Future<void> configure(CaptureConfig config) async {}
   @override
   Future<int> backfillSms({required int days}) async => 0;
+  final inbox = <InboxMessage>[];
+  @override
+  Future<List<InboxMessage>> recentMessages({int days = 30}) async =>
+      List.of(inbox);
   @override
   Future<List<CapturedEvent>> peekPending() async => List.of(buffer);
   @override

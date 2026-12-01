@@ -67,6 +67,17 @@ class CaptureConfig {
     'tabby',
   ];
 
+  /// This config with the person's own bank senders added to the built-in ones.
+  CaptureConfig withExtraSenders(List<String> extra) => extra.isEmpty
+      ? this
+      : CaptureConfig(
+          bankSenderIds: [...bankSenderIds, ...extra],
+          walletPackages: walletPackages,
+          bankAppPackages: bankAppPackages,
+          bankPackageHints: bankPackageHints,
+          backfillDays: backfillDays,
+        );
+
   final List<String> bankSenderIds;
   final List<String> walletPackages;
   final List<String> bankAppPackages;

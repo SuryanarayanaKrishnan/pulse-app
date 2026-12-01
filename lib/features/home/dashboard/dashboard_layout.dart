@@ -141,28 +141,55 @@ class DashboardLayout {
   final List<Dashboard> dashboards;
   final String activeId;
 
-  /// What a new install gets: a calm "Everyday" Home with only safe to spend
-  /// (plus the card to use and one insight, which Home adds itself), and a
-  /// "Month end" view for closing the month. Everything else is opt-in.
+  /// What a new install gets. Home is never empty: the number to spend, what
+  /// needs a look, the latest payments, the month so far and what is due. The
+  /// card to use and one insight sit under the lead widget (Home adds those
+  /// itself). Every widget can be removed and more can be added. A "Month end"
+  /// view closes the month.
   factory DashboardLayout.defaults() => const DashboardLayout(
     activeId: 'everyday',
     dashboards: [
-      Dashboard(
-        id: 'everyday',
-        name: 'Everyday',
-        widgets: [DashWidget(DashKind.safeToSpend)],
-      ),
-      Dashboard(
-        id: 'month_end',
-        name: 'Month end',
-        widgets: [
-          DashWidget(DashKind.budgetProgress),
-          DashWidget(DashKind.cashFlow),
-          DashWidget(DashKind.savingsRate, WidgetSize.compact),
-          DashWidget(DashKind.spendByCategory),
-          DashWidget(DashKind.cardRewards, WidgetSize.compact),
-        ],
-      ),
+      Dashboard(id: 'everyday', name: 'Everyday', widgets: _everyday),
+      Dashboard(id: 'month_end', name: 'Month end', widgets: _monthEnd),
+    ],
+  );
+
+  static const _everyday = [
+    DashWidget(DashKind.safeToSpend),
+    DashWidget(DashKind.review),
+    DashWidget(DashKind.recentCaptures),
+    DashWidget(DashKind.budgetProgress),
+    DashWidget(DashKind.upcoming),
+  ];
+
+  static const _monthEnd = [
+    DashWidget(DashKind.budgetProgress),
+    DashWidget(DashKind.cashFlow),
+    DashWidget(DashKind.savingsRate, WidgetSize.compact),
+    DashWidget(DashKind.spendByCategory),
+    DashWidget(DashKind.cardRewards, WidgetSize.compact),
+  ];
+
+  /// The earlier calm default: Everyday held only safe to spend.
+  static const _calmEveryday = [DashWidget(DashKind.safeToSpend)];
+
+  /// True when Everyday is still the earlier calm default (only safe to
+  /// spend), i.e. the person never changed it.
+  bool get everydayIsCalmDefault {
+    final d = dashboards.where((x) => x.id == 'everyday');
+    return d.isNotEmpty &&
+        d.first.widgets.length == _calmEveryday.length &&
+        d.first.widgets.first == _calmEveryday.first;
+  }
+
+  /// Everyday swapped for the fuller default; other dashboards untouched.
+  DashboardLayout withFullerEveryday() => DashboardLayout(
+    activeId: activeId,
+    dashboards: [
+      for (final d in dashboards)
+        d.id == 'everyday'
+            ? Dashboard(id: d.id, name: d.name, widgets: _everyday)
+            : d,
     ],
   );
 
@@ -190,7 +217,7 @@ class DashboardLayout {
   /// This layout with its main dashboard (Everyday, else the first) reset to
   /// the calm default. Other dashboards the person made stay as they are.
   DashboardLayout calmed() {
-    final calm = DashboardLayout.defaults().dashboards.first.widgets;
+    const calm = _calmEveryday;
     final mainId = dashboards
         .firstWhere((d) => d.id == 'everyday', orElse: () => dashboards.first)
         .id;

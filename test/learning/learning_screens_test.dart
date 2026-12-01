@@ -84,7 +84,10 @@ void main() {
         isFalse,
         reason: 'analytics consent is untouched',
       );
-      expect(tester.widget<Switch>(find.byKey(const Key('learning-switch'))).value, isTrue);
+      expect(
+        tester.widget<Switch>(find.byKey(const Key('learning-switch'))).value,
+        isTrue,
+      );
 
       await tester.tap(find.byKey(const Key('usage-switch')));
       await tester.pumpAndSettle();

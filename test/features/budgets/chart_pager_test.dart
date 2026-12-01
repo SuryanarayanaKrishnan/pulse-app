@@ -6,6 +6,7 @@ import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
@@ -145,6 +146,47 @@ void main() {
     expect(find.textContaining('Projected on'), findsOneWidget);
   });
 
+  testWidgets('tapping a category row picks it out in the centre', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final centre = find.byKey(const Key('donut_centre_label'));
+    expect(tester.widget<Text>(centre).data, 'Spent');
+    final row = find.byKey(const ValueKey('donut_row_0'));
+    await Scrollable.ensureVisible(tester.element(row), alignment: 0.4);
+    await _pumpMs(tester);
+    await tester.tap(row);
+    await _pumpMs(tester);
+    expect(tester.widget<Text>(centre).data, isNot('Spent'));
+    expect(find.byKey(const Key('donut_see_payments')), findsOneWidget);
+    // Tapping it again clears the choice.
+    await tester.tap(row);
+    await _pumpMs(tester);
+    expect(tester.widget<Text>(centre).data, 'Spent');
+    expect(find.byKey(const Key('donut_see_payments')), findsNothing);
+  });
+
+  testWidgets('the pace chart opens and says how this month compares', (
+    tester,
+  ) async {
+    AppClock.source = () => DateTime(2026, 11, 12, 10);
+    addTearDown(() => AppClock.source = DateTime.now);
+    await _pump(tester, kv: _kv({budgetChartPageKey: 'pace'}));
+    expect(_title(tester), 'Pace through the month');
+    expect(find.byKey(const Key('pace_headline')), findsOneWidget);
+    expect(find.byKey(const Key('pace_chart')), findsOneWidget);
+  });
+
+  testWidgets('on the first day of a month the pace chart explains itself', (
+    tester,
+  ) async {
+    AppClock.source = () => DateTime(2026, 12, 1, 10);
+    addTearDown(() => AppClock.source = DateTime.now);
+    await _pump(tester, kv: _kv({budgetChartPageKey: 'pace'}));
+    expect(find.textContaining('from the second day'), findsOneWidget);
+    expect(find.byKey(const Key('pace_chart')), findsNothing);
+  });
+
   testWidgets('flex vs fixed shows the three groups', (tester) async {
     await _pump(tester, kv: _kv({budgetChartPageKey: 'flex'}));
     expect(_title(tester), 'Flex vs fixed');
@@ -155,7 +197,10 @@ void main() {
 
   testWidgets('reduced motion jumps straight to the chart', (tester) async {
     await _pump(tester, reduceMotion: true);
-    await tester.tap(find.byKey(const Key('chart-dot-forecast')));
+    final dot = find.byKey(const Key('chart-dot-forecast'));
+    await Scrollable.ensureVisible(tester.element(dot), alignment: 0.4);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(dot);
     // One frame is enough: there is no page animation to wait for.
     await tester.pump();
     await tester.pump();

@@ -37,6 +37,7 @@ Future<void> pumpHome(WidgetTester t, {bool allReviewed = false}) async {
           MemoryKvStore()
             ..data[DashboardController.calmMigrationKey] = '1'
             ..data[DashboardController.storageKey] = DashboardLayout.defaults()
+                .calmed()
                 .withLegacyExtras()
                 .encode(),
         ),
@@ -56,7 +57,7 @@ Future<void> pumpHome(WidgetTester t, {bool allReviewed = false}) async {
 }
 
 void main() {
-  testWidgets('Home shows how many are waiting and opens the stack', (t) async {
+  testWidgets('Home shows how many are waiting and opens the list', (t) async {
     await pumpHome(t);
     final n = (await repo.transactions()).where((x) => !x.reviewed).length;
     expect(n, greaterThan(0));
@@ -72,10 +73,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('$n to review'));
     await t.pumpAndSettle();
-    expect(find.text('$n left'), findsOneWidget);
-    expect(find.text('Looks right'), findsOneWidget);
+    expect(find.text('$n to check'), findsOneWidget);
+    expect(find.byKey(const Key('review-accept-all')), findsOneWidget);
     // Clearing one updates the Home count on the way back.
-    await t.tap(find.text('Looks right'));
+    await t.tap(find.byTooltip('Looks right').first);
     await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel('Close'));
     await t.pumpAndSettle();

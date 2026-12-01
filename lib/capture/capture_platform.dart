@@ -67,6 +67,20 @@ class CaptureStatus {
   );
 }
 
+/// A text from the inbox that reads like a payment, offered so the person can
+/// pick the one from their bank.
+@immutable
+class InboxMessage {
+  const InboxMessage({
+    required this.sender,
+    required this.body,
+    required this.at,
+  });
+  final String sender;
+  final String body;
+  final DateTime at;
+}
+
 /// Bridge to the Android capture layer (Kotlin).
 ///
 /// Native code stores every matching SMS/notification in a durable native
@@ -96,6 +110,10 @@ abstract class CapturePlatform {
   /// Returns the number of matching messages found.
   Future<int> backfillSms({required int days});
 
+  /// Recent texts that read like a payment, newest first. Read only: nothing
+  /// is stored. Needs READ_SMS.
+  Future<List<InboxMessage>> recentMessages({int days = 30});
+
   Future<List<CapturedEvent>> peekPending();
   Future<void> ackPending(List<String> ids);
 }
@@ -119,6 +137,8 @@ class UnsupportedCapturePlatform implements CapturePlatform {
   Future<void> configure(CaptureConfig config) async {}
   @override
   Future<int> backfillSms({required int days}) async => 0;
+  @override
+  Future<List<InboxMessage>> recentMessages({int days = 30}) async => const [];
   @override
   Future<List<CapturedEvent>> peekPending() async => const [];
   @override
@@ -171,6 +191,24 @@ class MethodChannelCapturePlatform implements CapturePlatform {
   @override
   Future<int> backfillSms({required int days}) async =>
       (await _methods.invokeMethod<int>('backfillSms', {'days': days})) ?? 0;
+
+  @override
+  Future<List<InboxMessage>> recentMessages({int days = 30}) async {
+    final raw = await _methods.invokeListMethod<Object?>('recentMessages', {
+      'days': days,
+    });
+    return [
+      for (final e in raw ?? const <Object?>[])
+        if (e is Map)
+          InboxMessage(
+            sender: '${e['sender'] ?? ''}',
+            body: '${e['body'] ?? ''}',
+            at: DateTime.fromMillisecondsSinceEpoch(
+              ((e['ts'] as num?) ?? 0).toInt(),
+            ),
+          ),
+    ];
+  }
 
   @override
   Future<List<CapturedEvent>> peekPending() async {

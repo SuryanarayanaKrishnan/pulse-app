@@ -12,6 +12,7 @@ import 'capture_source.dart';
 import 'captured_event.dart';
 import 'ingest_queue.dart';
 import 'kv_store.dart';
+import 'user_senders.dart';
 
 /// Orchestrates automatic capture: permission flows, draining the native
 /// buffer into the persistent [IngestQueue], one-time SMS backfill and uploads.
@@ -75,7 +76,7 @@ class CaptureService {
     if (_started || !platform.supported) return;
     _started = true;
     try {
-      await platform.configure(config);
+      await _applyConfig();
       _sub = platform.onPending.listen((_) => unawaited(drain()));
       _timer = Timer.periodic(flushInterval, (_) => unawaited(flush()));
       await drain();
@@ -83,6 +84,52 @@ class CaptureService {
     } catch (e, s) {
       debugPrint('Capture start failed: $e\n$s');
     }
+  }
+
+  late final UserSenders _userSenders = UserSenders(kv);
+
+  /// Pushes the built-in filter plus the person's own bank senders to the
+  /// native layer, which persists it for when the app is closed.
+  Future<void> _applyConfig() async =>
+      platform.configure(config.withExtraSenders(await _userSenders.read()));
+
+  /// Banks the person added by showing a text.
+  Future<List<String>> addedBanks() => _userSenders.read();
+
+  /// Recent texts that look like a payment, for the "pick one" list. Empty
+  /// when reading texts is not allowed.
+  Future<List<InboxMessage>> recentPaymentTexts() async {
+    if (!platform.supported) return const [];
+    try {
+      return await platform.recentMessages();
+    } on Object catch (e) {
+      debugPrint('Recent texts unavailable: $e');
+      return const [];
+    }
+  }
+
+  /// Starts reading texts from [sender] from now on and imports its last
+  /// [CaptureConfig.backfillDays] days. Returns how many were found, or null
+  /// when [sender] is not usable.
+  Future<int?> addBank(String sender) async {
+    final id = await _userSenders.add(sender);
+    if (id == null) return null;
+    if (!platform.supported) return 0;
+    await _applyConfig();
+    try {
+      final n = await platform.backfillSms(days: config.backfillDays);
+      await drain();
+      return n;
+    } on Object catch (e) {
+      // Reading old texts may not be allowed; new ones are still captured.
+      debugPrint('Bank history import skipped: $e');
+      return 0;
+    }
+  }
+
+  Future<void> removeBank(String sender) async {
+    await _userSenders.remove(sender);
+    if (platform.supported) await _applyConfig();
   }
 
   Future<void> dispose() async {

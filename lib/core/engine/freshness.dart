@@ -48,8 +48,7 @@ Map<String, SourceStatus> sourceStatusFromPack(Map<String, Object?>? pack) {
   if (cards is! Map) return const {};
   return {
     for (final e in cards.entries)
-      if (e.key is String)
-        e.key as String: ?SourceStatus.tryParse(e.value),
+      if (e.key is String) e.key as String: ?SourceStatus.tryParse(e.value),
   };
 }
 
@@ -105,7 +104,8 @@ FactFreshness factFreshness({
     return FactFreshness(
       FreshnessLevel.needsCheck,
       label,
-      detail: 'The bank updated its page since. We are re-checking these terms.',
+      detail:
+          'The bank updated its page since. We are re-checking these terms.',
     );
   }
   if (status != null && status.status == 'unreadable') {
@@ -153,8 +153,7 @@ FactFreshness comboFreshness({
     return FactFreshness(
       FreshnessLevel.needsCheck,
       label,
-      detail:
-          'A bank page for one of these cards changed since. We are re-checking.',
+      detail: 'A bank page for one of these cards changed since. We are re-checking.',
     );
   }
   if (days > factAgingAfterDays) {

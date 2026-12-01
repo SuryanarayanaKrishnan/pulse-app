@@ -83,6 +83,7 @@ class CapturePlugin(
                 result.success(null)
             }
             "backfillSms" -> backfillSms(call.argument<Int>("days") ?: 90, result)
+            "recentMessages" -> recentMessages(call.argument<Int>("days") ?: 30, result)
             "peekPending" -> result.success(CaptureStore.peek(activity).map { it.toMap() })
             "ackPending" -> {
                 CaptureStore.ack(activity, call.stringList("ids").orEmpty().toSet())
@@ -181,6 +182,21 @@ class CapturePlugin(
                 main.post { result.error("permission_denied", e.message, null) }
             } catch (e: Exception) {
                 main.post { result.error("backfill_failed", e.message, null) }
+            }
+        }
+    }
+
+    private fun recentMessages(days: Int, result: MethodChannel.Result) {
+        if (!granted(Manifest.permission.READ_SMS)) {
+            result.error("permission_denied", "READ_SMS is not granted", null)
+            return
+        }
+        worker.execute {
+            try {
+                val rows = SmsBackfill.recentPaymentTexts(activity, days, 40)
+                main.post { result.success(rows) }
+            } catch (e: Exception) {
+                main.post { result.error("read_failed", e.message, null) }
             }
         }
     }

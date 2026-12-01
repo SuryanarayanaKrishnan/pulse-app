@@ -119,3 +119,26 @@ double shareOf(SplitExpense e, String memberId) {
   }
   return null;
 }
+
+/// What each person owes you (positive) or you owe them (negative) across all
+/// groups, biggest first. People are matched by name, so a friend in two groups
+/// is one row. Settled people are left out.
+List<(Member, double)> peopleBalances(List<SplitGroup> groups) {
+  final byName = <String, (Member, double)>{};
+  for (final g in groups) {
+    for (final s in simplifyDebts(groupBalances(g))) {
+      if (s.from != 'me' && s.to != 'me') continue;
+      final other = g.member(s.from == 'me' ? s.to : s.from);
+      if (other == null) continue;
+      final delta = s.to == 'me' ? s.amount : -s.amount;
+      final key = other.name.trim().toLowerCase();
+      final prev = byName[key];
+      byName[key] = (prev?.$1 ?? other, (prev?.$2 ?? 0) + delta);
+    }
+  }
+  final out = [
+    for (final e in byName.values)
+      if (e.$2.abs() >= 0.01) e,
+  ]..sort((a, b) => b.$2.abs().compareTo(a.$2.abs()));
+  return out;
+}

@@ -40,6 +40,7 @@ class SmsReceiver : BroadcastReceiver() {
 
         if (items.isNotEmpty() && CaptureStore.add(context, items)) {
             CaptureEvents.notifyPending()
+            CaptureNotifier.notifyCaptured(context, items)
         }
     }
 }

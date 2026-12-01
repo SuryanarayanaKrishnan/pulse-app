@@ -61,7 +61,8 @@ class CaptureSnooze extends Notifier<int> {
   Future<bool> isSnoozed(String cardId) async {
     final raw = await ref.read(kvStoreProvider).read(_snoozeKey(cardId));
     final until = raw == null ? null : DateTime.tryParse(raw);
-    return until != null && ref.read(captureHealthClockProvider)().isBefore(until);
+    return until != null &&
+        ref.read(captureHealthClockProvider)().isBefore(until);
   }
 }
 

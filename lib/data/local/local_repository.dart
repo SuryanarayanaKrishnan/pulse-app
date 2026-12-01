@@ -2226,11 +2226,7 @@ class LocalPulseRepository
       for (final t in rows)
         if (t.currency == 'AED') _toTx(t, accounts, cats),
     ];
-    final months = cashflowFromTransactions(
-      domain,
-      now: now,
-      payday: payday,
-    );
+    final months = cashflowFromTransactions(domain, now: now, payday: payday);
     final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
     final dues = (await _dueBefore(end))
         .fold<double>(0, (a, c) => a + c.totalDue);

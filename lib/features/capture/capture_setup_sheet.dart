@@ -6,6 +6,7 @@ import '../../capture/providers.dart';
 import '../../core/env/env.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import 'add_bank_sheet.dart';
 
 /// Opens the Android capture setup. Returns the latest [CaptureStatus] so the
 /// caller can mark sources connected.
@@ -186,6 +187,17 @@ class _CapturePermissionListState extends ConsumerState<CapturePermissionList>
                     ? () => ref.read(captureServiceProvider).openAppSettings()
                     : _requestSms),
         ),
+        if (s.smsReceive) ...[
+          const SizedBox(height: Space.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextAction(
+              'Bank not working? Add it with one text',
+              key: const Key('add-bank-link'),
+              onTap: () => showAddBankSheet(context),
+            ),
+          ),
+        ],
         const SizedBox(height: Space.md),
         _PermissionRow(
           icon: Icons.account_balance_wallet_rounded,

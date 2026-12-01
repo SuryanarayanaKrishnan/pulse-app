@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/capture_health_providers.dart' show CaptureDotBadge;
+
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';

@@ -96,7 +96,8 @@ class ContentPackService {
         // Kill switch (from the pack or the config) or a rollback ceiling:
         // forget the downloaded copy and go back to the bundled one.
         final killed = c['killed'] == true || config.isKilled('pack:$name');
-        final tooNew = maxVersion is int && have != null && _v(have) > maxVersion;
+        final tooNew =
+            maxVersion is int && have != null && _v(have) > maxVersion;
         if (killed || tooNew) {
           if (await _dropDownloaded(name)) changed.add(name);
           continue;
