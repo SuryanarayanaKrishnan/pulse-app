@@ -28,6 +28,8 @@ class UnsupportedAuthenticator implements AppLockAuthenticator {
   Future<bool> isSupported() async => false;
   @override
   Future<bool> authenticate(String reason) async => false;
+  @override
+  String? get lastError => null;
 }
 
 /// The real thing, through the platform's own prompt. Never sees a face or a
