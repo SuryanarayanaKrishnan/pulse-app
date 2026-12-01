@@ -86,6 +86,27 @@ void main() {
       );
     });
 
+    test('texts that only mention AED are not payments', () {
+      for (final t in [
+        'Earn up to AED 500 cashback when you spend AED 2,000 this month. T&Cs apply.',
+        'Dear Customer, your available balance is AED 5,000.00 as of 01-Dec.',
+        'Your minimum payment of AED 150.00 is due on 12 Dec.',
+        'Total amount due AED 1,200.00. Pay by 20 Dec to avoid charges.',
+        'Get a personal loan up to AED 500,000 at 2.99%. Call 800 2020.',
+      ]) {
+        expect(registry.parse(t, sender: 'MASHREQ'), isNull, reason: t);
+        expect(registry.parse(t), isNull, reason: t);
+      }
+      // A real purchase that happens to mention a due date still counts.
+      expect(
+        registry.parse(
+          'Purchase of AED 45.00 at CARREFOUR using card ending 1234. Payment due 12 Dec.',
+          sender: 'MASHREQ',
+        ),
+        isNotNull,
+      );
+    });
+
     test('OTPs and non-transactions are ignored for every bank', () {
       for (final p in allBankParsers) {
         expect(

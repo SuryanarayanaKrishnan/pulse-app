@@ -53,11 +53,11 @@ class CapturePath {
       source: CaptureSource.bankSms,
       title: 'Bank texts',
       why:
-          'Bank alerts are read on this phone, one automation per bank. '
+          'Bank alerts are read on this phone, one automation for every bank. '
           'One-time codes are dropped.',
       testHint: 'Tap Start test, then wait for your next bank alert.',
       failHint:
-          'No text arrived within 30 seconds. Check Sender is your bank and '
+          'No text arrived within 30 seconds. Check Message Contains says AED and '
           'the automation says Run Immediately. A text you send to yourself '
           'may not trigger it; if so, have someone else send it.',
     ),

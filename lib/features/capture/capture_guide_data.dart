@@ -2,7 +2,7 @@ import '../../capture/capture_source.dart';
 import '../../core/env/env.dart';
 
 /// What the one tap on a guide step does besides moving on.
-enum GuideAction { openShortcuts, test }
+enum GuideAction { openShortcuts, test, pasteText }
 
 /// A drawing of the iOS screen the person should be looking at. Data only, so
 /// the guide stays testable; [IosMock] draws it.
@@ -151,7 +151,13 @@ MockSpec _appList(String chosen) => MockSpec(
   ],
 );
 
-const _automations = ['Time of Day', 'Alarm', 'Message', 'Email', 'Wallet'];
+const _automations = [
+  'Time of Day',
+  'Alarm',
+  'Message',
+  'Email',
+  'Transaction',
+];
 
 List<MockRow> _triggerRows(String pick) => [
   for (final t in _automations) MockRow(t, highlight: t == pick),
@@ -193,9 +199,10 @@ final _wallet = <GuideStep>[
     ),
   ),
   GuideStep(
-    'Choose Wallet',
-    'Scroll down the list and tap Wallet.',
-    mock: MockSpec(title: 'New Automation', rows: _triggerRows('Wallet')),
+    'Choose Transaction',
+    'Scroll down the list and tap Transaction. Some iOS versions call it '
+        'Wallet. Same thing.',
+    mock: MockSpec(title: 'New Automation', rows: _triggerRows('Transaction')),
   ),
   const GuideStep(
     'Pick your cards',
@@ -273,14 +280,15 @@ final _sms = <GuideStep>[
     mock: MockSpec(title: 'New Automation', rows: _triggerRows('Message')),
   ),
   const GuideStep(
-    'Pick your bank',
-    'Tap Sender and choose your bank, for example ADCB. Pick it from your '
-        'contacts or type the name the texts come from.',
+    'Catch every bank text',
+    'Leave Sender empty (bank names are usually not in your contacts, so iOS '
+        'cannot list them). Tap Message Contains and type AED. Texts that '
+        'are not payments are ignored on this phone.',
     mock: MockSpec(
       title: 'Message',
       rows: [
-        MockRow('Sender', value: 'Choose', highlight: true),
-        MockRow('Message Contains', value: 'Choose'),
+        MockRow('Sender', value: 'Choose'),
+        MockRow('Message Contains', value: 'AED', highlight: true),
       ],
     ),
   ),
@@ -291,7 +299,7 @@ final _sms = <GuideStep>[
     mock: MockSpec(
       title: 'Message',
       rows: [
-        MockRow('Sender', value: 'ADCB'),
+        MockRow('Message Contains', value: 'AED'),
         MockRow('Run Immediately', check: true, highlight: true),
         MockRow('Run After Confirmation'),
       ],
@@ -309,14 +317,9 @@ final _sms = <GuideStep>[
     'Tap Done at the top right.',
     mock: _editor(
       action: 'Record Bank SMS',
-      when: 'When I get a message from ADCB',
+      when: 'When I get a message containing AED',
       hiDone: true,
     ),
-  ),
-  const GuideStep(
-    'Another bank?',
-    'Repeat the same steps for each bank you get texts from. Each one takes '
-        'about 30 seconds. Come back here when you are ready to test.',
   ),
   const GuideStep(
     'Try it',

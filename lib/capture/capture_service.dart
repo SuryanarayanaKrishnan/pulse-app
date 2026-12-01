@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/analytics/analytics.dart';
@@ -7,6 +9,7 @@ import '../core/engine/sms_parser.dart' show isOtpMessage;
 import 'capture_config.dart';
 import 'capture_platform.dart';
 import 'capture_source.dart';
+import 'captured_event.dart';
 import 'ingest_queue.dart';
 import 'kv_store.dart';
 
@@ -92,6 +95,39 @@ class CaptureService {
   Future<void> onResumed() async {
     if (!_started) return;
     await drain();
+  }
+
+  // ---- manual text ------------------------------------------------------------
+
+  /// Takes one bank text that did not arrive through an automation: a
+  /// `pulse://ingest?text=..` link, or text pasted into the app. It goes the
+  /// same way as an automation's text, so the test step and Home count it.
+  /// Returns false when there is nothing to store: empty text or a one-time
+  /// code (never queued, parsed or stored).
+  ///
+  /// The id comes from sender, text and day, so opening the same link twice
+  /// does not add a second payment.
+  Future<bool> ingestText(String text, {String? sender}) async {
+    final body = text.trim();
+    if (body.isEmpty || isOtpMessage(body)) return false;
+    final now = _clock();
+    final from = sender?.trim();
+    final day = '${now.year}-${now.month}-${now.day}';
+    final id = sha1
+        .convert(utf8.encode('${from ?? ''}|${body.toLowerCase()}|$day'))
+        .toString()
+        .substring(0, 24);
+    final event = CapturedEvent(
+      id: 'link:$id',
+      kind: 'sms',
+      body: body,
+      sender: (from == null || from.isEmpty) ? null : from,
+      timestamp: now,
+    );
+    await queue.enqueue(event.toPending(now));
+    await _markSeen(CaptureSource.bankSms, now);
+    await flush();
+    return true;
   }
 
   // ---- queue ---------------------------------------------------------------
