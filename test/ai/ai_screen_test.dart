@@ -58,10 +58,18 @@ void main() {
       expect(find.text('On-device AI'), findsWidgets);
       expect(find.textContaining('rules only'), findsWidgets);
       expect(find.byKey(const Key('ai_download_qwen2.5-0.5b')), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('ai_try_text')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.enterText(
         find.byKey(const Key('ai_try_text')),
         'Card 1234 was used for AED 45.00 at CARREFOUR',
       );
+      await tester.ensureVisible(find.byKey(const Key('ai_try_button')));
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const Key('ai_try_button')));
       await tester.pump(const Duration(seconds: 1));
       expect(find.textContaining('Rules read it'), findsOneWidget);

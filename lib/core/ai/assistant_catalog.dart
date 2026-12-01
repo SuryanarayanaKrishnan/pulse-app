@@ -6,6 +6,7 @@ import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
 import '../../data/rules.dart';
 import '../../features/home/dashboard/dashboard_layout.dart' show DashKind;
+import 'ai_memory.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
 import 'sms_fallback.dart';
@@ -1306,6 +1307,53 @@ final List<AssistantTool> assistantTools = [
         'Delete the "${d.name}" dashboard',
         e.services.deleteDashboard,
       );
+    },
+    changes: true,
+  ),
+
+  // Memory ---------------------------------------------------------------
+  AssistantTool(
+    'list_memory',
+    'memory',
+    'What you remember about this person: notes, corrections, recent actions.',
+    [],
+    (a, e) async {
+      final l = await e.memory.all();
+      if (l.isEmpty) return const ReadResult('nothing remembered yet');
+      return ReadResult(
+        l.map((m) => '${m.kind.name}: ${m.text} (id ${m.id})').join('; '),
+      );
+    },
+  ),
+  AssistantTool(
+    'remember',
+    'memory',
+    'Keep a short note about this person, for example "I get paid on the 25th".',
+    ['note'],
+    (a, e) async {
+      final t = AiMemory.clean(a.str('note', max: AiMemory.maxText));
+      return ChangeResult('Remember: "$t"', () async {
+        await e.memory.add(MemoryKind.note, t);
+      });
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'forget',
+    'memory',
+    'Forget one remembered note.',
+    ['note: its text or id'],
+    (a, e) async {
+      final key = a.str('note', max: AiMemory.maxText);
+      final found = (await e.memory.all())
+          .where(
+            (m) => m.id == key || m.text.toLowerCase() == key.toLowerCase(),
+          )
+          .firstOrNull;
+      if (found == null) throw ToolError('nothing remembered like that');
+      return ChangeResult('Forget: "${found.text}"', () async {
+        await e.memory.forget(found.id);
+      });
     },
     changes: true,
   ),

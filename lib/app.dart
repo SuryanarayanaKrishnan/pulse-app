@@ -1,3 +1,5 @@
+import 'core/ai/ai_review_providers.dart';
+import 'core/router/modal_tracker.dart';
 import 'features/assistant/assistant_sheet.dart';
 import 'data/welcome_offers_providers.dart';
 import 'data/recurring_providers.dart'
@@ -39,6 +41,7 @@ class PulseApp extends ConsumerStatefulWidget {
 class _PulseAppState extends ConsumerState<PulseApp>
     with WidgetsBindingObserver {
   late final GoRouter _router;
+  final _modals = ModalTracker();
   StreamSubscription<CaptureReply>? _confirmSub;
   StreamSubscription<Object?>? _dueSub, _dueNoticeSub;
 
@@ -62,6 +65,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
         .replies
         .listen(_onCaptureReply);
     _refreshWealth();
+    _aiReview();
     // A captured card payment may clear a bill; a Tabby due email may set one.
     final pipeline = ref.read(ingestPipelineProvider);
     _dueSub = pipeline?.results.listen((_) => _refreshCardDues());
@@ -72,6 +76,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
       session: ref.read(sessionProvider),
       analytics: ref.read(analyticsProvider),
       initialLocation: widget.initialLocation,
+      modalObserver: _modals,
     );
   }
 
@@ -80,12 +85,23 @@ class _PulseAppState extends ConsumerState<PulseApp>
     if (state == AppLifecycleState.resumed) {
       ref.read(captureServiceProvider).onResumed();
       _refreshWealth();
+      _aiReview();
       _noteOpen();
       _vaultCheckIn();
       ref.read(backupSchedulerProvider)?.onResumed();
       ref.read(syncServiceProvider)?.onResumed();
       ref.read(householdSchedulerProvider)?.onResume();
       unawaited(ref.read(learningControllerProvider).flushIfDue());
+    }
+  }
+
+  /// The on-device AI's twice-a-day look at payments waiting for a tap. Does
+  /// nothing unless the AI is on and a slot has passed. Never throws.
+  void _aiReview() {
+    try {
+      unawaited(ref.read(aiReviewRunnerProvider).runIfDue());
+    } on Object catch (e) {
+      debugPrint('AI review skipped: $e');
     }
   }
 
@@ -205,7 +221,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
                       if (_noAssistantOn.any(path.startsWith)) {
                         return const SizedBox.shrink();
                       }
-                      return AssistantButton(location: path);
+                      return AssistantButton(
+                        location: path,
+                        modals: _modals.open,
+                      );
                     },
                   ),
                 ],

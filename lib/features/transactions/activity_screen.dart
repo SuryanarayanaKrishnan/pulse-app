@@ -73,15 +73,6 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ),
             onPressed: () => setState(() => _calendar = !_calendar),
           ),
-          IconButton(
-            key: const Key('activity_add'),
-            tooltip: 'Add a payment',
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () => showPulseSheet<void>(
-              context,
-              builder: (_) => const AddManualTxSheet(),
-            ),
-          ),
         ],
       ),
       body: Column(

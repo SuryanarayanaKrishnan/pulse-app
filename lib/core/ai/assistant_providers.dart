@@ -11,6 +11,7 @@ import '../engine/recurring_plan.dart';
 import '../engine/sms_parser.dart';
 import '../entitlement/entitlement.dart';
 import 'ai_providers.dart';
+import 'ai_review_providers.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
 
@@ -243,6 +244,7 @@ class AssistantChatController extends Notifier<AssistantChat> {
       registry: defaultParserRegistry,
       navigate: (r) => navigator?.call(r),
       services: ref.read(assistantServicesProvider),
+      memory: ref.read(aiMemoryProvider),
     ),
   );
 

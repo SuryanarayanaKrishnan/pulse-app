@@ -2,7 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai/ai_memory.dart';
 import '../../core/ai/ai_providers.dart';
+import '../../core/ai/ai_review_providers.dart';
 import '../../core/ai/ai_settings.dart';
 import '../../core/ai/model_catalog.dart';
 import '../../core/engine/sms_parser.dart';
@@ -83,6 +85,16 @@ class AiScreen extends ConsumerWidget {
             const SectionHeader('Model'),
             _ModelSection(state: model, tier: tier),
           ],
+          const SectionHeader('Payment check'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Space.gutter),
+            child: _CheckBox(),
+          ),
+          const SectionHeader('What Pulse remembers'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Space.gutter),
+            child: _MemoryBox(),
+          ),
           const SectionHeader('Try a bank message'),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: Space.gutter),
@@ -261,6 +273,115 @@ class _TryBoxState extends ConsumerState<_TryBox> {
           Text(_result!, key: const Key('ai_try_result'), style: tt.bodyMedium),
         ],
       ],
+    );
+  }
+}
+
+/// The twice-a-day look at payments waiting for a tap, plus a button to run
+/// it now.
+class _CheckBox extends ConsumerStatefulWidget {
+  const _CheckBox();
+  @override
+  ConsumerState<_CheckBox> createState() => _CheckBoxState();
+}
+
+class _CheckBoxState extends ConsumerState<_CheckBox> {
+  String? _result;
+  bool _busy = false;
+
+  Future<void> _run() async {
+    setState(() {
+      _busy = true;
+      _result = null;
+    });
+    final r = await ref.read(aiReviewRunnerProvider).runNow();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _result = r == null || !r.ran
+          ? 'Nothing was checked. The AI needs to be on and downloaded.'
+          : r.changed == 0
+          ? 'Looked at ${r.looked}, changed none.'
+          : 'Looked at ${r.looked}, moved ${r.changed}. See them in Review.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    final allowed = ref.watch(aiAllowedProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Twice a day, at 7 am and 7 pm, the AI re-reads recent payments that are still waiting for your tap and moves them to a better category when it is sure. Each move shows in Review with a "Move it back" button. It runs when you open the app, on this phone, with no internet.',
+          style: tt.bodySmall,
+        ),
+        const SizedBox(height: Space.md),
+        PrimaryButton(
+          key: const Key('ai_check_now'),
+          label: _busy ? 'Checking…' : 'Check now',
+          secondary: true,
+          onPressed: allowed && !_busy ? _run : null,
+        ),
+        if (_result != null) ...[
+          const SizedBox(height: Space.sm),
+          Text(
+            _result!,
+            key: const Key('ai_check_result'),
+            style: tt.bodyMedium,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// What the assistant has been told or taught, with a way to clear it.
+class _MemoryBox extends ConsumerStatefulWidget {
+  const _MemoryBox();
+  @override
+  ConsumerState<_MemoryBox> createState() => _MemoryBoxState();
+}
+
+class _MemoryBoxState extends ConsumerState<_MemoryBox> {
+  late Future<List<MemoryEntry>> _items = ref.read(aiMemoryProvider).all();
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    return FutureBuilder<List<MemoryEntry>>(
+      future: _items,
+      builder: (context, snap) {
+        final l = [
+          for (final e in snap.data ?? const <MemoryEntry>[])
+            if (e.kind != MemoryKind.done) e,
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l.isEmpty
+                  ? 'Nothing yet. Tell the assistant "remember that I get paid on the 25th", or move a payment back in Review, and it will keep that here, on this phone only.'
+                  : l.map((e) => '• ${e.text}').join('\n'),
+              key: const Key('ai_memory_text'),
+              style: tt.bodyMedium,
+            ),
+            if (l.isNotEmpty) ...[
+              const SizedBox(height: Space.sm),
+              TextButton(
+                key: const Key('ai_memory_clear'),
+                onPressed: () async {
+                  await ref.read(aiMemoryProvider).clear();
+                  if (!mounted) return;
+                  setState(() => _items = ref.read(aiMemoryProvider).all());
+                },
+                child: const Text('Forget all'),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/core/ai/ai_memory.dart';
 import 'package:pulse/core/ai/assistant_catalog.dart';
 import 'package:pulse/core/ai/assistant_routes.dart';
 import 'package:pulse/core/ai/assistant_services.dart';
@@ -21,6 +22,7 @@ Assistant build(
     registry: ParserRegistry(fallback: GenericParser()),
     navigate: (r) => opened.add(r),
     services: fakeServices,
+    memory: AiMemory(MemoryKvStore()),
   ),
 );
 final opened = <String>[];
