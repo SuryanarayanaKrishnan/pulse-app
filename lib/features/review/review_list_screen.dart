@@ -347,11 +347,17 @@ class _CheckRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                ActionChip(
-                  key: ValueKey('review-cat-${tx.id}'),
-                  avatar: const Icon(Icons.expand_more_rounded, size: 18),
-                  label: Text(tx.category.label),
-                  onPressed: onChange,
+                Flexible(
+                  child: ActionChip(
+                    key: ValueKey('review-cat-${tx.id}'),
+                    avatar: const Icon(Icons.expand_more_rounded, size: 18),
+                    label: Text(
+                      tx.category.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onPressed: onChange,
+                  ),
                 ),
                 const Spacer(),
                 IconButton(

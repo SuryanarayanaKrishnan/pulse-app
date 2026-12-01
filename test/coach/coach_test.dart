@@ -61,7 +61,12 @@ void main() {
     await settle(tester, 8);
     expect(find.byKey(const Key('coach_card')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('coach_skip')));
+    // Steps whose tile is below the fold are skipped, so the second card may
+    // already be the last one, which has no Skip.
+    final skip = find.byKey(const Key('coach_skip'));
+    await tester.tap(
+      skip.evaluate().isNotEmpty ? skip : find.byKey(const Key('coach_next')),
+    );
     await settle(tester, 8);
     expect(find.byKey(const Key('coach_card')), findsNothing);
     expect(kv.data['coach.seen.home'], '1');
