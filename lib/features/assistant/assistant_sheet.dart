@@ -438,12 +438,16 @@ class QuickActionButtons extends StatelessWidget {
       _RoundButton(
         key: const Key('quick_add'),
         label: 'Log a payment',
-        icon: Icons.add_rounded,
+        // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
+        icon: Icons.add,
         size: size,
         onTap: () {
           final root = rootNavigatorKey.currentContext;
           if (root != null) {
-            showPulseSheet<void>(root, builder: (_) => const AddManualTxSheet());
+            showPulseSheet<void>(
+              root,
+              builder: (_) => const AddManualTxSheet(),
+            );
           }
         },
       ),
@@ -500,7 +504,11 @@ class _RoundButton extends StatelessWidget {
               ),
             ],
           ),
-          child: Icon(icon, size: size * 0.5, color: c.isDark ? c.bg : Colors.white),
+          child: Icon(
+            icon,
+            size: size * 0.5,
+            color: c.isDark ? c.bg : Colors.white,
+          ),
         ),
       ),
     );

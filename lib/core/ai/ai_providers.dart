@@ -66,9 +66,13 @@ class AiPreferenceNotifier extends Notifier<AiPreference> {
 
   @override
   AiPreference build() {
-    AiSettings(ref.read(kvStoreProvider)).preference().then((p) {
-      if (ref.mounted && !_chosen) state = p;
-    });
+    AiSettings(ref.read(kvStoreProvider))
+        .preference()
+        .then((p) {
+          if (ref.mounted && !_chosen) state = p;
+        })
+        // Unreadable storage keeps "auto" (the AI still needs a model).
+        .catchError((Object e) => debugPrint('AI switch not read: $e'));
     return AiPreference.auto;
   }
 
