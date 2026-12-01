@@ -5,6 +5,8 @@ library;
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
 import '../../data/rules.dart';
+import '../../features/home/dashboard/dashboard_layout.dart' show DashKind;
+import 'assistant_services.dart';
 import 'assistant_tools.dart';
 import 'sms_fallback.dart';
 
@@ -152,6 +154,68 @@ T _enum<T extends Enum>(List<T> values, String raw, String what) {
   }
   throw ToolError(
     '$what must be one of ${values.map((v) => v.name).join(', ')}',
+  );
+}
+
+String _minor(int v) => (v / 100).toStringAsFixed(v % 100 == 0 ? 0 : 2);
+
+String _ruleLine(InvestRuleLine r) =>
+    '${r.symbol} ${_minor(r.amountMinor)} ${r.currency} ${r.frequency} on day ${r.day}${r.active ? '' : ' (paused)'}${r.nextOn == null ? '' : ', next ${r.nextOn}'}';
+
+T _oneOf<T>(
+  List<T> all,
+  String what,
+  String name,
+  String Function(T) label,
+  bool Function(T) matches,
+) {
+  final found = all.where(matches).toList();
+  return _one<T>(found, what, name, label);
+}
+
+Future<InvestRuleLine> _investRule(AssistantEnv e, String name) async {
+  final n = name.toLowerCase();
+  return _oneOf<InvestRuleLine>(
+    await e.services.investRules(),
+    'investing plan',
+    name,
+    (r) => r.symbol,
+    (r) => r.id == name || r.symbol.toLowerCase() == n,
+  );
+}
+
+Future<PendingBuyLine> _pendingBuy(AssistantEnv e, String name) async {
+  final n = name.toLowerCase();
+  return _oneOf<PendingBuyLine>(
+    await e.services.pendingBuys(),
+    'waiting buy',
+    name,
+    (b) => '${b.symbol} ${b.due}',
+    (b) => b.id == name || b.symbol.toLowerCase() == n,
+  );
+}
+
+Future<DashboardLine> _dashboard(AssistantEnv e, String name) async {
+  final n = name.toLowerCase();
+  return _oneOf<DashboardLine>(
+    await e.services.dashboards(),
+    'dashboard',
+    name,
+    (d) => d.name,
+    (d) => d.id == name || d.name.toLowerCase() == n,
+  );
+}
+
+DashKind _kind(String raw) {
+  final r = raw.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+  for (final k in DashKind.values) {
+    if (k.key.replaceAll('_', '') == r ||
+        k.label.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '') == r) {
+      return k;
+    }
+  }
+  throw ToolError(
+    'unknown widget; choose from ${DashKind.values.map((k) => k.key).join(', ')}',
   );
 }
 
@@ -876,6 +940,371 @@ final List<AssistantTool> assistantTools = [
             ),
           );
         },
+      );
+    },
+    changes: true,
+  ),
+
+  // Subscriptions --------------------------------------------------------
+  AssistantTool(
+    'list_subscriptions',
+    'subscriptions',
+    'Detected subscriptions with cost, next renewal and anything to look at.',
+    [],
+    (a, e) async {
+      final l = await e.services.subscriptions();
+      if (l.isEmpty) return const ReadResult('no subscriptions detected');
+      return ReadResult(
+        l
+            .map(
+              (s) =>
+                  '${s.merchant} ${_minor(s.amountMinor)} ${s.cadence}, next ${s.nextOn}${s.flags.isEmpty ? '' : ' [${s.flags.join(', ')}]'}${s.confirmed ? ' (confirmed)' : ''}',
+            )
+            .join('; '),
+      );
+    },
+  ),
+  AssistantTool(
+    'set_subscription',
+    'subscriptions',
+    'Confirm a subscription, ignore it (not a subscription), or clear that choice.',
+    ['name', 'status: confirmed | ignored | clear'],
+    (a, e) async {
+      final name = a.str('name').toLowerCase();
+      final s = _oneOf<SubLine>(
+        await e.services.subscriptions(),
+        'subscription',
+        a.str('name'),
+        (x) => x.merchant,
+        (x) =>
+            x.key == a.str('name') || x.merchant.toLowerCase().contains(name),
+      );
+      final status = a.str('status').toLowerCase();
+      if (!const {'confirmed', 'ignored', 'clear'}.contains(status)) {
+        throw ToolError('status must be confirmed, ignored or clear');
+      }
+      final verb = switch (status) {
+        'confirmed' => 'Confirm ${s.merchant} as a subscription',
+        'ignored' => 'Stop treating ${s.merchant} as a subscription',
+        _ => 'Clear your choice for ${s.merchant}',
+      };
+      return ChangeResult(
+        verb,
+        () => e.services.setSubscription(
+          s.key,
+          s.merchant,
+          status == 'clear' ? null : status,
+        ),
+      );
+    },
+    changes: true,
+  ),
+
+  // Investing rules and planned buys --------------------------------------
+  AssistantTool(
+    'list_invest_rules',
+    'investing',
+    'Recurring investing plans (for example a monthly buy of a stock or fund).',
+    [],
+    (a, e) async {
+      final l = await e.services.investRules();
+      if (l.isEmpty) return const ReadResult('no investing plans yet');
+      return ReadResult(l.map(_ruleLine).join('; '));
+    },
+  ),
+  AssistantTool(
+    'add_invest_rule',
+    'investing',
+    'Plan a recurring buy, like 200 USD of VOO on the 5th of every month.',
+    [
+      'symbol',
+      'amount',
+      'currency?: default USD',
+      'frequency?: monthly | weekly',
+      'day?: day of month, or weekday 1=Mon..7=Sun',
+    ],
+    (a, e) async {
+      final symbol = a.str('symbol', max: 12).toUpperCase();
+      final amount = a.number('amount');
+      if (amount <= 0) throw ToolError('amount must be above zero');
+      final ccy = (a.optStr('currency') ?? 'USD').toUpperCase();
+      final freq = (a.optStr('frequency') ?? 'monthly').toLowerCase();
+      if (freq != 'monthly' && freq != 'weekly') {
+        throw ToolError('frequency must be monthly or weekly');
+      }
+      final day = a.optInt('day', max: freq == 'weekly' ? 7 : 31) ?? 1;
+      return ChangeResult(
+        'Plan to buy ${amount.toStringAsFixed(0)} $ccy of $symbol every ${freq == 'weekly' ? 'week' : 'month'} (day $day)',
+        () => e.services.addInvestRule(
+          symbol: symbol,
+          amountMinor: (amount * 100).round(),
+          currency: ccy,
+          frequency: freq,
+          day: day,
+        ),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'update_invest_rule',
+    'investing',
+    'Change an investing plan: amount, day, frequency, or pause/resume it.',
+    ['plan: symbol', 'amount?', 'day?', 'frequency?', 'active?: true|false'],
+    (a, e) async {
+      final r = await _investRule(e, a.str('plan'));
+      final amount = a.optNum('amount');
+      final freq = a.optStr('frequency')?.toLowerCase();
+      if (freq != null && freq != 'monthly' && freq != 'weekly') {
+        throw ToolError('frequency must be monthly or weekly');
+      }
+      final day = a.optInt(
+        'day',
+        max: (freq ?? r.frequency) == 'weekly' ? 7 : 31,
+      );
+      final active = a.optBool('active');
+      if (amount == null && freq == null && day == null && active == null) {
+        throw ToolError('nothing to change');
+      }
+      if (amount != null && amount <= 0) {
+        throw ToolError('amount must be above zero');
+      }
+      final parts = [
+        if (amount != null) 'amount ${amount.toStringAsFixed(0)} ${r.currency}',
+        if (day != null) 'day $day',
+        ?freq,
+        if (active != null) active ? 'resume' : 'pause',
+      ];
+      return ChangeResult(
+        'Change the ${r.symbol} plan: ${parts.join(', ')}',
+        () => e.services.updateInvestRule(
+          r.id,
+          amountMinor: amount == null ? null : (amount * 100).round(),
+          day: day,
+          frequency: freq,
+          active: active,
+        ),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'delete_invest_rule',
+    'investing',
+    'Delete an investing plan (past buys stay).',
+    ['plan: symbol'],
+    (a, e) async {
+      final r = await _investRule(e, a.str('plan'));
+      return ChangeResult(
+        'Delete the ${_ruleLine(r)} plan',
+        () => e.services.deleteInvestRule(r.id),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'list_pending_buys',
+    'investing',
+    'Planned buys that are due and waiting for you to confirm.',
+    [],
+    (a, e) async {
+      final l = await e.services.pendingBuys();
+      if (l.isEmpty) return const ReadResult('no buys waiting');
+      return ReadResult(
+        l
+            .map(
+              (b) =>
+                  '${b.symbol} ${_minor(b.amountMinor)} ${b.currency} due ${b.due} (id ${b.id})',
+            )
+            .join('; '),
+      );
+    },
+  ),
+  AssistantTool(
+    'confirm_buy',
+    'investing',
+    'Record a waiting buy as done, optionally at a price per unit.',
+    ['buy: symbol or id', 'price?'],
+    (a, e) async {
+      final b = await _pendingBuy(e, a.str('buy'));
+      final price = a.optNum('price');
+      if (price != null && price <= 0)
+        throw ToolError('price must be above zero');
+      return ChangeResult(
+        'Record the ${b.symbol} buy of ${_minor(b.amountMinor)} ${b.currency} as done${price == null ? '' : ' at $price'}',
+        () async {
+          final ok = await e.services.confirmBuy(b.id, price: price);
+          if (!ok)
+            throw ToolError('there is no price for ${b.symbol}; give one');
+        },
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'skip_buy',
+    'investing',
+    'Skip a waiting buy.',
+    ['buy: symbol or id'],
+    (a, e) async {
+      final b = await _pendingBuy(e, a.str('buy'));
+      return ChangeResult(
+        'Skip the ${b.symbol} buy due ${b.due}',
+        () => e.services.skipBuy(b.id),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'remind_buy_tomorrow',
+    'reminders',
+    'Remind you again tomorrow morning about a waiting buy.',
+    ['buy: symbol or id'],
+    (a, e) async {
+      final b = await _pendingBuy(e, a.str('buy'));
+      return ChangeResult(
+        'Remind you tomorrow about the ${b.symbol} buy',
+        () => e.services.remindBuyTomorrow(b.id),
+      );
+    },
+    changes: true,
+  ),
+
+  // Home dashboards ------------------------------------------------------
+  AssistantTool(
+    'list_home_widgets',
+    'home',
+    'The Home dashboards, their widgets, and the widgets that can be added.',
+    [],
+    (a, e) async {
+      final l = await e.services.dashboards();
+      final active = l.where((d) => d.active).firstOrNull;
+      final have = {
+        for (final w in active?.widgets ?? const <String>[]) w.split(':').first,
+      };
+      return ReadResult(
+        '${l.map((d) => '${d.name}${d.active ? ' (showing)' : ''}: ${d.widgets.join(', ')}').join(' | ')}. Can add: ${DashKind.values.where((k) => !have.contains(k.key)).map((k) => k.key).join(', ')}',
+      );
+    },
+  ),
+  AssistantTool(
+    'add_home_widget',
+    'home',
+    'Add a widget to the dashboard showing on Home.',
+    ['widget: ${DashKind.values.map((k) => k.key).join(' | ')}'],
+    (a, e) async {
+      final k = _kind(a.str('widget'));
+      return ChangeResult(
+        'Add "${k.label}" to Home',
+        () => e.services.addHomeWidget(k.key),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'remove_home_widget',
+    'home',
+    'Remove a widget from the dashboard showing on Home.',
+    ['widget'],
+    (a, e) async {
+      final k = _kind(a.str('widget'));
+      return ChangeResult(
+        'Remove "${k.label}" from Home',
+        () => e.services.removeHomeWidget(k.key),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'resize_home_widget',
+    'home',
+    'Make a Home widget compact or regular size.',
+    ['widget', 'size: compact | regular'],
+    (a, e) async {
+      final k = _kind(a.str('widget'));
+      final size = a.str('size').toLowerCase();
+      if (size != 'compact' && size != 'regular') {
+        throw ToolError('size must be compact or regular');
+      }
+      return ChangeResult(
+        'Make "${k.label}" $size on Home',
+        () => e.services.resizeHomeWidget(k.key, compact: size == 'compact'),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'move_home_widget',
+    'home',
+    'Move a Home widget to a position (1 = top).',
+    ['widget', 'position'],
+    (a, e) async {
+      final k = _kind(a.str('widget'));
+      final pos = a.optInt('position', max: 30);
+      if (pos == null) throw ToolError('missing position');
+      return ChangeResult(
+        'Move "${k.label}" to position $pos on Home',
+        () => e.services.moveHomeWidget(k.key, pos - 1),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'create_dashboard',
+    'home',
+    'Create another Home dashboard.',
+    ['name'],
+    (a, e) async {
+      final name = a.str('name', max: 20);
+      return ChangeResult(
+        'Create a Home dashboard called "$name"',
+        () => e.services.createDashboard(name),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'switch_dashboard',
+    'home',
+    'Show a different Home dashboard.',
+    ['name'],
+    (a, e) async {
+      final d = await _dashboard(e, a.str('name'));
+      return ChangeResult(
+        'Show the "${d.name}" dashboard on Home',
+        () => e.services.switchDashboard(d.id),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'rename_dashboard',
+    'home',
+    'Rename the dashboard showing on Home.',
+    ['name'],
+    (a, e) async {
+      final name = a.str('name', max: 20);
+      return ChangeResult(
+        'Rename the current Home dashboard to "$name"',
+        () => e.services.renameDashboard(name),
+      );
+    },
+    changes: true,
+  ),
+  AssistantTool(
+    'delete_dashboard',
+    'home',
+    'Delete the dashboard showing on Home.',
+    [],
+    (a, e) async {
+      final l = await e.services.dashboards();
+      final d = l.where((x) => x.active).firstOrNull;
+      if (d == null || l.length < 2) {
+        throw ToolError('keep at least one dashboard');
+      }
+      return ChangeResult(
+        'Delete the "${d.name}" dashboard',
+        e.services.deleteDashboard,
       );
     },
     changes: true,

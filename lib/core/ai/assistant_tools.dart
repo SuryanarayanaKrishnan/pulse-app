@@ -19,6 +19,7 @@ import 'dart:convert';
 import '../../data/repository.dart';
 import '../engine/sms_parser.dart';
 import 'assistant_catalog.dart';
+import 'assistant_services.dart';
 import 'local_model.dart';
 import 'sms_fallback.dart';
 
@@ -130,10 +131,14 @@ class AssistantEnv {
     required this.learned,
     required this.registry,
     required this.navigate,
+    required this.services,
   });
   final PulseRepository repo;
   final LearnedTemplateStore learned;
   final ParserRegistry registry;
+
+  /// Subscriptions, investing rules and Home dashboards.
+  final AssistantServices services;
 
   /// Opens a screen by route. Never changes data.
   final void Function(String route) navigate;
