@@ -1,11 +1,11 @@
 {
  "generated_by": "pulse scripts/export_app_combos.py: do not edit by hand",
- "as_of": "2026-11-25",
+ "as_of": "2026-11-30",
  "items": [
   {
    "id": "amazon-prime-or-online-cash",
    "kind": "combo",
-   "title": "Amazon.ae: co-brand if you have Prime, otherwise a 10% online card",
+   "title": "Amazon.ae: Prime gets most from the EI Amazon card, else use a 10% online card",
    "body": "Prime members get the most from the Emirates Islamic Amazon World card; others may do better with an online cashback card until its monthly cap.",
    "severity": "info",
    "tier": "free",
@@ -28,7 +28,7 @@
   {
    "id": "noon-platform-plus-cash",
    "kind": "combo",
-   "title": "Shopping at noon: platform card or cash card",
+   "title": "noon: a noon card only pays off above ~60% of online spend, else use cash back",
    "body": "A noon co-brand card wins only if roughly 60 to 70 percent or more of your online spend is at noon; below that a flat cash card returns more. Noon credits cannot be moved to a bank account, while the SIB Cashback card pays cash.",
    "severity": "info",
    "tier": "free",
@@ -51,7 +51,7 @@
   {
    "id": "reddit-tabby-sib-chain",
    "kind": "combo",
-   "title": "The Reddit stack: Tabby card, repaid by SIB Cashback, SIB paid by another card",
+   "title": "Spend on Tabby, repay it with SIB Cashback via Apple Pay",
    "body": "Spend with the Tabby card, repay Tabby from the SIB Cashback card through Apple Pay or Google Pay so the repayment earns SIB's online rate, then pay the SIB bill with a card that may add its own cashback. Only the first two steps are counted in the figure. The repayment rate and Tabby's repayment fee both come from community reports; check the cashback line after your first repayment.",
    "severity": "info",
    "tier": "free",
@@ -202,7 +202,7 @@
   {
    "id": "talabat-first-ten-then-dining",
    "kind": "combo",
-   "title": "Talabat: ADCB for the first ten orders, a dining card for the rest",
+   "title": "Talabat: ADCB card for your first 10 orders a month, a dining card after",
    "body": "The ADCB Talabat card pays back about AED 35 on each of the first ten Talabat orders a month (AED 2,500 monthly card spend needed). Use a dining cashback card such as Mashreq 24X7 for the rest. Check how Talabat is coded on your first statement.",
    "severity": "info",
    "tier": "free",
@@ -225,7 +225,7 @@
   {
    "id": "wio-card-bill-pairing",
    "kind": "combo",
-   "title": "Pair Wio with your other cards' bills",
+   "title": "Wio: pay other cards' bills with it for up to 0.5% back (check terms)",
    "body": "Wio says its credit card earns up to 0.5% cashback, up to AED 2,500 a month, when you pay your other credit cards with it, terms apply. A comparison site adds that you need AED 5,000 of Wio retail spend that cycle, are not on the Standard plan, and are capped at 0.5% of your Wio credit limit; Wio's own pages do not show those conditions and its key fact statement could not be read. Check Wio's current terms first.",
    "severity": "warn",
    "tier": "plus",
@@ -247,7 +247,7 @@
   {
    "id": "ei-switch-min-spend-4000",
    "kind": "offer_change",
-   "title": "EI Switch Cashback: minimum spend rises to AED 4,000",
+   "title": "EI Switch: needs AED 4,000 a month from 10 Jan 2027, up from 2,500",
    "body": "The minimum monthly spend for Emirates Islamic Switch Cashback rises from AED 2,500 to AED 4,000 per statement cycle from 10 January 2027. Other terms are reported unchanged.",
    "severity": "warn",
    "tier": "plus",
@@ -264,9 +264,48 @@
    ]
   },
   {
+   "id": "enbd-noon-no-cashback-on-installments",
+   "kind": "offer_change",
+   "title": "ENBD noon: cashback reportedly stops on instalment purchases from 20 Nov",
+   "body": "One member says Emirates NBD customer service told them the noon card no longer earns cashback on instalment (EMI) payments from 20 November. Another saw no cashback line on a 3-month EMI at noon checkout, and a third says no cashback appeared on their statement. A member saw 5% cashback in the app on 23 Nov for a purchase, but did not say it was an instalment. Treat as likely but unconfirmed; check the cashback line before choosing EMI on this card.",
+   "severity": "warn",
+   "tier": "plus",
+   "confidence": "reported",
+   "card_ids": [
+    "enbd-noon-one"
+   ],
+   "owned_card_ids": [],
+   "missing_card_ids": [],
+   "valid_until": null,
+   "last_confirmed": "2026-11-30",
+   "sources": [
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y6ql6q/"
+   ]
+  },
+  {
+   "id": "mashreq-24x7-wallet-add-fails",
+   "kind": "caveat",
+   "title": "Mashreq 24X7 Cashback: new card may not add to Apple, Google or Samsung Pay",
+   "body": "Several independent members, across two threads in late November, report the new Mashreq 24X7 Cashback card activates but fails to add to Apple Wallet, Google Pay or Samsung Pay, from the app or manually; Mashreq opened cases without a fix, and one says an instalment at a gold shop POS was declined. The tap-to-pay physical card works for some. The card also disappeared from the Mashreq app's apply list for people who already hold a Mashreq cashback card. The 7% dining and 4% international rates in the catalog come from Mashreq's page. Another member doubts the 20% merchant offers apply when paying through a wallet. If you rely on a wallet, check this before applying.",
+   "severity": "warn",
+   "tier": "plus",
+   "confidence": "corroborated",
+   "card_ids": [
+    "mashreq-24x7-cashback"
+   ],
+   "owned_card_ids": [],
+   "missing_card_ids": [],
+   "valid_until": null,
+   "last_confirmed": "2026-11-30",
+   "sources": [
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y6n1u0/",
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y7ao3m/"
+   ]
+  },
+  {
    "id": "mashreq-noon-credit-rate-drop",
    "kind": "offer_change",
-   "title": "Mashreq noon: credit rate drops in 2027",
+   "title": "Mashreq noon: spend big before 23 Jan 2027, rates drop then a AED 1,000 cap",
    "body": "Mashreq's noon card page says the 0.33% rate on government, utilities, education, charity, fuel, rental and telecom falls to 0.15% from 23 Jan 2027, and that from 7 Mar 2027 total cashback is capped at AED 1,000 per statement cycle. Cashback is paid as noon credits. Plan big spend before then.",
    "severity": "warn",
    "tier": "plus",
@@ -286,8 +325,8 @@
   {
    "id": "sib-cashback-tabby-wallet-only",
    "kind": "caveat",
-   "title": "Paying Tabby with the SIB Cashback card: use Apple/Google/Samsung Pay",
-   "body": "Statement evidence shared on r/UAECreditCards: a Tabby repayment paid with the card details (merchant shows as 'TABBY 800 ...') earned 0.5%, while the same repayment through Apple Pay (merchant 'TABBY FZ LLC' / 'TABBYDUBAI') earned 10% on the September statement. Several members confirmed 10% through Apple Pay or Google Pay in October, and one says a SIB call confirmed it as eligible. SIB care also told another member that MCC 5999 earns only 0.5%, and Tabby's merchant code is not consistent, so it may change again. Tip from the thread: pre-check the MCC by paying Tabby with a prepaid card that shows it. Tabby can also charge up to about 1% to repay by card. Check the cashback line after the first repayment.",
+   "title": "Repay Tabby with SIB via Apple or Google Pay, never card number: 10% vs 0.5%",
+   "body": "Statement evidence shared on r/UAECreditCards: a Tabby repayment paid with the card details (merchant shows as 'TABBY 800 ...') earned 0.5%, while the same repayment through Apple Pay (merchant 'TABBY FZ LLC' / 'TABBYDUBAI') earned 10% on the September statement. Several members confirmed 10% through Apple Pay or Google Pay in October, and one says a SIB call confirmed it as eligible. SIB care also told another member that MCC 5999 earns only 0.5%, and Tabby's merchant code is not consistent, so it may change again. Tip from the thread: pre-check the MCC by paying Tabby with a prepaid card that shows it. Tabby can also charge up to about 1% to repay by card. Check the cashback line after the first repayment. Update 2026-11-30: a new thread reports the Android path differs. Paying Tabby with the card, or through Google Pay on Samsung, showed 'Tabby 800' (not eligible) for some members while Apple Pay showed 'Tabby Dubai'; one member got AED 15 cashback instead of the usual AED 300 after the card moved to the new version. Others on Samsung still saw 'Tabby Dubai'. Annual fee was charged to a member who met the spend and refunded after a complaint.",
    "severity": "warn",
    "tier": "plus",
    "confidence": "corroborated",
@@ -298,11 +337,12 @@
    "owned_card_ids": [],
    "missing_card_ids": [],
    "valid_until": null,
-   "last_confirmed": "2026-11-25",
+   "last_confirmed": "2026-11-30",
    "sources": [
     "https://www.reddit.com/r/UAEcreditcards/comments/1xicy5u/",
     "https://www.reddit.com/r/UAEcreditcards/comments/1xvwqu3/",
-    "https://kredit.ae/blog/sib-tabby-cashback.md"
+    "https://kredit.ae/blog/sib-tabby-cashback.md",
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y6kxgu/"
    ]
   }
  ]

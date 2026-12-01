@@ -10,27 +10,32 @@ import '../../data/splits_util.dart';
 import 'create_group_sheet.dart';
 import 'splits_screen.dart';
 
+/// Split a payment you already have: pick a group (making one the first
+/// time), amount and merchant come filled in.
+Future<void> startSplitFromTransaction(
+  BuildContext context,
+  WidgetRef ref,
+  Transaction tx,
+) async {
+  var groups = ref.read(splitGroupsProvider).value ?? const <SplitGroup>[];
+  if (groups.isEmpty) {
+    final made = await showCreateGroupSheet(context);
+    if (made == null || !context.mounted) return;
+    groups = await ref.read(splitGroupsProvider.future);
+  }
+  if (groups.isEmpty || !context.mounted) return;
+  await showPulseSheet<void>(
+    context,
+    full: true,
+    builder: (_) => AddSplitSheet(groups: groups, fromTransaction: tx),
+  );
+}
+
 /// "Split this" on a payment, or where its split stands once there is one.
 /// One tap from the payment: amount and merchant are already filled in.
 class TxSplitRow extends ConsumerWidget {
   const TxSplitRow({super.key, required this.tx});
   final Transaction tx;
-
-  Future<void> _start(BuildContext context, WidgetRef ref) async {
-    var groups = ref.read(splitGroupsProvider).value ?? const <SplitGroup>[];
-    if (groups.isEmpty) {
-      // First split: make a group, then carry on with this payment.
-      final made = await showCreateGroupSheet(context);
-      if (made == null || !context.mounted) return;
-      groups = await ref.read(splitGroupsProvider.future);
-    }
-    if (groups.isEmpty || !context.mounted) return;
-    await showPulseSheet<void>(
-      context,
-      full: true,
-      builder: (_) => AddSplitSheet(groups: groups, fromTransaction: tx),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,7 +70,7 @@ class TxSplitRow extends ConsumerWidget {
       ),
       title: 'Split this',
       chevron: true,
-      onTap: () => _start(context, ref),
+      onTap: () => startSplitFromTransaction(context, ref, tx),
     );
   }
 }

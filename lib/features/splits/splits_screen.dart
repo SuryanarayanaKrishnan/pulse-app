@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
 import 'create_group_sheet.dart';
+import 'split_from_transaction_sheet.dart';
 import 'split_widgets.dart';
 import 'splits_errors.dart';
 import '../tour/tab_tip.dart';
@@ -62,11 +63,22 @@ class SplitsScreen extends ConsumerWidget {
                         icon: Icons.people_outline_rounded,
                         title: 'No groups yet',
                         message: 'Create a group to split bills with friends.',
-                        action: PrimaryButton(
-                          label: 'Create group',
-                          icon: Icons.group_add_rounded,
-                          expand: false,
-                          onPressed: () => showCreateGroupSheet(context),
+                        action: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PrimaryButton(
+                              label: 'Create group',
+                              icon: Icons.group_add_rounded,
+                              expand: false,
+                              onPressed: () => showCreateGroupSheet(context),
+                            ),
+                            const SizedBox(height: Space.sm),
+                            TextAction(
+                              'Split from a transaction',
+                              key: const Key('splits-from-transaction'),
+                              onTap: () => showSplitFromTransaction(context),
+                            ),
+                          ],
                         ),
                       );
                     }
@@ -201,6 +213,13 @@ class _Body extends ConsumerWidget {
               full: true,
               builder: (_) => AddSplitSheet(groups: groups),
             ),
+          ),
+        ),
+        Center(
+          child: TextAction(
+            'Split from a transaction',
+            key: const Key('splits-from-transaction'),
+            onTap: () => showSplitFromTransaction(context),
           ),
         ),
         if (toConfirm.isNotEmpty) ...[
