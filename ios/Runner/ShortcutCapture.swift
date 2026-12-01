@@ -175,8 +175,10 @@ struct RecordPaymentIntent: AppIntent {
     }
   }
 
+  // Optional on purpose: a required parameter that is not wired to anything
+  // makes Shortcuts ask the person to type it every time the automation runs.
   @Parameter(title: "Payment", inputConnectionBehavior: .connectToPreviousIntentResult)
-  var input: String
+  var input: String?
 
   @Parameter(title: "Amount")
   var amount: String?
@@ -187,10 +189,18 @@ struct RecordPaymentIntent: AppIntent {
   @Parameter(title: "Card")
   var card: String?
 
-  func perform() async throws -> some IntentResult {
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let raw = (input ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let amt = (amount ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    // Nothing arrived: say so instead of logging an empty payment, so the
+    // person knows the automation is not passing the Wallet details yet.
+    if raw.isEmpty && amt.isEmpty {
+      return .result(
+        dialog: "Pulse got no payment details. In the automation, tap Payment and choose Shortcut Input.")
+    }
     try ShortcutInbox.append(
-      amount: amount ?? "", merchant: merchant ?? "", card: card, raw: input)
-    return .result()
+      amount: amt, merchant: merchant ?? "", card: card, raw: raw.isEmpty ? nil : raw)
+    return .result(dialog: "Payment saved to Pulse.")
   }
 }
 
