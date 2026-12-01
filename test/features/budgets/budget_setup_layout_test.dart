@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../support/late_month.dart';
+
 import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
@@ -32,7 +35,7 @@ Future<void> open(
     ProviderScope(
       overrides: [
         repositoryProvider.overrideWithValue(
-          MockPulseRepository(latency: Duration.zero),
+          MockPulseRepository(latency: Duration.zero, now: lateMonthNow()),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
         kvStoreProvider.overrideWithValue(MemoryKvStore()),
