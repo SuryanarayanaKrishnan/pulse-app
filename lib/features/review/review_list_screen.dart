@@ -426,21 +426,26 @@ class _DecisionRow extends StatelessWidget {
               Text(sub, style: context.tt.bodySmall),
             ],
             const SizedBox(height: Space.md),
-            Row(
-              children: [
-                Expanded(
-                  child: PrimaryButton(
-                    label: no,
-                    secondary: true,
-                    onPressed: onReject,
+            if (yes.length > 13 || no.length > 13) ...[
+              PrimaryButton(label: yes, onPressed: onAccept),
+              const SizedBox(height: Space.sm),
+              PrimaryButton(label: no, secondary: true, onPressed: onReject),
+            ] else
+              Row(
+                children: [
+                  Expanded(
+                    child: PrimaryButton(
+                      label: no,
+                      secondary: true,
+                      onPressed: onReject,
+                    ),
                   ),
-                ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: PrimaryButton(label: yes, onPressed: onAccept),
-                ),
-              ],
-            ),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: PrimaryButton(label: yes, onPressed: onAccept),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

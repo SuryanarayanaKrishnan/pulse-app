@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/flex_budget.dart';
+import '../../core/engine/spend_pace.dart';
+import '../../core/router/router.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/icons/category_tint.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -20,7 +24,8 @@ enum BudgetChart {
   trend('trend', 'Month trend', 'Trend'),
   flexFixed('flex', 'Flex vs fixed', 'Flex vs fixed'),
   flow('flow', 'Where the money flows', 'Flow'),
-  forecast('forecast', 'Cash-flow forecast', 'Forecast');
+  forecast('forecast', 'Cash-flow forecast', 'Forecast'),
+  pace('pace', 'Pace through the month', 'Pace');
 
   const BudgetChart(this.key, this.title, this.short);
   final String key;
@@ -29,11 +34,12 @@ enum BudgetChart {
 
   /// Natural height of the page body at normal text size.
   double get height => switch (this) {
-    category => 250,
+    category => 290,
     trend => 330,
     flexFixed => 250,
     flow => 400,
     forecast => 350,
+    pace => 330,
   };
 }
 
@@ -202,6 +208,7 @@ class _BudgetChartPagerState extends ConsumerState<BudgetChartPager> {
     BudgetChart.flexFixed => const _FlexVsFixed(),
     BudgetChart.flow => const CashflowSankeySection(showHeader: false),
     BudgetChart.forecast => const CashflowSection(showHeader: false),
+    BudgetChart.pace => _SpendPace(widget.o),
   };
 }
 
@@ -251,13 +258,20 @@ class _Dots extends StatelessWidget {
 }
 
 /// Spent by category as a donut, with the biggest ones listed beside it.
-class _CategoryDonut extends StatelessWidget {
+class _CategoryDonut extends StatefulWidget {
   const _CategoryDonut(this.o);
   final BudgetOverview o;
+  @override
+  State<_CategoryDonut> createState() => _CategoryDonutState();
+}
+
+class _CategoryDonutState extends State<_CategoryDonut> {
+  int? _sel;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final o = widget.o;
     final lines = [
       for (final l in o.lines)
         if (l.spent > 0) l,
@@ -281,66 +295,241 @@ class _CategoryDonut extends StatelessWidget {
         ChartSlice(l.category.label, l.spent, tint(l.category)),
       if (rest > 0) ChartSlice('Other', rest, c.textTertiary),
     ];
+    final sel = (_sel != null && _sel! < slices.length) ? _sel : null;
+    final shown = sel == null ? null : slices[sel];
+    final line = (sel != null && sel < top.length) ? top[sel] : null;
+    final donut = Semantics(
+      label:
+          'Spend by category, ${Money.aed(total, decimals: false)} in total. Tap a slice for its amount.',
+      child: DonutChart(
+        key: const Key('category_donut'),
+        slices: slices,
+        size: 128,
+        thickness: 16,
+        selected: sel,
+        onSelect: (i) => setState(() => _sel = i),
+        center: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                shown?.label ?? 'Spent',
+                key: const Key('donut_centre_label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.labelSmall,
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  Money.aed(shown?.value ?? total, decimals: false),
+                  style: PulseTheme.amount(c.textPrimary),
+                ),
+              ),
+              if (shown != null)
+                Text(
+                  '${(shown.value / total * 100).round()}%',
+                  style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final legend = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < slices.length; i++)
+          _LegendRow(
+            key: ValueKey('donut_row_$i'),
+            slice: slices[i],
+            total: total,
+            selected: sel == i,
+            dim: sel != null && sel != i,
+            planned: i < top.length ? top[i].planned : null,
+            onTap: () => setState(() => _sel = sel == i ? null : i),
+          ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-      child: Wrap(
-        spacing: Space.lg,
-        runSpacing: Space.md,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            label:
-                'Spend by category, ${Money.aed(total, decimals: false)} in total',
-            child: DonutChart(
-              key: const Key('category_donut'),
-              slices: slices,
-              size: 132,
-              thickness: 16,
-              center: Column(
-                mainAxisSize: MainAxisSize.min,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              donut,
+              const SizedBox(width: Space.md),
+              Expanded(child: legend),
+            ],
+          ),
+          if (line != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextAction(
+                'See ${line.category.label.toLowerCase()} payments',
+                key: const Key('donut_see_payments'),
+                onTap: () => context.push(
+                  '${Routes.activity}?category=${line.category.id}',
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendRow extends StatelessWidget {
+  const _LegendRow({
+    super.key,
+    required this.slice,
+    required this.total,
+    required this.selected,
+    required this.dim,
+    required this.onTap,
+    this.planned,
+  });
+  final ChartSlice slice;
+  final double total;
+  final bool selected;
+  final bool dim;
+  final double? planned;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final share = total <= 0 ? 0.0 : slice.value / total;
+    final over = planned != null && planned! > 0 && slice.value > planned!;
+    return Pressable(
+      onTap: onTap,
+      child: Opacity(
+        opacity: dim ? 0.5 : 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Text('Spent', style: context.tt.labelSmall),
-                  Text(
-                    Money.aed(total, decimals: false),
-                    style: PulseTheme.amount(c.textPrimary),
+                  Dot(slice.color),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: Text(
+                      slice.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.bodyMedium!.copyWith(
+                        fontWeight: selected ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        Money.aed(slice.value, decimals: false),
+                        maxLines: 1,
+                        style: PulseTheme.amount(c.textPrimary, size: 14),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
-          ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 140, maxWidth: 260),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final s in slices)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      children: [
-                        Dot(s.color),
-                        const SizedBox(width: Space.sm),
-                        Expanded(
-                          child: Text(
-                            s.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.tt.bodyMedium,
-                          ),
-                        ),
-                        const SizedBox(width: Space.sm),
-                        Text(
-                          '${(s.value / total * 100).round()}%',
-                          style: context.tt.bodySmall!.copyWith(
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+              const SizedBox(height: 5),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: share.clamp(0.0, 1.0),
+                  minHeight: 4,
+                  backgroundColor: c.surfaceElevated,
+                  valueColor: AlwaysStoppedAnimation(
+                    over ? c.negative : slice.color,
                   ),
-              ],
-            ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// This month so far against last month by the same day, and against an even
+/// pace through the budget.
+class _SpendPace extends ConsumerWidget {
+  const _SpendPace(this.o);
+  final BudgetOverview o;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final txs = ref.watch(transactionsProvider).value;
+    if (txs == null) return const SizedBox(height: 120);
+    final today = AppClock.now();
+    final pace = spendPace(
+      [
+        for (final t in txs)
+          if (!t.isIncome && !t.excluded) (date: t.date, amount: t.amount),
+      ],
+      today,
+      monthlyBudget: o.planned,
+    );
+    if (!pace.drawable) {
+      return Padding(
+        padding: const EdgeInsets.all(Space.gutter),
+        child: Text(
+          'The pace line appears from the second day of the month.',
+          style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
+        ),
+      );
+    }
+    final diff = pace.vsLastMonth;
+    final head = pace.lastMonthSameDay <= 0
+        ? 'No spending last month to compare with.'
+        : diff.abs() < 1
+        ? 'Level with last month by day ${pace.days}.'
+        : diff > 0
+        ? '${Money.aed(diff, decimals: false)} more than last month by day ${pace.days}.'
+        : '${Money.aed(-diff, decimals: false)} less than last month by day ${pace.days}.';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            head,
+            key: const Key('pace_headline'),
+            style: context.tt.bodyMedium,
+          ),
+          const SizedBox(height: Space.md),
+          InspectLineChart(
+            key: const Key('pace_chart'),
+            labels: [
+              for (var d = 1; d <= pace.days; d++)
+                (d == 1 || d % 5 == 0 || d == pace.days) ? '$d' : '',
+            ],
+            title: (i) => 'Day ${i + 1}',
+            height: 160,
+            series: [
+              ChartSeries('This month', pace.thisMonth, c.accent),
+              ChartSeries('Last month', pace.lastMonth, c.textTertiary),
+              if (pace.budget.isNotEmpty)
+                ChartSeries(
+                  'Budget pace',
+                  pace.budget,
+                  c.warning,
+                  dashed: true,
+                ),
+            ],
           ),
         ],
       ),

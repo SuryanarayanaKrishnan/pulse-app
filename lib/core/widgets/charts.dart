@@ -178,7 +178,9 @@ class TrendBars extends StatelessWidget {
   }
 }
 
-/// Allocation donut: slices as arcs with thin gaps, an optional centre.
+/// Allocation donut: slices as arcs with thin gaps, an optional centre. Pass
+/// [selected] to pick one slice out (the others fade) and [onSelect] to let a
+/// tap on an arc choose it; tapping the same arc again, or the middle, clears.
 class DonutChart extends StatelessWidget {
   const DonutChart({
     super.key,
@@ -186,33 +188,78 @@ class DonutChart extends StatelessWidget {
     this.size = 140,
     this.thickness = 16,
     this.center,
+    this.selected,
+    this.onSelect,
   });
   final List<ChartSlice> slices;
   final double size, thickness;
   final Widget? center;
+  final int? selected;
+  final ValueChanged<int?>? onSelect;
+
+  /// The slice under [p] (a point inside the chart), or null for the middle
+  /// and the empty ring.
+  static int? sliceAt(
+    Offset p,
+    double size,
+    double thickness,
+    List<ChartSlice> slices,
+  ) {
+    final c = Offset(size / 2, size / 2);
+    final d = p - c;
+    final r = d.distance;
+    final outer = size / 2 + 8;
+    final inner = size / 2 - thickness - 8;
+    if (r > outer || r < inner) return null;
+    final total = slices.fold(0.0, (a, s) => a + s.value);
+    if (total <= 0) return null;
+    var angle = math.atan2(d.dy, d.dx) + math.pi / 2;
+    if (angle < 0) angle += 2 * math.pi;
+    var acc = 0.0;
+    for (var i = 0; i < slices.length; i++) {
+      acc += slices[i].value / total * 2 * math.pi;
+      if (angle <= acc) return i;
+    }
+    return slices.length - 1;
+  }
 
   @override
   Widget build(BuildContext context) => SizedBox(
     width: size,
     height: size,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        CustomPaint(
-          size: Size.square(size),
-          painter: _DonutPainter(slices, thickness, context.pc.surfaceElevated),
-        ),
-        ?center,
-      ],
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: onSelect == null
+          ? null
+          : (d) {
+              final i = sliceAt(d.localPosition, size, thickness, slices);
+              onSelect!(i == selected ? null : i);
+            },
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: Size.square(size),
+            painter: _DonutPainter(
+              slices,
+              thickness,
+              context.pc.surfaceElevated,
+              selected,
+            ),
+          ),
+          ?center,
+        ],
+      ),
     ),
   );
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices, this.thickness, this.track);
+  _DonutPainter(this.slices, this.thickness, this.track, [this.selected]);
   final List<ChartSlice> slices;
   final double thickness;
   final Color track;
+  final int? selected;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -227,9 +274,11 @@ class _DonutPainter extends CustomPainter {
     if (total <= 0) return;
     const gap = 0.035;
     var start = -math.pi / 2;
-    for (final s in slices) {
+    for (var i = 0; i < slices.length; i++) {
+      final s = slices[i];
       final sweep = s.value / total * 2 * math.pi;
       final draw = slices.length > 1 ? math.max(sweep - gap, 0.01) : sweep;
+      final faded = selected != null && selected != i;
       canvas.drawArc(
         r,
         start + (slices.length > 1 ? gap / 2 : 0),
@@ -237,9 +286,9 @@ class _DonutPainter extends CustomPainter {
         false,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = thickness
+          ..strokeWidth = selected == i ? thickness + 4 : thickness
           ..strokeCap = StrokeCap.butt
-          ..color = s.color,
+          ..color = faded ? s.color.withValues(alpha: 0.28) : s.color,
       );
       start += sweep;
     }
@@ -247,5 +296,8 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter old) =>
-      old.slices != slices || old.thickness != thickness || old.track != track;
+      old.slices != slices ||
+      old.thickness != thickness ||
+      old.track != track ||
+      old.selected != selected;
 }
