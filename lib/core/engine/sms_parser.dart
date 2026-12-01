@@ -93,6 +93,22 @@ final _otpLoose = RegExp(
 );
 final _ws = RegExp(r'\s+');
 
+final _dueReminder = RegExp(
+  r'\b(minimum (?:payment|amount|due)|(?:total )?amount due|payment (?:of [^.]{0,40})?(?:is )?due|due (?:on|by|date)|is due)\b',
+  caseSensitive: false,
+);
+final _spentWords = RegExp(
+  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment)\b',
+  caseSensitive: false,
+);
+
+/// A card bill reminder ("minimum payment of AED 150 is due on 12 Dec"): it
+/// names an amount but nothing was spent, so it is not a transaction. The
+/// iPhone Message automation fires on every text containing AED, so these
+/// reach the parser far more often than before.
+bool isPaymentReminder(String text) =>
+    _dueReminder.hasMatch(text) && !_spentWords.hasMatch(text);
+
 /// True for one-time-password style messages. These are never parsed, stored
 /// or queued anywhere.
 bool isOtpMessage(String text) =>
@@ -370,6 +386,7 @@ class ParserRegistry {
     String? sender,
     DateTime? receivedAt,
   }) {
+    if (isPaymentReminder(text)) return null;
     final parser = resolve(institution, sender, text);
     if (parser == null) return null;
     var parsed = parser.parse(text, receivedAt: receivedAt);

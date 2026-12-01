@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,6 +65,27 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
         const SnackBar(content: Text('Could not open Shortcuts.')),
       );
     }
+  }
+
+  /// Fallback for anyone who would rather not build an automation: add one
+  /// copied bank text by hand. It takes the same road as an automation's.
+  Future<void> _paste() async {
+    Haptics.tap();
+    final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    final stored = await ref
+        .read(captureServiceProvider)
+        .ingestText(clip?.text ?? '');
+    ref.invalidate(captureProgressProvider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          stored
+              ? 'Bank text added.'
+              : 'Copy a bank text first, then tap again.',
+        ),
+      ),
+    );
   }
 
   Future<void> _finish(bool passed) async {
@@ -136,6 +158,14 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
               label: 'Open Shortcuts',
               icon: Icons.open_in_new_rounded,
               onPressed: () => _open(ShortcutDeepLinks.open),
+            ),
+          if (step.action == GuideAction.pasteText)
+            PrimaryButton(
+              key: const Key('guide_paste'),
+              label: 'Paste a bank text instead',
+              icon: Icons.content_paste_rounded,
+              secondary: true,
+              onPressed: _paste,
             ),
           if (step.action == GuideAction.test) _testPanel(context, state),
           const SizedBox(height: Space.lg),

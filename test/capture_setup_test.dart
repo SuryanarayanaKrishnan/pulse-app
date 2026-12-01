@@ -18,6 +18,7 @@ import 'package:pulse/capture/shortcut_links.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/router/router.dart';
 import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/data/api/ingest_api.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/capture/capture_guide_data.dart';
 
@@ -214,6 +215,69 @@ void main() {
         DateTime.utc(2026, 11, 25, 10),
       );
       expect(await svc.sourceLastSeen(CaptureSource.bankSms), now);
+    });
+  });
+
+  group('manual bank text', () {
+    CaptureService svcFor(KvStore kv, List<PendingIngest> sent, DateTime now) =>
+        CaptureService(
+          platform: _Platform(),
+          queue: IngestQueue(
+            store: kv,
+            sender: (i) async {
+              sent.add(i);
+              return SendOutcome.sent;
+            },
+          ),
+          kv: kv,
+          analytics: NoopAnalytics(),
+          clock: () => now,
+        );
+
+    test(
+      'a pasted or linked text is queued as a bank SMS and counted',
+      () async {
+        final kv = MemoryKvStore();
+        final sent = <PendingIngest>[];
+        final now = DateTime.utc(2026, 12, 1, 8);
+        final svc = svcFor(kv, sent, now);
+        final ok = await svc.ingestText(' $bankSmsTestText ', sender: 'ADCB');
+        expect(ok, isTrue);
+        expect(sent, hasLength(1));
+        expect(sent.single.channel, IngestChannel.sms);
+        expect(sent.single.payload['raw_text'], bankSmsTestText);
+        expect(sent.single.payload['sender'], 'ADCB');
+        expect(await svc.sourceLastSeen(CaptureSource.bankSms), now);
+      },
+    );
+
+    test(
+      'the same text on one day carries one id, so it counts once',
+      () async {
+        final kv = MemoryKvStore();
+        final sent = <PendingIngest>[];
+        final svc = svcFor(kv, sent, DateTime.utc(2026, 12, 1, 8));
+        await svc.ingestText(bankSmsTestText);
+        await svc.ingestText(bankSmsTestText);
+        // The queue forwards both; the on-device pipeline drops the repeat by
+        // this id (computeExternalHash), the same way it does for Android.
+        expect(sent, hasLength(2));
+        expect(sent[0].payload['external_id'], isNotNull);
+        expect(sent[0].payload['external_id'], sent[1].payload['external_id']);
+      },
+    );
+
+    test('empty text and one-time codes store nothing', () async {
+      final kv = MemoryKvStore();
+      final sent = <PendingIngest>[];
+      final svc = svcFor(kv, sent, DateTime.utc(2026, 12, 1, 8));
+      expect(await svc.ingestText('   '), isFalse);
+      expect(
+        await svc.ingestText('Your OTP is 123456. Do not share it. AED 5.00'),
+        isFalse,
+      );
+      expect(sent, isEmpty);
+      expect(await svc.sourceFirstSeen(CaptureSource.bankSms), isNull);
     });
   });
 

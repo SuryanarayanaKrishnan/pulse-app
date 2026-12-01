@@ -10,8 +10,9 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 
-/// Landing page of `pulse://ingest?amount=..&merchant=..&card=..`. The router
-/// rewrites the custom-scheme link to this route; the payment is queued (so it
+/// Landing page of `pulse://ingest?amount=..&merchant=..&card=..` or
+/// `pulse://ingest?text=..&sender=..` (a whole bank text, parsed on this
+/// phone like an automation's). The router rewrites the custom-scheme link to this route; the payment is queued (so it
 /// survives being offline) and uploaded to `/v1/ingest/apple-shortcut`.
 class AppleIngestScreen extends ConsumerStatefulWidget {
   const AppleIngestScreen({super.key, required this.params});
@@ -25,9 +26,19 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
   bool _done = false;
   bool _failed = false;
 
+  /// True for `pulse://ingest?text=..&sender=..`: a whole bank text rather
+  /// than an amount, merchant and card.
+  bool _isText = false;
+
   @override
   void initState() {
     super.initState();
+    final text = widget.params['text'];
+    if (text != null && text.trim().isNotEmpty) {
+      _isText = true;
+      _submitText(text, widget.params['sender']);
+      return;
+    }
     _tx = ShortcutTransaction.tryParse(
       Uri(
         scheme: Env.urlScheme,
@@ -39,6 +50,21 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
       _failed = true;
     } else {
       _submit(_tx!);
+    }
+  }
+
+  Future<void> _submitText(String text, String? sender) async {
+    final stored = await ref
+        .read(captureServiceProvider)
+        .ingestText(text, sender: sender);
+    if (!mounted) return;
+    setState(() {
+      _failed = !stored;
+      _done = stored;
+    });
+    if (stored) {
+      await Future<void>.delayed(const Duration(milliseconds: 1600));
+      if (mounted) context.go(Routes.home);
     }
   }
 
@@ -78,8 +104,12 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
                 const SizedBox(height: Space.lg),
                 Text(
                   _failed
-                      ? 'Could not read that payment'
-                      : (_done ? 'Payment captured' : 'Saving payment...'),
+                      ? (_isText
+                            ? 'Could not use that text'
+                            : 'Could not read that payment')
+                      : (_done
+                            ? (_isText ? 'Bank text added' : 'Payment captured')
+                            : 'Saving payment...'),
                   style: context.tt.headlineMedium,
                 ),
                 if (tx != null) ...[
@@ -92,7 +122,9 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
                 if (_failed) ...[
                   const SizedBox(height: Space.sm),
                   Text(
-                    'The link had no valid amount. Check the Shortcut passes the Amount.',
+                    _isText
+                        ? 'The text was empty or a one-time code, so nothing was stored.'
+                        : 'The link had no valid amount. Check the Shortcut passes the Amount.',
                     style: context.tt.bodySmall,
                     textAlign: TextAlign.center,
                   ),
