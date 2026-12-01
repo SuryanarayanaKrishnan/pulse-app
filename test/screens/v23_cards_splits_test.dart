@@ -31,7 +31,6 @@ import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/cards/best_moves_strip.dart';
 import 'package:pulse/features/cards/combo_widgets.dart';
-import 'package:pulse/core/widgets/widgets.dart';
 
 final _dir = Platform.environment['SCREENS_DIR'];
 
