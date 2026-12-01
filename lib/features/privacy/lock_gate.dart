@@ -42,7 +42,13 @@ class _LockGateState extends ConsumerState<LockGate>
   }
 
   void _changed() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    // The lock can finish loading after the first frame (cold start); ask
+    // then, not only on the first frame.
+    if (_lock.locked && !_askedThisTime && !_lock.busy) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAsk());
+    }
   }
 
   @override
@@ -75,6 +81,14 @@ class _LockGateState extends ConsumerState<LockGate>
   /// Opens the phone's prompt once per return, so a cancel does not loop.
   Future<void> _maybeAsk() async {
     if (!mounted || _askedThisTime || !_lock.locked || _lock.busy) return;
+    // iOS cancels a Face ID prompt shown before the app is active, which
+    // looked like "Face ID does nothing" on a cold start. Wait for resumed.
+    for (var i = 0; i < 20; i++) {
+      final st = WidgetsBinding.instance.lifecycleState;
+      if (st == null || st == AppLifecycleState.resumed) break;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      if (!mounted) return;
+    }
     _askedThisTime = true;
     await _lock.unlock();
   }
@@ -97,6 +111,7 @@ class _LockGateState extends ConsumerState<LockGate>
             child: _LockScreen(
               showButton: locked,
               busy: lock.busy,
+              error: lock.lastError,
               onUnlock: () {
                 _askedThisTime = true;
                 lock.unlock();
@@ -113,7 +128,9 @@ class _LockScreen extends StatelessWidget {
     required this.showButton,
     required this.busy,
     required this.onUnlock,
+    this.error,
   });
+  final String? error;
   final bool showButton;
   final bool busy;
   final VoidCallback onUnlock;
@@ -145,6 +162,17 @@ class _LockScreen extends StatelessWidget {
                     color: c.textSecondary,
                   ),
                 ),
+                if (showButton && error != null) ...[
+                  const SizedBox(height: Space.md),
+                  Text(
+                    'Face ID did not finish ($error). Tap Unlock to try again.',
+                    key: const Key('lock-error'),
+                    textAlign: TextAlign.center,
+                    style: context.tt.bodySmall!.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
                 if (showButton) ...[
                   const SizedBox(height: Space.xl),
                   PrimaryButton(

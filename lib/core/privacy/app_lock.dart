@@ -14,6 +14,11 @@ abstract class AppLockAuthenticator {
 
   /// Shows the phone's own prompt. False when it was cancelled or failed.
   Future<bool> authenticate(String reason);
+
+  /// Why the last [authenticate] failed (platform error text), or null when it
+  /// succeeded or was simply cancelled. Shown on the lock screen so a failure
+  /// is never silent.
+  String? get lastError => null;
 }
 
 /// What runs where no lock is possible (tests, web, a phone with no passcode).
@@ -23,6 +28,8 @@ class UnsupportedAuthenticator implements AppLockAuthenticator {
   Future<bool> isSupported() async => false;
   @override
   Future<bool> authenticate(String reason) async => false;
+  @override
+  String? get lastError => null;
 }
 
 /// The real thing, through the platform's own prompt. Never sees a face or a
@@ -31,6 +38,10 @@ class LocalAuthAuthenticator implements AppLockAuthenticator {
   LocalAuthAuthenticator([LocalAuthentication? auth])
     : _auth = auth ?? LocalAuthentication();
   final LocalAuthentication _auth;
+  String? _lastError;
+
+  @override
+  String? get lastError => _lastError;
 
   @override
   Future<bool> isSupported() async {
@@ -46,8 +57,11 @@ class LocalAuthAuthenticator implements AppLockAuthenticator {
     try {
       // Not biometric-only: the phone passcode is the way back in when a face
       // or finger is not recognised, so nobody gets locked out of their money.
+      _lastError = null;
       return await _auth.authenticate(localizedReason: reason);
-    } on Object {
+    } on Object catch (e) {
+      final text = e.toString();
+      _lastError = text.length > 120 ? text.substring(0, 120) : text;
       return false;
     }
   }
@@ -96,6 +110,9 @@ class AppLockController extends ChangeNotifier {
 
   /// A prompt is on screen.
   bool get busy => _busy;
+
+  /// Platform error from the last prompt, if it failed rather than cancelled.
+  String? get lastError => _auth.lastError;
 
   /// This phone can lock (it has a passcode or a biometric).
   bool get supported => _supported;

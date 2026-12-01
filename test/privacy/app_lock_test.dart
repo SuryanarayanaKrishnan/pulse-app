@@ -64,6 +64,15 @@ void main() {
       expect(c.locked, isTrue);
     });
 
+    test('a platform failure is exposed, not swallowed', () async {
+      final kv = MemoryKvStore();
+      await (await _make(FakeAuth(), kv: kv)).enable();
+      final auth = FakeAuth(accept: false)..failWith = 'LAError -4 app cancel';
+      final c = await _make(auth, kv: kv);
+      expect(await c.unlock(), isFalse);
+      expect(c.lastError, 'LAError -4 app cancel');
+    });
+
     test('locks only after the chosen delay', () async {
       var now = DateTime(2026, 1, 1, 9);
       final c = await _make(FakeAuth(), clock: () => now);
