@@ -11,6 +11,7 @@ import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/transactions/tx_detail_sheet.dart';
 
 import 'assistant_test.dart' show FakeServices;
 
@@ -19,6 +20,9 @@ Future<void> open(
   required AssistantAccess access,
   LocalModel? model,
   FakeServices? services,
+  MockPulseRepository? repo,
+  bool openSheet = true,
+  String location = '/home',
 }) async {
   PulseTheme.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -28,7 +32,7 @@ Future<void> open(
     ProviderScope(
       overrides: [
         repositoryProvider.overrideWithValue(
-          MockPulseRepository(latency: Duration.zero),
+          repo ?? MockPulseRepository(latency: Duration.zero),
         ),
         kvStoreProvider.overrideWithValue(MemoryKvStore()),
         assistantAccessProvider.overrideWithValue(access),
@@ -43,11 +47,12 @@ Future<void> open(
           ),
         ),
       ],
-      child: const PulseApp(initialLocation: '/home'),
+      child: PulseApp(initialLocation: location),
     ),
   );
   await tester.pump(const Duration(milliseconds: 100));
   await tester.pump(const Duration(seconds: 2));
+  if (!openSheet) return;
   await tester.tap(find.byKey(const Key('assistant_button')));
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(seconds: 1));
@@ -116,5 +121,70 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(services.log, isEmpty);
     expect(find.text('Okay, nothing changed.'), findsOneWidget);
+  });
+
+  testWidgets(
+    '"+" logs a payment by hand, and the buttons step aside meanwhile',
+    (t) async {
+      final repo = MockPulseRepository(latency: Duration.zero);
+      await open(
+        t,
+        access: AssistantAccess.ready,
+        repo: repo,
+        openSheet: false,
+      );
+      expect(find.byKey(const Key('quick_add')), findsOneWidget);
+      expect(find.byKey(const Key('assistant_button')), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('quick_add')));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byType(AddManualTxSheet), findsOneWidget);
+
+      final before = (await repo.transactionsPage(limit: 500)).items.length;
+      await t.enterText(find.byType(TextField).first, '45');
+      await t.enterText(find.byType(TextField).at(1), 'Corner Shop');
+      await t.pump(const Duration(milliseconds: 300));
+      await t.ensureVisible(find.text('Save'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.text('Save'));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(seconds: 1));
+      final after = (await repo.transactionsPage(limit: 500)).items;
+      expect(after.length, before + 1);
+      expect(after.any((x) => x.merchant == 'Corner Shop'), isTrue);
+
+      // Sheet closed: both buttons are back.
+      expect(find.byType(AddManualTxSheet), findsNothing);
+      expect(find.byKey(const Key('quick_add')), findsOneWidget);
+      expect(find.byKey(const Key('assistant_button')), findsOneWidget);
+    },
+  );
+
+  testWidgets('off the tabs the buttons float, and step aside for a sheet', (
+    t,
+  ) async {
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      openSheet: false,
+      location: '/activity',
+    );
+    expect(find.byKey(const Key('quick_add')), findsOneWidget);
+    await t.tap(find.byKey(const Key('quick_add')));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(AddManualTxSheet), findsOneWidget);
+    expect(find.byKey(const Key('quick_add')), findsNothing);
+    expect(find.byKey(const Key('assistant_button')), findsNothing);
+  });
+
+  testWidgets('on the tabs the buttons sit inside the tab bar', (t) async {
+    await open(t, access: AssistantAccess.ready, openSheet: false);
+    final bar = t.getRect(find.byKey(const Key('quick_add')));
+    final home = t.getRect(find.text('Home'));
+    // Same bottom bar as the tab labels (the bottom 56 logical pixels).
+    expect(bar.center.dy, greaterThan(844 - 60));
+    expect(home.center.dy, greaterThan(844 - 60));
   });
 }

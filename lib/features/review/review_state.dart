@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../capture/providers.dart';
+import '../../core/ai/ai_review.dart';
+import '../../core/ai/ai_review_providers.dart';
+import '../../core/ai/local_model.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
@@ -55,7 +58,41 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
   final fromStatements = await ref.watch(statementReviewItemsProvider.future);
   final quiet = await ref.watch(captureReviewItemsProvider.future);
   final inPair = {for (final p in pairs) ...p};
+  // Moves the on-device AI made, each with a way to put it back.
+  final aiMoves = [
+    for (final c in await ref.watch(aiOpenChangesProvider.future))
+      if (byId.containsKey(c.txId)) c,
+  ];
+  final aiMoved = {for (final c in aiMoves) c.txId};
+  final reviewer = AiReviewer(
+    model: FakeLocalModel(), // only keep() and putBack() are used here
+    repo: ref.read(repositoryProvider),
+    log: ref.read(aiChangeLogProvider),
+    memory: ref.read(aiMemoryProvider),
+  );
+  final container = ref.container;
+  Future<void> aiDone(Future<void> Function() f) async {
+    await f();
+    container.invalidate(aiOpenChangesProvider);
+    invalidateLedgerIn(container);
+  }
+
   return orderInbox([
+    for (final c in aiMoves)
+      ReviewItem(
+        id: 'ai:${c.id}',
+        kind: ReviewKind.other,
+        txIds: [c.txId],
+        amount: byId[c.txId]!.amount,
+        confidence: 0.5,
+        date: byId[c.txId]!.date,
+        title: '${c.merchant}: AI moved it to ${c.toLabel}',
+        subtitle: 'It was ${c.fromLabel}. Checked on this phone.',
+        acceptLabel: 'Looks right',
+        rejectLabel: 'Move it back',
+        onAccept: () => aiDone(() => reviewer.keep(c)),
+        onReject: () => aiDone(() => reviewer.putBack(c)),
+      ),
     ...quiet,
     ...fromStatements,
     for (final p in pairs)
@@ -83,7 +120,7 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
           onUndo: () => decide(i, null),
         ),
     for (final t in txs)
-      if (!t.reviewed && !inPair.contains(t.id))
+      if (!t.reviewed && !inPair.contains(t.id) && !aiMoved.contains(t.id))
         ReviewItem(
           id: 'tx:${t.id}',
           kind: t.isOwnTransfer ? ReviewKind.transfer : ReviewKind.category,

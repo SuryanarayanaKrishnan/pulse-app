@@ -115,6 +115,7 @@ GoRouter buildRouter({
   required SessionController session,
   required Analytics analytics,
   String? initialLocation,
+  NavigatorObserver? modalObserver,
 }) {
   CustomTransitionPage<void> fade(GoRouterState s, Widget child) =>
       CustomTransitionPage<void>(
@@ -139,7 +140,7 @@ GoRouter buildRouter({
     navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation ?? Routes.home,
     refreshListenable: session,
-    observers: [observer],
+    observers: [observer, ?modalObserver],
     redirect: (context, state) {
       // Custom-scheme deep link: pulse://ingest?amount=..&merchant=..&card=..
       if (state.uri.scheme == Env.urlScheme) {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../core/ai/assistant_providers.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 
 const _tabRoutes = {
   Routes.home,
@@ -388,52 +390,117 @@ class _ConfirmBar extends ConsumerWidget {
   }
 }
 
-/// A small floating button on every screen that opens the assistant.
+/// Two round buttons at the bottom of every screen: "+" logs a payment by
+/// hand, the sparkle opens Ask Pulse. They match, so both read as ways to add
+/// something.
 class AssistantButton extends ConsumerWidget {
-  const AssistantButton({super.key, required this.location});
+  const AssistantButton({
+    super.key,
+    required this.location,
+    required this.modals,
+  });
+
+  /// How many sheets or dialogs are open; the buttons hide while one is.
+  final ValueListenable<int> modals;
 
   /// The current route path, to sit above the tab bar on the five tabs.
   final String location;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.pc;
     final onTab = _tabRoutes.contains(location);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     if (keyboard) return const SizedBox.shrink();
+    // On the five tabs the buttons live in the tab bar itself.
+    if (onTab) return const SizedBox.shrink();
     return Positioned(
       right: Space.lg,
-      bottom: MediaQuery.viewPaddingOf(context).bottom + (onTab ? 56 + 16 : 16),
-      child: Semantics(
-        button: true,
+      bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
+      child: ValueListenableBuilder<int>(
+        valueListenable: modals,
+        builder: (context, open, child) =>
+            open > 0 ? const SizedBox.shrink() : child!,
+        child: const QuickActionButtons(),
+      ),
+    );
+  }
+}
+
+/// "+" logs a payment by hand, the sparkle opens Ask Pulse. They match.
+class QuickActionButtons extends StatelessWidget {
+  const QuickActionButtons({super.key, this.size = 48});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _RoundButton(
+        key: const Key('quick_add'),
+        label: 'Log a payment',
+        icon: Icons.add_rounded,
+        size: size,
+        onTap: () {
+          final root = rootNavigatorKey.currentContext;
+          if (root != null) {
+            showPulseSheet<void>(root, builder: (_) => const AddManualTxSheet());
+          }
+        },
+      ),
+      SizedBox(width: size <= 40 ? Space.sm : Space.md),
+      _RoundButton(
+        key: const Key('assistant_button'),
         label: 'Ask Pulse',
-        child: GestureDetector(
-          key: const Key('assistant_button'),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            final root = rootNavigatorKey.currentContext;
-            if (root != null) showAssistant(root);
-          },
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: c.accent,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.14),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 22,
-              color: c.isDark ? c.bg : Colors.white,
-            ),
+        icon: Icons.auto_awesome_rounded,
+        size: size,
+        onTap: () {
+          final root = rootNavigatorKey.currentContext;
+          if (root != null) showAssistant(root);
+        },
+      ),
+    ],
+  );
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.size = 48,
+  });
+  final double size;
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: c.accent,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.14),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
+          child: Icon(icon, size: size * 0.5, color: c.isDark ? c.bg : Colors.white),
         ),
       ),
     );
