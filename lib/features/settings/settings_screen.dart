@@ -80,6 +80,14 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.connections),
               ),
               ListRow(
+                key: const Key('settings_ai'),
+                leading: const IconWell(Icons.auto_awesome_outlined),
+                title: 'On-device AI',
+                subtitle: 'Optional. Reads messages the rules cannot. Off switch.',
+                chevron: true,
+                onTap: () => context.push(Routes.ai),
+              ),
+              ListRow(
                 leading: const IconWell(Icons.payments_outlined),
                 title: 'Money',
                 subtitle: 'Salary, categories, rules, monthly close',

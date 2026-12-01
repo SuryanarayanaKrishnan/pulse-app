@@ -40,6 +40,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/net_worth/wealth_screen.dart';
 import '../../features/onboarding/connect_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/settings/ai_screen.dart';
 import '../../features/settings/connections_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/settings/settings_sections.dart';
@@ -66,6 +67,7 @@ abstract class Routes {
   static const activity = '/activity';
   static const settings = '/settings';
   static const connections = '/settings/connections';
+  static const ai = '/settings/ai';
   static String settingsSection(String s) => '/settings/$s';
   static const applePaySetup = '/apple-pay-setup';
   static const captureGuide = '/capture-guide';
@@ -298,6 +300,11 @@ GoRouter buildRouter({
         path: Routes.settings,
         name: 'settings',
         builder: (c, s) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: Routes.ai,
+        name: 'ai',
+        builder: (c, s) => const AiScreen(),
       ),
       GoRoute(
         path: Routes.connections,
