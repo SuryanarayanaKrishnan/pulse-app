@@ -123,23 +123,19 @@ class _RuleDetailSheet extends ConsumerWidget {
             ListRow(
               dense: true,
               title: 'When',
-              trailing: Flexible(
-                child: Text(
-                  rule.condition,
-                  style: context.tt.bodyMedium,
-                  textAlign: TextAlign.right,
-                ),
+              trailing: Text(
+                rule.condition,
+                style: context.tt.bodyMedium,
+                textAlign: TextAlign.right,
               ),
             ),
             ListRow(
               dense: true,
               title: 'Then',
-              trailing: Flexible(
-                child: Text(
-                  rule.outcome,
-                  style: context.tt.bodyMedium,
-                  textAlign: TextAlign.right,
-                ),
+              trailing: Text(
+                rule.outcome,
+                style: context.tt.bodyMedium,
+                textAlign: TextAlign.right,
               ),
             ),
           ],
