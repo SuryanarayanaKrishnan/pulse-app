@@ -226,16 +226,36 @@ void main() {
     },
   );
 
-  group('calm default', () {
-    test(
-      'a new install shows only safe to spend, everything else is opt-in',
-      () {
-        final l = DashboardLayout.defaults();
-        expect(l.active.widgets.map((w) => w.kind), [DashKind.safeToSpend]);
-        expect(l.active.available, contains(DashKind.review));
-        expect(l.active.available, contains(DashKind.health));
-      },
-    );
+  group('default Home', () {
+    test('a new install is never empty and every widget can be removed', () {
+      final l = DashboardLayout.defaults();
+      expect(l.active.widgets.map((w) => w.kind), [
+        DashKind.safeToSpend,
+        DashKind.review,
+        DashKind.recentCaptures,
+        DashKind.budgetProgress,
+        DashKind.upcoming,
+      ]);
+      expect(l.active.available, contains(DashKind.health));
+      var stripped = l;
+      for (final k in l.active.widgets.map((w) => w.kind).toList()) {
+        stripped = stripped.removeWidget(k);
+      }
+      expect(stripped.active.widgets, isEmpty);
+    });
+
+    test('the earlier calm Home is recognised and upgraded, edits are not', () {
+      final calm = DashboardLayout.defaults().calmed();
+      expect(calm.active.widgets.map((w) => w.kind), [DashKind.safeToSpend]);
+      expect(calm.everydayIsCalmDefault, isTrue);
+      expect(calm.withFullerEveryday(), DashboardLayout.defaults());
+      expect(
+        calm.addWidget(DashKind.goals).everydayIsCalmDefault,
+        isFalse,
+        reason: 'a Home the person changed is left alone',
+      );
+      expect(DashboardLayout.defaults().everydayIsCalmDefault, isFalse);
+    });
 
     test('legacy extras keep an older Home looking the same, once', () {
       final once = DashboardLayout.defaults().withLegacyExtras();

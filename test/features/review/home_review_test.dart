@@ -37,6 +37,7 @@ Future<void> pumpHome(WidgetTester t, {bool allReviewed = false}) async {
           MemoryKvStore()
             ..data[DashboardController.calmMigrationKey] = '1'
             ..data[DashboardController.storageKey] = DashboardLayout.defaults()
+                .calmed()
                 .withLegacyExtras()
                 .encode(),
         ),

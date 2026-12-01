@@ -2,7 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app.dart';
+import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/analytics/analytics.dart';
+import 'package:pulse/core/engine/subscriptions.dart' show SubRadar;
+import 'package:pulse/data/recurring_providers.dart' show subRadarProvider;
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
@@ -20,6 +24,8 @@ Future<void> _pump(WidgetTester tester, {String? location}) async {
           MockPulseRepository(latency: Duration.zero),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        kvStoreProvider.overrideWithValue(MemoryKvStore()),
+        subRadarProvider.overrideWith((ref) async => const SubRadar([])),
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,
@@ -37,14 +43,24 @@ Future<void> _pump(WidgetTester tester, {String? location}) async {
 
 void main() {
   testWidgets(
-    'home is calm: safe to spend, which card, nothing else by default',
+    'home is never empty: a default set shows, and the rest is opt-in',
     (tester) async {
       await _pump(tester);
       expect(find.text('Safe to spend today'), findsOneWidget);
       expect(find.text('Which card should I use?'), findsOneWidget);
+      // The default set: what to review, the latest payments, the month so far.
+      expect(
+        find.textContaining('to review', skipOffstage: false),
+        findsWidgets,
+      );
+      await tester.scrollUntilVisible(
+        find.text('Recent'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Recent'), findsOneWidget);
       // Everything else is opt-in.
       expect(find.textContaining('Financial health'), findsNothing);
-      expect(find.text('Recent'), findsNothing);
       expect(find.text('Best moves'), findsNothing);
       expect(find.text('Family'), findsNothing);
       expect(find.text('Monthly close'), findsNothing);
@@ -60,6 +76,11 @@ void main() {
         lessThanOrEqualTo(1),
       );
       // The way to more is one obvious button.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('home-add-widget')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const Key('home-add-widget')), findsOneWidget);
     },
   );

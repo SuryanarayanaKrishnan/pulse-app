@@ -104,7 +104,7 @@ void main() {
       store.data.putIfAbsent(DashboardController.calmMigrationKey, () => '1');
       store.data.putIfAbsent(
         DashboardController.storageKey,
-        () => DashboardLayout.defaults().withLegacyExtras().encode(),
+        () => DashboardLayout.defaults().calmed().withLegacyExtras().encode(),
       );
       tester.view.physicalSize = size * dpr;
       tester.view.devicePixelRatio = dpr;

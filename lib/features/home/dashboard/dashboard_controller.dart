@@ -40,6 +40,7 @@ class DashboardState {
 class DashboardController extends Notifier<DashboardState> {
   static const storageKey = 'home.dashboards';
   static const calmMigrationKey = 'home.calm_v1';
+  static const fullerMigrationKey = 'home.fuller_v1';
 
   var _touched = false;
 
@@ -66,6 +67,19 @@ class DashboardController extends Notifier<DashboardState> {
         }
       } else {
         await _kv.write(calmMigrationKey, '1');
+      }
+      // The calm default left Home nearly empty. Anyone still on it (never
+      // changed Everyday) gets the fuller default once; edits are kept.
+      if (raw != null && raw.isNotEmpty && !offer) {
+        if (await _kv.read(fullerMigrationKey) == null) {
+          if (layout.everydayIsCalmDefault) {
+            layout = layout.withFullerEveryday();
+            await _kv.write(storageKey, layout.encode());
+          }
+          await _kv.write(fullerMigrationKey, '1');
+        }
+      } else if (raw == null || raw.isEmpty) {
+        await _kv.write(fullerMigrationKey, '1');
       }
       state = state.copyWith(layout: layout, offerCalm: offer);
     } on Object {
