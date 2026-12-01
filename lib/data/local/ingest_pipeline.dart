@@ -226,6 +226,7 @@ class IngestPipeline {
     DateTime Function()? clock,
     this.globalMap,
     this.memory,
+    this.aiFallback,
   }) : registry = registry ?? defaultParserRegistry,
        _clock = clock ?? DateTime.now;
 
@@ -238,6 +239,10 @@ class IngestPipeline {
   /// The person's own earlier category choices (on this phone only).
   final MerchantMemory? memory;
   final ParserRegistry registry;
+
+  /// Asked only when the rules read nothing from a message. May return null.
+  /// Must never throw into the pipeline (a failure here means "no guess").
+  final Future<ParsedTransaction?> Function(IngestInput input)? aiFallback;
   final DateTime Function() _clock;
   final _results = StreamController<IngestOutcome>.broadcast();
 
@@ -285,7 +290,14 @@ class IngestPipeline {
     final notice = input.fields == null
         ? parseHoldNotice(text, sender: input.sender, subject: input.title)
         : null;
-    final parsed = notice == null ? _parse(input) : null;
+    var parsed = notice == null ? _parse(input) : null;
+    if (notice == null && parsed == null && input.fields == null) {
+      try {
+        parsed = await aiFallback?.call(input);
+      } on Object catch (e) {
+        debugPrint('AI fallback failed: $e');
+      }
+    }
     if (notice == null && parsed == null) {
       return const IngestOutcome(
         IngestStatus.ignored,

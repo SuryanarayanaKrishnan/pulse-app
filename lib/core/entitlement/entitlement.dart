@@ -11,7 +11,11 @@ enum PlusFeature {
 
   /// Every LLM-powered feature (summaries, explanations). Core budgeting and
   /// card advice run on rules and on-device logic and never need this.
-  aiSummaries('AI summaries');
+  aiSummaries('AI summaries'),
+
+  /// The on-device assistant that can act in the app (move a transaction,
+  /// add a category, teach a bank message format). Always asks first.
+  assistant('Assistant');
 
   const PlusFeature(this.label);
   final String label;
