@@ -147,9 +147,9 @@ void main() {
     await _settle(t);
     await _createViaSheet(t);
 
-    await t.tap(find.byIcon(Icons.add_rounded));
+    await t.tap(find.byIcon(Icons.add_rounded).first);
     await _settle(t);
-    await t.tap(find.text('Add expense'));
+    await t.tap(find.text('Add expense').last);
     await _settle(t);
     await t.enterText(find.byType(TextField).at(0), 'Dinner');
     await t.enterText(find.byType(TextField).at(1), '100');

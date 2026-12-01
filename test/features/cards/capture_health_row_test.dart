@@ -42,7 +42,10 @@ void main() {
       Brightness.dark,
     );
     expect(find.byKey(const Key('capture_dot_green')), findsOneWidget);
-    expect(find.text('Capturing normally, last SMS 2 days ago'), findsOneWidget);
+    expect(
+      find.text('Capturing normally, last SMS 2 days ago'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows nothing while still learning', (tester) async {

@@ -86,7 +86,9 @@ CaptureHealth evaluateCaptureHealth({
             .toList()
           ..sort();
     if (days.length < minArrivals) continue;
-    final recent = days.sublist(days.length > _window ? days.length - _window : 0);
+    final recent = days.sublist(
+      days.length > _window ? days.length - _window : 0,
+    );
     final gaps = <int>[
       for (var i = 1; i < recent.length; i++)
         recent[i].difference(recent[i - 1]).inDays,
@@ -97,7 +99,10 @@ CaptureHealth evaluateCaptureHealth({
     // Arrivals on the same day give a median of 0; treat that as one day so
     // the threshold stays at the weekly floor.
     final typical = median < 1 ? 1.0 : median;
-    final threshold = _max(minQuietDays.toDouble(), typical * _gapsBeforeWarning);
+    final threshold = _max(
+      minQuietDays.toDouble(),
+      typical * _gapsBeforeWarning,
+    );
 
     final healthy = CaptureHealth(
       CaptureHealthLevel.healthy,

@@ -39,7 +39,10 @@ class MonthFlows {
     String label(String id) =>
         cats.where((c) => c.id == id).firstOrNull?.label ?? id;
     for (final t in txs) {
-      if (t.excluded || t.category.isTransfer || cycleKeyFor(CalDate(t.date.year, t.date.month, t.date.day), payday) != key)
+      if (t.excluded ||
+          t.category.isTransfer ||
+          cycleKeyFor(CalDate(t.date.year, t.date.month, t.date.day), payday) !=
+              key)
         continue;
       final minor = (t.amount * 100).round();
       final id = t.category.id;

@@ -50,15 +50,18 @@ void main() {
     expect(c.read(nudgeProvider.notifier).current(), isNull);
   });
 
-  test('a later open offers the next unseen one; reset brings all back', () async {
-    final kv = MemoryKvStore()
-      ..data['tour.seen'] = '1'
-      ..data['nudge.seen.salary'] = '1'
-      ..data['nudge.last'] = '0';
-    final c = await _make(kv);
-    final n = c.read(nudgeProvider.notifier);
-    expect(n.current()?.id, 'statements');
-    await n.resetAll();
-    expect(c.read(nudgeProvider).seen, isEmpty);
-  });
+  test(
+    'a later open offers the next unseen one; reset brings all back',
+    () async {
+      final kv = MemoryKvStore()
+        ..data['tour.seen'] = '1'
+        ..data['nudge.seen.salary'] = '1'
+        ..data['nudge.last'] = '0';
+      final c = await _make(kv);
+      final n = c.read(nudgeProvider.notifier);
+      expect(n.current()?.id, 'statements');
+      await n.resetAll();
+      expect(c.read(nudgeProvider).seen, isEmpty);
+    },
+  );
 }

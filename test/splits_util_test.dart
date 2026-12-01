@@ -78,4 +78,49 @@ void main() {
     expect(groupBalances(done)['a'], 30);
     expect(simplifyDebts(groupBalances(done)).single.from, 'c');
   });
+
+  test(
+    'peopleBalances adds a friend up across groups and drops settled ones',
+    () {
+      const me = Member('me', 'Me', Color(0xFF000000));
+      const sara1 = Member('s1', 'Sara', Color(0xFF000000));
+      const sara2 = Member('s2', 'sara', Color(0xFF000000));
+      const omar = Member('o', 'Omar', Color(0xFF000000));
+      SplitExpense ex(String id, String paidBy, double amt, List<String> who) =>
+          SplitExpense(
+            id: id,
+            title: id,
+            paidBy: paidBy,
+            amount: amt,
+            participants: who,
+            date: d,
+          );
+      final groups = [
+        SplitGroup(
+          id: 'g1',
+          name: 'Trip',
+          emoji: 'x',
+          members: const [me, sara1],
+          expenses: [
+            ex('1', 'me', 100, const ['me', 's1']),
+          ],
+        ),
+        SplitGroup(
+          id: 'g2',
+          name: 'Flat',
+          emoji: 'x',
+          members: const [me, sara2, omar],
+          expenses: [
+            ex('2', 's2', 30, const ['me', 's2']),
+            ex('3', 'me', 40, const ['me', 'o']),
+            ex('4', 'o', 40, const ['me', 'o']),
+          ],
+        ),
+      ];
+      final p = peopleBalances(groups);
+      expect(p.length, 1);
+      expect(p.first.$1.name, 'Sara');
+      expect(p.first.$2, 35.0); // owed 50 in Trip, owes 15 in Flat
+    },
+  );
 }

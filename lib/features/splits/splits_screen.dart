@@ -165,6 +165,7 @@ class _Body extends ConsumerWidget {
     final c = context.pc;
     final (owed, owe) = myTotals(groups);
     final net = owed - owe;
+    final people = peopleBalances(groups);
     // Payments others say they made to you, waiting on you.
     final toConfirm = [
       for (final g in groups)
@@ -184,6 +185,24 @@ class _Body extends ConsumerWidget {
           caption:
               '${Money.aed(owed, decimals: false)} owed to you · ${Money.aed(owe, decimals: false)} you owe',
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.sm,
+            Space.gutter,
+            0,
+          ),
+          child: PrimaryButton(
+            key: const Key('splits-add-expense'),
+            label: 'Add expense',
+            icon: Icons.add_rounded,
+            onPressed: () => showPulseSheet<void>(
+              context,
+              full: true,
+              builder: (_) => AddSplitSheet(groups: groups),
+            ),
+          ),
+        ),
         if (toConfirm.isNotEmpty) ...[
           const SectionHeader('Needs you'),
           RowGroup(
@@ -198,6 +217,28 @@ class _Body extends ConsumerWidget {
                   trailing: TextAction(
                     'Confirm',
                     onTap: () => confirmReceived(context, ref, g, s),
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (people.isNotEmpty) ...[
+          const SectionHeader('People'),
+          RowGroup(
+            indent: ListRow.leadingInset,
+            children: [
+              for (final (m, v) in people)
+                ListRow(
+                  key: ValueKey('person-${m.name}'),
+                  leading: MemberAvatar(m),
+                  title: m.name,
+                  subtitle: v > 0 ? 'owes you' : 'you owe',
+                  subtitleColor: v > 0 ? c.positive : null,
+                  trailing: Text(
+                    Money.aed(v.abs()),
+                    style: PulseTheme.amount(
+                      v > 0 ? c.positive : c.textPrimary,
+                    ),
                   ),
                 ),
             ],

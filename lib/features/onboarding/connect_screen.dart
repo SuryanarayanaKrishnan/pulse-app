@@ -543,9 +543,7 @@ class _CardTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: context.tt.bodySmall!.copyWith(
-                      color: c.textPrimary,
-                    ),
+                    style: context.tt.bodySmall!.copyWith(color: c.textPrimary),
                   ),
                 ],
               ),

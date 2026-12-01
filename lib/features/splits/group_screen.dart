@@ -144,6 +144,27 @@ class _Body extends ConsumerWidget {
           caption:
               '${g.expenses.length} ${g.expenses.length == 1 ? 'expense' : 'expenses'} · ${Money.aed(g.total, decimals: false)} in total',
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.sm,
+            Space.gutter,
+            0,
+          ),
+          child: PrimaryButton(
+            key: const Key('group-add-expense'),
+            label: 'Add expense',
+            icon: Icons.add_rounded,
+            onPressed: () => showPulseSheet<void>(
+              context,
+              full: true,
+              builder: (_) => AddSplitSheet(
+                groups: ref.read(splitGroupsProvider).value ?? [g],
+                initial: g,
+              ),
+            ),
+          ),
+        ),
         const SectionHeader('People'),
         RowGroup(
           indent: ListRow.leadingInset,
@@ -188,10 +209,7 @@ class _Body extends ConsumerWidget {
                 title: e.title,
                 subtitle:
                     '${g.member(e.paidBy)?.name ?? 'Someone'} paid · ${DateFormat('d MMM').format(e.date)}',
-                trailing: Text(
-                  Money.aed(e.amount),
-                  style: PulseTheme.amount(c.textPrimary),
-                ),
+                trailing: _ExpenseEffect(e),
               ),
             for (final s in g.settlements)
               ListRow(
@@ -206,6 +224,33 @@ class _Body extends ConsumerWidget {
               ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// What an expense means for you: the total in the corner, and under it what
+/// you lent or owe, so the list reads without opening anything.
+class _ExpenseEffect extends StatelessWidget {
+  const _ExpenseEffect(this.e);
+  final SplitExpense e;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final mine = shareOf(e, 'me');
+    final lent = e.paidBy == 'me' ? e.amount - mine : 0.0;
+    final owe = e.paidBy == 'me' ? 0.0 : mine;
+    final (text, color) = lent > 0.005
+        ? ('you lent ${Money.aed(lent, decimals: false)}', c.positive)
+        : owe > 0.005
+        ? ('you owe ${Money.aed(owe, decimals: false)}', c.textSecondary)
+        : ('not involved', c.textTertiary);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(Money.aed(e.amount), style: PulseTheme.amount(c.textPrimary)),
+        Text(text, style: context.tt.labelSmall!.copyWith(color: color)),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/entitlement/entitlement.dart';
 import '../../core/entitlement/plus_gate.dart';
+import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
@@ -94,16 +95,21 @@ class BestMoveCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                locked ? Icons.lock_outline_rounded : Icons.layers_outlined,
-                size: 20,
-                color: locked ? c.textTertiary : c.accent,
-              ),
-              const SizedBox(width: Space.sm),
-              Text(
-                '${combo.cardIds.length} cards',
-                style: context.tt.labelMedium!.copyWith(color: c.textSecondary),
-              ),
+              if (combo.hasSaving && !locked)
+                Text(
+                  'SAVE',
+                  style: context.tt.labelSmall!.copyWith(
+                    color: c.positive,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                )
+              else
+                Icon(
+                  locked ? Icons.lock_outline_rounded : Icons.layers_outlined,
+                  size: 18,
+                  color: locked ? c.textTertiary : c.accent,
+                ),
               const Spacer(),
               if (isNew)
                 Container(
@@ -126,7 +132,34 @@ class BestMoveCard extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: Space.sm),
+          if (combo.hasSaving) ...[
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: Money.aed(combo.annualSavingAed!, decimals: false),
+                      style: PulseTheme.amount(
+                        c.positive,
+                        size: PulseTheme.heroFigureSize - 4,
+                      ),
+                    ),
+                    TextSpan(
+                      text: ' / year',
+                      style: context.tt.labelMedium!.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                key: Key('best_move_saving_${combo.id}'),
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.xs),
           Expanded(
             child: Text(
               combo.title,
@@ -135,20 +168,12 @@ class BestMoveCard extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (combo.hasSaving) ...[
-            Text(
-              'Up to ${Money.aed(combo.annualSavingAed!, decimals: false)} a year',
-              style: context.tt.titleSmall!.copyWith(color: c.positive),
-            ),
-            Text(
-              'Estimate, not a promise',
-              style: context.tt.labelSmall!.copyWith(color: c.textTertiary),
-            ),
-          ] else
-            Text(
-              'Card tip',
-              style: context.tt.labelMedium!.copyWith(color: c.textSecondary),
-            ),
+          Text(
+            combo.hasSaving
+                ? '${combo.cardIds.length} cards · estimate'
+                : 'Card tip',
+            style: context.tt.labelSmall!.copyWith(color: c.textTertiary),
+          ),
         ],
       ),
     );

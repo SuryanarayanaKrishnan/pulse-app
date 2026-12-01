@@ -5,17 +5,14 @@ void main() {
   final now = DateTime(2026, 12, 1);
   const bank = 'https://www.mashreq.com/en/uae/neo/cards';
 
-  FactFreshness f({
-    String? url = bank,
-    DateTime? on,
-    SourceStatus? status,
-  }) => factFreshness(
-    issuer: 'Mashreq',
-    sourceUrl: url,
-    checkedOn: on,
-    now: now,
-    status: status,
-  );
+  FactFreshness f({String? url = bank, DateTime? on, SourceStatus? status}) =>
+      factFreshness(
+        issuer: 'Mashreq',
+        sourceUrl: url,
+        checkedOn: on,
+        now: now,
+        status: status,
+      );
 
   test('bank source read recently says where and how long ago', () {
     final r = f(on: DateTime(2026, 11, 28));
@@ -58,8 +55,10 @@ void main() {
   });
 
   test('no source or no date is unverified', () {
-    expect(f(url: null, on: DateTime(2026, 11, 28)).level,
-        FreshnessLevel.unverified);
+    expect(
+      f(url: null, on: DateTime(2026, 11, 28)).level,
+      FreshnessLevel.unverified,
+    );
     expect(f(on: null).label, 'Not verified yet');
   });
 
@@ -76,7 +75,11 @@ void main() {
     final m = sourceStatusFromPack({
       'version': 1,
       'cards': {
-        'a': {'status': 'changed', 'read_on': '2026-11-29', 'changed_on': '2026-11-29'},
+        'a': {
+          'status': 'changed',
+          'read_on': '2026-11-29',
+          'changed_on': '2026-11-29',
+        },
         'b': 'junk',
         'c': {'status': 'ok'},
       },
@@ -104,7 +107,10 @@ void main() {
         lastConfirmed: DateTime(2026, 11, 28),
         sourceUrls: src,
         now: now,
-        cardStatuses: const [null, SourceStatus(status: 'changed')],
+        cardStatuses: const [
+          null,
+          SourceStatus(status: 'changed'),
+        ],
       );
       expect(r.level, FreshnessLevel.needsCheck);
     });
@@ -119,8 +125,11 @@ void main() {
         FreshnessLevel.aging,
       );
       expect(
-        comboFreshness(lastConfirmed: null, sourceUrls: const [], now: now)
-            .level,
+        comboFreshness(
+          lastConfirmed: null,
+          sourceUrls: const [],
+          now: now,
+        ).level,
         FreshnessLevel.unverified,
       );
     });

@@ -154,15 +154,15 @@ void main() {
         expect(
           find.descendant(
             of: card,
-            matching: find.text('Up to AED 3,041 a year'),
+            matching: find.byKey(
+              const Key('best_move_saving_reddit-tabby-sib-chain'),
+            ),
           ),
           findsOneWidget,
         );
+        expect(find.textContaining('AED 3,041'), findsWidgets);
         expect(
-          find.descendant(
-            of: card,
-            matching: find.text('Estimate, not a promise'),
-          ),
+          find.descendant(of: card, matching: find.textContaining('estimate')),
           findsOneWidget,
         );
         expect(find.byKey(const Key('best_move_new')), findsOneWidget);
@@ -191,12 +191,8 @@ void main() {
           find.textContaining('Not counted in the figure'),
           findsOneWidget,
         );
-        expect(
-          find.textContaining(
-            'Potential saving: up to AED 3,041 a year (estimate)',
-          ),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('combo_hero_saving')), findsOneWidget);
+        expect(find.text('You could save'), findsOneWidget);
         expect(find.textContaining('Tabby repayment fee'), findsNothing);
         expect(find.textContaining('+ AED 3,600 a year'), findsOneWidget);
         expect(find.textContaining('- AED 360 a year'), findsOneWidget);

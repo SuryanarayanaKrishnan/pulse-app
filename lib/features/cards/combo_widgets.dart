@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/engine/freshness.dart';
 import '../../core/entitlement/entitlement.dart';
 import '../../core/entitlement/plus_gate.dart';
+import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
@@ -101,10 +102,10 @@ class ComboRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'Up to ${Money.aed(combo.annualSavingAed!, decimals: false)}',
-                  style: context.tt.labelLarge!.copyWith(color: c.positive),
+                  Money.aed(combo.annualSavingAed!, decimals: false),
+                  style: PulseTheme.amount(c.positive, size: 18),
                 ),
-                Text('a year, estimate', style: context.tt.labelSmall),
+                Text('a year', style: context.tt.labelSmall),
                 if (locked) const PlusBadge(),
               ],
             )
@@ -142,8 +143,40 @@ class ComboDetailSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(combo.title, style: context.tt.headlineSmall),
-              const SizedBox(height: Space.sm),
+              if (combo.hasSaving) ...[
+                Text(
+                  'You could save',
+                  style: context.tt.labelMedium!.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: Money.aed(
+                          combo.annualSavingAed!,
+                          decimals: false,
+                        ),
+                        style: PulseTheme.amount(
+                          c.positive,
+                          size: PulseTheme.heroFigureSize + 8,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' a year',
+                        style: context.tt.titleSmall!.copyWith(
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  key: const Key('combo_hero_saving'),
+                ),
+                const SizedBox(height: Space.xs),
+              ],
+              Text(combo.title, style: context.tt.titleLarge),
+              const SizedBox(height: Space.xs),
               Text(
                 combo.confidenceLabel,
                 style: context.tt.labelMedium!.copyWith(color: c.textSecondary),
@@ -165,30 +198,41 @@ class ComboDetailSheet extends StatelessWidget {
                 },
               ),
               const SizedBox(height: Space.lg),
-              Text(combo.body, style: context.tt.bodyLarge),
+              // Worked flows say it in the steps, so no paragraph on top.
+              if (combo.steps.isEmpty)
+                Text(combo.body, style: context.tt.bodyLarge),
               if (combo.steps.isNotEmpty) ...[
                 const SizedBox(height: Space.md),
                 Text('How it works', style: context.tt.titleSmall),
                 const SizedBox(height: Space.xs),
                 for (final (i, s) in combo.steps.indexed)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: Space.xs),
-                    child: Text(
-                      s.counted
-                          ? '${i + 1}. ${s.text}'
-                          : '${i + 1}. ${s.text} Not counted in the figure: ${s.whyNotCounted ?? 'unproven'}',
-                      style: context.tt.bodyMedium!.copyWith(
-                        color: s.counted ? null : c.textSecondary,
-                      ),
+                    padding: const EdgeInsets.only(bottom: Space.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${i + 1}. ${s.text}',
+                          style: context.tt.bodyMedium!.copyWith(
+                            color: s.counted ? null : c.textSecondary,
+                          ),
+                        ),
+                        if (!s.counted)
+                          Text(
+                            'Not counted in the figure: ${s.whyNotCounted ?? 'unproven'}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tt.labelSmall!.copyWith(
+                              color: c.warning,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],
               if (combo.hasSaving) ...[
                 const SizedBox(height: Space.md),
-                Text(
-                  'Potential saving: up to ${Money.aed(combo.annualSavingAed!, decimals: false)} a year (estimate)',
-                  style: context.tt.titleSmall!.copyWith(color: c.positive),
-                ),
+                Text('How we got there', style: context.tt.titleSmall),
                 if (combo.breakdown.isNotEmpty)
                   for (final b in combo.breakdown)
                     Padding(
