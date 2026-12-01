@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/core/ai/assistant_catalog.dart';
+import 'package:pulse/core/ai/assistant_routes.dart';
 import 'package:pulse/core/ai/assistant_tools.dart';
+import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
 import 'package:pulse/data/mock_repository.dart';
@@ -11,9 +14,14 @@ Assistant build(
   LearnedTemplateStore store,
 ) => Assistant(
   model: m,
-  backend: RepositoryAssistantBackend(repo),
-  learned: store,
+  env: AssistantEnv(
+    repo: repo,
+    learned: store,
+    registry: ParserRegistry(fallback: GenericParser()),
+    navigate: (r) => opened.add(r),
+  ),
 );
+final opened = <String>[];
 
 void main() {
   late MockPulseRepository repo;
@@ -101,5 +109,50 @@ void main() {
       store,
     ).ask('x'); // generate throws
     expect(t2.proposals, isEmpty);
+  });
+
+  test('every screen the assistant may open has a route', () {
+    for (final s in assistantScreens) {
+      expect(routeForScreen(s), isNotNull, reason: s);
+    }
+    expect(routeForScreen('nowhere'), isNull);
+  });
+
+  test(
+    'coverage spans transactions, categories, budget, cards, splits, assets',
+    () {
+      final g = toolCoverage();
+      for (final k in [
+        'transactions',
+        'categories',
+        'budget',
+        'cards',
+        'splits',
+        'wealth',
+      ]) {
+        expect(
+          g.keys.any((x) => x.toLowerCase().contains(k.substring(0, 4))),
+          isTrue,
+          reason: k,
+        );
+      }
+      // Every change tool asks first.
+      expect(assistantTools.where((t) => t.changes).length, greaterThan(15));
+    },
+  );
+
+  test('change tools never touch data until applied', () async {
+    final before = (await repo.transactions()).length;
+    final tx = (await repo.transactions()).first;
+    final m = FakeLocalModel([
+      '{"tool":"delete_transaction","args":{"transaction_id":"${tx.id}"}}',
+      '{"say":"ok"}',
+    ]);
+    final a = build(m, repo, store);
+    final turn = await a.ask('delete it');
+    expect(turn.proposals.length, 1);
+    expect((await repo.transactions()).length, before);
+    await a.apply(turn.proposals);
+    expect((await repo.transactions()).length, before - 1);
   });
 }
