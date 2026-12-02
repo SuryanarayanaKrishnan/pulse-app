@@ -21,9 +21,9 @@ import 'package:pulse/data/models.dart';
 /// the rules read it or the AI does, and later the twice-daily review looks
 /// at what is still waiting for a tap.
 const odd =
-    'Dear customer, your Zeta Bank card ending 4821 was charged 1,250.75 QAR by BLUE FALCON CAFE on 25-NOV-2026. Bal 9,000.00 QAR.';
+    'Dear customer, QAR 1,250.75 settled at BLUE FALCON CAFE using your Zeta Bank card ending 4821 on 25-NOV-2026. Bal 9,000.00 QAR.';
 const odd2 =
-    'Dear customer, your Zeta Bank card ending 1111 was charged 30.00 QAR by SHELL STATION on 26-NOV-2026. Bal 8,970.00 QAR.';
+    'Dear customer, QAR 30.00 settled at SHELL STATION using your Zeta Bank card ending 1111 on 26-NOV-2026. Bal 8,970.00 QAR.';
 const oddJson =
     '{"is_transaction":true,"amount":"1250.75","currency":"QAR","direction":"debit","merchant":"BLUE FALCON CAFE","last4":"4821"}';
 const readable =
@@ -37,6 +37,10 @@ void main() {
   });
 
   final now = DateTime.utc(2026, 11, 28, 8);
+  // ZETA is a bank the person added ("Add a bank"); without that its texts
+  // are from a stranger and are never read, by rules or by the model.
+  setUpAll(() => defaultParserRegistry.setUserSenders(['ZETA']));
+  tearDownAll(() => defaultParserRegistry.setUserSenders(const []));
   late PulseDatabase db;
   late MemoryKvStore kv;
   late FakeLocalModel model;

@@ -26,7 +26,9 @@ class SampleReading {
 SampleReading? readBankSample(String sender, String body) {
   final text = body.trim();
   if (text.isEmpty || isOtpMessage(text)) return null;
-  final p = defaultParserRegistry.parse(text); // the sender is the one being added
+  final p = defaultParserRegistry.parse(
+    text,
+  ); // the sender is the one being added
   if (p == null) return null;
   final m = p.merchantRaw?.trim();
   return SampleReading(

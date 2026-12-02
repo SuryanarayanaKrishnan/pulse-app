@@ -291,7 +291,11 @@ class IngestPipeline {
         ? parseHoldNotice(text, sender: input.sender, subject: input.title)
         : null;
     var parsed = notice == null ? _parse(input) : null;
-    if (notice == null && parsed == null && input.fields == null) {
+    if (notice == null &&
+        parsed == null &&
+        input.fields == null &&
+        (input.institution != null ||
+            !registry.isStrangerSender(input.sender))) {
       try {
         parsed = await aiFallback?.call(input);
       } on Object catch (e) {

@@ -14,7 +14,8 @@ void main() {
         'Purchase of AED 45.00 with Credit Card ending 1234 at CARREFOUR, DUBAI.';
     expect(reg.parse(spend, sender: 'ENBD-ALERT'), isNotNull); // via text
     expect(institutions.fromSender('ENBD-ALERT'), isNull);
-    const promo = 'Purchase of AED 45.00 with Credit Card ending 1234 at X. Double points weekend';
+    const promo =
+        'Purchase of AED 45.00 with Credit Card ending 1234 at X. Double points weekend';
     expect(reg.parse(promo, sender: 'ENBD'), isNotNull);
     final n = applyParserRules(reg, {
       'version': 4,
@@ -30,7 +31,11 @@ void main() {
     expect(n, 3);
     expect(institutions.fromSender('ENBD-ALERT'), 'enbd');
     expect(reg.parse(promo, sender: 'ENBD'), isNull);
-    expect(reg.parse(promo, sender: 'ADCB'), isNotNull, reason: 'sender scoped');
+    expect(
+      reg.parse(promo, sender: 'ADCB'),
+      isNotNull,
+      reason: 'sender scoped',
+    );
     expect(reg.parse(spend, sender: 'ENBD'), isNotNull);
     applyParserRules(reg, {'version': 5});
     expect(reg.parse(promo, sender: 'ENBD'), isNotNull);

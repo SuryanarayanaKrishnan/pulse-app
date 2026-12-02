@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
-import 'package:pulse/core/engine/types.dart';
 
 /// Capture regression harness: every message in the labelled corpus
 /// (tool/gen_capture_corpus.py) must come out exactly as labelled.
@@ -11,11 +10,9 @@ import 'package:pulse/core/engine/types.dart';
 /// logged) per bank, and fails on any single miss.
 void main() {
   final cases = [
-    for (final e
-        in jsonDecode(
-              File('test/fixtures/capture/corpus.json').readAsStringSync(),
-            )
-            as List)
+    for (final e in jsonDecode(
+      File('test/fixtures/capture/corpus.json').readAsStringSync(),
+    ) as List)
       Map<String, Object?>.from(e as Map),
   ];
   final at = DateTime.utc(2026, 12, 2, 6, 0);
@@ -46,7 +43,9 @@ void main() {
       if (exp['outcome'] == 'ignore') {
         if (p != null) {
           bump(fp, bank);
-          fails.add('JUNK LOGGED [$bank/${exp['why']}] $short -> ${p.amountMinor}');
+          fails.add(
+            'JUNK LOGGED [$bank/${exp['why']}] $short -> ${p.amountMinor}',
+          );
         } else {
           bump(tn, bank);
         }
@@ -56,9 +55,11 @@ void main() {
       if (p == null) {
         problems.add('MISSED');
       } else {
-        if (p.amountMinor != exp['amt']) problems.add('amount ${p.amountMinor}');
+        if (p.amountMinor != exp['amt'])
+          problems.add('amount ${p.amountMinor}');
         if (p.currency != exp['cur']) problems.add('cur ${p.currency}');
-        if (p.direction.name != exp['dir']) problems.add('dir ${p.direction.name}');
+        if (p.direction.name != exp['dir'])
+          problems.add('dir ${p.direction.name}');
         if (exp['l4'] != null && p.last4 != exp['l4']) {
           problems.add('last4 ${p.last4}');
         }
@@ -77,13 +78,15 @@ void main() {
     }
     final banks = {...tp.keys, ...fn.keys, ...fp.keys, ...tn.keys}.toList()
       ..sort();
-    final b = StringBuffer('\nbank      logged ok  missed  junk-logged  junk-ignored\n');
+    final b = StringBuffer(
+      '\nbank      logged ok  missed  junk-logged  junk-ignored\n',
+    );
     for (final k in banks) {
       b.writeln(
         '${k.padRight(9)} ${'${tp[k] ?? 0}'.padLeft(9)} ${'${fn[k] ?? 0}'.padLeft(7)} ${'${fp[k] ?? 0}'.padLeft(12)} ${'${tn[k] ?? 0}'.padLeft(13)}',
       );
     }
-    final sum = (Map<String, int> m) => m.values.fold(0, (a, x) => a + x);
+    int sum(Map<String, int> m) => m.values.fold(0, (a, x) => a + x);
     b.writeln(
       'TOTAL ${cases.length} cases: recall ${sum(tp)}/${sum(tp) + sum(fn)}, '
       'junk rejected ${sum(tn)}/${sum(tn) + sum(fp)}',

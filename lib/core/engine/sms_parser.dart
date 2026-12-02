@@ -180,8 +180,12 @@ final List<Template> commonTemplates = [
   tpl(
     r'your [\w ]{0,30}?card[^.]{0,20}?{L4} (?:has been|was) used for {AMT}(?: at {M})?',
   ),
-  tpl(r'{AMT} (?:has been )?(?:deducted|withdrawn) from your account as (?:pos|atm) transaction'),
-  tpl(r'{AMT} (?:has been )?debited from your (?:credit|charge)[/ \w]{0,12}card for (?:cash advance|[\w ]{0,20}?) ?(?:at {M})?'),
+  tpl(
+    r'{AMT} (?:has been )?(?:deducted|withdrawn) from your account as (?:pos|atm) transaction',
+  ),
+  tpl(
+    r'{AMT} (?:has been )?debited from your (?:credit|charge)[/ \w]{0,12}card for (?:cash advance|[\w ]{0,20}?) ?(?:at {M})?',
+  ),
   tpl(
     r'{AMT} (?:has been |was )?(?:transferred|sent) from your (?:a/c|acct|account)[^.]{0,12}?{L4}(?: to {M})?',
   ),
@@ -415,7 +419,9 @@ String? bankFromEmailSender(String? sender) {
   final host = sender.substring(at + 1).toLowerCase().split('>').first.trim();
   final labels = host.split('.');
   if (labels.length < 2) return null;
-  return institutions.resolveKey(labels[labels.length - 2 < 0 ? 0 : labels.length - 2]);
+  return institutions.resolveKey(
+    labels[labels.length - 2 < 0 ? 0 : labels.length - 2],
+  );
 }
 
 class ParserRegistry {
@@ -445,6 +451,7 @@ class ParserRegistry {
     if (s.isEmpty || _noSender.contains(s.toLowerCase())) return false;
     if (_parsers.containsKey(normName(s)) ||
         institutions.fromSender(s) != null ||
+        institutions.resolveKey(s) != null ||
         bankFromEmailSender(s) != null ||
         _userSenders.contains(normName(s))) {
       return false;

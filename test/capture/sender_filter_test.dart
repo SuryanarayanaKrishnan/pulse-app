@@ -54,7 +54,14 @@ void main() {
   });
 
   test('telcos, shops and phone numbers never pass', () {
-    for (final a in ['Etisalat', 'du', 'NOON', 'Careem', '+971501234567', '971501234567']) {
+    for (final a in [
+      'Etisalat',
+      'du',
+      'NOON',
+      'Careem',
+      '+971501234567',
+      '971501234567',
+    ]) {
       expect(isBankSender(a, pushed), isFalse, reason: a);
     }
   });
