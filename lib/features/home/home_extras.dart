@@ -146,7 +146,7 @@ class CloseTile extends ConsumerWidget {
     return RowGroup(
       children: [
         ListRow(
-          title: 'Monthly close',
+          title: 'Check my statements',
           subtitle: attention == 0
               ? 'Every statement matches'
               : '$attention ${attention == 1 ? 'statement needs' : 'statements need'} you',

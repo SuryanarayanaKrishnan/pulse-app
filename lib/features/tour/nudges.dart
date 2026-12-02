@@ -50,7 +50,7 @@ final nudges = <Nudge>[
     id: 'which_card',
     icon: Icons.bolt_rounded,
     title: 'Best card, before you pay',
-    body: 'Tap the bolt on Cards and Pulse names the card to use.',
+    body: 'Tap Which card to use on Cards and Pulse names the card to use.',
     route: Routes.whichCard,
     relevant: _hasCards,
   ),

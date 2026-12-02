@@ -28,6 +28,7 @@ import 'quick_pick_sheet.dart';
 import 'tabby_instalments_section.dart';
 import 'suggestion_widgets.dart';
 import 'card_planner_section.dart';
+import '../discover/feature_shortcuts.dart';
 import 'welcome_offers_section.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
@@ -78,25 +79,42 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                         onTap: () => showAddMenu(context),
                       ),
                     ),
-                    RoundIconButton(
-                      key: const Key('cards-combos-button'),
-                      icon: Icons.layers_outlined,
-                      label: 'Card combos and best moves',
-                      badge: ref.watch(newHighValueCombosProvider).isNotEmpty,
-                      onTap: () => showAllCombos(context),
-                    ),
-                    CoachTarget(
-                      id: 'which',
-                      child: TabTip(
-                        tab: TipTab.cards,
-                        child: RoundIconButton(
-                          icon: Icons.bolt_rounded,
-                          label: 'Which card should I use?',
-                          onTap: () => showWhichCard(context, ref),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.gutter,
+                    0,
+                    Space.gutter,
+                    Space.lg,
+                  ),
+                  child: Wrap(
+                    spacing: Space.sm,
+                    runSpacing: Space.sm,
+                    children: [
+                      CoachTarget(
+                        id: 'which',
+                        child: TabTip(
+                          tab: TipTab.cards,
+                          child: QuickChip(
+                            key: const Key('cards-which-button'),
+                            icon: Icons.bolt_rounded,
+                            label: 'Which card to use',
+                            onTap: () => showWhichCard(context, ref),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      QuickChip(
+                        key: const Key('cards-combos-button'),
+                        icon: Icons.layers_outlined,
+                        label: 'Best combos',
+                        badge: ref
+                            .watch(newHighValueCombosProvider)
+                            .isNotEmpty,
+                        onTap: () => showAllCombos(context),
+                      ),
+                    ],
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(

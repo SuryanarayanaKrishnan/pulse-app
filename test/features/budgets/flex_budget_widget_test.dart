@@ -195,6 +195,10 @@ void main() {
         double pool() =>
             tester.widget<HeroNumber>(find.byKey(const Key('flex_hero'))).value;
         final before = pool();
+        // Scroll a little first: the floating Add and Ask buttons slide away
+        // while scrolling down, so they never sit on the link.
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await settle(tester);
         await tester.tap(find.text('Move money').first);
         await settle(tester);
         expect(find.text('Move money'), findsWidgets);
@@ -235,6 +239,10 @@ void main() {
       (tester) async {
         final rec = Rec();
         await pumpBudget(tester, rec);
+        // Scroll a little first: the floating Add and Ask buttons slide away
+        // while scrolling down, so they never sit on the link.
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -80));
+        await settle(tester);
         await tester.tap(find.text('Move money').first);
         await settle(tester);
         await tester.ensureVisible(find.byKey(const Key('to_dining')));

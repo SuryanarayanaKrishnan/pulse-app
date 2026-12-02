@@ -248,7 +248,7 @@ class _Body extends ConsumerWidget {
               ),
               SummaryTile.link(
                 icon: Icons.fact_check_outlined,
-                label: 'Monthly close',
+                label: 'Check my statements',
                 caption: statements == null
                     ? null
                     : (attention == 0
@@ -289,7 +289,7 @@ class _Body extends ConsumerWidget {
               ),
               SummaryTile.link(
                 icon: Icons.auto_mode_rounded,
-                label: 'Automations',
+                label: 'Auto-sort',
                 caption: rules == null
                     ? null
                     : '${rules.length} ${rules.length == 1 ? 'rule' : 'rules'}',

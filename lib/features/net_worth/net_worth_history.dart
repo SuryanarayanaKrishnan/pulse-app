@@ -84,7 +84,7 @@ class NetWorthHistorySection extends ConsumerWidget {
               height: 150,
               format: Money.aedCompact,
               series: [
-                ChartSeries('Net worth', [
+                ChartSeries('Total worth', [
                   for (final p in shown) p.netMinor / 100,
                 ], c.accent),
               ],
@@ -218,7 +218,7 @@ class AssetsVsLiabilities extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Assets and liabilities'),
+        const SectionHeader('What you own and owe'),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.gutter,
@@ -230,12 +230,12 @@ class AssetsVsLiabilities extends StatelessWidget {
             key: const Key('assets_vs_liabilities'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              bar('Assets', totalA, [
+              bar('You own', totalA, [
                 for (final (i, e) in aEntries.indexed)
                   (e.key.label, e.value, shade(i, aEntries.length, c.accent)),
               ], const Key('bar_assets')),
               const SizedBox(height: Space.xl),
-              bar('Liabilities', totalL, [
+              bar('You owe', totalL, [
                 for (final (i, e) in lEntries.indexed)
                   (e.key, e.value, shade(i, lEntries.length, c.warning)),
               ], const Key('bar_liabilities')),

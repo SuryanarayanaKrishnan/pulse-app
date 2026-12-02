@@ -325,7 +325,7 @@ class _Home extends ConsumerWidget {
               subtitle: 'Locked so only your household can read it. Not even Pulse can.',
               subtitleColor: c.textTertiary,
               trailing: TextAction(
-                'Sync now',
+                'Update now',
                 onTap: () async {
                   try {
                     await svc.sync();
@@ -357,9 +357,9 @@ class _Home extends ConsumerWidget {
 
   String _statusLine(HouseholdStatus s) {
     final t = s.lastSuccess;
-    if (t == null) return 'Not synced yet';
+    if (t == null) return 'Not updated yet';
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'Synced just now';
+    if (d.inMinutes < 1) return 'Updated just now';
     if (d.inMinutes < 60) return 'Updated ${d.inMinutes} min ago';
     if (d.inHours < 24) return 'Updated ${d.inHours} h ago';
     return 'Updated ${d.inDays} days ago';

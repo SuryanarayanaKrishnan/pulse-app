@@ -44,7 +44,7 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
     final statements = ref.watch(statementsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Monthly close'),
+        title: const Text('Check my statements'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.popOrHome(),

@@ -539,7 +539,7 @@ void main() {
         await tester.tap(find.text('Joint'));
         await settle(tester);
         expect(find.byKey(const Key('joint_networth')), findsOneWidget);
-        expect(find.text('Joint net worth'), findsOneWidget);
+        expect(find.text('Joint total worth'), findsOneWidget);
         expect(find.text('Marina apartment'), findsOneWidget);
         expect(find.text('Omar current account'), findsOneWidget);
         expect(find.text('Salary account'), findsOneWidget);

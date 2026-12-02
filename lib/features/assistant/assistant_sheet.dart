@@ -8,6 +8,7 @@ import '../../core/ai/assistant_providers.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 
 const _tabRoutes = {
@@ -390,62 +391,98 @@ class _ConfirmBar extends ConsumerWidget {
   }
 }
 
-/// Two round buttons at the bottom of every screen: "+" logs a payment by
-/// hand, the sparkle opens Ask Pulse. They match, so both read as ways to add
-/// something.
+/// Two floating buttons at the bottom right of every screen, in the same spot
+/// on every tab, where a thumb rests: a large "Add" to log a payment by hand,
+/// and a smaller "Ask" above it for Ask Pulse. Both carry words. They hide
+/// behind a sheet, the keyboard, and the first-visit tip.
 class AssistantButton extends ConsumerWidget {
   const AssistantButton({
     super.key,
     required this.location,
     required this.modals,
+    this.hidden,
   });
 
   /// How many sheets or dialogs are open; the buttons hide while one is.
   final ValueListenable<int> modals;
+
+  /// True while the page is being scrolled down: slide away, come back up.
+  final ValueListenable<bool>? hidden;
 
   /// The current route path, to sit above the tab bar on the five tabs.
   final String location;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Only on the five tabs: on a drill-down screen the buttons would sit on
+    // top of its switches and links.
     final onTab = _tabRoutes.contains(location);
+    if (!onTab) return const SizedBox.shrink();
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     if (keyboard) return const SizedBox.shrink();
-    // On the five tabs the buttons live in the tab bar itself.
-    if (onTab) return const SizedBox.shrink();
+    // A first-visit tip sits just above the tab bar: stay clear of it.
+    final tip = onTab && ref.watch(tipControllerProvider).shown != null;
+    final bottom =
+        MediaQuery.viewPaddingOf(context).bottom +
+        (onTab ? 56 + Space.lg : Space.lg) +
+        (tip ? 84 : 0);
     return Positioned(
       right: Space.lg,
-      bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
+      bottom: bottom,
       child: ValueListenableBuilder<int>(
         valueListenable: modals,
         builder: (context, open, child) =>
             open > 0 ? const SizedBox.shrink() : child!,
-        child: const QuickActionButtons(),
+        child: ValueListenableBuilder<bool>(
+          valueListenable: hidden ?? ValueNotifier<bool>(false),
+          builder: (context, away, child) => IgnorePointer(
+            ignoring: away,
+            child: AnimatedSlide(
+              duration: Motion.fast,
+              curve: Curves.easeOut,
+              offset: away ? const Offset(0, 1.6) : Offset.zero,
+              child: AnimatedOpacity(
+                duration: Motion.fast,
+                opacity: away ? 0 : 1,
+                child: child,
+              ),
+            ),
+          ),
+          child: const QuickActionButtons(),
+        ),
       ),
     );
   }
 }
 
-/// "+" logs a payment by hand, the sparkle opens Ask Pulse. They match.
+/// "Add" logs a payment by hand, "Ask" opens Ask Pulse. Stacked, Add below.
 class QuickActionButtons extends StatelessWidget {
-  const QuickActionButtons({super.key, this.size = 48, this.labelled = false});
-  final double size;
-
-  /// Words under the buttons ("Add", "Ask"), so nobody has to guess what a
-  /// bare plus or sparkle does.
-  final bool labelled;
+  const QuickActionButtons({super.key});
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
     children: [
-      _RoundButton(
+      _Fab(
+        key: const Key('assistant_button'),
+        label: 'Ask Pulse',
+        caption: 'Ask',
+        icon: Icons.auto_awesome_rounded,
+        height: 44,
+        onTap: () {
+          final root = rootNavigatorKey.currentContext;
+          if (root != null) showAssistant(root);
+        },
+      ),
+      const SizedBox(height: Space.sm),
+      _Fab(
         key: const Key('quick_add'),
         label: 'Log a payment',
-        caption: labelled ? 'Add' : null,
+        caption: 'Add',
         // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
         icon: Icons.add,
-        size: size,
+        height: 60,
         onTap: () {
           final root = rootNavigatorKey.currentContext;
           if (root != null) {
@@ -456,84 +493,64 @@ class QuickActionButtons extends StatelessWidget {
           }
         },
       ),
-      SizedBox(width: size <= 40 ? Space.sm : Space.md),
-      _RoundButton(
-        key: const Key('assistant_button'),
-        label: 'Ask Pulse',
-        caption: labelled ? 'Ask' : null,
-        icon: Icons.auto_awesome_rounded,
-        size: size,
-        onTap: () {
-          final root = rootNavigatorKey.currentContext;
-          if (root != null) showAssistant(root);
-        },
-      ),
     ],
   );
 }
 
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
+class _Fab extends StatelessWidget {
+  const _Fab({
     super.key,
     required this.label,
+    required this.caption,
     required this.icon,
     required this.onTap,
-    this.size = 48,
-    this.caption,
+    required this.height,
   });
-  final double size;
-  final String? caption;
   final String label;
+  final String caption;
   final IconData icon;
+  final double height;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final big = height >= 56;
+    final fg = c.isDark ? c.bg : Colors.white;
     return Semantics(
       button: true,
       label: label,
+      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
         },
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: caption == null ? 0 : 44),
-          child: Column(
+        child: Container(
+          height: height,
+          padding: EdgeInsets.symmetric(horizontal: big ? 22 : 16),
+          decoration: BoxDecoration(
+            color: c.accent,
+            borderRadius: BorderRadius.circular(height / 2),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  icon,
-                  size: size * 0.5,
-                  color: c.isDark ? c.bg : Colors.white,
-                ),
+              Icon(icon, size: big ? 28 : 20, color: fg),
+              const SizedBox(width: Space.sm),
+              Text(
+                caption,
+                style: (big ? context.tt.titleMedium : context.tt.labelLarge)!
+                    .copyWith(color: fg, fontWeight: FontWeight.w700),
               ),
-              if (caption != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  caption!,
-                  style: context.tt.labelSmall!.copyWith(
-                    color: c.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
             ],
           ),
         ),

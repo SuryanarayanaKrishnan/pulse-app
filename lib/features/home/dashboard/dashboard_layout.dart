@@ -15,7 +15,7 @@ enum DashKind {
   budgetProgress('budget_progress', 'Budget progress'),
   upcoming('upcoming', 'Upcoming bills and dues'),
   cardRewards('card_rewards', 'Card rewards'),
-  netWorth('net_worth', 'Net worth'),
+  netWorth('net_worth', 'Total worth'),
   spendByCategory('spend_by_category', 'Spend by category'),
   cashFlow('cash_flow', 'Cash flow'),
   savingsRate('savings_rate', 'Savings rate'),
@@ -28,7 +28,7 @@ enum DashKind {
   capWatch('cap_watch', 'Reward caps'),
   overrun('overrun', 'Budget overruns'),
   family('family', 'Family'),
-  monthlyClose('monthly_close', 'Monthly close');
+  monthlyClose('monthly_close', 'Check my statements');
 
   const DashKind(this.key, this.label);
   final String key;

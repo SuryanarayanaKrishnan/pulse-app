@@ -181,10 +181,10 @@ void main() {
     testWidgets('without backup it explains what is needed', (tester) async {
       await pump(tester, const SyncStatus());
       expect(find.text('Backup comes first'), findsOneWidget);
-      expect(find.text('Sync now'), findsNothing);
+      expect(find.text('Update now'), findsNothing);
     });
 
-    testWidgets('with backup it shows status, Sync now and the switch', (
+    testWidgets('with backup it shows status, Update now and the switch', (
       tester,
     ) async {
       await pump(
@@ -197,8 +197,8 @@ void main() {
           lastReceived: 1,
         ),
       );
-      expect(find.text('Synced 3 min ago'), findsOneWidget);
-      expect(find.text('Sync now'), findsOneWidget);
+      expect(find.text('Updated 3 min ago'), findsOneWidget);
+      expect(find.text('Update now'), findsOneWidget);
       expect(find.byType(Switch), findsOneWidget);
     });
 
@@ -238,7 +238,7 @@ void main() {
           ),
           now,
         ),
-        'Synced 1 h ago',
+        'Updated 1 h ago',
       );
     });
   });

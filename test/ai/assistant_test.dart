@@ -161,7 +161,7 @@ void main() {
       '{"tool":"update_invest_rule","args":{"plan":"VOO","amount":250,"active":false}}',
       '{"tool":"confirm_buy","args":{"buy":"VOO","price":500}}',
       '{"tool":"remind_buy_tomorrow","args":{"buy":"o1"}}',
-      '{"tool":"add_home_widget","args":{"widget":"Net worth"}}',
+      '{"tool":"add_home_widget","args":{"widget":"Total worth"}}',
     ]);
     expect(turnSummaries(t), hasLength(6));
     expect(fakeServices.log, isEmpty);

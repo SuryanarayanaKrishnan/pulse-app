@@ -9,7 +9,6 @@ import '../../features/tour/tab_tip.dart';
 import '../../features/tour/tour_progress.dart';
 import '../analytics/analytics.dart';
 
-import '../../features/assistant/assistant_sheet.dart' show QuickActionButtons;
 import '../theme/tokens.dart';
 import '../widgets/haptics.dart';
 
@@ -76,18 +75,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                   child: Row(
                     children: [
                       for (var i = 0; i < _items.length; i++) ...[
-                        // Log a payment and Ask Pulse sit in the middle of
-                        // the bar, so they never cover what is on the page.
-                        if (i == 2)
-                          const Expanded(
-                            flex: 2,
-                            child: Center(
-                              child: QuickActionButtons(
-                                size: 30,
-                                labelled: true,
-                              ),
-                            ),
-                          ),
                         Expanded(
                           child: _NavItem(
                             index: i,

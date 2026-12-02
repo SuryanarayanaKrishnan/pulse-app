@@ -707,7 +707,7 @@ class NetWorthMoment extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Net worth', style: context.tt.bodyMedium),
+          Text('Total worth', style: context.tt.bodyMedium),
           const SizedBox(height: Space.xs),
           Text(
             'AED ${_n(total.round())}',

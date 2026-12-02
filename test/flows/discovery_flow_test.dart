@@ -142,4 +142,30 @@ void main() {
     });
     await shutDown(tester);
   });
+
+  testWidgets('Add and Ask float on every tab and step away while scrolling', (
+    tester,
+  ) async {
+    final app = await launchApp(tester, data: QaData.empty, location: '/home');
+    await qaGuard(app, () async {
+      for (final tab in ['Budget', 'Cards', 'Splits', 'Wealth', 'Home']) {
+        await tap(app, tester, find.text(tab).last);
+        expect(
+          find.byKey(const Key('quick_add')),
+          findsOneWidget,
+          reason: 'Add is on $tab',
+        );
+        expect(
+          find.byKey(const Key('assistant_button')),
+          findsOneWidget,
+          reason: 'Ask is on $tab',
+        );
+      }
+      // Not in the tab bar any more: the bar holds only the five tabs.
+      final bar = tester.getRect(find.text('Wealth'));
+      final add = tester.getRect(find.byKey(const Key('quick_add')));
+      expect(add.bottom, lessThan(bar.top));
+    });
+    await shutDown(tester);
+  });
 }

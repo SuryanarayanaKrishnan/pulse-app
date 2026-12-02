@@ -119,7 +119,7 @@ void main() {
         scroll: false,
       );
       expect(find.byKey(const Key('nw_ranges')), findsNothing);
-      expect(find.text('Net worth'), findsWidgets);
+      expect(find.text('Total worth'), findsWidgets);
     },
   );
 
@@ -137,6 +137,6 @@ void main() {
     final l = tester.getSize(find.byKey(const Key('bar_liabilities'))).width;
     expect(a, greaterThan(l));
     expect(l, greaterThan(0));
-    expect(find.text('Assets and liabilities'), findsWidgets);
+    expect(find.text('What you own and owe'), findsWidgets);
   });
 }

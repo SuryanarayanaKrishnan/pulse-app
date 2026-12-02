@@ -63,7 +63,7 @@ void main() {
       expect(find.textContaining('Financial health'), findsNothing);
       expect(find.text('Best moves'), findsNothing);
       expect(find.text('Family'), findsNothing);
-      expect(find.text('Monthly close'), findsNothing);
+      expect(find.text('Check my statements'), findsNothing);
       expect(find.byKey(const Key('capture_nudge')), findsNothing);
       // At most one insight card sits under the card advice, and each kind is
       // drawn once.

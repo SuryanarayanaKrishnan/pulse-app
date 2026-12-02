@@ -132,7 +132,7 @@ void whyTreeWidgetTest() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final tree = WhyTree(
-      title: 'Net worth',
+      title: 'Total worth',
       total: 4000,
       sections: const [
         WhySection('Cash', [

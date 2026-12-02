@@ -51,7 +51,7 @@ class _RecategoriseSheetState extends State<RecategoriseSheet> {
       (
         RecategoriseScope.future,
         'All future from $m',
-        'Pulse remembers this. You can undo it in Automations',
+        'Pulse remembers this. You can undo it in Auto-sort',
       ),
       (RecategoriseScope.all, 'All past and future from $m', _pastNote),
     ];
