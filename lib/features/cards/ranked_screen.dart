@@ -47,7 +47,12 @@ class _RankedCardsScreenState extends ConsumerState<RankedCardsScreen> {
         value: cards,
         onRetry: () => ref.invalidate(myCardsProvider),
         builder: (list) {
-          final ranked = cardStandings(list, txs, sort: _sort);
+          final ranked = cardStandings(
+            list,
+            txs,
+            sort: _sort,
+            payday: ref.watch(payCycleProvider).value?.payday ?? 1,
+          );
           final warnings = [
             for (final s in ranked)
               if (s.warning != null) s,

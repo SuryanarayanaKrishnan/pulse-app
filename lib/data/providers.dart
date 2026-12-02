@@ -1,5 +1,5 @@
 import '../core/ai/ai_providers.dart';
-import '../core/engine/dates.dart' show CalDate;
+import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/pay_cycle.dart';
 import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
@@ -181,6 +181,7 @@ final ingestPipelineProvider = Provider<IngestPipeline?>((ref) {
   if (db == null) return null;
   final p = IngestPipeline(
     db,
+    clock: AppClock.now,
     globalMap: ref.watch(globalMerchantMapProvider),
     memory: ref.read(merchantMemoryProvider),
     // Only reached when the rules read nothing; a no-op unless the AI is on.
@@ -413,11 +414,32 @@ final budgetPlanServiceProvider = Provider<BudgetPlanService>(
     store: ref.watch(budgetPlanStoreProvider),
     transactions: () => ref.read(repositoryProvider).transactions(),
     payday: () async => (await ref.read(repositoryProvider).payCycle()).payday,
+    // The same clock the repository runs on, so "this month" cannot differ
+    // between the Budget tab and the numbers computed in the repository.
+    clock: AppClock.now,
     onModeChanged: (m) => ref
         .read(analyticsProvider)
         .track(AnalyticsEvent.budgetModeChanged(m.key)),
     onMoved: () => ref.read(analyticsProvider).track(AnalyticsEvent.moneyMoved),
   ),
+);
+
+/// Today's date in Dubai. Everything that means "this month" or "this cycle"
+/// watches it, so a day change (the app left open past midnight or payday,
+/// then resumed) moves them on instead of leaving yesterday's cycle showing.
+class TodayNotifier extends Notifier<CalDate> {
+  @override
+  CalDate build() => toDubaiDate(AppClock.now());
+
+  /// Called when the app comes back to the foreground.
+  void sync() {
+    final t = toDubaiDate(AppClock.now());
+    if (t != state) state = t;
+  }
+}
+
+final todayProvider = NotifierProvider<TodayNotifier, CalDate>(
+  TodayNotifier.new,
 );
 
 /// The month the Budget tab shows, as the first of that month.
@@ -427,8 +449,7 @@ class BudgetMonthNotifier extends Notifier<DateTime> {
     // The budget month today is in: with a payday of the 25th, 10 December
     // is still in the cycle that began on 25 November.
     final p = ref.watch(payCycleProvider).value;
-    final n = DateTime.now();
-    final c = payCycleOn(CalDate(n.year, n.month, n.day), p?.payday ?? 1);
+    final c = payCycleOn(ref.watch(todayProvider), p?.payday ?? 1);
     return DateTime(c.start.year, c.start.month, 1);
   }
 
@@ -439,10 +460,15 @@ final budgetMonthProvider = NotifierProvider<BudgetMonthNotifier, DateTime>(
   BudgetMonthNotifier.new,
 );
 
-final budgetPlanProvider = FutureProvider<BudgetPlanView>(
-  (ref) =>
-      ref.watch(budgetPlanServiceProvider).view(ref.watch(budgetMonthProvider)),
-);
+final budgetPlanProvider = FutureProvider<BudgetPlanView>((ref) async {
+  // The payday decides which month is "this one": wait for it, otherwise the
+  // first read files the screen under the calendar month and flashes an empty
+  // budget before the cycle arrives.
+  await ref.watch(payCycleProvider.future);
+  return ref
+      .watch(budgetPlanServiceProvider)
+      .view(ref.watch(budgetMonthProvider));
+});
 
 /// Every move not undone, all months and both scopes (the Joint view reads
 /// its own from here).
@@ -474,6 +500,7 @@ final goalServiceProvider = Provider<GoalService>(
   (ref) => GoalService(
     store: ref.watch(goalStoreProvider),
     assets: () => ref.read(repositoryProvider).assets(),
+    payday: () async => (await ref.read(repositoryProvider).payCycle()).payday,
     onCompleted: () =>
         ref.read(analyticsProvider).track(AnalyticsEvent.goalCompleted),
   ),
@@ -549,7 +576,10 @@ final transactionsProvider = FutureProvider<List<Transaction>>(
   (ref) => ref.watch(repositoryProvider).transactions(),
 );
 final budgetProvider = FutureProvider<BudgetOverview>(
-  (ref) => ref.watch(repositoryProvider).budgetOverview(),
+  (ref) {
+    ref.watch(todayProvider);
+    return ref.watch(repositoryProvider).budgetOverview();
+  },
 );
 
 /// "Is ••1234 your card?" questions from alerts waiting on card digits.
@@ -608,9 +638,11 @@ final statementPasswordsProvider = FutureProvider<List<StatementPassword>>(
 );
 
 /// The payday the budget runs on, and where Pulse got it.
-final payCycleProvider = FutureProvider<PayCycleInfo>((ref) {
-  // New salary credits and a changed salary can move the payday.
-  ref.watch(manualSalaryProvider);
+final payCycleProvider = FutureProvider<PayCycleInfo>((ref) async {
+  // New salary credits and a changed salary can move the payday. Awaited, not
+  // just watched: a watched provider that finishes loading rebuilds this one
+  // mid-flight, and a caller awaiting `.future` then never got an answer.
+  await ref.watch(manualSalaryProvider.future);
   return ref.watch(repositoryProvider).payCycle();
 });
 
@@ -632,17 +664,24 @@ final emailConnectionsProvider = FutureProvider<List<EmailConnection>>(
   (ref) => ref.watch(repositoryProvider).emailConnections(),
 );
 
-final cashflowProvider = FutureProvider<Cashflow>(
-  (ref) => ref.watch(repositoryProvider).cashflow(),
-);
+final cashflowProvider = FutureProvider<Cashflow>((ref) {
+  ref.watch(todayProvider);
+  return ref.watch(repositoryProvider).cashflow();
+});
 final categoryTrendsProvider = FutureProvider<CategoryTrends>(
   (ref) => ref.watch(repositoryProvider).categoryTrends(),
 );
 
 /// This month's Flex plan (not the month the Budget tab happens to show).
-final currentFlexPlanProvider = FutureProvider<BudgetPlanView>(
-  (ref) => ref.watch(budgetPlanServiceProvider).view(DateTime.now()),
-);
+final currentFlexPlanProvider = FutureProvider<BudgetPlanView>((ref) async {
+  ref.watch(todayProvider);
+  final plan = ref.watch(budgetPlanServiceProvider);
+  // The budget month today falls in. With a payday it is not always the
+  // calendar month (on 2 Dec with payday 25 it is November's): reading the
+  // calendar month here made Home's safe-to-spend see an empty budget while
+  // the Budget tab showed the plan.
+  return plan.view(await plan.currentMonth());
+});
 
 /// Safe to spend. In Flex mode the budget limb is the Budget tab's
 /// "Flexible left", so the two numbers share one source; otherwise the

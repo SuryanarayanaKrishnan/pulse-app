@@ -26,6 +26,7 @@ import 'core/privacy/app_lock.dart';
 import 'core/privacy/reset_everything.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
+import 'backup/kv_mirror.dart';
 import 'data/local/database.dart';
 import 'data/local/open.dart';
 import 'data/providers.dart';
@@ -119,6 +120,7 @@ Future<void> main() async {
   // The ledger lives in an encrypted database on this phone. Without it the
   // app must not pretend to work, so a failure stops here.
   PulseDatabase? db;
+  final kv0 = SharedPrefsKvStore();
   if (!Env.demoData) {
     try {
       db = await openEncryptedDatabase();
@@ -127,6 +129,13 @@ Future<void> main() async {
         dio: Env.useApi ? buildApiClient() : null,
       );
       await catalog.loadBundled();
+      // A restored database brings back the preferences that were mirrored
+      // into it (bank senders added, what the AI learned...).
+      try {
+        await restoreKvFromDb(kv0, db);
+      } on Object catch (e) {
+        debugPrint('Preference restore skipped: $e');
+      }
       // A newer catalog is a bonus; never block start-up on the network.
       unawaited(catalog.checkForUpdate());
       // Registers the daily backup task with the OS (no-op where unsupported).

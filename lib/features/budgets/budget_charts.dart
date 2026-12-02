@@ -6,6 +6,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../core/utils/app_clock.dart';
 import '../../data/providers.dart';
 
 /// Income against spending by month, the savings that fall out of it, and
@@ -22,8 +23,8 @@ class CashflowSection extends ConsumerWidget {
     final cf = ref.watch(cashflowProvider).value;
     if (cf == null || cf.months.isEmpty) return const SizedBox.shrink();
     final m = cf.months;
-    final now = DateTime.now();
-    final end = DateTime(now.year, now.month + 1, 0);
+    final now = AppClock.now();
+    final end = cf.periodEnd ?? DateTime(now.year, now.month + 1, 0);
     final last = m.length - 1;
     final change = cf.projectedEndBalance - cf.balanceNow;
     return Column(

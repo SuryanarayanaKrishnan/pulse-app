@@ -146,7 +146,7 @@ class _Home extends ConsumerWidget {
     final today = DateTime.now();
     final bills = upcomingBills(
       j.bills,
-      CalDate(today.year, today.month, today.day),
+      toDubaiDate(today),
       j.me,
     );
     final keyMissing = status.keyMissing;

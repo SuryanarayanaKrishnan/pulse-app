@@ -15,6 +15,7 @@ import 'card_combos.dart';
 import 'card_upsell_providers.dart';
 import 'models.dart';
 import 'providers.dart';
+import '../core/utils/app_clock.dart';
 
 /// Wires a household partner's spend on the same card product into the cap
 /// maths (Partnership mode). Read lazily, so nothing runs without a household.
@@ -49,8 +50,8 @@ final capSnapshotProvider = FutureProvider<CapSnapshot>((ref) async {
   ref.watch(transactionsProvider);
   if (repo is CapSource) return (repo as CapSource).capSnapshot();
   final cards = await ref.watch(myCardsProvider.future);
-  final now = DateTime.now();
-  final today = CalDate(now.year, now.month, now.day);
+  final now = AppClock.now();
+  final today = toDubaiDate(now);
   final (start, end) = (
     CalDate(today.year, today.month, 1),
     CalDate(today.year, today.month, 28),
@@ -318,7 +319,7 @@ final nextBestProvider = FutureProvider<NextBestPlan?>((ref) async {
     heldCatalogIds: snap.heldCatalogIds,
     dismissedIds: dismissed,
     unavailableIssuers: ref.watch(upsellUnavailableIssuersProvider),
-    salaryMinor: estimateSalaryMinor(txs, DateTime.now()),
+    salaryMinor: estimateSalaryMinor(txs, AppClock.now()),
     afterCap: afterCap,
   );
 });

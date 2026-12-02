@@ -176,7 +176,7 @@ String _when(int offset) => switch (offset) {
 /// The notifications for every card, from [now] on. Cards that are paid, have
 /// no due date, or whose moment already passed produce none.
 List<DueReminder> planDueReminders(List<DueCardInput> cards, DateTime now) {
-  final today = CalDate(now.year, now.month, now.day);
+  final today = toDubaiDate(now);
   final out = <DueReminder>[];
   for (final c in cards) {
     final plan = duePlanFor(c, today);

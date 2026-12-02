@@ -109,7 +109,7 @@ class MemoryStatementPasswordStore implements StatementPasswordStore {
   @override
   Future<void> save(String institution, String password) async {
     _pw[institution] = password;
-    _at[institution] = DateTime.now();
+    _at[institution] = DateTime.now(); // instant
   }
 
   @override

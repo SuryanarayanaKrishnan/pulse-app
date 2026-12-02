@@ -20,7 +20,7 @@ final instalmentPlansProvider = FutureProvider<List<InstalmentPlan>>((
 
 CalDate _today() {
   final n = DateTime.now();
-  return CalDate(n.year, n.month, n.day);
+  return toDubaiDate(n);
 }
 
 DateTime _dt(CalDate d) => DateTime(d.year, d.month, d.day);
@@ -210,7 +210,7 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
       db,
       merchant: _merchant.text,
       totalMinor: minor,
-      first: CalDate(_first.year, _first.month, _first.day),
+      first: toDubaiDate(_first),
       everyDays: _monthly ? null : 14,
     );
     if (mounted) Navigator.of(context).pop();

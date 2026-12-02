@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/engine/which_card.dart' show ChainSpec;
+import '../core/utils/app_clock.dart';
 
 /// A default stacking combo or tip from the bundled card-intel set
 /// (`assets/catalog/combos.json`, exported from the backend). Works offline
@@ -170,7 +171,7 @@ class CardCombo {
 }
 
 List<CardCombo> parseCombos(String source, {DateTime? now}) {
-  final today = now ?? DateTime.now();
+  final today = now ?? AppClock.now();
   final raw =
       (jsonDecode(source) as Map<String, dynamic>)['items'] as List? ??
       const [];

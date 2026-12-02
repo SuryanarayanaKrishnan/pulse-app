@@ -16,6 +16,7 @@ import 'local/reminders.dart';
 import 'local/vault_store.dart';
 import 'models.dart';
 import 'wealth_models.dart';
+import '../core/utils/app_clock.dart';
 
 /// Thrown when free text looks like a secret. The message is shown as is.
 class VaultGuardException implements Exception {
@@ -191,7 +192,7 @@ class VaultService {
     this.analytics,
     DateTime Function()? clock,
     this.random,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   final VaultStore store;
   final AttachmentStorage storage;

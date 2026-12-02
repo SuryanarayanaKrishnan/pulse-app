@@ -254,6 +254,15 @@ Future<StatementTxnResult> importStatementTransactions(
             ? null
             : systemId[up.categorySlug!];
         var mtags = (jsonDecode(m.tags) as List).cast<Object?>();
+        // The bank's AED figure replaces any estimate for a foreign payment.
+        final settled = m.currency != 'AED' && parsed.currency == 'AED';
+        if (settled) {
+          mtags = [
+            for (final t in mtags)
+              if (!'$t'.startsWith('aed_billed:')) t,
+            'aed_billed:${l.amountMinor}',
+          ];
+        }
         if (upCat != null) {
           mtags = [
             for (final t in mtags)
@@ -271,7 +280,7 @@ Future<StatementTxnResult> importStatementTransactions(
                 ? const Value.absent()
                 : Value(up.merchantName),
             categoryId: upCat == null ? const Value.absent() : Value(upCat),
-            tags: upCat == null
+            tags: upCat == null && !settled
                 ? const Value.absent()
                 : Value(jsonEncode(mtags)),
           ),

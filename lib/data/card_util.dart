@@ -1,4 +1,5 @@
 import 'models.dart';
+import '../core/utils/app_clock.dart';
 
 /// Advertised reward rate (percent) for [category].
 double rateFor(CreditCard c, SpendCategory category) =>
@@ -195,7 +196,7 @@ class DueInfo {
 }
 
 DateTime _today() {
-  final n = DateTime.now();
+  final n = AppClock.now();
   return DateTime(n.year, n.month, n.day);
 }
 

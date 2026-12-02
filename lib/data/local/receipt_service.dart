@@ -8,6 +8,7 @@ import '../../core/engine/receipts/receipt_models.dart';
 import '../../core/engine/receipts/receipt_parsers.dart';
 import '../../core/engine/receipts/receipt_source.dart';
 import 'database.dart';
+import '../../core/utils/app_clock.dart';
 
 class ReceiptScanResult {
   const ReceiptScanResult({
@@ -33,7 +34,7 @@ class ReceiptService {
     required this.source,
     required this.analytics,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? AppClock.now;
 
   final PulseDatabase db;
   final ReceiptSource source;

@@ -5,6 +5,7 @@ import '../../core/engine/goals.dart';
 import '../goal_models.dart';
 import 'database.dart';
 import 'ids.dart';
+import '../../core/utils/app_clock.dart';
 
 String newGoalId() => newId();
 
@@ -179,8 +180,8 @@ class MemoryGoalStore implements GoalStore {
 
 /// A few believable goals for demo builds and screenshots.
 MemoryGoalStore demoGoalStore({DateTime? now}) {
-  final n = now ?? DateTime.now();
-  final today = CalDate(n.year, n.month, n.day);
+  final n = now ?? AppClock.now();
+  final today = toDubaiDate(n);
   CalDate monthsAhead(int m) => addMonths(today, m);
   final goals = [
     GoalRecord(

@@ -13,6 +13,7 @@ import 'models.dart';
 import 'stock_assets.dart';
 import 'wealth_models.dart';
 import 'wealth_service.dart';
+import '../core/utils/app_clock.dart';
 
 /// The last close of one ticker.
 class StockQuote {
@@ -151,7 +152,7 @@ class InvestingService {
     required this.wealth,
     required this.quotes,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   final InvestingStore store;
   final WealthService wealth;
@@ -160,7 +161,7 @@ class InvestingService {
 
   CalDate get today {
     final n = _clock();
-    return CalDate(n.year, n.month, n.day);
+    return toDubaiDate(n);
   }
 
   // ---- holdings -----------------------------------------------------------------

@@ -9,6 +9,7 @@ import '../core/engine/welcome_offers.dart';
 import 'card_combos.dart';
 import 'card_upsell_providers.dart';
 import 'providers.dart';
+import '../core/utils/app_clock.dart';
 
 /// The catalog the offers and freshness labels are built from: the phone's own copy, else the
 /// bundled one (web, demo, tests).
@@ -32,7 +33,7 @@ final welcomeOffersProvider = FutureProvider<List<WelcomeOffer>>((ref) async {
   final mine = ref.watch(myCardsProvider).value ?? const [];
   return welcomeOffers(
     catalog,
-    now: DateTime.now(),
+    now: AppClock.now(),
     comboCardIds: {for (final c in combos) c.id: c.cardIds},
     heldCatalogIds: {
       for (final k in mine)
@@ -68,7 +69,7 @@ class WatchedOffers extends AsyncNotifier<Set<String>> {
   Future<void> reschedule({required List<WelcomeOffer> offers}) async {
     final reminders = ref.read(remindersProvider);
     final watched = state.value ?? await future;
-    final now = DateTime.now();
+    final now = AppClock.now();
     for (final o in offers) {
       final ids = [
         for (var i = 0; i < 2; i++)

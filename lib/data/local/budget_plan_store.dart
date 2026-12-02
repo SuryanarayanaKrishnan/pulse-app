@@ -5,6 +5,7 @@ import '../../core/engine/flex_budget.dart';
 import 'database.dart';
 import 'default_categories.dart';
 import 'ids.dart';
+import '../../core/utils/app_clock.dart';
 
 enum BudgetMode {
   flex('flex'),
@@ -73,6 +74,53 @@ class LimitRow {
   final String categoryId;
   final String month;
   final int limitMinor;
+}
+
+/// Limits that were filed under the calendar month while the budget month in
+/// force is the previous one (a payday after the 1st), as rows to add under
+/// [cycleKey]. A budget made before the payday was known, or by older code
+/// that filed under the calendar month, would otherwise sit invisible one
+/// month ahead of the cycle the person is in. Only a category whose first
+/// limit is the [calendarKey] one, with nothing in force at [cycleKey], is
+/// carried back: a deliberate later start is left alone.
+List<LimitRow> limitsToCarryBack(
+  List<LimitRow> limits, {
+  required String calendarKey,
+  required String cycleKey,
+}) {
+  if (calendarKey == cycleKey || cycleKey.compareTo(calendarKey) > 0) {
+    return const [];
+  }
+  final earliest = <String, LimitRow>{};
+  for (final l in limits) {
+    final cur = earliest[l.categoryId];
+    if (cur == null || l.month.compareTo(cur.month) < 0) {
+      earliest[l.categoryId] = l;
+    }
+  }
+  return [
+    for (final l in earliest.values)
+      if (l.month == calendarKey && l.limitMinor > 0)
+        LimitRow(l.categoryId, cycleKey, l.limitMinor),
+  ];
+}
+
+/// Applies [limitsToCarryBack] to [store]. Safe to call often: once carried,
+/// there is nothing left to do.
+Future<int> carryLimitsBack(
+  BudgetPlanStore store, {
+  required String calendarKey,
+  required String cycleKey,
+}) async {
+  final rows = limitsToCarryBack(
+    await store.limits(),
+    calendarKey: calendarKey,
+    cycleKey: cycleKey,
+  );
+  for (final r in rows) {
+    await store.saveLimit(r.categoryId, r.month, r.limitMinor);
+  }
+  return rows.length;
 }
 
 /// Storage for the flex budget: the drift database, or memory (demo data,
@@ -272,7 +320,7 @@ List<CategoryPlan> defaultCategoryPlans() => [
 /// A believable demo budget for the current month and the two before it:
 /// bills at set amounts, a flexible pool, and two sinking funds.
 MemoryBudgetPlanStore demoBudgetPlanStore({DateTime? now}) {
-  final n = now ?? DateTime.now();
+  final n = now ?? AppClock.now();
   final start = monthIndex(monthKeyFor(n)) - 1;
   final limits = <LimitRow>[];
   const planned = {
