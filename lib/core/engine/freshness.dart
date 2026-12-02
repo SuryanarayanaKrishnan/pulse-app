@@ -27,7 +27,8 @@ const factAgingAfterDays = 45;
 class SourceStatus {
   const SourceStatus({required this.status, this.readOn, this.changedOn});
 
-  /// `ok`, `changed` or `unreadable`.
+  /// `ok`, `changed`, `unreadable` or `blocked` (the bank's site refuses our
+  /// automatic checks, so someone has to look by hand).
   final String status;
   final DateTime? readOn;
   final DateTime? changedOn;
@@ -106,6 +107,15 @@ FactFreshness factFreshness({
       label,
       detail:
           'The bank updated its page since. We are re-checking these terms.',
+    );
+  }
+  if (status != null && status.status == 'blocked') {
+    return FactFreshness(
+      FreshnessLevel.needsCheck,
+      label,
+      detail:
+          "This bank's site blocks our automatic checks, so we cannot confirm "
+          'these terms are still current. Confirm with the bank.',
     );
   }
   if (status != null && status.status == 'unreadable') {
