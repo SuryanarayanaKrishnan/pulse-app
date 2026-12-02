@@ -54,6 +54,15 @@ void main() {
     expect(r.detail, contains('could not re-read'));
   });
 
+  test('a bank that blocks our checks asks for a manual check', () {
+    final r = f(
+      on: DateTime(2026, 11, 28),
+      status: const SourceStatus(status: 'blocked'),
+    );
+    expect(r.level, FreshnessLevel.needsCheck);
+    expect(r.detail, contains('blocks our automatic checks'));
+  });
+
   test('no source or no date is unverified', () {
     expect(
       f(url: null, on: DateTime(2026, 11, 28)).level,
