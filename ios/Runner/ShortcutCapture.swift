@@ -222,15 +222,26 @@ struct RecordBankSmsIntent: AppIntent {
     }
   }
 
+  // Optional on purpose, like Record Payment: a required String makes
+  // Shortcuts stop and ask the person to type the message every time the
+  // automation runs (tester report: "it asks for message"). It is filled from
+  // the Shortcut Input (the bank text) without any setup.
   @Parameter(title: "Message", inputConnectionBehavior: .connectToPreviousIntentResult)
-  var message: String
+  var message: String?
 
   @Parameter(title: "Sender")
   var sender: String?
 
-  func perform() async throws -> some IntentResult {
-    try ShortcutInbox.appendSms(body: message, sender: sender)
-    return .result()
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let body = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    // Nothing arrived: say how to fix it instead of storing an empty text,
+    // the same way Record Payment does for a Wallet tap.
+    if body.isEmpty {
+      return .result(
+        dialog: "Pulse got no message text. In the automation, tap Message and choose Shortcut Input.")
+    }
+    try ShortcutInbox.appendSms(body: body, sender: sender)
+    return .result(dialog: "Sent to Pulse.")
   }
 }
 

@@ -289,17 +289,17 @@ class LocalPulseRepository
 
   Future<List<TxRow>> _txRowsQuery({DateTime? since}) async => _inAed(
     await (db.select(db.transactions)
-            ..where(
-              (t) =>
-                  t.deletedAt.isNull() &
-                  (since == null
-                      ? const Constant(true)
-                      : t.postedAt.isBiggerOrEqualValue(since)),
-            )
-            ..orderBy([
-              (t) => OrderingTerm.desc(t.postedAt),
-              (t) => OrderingTerm.desc(t.id),
-            ]))
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                (since == null
+                    ? const Constant(true)
+                    : t.postedAt.isBiggerOrEqualValue(since)),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.postedAt),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
         .get(),
   );
 
@@ -894,7 +894,9 @@ class LocalPulseRepository
                 merchantRaw: Value(name),
                 merchantNormalized: Value(name),
                 // Noon in Dubai on the sheet's day, whatever zone the phone is in.
-                postedAt: atDate(CalDate(t.date.year, t.date.month, t.date.day)),
+                postedAt: atDate(
+                  CalDate(t.date.year, t.date.month, t.date.day),
+                ),
                 source: 'manual',
                 sources: const Value('["import"]'),
                 reviewed: const Value(true),
@@ -1314,10 +1316,7 @@ class LocalPulseRepository
   /// Credits minus debits on [a] after its balance anchor (AED only).
   Future<int> _netSince(AccountRow a) async {
     final q = db.select(db.transactions)
-      ..where(
-        (t) =>
-            t.accountId.equals(a.id) & t.deletedAt.isNull(),
-      );
+      ..where((t) => t.accountId.equals(a.id) & t.deletedAt.isNull());
     if (a.balanceAnchorAt != null)
       q.where((t) => t.postedAt.isBiggerThanValue(a.balanceAnchorAt!));
     var net = 0;
@@ -1815,10 +1814,9 @@ class LocalPulseRepository
     for (final (i, a) in accounts.indexed) {
       var inflow = 0, outflow = 0;
       final rows = await _inAed(
-        await (db.select(db.transactions)..where(
-              (t) => t.accountId.equals(a.id) & t.deletedAt.isNull(),
-            ))
-            .get(),
+        await (db.select(
+          db.transactions,
+        )..where((t) => t.accountId.equals(a.id) & t.deletedAt.isNull())).get(),
       );
       for (final t in rows) {
         if (t.currency != 'AED') continue;

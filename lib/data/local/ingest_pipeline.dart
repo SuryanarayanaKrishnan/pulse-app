@@ -600,6 +600,7 @@ class IngestPipeline {
   /// Retries messages that had no matching account (after the user added a
   /// card or account). Returns how many became transactions.
   Future<int> reprocessPending() async {
+    await absorbAutoCards();
     final rows =
         await (db.select(db.rawIngests)
               ..where((r) => r.parseStatus.equals('needs_review'))
@@ -631,16 +632,30 @@ class IngestPipeline {
     final rows = await (db.select(
       db.rawIngests,
     )..where((r) => r.parseStatus.equals('needs_review'))).get();
-    if (rows.isEmpty) return const [];
     final accounts = await (db.select(
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
+    final autos = accounts.where(isAutoCard).toList();
+    if (rows.isEmpty && autos.isEmpty) return const [];
     final known = {
       for (final a in accounts)
-        if (a.last4 != null) a.last4!,
+        if (a.last4 != null && !isAutoCard(a)) a.last4!,
     };
     final waiting = <String, int>{};
     final inst = <String, String>{};
+    // Payments already shown on a card made up from their digits still ask
+    // "Is ••1234 your card?" once a digit-less card at that bank exists.
+    for (final a in autos) {
+      final bank = a.institution;
+      if (bank == null || known.contains(a.last4)) continue;
+      final n = await (db.select(
+        db.transactions,
+      )..where((t) => t.accountId.equals(a.id) & t.deletedAt.isNull())).get();
+      if (n.isEmpty) continue;
+      final k = '${a.last4}|${institutions.resolveKey(bank) ?? normName(bank)}';
+      waiting[k] = (waiting[k] ?? 0) + n.length;
+      inst[k] = bank;
+    }
     for (final r in rows) {
       try {
         final input = IngestInput.fromStored(
@@ -718,6 +733,75 @@ class IngestPipeline {
     return p;
   }
 
+  /// The name of a card made up from an alert's digits.
+  static String autoCardName(String last4) => 'Card ending $last4';
+
+  static bool isAutoCard(AccountRow a) =>
+      a.last4 != null && a.name == autoCardName(a.last4!);
+
+  /// True when a digit-less account at the alert's bank exists, so the
+  /// "Is ••1234 your card?" question can place it.
+  bool _couldBeAnswered(List<AccountRow> all, ParsedTransaction p) {
+    final bank = p.institution;
+    if (p.last4 == null || bank == null) return false;
+    final key = institutions.resolveKey(bank) ?? normName(bank);
+    return all.any(
+      (a) =>
+          a.last4 == null &&
+          a.institution != null &&
+          (institutions.resolveKey(a.institution!) ??
+                  normName(a.institution!)) ==
+              key,
+    );
+  }
+
+  /// Only an alert that names the card's last four digits gets a card of its
+  /// own; without digits there is nothing to tell two cards apart by.
+  Future<AccountRow?> _autoCard(ParsedTransaction p) async {
+    final last4 = p.last4;
+    if (last4 == null) return null;
+    final id = newId();
+    await db
+        .into(db.accounts)
+        .insert(
+          AccountsCompanion.insert(
+            id: id,
+            type: 'credit_card',
+            name: autoCardName(last4),
+            institution: Value(p.institution),
+            last4: Value(last4),
+          ),
+        );
+    return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
+  }
+
+  /// Moves payments from a card made up from digits onto the real account
+  /// with the same digits, once the person adds it, and removes the made-up
+  /// one. Returns how many made-up cards were merged.
+  Future<int> absorbAutoCards() async {
+    final all = await (db.select(
+      db.accounts,
+    )..where((a) => a.deletedAt.isNull())).get();
+    var merged = 0;
+    for (final auto in all.where(isAutoCard)) {
+      final real = all
+          .where(
+            (a) => a.id != auto.id && !isAutoCard(a) && a.last4 == auto.last4,
+          )
+          .toList();
+      if (real.length != 1) continue;
+      await db.transaction(() async {
+        await (db.update(db.transactions)
+              ..where((t) => t.accountId.equals(auto.id)))
+            .write(TransactionsCompanion(accountId: Value(real.single.id)));
+        await (db.update(db.accounts)..where((a) => a.id.equals(auto.id)))
+            .write(AccountsCompanion(deletedAt: Value(_clock().toUtc())));
+      });
+      merged++;
+    }
+    return merged;
+  }
+
   AccountRow? _resolveAccount(List<AccountRow> all, ParsedTransaction p) {
     final key = p.institution == null
         ? null
@@ -770,14 +854,22 @@ class IngestPipeline {
     final accounts = await (db.select(
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
-    final account = _resolveAccount(accounts, p);
-    if (account == null) {
+    var found = _resolveAccount(accounts, p);
+    if (found == null && !_couldBeAnswered(accounts, p)) {
+      // Nobody could answer "which card is this?" (no card at that bank is
+      // waiting for its digits), so parking it would hide a real payment
+      // from the person for good. Put it on a card named by its digits; it
+      // moves onto the real card when that card is added ([absorbAutoCards]).
+      found = await _autoCard(p);
+    }
+    if (found == null) {
       await _markRaw(rawId, 'needs_review', error: 'no_matching_account');
       return const IngestOutcome(
         IngestStatus.needsReview,
         reason: 'no_matching_account',
       );
     }
+    final account = found;
     final postedAt = (p.postedAt ?? input.receivedAt ?? _clock()).toUtc();
     final direction = p.direction;
     final channel = input.channel;

@@ -108,9 +108,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                         key: const Key('cards-combos-button'),
                         icon: Icons.layers_outlined,
                         label: 'Best combos',
-                        badge: ref
-                            .watch(newHighValueCombosProvider)
-                            .isNotEmpty,
+                        badge: ref.watch(newHighValueCombosProvider).isNotEmpty,
                         onTap: () => showAllCombos(context),
                       ),
                     ],

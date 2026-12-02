@@ -72,9 +72,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this payment?'),
-        content: const Text(
-          'It is removed from your totals and budgets.',
-        ),
+        content: const Text('It is removed from your totals and budgets.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -500,19 +498,16 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
       final repo = ref.read(repositoryProvider);
       final container = ProviderScope.containerOf(context);
       final messenger = ScaffoldMessenger.maybeOf(context);
-      final added = await repo
-          .addManualTransaction(
-            // The name is optional: the category names the payment.
-            merchant: _merchant.text.trim().isEmpty
-                ? _cat.label
-                : _merchant.text.trim(),
-            amount: amt,
-            category: _cat,
-            date: today
-                ? null
-                : DateTime(_date.year, _date.month, _date.day, 12),
-            note: _note.text,
-          );
+      final added = await repo.addManualTransaction(
+        // The name is optional: the category names the payment.
+        merchant: _merchant.text.trim().isEmpty
+            ? _cat.label
+            : _merchant.text.trim(),
+        amount: amt,
+        category: _cat,
+        date: today ? null : DateTime(_date.year, _date.month, _date.day, 12),
+        note: _note.text,
+      );
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.manualTransactionAdded(category: _cat.name));

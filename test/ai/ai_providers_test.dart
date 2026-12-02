@@ -20,6 +20,11 @@ class FakeRuntime implements ModelRuntime {
   @override
   Future<String> generate(String prompt, {int maxTokens = 256}) async {
     generated++;
+    final e = generateError;
+    if (e != null) {
+      lastError = '$e';
+      throw e;
+    }
     return answer;
   }
 
@@ -36,6 +41,13 @@ class FakeRuntime implements ModelRuntime {
   Future<void> uninstall(AiModelOption m) async => installed.remove(m.id);
   @override
   void use(AiModelOption? m) => active = m;
+
+  /// Set to make [generate] throw, as a phone out of memory would.
+  Object? generateError;
+  @override
+  String? lastError;
+  @override
+  void retry() => lastError = null;
 }
 
 ProviderContainer make(FakeRuntime rt, DeviceProfile p, [KvStore? kv]) {
