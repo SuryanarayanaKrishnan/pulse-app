@@ -37,3 +37,18 @@ Edit `pulse/data/packs/parser_rules.json` (bump `version`): `sms` wordings per b
 `ignore` (never-log patterns, optional sender regex). The pack is Ed25519-signed by the API and `scripts/content.py
 check` in CI refuses an `ignore` rule that would hide any real transaction in the corpus. New sender IDs reach the
 Android filter the next time the app opens.
+
+## When capture is wrong on a phone
+
+Two one-tap paths, both send only a masked sample (`lib/bugreport/capture_sample.dart`: amounts become 9s,
+card/account/phone/reference digits become 0000, names after "Dear", emails and links removed; wording, merchant and
+dates stay) to the bug-report endpoint as an issue titled "[Bug] Capture: ...":
+
+* **This was wrong** on a payment's detail sheet (automatic captures that kept their original text).
+* **A bank text was missed or logged wrong? Report it** in the capture setup sheet: paste the text, see the masked
+  preview, tap Send.
+
+`python3 tool/import_capture_reports.py issues.json` (issues fetched with `gh issue list ... --json number,body`) turns
+the `capture-sample` blocks into `test/fixtures/capture/reported_candidates.json`; review each, add it to
+`tool/gen_capture_corpus.py` as `src="reported"`, regenerate, fix the reader until the corpus test is green.
+Statement lines merge into captured rows through `importStatementTransactions` (covered in test/flows).

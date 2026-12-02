@@ -16,6 +16,8 @@ import '../../data/providers.dart';
 import '../../data/local/remittance_store.dart';
 import '../../data/remittance_providers.dart';
 import '../../data/rules.dart';
+import '../../bugreport/capture_sample.dart';
+import '../capture/report_capture_sheet.dart';
 import '../categories/category_picker.dart';
 import '../household/ownership_widgets.dart';
 import '../splits/tx_split_row.dart';
@@ -65,6 +67,28 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
         );
       }
     }
+  }
+
+  Future<void> _reportWrong() async {
+    final tx = widget.tx;
+    final ok = await sendCaptureSample(
+      context,
+      ref,
+      kind: CaptureFeedbackKind.wrongLogged,
+      text: tx.description,
+      gotSummary:
+          '${tx.isIncome ? 'credit' : 'debit'} ${tx.merchant} category ${_cat.label}',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Thanks. Sent with the numbers hidden.'
+              : 'Could not send right now. Nothing left your phone.',
+        ),
+      ),
+    );
   }
 
   Future<void> _delete() async {
@@ -242,6 +266,14 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
               TxSplitRow(tx: tx),
               if (!tx.isIncome && !tx.isOwnTransfer) _SentHomeRow(tx.id),
               OwnerRow(table: 'transactions', id: tx.id, title: tx.merchant),
+              if (tx.source.automatic && tx.description != tx.merchant)
+                ListRow(
+                  key: const Key('tx_report_wrong'),
+                  dense: true,
+                  title: 'This was wrong',
+                  subtitle: 'Sends the wording only, with numbers hidden',
+                  onTap: _reportWrong,
+                ),
               ListRow(
                 dense: true,
                 title: 'Captured via',

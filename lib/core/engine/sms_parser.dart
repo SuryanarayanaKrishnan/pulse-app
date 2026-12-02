@@ -127,7 +127,15 @@ final _noticeWords = RegExp(
 /// Anything that also says money was spent still goes through.
 bool isNonTransactionNotice(String text) =>
     (_noticeWords.hasMatch(text) && !_spentWords.hasMatch(text)) ||
-    _ownTransfer.hasMatch(text);
+    _ownTransfer.hasMatch(text) ||
+    _summaryNotice.hasMatch(text);
+
+/// "Your monthly summary is ready: you spent AED 3,400" reports spending,
+/// it is not a payment, even though it says "spent".
+final _summaryNotice = RegExp(
+  r'\b(?:summary|insights?|report|recap|wrapped)\b[^.]{0,20}\b(?:is|are) ready\b',
+  caseSensitive: false,
+);
 
 /// "AED 2,000 has been transferred from your account ending 5678 to your
 /// account ending 9012": money moved between the person's own accounts.
