@@ -345,6 +345,11 @@ final _genCredit = RegExp(
   caseSensitive: false,
 );
 
+final _merchantReceipt = RegExp(
+  r'\b(receipt|your (?:order|trip|ride|booking)|order (?:no|number|#))\b',
+  caseSensitive: false,
+);
+
 class GenericParser implements MessageParser {
   GenericParser();
   static final _common = SmsParser('generic', const []);
@@ -394,6 +399,10 @@ class GenericParser implements MessageParser {
     final merchantM = _genMerchant.firstMatch(text);
     final last4M = _genLast4.firstMatch(text);
     if (!trustedSender && last4M == null) return null;
+    // A shop or ride receipt names the card too ("Your Uber trip receipt:
+    // AED 45 charged to card ending 1234"). Without a bank sender, never log
+    // it: the bank's own alert for the same spend arrives separately.
+    if (!trustedSender && _merchantReceipt.hasMatch(text)) return null;
     return ParsedTransaction(
       amountMinor: amountMinor,
       currency: currency,
@@ -515,6 +524,11 @@ class ParserRegistry {
     if (isPaymentReminder(text) || isNonTransactionNotice(text)) return null;
     if (institution == null && isStrangerSender(sender)) return null;
     if (_ignoredByRule(sender, text)) return null;
+    final noSender =
+        institution == null && (sender == null || sender.trim().isEmpty);
+    // A shop or ride receipt forwarded with no sender (iPhone) is not a bank
+    // alert; the bank's own text for the same spend arrives separately.
+    if (noSender && _merchantReceipt.hasMatch(text)) return null;
     text = normaliseAmountOrder(text);
     final parser = resolve(institution, sender, text);
     if (parser == null) return null;
@@ -535,6 +549,22 @@ class ParserRegistry {
           : fb.parse(text, receivedAt: receivedAt);
       if (parsed != null && parser.institution.isNotEmpty) {
         parsed = parsed.copyWith(institution: parser.institution);
+      }
+    }
+    if (parsed == null && noSender) {
+      // No sender at all: the iPhone "Record Bank SMS" Shortcut passes only
+      // the text, and a bank's wording may not name the bank ("Transaction of
+      // AED 45.00 done on your Credit Card ending 1234"). Every bank's own
+      // templates are specific, so try them all before giving up.
+      for (final p in _parsers.values) {
+        if (identical(p, parser)) continue;
+        final r = p.parse(text, receivedAt: receivedAt);
+        if (r != null) {
+          parsed = r.institution == null && p.institution.isNotEmpty
+              ? r.copyWith(institution: p.institution)
+              : r;
+          break;
+        }
       }
     }
     return parsed;

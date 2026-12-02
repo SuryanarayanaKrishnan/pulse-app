@@ -10,6 +10,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../bugreport/bug_log.dart';
 import '../../capture/providers.dart';
 import 'ai_settings.dart';
 import 'engine/edge_engine.dart';
@@ -149,11 +150,13 @@ class AiModelController extends Notifier<AiModelState> {
       await ref.read(kvStoreProvider).write(_key, option.id);
       rt.use(option);
       if (ref.mounted) state = AiInstalled(option);
-    } on Object catch (e) {
+    } on Object catch (e, st) {
       debugPrint('AI download failed: $e');
+      BugLog.instance.error('AI download: $e', st);
       if (ref.mounted) {
-        state = const AiFailed(
-          'The download did not finish. Check your connection and free space, then try again.',
+        state = AiFailed(
+          'The download did not finish. Keep Pulse open on Wi-Fi with '
+          '${option.sizeMb * 2} MB free, then try again. (${_short(e)})',
         );
       }
     }
@@ -168,6 +171,11 @@ class AiModelController extends Notifier<AiModelState> {
     await ref.read(kvStoreProvider).remove(_key);
     if (ref.mounted) state = const AiNotInstalled();
   }
+}
+
+String _short(Object e) {
+  final t = '$e'.replaceAll('\n', ' ');
+  return t.length > 120 ? '${t.substring(0, 120)}…' : t;
 }
 
 final aiModelProvider = NotifierProvider<AiModelController, AiModelState>(

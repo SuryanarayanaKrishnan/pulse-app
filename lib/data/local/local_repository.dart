@@ -1760,7 +1760,12 @@ class LocalPulseRepository
   Future<List<AccountRow>> _liquidAccounts() =>
       (db.select(db.accounts)
             ..where(
-              (a) => a.deletedAt.isNull() & a.type.isNotValue('credit_card'),
+              (a) =>
+                  a.deletedAt.isNull() &
+                  a.type.isNotIn(const [
+                    'credit_card',
+                    IngestPipeline.unconfirmedType,
+                  ]),
             )
             ..orderBy([
               (a) => OrderingTerm.asc(a.createdAt),
@@ -2187,6 +2192,8 @@ class LocalPulseRepository
       if (t.currency != 'AED') continue;
       final a = accounts[t.accountId];
       if (a == null || a.deletedAt != null) continue;
+      // A placeholder from an alert's digits has no balance to track yet.
+      if (IngestPipeline.isAutoCard(a)) continue;
       // Anything before the account's balance anchor is already in it.
       if (a.balanceAnchorAt != null && !t.postedAt.isAfter(a.balanceAnchorAt!))
         continue;

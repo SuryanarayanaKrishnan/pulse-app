@@ -10,6 +10,13 @@ abstract class ModelRuntime implements LocalModel {
 
   /// The installed model [generate] should use. Null: none, not ready.
   void use(AiModelOption? m);
+
+  /// Why the model last failed to load or answer, in plain text. Null when
+  /// it has not failed since the last [retry].
+  String? get lastError;
+
+  /// Forgets a failure so the next call loads the model again.
+  void retry();
 }
 
 /// A runtime that does nothing, used on web and in tests.
@@ -29,4 +36,8 @@ class NoRuntime implements ModelRuntime {
   Future<void> uninstall(AiModelOption m) async {}
   @override
   void use(AiModelOption? m) {}
+  @override
+  String? get lastError => null;
+  @override
+  void retry() {}
 }

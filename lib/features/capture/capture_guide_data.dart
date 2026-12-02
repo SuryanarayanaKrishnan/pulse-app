@@ -309,7 +309,8 @@ final _sms = <GuideStep>[
   GuideStep(
     'Tap ${Env.appName}, then Record Bank SMS',
     'iOS shows a list of apps. Scroll to ${Env.appName}, tap it, then tap '
-        'Record Bank SMS. Nothing to fill in.',
+        'Record Bank SMS. If a Message field shows, tap it and choose '
+        'Shortcut Input. Nothing needs typing.',
     mock: _appList('Record Bank SMS'),
   ),
   GuideStep(

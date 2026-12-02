@@ -44,6 +44,8 @@ Return one JSON object with these keys:
   merchant (copied from the message, or null)
   last4 (the 4 digit card or account ending, or null)
 No other text.
+Example: "Purchase of AED 52.75 at LULU HYPERMARKET with card ending 4411"
+{"is_transaction": true, "amount": "52.75", "currency": "AED", "direction": "debit", "merchant": "LULU HYPERMARKET", "last4": "4411"}
 ${sender == null ? '' : 'Sender: $sender\n'}```
 $text
 ```
@@ -78,8 +80,22 @@ class ModelReading {
     }
     if (j is! Map) return null;
     final m = j;
-    final isTx = m['is_transaction'];
-    if (isTx is! bool) return null;
+    // Small models write true as "true" or "yes" now and then.
+    final raw = m['is_transaction'];
+    final bool isTx;
+    if (raw is bool) {
+      isTx = raw;
+    } else if (raw is String &&
+        const {
+          'true',
+          'yes',
+          'false',
+          'no',
+        }.contains(raw.trim().toLowerCase())) {
+      isTx = const {'true', 'yes'}.contains(raw.trim().toLowerCase());
+    } else {
+      return null;
+    }
     String? s(String k) {
       final v = m[k];
       if (v == null) return null;
@@ -89,9 +105,16 @@ class ModelReading {
       return t.isEmpty || t.toLowerCase() == 'null' ? null : t;
     }
 
+    // "AED 120.50" or "120.50 AED": keep the number. The checks below still
+    // require it to appear in the message.
+    String? amount = s('amount');
+    if (amount != null) {
+      final n = RegExp(r'\d[\d,]*(?:\.\d{1,3})?').firstMatch(amount);
+      amount = n?.group(0);
+    }
     return ModelReading(
       isTransaction: isTx,
-      amount: s('amount'),
+      amount: amount,
       currency: s('currency')?.toUpperCase(),
       direction: s('direction')?.toLowerCase(),
       merchant: s('merchant'),
@@ -338,6 +361,34 @@ class LearnedTemplateStore {
 // The fallback itself
 // ---------------------------------------------------------------------------
 
+/// Why [AiSmsFallback.parse] returned what it did. Lets the screen say
+/// "the AI broke" instead of "this is not a payment" when the model faulted.
+enum SmsAiOutcome {
+  /// Not asked: too short, too long, no digits, or an OTP.
+  notWorthAsking,
+
+  /// A wording the AI learned earlier read it.
+  learned,
+
+  /// No model is ready (off, not downloaded, or it failed to load).
+  modelNotReady,
+
+  /// The model threw while answering (out of memory, timeout, plugin fault).
+  modelFault,
+
+  /// The model answered but not with the expected JSON.
+  unreadableReply,
+
+  /// The model said it is not a payment.
+  notATransaction,
+
+  /// The model said it is a payment, but its numbers are not in the message.
+  failedChecks,
+
+  /// The model read it and the checks passed.
+  read,
+}
+
 /// Learned wordings first, then (only if a model is installed) the model.
 class AiSmsFallback {
   AiSmsFallback({required this.model, required this.store});
@@ -348,12 +399,24 @@ class AiSmsFallback {
   /// Number of times the model was actually asked (for tests and diagnostics).
   int modelCalls = 0;
 
+  /// What happened on the last [parse] call.
+  SmsAiOutcome lastOutcome = SmsAiOutcome.notWorthAsking;
+
+  /// The model's error text when [lastOutcome] is [SmsAiOutcome.modelFault].
+  String? lastFault;
+
+  /// The model's raw answer on the last call, for the Try box.
+  String? lastReply;
+
   Future<ParsedTransaction?> parse(
     String text, {
     String? sender,
     String? institution,
     DateTime? receivedAt,
   }) async {
+    lastFault = null;
+    lastReply = null;
+    lastOutcome = SmsAiOutcome.notWorthAsking;
     if (!worthAskingModel(text)) return null;
     final t = normaliseSmsText(text);
 
@@ -363,27 +426,44 @@ class AiSmsFallback {
         for (final l in learned.reversed) l.toTemplate(),
       ]).parse(t, receivedAt: receivedAt);
       if (p != null) {
+        lastOutcome = SmsAiOutcome.learned;
         return p.copyWith(institution: institution, confidence: 0.8);
       }
     }
 
-    if (!await model.isReady) return null;
+    if (!await model.isReady) {
+      lastOutcome = SmsAiOutcome.modelNotReady;
+      return null;
+    }
     modelCalls++;
     final String reply;
     try {
       reply = await model.generate(buildSmsPrompt(t, sender: sender));
-    } on Object {
-      return null; // a model fault must never block capture
+    } on Object catch (e) {
+      // A model fault must never block capture, but it must be visible.
+      lastOutcome = SmsAiOutcome.modelFault;
+      lastFault = e.toString();
+      return null;
     }
+    lastReply = reply;
     final reading = ModelReading.decode(reply);
-    if (reading == null) return null;
+    if (reading == null) {
+      lastOutcome = SmsAiOutcome.unreadableReply;
+      return null;
+    }
     final p = validateReading(
       reading,
       t,
       institution: institution,
       receivedAt: receivedAt,
     );
-    if (p == null) return null;
+    if (p == null) {
+      lastOutcome = reading.isTransaction
+          ? SmsAiOutcome.failedChecks
+          : SmsAiOutcome.notATransaction;
+      return null;
+    }
+    lastOutcome = SmsAiOutcome.read;
     final tpl = learnTemplate(t, p);
     if (tpl != null) await store.add(tpl);
     return p;

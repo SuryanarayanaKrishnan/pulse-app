@@ -376,31 +376,31 @@ void main() {
       expect(await r.repo.transactions(), hasLength(2));
     });
 
-    test(
-      'an unknown account waits for review, then lands when the card is added',
-      () async {
-        final r = await rig();
-        final o = await r.sms(
-          'Purchase of AED 45.00 with Credit Card ending 1234 at CARREFOUR, DUBAI.',
-        );
-        expect(o.status, IngestStatus.needsReview);
-        expect(await r.repo.transactions(), isEmpty);
-        expect(
-          (await r.db.select(r.db.rawIngests).get()).single.parseStatus,
-          'needs_review',
-        );
-        final seen = <IngestOutcome>[];
-        r.pipeline.results.listen(seen.add);
-        await r.repo.addCard(catalogId: _enbd, last4: '1234');
-        expect(await r.repo.transactions(), hasLength(1));
-        expect(
-          (await r.db.select(r.db.rawIngests).get()).single.parseStatus,
-          'parsed',
-        );
-        await Future<void>.delayed(Duration.zero);
-        expect(seen, hasLength(1));
-      },
-    );
+    test('an unknown card shows at once, then moves onto the card when it is added', () async {
+      final r = await rig();
+      final o = await r.sms(
+        'Purchase of AED 45.00 with Credit Card ending 1234 at CARREFOUR, DUBAI.',
+      );
+      // Never hidden: a parsed payment shows straight away.
+      expect(o.status, IngestStatus.stored);
+      expect(await r.repo.transactions(), hasLength(1));
+      final card = await r.repo.addCard(catalogId: _enbd, last4: '1234');
+      final txs = await r.repo.transactions();
+      expect(txs, hasLength(1));
+      final rows = await r.db.select(r.db.transactions).get();
+      expect(rows.single.accountId, card.id);
+      final live = await (r.db.select(
+        r.db.accounts,
+      )..where((a) => a.deletedAt.isNull())).get();
+      expect(live.where((a) => a.name.startsWith('Card ending')), isEmpty);
+      // A second alert lands on the real card, not a new made-up one.
+      await r.sms(
+        'Purchase of AED 12.00 with Credit Card ending 1234 at STARBUCKS, DUBAI.',
+        id: 'second',
+      );
+      final rows2 = await r.db.select(r.db.transactions).get();
+      expect(rows2.map((t) => t.accountId).toSet(), {card.id});
+    });
 
     test('structured fields (iOS Shortcut) skip the parser', () async {
       final r = await withCard();

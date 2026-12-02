@@ -7,6 +7,7 @@ import '../../core/ai/ai_providers.dart';
 import '../../core/ai/ai_review_providers.dart';
 import '../../core/ai/ai_settings.dart';
 import '../../core/ai/model_catalog.dart';
+import '../../core/ai/sms_fallback.dart';
 import '../../core/engine/sms_parser.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
@@ -129,19 +130,33 @@ class _ModelSection extends ConsumerWidget {
     final ctl = ref.read(aiModelProvider.notifier);
     switch (state) {
       case AiInstalled(:final option):
-        return RowGroup(
-          indent: ListRow.leadingInset,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListRow(
-              key: const Key('ai_model_installed'),
-              leading: const IconWell(Icons.check_circle_outline_rounded),
-              title: option.label,
-              subtitle: 'Downloaded, ${option.sizeMb} MB',
-              trailing: TextButton(
-                key: const Key('ai_remove'),
-                onPressed: ctl.remove,
-                child: const Text('Remove'),
+            RowGroup(
+              indent: ListRow.leadingInset,
+              children: [
+                ListRow(
+                  key: const Key('ai_model_installed'),
+                  leading: const IconWell(Icons.check_circle_outline_rounded),
+                  title: option.label,
+                  subtitle: 'Downloaded, ${option.sizeMb} MB',
+                  trailing: TextButton(
+                    key: const Key('ai_remove'),
+                    onPressed: ctl.remove,
+                    child: const Text('Remove'),
+                  ),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.md,
+                Space.gutter,
+                0,
               ),
+              child: _SelfTest(),
             ),
           ],
         );
@@ -192,6 +207,107 @@ class _ModelSection extends ConsumerWidget {
   }
 }
 
+/// What to tell the person when neither the rules nor the AI read a message.
+/// An AI fault must never read as "not a payment".
+String tryOutcomeText(SmsAiOutcome o, {required bool allowed}) {
+  if (!allowed) {
+    return 'Rules could not read it, and the AI is off or not downloaded.';
+  }
+  return switch (o) {
+    SmsAiOutcome.modelFault =>
+      'The AI could not run on this phone just now, so it did not read this. '
+          'Your message may well be a payment. Try again, or add it by hand.',
+    SmsAiOutcome.modelNotReady => 'The AI is downloaded but did not start. Close and reopen Pulse, then try again.',
+    SmsAiOutcome.unreadableReply =>
+      'The AI answered, but not in a form Pulse could use. Add it by hand.',
+    SmsAiOutcome.failedChecks => 'The AI thought this was a payment but its numbers did not match the message, so Pulse ignored it. Add it by hand.',
+    SmsAiOutcome.notWorthAsking =>
+      'That text is too short, too long, has no numbers, or looks like a code.',
+    _ => 'Not read. The AI says this is not a payment (an offer, reminder or balance notice).',
+  };
+}
+
+/// One tap to see whether the downloaded model really runs on this phone,
+/// with the reason when it does not. Also clears a past failure.
+class _SelfTest extends ConsumerStatefulWidget {
+  const _SelfTest();
+  @override
+  ConsumerState<_SelfTest> createState() => _SelfTestState();
+}
+
+class _SelfTestState extends ConsumerState<_SelfTest> {
+  bool _busy = false;
+  String? _result;
+
+  Future<void> _run() async {
+    setState(() {
+      _busy = true;
+      _result = null;
+    });
+    final rt = ref.read(modelRuntimeProvider);
+    rt.retry();
+    String out;
+    try {
+      if (!ref.read(aiAllowedProvider)) {
+        out = 'The AI is switched off. Turn on "Use on-device AI" above.';
+      } else {
+        final reply = await ref
+            .read(aiLocalModelProvider)
+            .generate('Reply with one word: OK', maxTokens: 8);
+        out = reply.trim().isEmpty
+            ? 'The AI started but gave an empty answer. Try Remove, then download again.'
+            : 'The AI is working on this phone.';
+      }
+    } on Object catch (e) {
+      final why = rt.lastError ?? '$e';
+      out =
+          'The AI could not run on this phone: '
+          '${why.length > 160 ? '${why.substring(0, 160)}…' : why}. '
+          'Close other apps and try again, or Remove and download again.';
+    }
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _result = out;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = context.tt;
+    final err = ref.read(modelRuntimeProvider).lastError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_result == null && err != null) ...[
+          Text(
+            'The AI stopped after an error: $err',
+            key: const Key('ai_last_error'),
+            style: tt.bodyMedium,
+          ),
+          const SizedBox(height: Space.sm),
+        ],
+        PrimaryButton(
+          key: const Key('ai_selftest'),
+          label: err == null ? 'Test the AI' : 'Try again',
+          secondary: true,
+          loading: _busy,
+          onPressed: _run,
+        ),
+        if (_result != null) ...[
+          const SizedBox(height: Space.sm),
+          Text(
+            _result!,
+            key: const Key('ai_selftest_result'),
+            style: tt.bodyMedium,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _TryBox extends ConsumerStatefulWidget {
   const _TryBox();
   @override
@@ -226,12 +342,20 @@ class _TryBoxState extends ConsumerState<_TryBox> {
       if (byRules != null) {
         out = 'Rules read it: ${describe(byRules)}';
       } else {
-        final byAi = await ref.read(aiSmsFallbackProvider).parse(t);
+        final fb = ref.read(aiSmsFallbackProvider);
+        final byAi = await fb.parse(t);
         out = byAi != null
             ? 'The AI read it: ${describe(byAi)}. Check it looks right.'
-            : ref.read(aiAllowedProvider)
-            ? 'Not read. This does not look like a payment message.'
-            : 'Rules could not read it, and the AI is off or not downloaded.';
+            : tryOutcomeText(
+                fb.lastOutcome,
+                allowed: ref.read(aiAllowedProvider),
+              );
+        final said = fb.lastReply?.trim();
+        if (byAi == null && said != null && said.isNotEmpty) {
+          out +=
+              '\n\nThe AI said: '
+              '${said.length > 200 ? '${said.substring(0, 200)}…' : said}';
+        }
       }
     } on Object {
       out = 'Could not read that message.';
