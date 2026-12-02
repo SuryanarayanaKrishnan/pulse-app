@@ -740,6 +740,14 @@ class IngestPipeline {
 
   static bool isAutoCard(AccountRow a) => a.type == unconfirmedType;
 
+  /// The one placeholder for payments that name no card at all (a Wallet
+  /// automation with Card left empty, a typed test). It has no digits, so it
+  /// is never absorbed by digits; a later bank text for the same payment
+  /// moves the payment onto the real card instead (see [_process]).
+  static bool isUnknownCard(AccountRow a) => isAutoCard(a) && a.last4 == null;
+
+  static const unknownCardName = 'Card not known';
+
   static final _accountWording = RegExp(
     r'\b(a/c|acct|account|debit card)\b',
     caseSensitive: false,
@@ -762,11 +770,13 @@ class IngestPipeline {
   static String _bankKey(String name) =>
       institutions.resolveKey(name) ?? normName(name);
 
-  /// Only an alert that names the last four digits gets a placeholder of its
-  /// own; without digits there is nothing to tell two cards apart by.
+  /// An alert that names the last four digits gets a placeholder of its own.
+  /// Without digits there is nothing to tell two cards apart by, so every
+  /// such payment shares one "Card not known" placeholder: it is shown at
+  /// once instead of being parked out of sight.
   Future<AccountRow?> _autoCard(ParsedTransaction p, String text) async {
     final last4 = p.last4;
-    if (last4 == null) return null;
+    if (last4 == null) return _unknownCard(create: true);
     final id = newId();
     final account = _accountWording.hasMatch(text);
     await db
@@ -783,6 +793,29 @@ class IngestPipeline {
     return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
   }
 
+  Future<AccountRow?> _unknownCard({bool create = false}) async {
+    final rows =
+        await (db.select(db.accounts)..where(
+              (a) =>
+                  a.deletedAt.isNull() &
+                  a.type.equals(unconfirmedType) &
+                  a.last4.isNull(),
+            ))
+            .get();
+    if (rows.isNotEmpty || !create) return rows.firstOrNull;
+    final id = newId();
+    await db
+        .into(db.accounts)
+        .insert(
+          AccountsCompanion.insert(
+            id: id,
+            type: unconfirmedType,
+            name: unknownCardName,
+          ),
+        );
+    return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
+  }
+
   /// Moves payments from a placeholder onto the real account with the same
   /// digits (and the same bank, when both name one) once the person adds it,
   /// and removes the placeholder. Returns how many were merged.
@@ -792,6 +825,7 @@ class IngestPipeline {
     )..where((a) => a.deletedAt.isNull())).get();
     var merged = 0;
     for (final auto in all.where(isAutoCard)) {
+      if (auto.last4 == null) continue;
       final real = all.where((a) {
         if (isAutoCard(a) || a.last4 != auto.last4) return false;
         final x = auto.institution, y = a.institution;
@@ -893,10 +927,19 @@ class IngestPipeline {
     // Is it a purchase we already know?
     final window = postedAt.subtract(const Duration(days: 4));
     final windowEnd = postedAt.add(const Duration(days: 4));
+    // A payment that named no card may be this one: a Wallet tap with Card
+    // left empty, then the bank text for it. Look across that boundary both
+    // ways so the pair stays one payment, on the real card.
+    final unknown = isUnknownCard(account) ? account : await _unknownCard();
+    final scope = isUnknownCard(account)
+        ? null
+        : [account.id, if (unknown != null) unknown.id];
     final nearby =
         await (db.select(db.transactions)..where(
               (t) =>
-                  t.accountId.equals(account.id) &
+                  (scope == null
+                      ? const Constant(true)
+                      : t.accountId.isIn(scope)) &
                   t.deletedAt.isNull() &
                   t.postedAt.isBetweenValues(window, windowEnd),
             ))
@@ -911,7 +954,8 @@ class IngestPipeline {
       for (final t in nearby)
         StoredTxn(
           id: t.id,
-          accountId: t.accountId,
+          // Rows across the card-not-known boundary count as this account.
+          accountId: account.id,
           amountMinor: t.amountMinor,
           currency: t.currency,
           direction: Direction.tryParse(t.direction) ?? Direction.debit,
@@ -1011,10 +1055,20 @@ class IngestPipeline {
           for (final t in tags)
             if (t != guessTag) t,
         ];
+      // Payment first seen with no card, now named by the bank: it belongs
+      // on the real card.
+      final moveTo =
+          row != null &&
+              unknown != null &&
+              row.accountId == unknown.id &&
+              account.id != unknown.id
+          ? account.id
+          : null;
       await (db.update(
         db.transactions,
       )..where((t) => t.id.equals(dupe.id))).write(
         TransactionsCompanion(
+          accountId: moveTo == null ? const Value.absent() : Value(moveTo),
           sources: Value(jsonEncode(sources)),
           merchantNormalized: up.merchantName == null
               ? const Value.absent()

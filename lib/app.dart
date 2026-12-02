@@ -84,6 +84,12 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _aiReview();
     // A captured card payment may clear a bill; a Tabby due email may set one.
     final pipeline = ref.read(ingestPipelineProvider);
+    // Messages an older build parked out of sight (a payment that named no
+    // card) are placed now, so they show without the person doing anything.
+    pipeline?.reprocessPending().catchError((Object e) {
+      debugPrint('Reprocess on start failed: $e');
+      return 0;
+    });
     _dueSub = pipeline?.results.listen((_) => _refreshCardDues());
     _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
     _noteOpen();
