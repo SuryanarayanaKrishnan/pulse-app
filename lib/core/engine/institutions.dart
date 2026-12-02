@@ -60,11 +60,36 @@ class InstitutionRegistry {
     return best;
   }
 
+  /// Sender IDs delivered with the signed `parser_rules` pack, by institution
+  /// key: a bank that starts texting from a new sender ID is understood
+  /// without an app build.
+  Map<String, Set<String>> _remoteSenders = const {};
+
+  /// Replaces the downloaded sender IDs. Unknown institutions are ignored.
+  void setRemoteSenders(Map<String, Iterable<String>> senders) {
+    _remoteSenders = {
+      for (final e in senders.entries)
+        if (_items.containsKey(e.key))
+          e.key: {for (final s in e.value) normName(s)}..remove(''),
+    };
+  }
+
+  /// Every sender ID the app can parse: the built-in ones plus those the
+  /// signed pack added. The Android SMS filter is built from this, so a
+  /// sender the parser understands is never dropped before it gets there.
+  List<String> get allSmsSenders => [
+    for (final i in _items.values) ...i.smsSenders,
+    for (final e in _remoteSenders.entries) ...e.value,
+  ];
+
   String? fromSender(String? sender) {
     if (sender == null || sender.isEmpty) return null;
     final n = normName(sender);
     for (final inst in _items.values) {
       if (inst.smsSenders.map(normName).contains(n)) return inst.key;
+    }
+    for (final e in _remoteSenders.entries) {
+      if (e.value.contains(n)) return e.key;
     }
     return null;
   }
@@ -155,5 +180,12 @@ final institutions = InstitutionRegistry(const [
     aliases: ['Liv.', 'Liv by Emirates NBD'],
     smsSenders: ['LIV', 'Liv.'],
     textMarkers: ['LIV.ME', 'LIV BANKING', 'LIV'],
+  ),
+  Institution(
+    key: 'wio',
+    name: 'Wio Bank',
+    aliases: ['Wio'],
+    smsSenders: ['Wio', 'WioBank'],
+    textMarkers: ['WIO BANK', 'WIO'],
   ),
 ]);

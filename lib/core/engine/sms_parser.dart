@@ -75,7 +75,7 @@ const _currencies =
 final _placeholders = <String, String>{
   '{AMT}':
       '(?<cur>$_currencies|Dhs?\\.?)\\s?(?<amt>\\d[\\d,]*(?:\\.\\d{1,3})?|\\.\\d{1,3})',
-  '{L4}': r'(?:(?:x|X|\*|•){1,}\s?)?(?<last4>\d{4})\b',
+  '{L4}': r'(?:(?:x|X|\*|•){1,}\s?)?(?<![\d#])(?<last4>\d{4})\b',
   '{M}':
       r"(?<merchant>[A-Za-z0-9&'.\-*/+@ ]{2,60}?)"
       r'(?=\s*(?:\.(?:\s|$)|[,;]|\s(?:on|using|via|with|ref|avl|avail|available|bal|balance|total|date|at|from|'
@@ -93,8 +93,16 @@ final _otpLoose = RegExp(
 );
 final _ws = RegExp(r'\s+');
 
+/// "45.00 AED" -> "AED 45.00", so one set of wordings reads both orders.
+final _amountFirst = RegExp(
+  '(?<!(?:$_currencies)\\s?)(?<![\\d.,])(\\d[\\d,]*(?:\\.\\d{1,3})?)\\s?($_currencies)\\b(?!\\s?\\d)',
+  caseSensitive: false,
+);
+String normaliseAmountOrder(String t) =>
+    t.replaceAllMapped(_amountFirst, (m) => '${m[2]} ${m[1]}');
+
 final _dueReminder = RegExp(
-  r'\b(minimum (?:payment|amount|due)|(?:total )?amount due|payment (?:of [^.]{0,40})?(?:is )?due|due (?:on|by|date)|is due)\b',
+  r'\b(minimum (?:payment|amount|due)|(?:total )?amount due|payment (?:of [^.]{0,40})?(?:is )?due|due (?:on|by|date)|is due|overdue|past due|will be (?:charged|debited|deducted|processed|collected)|auto-?pay)\b',
   caseSensitive: false,
 );
 final _spentWords = RegExp(
@@ -110,7 +118,7 @@ bool isPaymentReminder(String text) =>
     _dueReminder.hasMatch(text) && !_spentWords.hasMatch(text);
 
 final _noticeWords = RegExp(
-  r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
+  r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
   caseSensitive: false,
 );
 
@@ -118,7 +126,15 @@ final _noticeWords = RegExp(
 /// accounts name an amount but are not spending, so they are never logged.
 /// Anything that also says money was spent still goes through.
 bool isNonTransactionNotice(String text) =>
-    _noticeWords.hasMatch(text) && !_spentWords.hasMatch(text);
+    (_noticeWords.hasMatch(text) && !_spentWords.hasMatch(text)) ||
+    _ownTransfer.hasMatch(text);
+
+/// "AED 2,000 has been transferred from your account ending 5678 to your
+/// account ending 9012": money moved between the person's own accounts.
+final _ownTransfer = RegExp(
+  r'\btransferred from your [^.]{0,40}?\bto your (?:own |other |another )?(?:account|card)\b',
+  caseSensitive: false,
+);
 
 /// True for one-time-password style messages. These are never parsed, stored
 /// or queued anywhere.
@@ -156,6 +172,29 @@ final List<Template> commonTemplates = [
   tpl(
     r'(?:spent|purchase of|paid|payment of) {AMT} at {M}(?: on| using| with)?(?: your)? [\w ]{0,20}?card[^.]{0,12}?{L4}',
   ),
+  // "Thank you for using your ADCB Debit Card ending with 1234 for AED 25.00
+  // at SPINNEYS on ..." (ADCB, Mashreq, RAKBANK, CBD house style).
+  tpl(
+    r'(?:thank you for )?using your [\w ]{0,30}?card[^.]{0,20}?{L4},? (?:has been used )?for {AMT}(?: at {M})?',
+  ),
+  tpl(
+    r'your [\w ]{0,30}?card[^.]{0,20}?{L4} (?:has been|was) used for {AMT}(?: at {M})?',
+  ),
+  tpl(
+    r'{AMT} (?:has been )?(?:deducted|withdrawn) from your account as (?:pos|atm) transaction',
+  ),
+  tpl(
+    r'{AMT} (?:has been )?debited from your (?:credit|charge)[/ \w]{0,12}card for (?:cash advance|[\w ]{0,20}?) ?(?:at {M})?',
+  ),
+  tpl(
+    r'{AMT} (?:has been |was )?(?:transferred|sent) from your (?:a/c|acct|account)[^.]{0,12}?{L4}(?: to {M})?',
+  ),
+  tpl(
+    r'refund of {AMT} to (?:your )?(?:credit |debit )?card[^.]{0,12}?{L4}(?: from {M})?',
+    _cr,
+  ),
+  tpl(r'{AMT} spent at {M} with (?:your )?[\w ]{0,20}?card[^.]{0,6}?{L4}'),
+  tpl(r'you paid {AMT} to {M} with (?:your )?[\w ]{0,20}?card[^.]{0,12}?{L4}'),
   tpl(
     r'(?:atm )?(?:cash )?withdrawal of {AMT}[^.]{0,40}?{L4}(?:[^.]{0,20}? at {M})?',
   ),
@@ -317,7 +356,19 @@ class GenericParser implements MessageParser {
   bool matches(String? sender, String text) => true;
 
   @override
-  ParsedTransaction? parse(String text, {DateTime? receivedAt}) {
+  ParsedTransaction? parse(String text, {DateTime? receivedAt}) =>
+      parseWith(text, receivedAt: receivedAt, trustedSender: false);
+
+  /// [trustedSender]: the message came from a known bank sender ID (or the
+  /// caller named the bank). Only then may keyword heuristics read a message
+  /// no template recognises; from anyone else a card or account number must
+  /// be named, so a telco, delivery or chat message that merely says "paid"
+  /// or "charged" next to an amount is never logged.
+  ParsedTransaction? parseWith(
+    String text, {
+    DateTime? receivedAt,
+    required bool trustedSender,
+  }) {
     if (_otpLoose.hasMatch(text)) return null;
     final common = _common.parse(text, receivedAt: receivedAt);
     if (common != null) {
@@ -342,6 +393,7 @@ class GenericParser implements MessageParser {
     if (amountMinor == null) return null;
     final merchantM = _genMerchant.firstMatch(text);
     final last4M = _genLast4.firstMatch(text);
+    if (!trustedSender && last4M == null) return null;
     return ParsedTransaction(
       amountMinor: amountMinor,
       currency: currency,
@@ -358,11 +410,73 @@ class GenericParser implements MessageParser {
 // Registry
 // ---------------------------------------------------------------------------
 
+/// The bank an email sender belongs to, from its domain (`alerts@mashreq.com`
+/// -> mashreq). Null for anything that is not an address at a known bank.
+String? bankFromEmailSender(String? sender) {
+  if (sender == null) return null;
+  final at = sender.lastIndexOf('@');
+  if (at < 0 || at == sender.length - 1) return null;
+  final host = sender.substring(at + 1).toLowerCase().split('>').first.trim();
+  final labels = host.split('.');
+  if (labels.length < 2) return null;
+  return institutions.resolveKey(
+    labels[labels.length - 2 < 0 ? 0 : labels.length - 2],
+  );
+}
+
 class ParserRegistry {
   ParserRegistry({this.fallback});
 
   final Map<String, MessageParser> _parsers = {};
   final MessageParser? fallback;
+
+  /// "Never log" patterns delivered with the signed `parser_rules` pack
+  /// (a new promo or telco wording); a match drops the message before any
+  /// bank wording is tried. Each is (sender filter or null, text pattern).
+  List<(RegExp?, RegExp)> _remoteIgnores = const [];
+
+  /// Sender IDs the person added themselves ("Add a bank").
+  Set<String> _userSenders = const {};
+  void setUserSenders(Iterable<String> senders) =>
+      _userSenders = {for (final s in senders) normName(s)}..remove('');
+
+  /// A named sender (letters, not a phone number) that is no known bank, no
+  /// bank's email domain and not added by the person. Its messages are
+  /// never logged: a shop, telco or delivery receipt is not a bank alert,
+  /// and the bank's own text for the same spend will arrive separately.
+  static const _noSender = {'unknown', 'null', 'none', 'n/a', 'undefined'};
+
+  bool isStrangerSender(String? sender) {
+    final s = sender?.trim() ?? '';
+    if (s.isEmpty || _noSender.contains(s.toLowerCase())) return false;
+    if (_parsers.containsKey(normName(s)) ||
+        institutions.fromSender(s) != null ||
+        institutions.resolveKey(s) != null ||
+        bankFromEmailSender(s) != null ||
+        _userSenders.contains(normName(s))) {
+      return false;
+    }
+    // Carrier-prefixed ids ("AD-ENBD", "VM-ADCB"): any part may be the bank.
+    for (final part in s.split(RegExp(r'[^A-Za-z0-9]+'))) {
+      if (part.length >= 3 &&
+          (institutions.fromSender(part) != null ||
+              _userSenders.contains(normName(part)))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void setRemoteIgnores(List<(RegExp?, RegExp)> rules) =>
+      _remoteIgnores = List.unmodifiable(rules);
+
+  bool _ignoredByRule(String? sender, String text) {
+    for (final (senderRe, textRe) in _remoteIgnores) {
+      if (senderRe != null && !senderRe.hasMatch(sender ?? '')) continue;
+      if (textRe.hasMatch(text)) return true;
+    }
+    return false;
+  }
 
   void register(MessageParser parser) =>
       _parsers[parser.institution.toLowerCase()] = parser;
@@ -382,7 +496,8 @@ class ParserRegistry {
     final byName = get(institution);
     if (byName != null) return byName;
     if (sender != null && sender.isNotEmpty) {
-      final key = institutions.fromSender(sender);
+      final key =
+          institutions.fromSender(sender) ?? bankFromEmailSender(sender);
       if (key != null && _parsers.containsKey(key)) return _parsers[key];
     }
     for (final candidate in _parsers.values) {
@@ -398,13 +513,26 @@ class ParserRegistry {
     DateTime? receivedAt,
   }) {
     if (isPaymentReminder(text) || isNonTransactionNotice(text)) return null;
+    if (institution == null && isStrangerSender(sender)) return null;
+    if (_ignoredByRule(sender, text)) return null;
+    text = normaliseAmountOrder(text);
     final parser = resolve(institution, sender, text);
     if (parser == null) return null;
-    var parsed = parser.parse(text, receivedAt: receivedAt);
-    if (parsed == null && fallback != null && !identical(parser, fallback)) {
+    final trusted =
+        get(institution) != null ||
+        (sender != null &&
+            (institutions.fromSender(sender) != null ||
+                bankFromEmailSender(sender) != null));
+    final fb = fallback;
+    var parsed = identical(parser, fb) && fb is GenericParser
+        ? fb.parseWith(text, receivedAt: receivedAt, trustedSender: trusted)
+        : parser.parse(text, receivedAt: receivedAt);
+    if (parsed == null && fb != null && !identical(parser, fb)) {
       // A bank parser that does not recognise the wording must not hide a
       // transaction the generic heuristics can still read.
-      parsed = fallback!.parse(text, receivedAt: receivedAt);
+      parsed = fb is GenericParser
+          ? fb.parseWith(text, receivedAt: receivedAt, trustedSender: trusted)
+          : fb.parse(text, receivedAt: receivedAt);
       if (parsed != null && parser.institution.isNotEmpty) {
         parsed = parsed.copyWith(institution: parser.institution);
       }
@@ -558,6 +686,15 @@ final SmsParser cbdParser = SmsParser(
   nameHints: const ['CBD', 'Commercial Bank of Dubai'],
 );
 
+final SmsParser wioParser = SmsParser(
+  'wio',
+  [
+    tpl(r'you paid {AMT} to {M} with (?:your )?wio card[^.]{0,12}?{L4}'),
+    tpl(r'{AMT} spent at {M} with (?:your )?wio card[^.]{0,6}?{L4}'),
+  ],
+  nameHints: const ['Wio Bank'],
+);
+
 /// All bank parsers in sniffing order.
 final List<SmsParser> allBankParsers = [
   eibParser,
@@ -572,6 +709,7 @@ final List<SmsParser> allBankParsers = [
   hsbcParser,
   citiParser,
   cbdParser,
+  wioParser,
 ];
 
 /// The default registry: twelve banks plus the generic fallback.

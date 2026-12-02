@@ -170,6 +170,16 @@ enum IngestStatus {
 }
 
 /// What the card earned for a captured purchase.
+/// Tag on a credit that gives money back for an earlier purchase. Budgets
+/// net it against that category's spend.
+const refundTag = 'refund';
+
+final _refundWords = RegExp(
+  r'\b(refund(?:ed)?|reversal|reversed|returned to your card)\b',
+  caseSensitive: false,
+);
+bool looksLikeRefund(String text) => _refundWords.hasMatch(text);
+
 class RewardOutcome {
   const RewardOutcome({
     required this.accountId,
@@ -309,7 +319,11 @@ class IngestPipeline {
         ? parseHoldNotice(text, sender: input.sender, subject: input.title)
         : null;
     var parsed = notice == null ? _parse(input) : null;
-    if (notice == null && parsed == null && input.fields == null) {
+    if (notice == null &&
+        parsed == null &&
+        input.fields == null &&
+        (input.institution != null ||
+            !registry.isStrangerSender(input.sender))) {
       try {
         parsed = await aiFallback?.call(input);
       } on Object catch (e) {
@@ -341,6 +355,9 @@ class IngestPipeline {
         transactionId: seen.transactionId,
       );
     }
+    if (await _isRedelivery(input, text)) {
+      return const IngestOutcome(IngestStatus.duplicate, reason: 'redelivered');
+    }
     final rawId = newId();
     await db
         .into(db.rawIngests)
@@ -368,6 +385,46 @@ class IngestPipeline {
     final outcome = await _process(rawId, input, parsed!, text);
     if (outcome.isNew) _results.add(outcome);
     return outcome;
+  }
+
+  /// The same text from the same sender on the same channel within two
+  /// minutes is the phone delivering one message twice (SMS observer plus an
+  /// inbox scan, a retried queue upload), not a second purchase: two real
+  /// identical coffees arrive minutes apart. Anything older is left alone.
+  Future<bool> _isRedelivery(IngestInput input, String text) async {
+    final at = input.receivedAt;
+    if (input.fields != null ||
+        text.trim().isEmpty ||
+        at == null ||
+        (input.externalId ?? '').isNotEmpty) {
+      return false; // a stable id already tells two messages apart
+    }
+    final norm = text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    final recent =
+        await (db.select(db.rawIngests)
+              ..where((r) => r.channel.equals(input.channel.wire))
+              ..orderBy([(r) => OrderingTerm.desc(r.createdAt)])
+              ..limit(200))
+            .get();
+    for (final r in recent) {
+      try {
+        final p = jsonDecode(r.payload) as Map;
+        final other = DateTime.tryParse('${p['received_at']}');
+        if (other == null) continue;
+        final t = '${p['raw_text'] ?? ''}'
+            .trim()
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .toLowerCase();
+        if (t == norm &&
+            '${p['sender'] ?? ''}' == (input.sender ?? '') &&
+            other.difference(at).abs() <= const Duration(minutes: 2)) {
+          return true;
+        }
+      } on Object {
+        continue;
+      }
+    }
+    return false;
   }
 
   // ---- pre-authorisation holds -------------------------------------------
@@ -875,7 +932,11 @@ class IngestPipeline {
       ),
     );
     var categoryId = enrichment.categoryId;
-    final tagList = [...enrichment.tags, if (asHold) holdTag];
+    final tagList = [
+      ...enrichment.tags,
+      if (asHold) holdTag,
+      if (direction == Direction.credit && looksLikeRefund(text)) refundTag,
+    ];
     // A payment in another currency: when the alert also says what the bank
     // billed in AED, keep that (exact); otherwise the app converts at the
     // day's rate and marks it approximate until a statement settles it.

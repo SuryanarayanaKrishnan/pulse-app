@@ -1,3 +1,4 @@
+import '../engine/institutions.dart';
 import '../engine/sms_parser.dart';
 import '../engine/types.dart';
 
@@ -65,5 +66,39 @@ int applyParserRules(ParserRegistry registry, Map<String, Object?>? pack) {
   for (final e in byBank.entries) {
     if (registry.get(e.key) is SmsParser) applied += e.value.length;
   }
-  return applied;
+  final ignores = compileIgnoreRules(pack);
+  registry.setRemoteIgnores(ignores);
+  final senders = <String, List<String>>{};
+  for (final raw in (pack?['senders'] as List?) ?? const []) {
+    if (raw is! Map) continue;
+    final inst = raw['institution'], id = raw['sender'];
+    if (inst is String && id is String && id.length <= 40) {
+      senders.putIfAbsent(inst, () => []).add(id);
+    }
+  }
+  institutions.setRemoteSenders(senders);
+  return applied + ignores.length + senders.length;
+}
+
+/// `ignore` entries: `{"pattern": "...", "sender": "optional regex"}`. A
+/// message whose text matches is never logged (promo, telco, new notice
+/// wording). Bad or oversized patterns are skipped.
+List<(RegExp?, RegExp)> compileIgnoreRules(Map<String, Object?>? pack) {
+  final out = <(RegExp?, RegExp)>[];
+  for (final raw in (pack?['ignore'] as List?) ?? const []) {
+    if (raw is! Map) continue;
+    final pat = raw['pattern'], snd = raw['sender'];
+    if (pat is! String || pat.isEmpty || pat.length > 400) continue;
+    try {
+      out.add((
+        snd is String && snd.isNotEmpty
+            ? RegExp(snd, caseSensitive: false)
+            : null,
+        RegExp(pat, caseSensitive: false),
+      ));
+    } on Object {
+      continue;
+    }
+  }
+  return out;
 }
