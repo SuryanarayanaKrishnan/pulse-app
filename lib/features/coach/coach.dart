@@ -29,6 +29,13 @@ class _CoachScope extends InheritedWidget {
 /// it that nothing can reach.
 final coachOpen = ValueNotifier<int>(0);
 
+/// Counts one walkthrough down. Deferred: it can be called while the tree is
+/// being torn down (a screen disposed mid-walkthrough), when listeners may
+/// not rebuild.
+void _coachClosed() => Future.microtask(() {
+  if (coachOpen.value > 0) coachOpen.value--;
+});
+
 /// Wraps a screen so it can run its first-visit walkthrough. The walkthrough
 /// starts by itself once per screen (after the intro tour has been seen),
 /// can be replayed from the screen's help button or from Settings, and is
@@ -119,7 +126,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
         onClosed: () {
           if (_entry == entry) {
             _entry = null;
-            coachOpen.value = coachOpen.value > 0 ? coachOpen.value - 1 : 0;
+            _coachClosed();
           }
           entry.remove();
           entry.dispose();
@@ -145,7 +152,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
     final e = _entry;
     _entry = null;
     if (e != null) {
-      coachOpen.value = coachOpen.value > 0 ? coachOpen.value - 1 : 0;
+      _coachClosed();
       e.remove();
       e.dispose();
     }
