@@ -1,11 +1,12 @@
 import '../core/engine/budget_moves.dart';
 import '../core/engine/budget_overrun.dart';
-import '../core/engine/dates.dart' show CalDate;
+import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/flex_budget.dart';
 import '../core/engine/pay_cycle.dart';
 import 'local/budget_plan_store.dart';
 import 'local/ids.dart';
 import 'models.dart';
+import '../core/utils/app_clock.dart';
 
 /// One category's line in the flex budget for one month.
 class PlanRow {
@@ -96,7 +97,7 @@ class BudgetPlanService {
     this.onMoved,
     this.payday,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   /// The payday months run from (1 to 31). Without it, months are calendar
   /// months. A month is named by the one its cycle starts in.
@@ -117,15 +118,16 @@ class BudgetPlanService {
   /// The payday currently in force, for callers that group by month.
   Future<int> currentPayday() => _payday();
 
-  static CalDate _calDate(DateTime d) => CalDate(d.year, d.month, d.day);
+  /// The Dubai calendar day of an instant. Budget months are Dubai's: using
+  /// the phone's own zone moved a late-night payment (or a traveller's whole
+  /// ledger) into the neighbouring cycle.
+  static CalDate _calDate(DateTime d) => toDubaiDate(d);
 
   final BudgetPlanStore store;
   final Future<List<Transaction>> Function() transactions;
   final void Function(BudgetMode mode)? onModeChanged;
   final void Function()? onMoved;
   final DateTime Function() _clock;
-
-  String get thisMonth => monthKeyFor(_clock());
 
   Future<BudgetMode> mode() => store.mode();
 
@@ -178,12 +180,24 @@ class BudgetPlanService {
         continue;
       final m = cycleKeyFor(_calDate(t.date), payday);
       final byMonth = out.putIfAbsent(t.category.id, () => {});
-      byMonth[m] = (byMonth[m] ?? 0) + (t.amount * 100).round();
+      byMonth[m] = (byMonth[m] ?? 0) + (t.spendAmount * 100).round();
     }
     return out;
   }
 
+  /// Brings a budget filed under the calendar month into the pay cycle in
+  /// force (see [limitsToCarryBack]). Cheap once done.
+  Future<void> alignToCycle() async {
+    final today = _calDate(_clock());
+    await carryLimitsBack(
+      store,
+      calendarKey: monthKeyOf(today.year * 12 + today.month - 1),
+      cycleKey: cycleKeyFor(today, await _payday()),
+    );
+  }
+
   Future<BudgetPlanView> view(DateTime month) async {
+    await alignToCycle();
     final key = monthKeyFor(month);
     final (mode, cats, limits, moves, txs, pd) = await (
       store.mode(),
@@ -301,6 +315,7 @@ class BudgetPlanService {
   Future<OverrunReport> overruns({
     Map<String, Set<String>> marked = const {},
   }) async {
+    await alignToCycle();
     final (cats, limits, moves, txs, pd) = await (
       store.categories(),
       store.limits(),

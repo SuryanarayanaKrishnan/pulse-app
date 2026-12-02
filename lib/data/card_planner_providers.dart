@@ -6,6 +6,7 @@ import 'cap_providers.dart';
 import 'models.dart';
 import 'providers.dart';
 import 'welcome_offers_providers.dart';
+import '../core/utils/app_clock.dart';
 
 const _spendKey = 'planner.monthly_spend_minor';
 
@@ -62,7 +63,7 @@ final churnPlanProvider = FutureProvider<ChurnPlan?>((ref) async {
   return planChurn(
     offers: offers,
     monthlySpendMinor: spend,
-    now: DateTime.now(),
+    now: AppClock.now(),
     salaryMinor: salary,
     dbr: salary == null ? null : dbr,
   );

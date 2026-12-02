@@ -9,6 +9,7 @@ import '../../core/household/household_store.dart';
 import '../goal_models.dart';
 import '../models.dart' show Asset;
 import 'database.dart';
+import '../../core/utils/app_clock.dart';
 
 /// Months of transactions a household log carries: this month and the one
 /// before. A fixed calendar window (not "last 60 days") so rows only leave
@@ -23,7 +24,7 @@ class LocalHouseholdStore implements HouseholdStore {
     required this.wealth,
     required this.goals,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   final PulseDatabase db;
 

@@ -172,10 +172,29 @@ class Transaction {
     this.learned = false,
     this.guess = false,
     this.transferKind,
+    this.currency = 'AED',
+    this.othersShare = 0,
   });
 
   final String id;
   final String merchant;
+
+  /// The currency [amount] is in. Every total in the app is in AED, so a
+  /// payment in another currency is listed but is not added into them.
+  final String currency;
+
+  /// Of a payment you split and paid for, what the others owe of it (AED).
+  final double othersShare;
+
+  /// What this payment adds to your spending: nothing unless it is in AED,
+  /// and only your own share when it was split. The one place that rule
+  /// lives, so the Budget tab, Home, "why this number" and the pace chart
+  /// cannot count the same payment differently.
+  double get spendAmount {
+    if (currency != 'AED') return 0;
+    final mine = amount - othersShare;
+    return mine < 0 ? 0 : mine;
+  }
 
   /// `card_bill` or `own_account` when this line is money moving between your
   /// own accounts (paying a card, moving cash): not spending, kept out of
@@ -258,6 +277,8 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
+    currency: currency,
+    othersShare: othersShare,
   );
 }
 

@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../core/engine/prices.dart';
 import '../wealth_models.dart';
 import 'wealth_store.dart';
+import '../../core/utils/app_clock.dart';
 
 /// Gold and FX prices for local revaluation.
 ///
@@ -17,7 +18,7 @@ class PriceService {
     this.dio,
     DateTime Function()? clock,
     this.ttl = const Duration(minutes: 15),
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   final WealthStore store;
   final Dio? dio;

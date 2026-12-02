@@ -4,7 +4,7 @@ import '../cards/digit_widgets.dart';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/engine/dates.dart' show CalDate;
+import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/engine/pay_cycle.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -15,6 +15,7 @@ import '../../household/household_providers.dart' show jointDataProvider;
 import '../../data/capture_health.dart';
 import '../../data/card_ranking.dart';
 import '../../data/models.dart';
+import '../../core/utils/app_clock.dart';
 import '../../data/providers.dart';
 import '../cards/card_value_widgets.dart';
 import '../cards/card_widgets.dart';
@@ -68,11 +69,10 @@ class FigureRow extends StatelessWidget {
 
 /// In the current budget month: payday to payday, or the calendar month.
 bool _thisMonth(Transaction t, int payday) {
-  final n = DateTime.now();
   return payCycleOn(
-    CalDate(n.year, n.month, n.day),
+    toDubaiDate(AppClock.now()),
     payday,
-  ).contains(CalDate(t.date.year, t.date.month, t.date.day));
+  ).contains(toDubaiDate(t.date));
 }
 
 bool _spend(Transaction t) =>

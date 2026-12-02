@@ -8,6 +8,7 @@ import '../core/engine/catalog.dart';
 import 'card_suggestions.dart';
 import 'models.dart';
 import 'providers.dart';
+import '../core/utils/app_clock.dart';
 
 /// Cards the user said "Not interested" to, kept on this phone only.
 class UpsellPrefs {
@@ -128,7 +129,7 @@ final cardUpsellProvider = FutureProvider.autoDispose
 
       final cat = SpendCategory.byId(categoryId);
       if (cat == null) return null;
-      final now = DateTime.now();
+      final now = AppClock.now();
       final learned = learnedMonthlySpend(txs, now)?[cat];
       final spendMinor = learned != null && learned > 0
           ? (learned * 100).round()

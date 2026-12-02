@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../core/engine/dates.dart' show CalDate;
+import '../core/engine/dates.dart' show toDubaiDate;
 import '../core/engine/pay_cycle.dart';
 import 'models.dart';
 
@@ -20,7 +20,12 @@ class Cashflow {
     required this.balanceNow,
     required this.projectedEndBalance,
     required this.committed,
+    this.periodEnd,
   });
+
+  /// The last day the projection runs to: the day before the next payday (the
+  /// calendar month's last day without a payday). Null: the calendar month.
+  final DateTime? periodEnd;
 
   /// Oldest first; the last month is the current one (partial).
   final List<CashflowMonth> months;
@@ -269,7 +274,7 @@ List<CashflowMonth> cashflowFromTransactions(
   ];
   // Cycles from payday to payday, newest last; payday 1 is calendar months.
   final cycles = <PayCycle>[
-    payCycleOn(CalDate(now.year, now.month, now.day), payday),
+    payCycleOn(toDubaiDate(now), payday),
   ];
   while (cycles.length < months) {
     cycles.insert(0, payCycleOn(cycles.first.start.addDays(-1), payday));
@@ -280,7 +285,7 @@ List<CashflowMonth> cashflowFromTransactions(
         final m = DateTime(cycle.start.year, cycle.start.month);
         var income = 0.0, spend = 0.0;
         for (final t in txs) {
-          if (!cycle.contains(CalDate(t.date.year, t.date.month, t.date.day))) {
+          if (!cycle.contains(toDubaiDate(t.date))) {
             continue;
           }
           if (t.excluded || t.category.isTransfer) continue;

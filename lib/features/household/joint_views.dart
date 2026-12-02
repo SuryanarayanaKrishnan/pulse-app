@@ -70,7 +70,7 @@ class JointBudgetView extends ConsumerWidget {
     final now = this.now ?? DateTime.now();
     // Months run payday to payday when a payday is known.
     final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
-    final cycle = payCycleOn(CalDate(now.year, now.month, now.day), payday);
+    final cycle = payCycleOn(toDubaiDate(now), payday);
     final label = DateTime(cycle.start.year, cycle.start.month, 1);
     final cats = ref.watch(categoriesProvider).value ?? SpendCategory.defaults;
     // Money moved between joint limits this month sits on top of the limits.
@@ -124,7 +124,7 @@ class JointBudgetView extends ConsumerWidget {
       shareMine: j.shareMine,
     );
     final totalSpent = by.fold(0, (a, s) => a + s.spentMinor);
-    final today = CalDate(now.year, now.month, now.day);
+    final today = toDubaiDate(now);
     final bills = upcomingBills(j.bills, today, j.me);
     final goals = jointGoals(j.goals, me: j.me, shareMine: j.shareMine);
     final daysLeft = cycle.daysUntilPayday(today) - 1;

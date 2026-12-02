@@ -6,6 +6,7 @@ import 'tabby_instalments_store.dart';
 import 'card_dues_store.dart';
 import 'database.dart';
 import 'reminders.dart';
+import '../../core/utils/app_clock.dart';
 
 /// Plans the phone notifications before each card's payment is due.
 ///
@@ -19,7 +20,7 @@ class CardDueReminderService {
     required this.db,
     required this.reminders,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   final PulseDatabase db;
   final Reminders reminders;

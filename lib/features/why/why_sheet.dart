@@ -43,11 +43,15 @@ void showWhySpent(
   SpendCategory? category,
 }) {
   final today = toDubaiDate(AppClock.now());
+  final payday =
+      ProviderScope.containerOf(context).read(payCycleProvider).value?.payday ??
+      1;
   showWhySheet(
     context,
     (all) => whySpent(
       all,
       today: today,
+      payday: payday,
       total: total,
       categoryId: category?.id,
       categoryLabel: category == null ? null : 'Spent on ${category.label}',

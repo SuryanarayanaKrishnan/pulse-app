@@ -29,6 +29,7 @@ import 'database.dart';
 import 'ids.dart';
 import 'own_transfers_store.dart';
 import 'remittance_store.dart';
+import '../../core/utils/app_clock.dart';
 
 /// Structured fields supplied by a capture that already knows them (the iOS
 /// Shortcut, a wallet notification parsed natively).
@@ -228,7 +229,7 @@ class IngestPipeline {
     this.memory,
     this.aiFallback,
   }) : registry = registry ?? defaultParserRegistry,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? AppClock.now;
 
   final PulseDatabase db;
 

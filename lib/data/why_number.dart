@@ -1,5 +1,6 @@
 import '../core/engine/cap_tracker.dart';
 import '../core/engine/dates.dart';
+import '../core/engine/pay_cycle.dart';
 import 'models.dart';
 import 'splits_util.dart';
 
@@ -36,6 +37,7 @@ Evidence evidenceOf(Transaction t) => switch (t.source) {
 /// A payment that counts toward Spent (same rule the Budget uses): money out,
 /// not hidden, not a move between your own accounts, an expense category.
 bool countsAsSpend(Transaction t) =>
+    t.currency == 'AED' &&
     !t.isIncome &&
     !t.excluded &&
     !t.isOwnTransfer &&
@@ -135,14 +137,18 @@ WhyBreakdown whySpent(
   required double total,
   String? categoryId,
   String? categoryLabel,
+  int payday = 1,
 }) {
   final lines = <WhyLine>[];
+  // The budget month, which with a payday is the pay cycle, not the calendar
+  // month: the lines must be the payments the figure on screen counted.
+  final cycle = payCycleOn(today, payday);
   for (final t in all) {
     if (!countsAsSpend(t)) continue;
     final d = toDubaiDate(t.date);
-    if (d.year != today.year || d.month != today.month) continue;
+    if (!cycle.contains(d)) continue;
     if (categoryId != null && t.category.id != categoryId) continue;
-    lines.add(WhyLine(t, t.amount));
+    lines.add(WhyLine(t, t.spendAmount));
   }
   return WhyBreakdown(
     title: categoryLabel ?? 'Spent this month',

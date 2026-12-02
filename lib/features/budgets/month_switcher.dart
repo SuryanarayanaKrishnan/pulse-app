@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/engine/dates.dart' show CalDate;
+import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/engine/pay_cycle.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
@@ -29,7 +29,7 @@ class MonthSwitcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = now ?? DateTime.now();
-    final nowCycle = payCycleOn(CalDate(n.year, n.month, n.day), payday).start;
+    final nowCycle = payCycleOn(toDubaiDate(n), payday).start;
     final cur = nowCycle.year * 12 + nowCycle.month - 1;
     final idx = month.year * 12 + month.month - 1;
     DateTime at(int i) => DateTime(i ~/ 12, i % 12 + 1, 1);
