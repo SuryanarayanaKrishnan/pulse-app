@@ -15,11 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// instant (a deletedAt stamp, a notification delay), say so on the line with
 /// `// instant`.
 void main() {
-  Iterable<File> dartFiles(String dir) =>
-      Directory(dir)
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'));
+  Iterable<File> dartFiles(String dir) => Directory(dir)
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'));
 
   bool skip(String path) =>
       path.contains('mock_repository') ||

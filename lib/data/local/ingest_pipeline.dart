@@ -652,7 +652,7 @@ class IngestPipeline {
         db.transactions,
       )..where((t) => t.accountId.equals(a.id) & t.deletedAt.isNull())).get();
       if (n.isEmpty) continue;
-      final k = '${a.last4}|${institutions.resolveKey(bank) ?? normName(bank)}';
+      final k = '${a.last4}|${_bankKey(bank)}';
       waiting[k] = (waiting[k] ?? 0) + n.length;
       inst[k] = bank;
     }
@@ -733,41 +733,49 @@ class IngestPipeline {
     return p;
   }
 
-  /// The name of a card made up from an alert's digits.
-  static String autoCardName(String last4) => 'Card ending $last4';
+  /// Account type of a card or account made up from an alert's digits. It is
+  /// not a credit card and not a bank account until the person adds the real
+  /// one: no card dues, rewards, caps, balances or net worth come from it.
+  static const unconfirmedType = 'unconfirmed';
 
-  static bool isAutoCard(AccountRow a) =>
-      a.last4 != null && a.name == autoCardName(a.last4!);
+  static bool isAutoCard(AccountRow a) => a.type == unconfirmedType;
+
+  static final _accountWording = RegExp(
+    r'\b(a/c|acct|account|debit card)\b',
+    caseSensitive: false,
+  );
 
   /// True when a digit-less account at the alert's bank exists, so the
   /// "Is ••1234 your card?" question can place it.
   bool _couldBeAnswered(List<AccountRow> all, ParsedTransaction p) {
     final bank = p.institution;
     if (p.last4 == null || bank == null) return false;
-    final key = institutions.resolveKey(bank) ?? normName(bank);
+    final key = _bankKey(bank);
     return all.any(
       (a) =>
           a.last4 == null &&
           a.institution != null &&
-          (institutions.resolveKey(a.institution!) ??
-                  normName(a.institution!)) ==
-              key,
+          _bankKey(a.institution!) == key,
     );
   }
 
-  /// Only an alert that names the card's last four digits gets a card of its
+  static String _bankKey(String name) =>
+      institutions.resolveKey(name) ?? normName(name);
+
+  /// Only an alert that names the last four digits gets a placeholder of its
   /// own; without digits there is nothing to tell two cards apart by.
-  Future<AccountRow?> _autoCard(ParsedTransaction p) async {
+  Future<AccountRow?> _autoCard(ParsedTransaction p, String text) async {
     final last4 = p.last4;
     if (last4 == null) return null;
     final id = newId();
+    final account = _accountWording.hasMatch(text);
     await db
         .into(db.accounts)
         .insert(
           AccountsCompanion.insert(
             id: id,
-            type: 'credit_card',
-            name: autoCardName(last4),
+            type: unconfirmedType,
+            name: '${account ? 'Account' : 'Card'} ending $last4',
             institution: Value(p.institution),
             last4: Value(last4),
           ),
@@ -775,20 +783,22 @@ class IngestPipeline {
     return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
   }
 
-  /// Moves payments from a card made up from digits onto the real account
-  /// with the same digits, once the person adds it, and removes the made-up
-  /// one. Returns how many made-up cards were merged.
+  /// Moves payments from a placeholder onto the real account with the same
+  /// digits (and the same bank, when both name one) once the person adds it,
+  /// and removes the placeholder. Returns how many were merged.
   Future<int> absorbAutoCards() async {
     final all = await (db.select(
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
     var merged = 0;
     for (final auto in all.where(isAutoCard)) {
-      final real = all
-          .where(
-            (a) => a.id != auto.id && !isAutoCard(a) && a.last4 == auto.last4,
-          )
-          .toList();
+      final real = all.where((a) {
+        if (isAutoCard(a) || a.last4 != auto.last4) return false;
+        final x = auto.institution, y = a.institution;
+        return x == null || y == null || _bankKey(x) == _bankKey(y);
+      }).toList();
+      // Two real accounts with these digits (and no bank to tell them
+      // apart): keep the placeholder, whose payments stay visible.
       if (real.length != 1) continue;
       await db.transaction(() async {
         await (db.update(db.transactions)
@@ -803,6 +813,12 @@ class IngestPipeline {
   }
 
   AccountRow? _resolveAccount(List<AccountRow> all, ParsedTransaction p) {
+    // A real account always wins over a placeholder with the same digits.
+    final real = all.where((a) => !isAutoCard(a)).toList();
+    return _resolveIn(real, p) ?? _resolveIn(all.where(isAutoCard).toList(), p);
+  }
+
+  AccountRow? _resolveIn(List<AccountRow> all, ParsedTransaction p) {
     final key = p.institution == null
         ? null
         : (institutions.resolveKey(p.institution!) ?? p.institution);
@@ -860,7 +876,7 @@ class IngestPipeline {
       // waiting for its digits), so parking it would hide a real payment
       // from the person for good. Put it on a card named by its digits; it
       // moves onto the real card when that card is added ([absorbAutoCards]).
-      found = await _autoCard(p);
+      found = await _autoCard(p, text);
     }
     if (found == null) {
       await _markRaw(rawId, 'needs_review', error: 'no_matching_account');

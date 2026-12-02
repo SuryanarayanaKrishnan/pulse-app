@@ -80,7 +80,12 @@ class FeatureShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.lg),
+    padding: const EdgeInsets.fromLTRB(
+      Space.gutter,
+      0,
+      Space.gutter,
+      Space.lg,
+    ),
     child: Wrap(
       spacing: Space.sm,
       runSpacing: Space.sm,

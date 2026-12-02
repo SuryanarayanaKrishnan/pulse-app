@@ -144,7 +144,11 @@ class _Home extends ConsumerWidget {
     final status = ref.watch(householdStatusProvider);
     final svc = ref.read(householdServiceProvider);
     final today = DateTime.now();
-    final bills = upcomingBills(j.bills, toDubaiDate(today), j.me);
+    final bills = upcomingBills(
+      j.bills,
+      toDubaiDate(today),
+      j.me,
+    );
     final keyMissing = status.keyMissing;
     final rot = ref.watch(householdRotationProvider).value;
     final removedMe = rot?.removed ?? false;

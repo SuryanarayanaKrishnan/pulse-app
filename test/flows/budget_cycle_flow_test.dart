@@ -47,19 +47,9 @@ void main() {
 
       await f.c.read(budgetImportServiceProvider).applySuggestion(_plan);
       // Spend inside this cycle (today), and before it (must not count).
-      await f.spend(
-        'Carrefour',
-        300,
-        'groceries',
-        at: dubai(day.year, day.month, day.day, 10),
-      );
+      await f.spend('Carrefour', 300, 'groceries', at: dubai(day.year, day.month, day.day, 10));
       final before = cycle.start.addDays(-1);
-      await f.spend(
-        'Old shop',
-        77,
-        'groceries',
-        at: dubai(before.year, before.month, before.day, 10),
-      );
+      await f.spend('Old shop', 77, 'groceries', at: dubai(before.year, before.month, before.day, 10));
 
       final tab = await f.c.read(budgetPlanProvider.future);
       final now = await f.c.read(currentFlexPlanProvider.future);

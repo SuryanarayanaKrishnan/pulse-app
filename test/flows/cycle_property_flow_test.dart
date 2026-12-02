@@ -9,11 +9,9 @@ import 'package:pulse/core/engine/rewards.dart';
 /// budget, caps, due dates and reminders all stand on.
 void main() {
   final days = <CalDate>[];
-  for (
-    var d = const CalDate(2026, 1, 1);
-    d < const CalDate(2029, 3, 1);
-    d = d.addDays(1)
-  ) {
+  for (var d = const CalDate(2026, 1, 1);
+      d < const CalDate(2029, 3, 1);
+      d = d.addDays(1)) {
     days.add(d);
   }
 
@@ -23,24 +21,14 @@ void main() {
       for (final d in days) {
         final c = payCycleOn(d, payday);
         expect(c.contains(d), isTrue, reason: '$d payday $payday');
-        expect(
-          c.lengthDays,
-          inInclusiveRange(28, 31),
-          reason: '$d payday $payday',
-        );
+        expect(c.lengthDays, inInclusiveRange(28, 31), reason: '$d payday $payday');
         expect(c.key, matches(RegExp(r'^\d{4}-\d{2}-01$')));
         if (prev != null && c.start != prev.start) {
-          expect(
-            c.start,
-            prev.nextStart,
-            reason: 'cycles are back to back at $d payday $payday',
-          );
+          expect(c.start, prev.nextStart,
+              reason: 'cycles are back to back at $d payday $payday');
         }
         // Naming: the cycle belongs to the month it starts in.
-        expect(
-          c.key,
-          '${c.start.year.toString().padLeft(4, '0')}-${c.start.month.toString().padLeft(2, '0')}-01',
-        );
+        expect(c.key, '${c.start.year.toString().padLeft(4, '0')}-${c.start.month.toString().padLeft(2, '0')}-01');
         expect(cycleKeyFor(d, payday), c.key);
         prev = c;
       }
@@ -60,11 +48,7 @@ void main() {
       for (var y = 2026; y <= 2028; y++) {
         for (var m = 1; m <= 12; m++) {
           final c = payCycleStartingIn(y, m, payday);
-          expect(
-            (c.start.year, c.start.month),
-            (y, m),
-            reason: '$y-$m payday $payday',
-          );
+          expect((c.start.year, c.start.month), (y, m), reason: '$y-$m payday $payday');
         }
       }
     }
@@ -75,16 +59,9 @@ void main() {
       (CalDate, CalDate)? prev;
       for (final d in days) {
         final (a, b) = cycleBounds(d, sd);
-        expect(
-          a <= d && d <= b,
-          isTrue,
-          reason: '$d statement day $sd -> $a..$b',
-        );
-        expect(
-          b.daysSince(a) + 1,
-          inInclusiveRange(28, 31),
-          reason: '$d statement day $sd -> $a..$b',
-        );
+        expect(a <= d && d <= b, isTrue, reason: '$d statement day $sd -> $a..$b');
+        expect(b.daysSince(a) + 1, inInclusiveRange(28, 31),
+            reason: '$d statement day $sd -> $a..$b');
         if (prev != null && a != prev.$1) {
           expect(a, prev.$2.addDays(1), reason: 'back to back at $d sd $sd');
         }

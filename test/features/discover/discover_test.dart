@@ -90,11 +90,8 @@ void main() {
     await _pump(tester, '/budget');
     expect(find.byKey(const Key('shortcut-recurring')), findsOneWidget);
     expect(find.byKey(const Key('shortcut-household')), findsOneWidget);
-    expect(
-      find.byKey(const Key('shortcut-all')),
-      findsNothing,
-      reason: 'Search lives in the header now, not as a chip',
-    );
+    expect(find.byKey(const Key('shortcut-all')), findsNothing,
+        reason: 'Search lives in the header now, not as a chip');
     expect(find.byKey(const Key('open_search')), findsOneWidget);
     await tester.tap(find.byKey(const Key('shortcut-recurring')));
     for (var i = 0; i < 10; i++) {
