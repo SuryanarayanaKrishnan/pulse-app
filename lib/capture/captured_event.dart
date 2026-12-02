@@ -18,18 +18,34 @@ class CapturedEvent {
     this.title,
     this.app,
     this.shortcut,
+    this.diag,
   });
+
+  /// What an iPhone automation passed when it passed nothing usable
+  /// ("payment_unset", "message_empty"...). Never payment data.
+  final String? diag;
+
+  /// An automation ran but handed over nothing to read: a Wallet tap with no
+  /// amount, or a bank-text run with no text. Proof the automation runs, and
+  /// a sign its input is not mapped.
+  bool get isEmptyRun =>
+      (shortcut?.isPlaceholder ?? false) ||
+      (kind == 'sms' && body.trim().isEmpty);
 
   /// An item the iOS App Intent left in the native inbox: its fields are
   /// already structured, so no parsing is needed.
-  factory CapturedEvent.fromShortcut(String id, ShortcutTransaction tx) =>
-      CapturedEvent(
-        id: id,
-        kind: 'apple_shortcut',
-        body: '',
-        timestamp: tx.timestamp,
-        shortcut: tx,
-      );
+  factory CapturedEvent.fromShortcut(
+    String id,
+    ShortcutTransaction tx, {
+    String? diag,
+  }) => CapturedEvent(
+    id: id,
+    kind: 'apple_shortcut',
+    body: '',
+    timestamp: tx.timestamp,
+    shortcut: tx,
+    diag: diag,
+  );
 
   /// Set for [kind] `apple_shortcut`.
   final ShortcutTransaction? shortcut;

@@ -24,8 +24,10 @@ final autoCaptureCardProvider =
       final paths = CapturePath.guided;
       final first = <CaptureSource, DateTime?>{};
       final done = <CaptureSource, DateTime?>{};
+      final empty = <CaptureSource, DateTime?>{};
       for (final s in paths) {
         first[s] = await svc.sourceFirstSeen(s);
+        empty[s] = await svc.sourceEmptyRunAt(s);
         done[s] = DateTime.tryParse(await kv.read(guideDoneKey(s)) ?? '');
       }
       return evaluateAutoCaptureCard(
@@ -35,6 +37,7 @@ final autoCaptureCardProvider =
         snoozedUntil: DateTime.tryParse(await kv.read(_snoozeKey) ?? ''),
         workingAcked: await kv.read(_ackKey) == '1',
         now: ref.read(captureClockProvider)(),
+        emptyRun: empty,
       );
     });
 
@@ -91,6 +94,15 @@ class AutoCaptureCard extends ConsumerWidget {
         c.positive,
         'Auto-capture working ✓',
         'A $name payment just arrived on its own.',
+      ),
+      AutoCaptureCardKind.fixInput => (
+        Icons.error_outline_rounded,
+        c.warning,
+        src == CaptureSource.bankSms
+            ? 'Bank texts arrive empty'
+            : 'Apple Pay taps arrive empty',
+        'Your automation runs, but iOS passes Pulse no details, so nothing '
+            'is logged. A one-time fix: about a minute.',
       ),
       AutoCaptureCardKind.checkSetup => (
         Icons.help_outline_rounded,
@@ -170,9 +182,11 @@ class AutoCaptureCard extends ConsumerWidget {
                         ),
                       ] else ...[
                         TextAction(
-                          st.kind == AutoCaptureCardKind.checkSetup
-                              ? 'Check setup'
-                              : 'Show me how',
+                          switch (st.kind) {
+                            AutoCaptureCardKind.checkSetup => 'Check setup',
+                            AutoCaptureCardKind.fixInput => 'Fix it',
+                            _ => 'Show me how',
+                          },
                           key: const Key('auto_capture_open'),
                           onTap: () => _open(context, ref, src),
                         ),

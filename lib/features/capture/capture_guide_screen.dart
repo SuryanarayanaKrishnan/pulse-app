@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../capture/capture_source.dart';
 import '../../capture/providers.dart';
 import '../../capture/shortcut_links.dart';
+import '../../core/env/env.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import 'capture_guide_data.dart';
@@ -33,6 +34,9 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
   int _i = 0;
   DateTime? _testStart;
   DateTime? _last;
+
+  /// When the automation last ran with nothing to read.
+  DateTime? _empty;
   Timer? _poll;
 
   CaptureSource get _src => widget.source;
@@ -53,7 +57,13 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
     final svc = ref.read(captureServiceProvider);
     await svc.drain();
     final last = await svc.sourceLastSeen(_src);
-    if (mounted) setState(() => _last = last);
+    final empty = await svc.sourceEmptyRunAt(_src);
+    if (mounted) {
+      setState(() {
+        _last = last;
+        _empty = empty;
+      });
+    }
     ref.invalidate(captureProgressProvider);
   }
 
@@ -107,12 +117,20 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
     final i = _i.clamp(0, steps.length - 1);
     final step = steps[i];
     final last = i == steps.length - 1;
-    final state = evaluateTest(
+    var state = evaluateTest(
       startedAt: _testStart,
       lastSeen: _last,
       now: ref.read(captureClockProvider)(),
       timeout: _src.testTimeout,
     );
+    // It ran, but iOS handed over nothing: say so at once, with the fix.
+    final start = _testStart, empty = _empty;
+    final ranEmpty =
+        state != TestState.passed &&
+        start != null &&
+        empty != null &&
+        !empty.isBefore(start);
+    if (ranEmpty) state = TestState.failed;
     return Scaffold(
       appBar: AppBar(
         title: Text(CapturePath.of(_src).title),
@@ -167,7 +185,8 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
               secondary: true,
               onPressed: _paste,
             ),
-          if (step.action == GuideAction.test) _testPanel(context, state),
+          if (step.action == GuideAction.test)
+            _testPanel(context, state, ranEmpty: ranEmpty),
           const SizedBox(height: Space.lg),
           Row(
             children: [
@@ -214,7 +233,11 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
     );
   }
 
-  Widget _testPanel(BuildContext context, TestState state) {
+  Widget _testPanel(
+    BuildContext context,
+    TestState state, {
+    bool ranEmpty = false,
+  }) {
     final c = context.pc;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -251,6 +274,7 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
                   TestState.waiting => 'Waiting for it to arrive...',
                   TestState.passed =>
                     'Auto-capture working ✓ It now arrives on its own.',
+                  TestState.failed when ranEmpty => emptyRunHint(_src),
                   TestState.failed => CapturePath.of(_src).failHint,
                 }, style: context.tt.bodyMedium),
               ),
@@ -261,3 +285,14 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
     );
   }
 }
+
+/// What to say when the automation runs but passes Pulse nothing.
+String emptyRunHint(CaptureSource s) => s == CaptureSource.bankSms
+    ? 'The automation ran, but iOS passed ${Env.appName} no text. Open the '
+          'automation, tap the light blue word Message in Record Bank SMS and '
+          'choose Shortcut Input. If there is no Message word, delete the '
+          'action and add it with Add Action instead of the app list.'
+    : 'The automation ran, but iOS passed ${Env.appName} no payment. Open the '
+          'automation, tap the light blue word Payment in Record Payment and '
+          'choose Shortcut Input. If there is no Payment word, delete the '
+          'action and add it with Add Action instead of the app list.';

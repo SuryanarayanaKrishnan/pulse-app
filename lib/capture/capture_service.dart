@@ -9,6 +9,7 @@ import '../core/engine/sms_parser.dart'
     show defaultParserRegistry, isOtpMessage;
 import 'capture_config.dart';
 import 'capture_platform.dart';
+import '../bugreport/bug_log.dart';
 import 'capture_source.dart';
 import 'captured_event.dart';
 import 'ingest_queue.dart';
@@ -56,6 +57,13 @@ class CaptureService {
   /// from one that arrived before the test started.
   Future<DateTime?> sourceLastSeen(CaptureSource s) async {
     final v = await kv.read(s.lastSeenKey);
+    return v == null ? null : DateTime.tryParse(v);
+  }
+
+  /// When [s]'s automation last ran but passed nothing to read, or null when
+  /// a real item has arrived since.
+  Future<DateTime?> sourceEmptyRunAt(CaptureSource s) async {
+    final v = await kv.read(s.emptyRunKey);
     return v == null ? null : DateTime.tryParse(v);
   }
 
@@ -208,12 +216,24 @@ class CaptureService {
             // One-time codes are never queued, parsed or stored anywhere.
             if (isOtpMessage(e.body) || isOtpMessage(e.title ?? '')) continue;
             final src = e.source;
-            if (e.shortcut?.isPlaceholder ?? false) {
-              if (src != null) await _markSeen(src, now);
+            if (e.isEmptyRun) {
+              // The automation runs but passes nothing. That is not "working":
+              // remember it so Home shows the one-time fix, and log what iOS
+              // handed over so a bug report says it.
+              if (src != null)
+                await kv.write(src.emptyRunKey, now.toIso8601String());
+              BugLog.instance.event(
+                'capture_empty_${src?.name.toLowerCase() ?? 'unknown'}',
+              );
+              final d = e.diag;
+              if (d != null) BugLog.instance.error('Capture empty run: $d');
               continue;
             }
             await queue.enqueue(e.toPending(now));
-            if (src != null) await _markSeen(src, now);
+            if (src != null) {
+              await _markSeen(src, now);
+              await kv.remove(src.emptyRunKey);
+            }
           }
           // Only after the items are durably queued.
           await platform.ackPending([for (final e in events) e.id]);

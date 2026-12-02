@@ -1,0 +1,64 @@
+name: iOS capture intents
+
+# Runs the iPhone capture actions (Record Payment, Record Bank SMS) on an iOS
+# simulator: sets their parameters as a Shortcuts automation would, calls
+# perform(), and checks what lands in the inbox the app reads. Free on this
+# public repo. Runs only when iPhone capture code changes.
+
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'lib/capture/**'
+      - '.github/workflows/ios-intents.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-intents-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  intents:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build for the simulator (generates config and installs pods)
+        run: flutter build ios --simulator --debug
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run the intent tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:RunnerTests \
+            -resultBundlePath intents.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee intents.log
+          echo "---- proof lines ----"
+          grep -E "PROOF|Test .*(passed|failed)|✔|✘" intents.log || true
+
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-intents-log
+          path: intents.log

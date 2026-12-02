@@ -16,6 +16,11 @@ enum AutoCaptureCardKind {
 
   /// Something works; offer the next path.
   next,
+
+  /// The automation runs but hands Pulse nothing to read (the action was
+  /// added from the app list, so its input is not connected). Shown before
+  /// anything else, because every payment is being missed.
+  fixInput,
 }
 
 class AutoCaptureCardState {
@@ -39,7 +44,13 @@ AutoCaptureCardState evaluateAutoCaptureCard({
   required DateTime? snoozedUntil,
   required bool workingAcked,
   required DateTime now,
+  Map<CaptureSource, DateTime?> emptyRun = const {},
 }) {
+  for (final s in paths) {
+    if (emptyRun[s] != null) {
+      return AutoCaptureCardState(AutoCaptureCardKind.fixInput, s);
+    }
+  }
   final working = [
     for (final s in paths)
       if (firstSeen[s] != null) s,
