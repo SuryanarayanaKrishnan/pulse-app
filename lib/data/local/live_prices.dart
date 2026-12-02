@@ -12,6 +12,7 @@ import '../../core/engine/markets.dart';
 import '../investing_service.dart';
 import 'investing_store.dart';
 import 'wealth_store.dart';
+import '../../core/utils/app_clock.dart';
 
 /// Where AMFI publishes the day's NAVs for every scheme: a public text file.
 const amfiNavAllUrl = 'https://portal.amfiindia.com/spages/NAVAll.txt';
@@ -77,7 +78,7 @@ class AmfiService {
     this.ttl = const Duration(hours: 6),
     this.url = amfiNavAllUrl,
     this.minSchemes = 100,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   final Dio? dio;
   final TextCache cache;
@@ -140,7 +141,7 @@ class AmfiService {
 /// UI says. NSE/BSE/DFM/ADX have no free on-device source here.
 class StooqService {
   StooqService(this.dio, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? AppClock.now;
   final Dio? dio;
   final DateTime Function() _clock;
 
@@ -243,7 +244,7 @@ class LivePriceService {
     this.backendStocks,
     DateTime Function()? clock,
     this.minInterval = const Duration(hours: 3),
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? AppClock.now;
 
   final WealthStore wealth;
   final InvestingStore investing;

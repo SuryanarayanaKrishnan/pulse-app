@@ -14,6 +14,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/budget_plan_service.dart' show BudgetPlanView;
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/why_number.dart' show countsAsSpend;
 import '../tour/tour_progress.dart';
 import 'budget_charts.dart';
 import 'cashflow_sankey.dart';
@@ -478,10 +479,11 @@ class _SpendPace extends ConsumerWidget {
     final pace = spendPace(
       [
         for (final t in txs)
-          if (!t.isIncome && !t.excluded) (date: t.date, amount: t.amount),
+          if (countsAsSpend(t)) (date: t.date, amount: t.spendAmount),
       ],
       today,
       monthlyBudget: o.planned,
+      payday: ref.watch(payCycleProvider).value?.payday ?? 1,
     );
     if (!pace.drawable) {
       return Padding(

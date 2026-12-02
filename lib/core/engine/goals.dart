@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'cashflow.dart' show goalMonthsLeft, monthlyReserve, requiredMonthly;
 import 'dates.dart';
+import 'pay_cycle.dart';
 
 enum GoalKind {
   save('save'),
@@ -194,13 +195,21 @@ class GoalReservation {
 /// The planned monthly amount, less what you already put in this calendar
 /// month (that money has moved, so it is no longer waiting in your cash).
 /// Paused and finished goals reserve nothing.
-List<GoalReservation> goalReservations(List<GoalInput> goals, CalDate today) {
+List<GoalReservation> goalReservations(
+  List<GoalInput> goals,
+  CalDate today, {
+  int payday = 1,
+}) {
+  // "This month" is the budget month: the pay cycle (the calendar month for
+  // payday 1). A contribution made the week before payday belongs to the
+  // cycle that is still running, not to the calendar month it fell in.
+  final cycle = payCycleOn(today, payday);
   final out = <GoalReservation>[];
   for (final g in goals) {
     if (g.paused || goalState(g).done) continue;
     final plan = plannedMonthly(g, today);
     final thisMonth = g.contributions
-        .where((c) => c.date.year == today.year && c.date.month == today.month)
+        .where((c) => cycle.contains(c.date))
         .fold<int>(0, (a, c) => a + c.amountMinor);
     final int amount = math.max<int>(0, plan - math.max<int>(0, thisMonth));
     if (amount > 0) out.add(GoalReservation(g.id, g.name, amount));

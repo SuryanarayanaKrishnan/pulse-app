@@ -10,6 +10,7 @@ import 'local/wealth_store.dart';
 import 'models.dart';
 import 'stock_assets.dart';
 import 'wealth_models.dart';
+import '../core/utils/app_clock.dart';
 
 class JewelleryView {
   const JewelleryView(this.item, this.value);
@@ -57,7 +58,7 @@ class WealthService {
     DateTime Function()? clock,
   }) : reminders = reminders ?? const NoopReminders(),
        storage = storage ?? MemoryAttachmentStorage(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? AppClock.now;
 
   final WealthStore store;
   final PriceService prices;
@@ -71,7 +72,7 @@ class WealthService {
 
   CalDate get today {
     final n = _clock();
-    return CalDate(n.year, n.month, n.day);
+    return toDubaiDate(n);
   }
 
   Future<PriceBook> book() => prices.current();

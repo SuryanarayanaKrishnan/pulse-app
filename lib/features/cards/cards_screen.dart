@@ -178,7 +178,11 @@ class _CardsViewState extends ConsumerState<_CardsView> {
             ],
           );
         }
-        final standings = cardStandings(list, txs);
+        final standings = cardStandings(
+          list,
+          txs,
+          payday: ref.watch(payCycleProvider).value?.payday ?? 1,
+        );
         // (the digit question sits above the totals, see below)
         final due = list.fold<double>(0, (a, k) => a + k.totalDue);
         final minDue = list.fold<double>(0, (a, k) => a + k.minDue);

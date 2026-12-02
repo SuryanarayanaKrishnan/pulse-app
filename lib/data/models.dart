@@ -172,10 +172,35 @@ class Transaction {
     this.learned = false,
     this.guess = false,
     this.transferKind,
+    this.currency = 'AED',
+    this.othersShare = 0,
+    this.foreign,
   });
+
+  /// Set when [amount] is the AED value of a payment made in another
+  /// currency: what was actually charged, and whether the AED is an estimate
+  /// at today's rate (until the bank's own AED figure arrives).
+  final ForeignAmount? foreign;
 
   final String id;
   final String merchant;
+
+  /// The currency [amount] is in. Every total in the app is in AED, so a
+  /// payment in another currency is listed but is not added into them.
+  final String currency;
+
+  /// Of a payment you split and paid for, what the others owe of it (AED).
+  final double othersShare;
+
+  /// What this payment adds to your spending: nothing unless it is in AED,
+  /// and only your own share when it was split. The one place that rule
+  /// lives, so the Budget tab, Home, "why this number" and the pace chart
+  /// cannot count the same payment differently.
+  double get spendAmount {
+    if (currency != 'AED') return 0;
+    final mine = amount - othersShare;
+    return mine < 0 ? 0 : mine;
+  }
 
   /// `card_bill` or `own_account` when this line is money moving between your
   /// own accounts (paying a card, moving cash): not spending, kept out of
@@ -258,7 +283,20 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
+    currency: currency,
+    othersShare: othersShare,
+    foreign: foreign,
   );
+}
+
+/// A payment's original amount in another currency.
+class ForeignAmount {
+  const ForeignAmount(this.currency, this.amount, {required this.approximate});
+  final String currency;
+  final double amount;
+
+  /// True when the AED figure is converted at a daily rate, not billed.
+  final bool approximate;
 }
 
 /// A salary the user typed in: the amount and the day of the month it lands.

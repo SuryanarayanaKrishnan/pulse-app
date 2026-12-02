@@ -84,6 +84,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(captureServiceProvider).onResumed();
+      // A new day (or payday) since the app was last in front: move "this
+      // month" and everything counted from it on.
+      ref.read(todayProvider.notifier).sync();
       _refreshWealth();
       _aiReview();
       _noteOpen();

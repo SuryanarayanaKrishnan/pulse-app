@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart' show Color, DateUtils;
 import '../../core/engine/card_art.dart';
 import '../../core/engine/catalog.dart' show CatalogCard;
 import '../../core/engine/dates.dart';
+import 'budget_plan_store.dart' show LocalBudgetPlanStore, carryLimitsBack;
 import '../../core/engine/dues.dart' show nextDueFromDay;
 import '../../core/engine/goals.dart';
 import '../goal_service.dart';
@@ -52,6 +53,7 @@ import 'ingest_pipeline.dart';
 import 'splits_store.dart';
 import '../digit_suggestion.dart';
 import 'statement_service.dart';
+import '../../core/utils/app_clock.dart';
 
 const _months = [
   'Jan',
@@ -106,7 +108,7 @@ class LocalPulseRepository
     this.statementService,
     DateTime Function()? clock,
     bool Function()? cloudReady,
-  }) : _clock = clock ?? DateTime.now,
+  }) : _clock = clock ?? AppClock.now,
        _cloudReady = cloudReady ?? (() => currentCloudAccess().isReady);
 
   /// Statement PDFs read on this device; without it uploads need the server.
@@ -166,8 +168,9 @@ class LocalPulseRepository
   Transaction _toTx(
     TxRow t,
     Map<String, AccountRow> accounts,
-    Map<String, CategoryRow> cats,
-  ) {
+    Map<String, CategoryRow> cats, {
+    int othersMinor = 0,
+  }) {
     final income = t.direction == 'credit';
     final acct = accounts[t.accountId];
     final norm = t.merchantNormalized?.trim() ?? '';
@@ -203,6 +206,22 @@ class LocalPulseRepository
       learned: t.tags.contains('"${eng.learnedTag}"'),
       guess: t.tags.contains('"guess_category"'),
       transferKind: _transferKind(t),
+      currency: t.currency,
+      othersShare: _aed(othersMinor),
+      foreign: _fxOf(t.tags),
+    );
+  }
+
+  static final _fxTag = RegExp(r'"fx:([A-Z]{3}):(\d+):(exact|approx)"');
+
+  /// The original amount of a payment shown in AED, from its `fx:` tag.
+  static ForeignAmount? _fxOf(String tags) {
+    final m = _fxTag.firstMatch(tags);
+    if (m == null) return null;
+    return ForeignAmount(
+      m.group(1)!,
+      int.parse(m.group(2)!) / 100,
+      approximate: m.group(3) == 'approx',
     );
   }
 
@@ -230,8 +249,46 @@ class LocalPulseRepository
     return _txRowsQuery(since: since);
   }
 
-  Future<List<TxRow>> _txRowsQuery({DateTime? since}) =>
-      (db.select(db.transactions)
+  /// Foreign-currency rows as AED, so every total is in one currency. The AED
+  /// the bank billed (an `aed_billed:` tag, from the alert or the matched
+  /// statement) is exact; otherwise today's cached rate is used and the row is
+  /// marked approximate. A currency with no rate stays foreign (and out of
+  /// totals). The original amount rides along as an `fx:CCY:minor:exact|approx`
+  /// tag, which the domain Transaction shows.
+  Future<List<TxRow>> _inAed(List<TxRow> rows) async {
+    if (rows.every((t) => t.currency == 'AED')) return rows;
+    final book = wealth == null ? bundledPriceBook() : await wealth!.book();
+    return [for (final t in rows) _toAed(t, book)];
+  }
+
+  static final _billedTag = RegExp(r'"aed_billed:(\d+)"');
+  static TxRow _toAed(TxRow t, PriceBook book) {
+    if (t.currency == 'AED') return t;
+    final billed = _billedTag.firstMatch(t.tags);
+    final int? aed;
+    final bool exact;
+    if (billed != null) {
+      aed = int.parse(billed.group(1)!);
+      exact = true;
+    } else {
+      final rate = book.fx(t.currency);
+      aed = rate == null ? null : (t.amountMinor * rate).round();
+      exact = false;
+    }
+    if (aed == null) return t;
+    final tags = (jsonDecode(t.tags) as List).cast<Object?>();
+    return t.copyWith(
+      amountMinor: aed,
+      currency: 'AED',
+      tags: jsonEncode([
+        ...tags,
+        'fx:${t.currency}:${t.amountMinor}:${exact ? 'exact' : 'approx'}',
+      ]),
+    );
+  }
+
+  Future<List<TxRow>> _txRowsQuery({DateTime? since}) async => _inAed(
+    await (db.select(db.transactions)
             ..where(
               (t) =>
                   t.deletedAt.isNull() &
@@ -243,7 +300,8 @@ class LocalPulseRepository
               (t) => OrderingTerm.desc(t.postedAt),
               (t) => OrderingTerm.desc(t.id),
             ]))
-          .get();
+        .get(),
+  );
 
   /// [rows] with split payments cut down to your own share, for budgets and
   /// category trends: a AED 120 dinner split in two counts as AED 60 spent.
@@ -292,12 +350,16 @@ class LocalPulseRepository
 
   @override
   Future<List<Transaction>> transactions() async {
-    final (rows, accounts, cats) = await (
+    final (rows, accounts, cats, back) = await (
       _txRows(),
       _accountMap(),
       _categoryMap(),
+      _splits.othersShareByTransaction(),
     ).wait;
-    return [for (final t in rows) _toTx(t, accounts, cats)];
+    return [
+      for (final t in rows)
+        _toTx(t, accounts, cats, othersMinor: back[t.id] ?? 0),
+    ];
   }
 
   @override
@@ -328,7 +390,7 @@ class LocalPulseRepository
       _accountMap(),
       _categoryMap(),
     ).wait;
-    final page = rows.take(limit).toList();
+    final page = await _inAed(rows.take(limit).toList());
     final next = rows.length > limit
         ? '${page.last.postedAt.toUtc().millisecondsSinceEpoch}|${page.last.id}'
         : null;
@@ -792,14 +854,14 @@ class LocalPulseRepository
   Future<int> importTransactions(List<ImportedTransaction> txs) async {
     if (txs.isEmpty) return 0;
     final acct = await _cashAccount();
-    String key(DateTime d, int minor, String name, String cat) =>
+    String key(CalDate d, int minor, String name, String cat) =>
         '${d.year}-${d.month}-${d.day}|$minor|${name.toLowerCase()}|$cat';
     final existing = <String>{
       for (final r in await (db.select(
         db.transactions,
       )..where((t) => t.sources.equals('["import"]'))).get())
         key(
-          r.postedAt.toLocal(),
+          toDubaiDate(r.postedAt),
           r.amountMinor,
           r.merchantRaw ?? '',
           r.categoryId ?? '',
@@ -813,7 +875,12 @@ class LocalPulseRepository
         final name = t.merchant.trim().isEmpty
             ? t.category.label
             : t.merchant.trim();
-        final k = key(t.date, t.amountMinor, name, catId);
+        final k = key(
+          CalDate(t.date.year, t.date.month, t.date.day),
+          t.amountMinor,
+          name,
+          catId,
+        );
         if (!existing.add(k)) continue;
         await db
             .into(db.transactions)
@@ -826,12 +893,8 @@ class LocalPulseRepository
                 categoryId: Value(catId),
                 merchantRaw: Value(name),
                 merchantNormalized: Value(name),
-                postedAt: DateTime(
-                  t.date.year,
-                  t.date.month,
-                  t.date.day,
-                  12,
-                ).toUtc(),
+                // Noon in Dubai on the sheet's day, whatever zone the phone is in.
+                postedAt: atDate(CalDate(t.date.year, t.date.month, t.date.day)),
                 source: 'manual',
                 sources: const Value('["import"]'),
                 reviewed: const Value(true),
@@ -931,6 +994,12 @@ class LocalPulseRepository
     // calendar month.
     final payday = (await payCycle()).payday;
     final cycle = payCycleOn(today, payday);
+    // Same alignment the Budget tab does, so both read one budget.
+    await carryLimitsBack(
+      LocalBudgetPlanStore(db),
+      calendarKey: _monthKey(today.year, today.month),
+      cycleKey: cycle.key,
+    );
     final since = DateTime.utc(
       today.year,
       today.month - 6,
@@ -1035,8 +1104,10 @@ class LocalPulseRepository
   @override
   Future<void> setBudget(SpendCategory category, double monthly) async {
     final catId = await _categoryId(category);
-    final today = _today;
-    final month = _monthKey(today.year, today.month);
+    // Budgets are filed under the budget month (the pay cycle's start month),
+    // which is what every screen reads. The calendar month here left a limit
+    // set on 2 Dec with payday 25 invisible: the cycle in force is November's.
+    final month = payCycleOn(_today, (await payCycle()).payday).key;
     final minor = monthly <= 0 ? 0 : (monthly * 100).round();
     final existing =
         await (db.select(
@@ -1245,14 +1316,13 @@ class LocalPulseRepository
     final q = db.select(db.transactions)
       ..where(
         (t) =>
-            t.accountId.equals(a.id) &
-            t.deletedAt.isNull() &
-            t.currency.equals('AED'),
+            t.accountId.equals(a.id) & t.deletedAt.isNull(),
       );
     if (a.balanceAnchorAt != null)
       q.where((t) => t.postedAt.isBiggerThanValue(a.balanceAnchorAt!));
     var net = 0;
-    for (final t in await q.get()) {
+    for (final t in await _inAed(await q.get())) {
+      if (t.currency != 'AED') continue;
       net += t.direction == 'credit' ? t.amountMinor : -t.amountMinor;
     }
     return net;
@@ -1744,15 +1814,14 @@ class LocalPulseRepository
     final out = <BankAccount>[];
     for (final (i, a) in accounts.indexed) {
       var inflow = 0, outflow = 0;
-      final rows =
-          await (db.select(db.transactions)..where(
-                (t) =>
-                    t.accountId.equals(a.id) &
-                    t.deletedAt.isNull() &
-                    t.currency.equals('AED'),
-              ))
-              .get();
+      final rows = await _inAed(
+        await (db.select(db.transactions)..where(
+              (t) => t.accountId.equals(a.id) & t.deletedAt.isNull(),
+            ))
+            .get(),
+      );
       for (final t in rows) {
+        if (t.currency != 'AED') continue;
         final d = toDubaiDate(t.postedAt);
         if (!cycle.contains(d)) continue;
         if (t.direction == 'credit') {
@@ -2131,11 +2200,14 @@ class LocalPulseRepository
   /// ledger's reach changes.
   Future<void> _backfillSnapshots(CalDate today, NetWorthResult result) async {
     final accounts = await _accountMap();
-    final rows = await (db.select(
-      db.transactions,
-    )..where((t) => t.deletedAt.isNull() & t.currency.equals('AED'))).get();
+    final rows = await _inAed(
+      await (db.select(
+        db.transactions,
+      )..where((t) => t.deletedAt.isNull())).get(),
+    );
     final flows = <NwFlow>[];
     for (final t in rows) {
+      if (t.currency != 'AED') continue;
       final a = accounts[t.accountId];
       if (a == null || a.deletedAt != null) continue;
       // Anything before the account's balance anchor is already in it.
@@ -2247,6 +2319,7 @@ class LocalPulseRepository
     return Cashflow(
       months: months,
       balanceNow: cash,
+      periodEnd: end,
       committed: committed,
       projectedEndBalance: projectEndBalance(
         balanceNow: cash,
@@ -2338,6 +2411,7 @@ class LocalPulseRepository
     return goalReservations(
       GoalService.inputs(goals, contribs, linked),
       _today,
+      payday: (await payCycle()).payday,
     );
   }
 

@@ -1,5 +1,8 @@
 import 'card_util.dart';
+import '../core/engine/dates.dart' show toDubaiDate;
+import '../core/engine/pay_cycle.dart';
 import 'models.dart';
+import '../core/utils/app_clock.dart';
 
 enum CardSort {
   use('Use'),
@@ -87,7 +90,10 @@ double earnedOn(CreditCard card, Iterable<Transaction> txs) {
 }
 
 bool _counts(Transaction t) =>
-    !t.isIncome && !t.excluded && !t.category.isTransfer;
+    t.currency == 'AED' &&
+    !t.isIncome &&
+    !t.excluded &&
+    !t.category.isTransfer;
 
 /// Every card's standing for the month of [now], sorted by [sort].
 List<CardStanding> cardStandings(
@@ -95,11 +101,14 @@ List<CardStanding> cardStandings(
   List<Transaction> txs, {
   CardSort sort = CardSort.use,
   DateTime? now,
+  int payday = 1,
 }) {
-  final n = now ?? DateTime.now();
+  // The budget month (the pay cycle; the calendar month for payday 1), the
+  // same one Budget and Wallet call "this month".
+  final cycle = payCycleOn(toDubaiDate(now ?? AppClock.now()), payday);
   final month = [
     for (final t in txs)
-      if (_counts(t) && t.date.year == n.year && t.date.month == n.month) t,
+      if (_counts(t) && cycle.contains(toDubaiDate(t.date))) t,
   ];
   final ids = {for (final c in cards) c.id};
   final total = month

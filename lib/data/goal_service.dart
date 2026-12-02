@@ -3,6 +3,7 @@ import '../core/engine/goals.dart';
 import 'goal_models.dart';
 import 'local/goal_store.dart';
 import 'models.dart';
+import '../core/utils/app_clock.dart';
 
 /// Turns stored goals into worked-out views and makes the changes. Pure
 /// logic lives in `core/engine/goals.dart`; this only gathers inputs.
@@ -12,7 +13,8 @@ class GoalService {
     required this.assets,
     DateTime Function()? clock,
     this.onCompleted,
-  }) : _clock = clock ?? DateTime.now;
+    this.payday,
+  }) : _clock = clock ?? AppClock.now;
 
   final GoalStore store;
 
@@ -25,7 +27,7 @@ class GoalService {
 
   CalDate get today {
     final n = _clock();
-    return CalDate(n.year, n.month, n.day);
+    return toDubaiDate(n);
   }
 
   /// Engine inputs for every goal (also what safe-to-spend reads).
@@ -60,6 +62,9 @@ class GoalService {
       ),
   ];
 
+  /// The payday the budget month runs from; calendar months without it.
+  final Future<int> Function()? payday;
+
   Future<List<GoalView>> views() async {
     final (goals, contribs) = (
       await store.goals(),
@@ -73,7 +78,12 @@ class GoalService {
     final ins = inputs(goals, contribs, byId);
     final now = today;
     final reserved = {
-      for (final r in goalReservations(ins, now)) r.goalId: r.amountMinor,
+      for (final r in goalReservations(
+        ins,
+        now,
+        payday: await payday?.call() ?? 1,
+      ))
+        r.goalId: r.amountMinor,
     };
     final out = <GoalView>[];
     for (var i = 0; i < goals.length; i++) {

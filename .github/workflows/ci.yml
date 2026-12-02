@@ -41,6 +41,32 @@ jobs:
       - name: Test
         run: flutter test
 
+  # The journeys a person relies on (budget, capture, splits, cards, goals,
+  # backup), driven end to end on the real on-device database with a payday,
+  # in three time zones. A pull request that breaks one cannot merge: this job
+  # is a required status check on main. See test/flows/README.md.
+  core-flows:
+    name: Core flows
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Core flows (Dubai, UTC, Los Angeles)
+        run: |
+          for tz in Asia/Dubai UTC America/Los_Angeles; do
+            echo "::group::TZ=$tz"
+            TZ=$tz flutter test test/flows --reporter expanded || exit 1
+            echo "::endgroup::"
+          done
+
   android-apk:
     name: Android APK
     needs: check

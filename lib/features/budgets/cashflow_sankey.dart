@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/engine/dates.dart' show CalDate;
+import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/engine/flex_budget.dart' show monthKeyFor;
 import '../../core/engine/pay_cycle.dart' show cycleKeyFor;
 import '../../core/engine/sankey.dart';
@@ -40,9 +40,9 @@ class MonthFlows {
         cats.where((c) => c.id == id).firstOrNull?.label ?? id;
     for (final t in txs) {
       if (t.excluded ||
+          t.currency != 'AED' ||
           t.category.isTransfer ||
-          cycleKeyFor(CalDate(t.date.year, t.date.month, t.date.day), payday) !=
-              key)
+          cycleKeyFor(toDubaiDate(t.date), payday) != key)
         continue;
       final minor = (t.amount * 100).round();
       final id = t.category.id;

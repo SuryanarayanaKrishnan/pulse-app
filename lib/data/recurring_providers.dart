@@ -14,10 +14,11 @@ import '../household/household_providers.dart';
 import 'providers.dart';
 import 'recurring_service.dart';
 import 'repository.dart';
+import '../core/utils/app_clock.dart';
 
 /// "Today" for these screens (Dubai calendar). Overridden in tests.
 final recurringTodayProvider = Provider<CalDate>(
-  (ref) => toDubaiDate(DateTime.now()),
+  (ref) => toDubaiDate(AppClock.now()),
 );
 
 final recurringStoreProvider = Provider<RecurringStore>((ref) {
@@ -113,7 +114,7 @@ Future<void> _rescheduleSubscriptionReminders(Ref ref) async {
     await reminders.cancel(notificationIdFor('sub-renew:$k'));
   }
   final today = ref.read(recurringTodayProvider);
-  for (final r in renewalReminders(radar, today: today, now: DateTime.now())) {
+  for (final r in renewalReminders(radar, today: today, now: AppClock.now())) {
     await reminders.schedule(
       id: notificationIdFor('sub-renew:${r.key}'),
       title: r.title,

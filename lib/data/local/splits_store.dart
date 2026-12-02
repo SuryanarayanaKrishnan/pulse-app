@@ -7,6 +7,7 @@ import '../models.dart';
 import 'database.dart';
 import '../splits_util.dart' show shareOf;
 import 'ids.dart';
+import '../../core/utils/app_clock.dart';
 
 /// A person typed or picked while creating a group.
 class NewGroupMember {
@@ -37,7 +38,7 @@ double _major(int v) => v / 100;
 /// can push exactly what the server has not seen.
 class LocalSplitsStore {
   LocalSplitsStore(this.db, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? AppClock.now;
   final PulseDatabase db;
   final DateTime Function() _clock;
 

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../core/engine/remittance.dart';
 import '../../core/engine/types.dart';
 import 'database.dart';
+import '../../core/utils/app_clock.dart';
 
 List<String> _tags(TxRow t) => [
   for (final x in jsonDecode(t.tags) as List) '$x',
@@ -30,7 +31,7 @@ Future<double?> midRateFor(
   DateTime postedAt, {
   DateTime? now,
 }) async {
-  final clock = now ?? DateTime.now();
+  final clock = now ?? AppClock.now();
   if (clock.difference(postedAt).abs() > midRateWindow) return null;
   final row =
       await (db.select(db.priceCache)

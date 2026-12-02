@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
@@ -14,6 +15,7 @@ import 'archive_file.dart';
 import 'backup_crypto.dart';
 import 'backup_engine.dart';
 import 'backup_keystore.dart';
+import 'kv_mirror.dart';
 import 'backup_provider.dart';
 import 'backup_state.dart';
 import 'key_envelope.dart';
@@ -246,6 +248,16 @@ class BackupService implements BackupController {
       await backupNow(trigger: 'setup');
   }
 
+  /// Puts the preferences that live outside the database into it, so the
+  /// backup carries them (see kv_mirror.dart). A failure never blocks a backup.
+  Future<void> _mirrorPrefs() async {
+    try {
+      await mirrorKvToDb(kv, db);
+    } on Object catch (e) {
+      debugPrint('Preference mirror skipped: $e');
+    }
+  }
+
   @override
   Future<BackupStats?> backupNow({String trigger = 'manual'}) {
     if (!_state.cloud) return Future.value(null);
@@ -278,6 +290,7 @@ class BackupService implements BackupController {
         chunkSize: chunkSize,
         clock: _clock,
       );
+      await _mirrorPrefs();
       final stats = await engine.backup(
         db: db,
         keep: _state.keep,
@@ -403,6 +416,7 @@ class BackupService implements BackupController {
     final sink = ArchiveWriterProvider(path);
     try {
       await sink.write(keyObject, env.encode());
+      await _mirrorPrefs();
       await BackupEngine(
         provider: sink,
         dataKey: dataKey,

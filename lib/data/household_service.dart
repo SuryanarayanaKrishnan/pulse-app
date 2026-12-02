@@ -14,6 +14,7 @@ import '../core/household/household_store.dart';
 import '../core/sync/sync_engine.dart';
 import '../core/sync/sync_state.dart';
 import '../core/sync/sync_transport.dart';
+import '../core/utils/app_clock.dart';
 
 /// Everything a joint screen needs, with owners already in absolute form
 /// (`me` replaced by this member's id) and the mirror merged in.
@@ -82,7 +83,7 @@ class HouseholdService {
     DateTime Function()? clock,
     String Function()? newId,
     int Function()? nowMs,
-  }) : _clock = clock ?? DateTime.now,
+  }) : _clock = clock ?? AppClock.now,
        _newId = newId ?? (() => BackupCrypto.hex(BackupCrypto.randomBytes(8))),
        _nowMs = nowMs; // ignore: prefer_initializing_formals
 

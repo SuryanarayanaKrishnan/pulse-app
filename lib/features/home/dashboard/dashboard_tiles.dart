@@ -10,6 +10,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/card_util.dart';
 import '../../../data/models.dart';
+import '../../../core/utils/app_clock.dart';
 import '../../../data/providers.dart';
 import '../../../data/splits_util.dart';
 import '../../cards/card_widgets.dart';
@@ -529,7 +530,11 @@ class _CashFlowTile extends ConsumerWidget {
       final assets = r.watch(assetsProvider).value;
       final cards = r.watch(myCardsProvider).value;
       if (assets == null || cards == null) return null;
-      final end = DateTime(DateTime.now().year, DateTime.now().month + 1, 0);
+      final now = AppClock.now();
+      // The same horizon the number was computed to (the next payday), not
+      // the calendar month: otherwise the card dues listed here do not add up
+      // to the committed amount shown.
+      final end = f.periodEnd ?? DateTime(now.year, now.month + 1, 0);
       return whyCashFlow(
         accounts: [
           for (final a in assets)
