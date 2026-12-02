@@ -652,7 +652,7 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
 
   @override
   Widget build(BuildContext context) => SheetScaffold(
-    title: 'Add to net worth',
+    title: 'Add what you own or owe',
     subtitle: 'You set the value; update it whenever it changes.',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -748,8 +748,8 @@ Future<bool> confirmDeleteAsset(
       title: Text('Delete ${asset.name}?'),
       content: Text(
         asset.id.startsWith('account:')
-            ? 'It leaves your net worth. Its transactions stay in Activity.'
-            : 'It leaves your net worth.',
+            ? 'It is taken out of your total. Its transactions stay in Activity.'
+            : 'It is taken out of your total.',
       ),
       actions: [
         TextButton(

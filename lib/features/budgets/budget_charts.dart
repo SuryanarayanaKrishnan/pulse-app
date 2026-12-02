@@ -30,7 +30,7 @@ class CashflowSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showHeader) const SectionHeader('Cashflow'),
+        if (showHeader) const SectionHeader('Money in and out'),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.gutter,

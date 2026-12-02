@@ -203,7 +203,7 @@ class DataSettings extends ConsumerWidget {
             title: 'Backup',
             subtitle: backup.enabled
                 ? (backup.destination == BackupDestination.file
-                      ? 'File only, encrypted'
+                      ? 'Saved to a file, locked'
                       : backedUpAgo(backup.lastSuccess, DateTime.now()))
                 : 'Keep your data safe when you change phones',
             subtitleColor: backup.cloud && backup.needsAttention(DateTime.now())
@@ -214,7 +214,7 @@ class DataSettings extends ConsumerWidget {
           ),
           ListRow(
             leading: const IconWell(Icons.sync_rounded),
-            title: 'Sync devices',
+            title: 'Use on two phones',
             subtitle: syncSubtitle(sync, DateTime.now()),
             subtitleColor: sync.lastError != null ? c.warning : null,
             chevron: true,

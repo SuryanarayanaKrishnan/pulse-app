@@ -71,7 +71,7 @@ class _SalarySheetState extends ConsumerState<SalarySheet> {
     final ok = _amt != null && _dayNum != null;
     return SheetScaffold(
       title: 'Your salary',
-      subtitle: 'Used for cash flow until your bank\'s salary alert arrives. Then Pulse uses the real one.',
+      subtitle: 'Used for your money in and out until your bank\'s salary alert arrives. Then Pulse uses the real one.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

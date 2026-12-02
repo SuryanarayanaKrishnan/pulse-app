@@ -913,7 +913,7 @@ class _TxFace extends ConsumerWidget {
             _Line(
               icon: tx.source.icon,
               text: tx.source.automatic
-                  ? 'Captured via ${tx.source.label}'
+                  ? 'Came from ${tx.source.label}'
                   : 'Added by you',
             ),
             if (tx.isOwnTransfer)

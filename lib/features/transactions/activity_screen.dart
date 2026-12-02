@@ -69,21 +69,23 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.popOrHome(),
         ),
-        actions: [
-          IconButton(
-            key: const Key('activity_view_toggle'),
-            tooltip: _calendar ? 'Show list' : 'Show calendar',
-            icon: Icon(
-              _calendar
-                  ? Icons.view_list_rounded
-                  : Icons.calendar_month_rounded,
-            ),
-            onPressed: () => setState(() => _calendar = !_calendar),
-          ),
-        ],
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              0,
+              Space.gutter,
+              Space.sm,
+            ),
+            child: Segmented<bool>(
+              key: const Key('activity_view_toggle'),
+              segments: const {false: 'List', true: 'Calendar'},
+              value: _calendar,
+              onChanged: (v) => setState(() => _calendar = v),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
             child: TextField(

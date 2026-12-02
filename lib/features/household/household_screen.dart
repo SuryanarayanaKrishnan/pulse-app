@@ -72,7 +72,7 @@ class _Intro extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
           child: Text(
-            'Share a budget, goals, bills and net worth with your partner or family, and keep the rest to yourself.',
+            'Share a budget, goals, bills and what you own with your partner or family. Everything else stays private.',
             style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
           ),
         ),
@@ -92,7 +92,7 @@ class _Intro extends StatelessWidget {
             ),
             point(
               Icons.enhanced_encryption_outlined,
-              'End-to-end encrypted',
+              'Locked, only you can read it',
               'Only you and the people you invite can read what is shared. Not even Pulse can.',
             ),
           ],
@@ -322,7 +322,7 @@ class _Home extends ConsumerWidget {
               title: status.running
                   ? 'Syncing…'
                   : (status.error ?? _statusLine(status)),
-              subtitle: 'End-to-end encrypted. Only ciphertext is stored on the server.',
+              subtitle: 'Locked so only your household can read it. Not even Pulse can.',
               subtitleColor: c.textTertiary,
               trailing: TextAction(
                 'Sync now',
@@ -360,9 +360,9 @@ class _Home extends ConsumerWidget {
     if (t == null) return 'Not synced yet';
     final d = DateTime.now().difference(t);
     if (d.inMinutes < 1) return 'Synced just now';
-    if (d.inMinutes < 60) return 'Synced ${d.inMinutes} min ago';
-    if (d.inHours < 24) return 'Synced ${d.inHours} h ago';
-    return 'Synced ${d.inDays} days ago';
+    if (d.inMinutes < 60) return 'Updated ${d.inMinutes} min ago';
+    if (d.inHours < 24) return 'Updated ${d.inHours} h ago';
+    return 'Updated ${d.inDays} days ago';
   }
 
   Future<void> _confirmRemove(

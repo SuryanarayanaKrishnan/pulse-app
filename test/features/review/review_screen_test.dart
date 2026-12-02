@@ -246,7 +246,7 @@ void main() {
     await pump(t);
     await t.tap(_card);
     await t.pumpAndSettle();
-    expect(find.text('Captured via'), findsOneWidget);
+    expect(find.text('Came from'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
   });
 
