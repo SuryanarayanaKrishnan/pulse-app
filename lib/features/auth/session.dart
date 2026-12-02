@@ -134,20 +134,25 @@ class SessionController extends ChangeNotifier {
   /// Sends an email OTP via Supabase, or no-ops in mock mode.
   Future<void> requestEmailOtp(String email) async {
     if (!Env.hasSupabase) return;
-    await Supabase.instance.client.auth.signInWithOtp(email: email);
+    // A request that never answers must end in an error the person can act
+    // on, not a spinner that runs for ten minutes.
+    await Supabase.instance.client.auth
+        .signInWithOtp(email: email)
+        .timeout(authTimeout);
   }
 
   /// Verifies the OTP. Mock mode accepts any 6-digit code.
   Future<bool> verifyEmailOtp(String email, String code) async {
     if (!Env.hasSupabase) return code.length == 6;
-    final res = await Supabase.instance.client.auth.verifyOTP(
-      email: email,
-      token: code,
-      type: OtpType.email,
-    );
+    final res = await Supabase.instance.client.auth
+        .verifyOTP(email: email, token: code, type: OtpType.email)
+        .timeout(authTimeout);
     return res.session != null;
   }
 }
+
+/// How long a sign-in request may take before it is reported as failed.
+const authTimeout = Duration(seconds: 20);
 
 final sessionProvider = Provider<SessionController>((ref) {
   final s = SessionController();
