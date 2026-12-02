@@ -23,6 +23,12 @@ class _CoachScope extends InheritedWidget {
   bool updateShouldNotify(_CoachScope old) => false;
 }
 
+/// How many walkthroughs are on screen. The floating Add and Ask buttons sit
+/// above every route, so they hide while one is: otherwise they float over
+/// the walkthrough's dimmed layer, and tapping one opens a sheet underneath
+/// it that nothing can reach.
+final coachOpen = ValueNotifier<int>(0);
+
 /// Wraps a screen so it can run its first-visit walkthrough. The walkthrough
 /// starts by itself once per screen (after the intro tour has been seen),
 /// can be replayed from the screen's help button or from Settings, and is
@@ -111,7 +117,10 @@ class _CoachHostState extends ConsumerState<CoachHost> {
       builder: (_) => _CoachOverlay(
         steps: steps,
         onClosed: () {
-          if (_entry == entry) _entry = null;
+          if (_entry == entry) {
+            _entry = null;
+            coachOpen.value = coachOpen.value > 0 ? coachOpen.value - 1 : 0;
+          }
           entry.remove();
           entry.dispose();
         },
@@ -119,6 +128,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
     );
     _entry = entry;
     overlay.insert(entry);
+    coachOpen.value++;
   }
 
   @override
@@ -135,6 +145,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
     final e = _entry;
     _entry = null;
     if (e != null) {
+      coachOpen.value = coachOpen.value > 0 ? coachOpen.value - 1 : 0;
       e.remove();
       e.dispose();
     }

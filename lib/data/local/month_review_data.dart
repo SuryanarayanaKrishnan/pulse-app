@@ -6,7 +6,9 @@ import '../../core/engine/month_review.dart';
 import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/rewards.dart';
 import 'card_cycles.dart';
+import '../../core/engine/prices.dart' show PriceBook;
 import 'database.dart';
+import 'fx_rows.dart';
 
 /// The monthly review for the budget month named by [anyDay]'s month (the
 /// calendar month when [payday] is 1; otherwise the cycle that starts on
@@ -21,6 +23,7 @@ Future<MonthReview> buildMonthReviewData(
   CalDate anyDay,
   CalDate today, {
   int payday = 1,
+  PriceBook? fx,
 }) async {
   final cards = await loadOwnedCards(db);
   if (cards.isEmpty) return MonthReview.empty;
@@ -38,14 +41,13 @@ Future<MonthReview> buildMonthReviewData(
   final spends = <ReviewSpend>[];
   for (final c in cards) {
     final (start, end) = windows[c.account.id]!;
-    final rows =
+    final rawRows =
         await (db.select(db.transactions)
               ..where(
                 (t) =>
                     t.accountId.equals(c.account.id) &
                     t.deletedAt.isNull() &
                     t.direction.equals('debit') &
-                    t.currency.equals('AED') &
                     t.postedAt.isBiggerOrEqualValue(
                       atDate(start).subtract(const Duration(hours: 12)),
                     ) &
@@ -58,6 +60,7 @@ Future<MonthReview> buildMonthReviewData(
                 (t) => OrderingTerm.asc(t.id),
               ]))
             .get();
+    final rows = rowsInAed(rawRows, fx, onlyAed: true);
     for (final t in rows) {
       final d = toDubaiDate(t.postedAt);
       if (d < start || d > end) continue;

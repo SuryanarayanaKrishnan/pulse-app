@@ -8,6 +8,7 @@ import '../../core/ai/assistant_providers.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 
@@ -429,10 +430,11 @@ class AssistantButton extends ConsumerWidget {
     return Positioned(
       right: Space.lg,
       bottom: bottom,
-      child: ValueListenableBuilder<int>(
-        valueListenable: modals,
-        builder: (context, open, child) =>
-            open > 0 ? const SizedBox.shrink() : child!,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([modals, coachOpen]),
+        builder: (context, child) => modals.value > 0 || coachOpen.value > 0
+            ? const SizedBox.shrink()
+            : child!,
         child: ValueListenableBuilder<bool>(
           valueListenable: hidden ?? ValueNotifier<bool>(false),
           builder: (context, away, child) => IgnorePointer(

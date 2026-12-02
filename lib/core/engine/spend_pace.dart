@@ -59,7 +59,8 @@ SpendPace spendPace(
   final thisDaily = List<double>.filled(days, 0);
   final lastDaily = List<double>.filled(days, 0);
   for (final s in spend) {
-    if (s.amount <= 0) continue;
+    // A refund (negative) takes its amount back off the day it came.
+    if (s.amount == 0) continue;
     final d = toDubaiDate(s.date);
     if (cycle.contains(d)) {
       final i = d.daysSince(cycle.start);

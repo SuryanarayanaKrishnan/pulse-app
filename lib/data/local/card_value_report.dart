@@ -8,7 +8,9 @@ import '../../core/engine/fee_tracker.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/rewards.dart';
 import 'card_cycles.dart';
+import '../../core/engine/prices.dart' show PriceBook;
 import 'database.dart';
+import 'fx_rows.dart';
 
 /// Per-card extras for the detail page.
 class CardExtras {
@@ -67,27 +69,27 @@ Map<String, Object?> _json(String raw) {
 /// Builds the report for every owned card as of [today].
 Future<CardValueReport> buildCardValueReport(
   PulseDatabase db,
-  CalDate today,
-) async {
+  CalDate today, {
+  PriceBook? fx,
+}) async {
   final cards = await loadOwnedCards(db);
   if (cards.isEmpty) return const CardValueReport();
   final yearStart = today.addDays(-364);
   // The fee year can start a day before the trailing window.
   final feeStart = today.addDays(-366);
-  final rankables = await rankablesFor(db, cards, today);
+  final rankables = await rankablesFor(db, cards, today, fx: fx);
   final inputs = <CardValueInput>[];
   final extras = <String, CardExtras>{};
   for (final (i, c) in cards.indexed) {
     final perks = _json(c.catalog.perks);
     final benefits = parseBenefits(perks);
-    final rows =
+    final rawRows =
         await (db.select(db.transactions)
               ..where(
                 (t) =>
                     t.accountId.equals(c.account.id) &
                     t.deletedAt.isNull() &
                     t.direction.equals('debit') &
-                    t.currency.equals('AED') &
                     t.postedAt.isBiggerOrEqualValue(
                       atDate(feeStart).subtract(const Duration(hours: 12)),
                     ),
@@ -97,6 +99,7 @@ Future<CardValueReport> buildCardValueReport(
                 (t) => OrderingTerm.asc(t.id),
               ]))
             .get();
+    final rows = rowsInAed(rawRows, fx, onlyAed: true);
     final allDated = [
       for (final t in rows)
         DatedSpend(

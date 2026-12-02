@@ -94,6 +94,19 @@ class _PulseAppState extends ConsumerState<PulseApp>
       initialLocation: widget.initialLocation,
       modalObserver: _modals,
     );
+    _router.routeInformationProvider.addListener(_onRoute);
+  }
+
+  String? _fabPath;
+
+  /// A new screen starts with Add and Ask showing. "Slid away while scrolling
+  /// down" belongs to the page that was scrolled: carried over to a tab too
+  /// short to scroll, the buttons never came back.
+  void _onRoute() {
+    final path = _router.routeInformationProvider.value.uri.path;
+    if (path == _fabPath) return;
+    _fabPath = path;
+    if (_fabHidden.value) _fabHidden.value = false;
   }
 
   @override
@@ -198,7 +211,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueSub?.cancel();
     _dueNoticeSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    _router.routeInformationProvider.removeListener(_onRoute);
     _router.dispose();
+    _fabHidden.dispose();
     super.dispose();
   }
 

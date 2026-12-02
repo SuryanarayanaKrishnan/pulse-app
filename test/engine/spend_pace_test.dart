@@ -44,7 +44,7 @@ void main() {
   });
 
   test(
-    'refunds and zero amounts are ignored; January looks back to December',
+    'a refund takes spend back off, zero is ignored; January looks back to December',
     () {
       final p = spendPace([
         s(2027, 1, 2, 50),
@@ -53,7 +53,8 @@ void main() {
         s(2026, 12, 2, 0),
       ], DateTime(2027, 1, 3));
       expect(p.thisMonth, [0, 50, 50]);
-      expect(p.lastMonth, [80, 80, 80]);
+      // AED 80, then 20 refunded on the 2nd: the same figure the Budget shows.
+      expect(p.lastMonth, [80, 60, 60]);
     },
   );
 
