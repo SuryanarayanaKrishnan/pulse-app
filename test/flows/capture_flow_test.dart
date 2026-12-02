@@ -1,7 +1,11 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/pay_cycle.dart';
+import 'package:pulse/core/engine/statement_parser.dart';
+import 'package:pulse/data/local/statement_txns.dart';
 import 'package:pulse/core/engine/types.dart';
+import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/local/ingest_pipeline.dart';
 import 'package:pulse/data/providers.dart';
 
@@ -92,19 +96,45 @@ void main() {
     expect(await f.c.read(transactionsProvider.future), isEmpty);
   });
 
-  test('a payment in another currency is listed but not added to AED totals', () async {
+  test('a USD payment is converted at the daily rate and marked approximate', () async {
     final f = await _open(now: dubai(2026, 12, 2, 9));
     final out = await f.c.read(ingestPipelineProvider)!.ingest(
-      _sms('Purchase of USD 50.00 with Credit Card ending 1234 at AMAZON.COM.', dubai(2026, 12, 2, 8)),
+      _sms('Purchase of USD 50.00 with Credit Card ending 1234 at AMAZON.COM.', dubai(2026, 12, 2, 10)),
     );
     expect(out.status, IngestStatus.stored);
     f.refresh();
-    final txs = await f.c.read(transactionsProvider.future);
-    expect(txs, hasLength(1));
-    expect(txs.single.currency, 'USD');
+    final t = (await f.c.read(transactionsProvider.future)).single;
+    expect(t.amount, closeTo(183.63, 0.01));
+    expect(t.foreign!.currency, 'USD');
+    expect(t.foreign!.amount, 50.0);
+    expect(t.foreign!.approximate, isTrue);
+    expect((await f.c.read(budgetProvider.future)).spent, closeTo(183.63, 0.01));
+    expect((await f.c.read(budgetPlanProvider.future)).spentMinor, 18363);
+    expect((await f.c.read(cashflowProvider.future)).months.last.spend, closeTo(183.63, 0.01));
+    // The card is charged in AED too.
+    f.c.invalidate(myCardsProvider);
+    expect((await f.c.read(myCardsProvider.future)).single.balance, closeTo(183.63, 0.01));
+  });
+
+  test('when the alert names the AED billed, that exact amount is used', () async {
+    final f = await _open(now: dubai(2026, 12, 2, 9));
+    await f.c.read(ingestPipelineProvider)!.ingest(
+      _sms('Purchase of USD 50.00 (AED 184.10) with Credit Card ending 1234 at AMAZON.COM.', dubai(2026, 12, 2, 10)),
+    );
+    f.refresh();
+    final t = (await f.c.read(transactionsProvider.future)).single;
+    expect(t.amount, 184.10);
+    expect(t.foreign!.approximate, isFalse);
+    expect((await f.c.read(budgetProvider.future)).spent, 184.10);
+  });
+
+  test('a currency with no rate is listed but not guessed into totals', () async {
+    final f = await _open(now: dubai(2026, 12, 2, 9));
+    await f.c.read(ingestPipelineProvider)!.ingest(
+      _sms('Purchase of XYZ 50.00 with Credit Card ending 1234 at SOMEWHERE.', dubai(2026, 12, 2, 10)),
+    );
+    f.refresh();
     expect((await f.c.read(budgetProvider.future)).spent, 0.0);
-    expect((await f.c.read(budgetPlanProvider.future)).spentMinor, 0);
-    expect((await f.c.read(cashflowProvider.future)).months.last.spend, 0.0);
   });
 
   // Payments around midnight Dubai on payday: the day is Dubai's, so 00:30 on
@@ -129,4 +159,45 @@ void main() {
       expect(c.key, wantKey);
     });
   }
+
+  test('the statement\'s AED amount replaces the estimate everywhere', () async {
+    final f = await _open(now: dubai(2026, 12, 2, 9));
+    final pipe = f.c.read(ingestPipelineProvider)!;
+    await pipe.ingest(
+      _sms('Purchase of USD 50.00 with Credit Card ending 1234 at AMAZON.COM.', dubai(2026, 12, 2, 10)),
+    );
+    f.refresh();
+    expect((await f.c.read(transactionsProvider.future)).single.foreign!.approximate, isTrue);
+
+    final parsed = ParsedStatement(StatementKind.creditCard)
+      ..last4 = '1234'
+      ..lines.add(
+        StatementLine(
+          postedOn: const CalDate(2026, 12, 2),
+          description: 'AMAZON.COM',
+          amountMinor: 18700,
+          direction: Direction.debit,
+          foreignAmountMinor: 5000,
+          foreignCurrency: 'USD',
+        ),
+      );
+    await f.db.into(f.db.statements).insert(
+      const StatementsCompanion(id: Value('st1')),
+    );
+    final r = await importStatementTransactions(
+      f.db,
+      pipe,
+      statementId: 'st1',
+      parsed: parsed,
+    );
+    expect(r.merged, 1);
+    f.refresh();
+    final t = (await f.c.read(transactionsProvider.future)).single;
+    expect(t.amount, 187.0);
+    expect(t.foreign!.approximate, isFalse);
+    expect((await f.c.read(budgetProvider.future)).spent, 187.0);
+    expect((await f.c.read(budgetPlanProvider.future)).spentMinor, 18700);
+    f.c.invalidate(myCardsProvider);
+    expect((await f.c.read(myCardsProvider.future)).single.balance, 187.0);
+  });
 }

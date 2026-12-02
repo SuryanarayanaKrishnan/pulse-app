@@ -217,6 +217,23 @@ class IngestOutcome {
       'IngestOutcome($status${reason == null ? '' : ', $reason'})';
 }
 
+/// The AED amount an alert says was billed for a foreign-currency payment
+/// ("... USD 50.00 ... AED 183.63 ..."): the first AED figure in the text.
+/// Null when it names none. [foreignMinor] guards against reading the foreign
+/// amount itself.
+int? billedAedMinor(String text, int foreignMinor) {
+  final m = RegExp(
+    r'(?:AED|Dhs?\.?)\s?([\d,]+(?:\.\d{1,2})?)',
+    caseSensitive: false,
+  ).allMatches(text);
+  for (final x in m) {
+    final v = double.tryParse(x.group(1)!.replaceAll(',', ''));
+    if (v == null || v <= 0) continue;
+    return (v * 100).round();
+  }
+  return null;
+}
+
 /// The on-device ingest pipeline: parse, de-duplicate, resolve the account,
 /// categorise, store and work out what the card earned. Mirrors the
 /// backend's `process_raw_ingest`, with every step running on the phone.
@@ -859,6 +876,13 @@ class IngestPipeline {
     );
     var categoryId = enrichment.categoryId;
     final tagList = [...enrichment.tags, if (asHold) holdTag];
+    // A payment in another currency: when the alert also says what the bank
+    // billed in AED, keep that (exact); otherwise the app converts at the
+    // day's rate and marks it approximate until a statement settles it.
+    if (p.currency != 'AED') {
+      final billed = billedAedMinor(text, p.amountMinor);
+      if (billed != null) tagList.add('aed_billed:$billed');
+    }
     // A super-app (Noon, Careem...) names no sub-service in a bank text: use
     // an explicit hint, then this person's habit for that size of payment,
     // and otherwise mark the category a guess so the row offers one-tap chips.

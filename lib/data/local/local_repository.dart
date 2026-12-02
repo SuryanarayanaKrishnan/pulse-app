@@ -208,6 +208,20 @@ class LocalPulseRepository
       transferKind: _transferKind(t),
       currency: t.currency,
       othersShare: _aed(othersMinor),
+      foreign: _fxOf(t.tags),
+    );
+  }
+
+  static final _fxTag = RegExp(r'"fx:([A-Z]{3}):(\d+):(exact|approx)"');
+
+  /// The original amount of a payment shown in AED, from its `fx:` tag.
+  static ForeignAmount? _fxOf(String tags) {
+    final m = _fxTag.firstMatch(tags);
+    if (m == null) return null;
+    return ForeignAmount(
+      m.group(1)!,
+      int.parse(m.group(2)!) / 100,
+      approximate: m.group(3) == 'approx',
     );
   }
 
@@ -235,8 +249,46 @@ class LocalPulseRepository
     return _txRowsQuery(since: since);
   }
 
-  Future<List<TxRow>> _txRowsQuery({DateTime? since}) =>
-      (db.select(db.transactions)
+  /// Foreign-currency rows as AED, so every total is in one currency. The AED
+  /// the bank billed (an `aed_billed:` tag, from the alert or the matched
+  /// statement) is exact; otherwise today's cached rate is used and the row is
+  /// marked approximate. A currency with no rate stays foreign (and out of
+  /// totals). The original amount rides along as an `fx:CCY:minor:exact|approx`
+  /// tag, which the domain Transaction shows.
+  Future<List<TxRow>> _inAed(List<TxRow> rows) async {
+    if (rows.every((t) => t.currency == 'AED')) return rows;
+    final book = wealth == null ? bundledPriceBook() : await wealth!.book();
+    return [for (final t in rows) _toAed(t, book)];
+  }
+
+  static final _billedTag = RegExp(r'"aed_billed:(\d+)"');
+  static TxRow _toAed(TxRow t, PriceBook book) {
+    if (t.currency == 'AED') return t;
+    final billed = _billedTag.firstMatch(t.tags);
+    final int? aed;
+    final bool exact;
+    if (billed != null) {
+      aed = int.parse(billed.group(1)!);
+      exact = true;
+    } else {
+      final rate = book.fx(t.currency);
+      aed = rate == null ? null : (t.amountMinor * rate).round();
+      exact = false;
+    }
+    if (aed == null) return t;
+    final tags = (jsonDecode(t.tags) as List).cast<Object?>();
+    return t.copyWith(
+      amountMinor: aed,
+      currency: 'AED',
+      tags: jsonEncode([
+        ...tags,
+        'fx:${t.currency}:${t.amountMinor}:${exact ? 'exact' : 'approx'}',
+      ]),
+    );
+  }
+
+  Future<List<TxRow>> _txRowsQuery({DateTime? since}) async => _inAed(
+    await (db.select(db.transactions)
             ..where(
               (t) =>
                   t.deletedAt.isNull() &
@@ -248,7 +300,8 @@ class LocalPulseRepository
               (t) => OrderingTerm.desc(t.postedAt),
               (t) => OrderingTerm.desc(t.id),
             ]))
-          .get();
+        .get(),
+  );
 
   /// [rows] with split payments cut down to your own share, for budgets and
   /// category trends: a AED 120 dinner split in two counts as AED 60 spent.
@@ -328,7 +381,7 @@ class LocalPulseRepository
       _accountMap(),
       _categoryMap(),
     ).wait;
-    final page = rows.take(limit).toList();
+    final page = await _inAed(rows.take(limit).toList());
     final next = rows.length > limit
         ? '${page.last.postedAt.toUtc().millisecondsSinceEpoch}|${page.last.id}'
         : null;
@@ -1251,14 +1304,13 @@ class LocalPulseRepository
     final q = db.select(db.transactions)
       ..where(
         (t) =>
-            t.accountId.equals(a.id) &
-            t.deletedAt.isNull() &
-            t.currency.equals('AED'),
+            t.accountId.equals(a.id) & t.deletedAt.isNull(),
       );
     if (a.balanceAnchorAt != null)
       q.where((t) => t.postedAt.isBiggerThanValue(a.balanceAnchorAt!));
     var net = 0;
-    for (final t in await q.get()) {
+    for (final t in await _inAed(await q.get())) {
+      if (t.currency != 'AED') continue;
       net += t.direction == 'credit' ? t.amountMinor : -t.amountMinor;
     }
     return net;
@@ -1750,15 +1802,14 @@ class LocalPulseRepository
     final out = <BankAccount>[];
     for (final (i, a) in accounts.indexed) {
       var inflow = 0, outflow = 0;
-      final rows =
-          await (db.select(db.transactions)..where(
-                (t) =>
-                    t.accountId.equals(a.id) &
-                    t.deletedAt.isNull() &
-                    t.currency.equals('AED'),
-              ))
-              .get();
+      final rows = await _inAed(
+        await (db.select(db.transactions)..where(
+              (t) => t.accountId.equals(a.id) & t.deletedAt.isNull(),
+            ))
+            .get(),
+      );
       for (final t in rows) {
+        if (t.currency != 'AED') continue;
         final d = toDubaiDate(t.postedAt);
         if (!cycle.contains(d)) continue;
         if (t.direction == 'credit') {
@@ -2137,11 +2188,14 @@ class LocalPulseRepository
   /// ledger's reach changes.
   Future<void> _backfillSnapshots(CalDate today, NetWorthResult result) async {
     final accounts = await _accountMap();
-    final rows = await (db.select(
-      db.transactions,
-    )..where((t) => t.deletedAt.isNull() & t.currency.equals('AED'))).get();
+    final rows = await _inAed(
+      await (db.select(
+        db.transactions,
+      )..where((t) => t.deletedAt.isNull())).get(),
+    );
     final flows = <NwFlow>[];
     for (final t in rows) {
+      if (t.currency != 'AED') continue;
       final a = accounts[t.accountId];
       if (a == null || a.deletedAt != null) continue;
       // Anything before the account's balance anchor is already in it.

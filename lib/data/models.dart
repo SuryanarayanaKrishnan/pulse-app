@@ -174,7 +174,13 @@ class Transaction {
     this.transferKind,
     this.currency = 'AED',
     this.othersShare = 0,
+    this.foreign,
   });
+
+  /// Set when [amount] is the AED value of a payment made in another
+  /// currency: what was actually charged, and whether the AED is an estimate
+  /// at today's rate (until the bank's own AED figure arrives).
+  final ForeignAmount? foreign;
 
   final String id;
   final String merchant;
@@ -279,7 +285,18 @@ class Transaction {
     transferKind: clearTransfer ? null : transferKind,
     currency: currency,
     othersShare: othersShare,
+    foreign: foreign,
   );
+}
+
+/// A payment's original amount in another currency.
+class ForeignAmount {
+  const ForeignAmount(this.currency, this.amount, {required this.approximate});
+  final String currency;
+  final double amount;
+
+  /// True when the AED figure is converted at a daily rate, not billed.
+  final bool approximate;
 }
 
 /// A salary the user typed in: the amount and the day of the month it lands.

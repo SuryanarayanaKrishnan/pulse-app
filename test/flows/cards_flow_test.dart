@@ -63,7 +63,7 @@ void main() {
     });
   }
 
-  test('card usage "this month" is the pay cycle, AED only', () async {
+  test('card usage "this month" is the pay cycle, USD converted', () async {
     final f = await _withCard(dubai(2026, 12, 2, 9), 25);
     final card = (await f.c.read(myCardsProvider.future)).single;
     final pipe = f.c.read(ingestPipelineProvider)!;
@@ -76,8 +76,8 @@ void main() {
     f.refresh();
     final txs = await f.c.read(transactionsProvider.future);
     final cycle = cardStandings([card], txs, now: f.now, payday: 25).single;
-    expect(cycle.spend, 150.0, reason: '28 Nov and 2 Dec are in the 25 Nov cycle');
+    expect(cycle.spend, closeTo(223.45, 0.01), reason: '28 Nov, 2 Dec and USD 20 (about AED 73.45) are in the 25 Nov cycle');
     final calendar = cardStandings([card], txs, now: f.now).single;
-    expect(calendar.spend, 50.0, reason: 'payday 1: December only');
+    expect(calendar.spend, closeTo(123.45, 0.01), reason: 'payday 1: December only');
   });
 }

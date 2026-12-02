@@ -25,7 +25,7 @@ void main() {
       final gym = await f.spend('Gym (excluded)', 30, 'health', at: at);
       await (f.db.update(f.db.transactions)..where((t) => t.id.equals(gym.id)))
           .write(const TransactionsCompanion(excludeFromBudget: Value(true)));
-      // 50 USD on the card: not AED, must not be counted as AED 50.
+      // 50 USD on the card: counted at the day's rate, not as AED 50.
       await f.db.into(f.db.transactions).insert(
         TransactionsCompanion.insert(
           id: 'usd-1',
@@ -80,9 +80,10 @@ void main() {
         payday: payday,
       );
 
-      expect(overview.spent, 160.0, reason: 'AED only, my share of the split');
-      expect(tab.spentMinor, 16000, reason: 'Budget tab');
-      expect(home.spentMinor, 16000, reason: 'Home');
+      // 100 + my 60 of the split + USD 50 at the 3.6725 peg (AED 183.63).
+      expect(overview.spent, closeTo(343.63, 0.001), reason: 'overview');
+      expect(tab.spentMinor, 34363, reason: 'Budget tab');
+      expect(home.spentMinor, 34363, reason: 'Home');
       expect(
         why.lines.fold<double>(0, (a, l) => a + l.amount),
         overview.spent,
