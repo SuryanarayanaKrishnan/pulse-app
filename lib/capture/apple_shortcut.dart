@@ -111,6 +111,19 @@ class ShortcutTransaction {
         .map((l) => l.trim())
         .where((l) => l.isNotEmpty && !RegExp(r'\d').hasMatch(l))
         .firstOrNull;
+    // One line like "Test Shop AED 5.00": the words around the amount.
+    if (merchant == null) {
+      final rest = raw
+          .split('\n')
+          .first
+          .replaceFirst(m.group(0)!, ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      if (RegExp(r'[A-Za-z]{2}').hasMatch(rest) &&
+          !RegExp(r'\d').hasMatch(rest)) {
+        merchant = rest;
+      }
+    }
     final last4 = RegExp(
       r'(?:ending|[•*]{2,})\s*(\d{4})',
       caseSensitive: false,

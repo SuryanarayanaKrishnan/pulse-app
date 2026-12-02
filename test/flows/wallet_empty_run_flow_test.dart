@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/capture/apple_shortcut.dart';
 import 'package:pulse/capture/auto_capture_state.dart';
 import 'package:pulse/capture/capture_platform.dart';
 import 'package:pulse/capture/capture_source.dart';
@@ -125,4 +126,20 @@ void main() {
     expect(card.kind, AutoCaptureCardKind.fixInput);
     expect(card.source, CaptureSource.bankSms);
   });
+
+  test(
+    'a test run with a typed text ("Test Shop AED 5.00") reads shop and amount',
+    () {
+      final now = DateTime.utc(2026, 12, 2);
+      for (final t in [
+        'Test Shop AED 5.00',
+        'AED 5.00 Test Shop',
+        'Test Shop\nAED 5.00',
+      ]) {
+        final r = ShortcutTransaction.fromWalletText(t, now: now)!;
+        expect(r.amountMinor, 500, reason: t);
+        expect(r.merchant, 'Test Shop', reason: t);
+      }
+    },
+  );
 }
