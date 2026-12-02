@@ -175,7 +175,12 @@ class Transaction {
     this.currency = 'AED',
     this.othersShare = 0,
     this.foreign,
+    this.refund = false,
   });
+
+  /// Money given back for an earlier purchase (a credit tagged as a refund).
+  /// It lowers that category's spending instead of counting as income.
+  final bool refund;
 
   /// Set when [amount] is the AED value of a payment made in another
   /// currency: what was actually charged, and whether the AED is an estimate
@@ -198,6 +203,7 @@ class Transaction {
   /// cannot count the same payment differently.
   double get spendAmount {
     if (currency != 'AED') return 0;
+    if (refund) return -amount;
     final mine = amount - othersShare;
     return mine < 0 ? 0 : mine;
   }
@@ -286,6 +292,7 @@ class Transaction {
     currency: currency,
     othersShare: othersShare,
     foreign: foreign,
+    refund: refund,
   );
 }
 

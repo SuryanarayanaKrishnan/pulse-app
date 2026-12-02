@@ -173,7 +173,8 @@ class BudgetPlanService {
   }) {
     final out = <String, Map<String, int>>{};
     for (final t in txs) {
-      if (t.isIncome ||
+      // A refund counts, as negative spend in its category.
+      if ((t.isIncome && !t.refund) ||
           t.excluded ||
           t.category.isTransfer ||
           t.category.isIncome)
@@ -181,6 +182,10 @@ class BudgetPlanService {
       final m = cycleKeyFor(_calDate(t.date), payday);
       final byMonth = out.putIfAbsent(t.category.id, () => {});
       byMonth[m] = (byMonth[m] ?? 0) + (t.spendAmount * 100).round();
+    }
+    // A refund of an earlier cycle's purchase never shows negative spend.
+    for (final byMonth in out.values) {
+      byMonth.updateAll((_, v) => v < 0 ? 0 : v);
     }
     return out;
   }

@@ -49,6 +49,7 @@ import 'database.dart';
 import 'own_transfers_store.dart';
 import 'ids.dart';
 import 'emailed_statements.dart';
+import 'fx_rows.dart';
 import 'ingest_pipeline.dart';
 import 'splits_store.dart';
 import '../digit_suggestion.dart';
@@ -209,6 +210,7 @@ class LocalPulseRepository
       currency: t.currency,
       othersShare: _aed(othersMinor),
       foreign: _fxOf(t.tags),
+      refund: _isRefund(t),
     );
   }
 
@@ -257,49 +259,26 @@ class LocalPulseRepository
   /// tag, which the domain Transaction shows.
   Future<List<TxRow>> _inAed(List<TxRow> rows) async {
     if (rows.every((t) => t.currency == 'AED')) return rows;
-    final book = wealth == null ? bundledPriceBook() : await wealth!.book();
-    return [for (final t in rows) _toAed(t, book)];
+    return rowsInAed(rows, await fxBook());
   }
 
-  static final _billedTag = RegExp(r'"aed_billed:(\d+)"');
-  static TxRow _toAed(TxRow t, PriceBook book) {
-    if (t.currency == 'AED') return t;
-    final billed = _billedTag.firstMatch(t.tags);
-    final int? aed;
-    final bool exact;
-    if (billed != null) {
-      aed = int.parse(billed.group(1)!);
-      exact = true;
-    } else {
-      final rate = book.fx(t.currency);
-      aed = rate == null ? null : (t.amountMinor * rate).round();
-      exact = false;
-    }
-    if (aed == null) return t;
-    final tags = (jsonDecode(t.tags) as List).cast<Object?>();
-    return t.copyWith(
-      amountMinor: aed,
-      currency: 'AED',
-      tags: jsonEncode([
-        ...tags,
-        'fx:${t.currency}:${t.amountMinor}:${exact ? 'exact' : 'approx'}',
-      ]),
-    );
-  }
+  /// The rates used to show foreign-currency payments in AED.
+  Future<PriceBook> fxBook() async =>
+      wealth == null ? bundledPriceBook() : await wealth!.book();
 
   Future<List<TxRow>> _txRowsQuery({DateTime? since}) async => _inAed(
     await (db.select(db.transactions)
-            ..where(
-              (t) =>
-                  t.deletedAt.isNull() &
-                  (since == null
-                      ? const Constant(true)
-                      : t.postedAt.isBiggerOrEqualValue(since)),
-            )
-            ..orderBy([
-              (t) => OrderingTerm.desc(t.postedAt),
-              (t) => OrderingTerm.desc(t.id),
-            ]))
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                (since == null
+                    ? const Constant(true)
+                    : t.postedAt.isBiggerOrEqualValue(since)),
+          )
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.postedAt),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
         .get(),
   );
 
@@ -894,7 +873,9 @@ class LocalPulseRepository
                 merchantRaw: Value(name),
                 merchantNormalized: Value(name),
                 // Noon in Dubai on the sheet's day, whatever zone the phone is in.
-                postedAt: atDate(CalDate(t.date.year, t.date.month, t.date.day)),
+                postedAt: atDate(
+                  CalDate(t.date.year, t.date.month, t.date.day),
+                ),
                 source: 'manual',
                 sources: const Value('["import"]'),
                 reviewed: const Value(true),
@@ -1314,10 +1295,7 @@ class LocalPulseRepository
   /// Credits minus debits on [a] after its balance anchor (AED only).
   Future<int> _netSince(AccountRow a) async {
     final q = db.select(db.transactions)
-      ..where(
-        (t) =>
-            t.accountId.equals(a.id) & t.deletedAt.isNull(),
-      );
+      ..where((t) => t.accountId.equals(a.id) & t.deletedAt.isNull());
     if (a.balanceAnchorAt != null)
       q.where((t) => t.postedAt.isBiggerThanValue(a.balanceAnchorAt!));
     var net = 0;
@@ -1424,7 +1402,7 @@ class LocalPulseRepository
 
   Future<CreditCard> _ownedToModel(OwnedCard c) async {
     final today = _today;
-    final cycle = await cycleState(db, c, today);
+    final cycle = await cycleState(db, c, today, fx: await fxBook());
     final owed = await _owed(c.account);
     DateTime? due;
     if (c.account.dueDay != null && c.account.dueDay != 0) {
@@ -1475,9 +1453,9 @@ class LocalPulseRepository
     final cards = await loadOwnedCards(db);
     return CapSnapshot(
       today: today,
-      cards: await capStatuses(db, cards, today),
-      held: await rankables(db, cards, today),
-      history: await spendHistory(db, today),
+      cards: await capStatuses(db, cards, today, fx: await fxBook()),
+      held: await rankablesFor(db, cards, today, fx: await fxBook()),
+      history: await spendHistory(db, today, fx: await fxBook()),
     );
   }
 
@@ -1753,7 +1731,7 @@ class LocalPulseRepository
     if (cards.isEmpty) return const [];
     final amountMinor = (amount * 100).round();
     final ranked = rankCards(
-      await rankables(db, cards, _today),
+      await rankablesFor(db, cards, _today, fx: await fxBook()),
       category: rewardSlug(category.id),
       amountMinor: amountMinor,
     );
@@ -1815,10 +1793,9 @@ class LocalPulseRepository
     for (final (i, a) in accounts.indexed) {
       var inflow = 0, outflow = 0;
       final rows = await _inAed(
-        await (db.select(db.transactions)..where(
-              (t) => t.accountId.equals(a.id) & t.deletedAt.isNull(),
-            ))
-            .get(),
+        await (db.select(
+          db.transactions,
+        )..where((t) => t.accountId.equals(a.id) & t.deletedAt.isNull())).get(),
       );
       for (final t in rows) {
         if (t.currency != 'AED') continue;
@@ -2537,7 +2514,8 @@ class LocalPulseRepository
   }
 
   /// Rewards, benefits, rings and hints per owned card, all on the device.
-  Future<CardValueReport> cardValueReport() => buildCardValueReport(db, _today);
+  Future<CardValueReport> cardValueReport() async =>
+      buildCardValueReport(db, _today, fx: await fxBook());
 
   /// Cashback earned and missed in the month containing [anyDay].
   Future<MonthReview> monthReview(CalDate anyDay) async => buildMonthReviewData(
@@ -2545,6 +2523,7 @@ class LocalPulseRepository
     anyDay,
     _today,
     payday: (await payCycle()).payday,
+    fx: await fxBook(),
   );
 
   /// The banner content for a capture outcome that earned something.

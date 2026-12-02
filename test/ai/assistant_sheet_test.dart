@@ -10,6 +10,7 @@ import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
+import 'package:pulse/features/coach/coach.dart' show coachOpen;
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/transactions/tx_detail_sheet.dart';
 
@@ -210,5 +211,57 @@ void main() {
       expect(find.text('Add'), findsWidgets);
       expect(find.text('Ask'), findsWidgets);
     }
+  });
+
+  testWidgets('Add and Ask come back on a new tab after scrolling one down', (
+    t,
+  ) async {
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      openSheet: false,
+      location: '/home',
+    );
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await t.pump(const Duration(milliseconds: 600));
+    final ignoring = find.ancestor(
+      of: find.byKey(const Key('quick_add')),
+      matching: find.byType(IgnorePointer),
+    );
+    expect(
+      t.widgetList<IgnorePointer>(ignoring).any((w) => w.ignoring),
+      isTrue,
+      reason: 'slid away while scrolling Home down',
+    );
+    // Splits is often too short to scroll: the buttons must be back anyway.
+    await t.tap(find.text('Splits').last);
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 1));
+    expect(
+      t.widgetList<IgnorePointer>(ignoring).any((w) => w.ignoring),
+      isFalse,
+    );
+    await t.tap(find.byKey(const Key('quick_add')));
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(AddManualTxSheet), findsOneWidget);
+  });
+
+  testWidgets('a walkthrough on screen hides Add and Ask', (t) async {
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      openSheet: false,
+      location: '/splits',
+    );
+    expect(find.byKey(const Key('quick_add')), findsOneWidget);
+    coachOpen.value++;
+    addTearDown(() => coachOpen.value = 0);
+    await t.pump();
+    expect(find.byKey(const Key('quick_add')), findsNothing);
+    expect(find.byKey(const Key('assistant_button')), findsNothing);
+    coachOpen.value--;
+    await t.pump();
+    expect(find.byKey(const Key('quick_add')), findsOneWidget);
   });
 }

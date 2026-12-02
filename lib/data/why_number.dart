@@ -34,11 +34,12 @@ Evidence evidenceOf(Transaction t) => switch (t.source) {
   TxSource.manual => t.receiptRef != null ? Evidence.email : Evidence.manual,
 };
 
-/// A payment that counts toward Spent (same rule the Budget uses): money out,
-/// not hidden, not a move between your own accounts, an expense category.
+/// A payment that counts toward Spent (same rule the Budget uses): money out
+/// (or a refund, which takes it back off), not hidden, not a move between
+/// your own accounts, an expense category.
 bool countsAsSpend(Transaction t) =>
     t.currency == 'AED' &&
-    !t.isIncome &&
+    (!t.isIncome || t.refund) &&
     !t.excluded &&
     !t.isOwnTransfer &&
     t.category.kind == CategoryKind.expense;

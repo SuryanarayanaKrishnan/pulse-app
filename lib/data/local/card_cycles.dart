@@ -7,7 +7,9 @@ import '../../core/engine/dates.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/next_best.dart' show LedgerSpend;
 import '../../core/engine/rewards.dart';
+import '../../core/engine/prices.dart' show PriceBook;
 import 'database.dart';
+import 'fx_rows.dart';
 import 'own_transfers_store.dart';
 
 /// A card the user owns: the wallet entry, its account and the catalog
@@ -162,6 +164,7 @@ cycleSpends(
   OwnedCard card,
   CalDate today, {
   String? excludeTxId,
+  PriceBook? fx,
 }) async {
   final (from, to, basis) = resolveCycle(
     card.spec,
@@ -171,14 +174,13 @@ cycleSpends(
   final start = atDate(from).subtract(const Duration(hours: 12));
   final end = atDate(to).add(const Duration(hours: 12));
   final accounts = (await capAccountIds(db, card)).toList();
-  final rows =
+  final rawRows =
       await (db.select(db.transactions)
             ..where(
               (t) =>
                   t.accountId.isIn(accounts) &
                   t.deletedAt.isNull() &
                   t.direction.equals('debit') &
-                  t.currency.equals('AED') &
                   t.postedAt.isBiggerOrEqualValue(start) &
                   t.postedAt.isSmallerThanValue(end),
             )
@@ -187,6 +189,9 @@ cycleSpends(
               (t) => OrderingTerm.asc(t.id),
             ]))
           .get();
+  // A purchase abroad counts toward the cap at its AED value, as the bank
+  // counts it.
+  final rows = rowsInAed(rawRows, fx, onlyAed: true);
   final dated = <(DateTime, Spend)>[
     for (final t in rows)
       if (t.id != excludeTxId)
@@ -236,20 +241,22 @@ Future<CycleResult> cycleState(
   OwnedCard card,
   CalDate today, {
   String? excludeTxId,
+  PriceBook? fx,
 }) async => computeCycle(
   card.spec,
-  (await cycleSpends(db, card, today, excludeTxId: excludeTxId)).spends,
+  (await cycleSpends(db, card, today, excludeTxId: excludeTxId, fx: fx)).spends,
 );
 
 /// Cap status of every owned card for the cycle around [today].
 Future<List<CardCapStatus>> capStatuses(
   PulseDatabase db,
   List<OwnedCard> cards,
-  CalDate today,
-) async => [
+  CalDate today, {
+  PriceBook? fx,
+}) async => [
   for (final c in cards)
     await () async {
-      final cy = await cycleSpends(db, c, today);
+      final cy = await cycleSpends(db, c, today, fx: fx);
       final group = (await capAccountIds(db, c)).toList()..sort();
       return cardCapStatus(
         sharedWith: group.length > 1 ? group : const [],
@@ -268,26 +275,29 @@ Future<List<CardCapStatus>> capStatuses(
     }(),
 ];
 
-/// Every AED expense of the last [months] months, any account, as the
+/// Every expense of the last [months] months in AED, any account, as the
 /// forecast's history. Transfers, card payments and fees are not spend.
 Future<List<LedgerSpend>> spendHistory(
   PulseDatabase db,
   CalDate today, {
   int months = 7,
+  PriceBook? fx,
 }) async {
   final since = atDate(
     CalDate(today.year, today.month, 1).addDays(-31 * months),
   );
-  final rows =
-      await (db.select(db.transactions)..where(
-            (t) =>
-                t.deletedAt.isNull() &
-                t.direction.equals('debit') &
-                t.currency.equals('AED') &
-                t.excludeFromBudget.equals(false) &
-                t.postedAt.isBiggerOrEqualValue(since),
-          ))
-          .get();
+  final rows = rowsInAed(
+    await (db.select(db.transactions)..where(
+          (t) =>
+              t.deletedAt.isNull() &
+              t.direction.equals('debit') &
+              t.excludeFromBudget.equals(false) &
+              t.postedAt.isBiggerOrEqualValue(since),
+        ))
+        .get(),
+    fx,
+    onlyAed: true,
+  );
   const notSpend = {'cc_payment', 'transfer', 'fees', 'savings', 'family'};
   return [
     for (final t in rows)
@@ -307,13 +317,14 @@ Future<List<RankableCard>> rankablesFor(
   List<OwnedCard> cards,
   CalDate today, {
   String? excludeTxId,
+  PriceBook? fx,
 }) async => [
   for (final c in cards)
     RankableCard(
       id: c.account.id,
       title: c.title,
       spec: c.spec,
-      state: await cycleState(db, c, today, excludeTxId: excludeTxId),
+      state: await cycleState(db, c, today, excludeTxId: excludeTxId, fx: fx),
       createdOrder: c.order,
     ),
 ];
