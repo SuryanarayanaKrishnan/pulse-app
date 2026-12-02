@@ -161,30 +161,54 @@ void main() {
     },
   );
 
-  testWidgets('off the tabs the buttons float, and step aside for a sheet', (
+  testWidgets('a sheet hides Add and Ask; drill-down screens have none', (
     t,
   ) async {
     await open(
       t,
       access: AssistantAccess.ready,
       openSheet: false,
-      location: '/activity',
+      location: '/home',
     );
-    expect(find.byKey(const Key('quick_add')), findsOneWidget);
     await t.tap(find.byKey(const Key('quick_add')));
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(AddManualTxSheet), findsOneWidget);
     expect(find.byKey(const Key('quick_add')), findsNothing);
     expect(find.byKey(const Key('assistant_button')), findsNothing);
+
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      openSheet: false,
+      location: '/activity',
+    );
+    expect(find.byKey(const Key('quick_add')), findsNothing);
   });
 
-  testWidgets('on the tabs the buttons sit inside the tab bar', (t) async {
-    await open(t, access: AssistantAccess.ready, openSheet: false);
-    final bar = t.getRect(find.byKey(const Key('quick_add')));
-    final home = t.getRect(find.text('Home'));
-    // Same bottom bar as the tab labels (the bottom 56 logical pixels).
-    expect(bar.center.dy, greaterThan(844 - 60));
-    expect(home.center.dy, greaterThan(844 - 60));
+  testWidgets('on every tab Add and Ask float bottom right, above the bar', (
+    t,
+  ) async {
+    for (final tab in ['/home', '/budget', '/cards', '/splits', '/wealth']) {
+      await open(
+        t,
+        access: AssistantAccess.ready,
+        openSheet: false,
+        location: tab,
+      );
+      final add = t.getRect(find.byKey(const Key('quick_add')));
+      final ask = t.getRect(find.byKey(const Key('assistant_button')));
+      final home = t.getRect(find.text('Home'));
+      expect(add.center.dx, greaterThan(300), reason: '$tab: right side');
+      expect(add.bottom, lessThan(home.top), reason: '$tab: above the tab bar');
+      expect(ask.bottom, lessThan(add.top), reason: '$tab: Ask is above Add');
+      expect(
+        add.height,
+        greaterThan(ask.height),
+        reason: '$tab: Add is bigger',
+      );
+      expect(find.text('Add'), findsWidgets);
+      expect(find.text('Ask'), findsWidgets);
+    }
   });
 }

@@ -12,12 +12,12 @@ import '../backup/backup_widgets.dart';
 
 /// "Synced 3 min ago" style line shared by the screen and the Settings row.
 String syncedAgo(DateTime? last, DateTime now) {
-  if (last == null) return 'Not synced yet';
+  if (last == null) return 'Not updated yet';
   final d = now.difference(last);
-  if (d.inSeconds < 60) return 'Synced just now';
-  if (d.inMinutes < 60) return 'Synced ${d.inMinutes} min ago';
-  if (d.inHours < 24) return 'Synced ${d.inHours} h ago';
-  return 'Synced ${d.inDays} d ago';
+  if (d.inSeconds < 60) return 'Updated just now';
+  if (d.inMinutes < 60) return 'Updated ${d.inMinutes} min ago';
+  if (d.inHours < 24) return 'Updated ${d.inHours} h ago';
+  return 'Updated ${d.inDays} d ago';
 }
 
 /// One-line status for the Settings row.
@@ -103,7 +103,7 @@ class SyncScreen extends ConsumerWidget {
                   ],
                   const SizedBox(height: Space.lg),
                   PrimaryButton(
-                    label: 'Sync now',
+                    label: 'Update now',
                     icon: Icons.sync_rounded,
                     loading: s.running,
                     onPressed: () => svc?.syncNow(),

@@ -161,7 +161,7 @@ class MoneySettings extends ConsumerWidget {
           ),
           ListRow(
             leading: const IconWell(Icons.auto_mode_rounded),
-            title: 'Automations',
+            title: 'Auto-sort',
             subtitle: rules == null
                 ? null
                 : '${rules.length} ${rules.length == 1 ? 'rule' : 'rules'}',
@@ -170,7 +170,7 @@ class MoneySettings extends ConsumerWidget {
           ),
           ListRow(
             leading: const IconWell(Icons.fact_check_outlined),
-            title: 'Monthly close',
+            title: 'Check my statements',
             subtitle: statements == null
                 ? null
                 : (attention == 0

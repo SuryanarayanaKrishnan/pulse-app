@@ -46,7 +46,7 @@ Map<String, List<List<String>>> readBudgetFile(
     case StatementFormat.pdf:
       throw const FormatException(
         'That is a PDF. Export your budget from Excel or Sheets as .xlsx or '
-        'CSV. Bank statements go in Monthly close.',
+        'CSV. Bank statements go in Check my statements.',
       );
     case StatementFormat.image:
       throw const FormatException(

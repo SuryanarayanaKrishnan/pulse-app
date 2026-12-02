@@ -466,7 +466,7 @@ class JointNetWorthView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         HeroNumber(
-          label: 'Joint net worth',
+          label: 'Joint total worth',
           value: nw.netMinor / 100,
           caption:
               'Own ${aedMinor(nw.assetsMinor)} · Owe ${aedMinor(nw.liabilitiesMinor)}',

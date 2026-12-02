@@ -42,6 +42,22 @@ class _PulseAppState extends ConsumerState<PulseApp>
     with WidgetsBindingObserver {
   late final GoRouter _router;
   final _modals = ModalTracker();
+
+  /// True while the person scrolls down: the Add and Ask buttons slide away
+  /// so they never cover what is being read, and return on the way back up.
+  final _fabHidden = ValueNotifier<bool>(false);
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollUpdateNotification) {
+      final d = n.scrollDelta ?? 0;
+      if (d > 3 && !_fabHidden.value) _fabHidden.value = true;
+      if (d < -3 && _fabHidden.value) _fabHidden.value = false;
+    }
+    if (n.metrics.pixels <= 0 && _fabHidden.value) _fabHidden.value = false;
+    return false;
+  }
+
   StreamSubscription<CaptureReply>? _confirmSub;
   StreamSubscription<Object?>? _dueSub, _dueNoticeSub;
 
@@ -215,7 +231,12 @@ class _PulseAppState extends ConsumerState<PulseApp>
             child: AutoSettleHost(
               child: Stack(
                 children: [
-                  Positioned.fill(child: child ?? const SizedBox.shrink()),
+                  Positioned.fill(
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: _onScroll,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
                   ListenableBuilder(
                     listenable: _router.routeInformationProvider,
                     builder: (context, _) {
@@ -227,6 +248,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
                       return AssistantButton(
                         location: path,
                         modals: _modals.open,
+                        hidden: _fabHidden,
                       );
                     },
                   ),

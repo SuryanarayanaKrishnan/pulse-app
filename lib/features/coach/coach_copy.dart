@@ -54,7 +54,7 @@ const coachSteps = <CoachScreen, List<CoachStep>>{
     CoachStep(
       'which',
       'Which card should I use?',
-      'Tap the bolt before you pay. We rank your cards for that purchase.',
+      'Tap Which card to use before you pay. We rank your cards for that purchase.',
     ),
     CoachStep(
       'switch',
@@ -77,7 +77,7 @@ const coachSteps = <CoachScreen, List<CoachStep>>{
   CoachScreen.wealth: [
     CoachStep(
       'hero',
-      'Net worth',
+      'Total worth',
       'Everything you own minus everything you owe, in one number.',
     ),
     CoachStep(

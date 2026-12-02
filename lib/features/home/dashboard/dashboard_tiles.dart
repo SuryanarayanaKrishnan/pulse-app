@@ -404,7 +404,7 @@ class _NetWorthTile extends ConsumerWidget {
     if (compact) {
       return _compactRow(
         context,
-        title: 'Net worth',
+        title: 'Total worth',
         subtitle: change,
         subtitleColor: tone,
         trailing: Text(
@@ -415,7 +415,7 @@ class _NetWorthTile extends ConsumerWidget {
       );
     }
     return _Section(
-      'Net worth',
+      'Total worth',
       action: 'Open',
       onAction: open,
       Padding(

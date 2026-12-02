@@ -317,7 +317,7 @@ WhyTree whyNetWorth(List<Asset> assets, NetWorth nw) {
       ? [section(AssetKind.liability)]
       : <WhySection>[];
   return WhyTree(
-    title: 'Net worth',
+    title: 'Total worth',
     total: nw.total,
     sections: [...owned, ...owe],
     negative: {for (final s in owe) s.title},

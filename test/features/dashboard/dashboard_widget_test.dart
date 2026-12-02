@@ -179,14 +179,14 @@ void main() {
     await pumpHome(tester);
     await customise(tester);
 
-    await tester.tap(find.bySemanticsLabel('Remove Net worth'));
+    await tester.tap(find.bySemanticsLabel('Remove Total worth'));
     await tester.pumpAndSettle();
     expect(stored().active.has(DashKind.netWorth), isFalse);
-    expect(find.bySemanticsLabel('Remove Net worth'), findsNothing);
+    expect(find.bySemanticsLabel('Remove Total worth'), findsNothing);
 
     // It is now offered under "Add a widget".
-    await reveal(tester, find.text('Net worth'));
-    await tester.tap(find.text('Net worth'));
+    await reveal(tester, find.text('Total worth'));
+    await tester.tap(find.text('Total worth'));
     await tester.pumpAndSettle();
     expect(stored().active.widgets.last.kind, DashKind.netWorth);
 

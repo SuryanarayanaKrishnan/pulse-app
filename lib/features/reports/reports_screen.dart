@@ -475,7 +475,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
         ListRow(
           key: const Key('review_networth'),
           dense: true,
-          title: 'Net worth',
+          title: 'Total worth',
           subtitle: nw.pct == 0
               ? null
               : '${nw.deltaMinor >= 0 ? '+' : '-'}${nw.pct.abs().toStringAsFixed(1)}% this month',

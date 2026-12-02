@@ -104,7 +104,7 @@ class WealthScreen extends ConsumerWidget {
                   CoachTarget(
                     id: 'hero',
                     child: HeroNumber(
-                      label: 'Net worth',
+                      label: 'Total worth',
                       value: nw.total,
                       onTap: () => showNetWorthWhy(context),
                       caption:
@@ -165,7 +165,7 @@ class WealthScreen extends ConsumerWidget {
                               height: 140,
                               format: Money.aedCompact,
                               series: [
-                                ChartSeries('Net worth', nw.series, c.accent),
+                                ChartSeries('Total worth', nw.series, c.accent),
                               ],
                             ),
                           )
@@ -346,7 +346,7 @@ class _Body extends ConsumerWidget {
                   center: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Assets', style: context.tt.bodySmall),
+                      Text('You own', style: context.tt.bodySmall),
                       Text(
                         Money.aedCompact(totalAssets),
                         style: PulseTheme.amount(c.textPrimary, size: 22),
