@@ -323,6 +323,9 @@ class IngestPipeline {
         transactionId: seen.transactionId,
       );
     }
+    if (await _isRedelivery(input, text)) {
+      return const IngestOutcome(IngestStatus.duplicate, reason: 'redelivered');
+    }
     final rawId = newId();
     await db
         .into(db.rawIngests)
@@ -350,6 +353,41 @@ class IngestPipeline {
     final outcome = await _process(rawId, input, parsed!, text);
     if (outcome.isNew) _results.add(outcome);
     return outcome;
+  }
+
+  /// The same text from the same sender on the same channel within two
+  /// minutes is the phone delivering one message twice (SMS observer plus an
+  /// inbox scan, a retried queue upload), not a second purchase: two real
+  /// identical coffees arrive minutes apart. Anything older is left alone.
+  Future<bool> _isRedelivery(IngestInput input, String text) async {
+    final at = input.receivedAt;
+    if (input.fields != null || text.trim().isEmpty || at == null) return false;
+    final norm = text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    final recent =
+        await (db.select(db.rawIngests)
+              ..where((r) => r.channel.equals(input.channel.wire))
+              ..orderBy([(r) => OrderingTerm.desc(r.createdAt)])
+              ..limit(200))
+            .get();
+    for (final r in recent) {
+      try {
+        final p = jsonDecode(r.payload) as Map;
+        final other = DateTime.tryParse('${p['received_at']}');
+        if (other == null) continue;
+        final t = '${p['raw_text'] ?? ''}'
+            .trim()
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .toLowerCase();
+        if (t == norm &&
+            '${p['sender'] ?? ''}' == (input.sender ?? '') &&
+            other.difference(at).abs() <= const Duration(minutes: 2)) {
+          return true;
+        }
+      } on Object {
+        continue;
+      }
+    }
+    return false;
   }
 
   // ---- pre-authorisation holds -------------------------------------------

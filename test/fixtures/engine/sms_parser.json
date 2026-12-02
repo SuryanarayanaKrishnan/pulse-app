@@ -537,7 +537,7 @@
    "amount_minor": 12000,
    "currency": "AED",
    "direction": "credit",
-   "merchant_raw": null,
+   "merchant_raw": "NOON",
    "last4": "1234",
    "posted_at": "2026-03-12T09:00:00+00:00"
   },

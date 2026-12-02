@@ -156,4 +156,11 @@ final institutions = InstitutionRegistry(const [
     smsSenders: ['LIV', 'Liv.'],
     textMarkers: ['LIV.ME', 'LIV BANKING', 'LIV'],
   ),
+  Institution(
+    key: 'wio',
+    name: 'Wio Bank',
+    aliases: ['Wio'],
+    smsSenders: ['Wio', 'WioBank'],
+    textMarkers: ['WIO BANK', 'WIO'],
+  ),
 ]);
