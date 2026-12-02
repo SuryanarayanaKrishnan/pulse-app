@@ -169,6 +169,16 @@ enum IngestStatus {
 }
 
 /// What the card earned for a captured purchase.
+/// Tag on a credit that gives money back for an earlier purchase. Budgets
+/// net it against that category's spend.
+const refundTag = 'refund';
+
+final _refundWords = RegExp(
+  r'\b(refund(?:ed)?|reversal|reversed|returned to your card)\b',
+  caseSensitive: false,
+);
+bool looksLikeRefund(String text) => _refundWords.hasMatch(text);
+
 class RewardOutcome {
   const RewardOutcome({
     required this.accountId,
@@ -904,7 +914,11 @@ class IngestPipeline {
       ),
     );
     var categoryId = enrichment.categoryId;
-    final tagList = [...enrichment.tags, if (asHold) holdTag];
+    final tagList = [
+      ...enrichment.tags,
+      if (asHold) holdTag,
+      if (direction == Direction.credit && looksLikeRefund(text)) refundTag,
+    ];
     // A super-app (Noon, Careem...) names no sub-service in a bank text: use
     // an explicit hint, then this person's habit for that size of payment,
     // and otherwise mark the category a guess so the row offers one-tap chips.

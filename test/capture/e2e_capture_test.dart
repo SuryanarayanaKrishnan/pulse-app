@@ -15,6 +15,7 @@ import 'package:pulse/data/local/local_repository.dart';
 void main() {
   late PulseDatabase db;
   late IngestPipeline pipeline;
+  late LocalPulseRepository repo;
   final base = DateTime.utc(2026, 12, 2, 6, 0);
 
   setUp(() async {
@@ -29,7 +30,7 @@ void main() {
     await catalog.loadBundled();
     pipeline = IngestPipeline(db, clock: () => base);
     addTearDown(pipeline.dispose);
-    final repo = LocalPulseRepository(
+    repo = LocalPulseRepository(
       db: db,
       catalog: catalog,
       pipeline: pipeline,
@@ -185,5 +186,28 @@ void main() {
     final r = await rows()
       ..sort((a, b) => a.postedAt.compareTo(b.postedAt));
     expect(r.map((e) => e.direction), ['debit', 'credit']);
+  });
+
+  test(
+    'a refund is tagged so the budget can net it against the spend',
+    () async {
+      await sms(noon, base);
+      await sms(
+        'Refund of AED 120.00 to card ending 1234 from NOON.COM',
+        base.add(const Duration(days: 1)),
+      );
+      final credit = (await rows()).firstWhere((t) => t.direction == 'credit');
+      expect(jsonDecode(credit.tags) as List, contains('refund'));
+    },
+  );
+
+  test('a refund nets against the spend in the budget', () async {
+    await sms(noon, base);
+    expect((await repo.budgetOverview()).spent, 120);
+    await sms(
+      'Refund of AED 120.00 to card ending 1234 from NOON.COM',
+      base.add(const Duration(minutes: 5)),
+    );
+    expect((await repo.budgetOverview()).spent, 0);
   });
 }

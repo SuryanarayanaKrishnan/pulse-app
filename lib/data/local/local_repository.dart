@@ -250,15 +250,24 @@ class LocalPulseRepository
   /// The payment itself (and cash flow) keep the real amount.
   Future<List<TxRow>> _netOfSplits(List<TxRow> rows) async {
     final back = await _splits.othersShareByTransaction();
-    if (back.isEmpty) return rows;
     return [
       for (final t in rows)
         if (back[t.id] case final b?)
           t.copyWith(amountMinor: (t.amountMinor - b).clamp(0, t.amountMinor))
+        else if (_isRefund(t))
+          // A refund gives the money back to the category it was spent in:
+          // counted as negative spend, so AED 120 spent and AED 120 refunded
+          // is AED 0 spent.
+          t.copyWith(direction: 'debit', amountMinor: -t.amountMinor)
         else
           t,
     ];
   }
+
+  bool _isRefund(TxRow t) =>
+      t.direction == 'credit' &&
+      !t.excludeFromBudget &&
+      (jsonDecode(t.tags) as List).contains(refundTag);
 
   Future<Transaction> _txById(String id) async {
     final row = await (db.select(
@@ -957,11 +966,14 @@ class LocalPulseRepository
         BudgetLine(
           category: _spendCategory(cats[k]),
           planned: _aed(limits[k] ?? 0),
-          spent: _aed(spentByCat[k] ?? 0),
+          // A refund of last cycle's purchase must not show negative spend.
+          spent: _aed((spentByCat[k] ?? 0).clamp(0, 1 << 40)),
         ),
     ]..sort((a, b) => b.spent.compareTo(a.spent));
     final planned = limits.values.fold<int>(0, (a, b) => a + b);
-    final spent = spend.fold<int>(0, (a, t) => a + t.amountMinor);
+    final spent = spend
+        .fold<int>(0, (a, t) => a + t.amountMinor)
+        .clamp(0, 1 << 40);
 
     final trend = <MonthlyTotal>[];
     var back = cycle;
