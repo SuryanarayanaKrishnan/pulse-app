@@ -72,8 +72,12 @@ class BudgetImportService {
     });
   }
 
-  /// Sets the suggested amounts as monthly limits from [month] on.
-  Future<int> applySuggestion(SuggestedBudget s, DateTime month) async {
+  /// Sets the suggested amounts as monthly limits from [month] on. Without
+  /// [month] it is the budget month today falls in, which with a payday is
+  /// not always the calendar month (on 2 Dec with payday 25 it is November's):
+  /// filing the limits under the calendar month left the current budget empty.
+  Future<int> applySuggestion(SuggestedBudget s, [DateTime? month]) async {
+    month ??= await plan.currentMonth();
     var n = 0;
     for (final l in s.lines) {
       if (l.amountMinor <= 0) continue;

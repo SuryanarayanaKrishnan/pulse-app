@@ -97,7 +97,7 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
     try {
       final n = await ref
           .read(budgetImportServiceProvider)
-          .applySuggestion(plan, DateTime.now());
+          .applySuggestion(plan);
       ref
           .read(analyticsProvider)
           .track(

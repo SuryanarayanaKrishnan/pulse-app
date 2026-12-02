@@ -16,7 +16,7 @@ import 'package:pulse/data/local/local_repository.dart';
 String fx(String n) => File('test/fixtures/sheets/$n').readAsStringSync();
 
 Future<(LocalPulseRepository, BudgetImportService, BudgetPlanService)>
-_setup() async {
+_setup({DateTime? today, int? paydayDay}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = PulseDatabase(NativeDatabase.memory());
   addTearDown(db.close);
@@ -35,7 +35,8 @@ _setup() async {
   final plan = BudgetPlanService(
     store: LocalBudgetPlanStore(db),
     transactions: () => repo.transactions(),
-    clock: () => DateTime(2026, 10, 15),
+    clock: () => today ?? DateTime(2026, 10, 15),
+    payday: paydayDay == null ? null : () async => paydayDay,
   );
   return (repo, BudgetImportService(repo: repo, plan: plan), plan);
 }
@@ -137,6 +138,18 @@ void main() {
     final n = await svc.applySuggestion(s, DateTime(2026, 10, 1));
     expect(n, s.lines.length);
     final v = await plan.view(DateTime(2026, 10, 1));
+    expect(v.row('rent')!.plannedMinor, s.line('rent')!.amountMinor);
+  });
+
+  test('with a payday, a suggestion lands in the budget month you are in now', () async {
+    // 2 Dec with payday 25: the current budget month is November's.
+    final (_, svc, plan) = await _setup(
+      today: DateTime(2026, 12, 2),
+      paydayDay: 25,
+    );
+    final s = suggestBudget(const SuggestInput(incomeMinor: 1500000));
+    await svc.applySuggestion(s);
+    final v = await plan.view(await plan.currentMonth());
     expect(v.row('rent')!.plannedMinor, s.line('rent')!.amountMinor);
   });
 }
