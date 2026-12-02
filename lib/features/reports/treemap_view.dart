@@ -41,7 +41,7 @@ class TreemapView extends StatelessWidget {
         final byId = {for (final e in entries) e.id: e};
         return Semantics(
           container: true,
-          label: 'Spending treemap',
+          label: 'Spending boxes, one per category',
           child: GestureDetector(
             key: const Key('treemap'),
             behavior: HitTestBehavior.opaque,

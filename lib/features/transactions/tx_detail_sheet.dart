@@ -73,7 +73,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this payment?'),
         content: const Text(
-          'It is removed from your totals, budgets and cash flow.',
+          'It is removed from your totals and budgets.',
         ),
         actions: [
           TextButton(
@@ -90,9 +90,27 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
     );
     if (ok != true || !mounted) return;
     try {
-      await ref.read(repositoryProvider).deleteTransaction(widget.tx.id);
+      final repo = ref.read(repositoryProvider);
+      final container = ProviderScope.containerOf(context);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final id = widget.tx.id;
+      await repo.deleteTransaction(id);
       invalidateLedger(ref);
       if (mounted) Navigator.of(context).pop();
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Payment deleted'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                await repo.restoreTransaction(id);
+                invalidateLedgerIn(container);
+              },
+            ),
+          ),
+        );
     } on Object {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -479,8 +497,10 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
           _date.year == now.year &&
           _date.month == now.month &&
           _date.day == now.day;
-      await ref
-          .read(repositoryProvider)
+      final repo = ref.read(repositoryProvider);
+      final container = ProviderScope.containerOf(context);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final added = await repo
           .addManualTransaction(
             // The name is optional: the category names the payment.
             merchant: _merchant.text.trim().isEmpty
@@ -498,6 +518,21 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
           .track(AnalyticsEvent.manualTransactionAdded(category: _cat.name));
       invalidateLedger(ref);
       if (mounted) Navigator.of(context).pop();
+      // Forgiving: a wrong amount is one tap to take back.
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Added ${added.merchant}'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                await repo.deleteTransaction(added.id);
+                invalidateLedgerIn(container);
+              },
+            ),
+          ),
+        );
     } on Object {
       if (mounted) {
         setState(() => _busy = false);

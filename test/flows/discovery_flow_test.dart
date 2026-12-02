@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
+import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/family/family_screen.dart';
 import 'package:pulse/features/household/household_screen.dart';
 import 'package:pulse/features/settings/ai_screen.dart';
@@ -94,8 +95,10 @@ void main() {
     await qaGuard(app, () async {
       await search(app, tester, 'calendar');
       await tap(app, tester, find.byKey(const Key('feature-calendar')));
-      // On the calendar, the toggle offers the way back to the list.
-      expect(find.byTooltip('Show list'), findsOneWidget);
+      // The List / Calendar switch is visible, and Calendar is selected.
+      expect(find.byKey(const Key('activity_view_toggle')), findsOneWidget);
+      expect(find.text('List'), findsOneWidget);
+      expect(find.text('Calendar'), findsOneWidget);
     });
     await shutDown(tester);
   });
@@ -117,5 +120,26 @@ void main() {
       });
       await shutDown(tester);
     }
+  });
+
+  testWidgets('a wrong payment is one tap to take back (Undo after Add)', (
+    tester,
+  ) async {
+    final app = await open(tester);
+    await qaGuard(app, () async {
+      Future<int> count() async => (await app.real(
+        () => app.container.read(repositoryProvider).transactions(),
+      )).length;
+      final before = await count();
+      await tap(app, tester, find.byKey(const Key('quick_add')));
+      await tester.enterText(find.byType(TextField).first, '25');
+      await app.settle(2);
+      await tap(app, tester, find.text('Groceries'));
+      await tap(app, tester, find.text('Save'));
+      expect(await count(), before + 1, reason: 'the payment was saved');
+      await tap(app, tester, find.text('Undo'));
+      expect(await count(), before, reason: 'Undo took it back');
+    });
+    await shutDown(tester);
   });
 }

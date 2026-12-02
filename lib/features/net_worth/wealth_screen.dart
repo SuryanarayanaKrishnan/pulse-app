@@ -72,7 +72,7 @@ class WealthScreen extends ConsumerWidget {
               ScreenHeader(
                 showSettings: true,
                 'Wealth',
-                subtitle: 'Assets and liabilities',
+                subtitle: 'What you own and owe',
                 trailing: [
                   CoachTarget(
                     id: 'add',
@@ -126,7 +126,7 @@ class WealthScreen extends ConsumerWidget {
                               title: 'Nothing here yet',
                               message:
                                   'Add what you own and owe: accounts, property, gold, '
-                                  'deposits, loans. Net worth is worked out on this phone.',
+                                  'deposits, loans. Your total is worked out on this phone, nothing is sent away.',
                               action: PrimaryButton(
                                 label: 'Add to Wealth',
                                 expand: false,

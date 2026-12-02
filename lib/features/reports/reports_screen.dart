@@ -427,7 +427,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
         ListRow(
           key: const Key('review_missed'),
           dense: true,
-          title: 'Missed by card choice',
+          title: 'Lost by using the wrong card',
           subtitle: review.missedMinor == 0
               ? 'Right card every time'
               : '${review.missed.length} payment${review.missed.length == 1 ? '' : 's'} had a better card',
@@ -460,7 +460,7 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
         ListRow(
           key: const Key('review_budget'),
           dense: true,
-          title: 'Spend vs plan',
+          title: 'Spent against your budget',
           subtitle:
               '${(plan.spentMinor / planned * 100).round()}% of ${Money.aed(planned / 100, decimals: false)} planned',
           trailing: Text(

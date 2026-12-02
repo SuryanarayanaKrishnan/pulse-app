@@ -469,7 +469,7 @@ class JointNetWorthView extends StatelessWidget {
           label: 'Joint net worth',
           value: nw.netMinor / 100,
           caption:
-              'Assets ${aedMinor(nw.assetsMinor)} · Liabilities ${aedMinor(nw.liabilitiesMinor)}',
+              'Own ${aedMinor(nw.assetsMinor)} · Owe ${aedMinor(nw.liabilitiesMinor)}',
         ),
         const SectionHeader('By person'),
         RowGroup(

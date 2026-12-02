@@ -403,7 +403,7 @@ class _AccountsView extends ConsumerWidget {
               onTap: (i) => openAccountDetail(context, list, i),
             ),
             if (cf != null && cf.months.isNotEmpty) ...[
-              const SectionHeader('Cashflow'),
+              const SectionHeader('Money in and out'),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   Space.gutter,
