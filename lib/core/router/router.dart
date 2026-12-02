@@ -229,8 +229,10 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.activity,
         name: 'activity',
-        builder: (c, s) =>
-            ActivityScreen(initialCategory: s.uri.queryParameters['category']),
+        builder: (c, s) => ActivityScreen(
+          initialCategory: s.uri.queryParameters['category'],
+          calendar: s.uri.queryParameters['view'] == 'calendar',
+        ),
       ),
       GoRoute(
         path: Routes.applePaySetup,
@@ -302,11 +304,7 @@ GoRouter buildRouter({
         name: 'settings',
         builder: (c, s) => const SettingsScreen(),
       ),
-      GoRoute(
-        path: Routes.ai,
-        name: 'ai',
-        builder: (c, s) => const AiScreen(),
-      ),
+      GoRoute(path: Routes.ai, name: 'ai', builder: (c, s) => const AiScreen()),
       GoRoute(
         path: Routes.connections,
         name: 'connections',

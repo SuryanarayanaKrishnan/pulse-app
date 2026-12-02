@@ -159,3 +159,14 @@ final sessionProvider = Provider<SessionController>((ref) {
   ref.onDispose(s.dispose);
   return s;
 });
+
+/// The email this person signed in with, or null when not signed in.
+String? signedInEmail() {
+  if (!Env.hasSupabase) return null;
+  try {
+    final e = Supabase.instance.client.auth.currentUser?.email;
+    return (e == null || e.isEmpty) ? null : e;
+  } catch (_) {
+    return null;
+  }
+}

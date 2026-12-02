@@ -81,7 +81,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                         if (i == 2)
                           const Expanded(
                             flex: 2,
-                            child: Center(child: QuickActionButtons(size: 40)),
+                            child: Center(
+                              child: QuickActionButtons(
+                                size: 30,
+                                labelled: true,
+                              ),
+                            ),
                           ),
                         Expanded(
                           child: _NavItem(

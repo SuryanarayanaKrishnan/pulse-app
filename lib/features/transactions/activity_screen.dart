@@ -15,8 +15,15 @@ import 'tx_tile.dart';
 
 /// Drill-down list of all transactions (reached from Home and Budget).
 class ActivityScreen extends ConsumerStatefulWidget {
-  const ActivityScreen({super.key, this.initialCategory});
+  const ActivityScreen({
+    super.key,
+    this.initialCategory,
+    this.calendar = false,
+  });
   final String? initialCategory;
+
+  /// Open on the month calendar instead of the list.
+  final bool calendar;
   @override
   ConsumerState<ActivityScreen> createState() => _ActivityScreenState();
 }
@@ -25,7 +32,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   final _search = TextEditingController();
   late String? _catId = widget.initialCategory;
   bool _manualOnly = false;
-  bool _calendar = false;
+  late bool _calendar = widget.calendar;
 
   @override
   void dispose() {

@@ -8,6 +8,7 @@ import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pulse/features/discover/all_features_sheet.dart';
 import 'package:pulse/features/discover/feature_catalog.dart';
 import 'package:pulse/features/discover/feature_shortcuts.dart';
 import 'package:pulse/features/recurring/recurring_screen.dart';
@@ -67,6 +68,7 @@ MemoryKvStore seenAll() {
 }
 
 void main() {
+  _discoverEverywhere();
   test('search finds features by what people call them', () {
     PulseFeature? first(String q) =>
         pulseFeatures.where((f) => f.matches(q)).firstOrNull;
@@ -88,7 +90,9 @@ void main() {
     await _pump(tester, '/budget');
     expect(find.byKey(const Key('shortcut-recurring')), findsOneWidget);
     expect(find.byKey(const Key('shortcut-household')), findsOneWidget);
-    expect(find.byKey(const Key('shortcut-all')), findsOneWidget);
+    expect(find.byKey(const Key('shortcut-all')), findsNothing,
+        reason: 'Search lives in the header now, not as a chip');
+    expect(find.byKey(const Key('open_search')), findsOneWidget);
     await tester.tap(find.byKey(const Key('shortcut-recurring')));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -100,7 +104,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, '/home');
-    await tester.tap(find.byKey(const Key('home-all-features')));
+    await tester.tap(find.byKey(const Key('open_search')));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -123,7 +127,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, '/home');
-    await tester.tap(find.byKey(const Key('home-all-features')));
+    await tester.tap(find.byKey(const Key('open_search')));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -171,8 +175,13 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => ListView(
-                  children: const [
-                    FeatureShortcuts(ids: ['recurring', 'household']),
+                  children: [
+                    const FeatureShortcuts(ids: ['recurring', 'household']),
+                    TextButton(
+                      key: const Key('shortcut-all'),
+                      onPressed: () => showAllFeaturesSheet(context),
+                      child: const Text('Search'),
+                    ),
                   ],
                 ),
               ),
@@ -197,4 +206,46 @@ void main() {
       },
     );
   }
+}
+
+void _discoverEverywhere() {
+  for (final tab in ['home', 'budget', 'cards', 'splits', 'wealth']) {
+    testWidgets('$tab has Search and Settings in the same corner', (
+      tester,
+    ) async {
+      await _pump(tester, '/$tab');
+      expect(find.byKey(const Key('open_search')), findsOneWidget);
+      expect(find.byKey(const Key('open_settings')), findsOneWidget);
+      final search = tester.getCenter(find.byKey(const Key('open_search')));
+      final gear = tester.getCenter(find.byKey(const Key('open_settings')));
+      expect(gear.dx, greaterThan(search.dx), reason: 'gear is last');
+      expect(gear.dx, greaterThan(300), reason: 'top right');
+    });
+  }
+
+  testWidgets('Splits puts Family and Household under the title', (
+    tester,
+  ) async {
+    await _pump(tester, '/splits');
+    expect(find.byKey(const Key('shortcut-family')), findsOneWidget);
+    expect(find.byKey(const Key('shortcut-household')), findsOneWidget);
+  });
+
+  testWidgets('search finds AI, calendar and splitting by plain words', (
+    tester,
+  ) async {
+    for (final (q, id) in [
+      ('ai', 'ai'),
+      ('calendar', 'calendar'),
+      ('friends', 'split-tx'),
+      ('bonus', 'offers'),
+      ('assistant', 'ai'),
+    ]) {
+      expect(
+        pulseFeatures.where((f) => f.matches(q)).map((f) => f.id),
+        contains(id),
+        reason: '"$q" should find $id',
+      );
+    }
+  });
 }

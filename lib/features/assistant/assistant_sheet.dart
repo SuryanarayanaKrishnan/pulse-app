@@ -428,8 +428,12 @@ class AssistantButton extends ConsumerWidget {
 
 /// "+" logs a payment by hand, the sparkle opens Ask Pulse. They match.
 class QuickActionButtons extends StatelessWidget {
-  const QuickActionButtons({super.key, this.size = 48});
+  const QuickActionButtons({super.key, this.size = 48, this.labelled = false});
   final double size;
+
+  /// Words under the buttons ("Add", "Ask"), so nobody has to guess what a
+  /// bare plus or sparkle does.
+  final bool labelled;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -438,6 +442,7 @@ class QuickActionButtons extends StatelessWidget {
       _RoundButton(
         key: const Key('quick_add'),
         label: 'Log a payment',
+        caption: labelled ? 'Add' : null,
         // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
         icon: Icons.add,
         size: size,
@@ -455,6 +460,7 @@ class QuickActionButtons extends StatelessWidget {
       _RoundButton(
         key: const Key('assistant_button'),
         label: 'Ask Pulse',
+        caption: labelled ? 'Ask' : null,
         icon: Icons.auto_awesome_rounded,
         size: size,
         onTap: () {
@@ -473,8 +479,10 @@ class _RoundButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.size = 48,
+    this.caption,
   });
   final double size;
+  final String? caption;
   final String label;
   final IconData icon;
   final VoidCallback onTap;
@@ -486,28 +494,47 @@ class _RoundButton extends StatelessWidget {
       button: true,
       label: label,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
         },
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: c.accent,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.14),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: caption == null ? 0 : 44),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: c.accent,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.14),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  icon,
+                  size: size * 0.5,
+                  color: c.isDark ? c.bg : Colors.white,
+                ),
               ),
+              if (caption != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  caption!,
+                  style: context.tt.labelSmall!.copyWith(
+                    color: c.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ],
-          ),
-          child: Icon(
-            icon,
-            size: size * 0.5,
-            color: c.isDark ? c.bg : Colors.white,
           ),
         ),
       ),

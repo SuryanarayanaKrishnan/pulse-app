@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../router/router.dart';
 import '../theme/tokens.dart';
 import '../../features/coach/coach.dart';
+import '../../features/discover/all_features_sheet.dart';
 import 'pressable.dart';
 
 /// Large title with an optional quiet line above it and trailing actions.
@@ -19,8 +20,8 @@ class ScreenHeader extends StatelessWidget {
   final String? subtitle;
   final List<Widget>? trailing;
 
-  /// A gear that opens Settings. On every root tab, so settings are one tap
-  /// away from anywhere.
+  /// Search and a gear that opens Settings. On every root tab, in the same two
+  /// corners, so Search and Settings are one tap away from anywhere.
   final bool showSettings;
 
   @override
@@ -75,7 +76,13 @@ class ScreenHeader extends StatelessWidget {
           ),
         ),
         ...?trailing,
-        if (showSettings)
+        if (showSettings) ...[
+          RoundIconButton(
+            key: const Key('open_search'),
+            icon: Icons.search_rounded,
+            label: 'Search',
+            onTap: () => showAllFeaturesSheet(context),
+          ),
           CoachTarget(
             id: 'settings',
             child: RoundIconButton(
@@ -85,13 +92,7 @@ class ScreenHeader extends StatelessWidget {
               onTap: () => context.push(Routes.settings),
             ),
           ),
-        if (CoachHost.isAvailable(context))
-          RoundIconButton(
-            key: const Key('coach_help'),
-            icon: Icons.help_outline_rounded,
-            label: 'Show me around',
-            onTap: () => CoachHost.replay(context),
-          ),
+        ],
       ],
     ),
   );

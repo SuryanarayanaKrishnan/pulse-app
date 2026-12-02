@@ -18,6 +18,7 @@ import 'splits_errors.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
+import '../discover/feature_shortcuts.dart';
 
 class SplitsScreen extends ConsumerWidget {
   const SplitsScreen({super.key});
@@ -51,6 +52,7 @@ class SplitsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const FeatureShortcuts(ids: ['family', 'household']),
               CoachTarget(
                 id: 'groups',
                 child: AsyncView<List<SplitGroup>>(

@@ -107,6 +107,20 @@ final nudges = <Nudge>[
     route: Routes.household,
   ),
   const Nudge(
+    id: 'ask_pulse',
+    icon: Icons.auto_awesome_rounded,
+    title: 'Ask Pulse',
+    body: 'Tap the sparkle at the bottom, then type what you want to know.',
+    route: Routes.ai,
+  ),
+  const Nudge(
+    id: 'family',
+    icon: Icons.groups_2_outlined,
+    title: 'Add your family',
+    body: 'See shared spending together. Each person chooses what to share.',
+    route: Routes.family,
+  ),
+  const Nudge(
     id: 'backup',
     icon: Icons.cloud_upload_outlined,
     title: 'Back up your data',
