@@ -7,7 +7,6 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../cards/card_widgets.dart';
-import '../discover/all_features_sheet.dart';
 import '../wallet/add_sheets.dart';
 import 'dashboard/dashboard_controller.dart';
 import 'dashboard/dashboard_editor.dart';
@@ -82,14 +81,7 @@ class HomeScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: Space.md),
                         ]
-                      : [
-                          RoundIconButton(
-                            key: const Key('home-all-features'),
-                            icon: Icons.search_rounded,
-                            label: 'Search',
-                            onTap: () => showAllFeaturesSheet(context),
-                          ),
-                        ],
+                      : null,
                 ),
                 const CalmOfferHost(),
                 if (!empty && !editing) const AutoCaptureCard(),

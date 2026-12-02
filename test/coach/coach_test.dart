@@ -78,7 +78,10 @@ void main() {
       ..data['coach.seen.home'] = '1';
     await pumpApp(tester, kv);
     expect(find.byKey(const Key('coach_card')), findsNothing);
-    await tester.tap(find.byKey(const Key('coach_help')));
+    // The help button moved into Search: "Show me around this screen".
+    await tester.tap(find.byKey(const Key('open_search')));
+    await settle(tester, 8);
+    await tester.tap(find.byKey(const Key('search-tour')));
     await settle(tester, 8);
     expect(find.byKey(const Key('coach_card')), findsOneWidget);
     await tester.tap(find.byKey(const Key('coach_skip')));

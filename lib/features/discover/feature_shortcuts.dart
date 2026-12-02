@@ -3,11 +3,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
-import 'all_features_sheet.dart';
 import 'feature_catalog.dart';
 
 /// A calm row of quick links under a tab header: the two or three features
-/// that belong to this tab but are easy to miss, and "All features".
+/// that belong to this tab but are easy to miss. Everything else is in Search,
+/// the magnifier in every tab's header.
 class FeatureShortcuts extends StatelessWidget {
   const FeatureShortcuts({super.key, required this.ids});
   final List<String> ids;
@@ -70,12 +70,6 @@ class FeatureShortcuts extends StatelessWidget {
                 context.push(featureById(id).route);
               },
             ),
-          chip(
-            const Key('shortcut-all'),
-            Icons.apps_rounded,
-            'All features',
-            () => showAllFeaturesSheet(context),
-          ),
         ],
       ),
     );

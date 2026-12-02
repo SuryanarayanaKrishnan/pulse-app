@@ -7,20 +7,35 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../coach/coach.dart';
 import '../transactions/tx_detail_sheet.dart';
 import 'feature_catalog.dart';
 
 /// Search: one field for every screen and setting, plus your cards and your
 /// spending once you type two letters. With nothing typed it lists every
 /// feature, so nothing is hidden three taps deep.
+///
+/// Opened from a screen that has a walkthrough, it also offers "Show me
+/// around", so the help button does not need its own corner of the header.
 Future<void> showAllFeaturesSheet(BuildContext context) => showPulseSheet<void>(
   context,
   full: true,
-  builder: (_) => const AllFeaturesSheet(),
+  builder: (_) => AllFeaturesSheet(from: context),
 );
 
+const _tabRoutes = {
+  Routes.home,
+  Routes.budget,
+  Routes.cards,
+  Routes.splits,
+  Routes.wealth,
+};
+
 class AllFeaturesSheet extends ConsumerStatefulWidget {
-  const AllFeaturesSheet({super.key});
+  const AllFeaturesSheet({super.key, this.from});
+
+  /// The screen that opened Search; its walkthrough can be replayed.
+  final BuildContext? from;
   @override
   ConsumerState<AllFeaturesSheet> createState() => _AllFeaturesSheetState();
 }
@@ -32,7 +47,23 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
     // The sheet sits on the root navigator; close it, then go.
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    router.push(f.route);
+    // A tab is switched to, not stacked on top of itself.
+    if (_tabRoutes.contains(f.route)) {
+      router.go(f.route);
+    } else {
+      router.push(f.route);
+    }
+  }
+
+  bool get _canTour {
+    final f = widget.from;
+    return f != null && f.mounted && CoachHost.isAvailable(f);
+  }
+
+  void _tour() {
+    final f = widget.from!;
+    Navigator.of(context).pop();
+    CoachHost.replay(f);
   }
 
   void _openCard() {
@@ -93,6 +124,21 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
             ),
           ),
           const SizedBox(height: Space.md),
+          if (_q.trim().isEmpty && _canTour)
+            RowGroup(
+              padding: EdgeInsets.zero,
+              indent: ListRow.leadingInset,
+              children: [
+                ListRow(
+                  key: const Key('search-tour'),
+                  leading: IconWell(Icons.explore_outlined, color: c.accent),
+                  title: 'Show me around this screen',
+                  subtitle: 'A quick walkthrough of what is here',
+                  chevron: true,
+                  onTap: _tour,
+                ),
+              ],
+            ),
           if (hits.isEmpty && cards.isEmpty && spend.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Space.xl),

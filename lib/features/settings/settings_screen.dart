@@ -6,6 +6,8 @@ import '../../backup/backup_providers.dart';
 import '../../core/analytics/privacy_controller.dart';
 import '../../core/entitlement/entitlement.dart';
 import '../../core/router/router.dart';
+
+
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -22,6 +24,7 @@ class SettingsScreen extends ConsumerWidget {
     final gmail = ref.watch(emailConnectionsProvider).value ?? const [];
     final onCount = gmail.where((g) => g.active).length;
     final backup = ref.watch(backupStateProvider);
+    final email = signedInEmail();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
@@ -44,10 +47,17 @@ class SettingsScreen extends ConsumerWidget {
                     color: c.surfaceElevated,
                     shape: BoxShape.circle,
                   ),
-                  child: Text('S', style: context.tt.titleLarge),
+                  child: Icon(
+                    email == null
+                        ? Icons.phone_iphone_rounded
+                        : Icons.person_outline_rounded,
+                    color: c.textSecondary,
+                  ),
                 ),
-                title: 'Sara Al Mansoori',
-                subtitle: 'sara@example.ae',
+                title: email ?? 'This phone',
+                subtitle: email == null
+                    ? 'Your money stays on this phone'
+                    : 'Signed in',
               ),
             ],
           ),
@@ -83,14 +93,14 @@ class SettingsScreen extends ConsumerWidget {
                 key: const Key('settings_ai'),
                 leading: const IconWell(Icons.auto_awesome_outlined),
                 title: 'On-device AI',
-                subtitle: 'Optional. Reads messages the rules cannot. Off switch.',
+                subtitle: 'Ask Pulse questions. Works without internet. You can turn it off.',
                 chevron: true,
                 onTap: () => context.push(Routes.ai),
               ),
               ListRow(
                 leading: const IconWell(Icons.payments_outlined),
                 title: 'Money',
-                subtitle: 'Salary, categories, rules, monthly close',
+                subtitle: 'Salary, categories, auto-sorting, statements',
                 chevron: true,
                 onTap: () => context.push(Routes.settingsSection('money')),
               ),
