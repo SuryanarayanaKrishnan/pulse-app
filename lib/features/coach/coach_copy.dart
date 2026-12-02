@@ -25,7 +25,7 @@ const coachSteps = <CoachScreen, List<CoachStep>>{
     CoachStep(
       'settings',
       'Settings and replays',
-      'Backup, capture, privacy and every walkthrough live here.',
+      'Backup, automatic payments, privacy and every walkthrough live here.',
     ),
   ],
   CoachScreen.budget: [
@@ -113,7 +113,7 @@ const coachSteps = <CoachScreen, List<CoachStep>>{
   CoachScreen.capture: [
     CoachStep(
       'steps',
-      'Set up capture once',
+      'Set up automatic payments once',
       'After this, payments arrive on their own. No typing.',
     ),
   ],

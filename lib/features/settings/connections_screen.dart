@@ -92,7 +92,7 @@ class ConnectionsScreen extends ConsumerWidget {
                 ListRow(
                   key: const Key('connection_iphone'),
                   leading: const IconWell(Icons.apple),
-                  title: 'Auto-capture',
+                  title: 'Automatic payments',
                   subtitle: ref
                       .watch(captureProgressProvider)
                       .maybeWhen(

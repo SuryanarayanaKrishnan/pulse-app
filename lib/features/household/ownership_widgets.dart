@@ -127,7 +127,7 @@ class OwnershipSheet extends ConsumerWidget {
           ),
           const SizedBox(height: Space.lg),
           Text(
-            'Shared items are end-to-end encrypted: only the people in your household can read them.',
+            'Shared items are locked: only the people in your household can read them.',
             style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
           ),
           const SizedBox(height: Space.xl),

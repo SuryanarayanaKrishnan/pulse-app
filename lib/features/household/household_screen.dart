@@ -92,7 +92,7 @@ class _Intro extends StatelessWidget {
             ),
             point(
               Icons.enhanced_encryption_outlined,
-              'End-to-end encrypted',
+              'Locked, only you can read it',
               'Only you and the people you invite can read what is shared. Not even Pulse can.',
             ),
           ],

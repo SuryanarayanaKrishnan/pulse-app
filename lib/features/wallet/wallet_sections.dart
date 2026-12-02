@@ -268,7 +268,7 @@ class CaptureHealthRow extends StatelessWidget {
                   : '${capture.silentDays} days ago'}';
     return Semantics(
       container: true,
-      label: warn ? 'Capture needs attention. $text' : text,
+      label: warn ? 'Automatic payments need attention. $text' : text,
       child: Padding(
         key: const Key('capture_health_row'),
         padding: const EdgeInsets.symmetric(vertical: Space.sm),

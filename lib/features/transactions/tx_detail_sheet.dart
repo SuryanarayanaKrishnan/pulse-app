@@ -262,7 +262,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
               OwnerRow(table: 'transactions', id: tx.id, title: tx.merchant),
               ListRow(
                 dense: true,
-                title: 'Captured via',
+                title: 'Came from',
                 trailing: Text(
                   tx.source.automatic ? tx.source.label : 'Manual entry',
                   style: context.tt.bodyMedium,
@@ -370,14 +370,14 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Always categorise ${tx.merchant} as '
+                                    'Always put ${tx.merchant} under '
                                     '${_cat.label}?',
                                     style: context.tt.titleSmall,
                                   ),
                                   const SizedBox(height: Space.xs),
                                   Text(
-                                    'Creates an automation for past and future '
-                                    'transactions.',
+                                    'Pulse does this for past and future '
+                                    'payments.',
                                     style: context.tt.bodySmall,
                                   ),
                                   const SizedBox(height: Space.md),
@@ -550,7 +550,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     final inQuick = _quick.any((q) => q.id == _cat.id);
     return SheetScaffold(
       title: 'Add a payment',
-      subtitle: 'Most spending is captured automatically. Add cash, or anything we could not see.',
+      subtitle: 'Most spending is saved for you. Add cash, or anything Pulse could not see.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
