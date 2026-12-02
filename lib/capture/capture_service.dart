@@ -5,13 +5,15 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/analytics/analytics.dart';
-import '../core/engine/sms_parser.dart' show isOtpMessage;
+import '../core/engine/sms_parser.dart'
+    show defaultParserRegistry, isOtpMessage;
 import 'capture_config.dart';
 import 'capture_platform.dart';
 import 'capture_source.dart';
 import 'captured_event.dart';
 import 'ingest_queue.dart';
 import 'kv_store.dart';
+import '../core/engine/institutions.dart';
 import 'user_senders.dart';
 
 /// Orchestrates automatic capture: permission flows, draining the native
@@ -90,8 +92,16 @@ class CaptureService {
 
   /// Pushes the built-in filter plus the person's own bank senders to the
   /// native layer, which persists it for when the app is closed.
-  Future<void> _applyConfig() async =>
-      platform.configure(config.withExtraSenders(await _userSenders.read()));
+  Future<void> _applyConfig() async {
+    final mine = await _userSenders.read();
+    defaultParserRegistry.setUserSenders(mine);
+    await platform.configure(
+      config.withExtraSenders([...mine, ...institutions.allSmsSenders]),
+    );
+  }
+
+  /// Pushes the sender filter again (after a rule pack added sender IDs).
+  Future<void> refreshFilter() => _applyConfig();
 
   /// Banks the person added by showing a text.
   Future<List<String>> addedBanks() => _userSenders.read();

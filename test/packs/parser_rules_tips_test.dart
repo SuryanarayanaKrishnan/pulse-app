@@ -1,10 +1,42 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/engine/institutions.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/core/engine/types.dart';
 import 'package:pulse/core/packs/parser_rules.dart';
 import 'package:pulse/core/packs/tips.dart';
 
 void main() {
+  tearDown(() => institutions.setRemoteSenders(const {}));
+
+  test('the pack can add a sender ID and an ignore rule without a build', () {
+    final reg = buildDefaultRegistry();
+    const spend =
+        'Purchase of AED 45.00 with Credit Card ending 1234 at CARREFOUR, DUBAI.';
+    expect(reg.parse(spend, sender: 'ENBD-ALERT'), isNotNull); // via text
+    expect(institutions.fromSender('ENBD-ALERT'), isNull);
+    const promo = 'Purchase of AED 45.00 with Credit Card ending 1234 at X. Double points weekend';
+    expect(reg.parse(promo, sender: 'ENBD'), isNotNull);
+    final n = applyParserRules(reg, {
+      'version': 4,
+      'senders': [
+        {'institution': 'enbd', 'sender': 'ENBD-ALERT'},
+        {'institution': 'no-such', 'sender': 'X'},
+      ],
+      'ignore': [
+        {'pattern': 'double points weekend', 'sender': '^enbd'},
+        {'pattern': '(unclosed'},
+      ],
+    });
+    expect(n, 3);
+    expect(institutions.fromSender('ENBD-ALERT'), 'enbd');
+    expect(reg.parse(promo, sender: 'ENBD'), isNull);
+    expect(reg.parse(promo, sender: 'ADCB'), isNotNull, reason: 'sender scoped');
+    expect(reg.parse(spend, sender: 'ENBD'), isNotNull);
+    applyParserRules(reg, {'version': 5});
+    expect(reg.parse(promo, sender: 'ENBD'), isNotNull);
+    expect(institutions.fromSender('ENBD-ALERT'), isNull);
+  });
+
   const text =
       'Dear customer, Dhs 42.50 was settled via your ENBD wallet ending 1234 towards Spinneys';
 

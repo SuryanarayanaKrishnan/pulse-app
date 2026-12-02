@@ -93,8 +93,16 @@ final _otpLoose = RegExp(
 );
 final _ws = RegExp(r'\s+');
 
+/// "45.00 AED" -> "AED 45.00", so one set of wordings reads both orders.
+final _amountFirst = RegExp(
+  '(?<!(?:$_currencies)\\s?)(?<![\\d.,])(\\d[\\d,]*(?:\\.\\d{1,3})?)\\s?($_currencies)\\b(?!\\s?\\d)',
+  caseSensitive: false,
+);
+String normaliseAmountOrder(String t) =>
+    t.replaceAllMapped(_amountFirst, (m) => '${m[2]} ${m[1]}');
+
 final _dueReminder = RegExp(
-  r'\b(minimum (?:payment|amount|due)|(?:total )?amount due|payment (?:of [^.]{0,40})?(?:is )?due|due (?:on|by|date)|is due)\b',
+  r'\b(minimum (?:payment|amount|due)|(?:total )?amount due|payment (?:of [^.]{0,40})?(?:is )?due|due (?:on|by|date)|is due|overdue|past due|will be (?:charged|debited|deducted|processed|collected)|auto-?pay)\b',
   caseSensitive: false,
 );
 final _spentWords = RegExp(
@@ -398,11 +406,70 @@ class GenericParser implements MessageParser {
 // Registry
 // ---------------------------------------------------------------------------
 
+/// The bank an email sender belongs to, from its domain (`alerts@mashreq.com`
+/// -> mashreq). Null for anything that is not an address at a known bank.
+String? bankFromEmailSender(String? sender) {
+  if (sender == null) return null;
+  final at = sender.lastIndexOf('@');
+  if (at < 0 || at == sender.length - 1) return null;
+  final host = sender.substring(at + 1).toLowerCase().split('>').first.trim();
+  final labels = host.split('.');
+  if (labels.length < 2) return null;
+  return institutions.resolveKey(labels[labels.length - 2 < 0 ? 0 : labels.length - 2]);
+}
+
 class ParserRegistry {
   ParserRegistry({this.fallback});
 
   final Map<String, MessageParser> _parsers = {};
   final MessageParser? fallback;
+
+  /// "Never log" patterns delivered with the signed `parser_rules` pack
+  /// (a new promo or telco wording); a match drops the message before any
+  /// bank wording is tried. Each is (sender filter or null, text pattern).
+  List<(RegExp?, RegExp)> _remoteIgnores = const [];
+
+  /// Sender IDs the person added themselves ("Add a bank").
+  Set<String> _userSenders = const {};
+  void setUserSenders(Iterable<String> senders) =>
+      _userSenders = {for (final s in senders) normName(s)}..remove('');
+
+  /// A named sender (letters, not a phone number) that is no known bank, no
+  /// bank's email domain and not added by the person. Its messages are
+  /// never logged: a shop, telco or delivery receipt is not a bank alert,
+  /// and the bank's own text for the same spend will arrive separately.
+  static const _noSender = {'unknown', 'null', 'none', 'n/a', 'undefined'};
+
+  bool isStrangerSender(String? sender) {
+    final s = sender?.trim() ?? '';
+    if (s.isEmpty || _noSender.contains(s.toLowerCase())) return false;
+    if (_parsers.containsKey(normName(s)) ||
+        institutions.fromSender(s) != null ||
+        bankFromEmailSender(s) != null ||
+        _userSenders.contains(normName(s))) {
+      return false;
+    }
+    // Carrier-prefixed ids ("AD-ENBD", "VM-ADCB"): any part may be the bank.
+    for (final part in s.split(RegExp(r'[^A-Za-z0-9]+'))) {
+      if (part.length >= 3 &&
+          (institutions.fromSender(part) != null ||
+              _userSenders.contains(normName(part)))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void setRemoteIgnores(List<(RegExp?, RegExp)> rules) =>
+      _remoteIgnores = List.unmodifiable(rules);
+
+  bool _ignoredByRule(String? sender, String text) {
+    for (final (senderRe, textRe) in _remoteIgnores) {
+      if (senderRe != null && !senderRe.hasMatch(sender ?? '')) continue;
+      if (textRe.hasMatch(text)) return true;
+    }
+    return false;
+  }
 
   void register(MessageParser parser) =>
       _parsers[parser.institution.toLowerCase()] = parser;
@@ -422,7 +489,8 @@ class ParserRegistry {
     final byName = get(institution);
     if (byName != null) return byName;
     if (sender != null && sender.isNotEmpty) {
-      final key = institutions.fromSender(sender);
+      final key =
+          institutions.fromSender(sender) ?? bankFromEmailSender(sender);
       if (key != null && _parsers.containsKey(key)) return _parsers[key];
     }
     for (final candidate in _parsers.values) {
@@ -438,11 +506,16 @@ class ParserRegistry {
     DateTime? receivedAt,
   }) {
     if (isPaymentReminder(text) || isNonTransactionNotice(text)) return null;
+    if (institution == null && isStrangerSender(sender)) return null;
+    if (_ignoredByRule(sender, text)) return null;
+    text = normaliseAmountOrder(text);
     final parser = resolve(institution, sender, text);
     if (parser == null) return null;
     final trusted =
         get(institution) != null ||
-        (sender != null && institutions.fromSender(sender) != null);
+        (sender != null &&
+            (institutions.fromSender(sender) != null ||
+                bankFromEmailSender(sender) != null));
     final fb = fallback;
     var parsed = identical(parser, fb) && fb is GenericParser
         ? fb.parseWith(text, receivedAt: receivedAt, trustedSender: trusted)

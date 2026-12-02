@@ -361,7 +361,12 @@ class IngestPipeline {
   /// identical coffees arrive minutes apart. Anything older is left alone.
   Future<bool> _isRedelivery(IngestInput input, String text) async {
     final at = input.receivedAt;
-    if (input.fields != null || text.trim().isEmpty || at == null) return false;
+    if (input.fields != null ||
+        text.trim().isEmpty ||
+        at == null ||
+        (input.externalId ?? '').isNotEmpty) {
+      return false; // a stable id already tells two messages apart
+    }
     final norm = text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
     final recent =
         await (db.select(db.rawIngests)
