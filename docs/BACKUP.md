@@ -27,6 +27,17 @@ The ledger lives on the phone. Backup exists so a lost or replaced phone never m
 
 Changes to ledger tables (not price caches, settings or snapshots) mark the backup dirty and start a 2 minute debounce; Wi-Fi only by default; failures retry 30 min x failure count. App resume catches up after 24 hours. A daily `workmanager` task (unmetered network) runs the same code in a background isolate. Failures are shown calmly ("Your data is safe on this phone") and only called out after three in a row. iOS decides when background tasks run, so foreground triggers are the dependable path there.
 
+## Never lose data on reinstall (automatic backup and restore)
+
+An app cannot run code when it is deleted, on iOS or Android, so "upload on delete" is impossible. Instead backup runs continuously and restore runs by itself (`lib/backup/auto_backup.dart`, journey test `test/flows/reinstall_flow_test.dart`).
+
+- **On by default**: when a signed-in person opens the app and the account has no backup, encrypted cloud backup is switched on with a generated 12-word phrase. Nothing to set up. Wi-Fi only is off for these (changes are small, incremental chunks). Turning backup off is remembered (`backup.opted_out`) and never undone automatically.
+- **When it uploads**: ~2 minutes after a meaningful change, immediately when the app goes to the background (`BackupScheduler.onPaused`), on resume if stale, and daily in the background. The cloud is at most one change behind what the person last saw.
+- **Keys that survive a delete**: the data key and the phrase sit in the iOS Keychain (`this_device`, never iCloud). Keychain items currently survive deleting an app and come back for the same bundle id and signing team, which is what a Sideloadly reinstall is. Apple does not promise this forever, so the phrase is the fallback. On Android the keystore is wiped on uninstall, so the phrase is also written to one file (`pulse_recovery_phrase`) that Android Auto Backup may copy, only when Google's backup is end-to-end encrypted with the screen lock (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). Nothing else of the app is in Google's backup. Auto Backup runs about once a day, so a phone uninstalled within a day of first sign-in may need the phrase typed.
+- **Fresh install**: right after sign-in, if this phone is empty and the account has a backup, the newest snapshot is restored with the key the phone still holds (data key first, then stored phrase) and the person sees "Welcome back. Your data is restored, up to <time>". If no key opens it (new phone), the restore screen opens on the phrase step. A phone that already has its own data is never overwritten automatically.
+- **Catch-up capture**: dedupe keys travel inside the database, so capture that re-reads messages already logged (SMS inbox, email backfill from the restore time) adds no duplicates, and anything after the backup is captured as new.
+- **Updates keep everything**: the bundle id (`com.pulse.pulse`) and Android application id never change between builds and Android builds share one signing key, so a new build or a 7-day re-sign installs as an update and the data never leaves the phone (`test/backup/reinstall_identity_test.dart`).
+
 ## Supabase setup (free tier)
 
 ```sql
