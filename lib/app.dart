@@ -1,3 +1,4 @@
+import 'share/split_share_providers.dart';
 import 'core/ai/ai_review_providers.dart';
 import 'core/router/modal_tracker.dart';
 import 'features/assistant/assistant_sheet.dart';
@@ -133,6 +134,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
       _ensureBackupOn();
       ref.read(syncServiceProvider)?.onResumed();
       ref.read(householdSchedulerProvider)?.onResume();
+      ref.read(splitShareSchedulerProvider)?.onResume();
       unawaited(ref.read(learningControllerProvider).flushIfDue());
     }
   }
@@ -262,6 +264,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     // Same for sync: the service watches local writes while it is alive.
     ref.watch(syncServiceProvider);
     ref.watch(householdSchedulerProvider);
+    ref.watch(splitShareSchedulerProvider);
     final mood = ref.watch(moodProvider);
     return MaterialApp.router(
       title: Env.appName,

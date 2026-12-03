@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/engine/dates.dart';
@@ -49,6 +50,7 @@ class Flow {
     required DateTime now,
     int? payday,
     Future<void> Function(Flow f)? seed,
+    List<Override> overrides = const [],
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final db = PulseDatabase(NativeDatabase.memory());
@@ -61,6 +63,7 @@ class Flow {
       overrides: [
         databaseHolderProvider.overrideWith(() => DatabaseHolder(db)),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        ...overrides,
       ],
     );
     addTearDown(c.dispose);

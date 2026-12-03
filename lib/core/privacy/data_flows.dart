@@ -129,7 +129,7 @@ const dataFlows = <DataFlow>[
     never: 'The key. Anything you did not choose to share.',
     offline: 'Shared items update when you are back online.',
     code: [
-      'lib/household/supabase_household_transport.dart',
+      'lib/share/relay_transport.dart',
       'lib/household/household_providers.dart',
       'lib/features/family/family_screen.dart',
     ],
@@ -167,14 +167,18 @@ const dataFlows = <DataFlow>[
     title: 'Splits with other people',
     trigger: FlowTrigger.optIn,
     leaves:
-        'The split itself and its members, when you split with someone who '
-        'uses Pulse. To see which contacts use Pulse, only a one-way '
-        'fingerprint of each number is checked.',
+        'A group you invite a friend to, scrambled with a key that only the '
+        "group's phones hold. To see which contacts use Pulse, only a "
+        'one-way fingerprint of each number is checked.',
     never:
-        'Your contact names or raw phone numbers. Splits you keep only for '
-        'yourself stay on the phone.',
-    offline: 'Splits kept on this phone work offline. Shared ones wait.',
+        'The key, names, amounts or who is in a group in readable form. '
+        'Phone numbers in a group. Splits you keep only for yourself stay on '
+        'the phone.',
+    offline: 'Splits work offline. Shared changes go out when you are back.',
     code: [
+      'lib/share/relay_transport.dart',
+      'lib/data/split_share_service.dart',
+      'lib/core/splitshare/split_share.dart',
       'lib/data/api/api_pulse_repository.dart',
       'lib/data/api/api_exception.dart',
       'lib/core/network/api_client.dart',

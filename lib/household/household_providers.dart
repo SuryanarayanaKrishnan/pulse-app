@@ -4,10 +4,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
+import '../core/network/cloud_access.dart';
 import '../core/household/household_keys.dart';
 import '../core/household/household_models.dart';
 import '../core/household/household_store.dart';
@@ -16,9 +16,9 @@ import '../data/demo_household.dart';
 import '../data/household_service.dart';
 import '../data/local/household_store.dart';
 import '../data/providers.dart';
+import '../share/relay_transport.dart';
 import '../sync/file_sync_state_store.dart';
 import 'secure_household_key_store.dart';
-import 'supabase_household_transport.dart';
 
 final householdKeyStoreProvider = Provider<HouseholdKeyStore>((ref) {
   if (Env.demoData || kIsWeb || ref.watch(localDatabaseProvider) == null) {
@@ -69,10 +69,12 @@ final householdServiceProvider = Provider<HouseholdService>((ref) {
     store: ref.watch(householdStoreProvider),
     keys: ref.watch(householdKeyStoreProvider),
     analytics: ref.watch(analyticsProvider),
-    transportFor: real && Env.hasSupabase
-        ? (id) => SupabaseHouseholdTransport(
-            Supabase.instance.client,
-            householdId: id,
+    transportFor: real && Env.useApi
+        ? (id, key) => RelayTransport(
+            ref.read(dioProvider),
+            channel: id,
+            key: key,
+            signedIn: () => currentCloudAccess().isReady,
           )
         : null,
     stateStoreFor: real
@@ -91,7 +93,7 @@ final householdServiceProvider = Provider<HouseholdService>((ref) {
 /// cannot leave the phone (demo data, web, no server).
 final householdSchedulerProvider = Provider<SyncScheduler?>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (Env.demoData || kIsWeb || db == null || !Env.hasSupabase) return null;
+  if (Env.demoData || kIsWeb || db == null || !Env.useApi) return null;
   final svc = ref.watch(householdServiceProvider);
   final sched = SyncScheduler(
     run: (_) async {

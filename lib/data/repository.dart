@@ -310,6 +310,14 @@ abstract interface class SplitLedger {
   /// split (they paid you back, or you paid them): not income, not spending.
   /// [on] false puts it back as it was.
   Future<void> markSplitPayback(String txId, {bool on = true});
+
+  /// After a shared group changed on another phone: adds my share of what
+  /// someone else paid to my transactions (once), and removes the share of
+  /// an expense that was deleted ([removedExpenses]).
+  Future<void> syncSharedShares(
+    String groupId, {
+    Set<String> removedExpenses = const {},
+  });
 }
 
 /// A repository that can say what net worth was on past days (stored daily

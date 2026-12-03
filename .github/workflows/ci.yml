@@ -67,6 +67,74 @@ jobs:
             echo "::endgroup::"
           done
 
+  # Two phones, two accounts, the real backend: the end-to-end encrypted
+  # share relay that couple mode and shared split groups use. Starts the API
+  # from the pulse repository on a throwaway Postgres, signs two users in and
+  # runs test/live (skipped everywhere else). docs/SHARING.md.
+  two-phones:
+    name: Two phones (real server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pulse_live
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      APP_ENV: development
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/pulse_live
+      SUPABASE_JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      CORS_ORIGINS: http://localhost:3000
+      LOG_LEVEL: WARNING
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: suryanarayanakrishnan/pulse
+          path: backend
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          # The cache prune at the end runs outside a uv project and fails.
+          prune-cache: false
+
+      - name: Start the backend
+        working-directory: backend
+        run: |
+          uv python install 3.13
+          uv sync --frozen
+          uv run alembic upgrade head
+          nohup uv run uvicorn app.main:app --port 8000 > ../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          uv run python scripts/live_tokens.py >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Two phones share a split group and couple mode
+        env:
+          PULSE_LIVE_API: http://127.0.0.1:8000
+        run: |
+          # Never pass by skipping: both phones must be signed in.
+          test -n "$PULSE_LIVE_TOKEN_A" && test -n "$PULSE_LIVE_TOKEN_B"
+          flutter test test/live --reporter expanded 2>&1 | tee live.log
+          ! grep -q "Skip:" live.log
+
+      - name: Server log
+        if: always()
+        run: tail -n 200 api.log || true
+
   android-apk:
     name: Android APK
     needs: check

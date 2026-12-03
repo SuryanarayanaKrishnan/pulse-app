@@ -14,6 +14,7 @@ import '../../data/splits_util.dart';
 import 'create_group_sheet.dart';
 import 'split_from_transaction_sheet.dart';
 import 'quick_split.dart';
+import 'share_group.dart';
 import 'split_widgets.dart';
 import 'splits_errors.dart';
 import '../tour/tab_tip.dart';
@@ -78,6 +79,12 @@ class SplitsScreen extends ConsumerWidget {
                               'Split from a transaction',
                               key: const Key('splits-from-transaction'),
                               onTap: () => showSplitFromTransaction(context),
+                            ),
+                            const SizedBox(height: Space.sm),
+                            TextAction(
+                              "Join a friend's group",
+                              key: const Key('splits-join'),
+                              onTap: () => showJoinGroupSheet(context),
                             ),
                           ],
                         ),
@@ -316,6 +323,13 @@ class _Body extends ConsumerWidget {
                   );
                 },
               ),
+            ListRow(
+              key: const Key('splits-join-row'),
+              leading: IconWell(Icons.group_add_outlined, color: c.calm),
+              title: "Join a friend's group",
+              titleStyle: context.tt.bodyLarge!.copyWith(color: c.accent),
+              onTap: () => showJoinGroupSheet(context),
+            ),
           ],
         ),
       ],
