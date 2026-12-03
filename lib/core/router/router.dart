@@ -189,7 +189,14 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: Routes.restore,
-        pageBuilder: (c, s) => fade(s, const RestoreScreen()),
+        pageBuilder: (c, s) => fade(
+          s,
+          RestoreScreen(
+            startAt: s.uri.queryParameters['step'] == 'secret'
+                ? 'secret'
+                : null,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.backup,

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: same single file as backup_rules.xml. Cloud backup
+     is skipped entirely unless it is end-to-end encrypted. Device-to-device
+     transfer (new phone setup) may carry it too. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="pulse_recovery_phrase" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="pulse_recovery_phrase" />
+    </device-transfer>
+</data-extraction-rules>

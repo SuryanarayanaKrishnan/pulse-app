@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'backup/auto_backup.dart';
 import 'backup/backup_providers.dart';
 import 'household/household_providers.dart';
 import 'sync/sync_providers.dart';
@@ -88,6 +89,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
     _noteOpen();
     _vaultCheckIn();
+    _ensureBackupOn();
     _router = buildRouter(
       session: ref.read(sessionProvider),
       analytics: ref.read(analyticsProvider),
@@ -111,6 +113,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      // Nothing can run when the app is deleted: send waiting changes now.
+      unawaited(ref.read(backupSchedulerProvider)?.onPaused());
+    }
     if (state == AppLifecycleState.resumed) {
       ref.read(captureServiceProvider).onResumed();
       // A new day (or payday) since the app was last in front: move "this
@@ -121,9 +127,28 @@ class _PulseAppState extends ConsumerState<PulseApp>
       _noteOpen();
       _vaultCheckIn();
       ref.read(backupSchedulerProvider)?.onResumed();
+      _ensureBackupOn();
       ref.read(syncServiceProvider)?.onResumed();
       ref.read(householdSchedulerProvider)?.onResume();
       unawaited(ref.read(learningControllerProvider).flushIfDue());
+    }
+  }
+
+  /// A signed-in person always has an encrypted cloud backup, without ever
+  /// setting one up (unless they turned it off). Never restores here and
+  /// never throws.
+  void _ensureBackupOn() {
+    try {
+      if (!ref.read(sessionProvider).signedIn) return;
+      final make = ref.read(autoBackupProvider);
+      if (make == null) return;
+      unawaited(
+        make().ensureOn().catchError(
+          (Object e) => AutoBackupOutcome(AutoBackupResult.failed, error: e),
+        ),
+      );
+    } on Object catch (e) {
+      debugPrint('Automatic backup check skipped: $e');
     }
   }
 
