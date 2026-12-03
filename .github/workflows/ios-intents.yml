@@ -56,9 +56,39 @@ jobs:
           echo "---- proof lines ----"
           grep -E "PROOF|Test .*(passed|failed)|✔|✘" intents.log || true
 
+      - name: Show why the test host crashed
+        if: failure()
+        run: |
+          # A crash before the tests connect leaves no test output; the
+          # simulator's crash report and the app's own log say why.
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/Runner* 2>/dev/null | head -1); do
+            echo "==== $f"
+            python3 - "$f" <<'PY'
+          import json, sys
+          raw = open(sys.argv[1]).read()
+          body = json.loads(raw[raw.index('\n') + 1:])
+          imgs = body.get('usedImages', [])
+          print('asi:', json.dumps(body.get('asi'), indent=1))
+          print('exception:', body.get('exception'), body.get('termination'))
+          def frames(fs):
+              for fr in fs[:40]:
+                  img = imgs[fr.get('imageIndex', 0)] if imgs else {}
+                  print('  ', img.get('name'), fr.get('symbol'), fr.get('symbolLocation'))
+          if 'lastExceptionBacktrace' in body:
+              print('lastExceptionBacktrace:'); frames(body['lastExceptionBacktrace'])
+          for t in body.get('threads', []):
+              if t.get('triggered'):
+                  print('crashed thread', t.get('name'), t.get('queue')); frames(t.get('frames', []))
+          PY
+          done
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 15m \
+            --predicate 'process == "Runner"' --style compact 2>/dev/null | tail -150 || true
+
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-intents-log
-          path: intents.log
+          path: |
+            intents.log
+            intents.xcresult

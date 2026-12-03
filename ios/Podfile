@@ -41,4 +41,17 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end
+  # The test bundle runs inside the app (TEST_HOST), which already carries
+  # every pod. Linking the static pods (MediaPipe's -force_load) into the
+  # bundle too registers MediaPipe's calculators twice and the app aborts
+  # at launch before any test runs. Keep only the search paths.
+  installer.aggregate_targets.each do |agg|
+    next unless agg.name == 'Pods-RunnerTests'
+    agg.xcconfigs.each do |config_name, xc|
+      xc.other_linker_flags.each_value(&:clear)
+      # Includes the per-SDK keys, e.g. OTHER_LDFLAGS[sdk=iphonesimulator*].
+      xc.attributes.delete_if { |k, _| k.start_with?('OTHER_LDFLAGS') }
+      xc.save_as(agg.xcconfig_path(config_name))
+    end
+  end
 end
