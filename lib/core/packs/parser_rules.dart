@@ -77,7 +77,18 @@ int applyParserRules(ParserRegistry registry, Map<String, Object?>? pack) {
     }
   }
   institutions.setRemoteSenders(senders);
-  return applied + ignores.length + senders.length;
+  // `email_domains`: {"institution": "enbd", "domain": "emiratesnbd.ae"}, a
+  // bank that starts emailing from a new address is read without an app build.
+  final domains = <String, List<String>>{};
+  for (final raw in (pack?['email_domains'] as List?) ?? const []) {
+    if (raw is! Map) continue;
+    final inst = raw['institution'], d = raw['domain'];
+    if (inst is String && d is String && d.length <= 80) {
+      domains.putIfAbsent(inst, () => []).add(d);
+    }
+  }
+  institutions.setRemoteEmailDomains(domains);
+  return applied + ignores.length + senders.length + domains.length;
 }
 
 /// `ignore` entries: `{"pattern": "...", "sender": "optional regex"}`. A

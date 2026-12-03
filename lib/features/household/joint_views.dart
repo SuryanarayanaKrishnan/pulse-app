@@ -1,11 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
 import '../../core/household/household_engine.dart';
 import '../../core/household/household_models.dart' show HLimit;
-import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -51,9 +49,6 @@ class ScopeToggle extends StatelessWidget {
     ),
   );
 }
-
-String _daysAway(int d) =>
-    d == 0 ? 'today' : (d == 1 ? 'tomorrow' : 'in $d days');
 
 // ---- Budget > Joint -------------------------------------------------------------------
 
@@ -125,7 +120,6 @@ class JointBudgetView extends ConsumerWidget {
     );
     final totalSpent = by.fold(0, (a, s) => a + s.spentMinor);
     final today = toDubaiDate(now);
-    final bills = upcomingBills(j.bills, today, j.me);
     final goals = jointGoals(j.goals, me: j.me, shareMine: j.shareMine);
     final daysLeft = cycle.daysUntilPayday(today) - 1;
     final hasLimits = b.lines.isNotEmpty;
@@ -292,35 +286,6 @@ class JointBudgetView extends ConsumerWidget {
                         ),
                       ),
                     ],
-                  ),
-                ),
-            ],
-          ),
-        SectionHeader(
-          'Shared bills',
-          action: j.bills.isEmpty ? 'Add' : 'Manage',
-          onAction: () => context.push(Routes.household),
-        ),
-        if (bills.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-            child: Text(
-              'Split rent, internet or the helper and see what each of you owes.',
-              style: context.tt.bodySmall,
-            ),
-          )
-        else
-          RowGroup(
-            key: const Key('joint_bills'),
-            children: [
-              for (final d in bills)
-                ListRow(
-                  title: d.bill.name,
-                  subtitle:
-                      'Due ${_daysAway(d.daysAway)} · your share ${aedMinor(d.myShareMinor)}',
-                  trailing: Text(
-                    aedMinor(d.bill.amountMinor),
-                    style: PulseTheme.amount(c.textPrimary, size: 15),
                   ),
                 ),
             ],

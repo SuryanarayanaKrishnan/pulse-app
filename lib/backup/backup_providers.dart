@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -13,6 +14,7 @@ import '../data/local/catalog_service.dart';
 import '../data/local/db_key.dart';
 import '../data/local/open.dart';
 import '../data/providers.dart';
+import 'auto_backup.dart';
 import 'backup_controller.dart';
 import 'backup_keystore.dart';
 import 'backup_provider.dart';
@@ -20,6 +22,8 @@ import 'backup_scheduler.dart';
 import 'backup_state.dart';
 import 'background.dart';
 import 'demo_backup.dart';
+import 'kv_mirror.dart';
+import 'recovery_secret_store.dart';
 import 'restore_flow.dart';
 import 'restore_service.dart';
 import 'supabase_backup_provider.dart';
@@ -27,6 +31,9 @@ import 'supabase_backup_provider.dart';
 final backupKvProvider = Provider<KvStore>((ref) => SharedPrefsKvStore());
 final backupKeyStoreProvider = Provider<BackupKeyStore>(
   (ref) => SecureBackupKeyStore(),
+);
+final recoverySecretStoreProvider = Provider<RecoverySecretStore>(
+  (ref) => SecureRecoverySecretStore(),
 );
 
 /// Supabase Storage when the build has Supabase configured. Drive and iCloud
@@ -49,6 +56,7 @@ final backupControllerProvider = Provider<BackupController>((ref) {
     analytics: ref.watch(analyticsProvider),
     exportDir: () async =>
         Directory('${(await getTemporaryDirectory()).path}/pulse-export'),
+    phraseStore: ref.watch(recoverySecretStoreProvider),
   );
   unawaited(svc.load());
   ref.onDispose(svc.dispose);
@@ -104,20 +112,29 @@ final reopenDatabaseProvider = Provider<Future<void> Function()>((ref) {
   return () async {
     final db = await openEncryptedDatabase();
     await CatalogService(db: db).loadBundled();
+    // The restored database carries the preferences mirrored into it (bank
+    // senders added, what the AI learned...): put them back now, not only on
+    // the next cold start.
+    try {
+      await restoreKvFromDb(ref.read(backupKvProvider), db);
+    } on Object catch (e) {
+      debugPrint('Preference restore skipped: $e');
+    }
     ref.read(databaseHolderProvider.notifier).replace(db);
   };
 });
 
-final restoreFlowProvider = FutureProvider<RestoreFlow>((ref) async {
-  final db = ref.read(localDatabaseProvider);
-  if (Env.demoData || db == null || kIsWeb) return DemoRestoreFlow();
-  final keys = SecureStorageKeyStore();
-  final host = await buildDeviceHost(live: db, keys: keys);
-  final kv = ref.read(backupKvProvider);
-  final bkeys = ref.read(backupKeyStoreProvider);
-  final service = RestoreService(
+/// Builds the restore service for the phone's real files and keystore.
+typedef _Read = T Function<T>(ProviderListenable<T> provider);
+
+Future<RestoreService> _deviceRestoreService(_Read read) async {
+  final db = read(localDatabaseProvider);
+  final host = await buildDeviceHost(live: db, keys: SecureStorageKeyStore());
+  final kv = read(backupKvProvider);
+  final bkeys = read(backupKeyStoreProvider);
+  return RestoreService(
     host: host,
-    analytics: ref.read(analyticsProvider),
+    analytics: read(analyticsProvider),
     adopt: (env, dk, dest) => BackupService.adoptRestored(
       kv: kv,
       keys: bkeys,
@@ -126,8 +143,54 @@ final restoreFlowProvider = FutureProvider<RestoreFlow>((ref) async {
       destination: dest,
     ),
   );
+}
+
+/// Automatic backup and restore (see auto_backup.dart). Null where there is
+/// no on-device database or no cloud (demo, web, tests without Supabase).
+final autoBackupProvider =
+    Provider<AutoBackup Function({RestoreService? restore})?>((ref) {
+      final db = ref.watch(localDatabaseProvider);
+      final c = ref.watch(backupControllerProvider);
+      final cloud = ref.watch(cloudBackupProvider);
+      if (Env.demoData || db == null || kIsWeb || cloud == null) return null;
+      if (c is! BackupService) return null;
+      return ({RestoreService? restore}) => AutoBackup(
+        cloud: cloud,
+        kv: ref.read(backupKvProvider),
+        keys: ref.read(backupKeyStoreProvider),
+        secrets: ref.read(recoverySecretStoreProvider),
+        backup: c,
+        hasLocalData: () => DeviceRestoreHost.hasUserData(db),
+        restore: restore,
+      );
+    });
+
+/// Right after sign-in: turn backup on, or bring this account's data back
+/// onto an empty phone and reopen the database. Never throws.
+Future<AutoBackupOutcome> runAutoBackupAfterSignIn(WidgetRef ref) async {
+  try {
+    final make = ref.read(autoBackupProvider);
+    if (make == null) {
+      return const AutoBackupOutcome(AutoBackupResult.unavailable);
+    }
+    final out = await make(restore: await _deviceRestoreService(ref.read))
+        .afterSignIn()
+        .timeout(const Duration(minutes: 3));
+    if (out.result == AutoBackupResult.restored) {
+      await ref.read(reopenDatabaseProvider)();
+    }
+    return out;
+  } on Object catch (e) {
+    debugPrint('Automatic restore skipped: $e');
+    return AutoBackupOutcome(AutoBackupResult.failed, error: e);
+  }
+}
+
+final restoreFlowProvider = FutureProvider<RestoreFlow>((ref) async {
+  final db = ref.read(localDatabaseProvider);
+  if (Env.demoData || db == null || kIsWeb) return DemoRestoreFlow();
   return RealRestoreFlow(
-    service: service,
+    service: await _deviceRestoreService(ref.read),
     cloud: ref.read(cloudBackupProvider),
     reopenDb: ref.read(reopenDatabaseProvider),
   );

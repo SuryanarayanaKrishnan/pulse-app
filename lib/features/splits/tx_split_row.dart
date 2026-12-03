@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
 import 'create_group_sheet.dart';
+import 'quick_split.dart';
 import 'splits_screen.dart';
 
 /// Split a payment you already have: pick a group (making one the first
@@ -31,8 +32,9 @@ Future<void> startSplitFromTransaction(
   );
 }
 
-/// "Split this" on a payment, or where its split stands once there is one.
-/// One tap from the payment: amount and merchant are already filled in.
+/// "Split with Ali" on a payment, or where its split stands once there is
+/// one. One tap on a person splits it half and half; "Someone else" opens the
+/// full sheet (other amounts, more people, a new friend).
 class TxSplitRow extends ConsumerWidget {
   const TxSplitRow({super.key, required this.tx});
   final Transaction tx;
@@ -41,36 +43,67 @@ class TxSplitRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final groups = ref.watch(splitGroupsProvider).value ?? const [];
     final link = splitForTransaction(groups, tx.id);
+    final icon = Icon(
+      Icons.call_split_rounded,
+      size: 22,
+      color: context.pc.textSecondary,
+    );
     if (link != null) {
       final (g, e) = link;
       final mine = shareOf(e, 'me');
-      final text = e.paidBy == 'me'
-          ? 'Owed ${Money.aed(e.amount - mine)}'
-          : 'Your share ${Money.aed(mine)}';
+      final others = [
+        for (final m in g.members)
+          if (m.id != 'me' &&
+              (e.participants.contains(m.id) || e.paidBy == m.id))
+            m.name,
+      ];
+      final who = others.length == 1 ? others.single : g.name;
+      final payer = g.member(e.paidBy)?.name ?? 'Someone';
       return ListRow(
         key: const Key('tx_split_linked'),
         dense: true,
-        leading: Icon(
-          Icons.call_split_rounded,
-          size: 22,
-          color: context.pc.textSecondary,
-        ),
-        title: 'Split in ${g.name}',
-        trailing: Text(text, style: context.tt.bodyMedium),
+        leading: icon,
+        title: 'Split with $who',
+        subtitle: e.paidBy == 'me'
+            ? (others.length == 1
+                  ? shareLine(e.amount, mine, who)
+                  : 'Your share ${Money.aed(mine)} · others owe you ${Money.aed(e.amount - mine)}')
+            : 'Your share ${Money.aed(mine)} · $payer paid',
       );
     }
-    if (tx.isIncome) return const SizedBox.shrink();
-    return ListRow(
+    if (tx.isIncome || tx.excluded || tx.isOwnTransfer) {
+      return const SizedBox.shrink();
+    }
+    final people = splitPeople(groups);
+    return Padding(
       key: const Key('tx_split_start'),
-      dense: true,
-      leading: Icon(
-        Icons.call_split_rounded,
-        size: 22,
-        color: context.pc.textSecondary,
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.gutter,
+        vertical: Space.sm,
       ),
-      title: 'Split this',
-      chevron: true,
-      onTap: () => startSplitFromTransaction(context, ref, tx),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              icon,
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Text('Split half with', style: context.tt.bodyLarge),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          SplitWithChips(
+            people: people,
+            max: 3,
+            newLabel: people.isEmpty ? 'Split this' : 'Someone else',
+            onPick: (p) => p == null
+                ? startSplitFromTransaction(context, ref, tx)
+                : quickSplitAndTell(context, ref, tx, p),
+          ),
+        ],
+      ),
     );
   }
 }

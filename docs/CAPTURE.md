@@ -37,3 +37,38 @@ Edit `pulse/data/packs/parser_rules.json` (bump `version`): `sms` wordings per b
 `ignore` (never-log patterns, optional sender regex). The pack is Ed25519-signed by the API and `scripts/content.py
 check` in CI refuses an `ignore` rule that would hide any real transaction in the corpus. New sender IDs reach the
 Android filter the next time the app opens.
+
+## Gmail: filling the app from bank emails
+
+When Gmail is connected (Settings > Connections, or the first-run Connect step) the browser hands back to
+`pulse://gmail` and the **Filling Pulse from Gmail** screen starts reading. Afterwards new emails are read on app
+open, at most every 3 hours (`gmailRefillEvery`).
+
+* **On the phone only.** The server keeps the read-only Google sign-in (encrypted) and hands the phone a one-hour
+  token (`POST /v1/email-connections/{id}/access-token`). The phone searches Gmail itself
+  (`bankAlertQuery`: bank domains only, `-category:promotions -filename:pdf`), reads each message, and passes the
+  subject plus the top of the body (footers, offers and legal text cut, max 700 chars, `trimAlertBody`) to the same
+  pipeline as a bank text, channel `email`. The body is never stored. Statement PDFs keep the existing route
+  (server fetches the locked file, the phone opens it).
+* **First fill: 6 months, newest first,** in batches (each batch oldest-first so holds come before their
+  settlement). This month is on screen after the first batch. Cards found in alerts appear as
+  "Card ending 1234" placeholders and are listed on the fill screen.
+* **History is quiet:** backfilled rows (`IngestInput.historic`) never pop a "Logged" banner.
+* **Idempotent:** every message has a stable id (`gmail:<id>`); a re-read or a crash half-way adds nothing. The
+  "read up to" mark (`gmail.filled.<email>`) lives in the ledger DB, so a restored phone carries on from there.
+
+### Which source wins (one purchase, one row)
+
+| Situation | Result |
+| --- | --- |
+| Email for a payment a text / tap / wallet notification already logged | Merged (same card, amount, direction, merchant compatible, within 24 h, closest in time; each channel claims a row once, so two real same-price coffees stay two) |
+| Email for a payment typed in by hand the same day (backfill) | Merged when exactly one typed payment of that amount exists that day, on any account |
+| Email inside months imported from a sheet/CSV (backfill) | Never added. A sheet row with the same amount within 2 days is confirmed; anything else is counted as "left out" |
+| Email inside a statement period already read for that card (backfill) | Matched to its statement line, otherwise left out; the last 3 days of the period are still added (they may post on the next statement) |
+| Sheet imported **after** Gmail | A sheet row matching a payment Pulse has (same amount and direction within 2 days) is skipped; a grid's monthly total is skipped for any month Pulse already has payments in |
+| Statement imported after Gmail | Existing statement matching: the statement's AED amount replaces the estimate |
+| Refund / reversal emails | Credit tagged `refund`, netted against spend |
+| Foreign currency | AED billed kept when the email says it, otherwise converted and marked approximate until a statement |
+| Promotions, statements-ready, due reminders, OTPs | Not payments (same rules as texts); due reminders set the card's due date |
+
+Order of trust: **statement > imported sheet (for its months) > bank email = text = tap > typed in**.

@@ -93,7 +93,8 @@ class HouseholdService {
 
   /// Builds the transport for a household id; null: no network sharing in
   /// this build (demo data, web, not configured).
-  final SyncTransport Function(String householdId)? transportFor;
+  final SyncTransport Function(String householdId, List<int> key)?
+  transportFor;
 
   /// Where the log state is kept (a file beside the database in the app).
   final SyncStateStore Function(String householdId)? stateStoreFor;
@@ -509,7 +510,7 @@ class HouseholdService {
         bridge: HouseholdBridge(
           StoreHouseholdSource(store, cfg, withdrawAll: withdraw),
         ),
-        transport: tf(cfg.id),
+        transport: tf(cfg.id, key),
         store: sf(cfg.id),
         dataKey: Uint8List.fromList(key),
         namespace: householdNamespace(cfg.id),

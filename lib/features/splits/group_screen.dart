@@ -13,6 +13,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
+import 'share_group.dart';
 import 'split_widgets.dart';
 import 'splits_screen.dart';
 
@@ -165,11 +166,13 @@ class _Body extends ConsumerWidget {
             ),
           ),
         ),
+        SyncGroupOnOpen(g.id),
         const SectionHeader('People'),
         RowGroup(
           indent: ListRow.leadingInset,
           children: [
             for (final m in others) memberRow(m),
+            InviteRow(g),
             ListRow(
               leading: IconWell(Icons.person_add_alt_outlined, color: c.calm),
               title: 'Add people',

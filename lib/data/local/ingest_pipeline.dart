@@ -92,9 +92,16 @@ class IngestInput {
     this.appName,
     this.title,
     this.fields,
+    this.historic = false,
   });
 
   final TxnSource channel;
+
+  /// Read from history (a Gmail backfill), not arriving now. History never
+  /// pops a "Logged" banner, and it never adds a payment to a stretch the
+  /// person already brought in from a sheet or a statement: there it can only
+  /// confirm a row that is already there.
+  final bool historic;
   final String? rawText, sender, institution, externalId, appName, title;
   final DateTime? receivedAt;
   final IngestFields? fields;
@@ -125,6 +132,7 @@ class IngestInput {
       appName: p['app_name'] as String?,
       title: p['title'] as String?,
       fields: IngestFields.fromJson(p['fields']),
+      historic: p['historic'] == true,
     );
   }
 
@@ -139,6 +147,7 @@ class IngestInput {
     if (appName != null) 'app_name': appName,
     if (title != null) 'title': title,
     if (fields != null) 'fields': fields!.toJson(),
+    if (historic) 'historic': true,
   };
 
   static IngestInput fromStored(Map<String, Object?> j) =>
@@ -383,7 +392,7 @@ class IngestPipeline {
       );
     }
     final outcome = await _process(rawId, input, parsed!, text);
-    if (outcome.isNew) _results.add(outcome);
+    if (outcome.isNew && !input.historic) _results.add(outcome);
     return outcome;
   }
 
@@ -617,7 +626,7 @@ class IngestPipeline {
         final o = await _process(r.id, input, parsed, input.rawText ?? '');
         if (o.isNew) {
           made++;
-          _results.add(o);
+          if (!input.historic) _results.add(o);
         }
       } on Object catch (e) {
         debugPrint('Reprocess failed for ${r.id}: $e');
@@ -882,6 +891,153 @@ class IngestPipeline {
     return null;
   }
 
+  /// A payment the person typed in themselves (not a sheet import, not the
+  /// salary placeholder) on the same Dubai day for the same amount: when a
+  /// backfilled email finds exactly one, it is that payment. Any account, as
+  /// a typed payment is often filed under Cash.
+  Future<StoredTxn?> _typedInSameDay(
+    TxnSource channel,
+    int amountMinor,
+    String currency,
+    Direction direction,
+    DateTime postedAt,
+  ) async {
+    final day = toDubaiDate(postedAt);
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.source.equals(TxnSource.manual.wire) &
+                  t.amountMinor.equals(amountMinor) &
+                  t.currency.equals(currency) &
+                  t.direction.equals(direction.name) &
+                  t.postedAt.isBetweenValues(
+                    postedAt.subtract(const Duration(days: 2)),
+                    postedAt.add(const Duration(days: 2)),
+                  ),
+            ))
+            .get();
+    List<String> srcs(TxRow t) => [
+      for (final s in jsonDecode(t.sources) as List) '$s',
+    ];
+    final hits = [
+      for (final t in rows)
+        if (toDubaiDate(t.postedAt) == day &&
+            srcs(t).every((s) => s == 'manual'))
+          t,
+    ];
+    if (hits.length != 1) return null;
+    final t = hits.single;
+    return StoredTxn(
+      id: t.id,
+      accountId: t.accountId,
+      amountMinor: t.amountMinor,
+      currency: t.currency,
+      direction: direction,
+      postedAt: t.postedAt,
+      source: TxnSource.manual,
+      sources: srcs(t),
+      merchantRaw: t.merchantRaw,
+      merchantNormalized: t.merchantNormalized,
+    );
+  }
+
+  /// Rows brought in from a sheet or CSV (`sources` = ["import"]): the person's
+  /// own record for those days. A backfilled payment dated between the first
+  /// and last imported day confirms a matching imported row (same amount and
+  /// direction within 2 days) or is left out. Null when the day is not
+  /// covered.
+  Future<IngestOutcome?> _coveredByImport(
+    String rawId,
+    TxnSource channel,
+    ParsedTransaction p,
+    DateTime postedAt,
+  ) async {
+    final imported =
+        await (db.select(db.transactions)..where(
+              (t) => t.sources.equals('["import"]') & t.deletedAt.isNull(),
+            ))
+            .get();
+    if (imported.isEmpty) return null;
+    final day = toDubaiDate(postedAt);
+    var first = toDubaiDate(imported.first.postedAt), last = first;
+    for (final t in imported) {
+      final d = toDubaiDate(t.postedAt);
+      if (d.daysSince(first) < 0) first = d;
+      if (d.daysSince(last) > 0) last = d;
+    }
+    // A sheet with monthly totals files each month on the 15th: it covers
+    // the whole of its first and last month.
+    first = CalDate(first.year, first.month, 1);
+    last = CalDate(last.year, last.month + 1, 1).addDays(-1);
+    if (day.daysSince(first) < 0 || day.daysSince(last) > 0) return null;
+    final match = imported.where(
+      (t) =>
+          t.amountMinor == p.amountMinor &&
+          t.direction == p.direction.name &&
+          toDubaiDate(t.postedAt).daysSince(day).abs() <= 2 &&
+          !(jsonDecode(t.sources) as List).contains(channel.wire),
+    );
+    if (match.isNotEmpty) {
+      // Keep the imported row as it is (the person's own name and category);
+      // only note that the bank confirmed it. `sources` stays a list that
+      // starts with "import" so later imports still recognise the row.
+      final t = match.first;
+      await (db.update(db.transactions)..where((x) => x.id.equals(t.id))).write(
+        TransactionsCompanion(
+          notes: Value(
+            t.notes == null || t.notes!.isEmpty
+                ? 'Also in your bank emails.'
+                : t.notes,
+          ),
+        ),
+      );
+      await _markRaw(rawId, 'parsed', txId: t.id);
+      return IngestOutcome(
+        IngestStatus.merged,
+        transactionId: t.id,
+        reason: 'confirms_import',
+      );
+    }
+    await _markRaw(rawId, 'covered', error: 'covered_by_import');
+    return const IngestOutcome(
+      IngestStatus.ignored,
+      reason: 'covered_by_import',
+    );
+  }
+
+  /// A statement already read for this account is the full record of its
+  /// period. A backfilled payment inside it that matched no statement line is
+  /// left out, except in the last 3 days, which may post on the next one.
+  Future<IngestOutcome?> _coveredByStatement(
+    String rawId,
+    String accountId,
+    DateTime postedAt,
+  ) async {
+    final rows =
+        await (db.select(db.statements)..where(
+              (s) =>
+                  s.accountId.equals(accountId) &
+                  s.deletedAt.isNull() &
+                  s.parseStatus.equals('parsed'),
+            ))
+            .get();
+    final day = toDubaiDate(postedAt);
+    for (final s in rows) {
+      final start = s.periodStart == null ? null : parseDate(s.periodStart!);
+      final end = s.periodEnd == null ? null : parseDate(s.periodEnd!);
+      if (start == null || end == null) continue;
+      if (day.daysSince(start) >= 0 && day.daysSince(end.addDays(-3)) <= 0) {
+        await _markRaw(rawId, 'covered', error: 'covered_by_statement');
+        return const IngestOutcome(
+          IngestStatus.ignored,
+          reason: 'covered_by_statement',
+        );
+      }
+    }
+    return null;
+  }
+
   Future<void> _markRaw(
     String rawId,
     String status, {
@@ -1025,7 +1181,22 @@ class IngestPipeline {
           merchant: p.merchantRaw,
           postedAt: postedAt,
           dateOnly: p.dateOnly,
-        );
+          // An email can be read hours after the text for the same payment
+          // (a backfill, a late alert): the same card, amount and merchant
+          // within a day, not yet seen by email, is that payment.
+          window: channel == TxnSource.email
+              ? emailCaptureWindow
+              : captureWindow,
+        ) ??
+        (input.historic
+            ? await _typedInSameDay(
+                channel,
+                p.amountMinor,
+                p.currency,
+                direction,
+                postedAt,
+              )
+            : null);
     if (dupe != null) {
       final sources = {
         ...(dupe.sources.isEmpty ? [dupe.source.wire] : dupe.sources),
@@ -1079,6 +1250,15 @@ class IngestPipeline {
       );
       await _markRaw(rawId, 'parsed', txId: dupe.id);
       return IngestOutcome(IngestStatus.merged, transactionId: dupe.id);
+    }
+
+    // History must not add a second copy of a stretch the person already
+    // brought in: their sheet, or a statement for this card.
+    if (input.historic) {
+      final covered =
+          await _coveredByImport(rawId, channel, p, postedAt) ??
+          await _coveredByStatement(rawId, account.id, postedAt);
+      if (covered != null) return covered;
     }
 
     // Categorise: the user's rules first, then what they confirmed before,

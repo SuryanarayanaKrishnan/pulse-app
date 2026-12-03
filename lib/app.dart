@@ -1,3 +1,4 @@
+import 'share/split_share_providers.dart';
 import 'core/ai/ai_review_providers.dart';
 import 'core/router/modal_tracker.dart';
 import 'features/assistant/assistant_sheet.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'backup/auto_backup.dart';
 import 'backup/backup_providers.dart';
 import 'household/household_providers.dart';
 import 'sync/sync_providers.dart';
@@ -27,6 +29,7 @@ import 'core/router/router.dart';
 import 'core/theme/mood.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/theme_mode.dart';
+import 'data/gmail_fill_providers.dart';
 import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
@@ -94,6 +97,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
     _noteOpen();
     _vaultCheckIn();
+    _gmailFill();
+    _ensureBackupOn();
     _router = buildRouter(
       session: ref.read(sessionProvider),
       analytics: ref.read(analyticsProvider),
@@ -117,6 +122,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      // Nothing can run when the app is deleted: send waiting changes now.
+      unawaited(ref.read(backupSchedulerProvider)?.onPaused());
+    }
     if (state == AppLifecycleState.resumed) {
       ref.read(captureServiceProvider).onResumed();
       // A new day (or payday) since the app was last in front: move "this
@@ -126,10 +135,41 @@ class _PulseAppState extends ConsumerState<PulseApp>
       _aiReview();
       _noteOpen();
       _vaultCheckIn();
+      _gmailFill();
       ref.read(backupSchedulerProvider)?.onResumed();
+      _ensureBackupOn();
       ref.read(syncServiceProvider)?.onResumed();
       ref.read(householdSchedulerProvider)?.onResume();
+      ref.read(splitShareSchedulerProvider)?.onResume();
       unawaited(ref.read(learningControllerProvider).flushIfDue());
+    }
+  }
+
+  /// New bank emails since the last read (at most every few hours), and the
+  /// first fill right after Gmail was connected in the browser. Never throws.
+  void _gmailFill() {
+    try {
+      unawaited(ref.read(gmailFillProvider.notifier).start());
+    } on Object catch (e) {
+      debugPrint('Gmail fill skipped: $e');
+    }
+  }
+
+  /// A signed-in person always has an encrypted cloud backup, without ever
+  /// setting one up (unless they turned it off). Never restores here and
+  /// never throws.
+  void _ensureBackupOn() {
+    try {
+      if (!ref.read(sessionProvider).signedIn) return;
+      final make = ref.read(autoBackupProvider);
+      if (make == null) return;
+      unawaited(
+        make().ensureOn().catchError(
+          (Object e) => AutoBackupOutcome(AutoBackupResult.failed, error: e),
+        ),
+      );
+    } on Object catch (e) {
+      debugPrint('Automatic backup check skipped: $e');
     }
   }
 
@@ -230,6 +270,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     // Same for sync: the service watches local writes while it is alive.
     ref.watch(syncServiceProvider);
     ref.watch(householdSchedulerProvider);
+    ref.watch(splitShareSchedulerProvider);
     final mood = ref.watch(moodProvider);
     return MaterialApp.router(
       title: Env.appName,

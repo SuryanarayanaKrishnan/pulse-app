@@ -123,10 +123,10 @@ class FamilyTile extends StatelessWidget {
       RowGroup(
         children: [
           ListRow(
-            title: 'Family',
-            subtitle: 'Shared spending, with privacy per person',
+            title: 'Household',
+            subtitle: 'Budgets and goals you share, with privacy per person',
             chevron: true,
-            onTap: () => context.push(Routes.family),
+            onTap: () => context.push(Routes.household),
           ),
         ],
       ),

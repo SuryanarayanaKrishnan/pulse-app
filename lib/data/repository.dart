@@ -264,6 +264,12 @@ abstract class PulseRepository {
   /// Stops reading this Gmail account. Statements already saved stay.
   Future<void> disconnectEmail(String connectionId);
 
+  /// A short-lived read-only Gmail token for this phone, so it reads its own
+  /// bank emails and the server never sees one. Null when there is no
+  /// server (sample data). Throws [ApiException] code `gmail_needs_reauth`
+  /// when Google ended the connection.
+  Future<GmailAccess?> gmailAccess(String connectionId) async => null;
+
   // ---- insights ----------------------------------------------------------------
 
   /// Income, spend and savings by month, plus the projected month-end balance.
@@ -292,6 +298,26 @@ abstract class PulseRepository {
   /// What [memberId] shares. Only the member themself can change it; for
   /// you this is your own privacy setting.
   Future<void> setSharing(String memberId, SharingLevel level);
+}
+
+/// Splits on the on-device ledger: take a split back (the Undo after a
+/// one-tap split) and keep a payback out of income and spending.
+abstract interface class SplitLedger {
+  /// Removes the expense [expenseId] from [groupId].
+  Future<void> deleteSplitExpense(String groupId, String expenseId);
+
+  /// Marks [txId] as money moving between you and a friend to settle a
+  /// split (they paid you back, or you paid them): not income, not spending.
+  /// [on] false puts it back as it was.
+  Future<void> markSplitPayback(String txId, {bool on = true});
+
+  /// After a shared group changed on another phone: adds my share of what
+  /// someone else paid to my transactions (once), and removes the share of
+  /// an expense that was deleted ([removedExpenses]).
+  Future<void> syncSharedShares(
+    String groupId, {
+    Set<String> removedExpenses = const {},
+  });
 }
 
 /// A repository that can say what net worth was on past days (stored daily

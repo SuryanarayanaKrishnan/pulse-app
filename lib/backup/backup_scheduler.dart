@@ -87,6 +87,18 @@ class BackupScheduler {
     if (s.dirty || stale) _arm(const Duration(seconds: 10));
   }
 
+  /// Call when the app goes to the background. Changes waiting for the
+  /// debounce go up now: the app may not come back (iOS can end it, the
+  /// person may delete it, a 7-day sideload may expire), and nothing runs
+  /// on delete. iOS gives a backgrounded app a short grace period, which a
+  /// typical incremental backup (a few changed chunks) fits in.
+  Future<bool> onPaused() async {
+    final s = service.state;
+    if (!s.cloud || !s.auto || !s.dirty) return false;
+    _timer?.cancel();
+    return fire();
+  }
+
   void _arm(Duration d) {
     if (_disposed) return;
     final s = service.state;

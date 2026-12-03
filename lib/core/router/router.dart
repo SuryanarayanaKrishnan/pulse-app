@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../capture/capture_source.dart';
 import '../../capture/shortcut_links.dart' show SetupTestReturn;
+import '../../features/statements/gmail_fill_screen.dart';
 import '../../features/auth/session.dart';
 import '../../features/backup/backup_screen.dart';
 import '../../features/privacy/learning_preview_screen.dart';
@@ -32,7 +33,6 @@ import '../../features/statements/statements_screen.dart';
 import '../../features/cards/cards_screen.dart';
 import '../../features/cards/checkout_view.dart';
 import '../../features/cards/ranked_screen.dart';
-import '../../features/family/family_screen.dart';
 import '../../features/goals/goal_detail_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/household/household_screen.dart';
@@ -73,6 +73,7 @@ abstract class Routes {
   static const applePaySetup = '/apple-pay-setup';
   static const captureGuide = '/capture-guide';
   static const appleIngest = '/apple-ingest';
+  static const gmailFill = '/gmail-fill';
   static const categories = '/categories';
   static const budgetSetup = '/budget-setup';
   static const budgetImport = '/budget-import';
@@ -164,6 +165,15 @@ GoRouter buildRouter({
             queryParameters: {'step': 'test'},
           ).toString();
         }
+        if (u.host == 'gmail' || u.path == '/gmail') {
+          // pulse://gmail?status=connected: back from Google's consent page.
+          return Uri(
+            path: Routes.gmailFill,
+            queryParameters: u.queryParameters.isEmpty
+                ? null
+                : u.queryParameters,
+          ).toString();
+        }
         return (u.host == 'ingest' || u.path == '/ingest')
             ? Uri(
                 path: Routes.appleIngest,
@@ -181,7 +191,11 @@ GoRouter buildRouter({
       }
       if (!session.connected) {
         // The Apple Pay guide is part of the connect step.
-        return {Routes.connect, Routes.applePaySetup}.contains(loc) ||
+        return {
+                  Routes.connect,
+                  Routes.applePaySetup,
+                  Routes.gmailFill,
+                }.contains(loc) ||
                 loc.startsWith('${Routes.captureGuide}/')
             ? null
             : Routes.connect;
@@ -198,7 +212,14 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: Routes.restore,
-        pageBuilder: (c, s) => fade(s, const RestoreScreen()),
+        pageBuilder: (c, s) => fade(
+          s,
+          RestoreScreen(
+            startAt: s.uri.queryParameters['step'] == 'secret'
+                ? 'secret'
+                : null,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.backup,
@@ -263,6 +284,11 @@ GoRouter buildRouter({
         path: Routes.appleIngest,
         name: 'apple_ingest',
         builder: (c, s) => AppleIngestScreen(params: s.uri.queryParameters),
+      ),
+      GoRoute(
+        path: Routes.gmailFill,
+        pageBuilder: (c, s) =>
+            fade(s, GmailFillScreen(status: s.uri.queryParameters['status'])),
       ),
       GoRoute(
         path: Routes.review,
@@ -368,7 +394,9 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.family,
         name: 'family',
-        builder: (c, s) => const FamilyScreen(),
+        // Family is part of Household now (members, invites); old links
+        // land there.
+        builder: (c, s) => const HouseholdScreen(),
       ),
       GoRoute(
         path: Routes.legacy,

@@ -25,6 +25,11 @@ const weakScore = 30;
 /// A tap and its SMS arrive within minutes of each other.
 const captureWindow = Duration(minutes: 60);
 
+/// A bank email may be read hours after the text or tap for the same payment
+/// (a Gmail backfill, a delayed alert). Each channel still claims a row once,
+/// so two real same-price payments that both channels saw stay two.
+const emailCaptureWindow = Duration(hours: 24);
+
 /// 0-100 similarity of two merchant descriptors; null when either is empty.
 int? merchantScore(String? a, String? b) {
   if (a == null || a.isEmpty || b == null || b.isEmpty) return null;
@@ -301,7 +306,9 @@ List<StoredTxn> _findCapture(
       t.merchantNormalized ?? t.merchantRaw,
     );
     if (score != null && score < minMerchantScore) continue;
-    out.add((t, score ?? 0, out.length));
+    // Ties go to the closest in time, so with two same-price payments a day
+    // apart each email claims its own one.
+    out.add((t, score ?? 0, t.postedAt.difference(postedAt).inSeconds.abs()));
   }
   out.sort((a, b) {
     final c = b.$2.compareTo(a.$2);

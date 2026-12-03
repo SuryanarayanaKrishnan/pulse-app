@@ -101,7 +101,12 @@ class TxTile extends ConsumerWidget {
       ),
       subtitle: [
         tx.category.label,
-        tx.source.label,
+        // Split: say plainly what counts as yours; the amount on the right
+        // stays what was charged.
+        if (tx.othersShare > 0.005)
+          'Your share ${Money.aed(tx.amount - tx.othersShare)}'
+        else
+          tx.source.label,
         if (tx.pendingHold)
           'Hold, waiting for the final charge'
         else if (tx.excluded)

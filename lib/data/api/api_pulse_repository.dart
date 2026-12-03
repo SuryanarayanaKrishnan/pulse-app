@@ -9,6 +9,7 @@ import '../models.dart';
 import '../repository.dart';
 import '../rules.dart';
 import '../statements.dart';
+import '../../core/utils/app_clock.dart';
 import 'api_exception.dart';
 import 'dto.dart';
 
@@ -961,6 +962,22 @@ class ApiPulseRepository
   @override
   Future<void> disconnectEmail(String connectionId) =>
       _delete('/v1/email-connections/$connectionId');
+
+  @override
+  Future<GmailAccess?> gmailAccess(String connectionId) async {
+    final j = await _send(
+      'POST',
+      '/v1/email-connections/$connectionId/access-token',
+      {},
+    );
+    final secs = (j['expires_in'] as num?)?.toInt() ?? 1800;
+    return GmailAccess(
+      token: j['access_token']! as String,
+      email: (j['email'] as String?) ?? '',
+      // Read-only and short: refreshed a little before Google expires it.
+      expiresAt: AppClock.now().add(Duration(seconds: secs - 120)),
+    );
+  }
 
   // ---- insights ----------------------------------------------------------------
   //

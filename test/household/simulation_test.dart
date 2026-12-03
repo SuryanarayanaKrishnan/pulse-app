@@ -47,7 +47,7 @@ class Phone {
       store: store,
       keys: keys,
       analytics: analytics,
-      transportFor: (_) => server,
+      transportFor: (_, _) => server,
       stateStoreFor: (_) => stateStore,
       newId: () => name.padRight(8, '0') + (n++).toString().padLeft(8, '0'),
       nowMs: clock,

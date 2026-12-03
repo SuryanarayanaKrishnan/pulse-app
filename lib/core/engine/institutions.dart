@@ -15,6 +15,7 @@ class Institution {
     this.aliases = const [],
     this.smsSenders = const [],
     this.textMarkers = const [],
+    this.emailDomains = const [],
   });
 
   /// Canonical key stored on transactions and used as the parser id.
@@ -23,6 +24,10 @@ class Institution {
   final List<String> aliases;
   final List<String> smsSenders;
   final List<String> textMarkers;
+
+  /// Domains the bank's alert and statement emails come from (`from:` in the
+  /// Gmail search). Subdomains count ("alerts.emiratesnbd.com").
+  final List<String> emailDomains;
 
   List<String> get allNames => [key, name, ...aliases];
 }
@@ -82,6 +87,50 @@ class InstitutionRegistry {
     for (final e in _remoteSenders.entries) ...e.value,
   ];
 
+  /// Email domains delivered with the signed `parser_rules` pack
+  /// (`email_domains`), by institution key.
+  Map<String, Set<String>> _remoteDomains = const {};
+
+  void setRemoteEmailDomains(Map<String, Iterable<String>> domains) {
+    _remoteDomains = {
+      for (final e in domains.entries)
+        if (_items.containsKey(e.key))
+          e.key: {
+            for (final d in e.value)
+              if (RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$')
+                  .hasMatch(d.toLowerCase()))
+                d.toLowerCase(),
+          },
+    };
+  }
+
+  /// Every bank email domain, built-in and from the pack, by institution key.
+  Map<String, Set<String>> get emailDomainsByKey => {
+    for (final i in _items.values)
+      i.key: {...i.emailDomains, ...?_remoteDomains[i.key]},
+  };
+
+  /// The institution an email address belongs to, by its domain (or a
+  /// subdomain of it). `Name <alerts@info.emiratesnbd.com>` works too.
+  String? fromEmailAddress(String? address) {
+    if (address == null) return null;
+    final at = address.lastIndexOf('@');
+    if (at < 0) return null;
+    final domain = address
+        .substring(at + 1)
+        .split('>')
+        .first
+        .trim()
+        .toLowerCase();
+    if (domain.isEmpty) return null;
+    for (final e in emailDomainsByKey.entries) {
+      for (final d in e.value) {
+        if (domain == d || domain.endsWith('.$d')) return e.key;
+      }
+    }
+    return null;
+  }
+
   String? fromSender(String? sender) {
     if (sender == null || sender.isEmpty) return null;
     final n = normName(sender);
@@ -103,6 +152,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['ENBD', 'Emirates National Bank of Dubai'],
     smsSenders: ['ENBD', 'EmiratesNBD', 'Emirates NBD'],
     textMarkers: ['EMIRATES NBD', 'EMIRATESNBD.COM', 'ENBD'],
+    emailDomains: ['emiratesnbd.com'],
   ),
   Institution(
     key: 'adcb',
@@ -110,6 +160,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['Abu Dhabi Commercial Bank'],
     smsSenders: ['ADCB'],
     textMarkers: ['ABU DHABI COMMERCIAL BANK', 'ADCB'],
+    emailDomains: ['adcb.com'],
   ),
   Institution(
     key: 'fab',
@@ -117,6 +168,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['FAB', 'Bank FAB', 'BankFAB'],
     smsSenders: ['FAB', 'BankFAB'],
     textMarkers: ['FIRST ABU DHABI BANK', 'BANKFAB.COM', 'BANK FAB'],
+    emailDomains: ['bankfab.com'],
   ),
   Institution(
     key: 'mashreq',
@@ -124,6 +176,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['Mashreq Bank', 'MashreqBank'],
     smsSenders: ['MASHREQ', 'Mashreq'],
     textMarkers: ['MASHREQ', 'MASHREQBANK'],
+    emailDomains: ['mashreq.com', 'mashreqbank.com'],
   ),
   Institution(
     key: 'rakbank',
@@ -131,6 +184,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['RAK Bank', 'National Bank of Ras Al Khaimah'],
     smsSenders: ['RAKBANK', 'RAK BANK'],
     textMarkers: ['RAKBANK', 'RAK BANK'],
+    emailDomains: ['rakbank.ae'],
   ),
   Institution(
     key: 'dib',
@@ -138,6 +192,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['DIB'],
     smsSenders: ['DIB', 'DubaiIslamic', 'DubaiIslamicBank'],
     textMarkers: ['DUBAI ISLAMIC BANK', 'DIB'],
+    emailDomains: ['dib.ae'],
   ),
   Institution(
     key: 'adib',
@@ -145,6 +200,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['ADIB'],
     smsSenders: ['ADIB'],
     textMarkers: ['ABU DHABI ISLAMIC BANK', 'ADIB'],
+    emailDomains: ['adib.ae', 'adib.com'],
   ),
   Institution(
     key: 'hsbc',
@@ -152,6 +208,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['HSBC', 'HSBC Bank Middle East'],
     smsSenders: ['HSBC', 'HSBCUAE'],
     textMarkers: ['HSBC'],
+    emailDomains: ['hsbc.ae'],
   ),
   Institution(
     key: 'citi',
@@ -159,6 +216,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['Citi', 'Citibank', 'Citibank UAE'],
     smsSenders: ['Citibank', 'CITI', 'Citi'],
     textMarkers: ['CITIBANK', 'CITI'],
+    emailDomains: ['citi.com', 'citibank.com'],
   ),
   Institution(
     key: 'cbd',
@@ -166,6 +224,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['CBD'],
     smsSenders: ['CBD', 'CBDUAE'],
     textMarkers: ['COMMERCIAL BANK OF DUBAI', 'CBD'],
+    emailDomains: ['cbd.ae'],
   ),
   Institution(
     key: 'eib',
@@ -173,6 +232,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['EIB', 'Emirates Islamic Bank'],
     smsSenders: ['EmiratesIslamic', 'EIB', 'E-Islamic'],
     textMarkers: ['EMIRATES ISLAMIC'],
+    emailDomains: ['emiratesislamic.ae'],
   ),
   Institution(
     key: 'liv',
@@ -180,6 +240,7 @@ final institutions = InstitutionRegistry(const [
     aliases: ['Liv.', 'Liv by Emirates NBD'],
     smsSenders: ['LIV', 'Liv.'],
     textMarkers: ['LIV.ME', 'LIV BANKING', 'LIV'],
+    emailDomains: ['liv.me'],
   ),
   Institution(
     key: 'wio',
@@ -187,5 +248,6 @@ final institutions = InstitutionRegistry(const [
     aliases: ['Wio'],
     smsSenders: ['Wio', 'WioBank'],
     textMarkers: ['WIO BANK', 'WIO'],
+    emailDomains: ['wio.io'],
   ),
 ]);

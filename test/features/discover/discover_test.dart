@@ -90,8 +90,11 @@ void main() {
     await _pump(tester, '/budget');
     expect(find.byKey(const Key('shortcut-recurring')), findsOneWidget);
     expect(find.byKey(const Key('shortcut-household')), findsOneWidget);
-    expect(find.byKey(const Key('shortcut-all')), findsNothing,
-        reason: 'Search lives in the header now, not as a chip');
+    expect(
+      find.byKey(const Key('shortcut-all')),
+      findsNothing,
+      reason: 'Search lives in the header now, not as a chip',
+    );
     expect(find.byKey(const Key('open_search')), findsOneWidget);
     await tester.tap(find.byKey(const Key('shortcut-recurring')));
     for (var i = 0; i < 10; i++) {
@@ -223,12 +226,17 @@ void _discoverEverywhere() {
     });
   }
 
-  testWidgets('Splits puts Family and Household under the title', (
-    tester,
-  ) async {
-    await _pump(tester, '/splits');
-    expect(find.byKey(const Key('shortcut-family')), findsOneWidget);
-    expect(find.byKey(const Key('shortcut-household')), findsOneWidget);
+  test('one place to split: no separate Family entry; roommate and family '
+      'words find the right feature', () {
+    expect(pulseFeatures.where((f) => f.id == 'family'), isEmpty);
+    expect(
+      pulseFeatures.where((f) => f.matches('roommate')).map((f) => f.id),
+      contains('split-tx'),
+    );
+    expect(
+      pulseFeatures.where((f) => f.matches('family')).map((f) => f.id),
+      contains('household'),
+    );
   });
 
   testWidgets('search finds AI, calendar and splitting by plain words', (

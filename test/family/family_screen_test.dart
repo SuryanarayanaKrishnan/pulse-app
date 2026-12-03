@@ -64,6 +64,8 @@ void main() {
       expect(find.text('Animulla'), findsOneWidget);
       expect(find.textContaining('not joined yet'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Cancel'));
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Cancel'));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 100));

@@ -86,6 +86,11 @@ class DeviceRestoreHost implements RestoreHost {
   Future<bool> hasExistingData() async {
     final db = live;
     if (db == null) return false;
+    return hasUserData(db);
+  }
+
+  /// Whether [db] holds anything the person entered or captured.
+  static Future<bool> hasUserData(PulseDatabase db) async {
     for (final t in const [
       'transactions',
       'accounts',
@@ -213,6 +218,32 @@ class RestoreService {
     final engine = BackupEngine(provider: provider, dataKey: dataKey);
     final versions = await engine.versions();
     if (versions.isEmpty) throw const NoBackupFound();
+    return UnlockedBackup(
+      provider: provider,
+      envelope: env,
+      dataKey: dataKey,
+      versions: versions,
+      corrupt: engine.corruptManifests,
+      source: source,
+    );
+  }
+
+  /// Opens the backup with a data key this phone still holds (the iOS
+  /// Keychain keeps it after the app is deleted). No secret is typed. Returns
+  /// null when the key does not open any snapshot (an older backup lineage),
+  /// so the caller can fall back to the recovery phrase.
+  Future<UnlockedBackup?> unlockWithDataKey(
+    BackupProvider provider,
+    Uint8List dataKey, {
+    required String source,
+  }) async {
+    await provider.ensureReady();
+    final env =
+        await BackupEngine.readEnvelope(provider) ??
+        (throw const NoBackupFound());
+    final engine = BackupEngine(provider: provider, dataKey: dataKey);
+    final versions = await engine.versions();
+    if (versions.isEmpty) return null;
     return UnlockedBackup(
       provider: provider,
       envelope: env,

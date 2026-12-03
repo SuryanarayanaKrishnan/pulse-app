@@ -1,5 +1,7 @@
 # Household planning
 
+> **2026-12 change:** splitting a cost lives only in Splits (with anyone: partner, roommate, friend). Household no longer has its own "Shared bills" screen; existing `household_bills` rows are kept untouched in the log but not shown. The old Family screen is part of Household (members, invites, waiting to join). Household = couple/family mode: shared budgets, goals, net worth.
+
 A couple or family manages money jointly while everything stays on-device first and end-to-end encrypted. It reuses the sync machinery (`docs/SYNC.md`): the same change-log merge, hybrid clocks, segment codec and transport interface, with a separate log, a separate key and a strict privacy gate. Free: no new paid service; `qr_flutter` (BSD) draws the invite QR and `mobile_scanner` (BSD) reads it.
 
 ## What the user sees
@@ -67,29 +69,12 @@ A remaining member's phone shows "<name> changed the household code" and **Enter
 
 ## Transport
 
-`SyncTransport` is reused unchanged.
+`SyncTransport` is reused unchanged. Since 2026-12 the household log goes through the backend's **share relay** (`RelayTransport`, `lib/share/relay_transport.dart`; one relay for couple mode and shared split groups, see `docs/SHARING.md`). The channel is the household id; the relay checks an access token derived from the household key (HKDF `share.relay.token`) and keeps only its SHA-256. The never-created Supabase bucket `pulse-households` and its transport are gone.
 
 | Transport | Status |
 | --- | --- |
-| `MemorySyncTransport` (shared "server") | Implemented; used by the two-member simulation. |
-| `SupabaseHouseholdTransport` (`pulse-households` bucket, `<household id>/household/<household id>/<device>/<seq>.seg`) | **Compiled but NOT tested against a real Supabase project.** |
-
-Members are different Supabase users, so the per-user policies of `docs/BACKUP.md` do not apply. Proposed policy (also untested): the random household id is the capability, and the objects are ciphertext.
-
-```sql
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('pulse-households', 'pulse-households', false, 5242880)
-on conflict (id) do nothing;
-
-create policy "household read"   on storage.objects for select to authenticated
-  using (bucket_id = 'pulse-households');
-create policy "household insert" on storage.objects for insert to authenticated
-  with check (bucket_id = 'pulse-households' and (storage.foldername(name))[1] ~ '^[0-9a-f]{32}$');
-create policy "household update" on storage.objects for update to authenticated
-  using (bucket_id = 'pulse-households') with check (bucket_id = 'pulse-households');
-```
-
-This lets any signed-in user list and read any household's ciphertext if they can guess a 128-bit id and path (they cannot decrypt it). Tighten it (for example a `households` table the server checks membership against) before relying on it; that needs server-visible membership, which the E2E design avoids on purpose.
+| `MemorySyncTransport` (shared "server") | Used by the two-member simulation. |
+| `RelayTransport` (`/v1/share/<household id>/objects/household/<household id>/<device>/<seq>.seg`) | Tested end to end with two different accounts against the real backend in CI (job "Two phones (real server)", `test/live`). |
 
 ## Schema v6 and sync
 
@@ -113,7 +98,7 @@ Does not protect against: someone who has the invite code or the key; a member w
 - **Re-keying is manual and in person.** Removing someone or changing the code needs every remaining member to enter the new code; until they do, they keep writing to the old log (which the removed member can still read) and see a notice. Two members re-keying at the same time produce two competing households (agree on one, the other adopts its code). A removed member keeps everything they already saw and any copy of the old code. Leaving does not re-key by itself: someone must tap Change household code afterwards. Not tested with real phones or a real server.
 - **One household per phone, one phone per member.** A second phone of the same person would be a second member; it would need its own invite. The key is not in backups, so a restored phone shows "needs a new invite".
 - **The in-app QR scanner is unverified on devices.** `mobile_scanner` 7.5 (Android: CameraX plus the bundled ML Kit barcode model, which adds a few MB; iOS: Apple Vision) with the CAMERA permission and `NSCameraUsageDescription` already in the app for photos. The plugin ships its own R8 keep rules, but no Android release build (R8) or iOS build was run where this was written: build both once before relying on it. The scanner has no automated test (no camera in CI); only the code check is unit tested.
-- **Real network unverified**: Supabase transport and policy, background sync (runs on local writes with a debounce and on resume only), two real phones.
+- **Real network**: the relay is tested with two accounts against the real backend in CI. Not yet confirmed on two real phones; sync runs on local writes (debounced) and on resume only, so a partner's change shows when the app is opened.
 - **Shared accounts**: if both members add the same joint account and mark it Shared, it is counted twice. No de-duplication.
 - **Net worth lines are snapshots** of values computed on the owner's phone (balances, valuations, FX are AED only); no joint history chart. Stocks and ETFs cannot be shared yet. Non-AED amounts are left out of spending totals.
 - **Window**: only this and the previous month of transactions are shared.

@@ -142,3 +142,83 @@ List<(Member, double)> peopleBalances(List<SplitGroup> groups) {
   ]..sort((a, b) => b.$2.abs().compareTo(a.$2.abs()));
   return out;
 }
+
+/// Someone you split with, for the one-tap "Split with" buttons: the group
+/// a new split with them goes into, and who they are in it.
+class SplitPerson {
+  const SplitPerson({
+    required this.groupId,
+    required this.memberId,
+    required this.name,
+  });
+  final String groupId;
+  final String memberId;
+  final String name;
+}
+
+/// The people you split with, most recently used first, one per name. A
+/// friend in a two-person group ("you and Ali") is reached through that
+/// group; otherwise through the group you last split something in with them.
+List<SplitPerson> splitPeople(List<SplitGroup> groups) {
+  final best = <String, (SplitPerson, bool, DateTime)>{};
+  for (final g in groups) {
+    final pair = g.members.length == 2;
+    for (final m in g.members) {
+      if (m.id == 'me' || m.name.trim().isEmpty) continue;
+      var last = DateTime(2000);
+      for (final e in g.expenses) {
+        if ((e.participants.contains(m.id) || e.paidBy == m.id) &&
+            e.date.isAfter(last)) {
+          last = e.date;
+        }
+      }
+      final key = m.name.trim().toLowerCase();
+      final prev = best[key];
+      final better =
+          prev == null ||
+          (pair && !prev.$2) ||
+          (pair == prev.$2 && last.isAfter(prev.$3));
+      if (better) {
+        best[key] = (
+          SplitPerson(groupId: g.id, memberId: m.id, name: m.name.trim()),
+          pair,
+          last,
+        );
+      }
+    }
+  }
+  final out = best.values.toList()..sort((a, b) => b.$3.compareTo(a.$3));
+  return [for (final e in out) e.$1];
+}
+
+/// A split of your own payment [tx] with [person], half each: you paid, so
+/// they owe you the other half.
+SplitExpense halfWith(Transaction tx, SplitPerson person, {String? id}) =>
+    SplitExpense(
+      id: id ?? 'new${tx.id}',
+      title: tx.merchant,
+      paidBy: 'me',
+      amount: tx.amount,
+      participants: ['me', person.memberId],
+      date: tx.date,
+      transactionId: tx.id,
+    );
+
+/// The payments that settle everything between you and the person called
+/// [name], group by group: they pay you what they owe, you pay them what
+/// you owe.
+List<(String groupId, Settlement)> settleUpWith(
+  List<SplitGroup> groups,
+  String name,
+) {
+  final key = name.trim().toLowerCase();
+  return [
+    for (final g in groups)
+      for (final s in simplifyDebts(groupBalances(g)))
+        if ((s.from == 'me' &&
+                g.member(s.to)?.name.trim().toLowerCase() == key) ||
+            (s.to == 'me' &&
+                g.member(s.from)?.name.trim().toLowerCase() == key))
+          (g.id, s),
+  ];
+}

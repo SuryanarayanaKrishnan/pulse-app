@@ -1,35 +1,24 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/engine/dates.dart';
-import '../../core/household/household_engine.dart';
 import '../../core/household/household_models.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../family/family_screen.dart' show PendingInvitesSection;
 import '../../core/widgets/widgets.dart';
 import '../../data/household_service.dart';
 import '../../household/household_providers.dart';
-import '../goals/goal_widgets.dart' show aedMinor;
 import '../categories/category_picker.dart';
 import 'household_common.dart';
 import 'invite_scanner.dart';
 
 void _toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
-String _ordinal(int n) {
-  if (n >= 11 && n <= 13) return '${n}th';
-  return '$n${switch (n % 10) {
-    1 => 'st',
-    2 => 'nd',
-    3 => 'rd',
-    _ => 'th',
-  }}';
-}
 
 /// Settings > Household: start or join one, invite, members, shared bills
 /// and leaving.
@@ -72,7 +61,7 @@ class _Intro extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
           child: Text(
-            'Share a budget, goals, bills and what you own with your partner or family. Everything else stays private.',
+            'Share a budget, goals and what you own with your partner or family. Everything else stays private. To split a cost, use Splits.',
             style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
           ),
         ),
@@ -129,6 +118,9 @@ class _Intro extends StatelessWidget {
             ],
           ),
         ),
+        // Invites sent before the household started here (the old Family
+        // screen) stay visible until they join or are cancelled.
+        const PendingInvitesSection(),
       ],
     );
   }
@@ -143,12 +135,6 @@ class _Home extends ConsumerWidget {
     final c = context.pc;
     final status = ref.watch(householdStatusProvider);
     final svc = ref.read(householdServiceProvider);
-    final today = DateTime.now();
-    final bills = upcomingBills(
-      j.bills,
-      toDubaiDate(today),
-      j.me,
-    );
     final keyMissing = status.keyMissing;
     final rot = ref.watch(householdRotationProvider).value;
     final removedMe = rot?.removed ?? false;
@@ -259,6 +245,7 @@ class _Home extends ConsumerWidget {
               ),
           ],
         ),
+        const PendingInvitesSection(),
         const SectionHeader('What you share'),
         RowGroup(
           children: [
@@ -277,44 +264,20 @@ class _Home extends ConsumerWidget {
             ),
           ],
         ),
-        SectionHeader(
-          'Shared bills',
-          action: 'Add',
-          onAction: () => showPulseSheet<void>(
-            context,
-            full: true,
-            builder: (_) => BillSheet(j),
-          ),
-        ),
-        if (bills.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-            child: Text(
-              'Rent, internet, the helper: add what you split and see what each person owes.',
-              style: context.tt.bodySmall,
+        // Splitting a cost lives in one place, Splits, for anyone: partner,
+        // roommate or friend. The household shares budgets and goals.
+        RowGroup(
+          children: [
+            ListRow(
+              key: const Key('household_split_pointer'),
+              leading: const IconWell(Icons.call_split_rounded),
+              title: 'Split rent or a bill',
+              subtitle: 'Do it in Splits, with anyone. Only your share counts in your budget.',
+              chevron: true,
+              onTap: () => context.go(Routes.splits),
             ),
-          )
-        else
-          RowGroup(
-            children: [
-              for (final b in bills)
-                ListRow(
-                  key: Key('bill_${b.bill.id}'),
-                  title: b.bill.name,
-                  subtitle:
-                      'Due ${_ordinal(b.bill.dueDay)} · your share ${aedMinor(b.myShareMinor)}',
-                  trailing: Text(
-                    aedMinor(b.bill.amountMinor),
-                    style: PulseTheme.amount(c.textPrimary, size: 15),
-                  ),
-                  onTap: () => showPulseSheet<void>(
-                    context,
-                    full: true,
-                    builder: (_) => BillSheet(j, bill: b.bill),
-                  ),
-                ),
-            ],
-          ),
+          ],
+        ),
         const SectionHeader('Sharing status'),
         RowGroup(
           children: [
@@ -873,188 +836,6 @@ class _AdoptState extends ConsumerState<AdoptCodeSheet> {
 final _inviteCodeProvider = FutureProvider.autoDispose<String?>(
   (ref) => ref.watch(householdServiceProvider).inviteCode(),
 );
-
-// ---- bills -------------------------------------------------------------------------
-
-class BillSheet extends ConsumerStatefulWidget {
-  const BillSheet(this.j, {super.key, this.bill});
-  final JointData j;
-  final HBill? bill;
-  @override
-  ConsumerState<BillSheet> createState() => _BillState();
-}
-
-class _BillState extends ConsumerState<BillSheet> {
-  late final _name = TextEditingController(text: widget.bill?.name);
-  late final _amount = TextEditingController(
-    text: widget.bill == null
-        ? ''
-        : (widget.bill!.amountMinor / 100).toStringAsFixed(
-            widget.bill!.amountMinor % 100 == 0 ? 0 : 2,
-          ),
-  );
-  late int _day = widget.bill?.dueDay ?? 1;
-  late double _mine = () {
-    final b = widget.bill;
-    if (b == null) return 50.0;
-    return (b.split[widget.j.me] ?? 5000) / 100;
-  }();
-
-  bool get _two => widget.j.members.length == 2;
-  int? get _amountMinor {
-    final v = double.tryParse(_amount.text.replaceAll(',', ''));
-    return v == null || v <= 0 ? null : (v * 100).round();
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _amount.dispose();
-    super.dispose();
-  }
-
-  Map<String, int> get _split {
-    final j = widget.j;
-    if (!_two) return equalSplit(j.memberIds);
-    final other = j.members.firstWhere((m) => m.id != j.me).id;
-    final mine = (_mine * 100).round();
-    return {j.me: mine, other: 10000 - mine};
-  }
-
-  Future<void> _save() async {
-    final svc = ref.read(householdServiceProvider);
-    await svc.saveBill(
-      HBill(
-        id: widget.bill?.id ?? svc.newRowId(),
-        name: _name.text.trim(),
-        amountMinor: _amountMinor!,
-        dueDay: _day,
-        categoryId: widget.bill?.categoryId,
-        split: _split,
-      ),
-    );
-    ref.invalidate(jointDataProvider);
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pc;
-    final j = widget.j;
-    final amount = _amountMinor ?? 0;
-    final shares = billShares(
-      HBill(
-        id: 'x',
-        name: 'x',
-        amountMinor: amount,
-        dueDay: _day,
-        split: _split,
-      ),
-    );
-    return SheetScaffold(
-      title: widget.bill == null ? 'Add a shared bill' : 'Edit bill',
-      subtitle: 'Something you pay every month and split.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            key: const Key('bill_name'),
-            controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Name, e.g. Rent'),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: Space.md),
-          TextField(
-            key: const Key('bill_amount'),
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              hintText: 'Amount each month',
-              prefixIcon: CurrencyPrefix('AED'),
-              prefixIconConstraints: kCurrencyPrefixConstraints,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: Space.lg),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Due on the ${_ordinal(_day)}',
-                  style: context.tt.bodyLarge,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Earlier',
-                onPressed: _day > 1 ? () => setState(() => _day--) : null,
-                icon: const Icon(Icons.remove_circle_outline_rounded),
-              ),
-              IconButton(
-                tooltip: 'Later',
-                onPressed: _day < 28 ? () => setState(() => _day++) : null,
-                icon: const Icon(Icons.add_circle_outline_rounded),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.sm),
-          if (_two) ...[
-            Text('Split', style: context.tt.titleSmall),
-            Slider(
-              key: const Key('bill_split'),
-              value: _mine,
-              min: 0,
-              max: 100,
-              divisions: 20,
-              onChanged: (v) => setState(() => _mine = v),
-            ),
-          ] else
-            Text(
-              'Split equally between ${j.members.length} people',
-              style: context.tt.bodyMedium,
-            ),
-          RowGroup(
-            padding: EdgeInsets.zero,
-            children: [
-              for (final m in j.members)
-                ListRow(
-                  dense: true,
-                  leading: MemberAvatar(m.name, me: m.id == j.me, size: 28),
-                  title: m.id == j.me ? 'You' : m.name,
-                  trailing: Text(
-                    aedMinor(shares[m.id] ?? 0),
-                    style: PulseTheme.amount(c.textPrimary, size: 15),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: Space.xl),
-          PrimaryButton(
-            key: const Key('bill_save'),
-            label: 'Save',
-            onPressed: _name.text.trim().isEmpty || _amountMinor == null
-                ? null
-                : _save,
-          ),
-          if (widget.bill != null) ...[
-            const SizedBox(height: Space.sm),
-            TextAction(
-              'Remove bill',
-              color: c.negative,
-              onTap: () async {
-                await ref
-                    .read(householdServiceProvider)
-                    .deleteBill(widget.bill!.id);
-                ref.invalidate(jointDataProvider);
-                if (context.mounted) Navigator.of(context).pop();
-              },
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
 
 // ---- joint limits (opened from the Budget screen) ------------------------------------
 

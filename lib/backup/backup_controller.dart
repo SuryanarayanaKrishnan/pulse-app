@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart' show debugPrint;
+
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
@@ -20,6 +22,7 @@ import 'backup_provider.dart';
 import 'backup_state.dart';
 import 'key_envelope.dart';
 import 'recovery_phrase.dart';
+import 'recovery_secret_store.dart';
 
 /// What the Backup screens talk to. The real implementation is
 /// [BackupService]; demo builds (no on-device database) get a canned one.
@@ -119,7 +122,13 @@ class BackupService implements BackupController {
     this.kdf = KdfParams.production,
     DateTime Function()? clock,
     this.chunkSize = 2 * 1024 * 1024,
+    this.phraseStore,
   }) : _clock = clock ?? DateTime.now;
+
+  /// Where the phrase that automatic backup made is kept (see
+  /// recovery_secret_store.dart). Kept in step when the secret changes, so
+  /// Backup never shows a phrase that no longer opens the backup.
+  final RecoverySecretStore? phraseStore;
 
   final PulseDatabase db;
   final KvStore kv;
@@ -135,6 +144,10 @@ class BackupService implements BackupController {
 
   static const _stateKey = 'backup.state';
   static const _envelopeKey = 'backup.envelope';
+
+  /// Set when the person turns backup off, so automatic backup never turns
+  /// it back on behind their back. Cleared when they turn it on again.
+  static const optedOutKey = 'backup.opted_out';
   BackupState _state = const BackupState();
   final _ctl = StreamController<BackupState>.broadcast();
   Future<BackupStats?>? _inflight;
@@ -230,6 +243,12 @@ class BackupService implements BackupController {
       await cloud!.write(keyObject, env.encode());
     await keys.save(dataKey);
     await _saveEnvelope(env);
+    await kv.remove(optedOutKey);
+    final ps = phraseStore;
+    if (ps != null) {
+      final n = _phraseOrNull(secretNorm, secretKind);
+      n == null ? await ps.clear() : await ps.save(n);
+    }
     await _set(
       BackupState(
         enabled: true,
@@ -352,9 +371,19 @@ class BackupService implements BackupController {
     // Remote first: if it fails nothing has changed anywhere.
     if (_state.cloud) await cloud!.write(keyObject, fresh.encode());
     await _saveEnvelope(fresh);
+    final ps = phraseStore;
+    if (ps != null) {
+      final n = _phraseOrNull(next, nextKind);
+      n == null ? await ps.clear() : await ps.save(n);
+    }
     await _set(_state.copyWith(secretKind: nextKind));
     analytics.track(AnalyticsEvent.backupPassphraseChanged);
   }
+
+  static String? _phraseOrNull(String secret, String kind) =>
+      kind == 'phrase' && RecoveryPhrase.isValid(secret)
+      ? RecoveryPhrase.normalize(secret)
+      : null;
 
   static bool _same(Uint8List a, Uint8List b) {
     if (a.length != b.length) return false;
@@ -452,6 +481,8 @@ class BackupService implements BackupController {
   Future<void> disable() async {
     await keys.clear();
     await kv.remove(_envelopeKey);
+    await kv.write(optedOutKey, '1');
+    await phraseStore?.clear();
     await _set(const BackupState());
     analytics.track(AnalyticsEvent.backupDisabled);
   }

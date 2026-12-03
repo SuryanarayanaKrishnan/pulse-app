@@ -103,7 +103,7 @@ final nudges = <Nudge>[
     id: 'household',
     icon: Icons.home_work_outlined,
     title: 'Share with a partner',
-    body: 'Household shares a budget and bills with someone you trust.',
+    body: 'Household shares budgets and goals with someone you trust.',
     route: Routes.household,
   ),
   const Nudge(
@@ -112,13 +112,6 @@ final nudges = <Nudge>[
     title: 'Ask Pulse',
     body: 'Tap the sparkle at the bottom, then type what you want to know.',
     route: Routes.ai,
-  ),
-  const Nudge(
-    id: 'family',
-    icon: Icons.groups_2_outlined,
-    title: 'Add your family',
-    body: 'See shared spending together. Each person chooses what to share.',
-    route: Routes.family,
   ),
   const Nudge(
     id: 'backup',

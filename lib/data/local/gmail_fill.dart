@@ -1,0 +1,388 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../core/engine/bank_email.dart';
+import '../../core/engine/dates.dart';
+import '../../core/engine/types.dart';
+import '../../core/utils/app_clock.dart';
+import '../api/api_exception.dart';
+import '../statements.dart';
+import 'database.dart';
+import 'ingest_pipeline.dart';
+
+/// One page of a Gmail search.
+class GmailPage {
+  const GmailPage(this.ids, this.next);
+  final List<String> ids;
+  final String? next;
+}
+
+/// The two Gmail calls the fill needs. Read-only; runs on the phone.
+abstract class GmailReader {
+  Future<GmailPage> search(String query, {String? pageToken});
+  Future<Map<String, Object?>> message(String id);
+}
+
+/// Gmail's REST API with an access token from [GmailAccess]. The token is
+/// fetched again once if Google says it expired.
+class HttpGmailReader implements GmailReader {
+  HttpGmailReader(this._token, {Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: 'https://gmail.googleapis.com/gmail/v1/users/me',
+              connectTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 30),
+            ),
+          );
+
+  final Future<String> Function({bool fresh}) _token;
+  final Dio _dio;
+
+  Future<Response<Map<String, Object?>>> _get(
+    String path,
+    Map<String, Object?> q,
+  ) async {
+    Future<Response<Map<String, Object?>>> go(String t) => _dio.get(
+      path,
+      queryParameters: q,
+      options: Options(headers: {'Authorization': 'Bearer $t'}),
+    );
+    try {
+      return await go(await _token());
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 401) rethrow;
+      return go(await _token(fresh: true));
+    }
+  }
+
+  @override
+  Future<GmailPage> search(String query, {String? pageToken}) async {
+    final r = await _get('/messages', {
+      'q': query,
+      'maxResults': 500,
+      'pageToken': ?pageToken,
+    });
+    final j = r.data ?? const {};
+    return GmailPage([
+      for (final m in (j['messages'] as List?) ?? const [])
+        if (m is Map && m['id'] is String) m['id']! as String,
+    ], j['nextPageToken'] as String?);
+  }
+
+  @override
+  Future<Map<String, Object?>> message(String id) async =>
+      (await _get('/messages/$id', {'format': 'full'})).data ?? const {};
+}
+
+enum GmailFillPhase {
+  connecting,
+  searching,
+  reading,
+  done,
+  needsSignIn,
+  failed,
+}
+
+/// What the fill screen shows while bank emails are read.
+@immutable
+class GmailFillProgress {
+  const GmailFillProgress({
+    this.phase = GmailFillPhase.connecting,
+    this.found = 0,
+    this.read = 0,
+    this.added = 0,
+    this.matched = 0,
+    this.alreadyImported = 0,
+    this.newCards = const [],
+    this.newestDay,
+    this.oldestDay,
+  });
+
+  final GmailFillPhase phase;
+
+  /// Bank emails in the window, and how many are read so far.
+  final int found, read;
+
+  /// New payments, and payments already in Pulse that the email confirmed
+  /// (a text, a tap, a typed payment).
+  final int added, matched;
+
+  /// Left out because a sheet or statement already covers that day.
+  final int alreadyImported;
+
+  /// Cards and accounts found in the emails that Pulse did not have.
+  final List<String> newCards;
+  final CalDate? newestDay, oldestDay;
+
+  bool get running =>
+      phase == GmailFillPhase.connecting ||
+      phase == GmailFillPhase.searching ||
+      phase == GmailFillPhase.reading;
+
+  double get fraction => found == 0 ? 0 : (read / found).clamp(0, 1);
+
+  GmailFillProgress copyWith({
+    GmailFillPhase? phase,
+    int? found,
+    int? read,
+    int? added,
+    int? matched,
+    int? alreadyImported,
+    List<String>? newCards,
+    CalDate? newestDay,
+    CalDate? oldestDay,
+  }) => GmailFillProgress(
+    phase: phase ?? this.phase,
+    found: found ?? this.found,
+    read: read ?? this.read,
+    added: added ?? this.added,
+    matched: matched ?? this.matched,
+    alreadyImported: alreadyImported ?? this.alreadyImported,
+    newCards: newCards ?? this.newCards,
+    newestDay: newestDay ?? this.newestDay,
+    oldestDay: oldestDay ?? this.oldestDay,
+  );
+}
+
+/// How far back the first fill reads: six months of bank emails is enough to
+/// see every card, its bill cycle and a typical month, and stays quick.
+const gmailFirstFillDays = 183;
+
+/// Every later fill starts this far before the last one ended, so an email
+/// that arrived late is not missed (each message is read once anyway).
+const gmailOverlapDays = 2;
+
+/// Most emails one fill reads.
+const gmailMaxMessages = 3000;
+
+/// Reads bank alert emails from Gmail **on this phone** and runs each one
+/// through the same pipeline as a bank text, so one purchase is one payment
+/// whichever way it arrived. Newest emails first: this month is on screen
+/// within seconds while older months keep filling in.
+///
+/// What it never does: store or upload an email body (the parser gets the
+/// subject and the top of the body, then it is dropped); add a payment to a
+/// stretch the person imported from a sheet or a statement; pop a "Logged"
+/// banner for history.
+class GmailFillService {
+  GmailFillService({
+    required this.db,
+    required this.pipeline,
+    required this.access,
+    GmailReader Function(Future<String> Function({bool fresh}) token)?
+    readerFor,
+    this.batchSize = 25,
+    this.concurrency = 6,
+  }) : _readerFor = readerFor ?? ((t) => HttpGmailReader(t));
+
+  final PulseDatabase db;
+  final IngestPipeline pipeline;
+  final Future<GmailAccess?> Function(String connectionId) access;
+  final GmailReader Function(Future<String> Function({bool fresh}) token)
+  _readerFor;
+  final int batchSize, concurrency;
+
+  static String syncedKey(String email) =>
+      'gmail.filled.${email.toLowerCase()}';
+
+  /// When this mailbox was last read to the end, or null before the first
+  /// fill. Kept in the ledger database, so a restored phone carries on from
+  /// there instead of starting over.
+  Future<DateTime?> lastFilled(String email) async {
+    final v = await db.setting(syncedKey(email));
+    return v == null ? null : DateTime.tryParse(v);
+  }
+
+  Stream<GmailFillProgress> run(EmailConnection conn) {
+    final out = StreamController<GmailFillProgress>();
+    unawaited(_run(conn, out.add).whenComplete(out.close));
+    return out.stream;
+  }
+
+  Future<void> _run(
+    EmailConnection conn,
+    void Function(GmailFillProgress) emit,
+  ) async {
+    var p = const GmailFillProgress();
+    emit(p);
+    final started = AppClock.now();
+    GmailAccess? current;
+    Future<String> token({bool fresh = false}) async {
+      final c = current;
+      if (!fresh && c != null && c.expiresAt.isAfter(AppClock.now())) {
+        return c.token;
+      }
+      final next = await access(conn.id);
+      if (next == null) throw StateError('Gmail is not available');
+      current = next;
+      return next.token;
+    }
+
+    try {
+      await token();
+    } on ApiException catch (e) {
+      emit(
+        p.copyWith(
+          phase: e.code == 'gmail_needs_reauth' || e.statusCode == 409
+              ? GmailFillPhase.needsSignIn
+              : GmailFillPhase.failed,
+        ),
+      );
+      return;
+    } on Object {
+      emit(p.copyWith(phase: GmailFillPhase.failed));
+      return;
+    }
+    final reader = _readerFor(token);
+    final last = await lastFilled(conn.email);
+    final after = last != null
+        ? last.subtract(const Duration(days: gmailOverlapDays))
+        : started.subtract(const Duration(days: gmailFirstFillDays));
+    final historic =
+        last == null || started.difference(last) > const Duration(days: 1);
+
+    // 1. Which emails: newest first (Gmail's order).
+    p = p.copyWith(phase: GmailFillPhase.searching);
+    emit(p);
+    final ids = <String>[];
+    try {
+      String? page;
+      do {
+        final r = await reader.search(
+          bankAlertQuery(toDubaiDate(after).toUtcMidnight()),
+          pageToken: page,
+        );
+        ids.addAll(r.ids);
+        page = r.next;
+        p = p.copyWith(found: ids.length);
+        emit(p);
+      } while (page != null && ids.length < gmailMaxMessages);
+    } on Object catch (e) {
+      debugPrint('Gmail search failed: $e');
+      emit(p.copyWith(phase: _phaseFor(e)));
+      return;
+    }
+
+    final cardsBefore = await _accountIds();
+    p = p.copyWith(phase: GmailFillPhase.reading, found: ids.length);
+    emit(p);
+
+    // 2. Read and log them, a batch at a time. Each batch goes into the
+    // ledger oldest first, so a hold is seen before the charge that settles
+    // it, the way it happened.
+    var failures = 0;
+    for (var i = 0; i < ids.length; i += batchSize) {
+      final batch = ids.sublist(i, (i + batchSize).clamp(0, ids.length));
+      final mails = <BankEmail>[];
+      for (var j = 0; j < batch.length; j += concurrency) {
+        final chunk = batch.sublist(
+          j,
+          (j + concurrency).clamp(0, batch.length),
+        );
+        final got = await Future.wait(
+          chunk.map((id) async {
+            try {
+              return bankEmailFromGmail(await reader.message(id));
+            } on Object catch (e) {
+              debugPrint('Gmail message $id failed: $e');
+              failures++;
+              return null;
+            }
+          }),
+        );
+        mails.addAll(got.whereType<BankEmail>());
+      }
+      mails.sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
+      var added = p.added, matched = p.matched, covered = p.alreadyImported;
+      CalDate? newest = p.newestDay, oldest = p.oldestDay;
+      for (final m in mails) {
+        final o = await pipeline.ingest(
+          IngestInput(
+            channel: TxnSource.email,
+            rawText: m.alertText,
+            sender: m.from,
+            receivedAt: m.receivedAt,
+            externalId: 'gmail:${m.id}',
+            historic: historic,
+          ),
+        );
+        switch (o.status) {
+          case IngestStatus.stored:
+            added++;
+          case IngestStatus.merged:
+            matched++;
+          case IngestStatus.ignored
+              when o.reason == 'covered_by_import' ||
+                  o.reason == 'covered_by_statement':
+            covered++;
+          default:
+            break;
+        }
+        if (o.status == IngestStatus.stored ||
+            o.status == IngestStatus.merged) {
+          final d = toDubaiDate(m.receivedAt);
+          if (newest == null || d > newest) newest = d;
+          if (oldest == null || d < oldest) oldest = d;
+        }
+      }
+      p = p.copyWith(
+        read: (i + batch.length).clamp(0, ids.length),
+        added: added,
+        matched: matched,
+        alreadyImported: covered,
+        newCards: await _newCards(cardsBefore),
+        newestDay: newest,
+        oldestDay: oldest,
+      );
+      emit(p);
+    }
+
+    // 3. Done. A run with failed messages keeps the old mark, so they are
+    // tried again next time (messages already read are skipped by their id).
+    if (failures == 0) {
+      await db.putSetting(
+        syncedKey(conn.email),
+        started.toUtc().toIso8601String(),
+      );
+    }
+    await pipeline.reprocessPending();
+    emit(p.copyWith(phase: GmailFillPhase.done));
+  }
+
+  GmailFillPhase _phaseFor(Object e) {
+    if (e is ApiException && e.code == 'gmail_needs_reauth') {
+      return GmailFillPhase.needsSignIn;
+    }
+    if (e is DioException &&
+        (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
+      return GmailFillPhase.needsSignIn;
+    }
+    return GmailFillPhase.failed;
+  }
+
+  Future<Set<String>> _accountIds() async => {
+    for (final a in await (db.select(
+      db.accounts,
+    )..where((a) => a.deletedAt.isNull())).get())
+      a.id,
+  };
+
+  /// Cards and accounts that appeared during this fill, as "Bank ••1234".
+  Future<List<String>> _newCards(Set<String> before) async {
+    final rows = await (db.select(
+      db.accounts,
+    )..where((a) => a.deletedAt.isNull())).get();
+    return [
+      for (final a in rows)
+        if (!before.contains(a.id))
+          [
+            if ((a.institution ?? '').isNotEmpty) a.institution,
+            if ((a.last4 ?? '').isNotEmpty) '••${a.last4}' else a.name,
+          ].join(' '),
+    ];
+  }
+}

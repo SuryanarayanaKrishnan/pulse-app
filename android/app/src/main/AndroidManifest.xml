@@ -19,8 +19,9 @@
     <application
         android:label="Pulse"
         android:name="${applicationName}"
-        android:allowBackup="false"
-        android:fullBackupContent="false"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -50,6 +51,13 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="pulse" android:host="which-card"/>
+            </intent-filter>
+            <!-- pulse://gmail: back from Google after Gmail is connected. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="pulse" android:host="gmail"/>
             </intent-filter>
             <!-- pulse://review opens the review list (the "Logged ..." notification). -->
             <intent-filter>

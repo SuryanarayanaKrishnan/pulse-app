@@ -129,7 +129,7 @@ const dataFlows = <DataFlow>[
     never: 'The key. Anything you did not choose to share.',
     offline: 'Shared items update when you are back online.',
     code: [
-      'lib/household/supabase_household_transport.dart',
+      'lib/share/relay_transport.dart',
       'lib/household/household_providers.dart',
       'lib/features/family/family_screen.dart',
     ],
@@ -167,14 +167,18 @@ const dataFlows = <DataFlow>[
     title: 'Splits with other people',
     trigger: FlowTrigger.optIn,
     leaves:
-        'The split itself and its members, when you split with someone who '
-        'uses Pulse. To see which contacts use Pulse, only a one-way '
-        'fingerprint of each number is checked.',
+        'A group you invite a friend to, scrambled with a key that only the '
+        "group's phones hold. To see which contacts use Pulse, only a "
+        'one-way fingerprint of each number is checked.',
     never:
-        'Your contact names or raw phone numbers. Splits you keep only for '
-        'yourself stay on the phone.',
-    offline: 'Splits kept on this phone work offline. Shared ones wait.',
+        'The key, names, amounts or who is in a group in readable form. '
+        'Phone numbers in a group. Splits you keep only for yourself stay on '
+        'the phone.',
+    offline: 'Splits work offline. Shared changes go out when you are back.',
     code: [
+      'lib/share/relay_transport.dart',
+      'lib/data/split_share_service.dart',
+      'lib/core/splitshare/split_share.dart',
       'lib/data/api/api_pulse_repository.dart',
       'lib/data/api/api_exception.dart',
       'lib/core/network/api_client.dart',
@@ -183,18 +187,23 @@ const dataFlows = <DataFlow>[
   ),
   DataFlow(
     id: 'gmail',
-    title: 'Gmail statements',
+    title: 'Gmail bank emails',
     trigger: FlowTrigger.optIn,
     leaves:
-        'If you connect Gmail, our server reads statement emails from your '
-        'banks (read-only access) and keeps the file as the bank sent it. '
-        'The phone downloads it and opens it with a password saved on the '
-        'phone.',
-    never: 'Your other email. Nothing is sent or deleted in your mailbox.',
-    offline: 'Statements already on the phone stay. New ones wait.',
+        'If you connect Gmail, our server keeps the read-only Google sign-in '
+        '(encrypted) and hands this phone a one-hour key. The phone itself '
+        'fetches your banks\' alert emails and reads them there; the '
+        'emails never reach our server. Statement PDFs are fetched by the '
+        'server as the bank sent them (still locked) and opened on the phone '
+        'with a password saved here.',
+    never:
+        'Your other email (only bank addresses are searched). Nothing is '
+        'sent or deleted in your mailbox. Email text is never stored.',
+    offline: 'Payments already on the phone stay. New emails wait.',
     code: [
       'lib/features/statements/statement_actions.dart',
-      'lib/core/engine/receipts/receipt_source.dart',
+      'lib/data/local/gmail_fill.dart',
+      'lib/core/engine/bank_email.dart',
     ],
   ),
   DataFlow(
