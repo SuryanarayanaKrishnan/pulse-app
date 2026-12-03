@@ -2,7 +2,23 @@ import '../../capture/capture_source.dart';
 import '../../core/env/env.dart';
 
 /// What the one tap on a guide step does besides moving on.
-enum GuideAction { openShortcuts, test, pasteText }
+enum GuideAction {
+  openShortcuts,
+
+  /// Opens Shortcuts straight on New Automation.
+  createAutomation,
+
+  /// Opens the ready-made shortcut's iCloud link (one-link setup).
+  addShortcut,
+
+  /// Opens the added shortcut so its switch can be turned on.
+  openShortcut,
+
+  /// Runs the added shortcut with test input and checks it arrived.
+  runTest,
+  test,
+  pasteText,
+}
 
 /// A drawing of the iOS screen the person should be looking at. Data only, so
 /// the guide stays testable; [IosMock] draws it.
@@ -170,69 +186,95 @@ List<MockRow> _triggerRows(String pick) => [
 ];
 
 /// The hand-held steps for [source]. Every label is the one iOS 17 and 18
-/// shows. Nothing needs building: Apple's own pickers do the work.
-List<GuideStep> guideFor(CaptureSource source) => switch (source) {
-  CaptureSource.wallet => _wallet,
-  CaptureSource.bankSms => _sms,
-  CaptureSource.screenshot => _screenshot,
-  CaptureSource.nudge => const [],
-};
+/// shows. Nothing needs building: Apple's own pickers do the work. When
+/// [oneLink] is true (iOS 27 or later and a ready-made shortcut exists),
+/// the shared shortcut carries the automation and setup is three steps.
+List<GuideStep> guideFor(CaptureSource source, {bool oneLink = false}) =>
+    switch (source) {
+      CaptureSource.wallet => oneLink ? _walletLink : _wallet,
+      CaptureSource.bankSms => oneLink ? _smsLink : _sms,
+      CaptureSource.screenshot => _screenshot,
+      CaptureSource.nudge => const [],
+    };
 
-const _intro =
-    'Apple only lets you build this yourself, so Pulse cannot do it '
-    'for you. It takes about a minute and you only do it once.';
+// ---- one-link setup (iOS 27 and later) ------------------------------------
+
+GuideStep _addStep(String what, String covers) => GuideStep(
+  'Add the $what shortcut',
+  'Tap the button below. Shortcuts opens with ${Env.appName}\'s ready-made '
+      'automation. Tap Add Shortcut. $covers',
+  action: GuideAction.addShortcut,
+  mock: const MockSpec(
+    title: 'Add Shortcut',
+    button: 'Add Shortcut',
+    highlightButton: true,
+  ),
+);
+
+GuideStep _turnOnStep(String name) => GuideStep(
+  'Switch it on',
+  'Apple adds shared automations switched off. Tap Open it below, then tap '
+      'the switch at the top so it turns green. Then come back here.',
+  action: GuideAction.openShortcut,
+  mock: MockSpec(
+    title: name,
+    rows: const [MockRow('Automation', toggle: true, highlight: true)],
+  ),
+);
+
+final _walletLink = <GuideStep>[
+  _addStep(
+    'Apple Pay',
+    'Every card in Wallet is covered, Tabby too. Nothing leaves this phone.',
+  ),
+  _turnOnStep('Pulse Wallet Payment'),
+  const GuideStep(
+    'Test it',
+    'Tap Test it. Your phone jumps to Shortcuts for a second and comes back. '
+        'No money moves and nothing is added to your spending.',
+    action: GuideAction.runTest,
+  ),
+];
+
+final _smsLink = <GuideStep>[
+  _addStep(
+    'bank text',
+    'It catches texts from every bank. One-time codes are dropped on this '
+        'phone.',
+  ),
+  _turnOnStep('Pulse Bank SMS'),
+  const GuideStep(
+    'Test it',
+    'Tap Test it. Your phone jumps to Shortcuts for a second and comes back. '
+        'Nothing is added to your spending.',
+    action: GuideAction.runTest,
+  ),
+];
+
+// ---- hand-built setup (older iOS, or before a ready-made link exists) -----
+
+const _start =
+    'Tap the button below. Shortcuts opens on New Automation. If it opens '
+    'somewhere else, tap Automation at the bottom, then + at the top right.';
 
 final _wallet = <GuideStep>[
   GuideStep(
-    'Every Apple Pay tap, logged for you',
-    '$_intro Tabby and every card in Wallet are covered. Nothing leaves this '
-        'phone.',
-  ),
-  const GuideStep(
-    'Open Shortcuts',
-    'Tap Open Shortcuts below. Then tap Automation at the bottom.',
-    action: GuideAction.openShortcuts,
-    mock: MockSpec(title: 'Shortcuts', tab: 0, highlightTab: true),
-  ),
-  const GuideStep(
-    'Tap the plus',
-    'On the Automation tab, tap + at the top right (it may say New Automation).',
-    mock: MockSpec(
-      title: 'Automation',
-      tab: 1,
-      plus: true,
-      highlightPlus: true,
-    ),
-  ),
-  GuideStep(
-    'Choose Transaction',
-    'Scroll down the list and tap Transaction. Some iOS versions call it '
-        'Wallet. Same thing.',
+    'Start a new automation',
+    '$_start Then tap Transaction (some iPhones call it Wallet). About a '
+        'minute, once.',
+    action: GuideAction.createAutomation,
     mock: MockSpec(title: 'New Automation', rows: _triggerRows('Transaction')),
   ),
   const GuideStep(
-    'Pick your cards',
-    'Tap Card and tick the cards you pay with. Leave Merchant and Category '
-        'alone.',
+    'Pick cards, Run Immediately, Next',
+    'Tap Card and tick the cards you pay with. Tap Run Immediately (not Run '
+        'After Confirmation). Leave the rest. Tap Next.',
     mock: MockSpec(
       title: 'Wallet',
       rows: [
         MockRow('Card', value: 'Choose', highlight: true),
-        MockRow('Category', value: 'Choose'),
-        MockRow('Merchant', value: 'Choose'),
-      ],
-    ),
-  ),
-  const GuideStep(
-    'Run Immediately, then Next',
-    'Tap Run Immediately (not Run After Confirmation). Leave Notify When Run '
-        'off. Then tap Next.',
-    mock: MockSpec(
-      title: 'Wallet',
-      rows: [
         MockRow('Run Immediately', check: true, highlight: true),
         MockRow('Run After Confirmation'),
-        MockRow('Notify When Run', value: 'Off'),
       ],
       button: 'Next',
     ),
@@ -272,54 +314,22 @@ final _wallet = <GuideStep>[
 
 final _sms = <GuideStep>[
   GuideStep(
-    'Bank texts, logged for you',
-    '$_intro Make one for each bank. One-time codes are dropped on this '
-        'phone.',
-  ),
-  const GuideStep(
-    'Open Shortcuts',
-    'Tap Open Shortcuts below. Then tap Automation at the bottom.',
-    action: GuideAction.openShortcuts,
-    mock: MockSpec(title: 'Shortcuts', tab: 0, highlightTab: true),
-  ),
-  const GuideStep(
-    'Tap the plus',
-    'On the Automation tab, tap + at the top right.',
-    mock: MockSpec(
-      title: 'Automation',
-      tab: 1,
-      plus: true,
-      highlightPlus: true,
-    ),
-  ),
-  GuideStep(
-    'Choose Message',
-    'Tap Message.',
+    'Start a new automation',
+    '$_start Then tap Message. One automation covers every bank, once.',
+    action: GuideAction.createAutomation,
     mock: MockSpec(title: 'New Automation', rows: _triggerRows('Message')),
   ),
   const GuideStep(
-    'Catch every bank text',
-    'Leave Sender empty (bank names are usually not in your contacts, so iOS '
-        'cannot list them). Tap Message Contains and type AED. Texts that '
-        'are not payments are ignored on this phone.',
+    'Type AED, Run Immediately, Next',
+    'Leave Sender empty. Tap Message Contains and type AED. Tap Run '
+        'Immediately (not Run After Confirmation). Tap Next. Texts that are '
+        'not payments are ignored on this phone.',
     mock: MockSpec(
       title: 'Message',
       rows: [
         MockRow('Sender', value: 'Choose'),
         MockRow('Message Contains', value: 'AED', highlight: true),
-      ],
-    ),
-  ),
-  const GuideStep(
-    'Run Immediately, then Next',
-    'Tap Run Immediately (not Run After Confirmation). Leave Notify When Run '
-        'off. Then tap Next.',
-    mock: MockSpec(
-      title: 'Message',
-      rows: [
-        MockRow('Message Contains', value: 'AED'),
         MockRow('Run Immediately', check: true, highlight: true),
-        MockRow('Run After Confirmation'),
       ],
       button: 'Next',
     ),

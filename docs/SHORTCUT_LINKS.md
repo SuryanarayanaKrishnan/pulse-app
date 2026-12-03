@@ -1,5 +1,55 @@
 # iPhone capture: shortcut links and what iOS forbids
 
+## One-link setup on iOS 27 (preferred)
+
+iOS 27 lets a shared shortcut carry its automation trigger (MacStories iOS 27
+review: shared automations arrive "disabled by default" and keep the creator's
+settings once switched on). So Pulse ships the automation itself, and a user
+does **three steps**: Add to Shortcuts, switch it on, Test it.
+
+The links live in the signed `capture_setup` content pack (`pulse` repo
+`data/packs/capture_setup.json`, bundled copy in `assets/packs/`), so adding or
+replacing one needs no app build. With no link, or on iOS 26 and older, the
+app shows the hand-built guide (5 steps + test).
+
+### Build them once (surya, on an iPhone on iOS 27 with Pulse installed)
+
+`Pulse Wallet Payment`
+1. Shortcuts > + (new shortcut). If it opens "Describe a shortcut", switch to
+   the classic editor.
+2. Add the Wallet / Transaction automation trigger: Any card, Run
+   Immediately, Notify When Run off.
+3. Add action **Record Payment** (Pulse). Tap Payment, choose **Shortcut
+   Input**. If Shortcut Input is not offered, choose the trigger's own
+   variable and tell us (the in-app test then can't feed it text).
+4. Name it exactly `Pulse Wallet Payment`. Share > Copy iCloud Link.
+
+`Pulse Bank SMS`
+1. New shortcut, Message automation trigger: Sender empty, Message Contains
+   `AED`, Run Immediately.
+2. Action **Record Bank SMS** (Pulse), Message = **Shortcut Input**.
+3. Name it exactly `Pulse Bank SMS`. Share > Copy iCloud Link.
+
+Put both links in `data/packs/capture_setup.json` (pulse repo) and bump its
+version (`scripts/content.py bump capture_setup`). Phones pick them up on next
+open.
+
+### What "Test it" checks
+
+It opens `shortcuts://x-callback-url/run-shortcut?name=<name>&input=text&text=PULSE SETUP TEST ...`
+and Shortcuts comes back with `pulse://setup-test?source=..&result=ok|error|cancel`.
+Input carrying `PULSE SETUP TEST` is recorded as a passed test and never stored
+as a transaction. It proves the shortcut is installed and passes its input to
+Pulse. It cannot see the on/off switch: the first real payment does, and Home's
+"nothing arrived yet" card covers that.
+
+**Unproven until a real iOS 27 phone runs it:** that a shared automation keeps
+Run Immediately; that running a shortcut that contains a trigger via the URL
+scheme runs its actions with the given text as Shortcut Input; that iOS 27
+passes the Wallet transaction as Shortcut Input in a trigger-in-shortcut.
+
+## Older iOS
+
 Pulse has four capture paths on iPhone. All four are required parts of setup
 (the user may "Skip for now" and is reminded on Home):
 

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../capture/capture_source.dart';
+import '../../capture/shortcut_links.dart' show SetupTestReturn;
 import '../../features/auth/session.dart';
 import '../../features/backup/backup_screen.dart';
 import '../../features/privacy/learning_preview_screen.dart';
@@ -155,6 +156,14 @@ GoRouter buildRouter({
           ).toString();
         }
         if (u.host == 'review' || u.path == '/review') return Routes.review;
+        // Shortcuts coming back from the capture guide's test run.
+        final tested = SetupTestReturn.record(u);
+        if (tested != null) {
+          return Uri(
+            path: '${Routes.captureGuide}/${tested.name}',
+            queryParameters: {'step': 'test'},
+          ).toString();
+        }
         return (u.host == 'ingest' || u.path == '/ingest')
             ? Uri(
                 path: Routes.appleIngest,
@@ -247,6 +256,7 @@ GoRouter buildRouter({
             (e) => e.name == s.pathParameters['source'],
             orElse: () => CaptureSource.wallet,
           ),
+          atTest: s.uri.queryParameters['step'] == 'test',
         ),
       ),
       GoRoute(

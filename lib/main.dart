@@ -106,6 +106,7 @@ Future<void> main() async {
     'walkthrough',
     'parser_rules',
     'source_status',
+    'capture_setup',
   ]);
   // Bank-text wordings from the pack (bundled or last verified download).
   applyParserRules(defaultParserRegistry, packs.pack('parser_rules'));
