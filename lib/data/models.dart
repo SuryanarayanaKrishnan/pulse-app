@@ -8,6 +8,7 @@ enum TxSource {
   sms('SMS', Icons.sms_rounded, true),
   walletNotification('Wallet', Icons.account_balance_wallet_rounded, true),
   applePayShortcut('Apple Pay', Icons.apple, true),
+  email('Email', Icons.mail_rounded, true),
   manual('Manual', Icons.edit_rounded, false);
 
   const TxSource(this.label, this.icon, this.automatic);
@@ -142,12 +143,17 @@ class ImportedTransaction {
     required this.amountMinor,
     required this.category,
     this.isIncome = false,
+    this.monthlyTotal = false,
   });
   final DateTime date;
   final String merchant;
   final int amountMinor;
   final SpendCategory category;
   final bool isIncome;
+
+  /// One figure for a whole month (a budget grid's Actual row), not a single
+  /// payment.
+  final bool monthlyTotal;
 }
 
 class Transaction {

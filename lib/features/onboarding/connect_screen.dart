@@ -388,8 +388,10 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                 key: const Key('setup-gmail'),
                 type: 'gmail',
                 icon: Icons.mail_rounded,
-                title: 'Read statement emails (Gmail)',
-                subtitle: 'Fills in history and catches cards without alerts.',
+                title: 'Fill Pulse from Gmail',
+                subtitle:
+                    'Reads 6 months of bank emails: your cards and payments '
+                    'appear in seconds. Read-only.',
                 onTap: _gmail,
               ),
             ],

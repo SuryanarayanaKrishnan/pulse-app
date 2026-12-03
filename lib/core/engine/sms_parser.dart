@@ -423,6 +423,8 @@ class GenericParser implements MessageParser {
 /// -> mashreq). Null for anything that is not an address at a known bank.
 String? bankFromEmailSender(String? sender) {
   if (sender == null) return null;
+  final known = institutions.fromEmailAddress(sender);
+  if (known != null) return known;
   final at = sender.lastIndexOf('@');
   if (at < 0 || at == sender.length - 1) return null;
   final host = sender.substring(at + 1).toLowerCase().split('>').first.trim();

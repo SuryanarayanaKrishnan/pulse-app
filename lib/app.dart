@@ -27,6 +27,7 @@ import 'core/router/router.dart';
 import 'core/theme/mood.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/theme_mode.dart';
+import 'data/gmail_fill_providers.dart';
 import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
@@ -88,6 +89,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
     _noteOpen();
     _vaultCheckIn();
+    _gmailFill();
     _router = buildRouter(
       session: ref.read(sessionProvider),
       analytics: ref.read(analyticsProvider),
@@ -120,10 +122,21 @@ class _PulseAppState extends ConsumerState<PulseApp>
       _aiReview();
       _noteOpen();
       _vaultCheckIn();
+      _gmailFill();
       ref.read(backupSchedulerProvider)?.onResumed();
       ref.read(syncServiceProvider)?.onResumed();
       ref.read(householdSchedulerProvider)?.onResume();
       unawaited(ref.read(learningControllerProvider).flushIfDue());
+    }
+  }
+
+  /// New bank emails since the last read (at most every few hours), and the
+  /// first fill right after Gmail was connected in the browser. Never throws.
+  void _gmailFill() {
+    try {
+      unawaited(ref.read(gmailFillProvider.notifier).start());
+    } on Object catch (e) {
+      debugPrint('Gmail fill skipped: $e');
     }
   }
 

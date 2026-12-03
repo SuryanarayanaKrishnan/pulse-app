@@ -575,12 +575,10 @@ final monthReviewProvider = FutureProvider.family<MonthReview, CalDate>((
 final transactionsProvider = FutureProvider<List<Transaction>>(
   (ref) => ref.watch(repositoryProvider).transactions(),
 );
-final budgetProvider = FutureProvider<BudgetOverview>(
-  (ref) {
-    ref.watch(todayProvider);
-    return ref.watch(repositoryProvider).budgetOverview();
-  },
-);
+final budgetProvider = FutureProvider<BudgetOverview>((ref) {
+  ref.watch(todayProvider);
+  return ref.watch(repositoryProvider).budgetOverview();
+});
 
 /// "Is ••1234 your card?" questions from alerts waiting on card digits.
 final digitSuggestionsProvider = FutureProvider<List<DigitSuggestion>>(
@@ -742,6 +740,14 @@ void invalidateLedger(WidgetRef ref) {
 /// Same, for callers that outlive their widget (an Undo snackbar).
 void invalidateLedgerIn(ProviderContainer container) {
   _ledgerProviders.forEach(container.invalidate);
+}
+
+/// Same, from a provider (a background job such as the Gmail fill), which
+/// may also have added cards.
+void invalidateLedgerFrom(Ref ref) {
+  _ledgerProviders.forEach(ref.invalidate);
+  ref.invalidate(myCardsProvider);
+  ref.invalidate(digitSuggestionsProvider);
 }
 
 /// Refreshes everything after the wallet itself changed (a card, an account

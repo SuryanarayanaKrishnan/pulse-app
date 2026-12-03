@@ -215,6 +215,7 @@ class BudgetImportService {
               amountMinor: v,
               category: cat,
               isIncome: m.label.isIncome || cat.isIncome,
+              monthlyTotal: true,
             ),
           );
         });

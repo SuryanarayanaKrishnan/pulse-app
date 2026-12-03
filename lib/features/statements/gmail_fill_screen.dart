@@ -1,0 +1,189 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/router/router.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/gmail_fill_providers.dart';
+import '../../data/local/gmail_fill.dart';
+import 'statement_actions.dart';
+
+/// Where the browser hands back after Gmail is connected (`pulse://gmail`).
+/// Starts reading bank emails at once and shows them landing: payments, the
+/// ones Pulse already had, and the cards it found. The person can leave at
+/// any time; the reading carries on.
+class GmailFillScreen extends ConsumerStatefulWidget {
+  const GmailFillScreen({super.key, this.status});
+
+  /// `connected` or `failed`, from the link.
+  final String? status;
+
+  @override
+  ConsumerState<GmailFillScreen> createState() => _GmailFillScreenState();
+}
+
+class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.status != 'failed') {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => ref.read(gmailFillProvider.notifier).start(force: true),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = ref.watch(gmailFillProvider);
+    final c = context.pc;
+    final failedLink = widget.status == 'failed';
+    final phase = failedLink ? GmailFillPhase.failed : p?.phase;
+    final title = switch (phase) {
+      GmailFillPhase.done => 'Pulse is filled in',
+      GmailFillPhase.needsSignIn => 'Sign in to Gmail again',
+      GmailFillPhase.failed => 'Gmail is not connected',
+      _ => 'Filling Pulse from Gmail',
+    };
+    final line = switch (phase) {
+      null || GmailFillPhase.connecting => 'Connecting to Gmail...',
+      GmailFillPhase.searching => 'Finding bank emails...',
+      GmailFillPhase.reading =>
+        'Read ${p!.read} of ${p.found} bank emails. Newest first, so this '
+            'month is ready before the older ones.',
+      GmailFillPhase.done =>
+        p!.found == 0
+            ? 'No bank emails in the last 6 months. New ones will be read '
+                  'each time you open Pulse.'
+            : 'All ${p.found} bank emails read. New ones are read each time '
+                  'you open Pulse.',
+      GmailFillPhase.needsSignIn =>
+        'Google ended the link (it does this every 7 days while Pulse is in '
+            'testing). One tap to sign in again; nothing is lost.',
+      GmailFillPhase.failed =>
+        failedLink
+            ? 'Nothing was changed. Try again, and tap Allow on the Google page.'
+            : 'Could not reach Gmail. Pulse tries again next time you open it.',
+    };
+    final hasSome = p != null && (p.added + p.matched) > 0;
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(Space.gutter),
+          children: [
+            const SizedBox(height: Space.xl),
+            Icon(
+              phase == GmailFillPhase.done
+                  ? Icons.check_circle_rounded
+                  : (phase == GmailFillPhase.failed ||
+                            phase == GmailFillPhase.needsSignIn
+                        ? Icons.mail_lock_rounded
+                        : Icons.mark_email_read_rounded),
+              size: 52,
+              color: phase == GmailFillPhase.done ? c.positive : c.accent,
+            ),
+            const SizedBox(height: Space.lg),
+            Text(title, style: context.tt.headlineMedium),
+            const SizedBox(height: Space.sm),
+            Text(line, key: const Key('gmail_fill_line')),
+            if (p != null && p.running) ...[
+              const SizedBox(height: Space.lg),
+              LinearProgressIndicator(
+                value: p.phase == GmailFillPhase.reading ? p.fraction : null,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ],
+            if (p != null && (p.read > 0 || p.newCards.isNotEmpty)) ...[
+              const SizedBox(height: Space.xl),
+              Row(
+                children: [
+                  Expanded(
+                    child: SummaryTile(
+                      key: const Key('gmail_fill_added'),
+                      icon: Icons.receipt_long_rounded,
+                      label: 'New payments',
+                      value: '${p.added}',
+                    ),
+                  ),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: SummaryTile(
+                      key: const Key('gmail_fill_matched'),
+                      icon: Icons.done_all_rounded,
+                      label: 'Already in Pulse',
+                      value: '${p.matched}',
+                      caption: 'Matched, not added twice',
+                    ),
+                  ),
+                ],
+              ),
+              if (p.newCards.isNotEmpty) ...[
+                const SizedBox(height: Space.md),
+                SurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.newCards.length == 1
+                            ? 'Found 1 card'
+                            : 'Found ${p.newCards.length} cards and accounts',
+                        style: context.tt.titleMedium,
+                      ),
+                      const SizedBox(height: Space.xs),
+                      for (final n in p.newCards)
+                        Padding(
+                          padding: const EdgeInsets.only(top: Space.xs),
+                          child: Text(n),
+                        ),
+                      const SizedBox(height: Space.sm),
+                      Text(
+                        'Open Cards to say which card each one is, so its '
+                        'rewards and due dates count.',
+                        style: context.tt.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (p.alreadyImported > 0) ...[
+                const SizedBox(height: Space.md),
+                Text(
+                  '${p.alreadyImported} left out: your sheet or a statement '
+                  'already has those days.',
+                  key: const Key('gmail_fill_covered'),
+                  style: context.tt.bodySmall,
+                ),
+              ],
+            ],
+            const SizedBox(height: Space.xl),
+            if (phase == GmailFillPhase.needsSignIn ||
+                phase == GmailFillPhase.failed)
+              PrimaryButton(
+                label: phase == GmailFillPhase.needsSignIn
+                    ? 'Sign in again'
+                    : 'Try again',
+                onPressed: () => connectGmail(context, ref),
+              )
+            else
+              PrimaryButton(
+                key: const Key('gmail_fill_see'),
+                label: hasSome ? 'See my payments' : 'Continue',
+                onPressed: () =>
+                    context.go(hasSome ? Routes.activity : Routes.home),
+              ),
+            if (p != null && p.running) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                'You can leave this screen. Reading carries on.',
+                textAlign: TextAlign.center,
+                style: context.tt.bodySmall,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
