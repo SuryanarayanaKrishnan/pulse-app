@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pulse/data/api/api_exception.dart';
 import 'package:pulse/data/api/api_pulse_repository.dart';
 import 'package:pulse/data/local/catalog_service.dart';
 import 'package:pulse/data/local/database.dart';
@@ -117,20 +116,16 @@ void main() {
     expect(adapter.requests.last.data, {'display_name': 'Lena'});
   });
 
-  test('signed in: a new group is made on the server', () async {
+  test('signed in: a new group still stays on the phone; no names, phone '
+      'numbers or amounts go to the server in readable form', () async {
     final adapter = FakeAdapter({
       'GET /v1/me': {'id': 'u1'},
       'POST /v1/splits/groups': (201, _groupJson()),
     });
     final repo = await _repo(adapter, cloudReady: true);
     final g = await repo.createSplitGroup(name: 'Trip', members: people);
-    expect(g.id, 'g1');
-    expect(
-      adapter.requests.any(
-        (r) => r.path == '/v1/splits/groups' && r.method == 'POST',
-      ),
-      isTrue,
-    );
+    expect(g.id, isNot('g1'));
+    expect(adapter.requests.any((r) => r.method == 'POST'), isFalse);
   });
 
   test(
@@ -153,29 +148,5 @@ void main() {
     final g = await repo.createSplitGroup(name: 'Trip', members: people);
     expect(g.name, 'Trip');
     expect((await repo.splitGroups()).map((x) => x.name), contains('Trip'));
-  });
-
-  test('server rejects the request (bad phone): the error is shown, no silent local group', () async {
-    final adapter = FakeAdapter({
-      'GET /v1/me': {'id': 'u1'},
-      'POST /v1/splits/groups': (
-        422,
-        {
-          'error': {
-            'code': 'invalid_phone',
-            'message': 'Not a valid phone number',
-            'details': [],
-          },
-        },
-      ),
-    });
-    final repo = await _repo(adapter, cloudReady: true);
-    await expectLater(
-      repo.createSplitGroup(
-        name: 'Trip',
-        members: const [NewGroupMember(name: 'X', phone: '12')],
-      ),
-      throwsA(isA<ApiException>()),
-    );
   });
 }

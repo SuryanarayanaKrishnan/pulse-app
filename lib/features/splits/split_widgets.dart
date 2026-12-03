@@ -79,7 +79,7 @@ Future<void> confirmReceived(
     await ref.read(repositoryProvider).confirmSettlement(g.id, s.id);
     ref.read(analyticsProvider).track(AnalyticsEvent.firstSplitSettled);
     Haptics.success();
-    ref.invalidate(splitGroupsProvider);
+    invalidateLedger(ref);
     if (context.mounted) {
       _toast(
         context,
@@ -159,7 +159,7 @@ class _AaniSettleSheetState extends ConsumerState<AaniSettleSheet> {
             amount: widget.amount,
           );
       Haptics.success();
-      ref.invalidate(splitGroupsProvider);
+      invalidateLedger(ref);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
@@ -372,7 +372,7 @@ class _ContactPickerSheetState extends ConsumerState<ContactPickerSheet> {
         await repo.addMember(widget.group!.id, name: p.name, phone: p.phone);
       }
       Haptics.success();
-      ref.invalidate(splitGroupsProvider);
+      invalidateLedger(ref);
       if (mounted) Navigator.of(context).pop();
     } catch (e, st) {
       reportSplitsError(

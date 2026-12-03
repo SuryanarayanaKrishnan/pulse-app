@@ -73,7 +73,7 @@ class AutoSettleService {
   ];
 
   /// Handle one payment. Safe to call for every capture; most do nothing.
-  Future<void> handle(Counterparty c, int amountMinor) async {
+  Future<void> handle(Counterparty c, int amountMinor, {String? txId}) async {
     final List<SplitGroup> groups;
     try {
       groups = await repo.splitGroups();
@@ -90,13 +90,17 @@ class AutoSettleService {
       case NoSettle():
         return;
       case AutoSettle(:final proposal):
-        await _apply(proposal, auto: true);
+        await _apply(proposal, auto: true, txId: txId);
       case AskSettle(:final proposal, :final key):
-        _ask(proposal, key);
+        _ask(proposal, key, txId: txId);
     }
   }
 
-  Future<void> _apply(SettleProposal p, {required bool auto}) async {
+  Future<void> _apply(
+    SettleProposal p, {
+    required bool auto,
+    String? txId,
+  }) async {
     final me = 'me', them = p.contact.memberId;
     final amount = p.amountMinor / 100;
     final SettlementRecord rec;
@@ -111,6 +115,15 @@ class AutoSettleService {
       rec = await repo.confirmSettlement(p.contact.groupId, paid.id);
     } catch (_) {
       return;
+    }
+    // The bank line moved money between you and a friend: it is not income
+    // (they paid you back) and not spending (you paid them back). Your share
+    // was already counted when the split was made.
+    final ledger = repo is SplitLedger ? repo as SplitLedger : null;
+    if (txId != null && ledger != null) {
+      try {
+        await ledger.markSplitPayback(txId);
+      } catch (_) {}
     }
     analytics.track(
       AnalyticsEvent.splitAutoSettled(
@@ -136,6 +149,9 @@ class AutoSettleService {
           onPressed: () async {
             try {
               await repo.undoSettlement(p.contact.groupId, rec.id);
+              if (txId != null && ledger != null) {
+                await ledger.markSplitPayback(txId, on: false);
+              }
             } catch (_) {
               return;
             }
@@ -147,7 +163,7 @@ class AutoSettleService {
     );
   }
 
-  void _ask(SettleProposal p, String key) {
+  void _ask(SettleProposal p, String key, {String? txId}) {
     final m = messenger();
     if (m == null) return;
     analytics.track(AnalyticsEvent.splitSettleAsked(match: p.strength.name));
@@ -173,7 +189,7 @@ class AutoSettleService {
             onPressed: () async {
               m.hideCurrentMaterialBanner();
               await _remember(key, RememberedAnswer.yes);
-              await _apply(p, auto: false);
+              await _apply(p, auto: false, txId: txId);
             },
             child: const Text('Yes, settle'),
           ),
@@ -190,7 +206,7 @@ final Provider<AutoSettleService> autoSettleServiceProvider =
         analytics: ref.watch(analyticsProvider),
         kv: ref.watch(autoSettleKvProvider),
         messenger: () => AutoSettleHost.messengerKey.currentState,
-        onChanged: () => ref.invalidate(splitGroupsProvider),
+        onChanged: () => invalidateLedgerFrom(ref),
       );
     });
 
@@ -211,7 +227,11 @@ class AutoSettleHost extends ConsumerWidget {
       final svc = ref.read(autoSettleServiceProvider);
       try {
         final tx = (await repo.transactions()).firstWhere((t) => t.id == id);
-        await svc.handle(counterpartyOf(tx), (tx.amount * 100).round());
+        await svc.handle(
+          counterpartyOf(tx),
+          (tx.amount * 100).round(),
+          txId: tx.id,
+        );
       } catch (_) {}
     });
     return child;

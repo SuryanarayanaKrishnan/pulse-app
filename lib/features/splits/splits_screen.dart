@@ -13,12 +13,12 @@ import '../../data/providers.dart';
 import '../../data/splits_util.dart';
 import 'create_group_sheet.dart';
 import 'split_from_transaction_sheet.dart';
+import 'quick_split.dart';
 import 'split_widgets.dart';
 import 'splits_errors.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
-import '../discover/feature_shortcuts.dart';
 
 class SplitsScreen extends ConsumerWidget {
   const SplitsScreen({super.key});
@@ -37,7 +37,7 @@ class SplitsScreen extends ConsumerWidget {
               ScreenHeader(
                 showSettings: true,
                 'Splits',
-                subtitle: 'Shared expenses',
+                subtitle: 'Share a cost with anyone',
                 trailing: [
                   CoachTarget(
                     id: 'add',
@@ -52,7 +52,6 @@ class SplitsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              const FeatureShortcuts(ids: ['family', 'household']),
               CoachTarget(
                 id: 'groups',
                 child: AsyncView<List<SplitGroup>>(
@@ -114,7 +113,7 @@ Future<void> _onAdd(
         groups.error!,
         groups.stackTrace,
       );
-      ref.invalidate(splitGroupsProvider);
+      invalidateLedger(ref);
     } else {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -253,13 +252,16 @@ class _Body extends ConsumerWidget {
                   key: ValueKey('person-${m.name}'),
                   leading: MemberAvatar(m),
                   title: m.name,
-                  subtitle: v > 0 ? 'owes you' : 'you owe',
+                  subtitle:
+                      '${v > 0 ? 'Owes you' : 'You owe'} ${Money.aed(v.abs())}',
                   subtitleColor: v > 0 ? c.positive : null,
-                  trailing: Text(
-                    Money.aed(v.abs()),
-                    style: PulseTheme.amount(
-                      v > 0 ? c.positive : c.textPrimary,
-                    ),
+                  // One tap when the money arrives (or you paid them); a bank
+                  // transfer that matches does this by itself.
+                  trailing: TextAction(
+                    v > 0 ? 'Paid back' : 'I paid',
+                    key: ValueKey('settle-${m.name}'),
+                    onTap: () =>
+                        settleUpAndTell(context, ref, groups, m.name, v),
                   ),
                 ),
             ],
@@ -396,7 +398,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
             ),
           );
       ref.read(analyticsProvider).track(AnalyticsEvent.splitExpenseAdded);
-      ref.invalidate(splitGroupsProvider);
+      invalidateLedger(ref);
       if (mounted) Navigator.of(context).pop();
     } catch (e, st) {
       final msg = reportSplitsError(

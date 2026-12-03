@@ -323,4 +323,8 @@ class LocalSplitsStore {
   Future<void> undo(String groupId, String settlementId) => (db.delete(
     db.splitSettlements,
   )..where((t) => t.id.equals(settlementId) & t.groupId.equals(groupId))).go();
+
+  Future<void> deleteExpense(String groupId, String expenseId) => (db.delete(
+    db.splitExpenses,
+  )..where((t) => t.id.equals(expenseId) & t.groupId.equals(groupId))).go();
 }

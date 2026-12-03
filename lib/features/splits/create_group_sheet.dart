@@ -78,7 +78,7 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
             ),
           );
       Haptics.success();
-      ref.invalidate(splitGroupsProvider);
+      invalidateLedger(ref);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop(g);

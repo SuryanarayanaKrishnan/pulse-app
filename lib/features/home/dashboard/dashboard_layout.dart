@@ -27,7 +27,7 @@ enum DashKind {
   health('health', 'Financial health'),
   capWatch('cap_watch', 'Reward caps'),
   overrun('overrun', 'Budget overruns'),
-  family('family', 'Family'),
+  family('family', 'Household'),
   monthlyClose('monthly_close', 'Check my statements');
 
   const DashKind(this.key, this.label);

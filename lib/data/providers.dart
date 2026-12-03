@@ -575,12 +575,10 @@ final monthReviewProvider = FutureProvider.family<MonthReview, CalDate>((
 final transactionsProvider = FutureProvider<List<Transaction>>(
   (ref) => ref.watch(repositoryProvider).transactions(),
 );
-final budgetProvider = FutureProvider<BudgetOverview>(
-  (ref) {
-    ref.watch(todayProvider);
-    return ref.watch(repositoryProvider).budgetOverview();
-  },
-);
+final budgetProvider = FutureProvider<BudgetOverview>((ref) {
+  ref.watch(todayProvider);
+  return ref.watch(repositoryProvider).budgetOverview();
+});
 
 /// "Is ••1234 your card?" questions from alerts waiting on card digits.
 final digitSuggestionsProvider = FutureProvider<List<DigitSuggestion>>(
@@ -720,6 +718,10 @@ final householdProvider = FutureProvider<Household>(
 
 final List<ProviderOrFamily> _ledgerProviders = [
   transactionsProvider,
+  // A split changes what counts as your spending, and the Budget tab reads
+  // its own view: both refresh with the ledger.
+  splitGroupsProvider,
+  budgetPlanProvider,
   digitSuggestionsProvider,
   budgetProvider,
   currentFlexPlanProvider,
@@ -738,6 +740,9 @@ final List<ProviderOrFamily> _ledgerProviders = [
 void invalidateLedger(WidgetRef ref) {
   _ledgerProviders.forEach(ref.invalidate);
 }
+
+/// Same, from inside a provider (auto-settle after a capture).
+void invalidateLedgerFrom(Ref ref) => _ledgerProviders.forEach(ref.invalidate);
 
 /// Same, for callers that outlive their widget (an Undo snackbar).
 void invalidateLedgerIn(ProviderContainer container) {

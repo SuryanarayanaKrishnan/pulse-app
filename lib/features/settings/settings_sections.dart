@@ -241,17 +241,10 @@ class FamilySettings extends ConsumerWidget {
             leading: const IconWell(Icons.home_outlined),
             title: 'Household',
             subtitle: household == null
-                ? 'Plan money together, privately'
+                ? 'Share budgets and goals with your partner or family'
                 : '${household.config.name} · ${household.members.length} ${household.members.length == 1 ? 'member' : 'members'}',
             chevron: true,
             onTap: () => context.push(Routes.household),
-          ),
-          ListRow(
-            leading: const IconWell(Icons.people_outline_rounded),
-            title: 'Family',
-            subtitle: 'Members, invites and what each person shares',
-            chevron: true,
-            onTap: () => context.push(Routes.family),
           ),
           ListRow(
             leading: const IconWell(Icons.shield_outlined),
