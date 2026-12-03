@@ -1,5 +1,7 @@
 # Household planning
 
+> **2026-12 change:** splitting a cost lives only in Splits (with anyone: partner, roommate, friend). Household no longer has its own "Shared bills" screen; existing `household_bills` rows are kept untouched in the log but not shown. The old Family screen is part of Household (members, invites, waiting to join). Household = couple/family mode: shared budgets, goals, net worth.
+
 A couple or family manages money jointly while everything stays on-device first and end-to-end encrypted. It reuses the sync machinery (`docs/SYNC.md`): the same change-log merge, hybrid clocks, segment codec and transport interface, with a separate log, a separate key and a strict privacy gate. Free: no new paid service; `qr_flutter` (BSD) draws the invite QR and `mobile_scanner` (BSD) reads it.
 
 ## What the user sees

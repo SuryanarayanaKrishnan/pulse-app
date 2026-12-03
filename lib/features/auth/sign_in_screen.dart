@@ -7,7 +7,14 @@ import '../../core/analytics/analytics.dart';
 import '../../core/env/env.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../backup/auto_backup.dart';
+import '../../backup/backup_providers.dart';
+import '../../backup/restore_flow.dart' show formatWhen;
+import '../../core/router/router.dart';
+import '../splits/auto_settle.dart' show AutoSettleHost;
 import 'session.dart';
+
+import 'package:go_router/go_router.dart';
 
 /// Plain wording for a failed sign-in step (never the raw exception).
 String signInErrorText(Object e) {
@@ -52,12 +59,40 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
-  void _done() {
+  /// Signed in. Before the app opens: if this account has a backup and this
+  /// phone is empty (a reinstall, a re-sideload, a new phone), bring the data
+  /// back first, so the person sees their own numbers straight away. On a
+  /// first sign-in, encrypted backup is switched on with nothing to set up.
+  Future<void> _done() async {
     final a = ref.read(analyticsProvider);
     a.track(AnalyticsEvent.signupCompleted);
     a.track(AnalyticsEvent.onboardingStepCompleted('sign_in'));
-    ref.read(sessionProvider).signIn();
+    if (mounted) setState(() => _status = 'Looking for your backup...');
+    final out = await runAutoBackupAfterSignIn(ref);
+    if (!mounted) return;
+    final s = ref.read(sessionProvider);
+    switch (out.result) {
+      case AutoBackupResult.restored:
+        s
+          ..finishOnboarding()
+          ..signIn()
+          ..finishConnect();
+        final when = out.backupTime == null
+            ? ''
+            : ', up to ${formatWhen(out.backupTime!.toLocal(), DateTime.now())}';
+        AutoSettleHost.messengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text('Welcome back. Your data is restored$when.')),
+        );
+      case AutoBackupResult.needsSecret:
+        s.signIn();
+        // Sign-in done; the restore screen asks only for the phrase.
+        context.go('${Routes.restore}?step=secret');
+      default:
+        s.signIn();
+    }
   }
+
+  String? _status;
 
   Future<void> _submit() async {
     final s = ref.read(sessionProvider);
@@ -76,7 +111,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           _code.text.trim(),
         );
         if (!ok) throw 'That code did not work';
-        _done();
+        await _done();
       }
     } catch (e) {
       setState(() => _error = signInErrorText(e));
@@ -157,6 +192,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(_error!, style: TextStyle(color: c.negative)),
+                    ),
+                  if (_status != null && _busy)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _status!,
+                        style: TextStyle(color: c.textSecondary),
+                      ),
                     ),
                   const SizedBox(height: Space.lg),
                   PrimaryButton(

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Auto Backup copies ONE file: the recovery phrase
+     that automatic backup made (lib/backup/recovery_secret_store.dart), so a
+     reinstall can open the encrypted cloud backup with nothing to type. The
+     ledger database, preferences and everything else stay out. The file is
+     only uploaded when Google's backup is end-to-end encrypted with the
+     phone's screen lock. -->
+<full-backup-content>
+    <include domain="file" path="pulse_recovery_phrase" requireFlags="clientSideEncryption" />
+</full-backup-content>

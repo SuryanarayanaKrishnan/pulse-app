@@ -380,6 +380,22 @@ void main() {
       },
     );
 
+    test('going to the background sends waiting changes at once', () async {
+      final (svc, s) = await rig(debounce: const Duration(hours: 1));
+      final base = completed();
+      expect(await s.onPaused(), isFalse, reason: 'nothing waiting');
+      await db
+          .into(db.accounts)
+          .insert(
+            AccountsCompanion.insert(id: 'p1', type: 'cash', name: 'Cash'),
+          );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(svc.state.dirty, isTrue);
+      expect(await s.onPaused(), isTrue);
+      expect(completed(), base + 1);
+      expect(svc.state.dirty, isFalse);
+    });
+
     test(
       'cache-only writes (prices, settings) do not trigger anything',
       () async {

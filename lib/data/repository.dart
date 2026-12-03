@@ -300,6 +300,18 @@ abstract class PulseRepository {
   Future<void> setSharing(String memberId, SharingLevel level);
 }
 
+/// Splits on the on-device ledger: take a split back (the Undo after a
+/// one-tap split) and keep a payback out of income and spending.
+abstract interface class SplitLedger {
+  /// Removes the expense [expenseId] from [groupId].
+  Future<void> deleteSplitExpense(String groupId, String expenseId);
+
+  /// Marks [txId] as money moving between you and a friend to settle a
+  /// split (they paid you back, or you paid them): not income, not spending.
+  /// [on] false puts it back as it was.
+  Future<void> markSplitPayback(String txId, {bool on = true});
+}
+
 /// A repository that can say what net worth was on past days (stored daily
 /// snapshots, with the days before the first one rebuilt from transactions).
 /// Others fall back to the month-end series of [PulseRepository.netWorth].

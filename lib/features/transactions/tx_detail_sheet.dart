@@ -18,6 +18,8 @@ import '../../data/remittance_providers.dart';
 import '../../data/rules.dart';
 import '../categories/category_picker.dart';
 import '../household/ownership_widgets.dart';
+import '../../data/splits_util.dart';
+import '../splits/quick_split.dart';
 import '../splits/tx_split_row.dart';
 import 'recategorise_sheet.dart';
 
@@ -72,9 +74,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this payment?'),
-        content: const Text(
-          'It is removed from your totals and budgets.',
-        ),
+        content: const Text('It is removed from your totals and budgets.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -446,6 +446,12 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
   DateTime _date = DateTime.now();
   bool _busy = false;
 
+  /// "Split with": the friend this payment is shared with, half each. Null
+  /// when it is all yours. [_newPerson] is on when typing a new name.
+  SplitPerson? _splitWith;
+  bool _newPerson = false;
+  final _personName = TextEditingController();
+
   /// One-tap categories for everyday spending; "More" opens the full list.
   static const _quick = [
     SpendCategory.dining,
@@ -460,6 +466,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     _merchant.dispose();
     _amount.dispose();
     _note.dispose();
+    _personName.dispose();
     super.dispose();
   }
 
@@ -473,6 +480,8 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     setState(() {
       _income = income;
       _cat = income ? SpendCategory.salary : SpendCategory.dining;
+      _splitWith = null;
+      _newPerson = false;
     });
   }
 
@@ -500,22 +509,39 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
       final repo = ref.read(repositoryProvider);
       final container = ProviderScope.containerOf(context);
       final messenger = ScaffoldMessenger.maybeOf(context);
-      final added = await repo
-          .addManualTransaction(
-            // The name is optional: the category names the payment.
-            merchant: _merchant.text.trim().isEmpty
-                ? _cat.label
-                : _merchant.text.trim(),
-            amount: amt,
-            category: _cat,
-            date: today
-                ? null
-                : DateTime(_date.year, _date.month, _date.day, 12),
-            note: _note.text,
-          );
+      final added = await repo.addManualTransaction(
+        // The name is optional: the category names the payment.
+        merchant: _merchant.text.trim().isEmpty
+            ? _cat.label
+            : _merchant.text.trim(),
+        amount: amt,
+        category: _cat,
+        date: today ? null : DateTime(_date.year, _date.month, _date.day, 12),
+        note: _note.text,
+      );
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.manualTransactionAdded(category: _cat.name));
+      // Split with a friend: same save, one more step. Only your half then
+      // counts in your budget. A failed split keeps the payment (it is real)
+      // and says so.
+      String? splitNote;
+      if (!_income) {
+        try {
+          var person = _splitWith;
+          final typed = _personName.text.trim();
+          if (_newPerson && typed.isNotEmpty) {
+            person = await addSplitPerson(repo, typed);
+          }
+          if (person != null) {
+            await splitHalfWith(repo, added, person);
+            ref.read(analyticsProvider).track(AnalyticsEvent.splitExpenseAdded);
+            splitNote = shareLine(added.amount, added.amount / 2, person.name);
+          }
+        } on Object {
+          splitNote = 'Saved, but could not split it. Open it to try again.';
+        }
+      }
       invalidateLedger(ref);
       if (mounted) Navigator.of(context).pop();
       // Forgiving: a wrong amount is one tap to take back.
@@ -523,7 +549,11 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
         ?..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('Added ${added.merchant}'),
+            content: Text(
+              splitNote == null
+                  ? 'Added ${added.merchant}'
+                  : 'Added ${added.merchant} · $splitNote',
+            ),
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () async {
@@ -551,6 +581,12 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     return SheetScaffold(
       title: 'Add a payment',
       subtitle: 'Most spending is saved for you. Add cash, or anything Pulse could not see.',
+      // Always in reach, also when "Split with" makes the form taller.
+      footer: PrimaryButton(
+        label: 'Save',
+        loading: _busy,
+        onPressed: _parsed == null ? null : _save,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -648,14 +684,87 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             decoration: const InputDecoration(hintText: 'Note (optional)'),
             onSubmitted: (_) => _save(),
           ),
-          const SizedBox(height: Space.xl),
-          PrimaryButton(
-            label: 'Save',
-            loading: _busy,
-            onPressed: _parsed == null ? null : _save,
-          ),
+          if (!_income) ...[
+            const SizedBox(height: Space.lg),
+            _SplitPicker(
+              amount: _parsed,
+              selected: _splitWith,
+              newPerson: _newPerson,
+              nameField: _personName,
+              onPick: (p) => setState(() {
+                if (p == null) {
+                  _newPerson = !_newPerson;
+                  _splitWith = null;
+                } else {
+                  _newPerson = false;
+                  _splitWith = _splitWith?.name == p.name ? null : p;
+                }
+              }),
+              onNameChanged: () => setState(() {}),
+            ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// "Split with" on Add a payment: one tap on a friend splits it half and
+/// half; the line below says what is yours and what they owe.
+class _SplitPicker extends ConsumerWidget {
+  const _SplitPicker({
+    required this.amount,
+    required this.selected,
+    required this.newPerson,
+    required this.nameField,
+    required this.onPick,
+    required this.onNameChanged,
+  });
+  final double? amount;
+  final SplitPerson? selected;
+  final bool newPerson;
+  final TextEditingController nameField;
+  final void Function(SplitPerson?) onPick;
+  final VoidCallback onNameChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final groups = ref.watch(splitGroupsProvider).value ?? const [];
+    final people = splitPeople(groups);
+    final who = newPerson ? nameField.text.trim() : selected?.name;
+    final a = amount;
+    return Column(
+      key: const Key('manual_split'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Split half with (optional)', style: context.tt.bodySmall),
+        const SizedBox(height: Space.sm),
+        SplitWithChips(
+          people: people,
+          selected: selected?.name,
+          newLabel: people.isEmpty ? 'A friend' : 'Someone new',
+          onPick: onPick,
+        ),
+        if (newPerson) ...[
+          const SizedBox(height: Space.sm),
+          TextField(
+            key: const Key('manual_split_name'),
+            controller: nameField,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(hintText: "Friend's name"),
+            onChanged: (_) => onNameChanged(),
+          ),
+        ],
+        if (who != null && who.isNotEmpty && a != null) ...[
+          const SizedBox(height: Space.sm),
+          Text(
+            shareLine(a, a / 2, who),
+            key: const Key('manual_split_line'),
+            style: context.tt.bodyMedium!.copyWith(color: context.pc.positive),
+          ),
+        ],
+      ],
     );
   }
 }

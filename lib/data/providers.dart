@@ -718,6 +718,10 @@ final householdProvider = FutureProvider<Household>(
 
 final List<ProviderOrFamily> _ledgerProviders = [
   transactionsProvider,
+  // A split changes what counts as your spending, and the Budget tab reads
+  // its own view: both refresh with the ledger.
+  splitGroupsProvider,
+  budgetPlanProvider,
   digitSuggestionsProvider,
   budgetProvider,
   currentFlexPlanProvider,
@@ -737,14 +741,17 @@ void invalidateLedger(WidgetRef ref) {
   _ledgerProviders.forEach(ref.invalidate);
 }
 
+/// Same, from inside a provider (auto-settle after a capture).
+void invalidateLedgerFrom(Ref ref) => _ledgerProviders.forEach(ref.invalidate);
+
 /// Same, for callers that outlive their widget (an Undo snackbar).
 void invalidateLedgerIn(ProviderContainer container) {
   _ledgerProviders.forEach(container.invalidate);
 }
 
-/// Same, from a provider (a background job such as the Gmail fill), which
-/// may also have added cards.
-void invalidateLedgerFrom(Ref ref) {
+/// The ledger and the cards, from a provider (a background job such as the
+/// Gmail fill, which may also have found cards).
+void invalidateWalletFrom(Ref ref) {
   _ledgerProviders.forEach(ref.invalidate);
   ref.invalidate(myCardsProvider);
   ref.invalidate(digitSuggestionsProvider);

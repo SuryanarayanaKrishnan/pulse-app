@@ -50,10 +50,10 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
         // Screens follow the ledger as it fills, one batch at a time.
         if (p.read != shownRead && p.read > 0) {
           shownRead = p.read;
-          invalidateLedgerFrom(ref);
+          invalidateWalletFrom(ref);
         }
       }
-      invalidateLedgerFrom(ref);
+      invalidateWalletFrom(ref);
       ref.invalidate(emailConnectionsProvider);
     } on Object {
       // Offline or no account: the next app open tries again.

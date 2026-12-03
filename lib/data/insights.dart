@@ -273,9 +273,7 @@ List<CashflowMonth> cashflowFromTransactions(
     'Dec',
   ];
   // Cycles from payday to payday, newest last; payday 1 is calendar months.
-  final cycles = <PayCycle>[
-    payCycleOn(toDubaiDate(now), payday),
-  ];
+  final cycles = <PayCycle>[payCycleOn(toDubaiDate(now), payday)];
   while (cycles.length < months) {
     cycles.insert(0, payCycleOn(cycles.first.start.addDays(-1), payday));
   }
@@ -292,7 +290,8 @@ List<CashflowMonth> cashflowFromTransactions(
           if (t.isIncome) {
             income += t.amount;
           } else {
-            spend += t.amount;
+            // Your share only, when the payment was split.
+            spend += t.amount - t.othersShare.clamp(0, t.amount);
           }
         }
         return CashflowMonth(names[m.month - 1], income, spend);

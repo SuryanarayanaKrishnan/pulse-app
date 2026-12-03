@@ -311,6 +311,15 @@ class _Enabled extends ConsumerWidget {
         RowGroup(
           indent: ListRow.leadingInset,
           children: [
+            if (s.secretKind == 'phrase')
+              ListRow(
+                key: const Key('show-recovery-phrase'),
+                leading: const IconWell(Icons.visibility_rounded),
+                title: 'Show recovery phrase',
+                subtitle: 'Write it down. A new phone needs it.',
+                chevron: true,
+                onTap: () => _showPhrase(context, ref),
+              ),
             ListRow(
               leading: const IconWell(Icons.key_rounded),
               title: 'Change passphrase',
@@ -354,6 +363,32 @@ class _Enabled extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+
+  Future<void> _showPhrase(BuildContext context, WidgetRef ref) async {
+    String? phrase;
+    try {
+      phrase = await ref.read(recoverySecretStoreProvider).load();
+    } catch (_) {}
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your recovery phrase'),
+        content: Text(
+          phrase == null
+              ? 'This phone does not keep your phrase. Use the one you wrote down when you turned backup on.'
+              : '$phrase\n\nOn this phone you never need it: your data comes back by itself after a reinstall. '
+                    'On a new phone, sign in and type these 12 words. Keep them private.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
     );
   }
 
