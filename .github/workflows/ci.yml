@@ -101,9 +101,6 @@ jobs:
           path: backend
 
       - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
 
       - name: Start the backend
         working-directory: backend
