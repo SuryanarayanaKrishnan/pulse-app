@@ -9,6 +9,7 @@ import '../../capture/capture_source.dart';
 import '../../capture/providers.dart';
 import '../../capture/shortcut_links.dart';
 import '../../core/env/env.dart';
+import '../../core/router/router.dart' show Routes;
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import 'capture_guide_data.dart';
@@ -23,8 +24,15 @@ String guideDoneKey(CaptureSource s) => 'capture.guide_done.${s.name}';
 /// iOS does not let an app create an automation, so this is the shortest
 /// honest route. Nothing here blocks the app: leaving is always one tap.
 class CaptureGuideScreen extends ConsumerStatefulWidget {
-  const CaptureGuideScreen({super.key, required this.source});
+  const CaptureGuideScreen({
+    super.key,
+    required this.source,
+    this.atTest = false,
+  });
   final CaptureSource source;
+
+  /// Opened by Shortcuts coming back from a test run: show the test step.
+  final bool atTest;
 
   @override
   ConsumerState<CaptureGuideScreen> createState() => _CaptureGuideScreenState();
@@ -37,14 +45,23 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
 
   /// When the automation last ran with nothing to read.
   DateTime? _empty;
+
+  /// When the guide's test input last came through the shortcut.
+  DateTime? _setupTest;
   Timer? _poll;
 
   CaptureSource get _src => widget.source;
 
+  CaptureSetupPack get _pack => ref.read(captureSetupPackProvider);
+
+  bool get _oneLink => _pack.oneLink(_src, ref.read(iosMajorVersionProvider));
+
   @override
   void initState() {
     super.initState();
+    if (widget.atTest) _i = 1 << 20; // clamped to the last step in build
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => _check());
+    if (widget.atTest) unawaited(_check());
   }
 
   @override
@@ -58,10 +75,12 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
     await svc.drain();
     final last = await svc.sourceLastSeen(_src);
     final empty = await svc.sourceEmptyRunAt(_src);
+    final setupTest = await svc.sourceSetupTestAt(_src);
     if (mounted) {
       setState(() {
         _last = last;
         _empty = empty;
+        _setupTest = setupTest;
       });
     }
     ref.invalidate(captureProgressProvider);
@@ -107,13 +126,34 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
             ref.read(captureClockProvider)().toIso8601String(),
           );
     } catch (_) {}
-    if (mounted) context.pop(passed);
+    if (mounted) _leave(passed);
+  }
+
+  /// Shortcuts reopens Pulse with a link, which can leave this screen alone
+  /// on the stack, so closing falls back to the setup list.
+  void _leave(bool result) {
+    if (context.canPop()) {
+      context.pop(result);
+    } else {
+      context.go(Routes.applePaySetup);
+    }
+  }
+
+  Future<void> _runTest() async {
+    Haptics.tap();
+    final now = ref.read(captureClockProvider)();
+    SetupTestReturn.startedAt[_src] = now;
+    setState(() {});
+    await _open(
+      ShortcutDeepLinks.runTest(_pack.nameFor(_src), setupTestText(_src), _src),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final steps = guideFor(_src);
+    final oneLink = _oneLink;
+    final steps = guideFor(_src, oneLink: oneLink);
     final i = _i.clamp(0, steps.length - 1);
     final step = steps[i];
     final last = i == steps.length - 1;
@@ -137,7 +177,7 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
         leading: IconButton(
           key: const Key('guide_close'),
           icon: const Icon(Icons.close_rounded),
-          onPressed: () => context.pop(false),
+          onPressed: () => _leave(false),
         ),
       ),
       body: ListView(
@@ -177,6 +217,30 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
               icon: Icons.open_in_new_rounded,
               onPressed: () => _open(ShortcutDeepLinks.open),
             ),
+          if (step.action == GuideAction.createAutomation)
+            PrimaryButton(
+              key: const Key('guide_create'),
+              label: 'Open Shortcuts',
+              icon: Icons.open_in_new_rounded,
+              onPressed: () => _open(ShortcutDeepLinks.createAutomation),
+            ),
+          if (step.action == GuideAction.addShortcut &&
+              _pack.linkFor(_src) != null)
+            PrimaryButton(
+              key: const Key('guide_add'),
+              label: 'Add to Shortcuts',
+              icon: Icons.add_rounded,
+              onPressed: () => _open(_pack.linkFor(_src)!),
+            ),
+          if (step.action == GuideAction.openShortcut)
+            PrimaryButton(
+              key: const Key('guide_open_shortcut'),
+              label: 'Open it',
+              icon: Icons.open_in_new_rounded,
+              onPressed: () =>
+                  _open(ShortcutDeepLinks.openShortcut(_pack.nameFor(_src))),
+            ),
+          if (step.action == GuideAction.runTest) _runTestPanel(context),
           if (step.action == GuideAction.pasteText)
             PrimaryButton(
               key: const Key('guide_paste'),
@@ -205,13 +269,20 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
                   key: const Key('guide_next'),
                   label: last ? 'Done' : 'Next',
                   onPressed: last
-                      ? () => _finish(state == TestState.passed)
+                      ? () => _finish(
+                          oneLink
+                              ? _runState() == RunTestState.passed
+                              : state == TestState.passed,
+                        )
                       : () => setState(() => _i = i + 1),
                 ),
               ),
             ],
           ),
-          if (last && state != TestState.passed)
+          if (last &&
+              (oneLink
+                  ? _runState() != RunTestState.passed
+                  : state != TestState.passed))
             Center(
               child: TextAction(
                 'Skip the test for now',
@@ -230,6 +301,65 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  RunTestState _runState() => evaluateRunTest(
+    startedAt: SetupTestReturn.startedAt[_src],
+    now: ref.read(captureClockProvider)(),
+    setupTestAt: _setupTest,
+    emptyRunAt: _empty,
+    returned: SetupTestReturn.last?.source == _src
+        ? SetupTestReturn.last
+        : null,
+  );
+
+  Widget _runTestPanel(BuildContext context) {
+    final c = context.pc;
+    final st = _runState();
+    final ok = st == RunTestState.passed;
+    final bad = !{
+      RunTestState.idle,
+      RunTestState.waiting,
+      RunTestState.passed,
+    }.contains(st);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PrimaryButton(
+          key: const Key('guide_run_test'),
+          label: bad ? 'Test again' : 'Test it',
+          onPressed: _runTest,
+        ),
+        const SizedBox(height: Space.md),
+        SurfaceCard(
+          child: Row(
+            children: [
+              Icon(
+                ok
+                    ? Icons.check_circle_rounded
+                    : (bad
+                          ? Icons.error_outline_rounded
+                          : Icons.hourglass_empty_rounded),
+                color: ok ? c.positive : (bad ? c.negative : c.textTertiary),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Text(
+                  runTestMessage(
+                    st,
+                    _src,
+                    _pack.nameFor(_src),
+                    SetupTestReturn.last?.error,
+                  ),
+                  key: const Key('guide_run_status'),
+                  style: context.tt.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -296,3 +426,37 @@ String emptyRunHint(CaptureSource s) => s == CaptureSource.bankSms
           'automation, tap the light blue word Payment in Record Payment and '
           'choose Shortcut Input. If there is no Payment word, delete the '
           'action and add it with Add Action instead of the app list.';
+
+/// What the one-link "Test it" panel says. Every failure names the one thing
+/// to do next.
+String runTestMessage(
+  RunTestState st,
+  CaptureSource s,
+  String name,
+  String? error,
+) {
+  final what = s == CaptureSource.bankSms
+      ? 'Your next bank text'
+      : 'Your next Apple Pay payment';
+  return switch (st) {
+    RunTestState.idle => 'Tap Test it.',
+    RunTestState.waiting => 'Checking...',
+    RunTestState.passed =>
+      'Working ✓ $what will show up in ${Env.appName} on its own. If it '
+          'does not, open the shortcut and check the switch at the top is '
+          'green.',
+    RunTestState.notFound =>
+      'Shortcuts could not find "$name". Go back to step 1, tap Add to '
+          'Shortcuts, then tap Add Shortcut.',
+    RunTestState.error =>
+      'Shortcuts stopped with: ${error ?? 'an error'}. Tap Test again. If it '
+          'says the same, shake your phone to send it to us.',
+    RunTestState.cancelled => 'The test was stopped. Tap Test again.',
+    RunTestState.ranEmpty =>
+      'The shortcut ran but passed ${Env.appName} nothing. Delete "$name" '
+          'in Shortcuts, then go back to step 1 and add it again.',
+    RunTestState.noArrival =>
+      'Nothing reached ${Env.appName}. Check "$name" is in Shortcuts. If it '
+          'is, delete it, then go back to step 1 and add it again.',
+  };
+}

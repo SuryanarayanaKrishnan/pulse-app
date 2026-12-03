@@ -60,6 +60,12 @@ class CaptureService {
     return v == null ? null : DateTime.tryParse(v);
   }
 
+  /// When the guide's test input last came through [s]'s shortcut.
+  Future<DateTime?> sourceSetupTestAt(CaptureSource s) async {
+    final v = await kv.read(s.setupTestKey);
+    return v == null ? null : DateTime.tryParse(v);
+  }
+
   /// When [s]'s automation last ran but passed nothing to read, or null when
   /// a real item has arrived since.
   Future<DateTime?> sourceEmptyRunAt(CaptureSource s) async {
@@ -216,6 +222,18 @@ class CaptureService {
             // One-time codes are never queued, parsed or stored anywhere.
             if (isOtpMessage(e.body) || isOtpMessage(e.title ?? '')) continue;
             final src = e.source;
+            if (e.isSetupTest) {
+              // The guide's own test went through the shortcut: the shortcut
+              // is installed and passes its input. Not a payment.
+              if (src != null) {
+                await kv.write(src.setupTestKey, now.toIso8601String());
+                await kv.remove(src.emptyRunKey);
+              }
+              BugLog.instance.event(
+                'capture_setup_test_${src?.name.toLowerCase() ?? 'unknown'}',
+              );
+              continue;
+            }
             if (e.isEmptyRun) {
               // The automation runs but passes nothing. That is not "working":
               // remember it so Home shows the one-time fix, and log what iOS

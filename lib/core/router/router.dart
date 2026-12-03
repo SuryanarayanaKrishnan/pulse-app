@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../capture/capture_source.dart';
+import '../../capture/shortcut_links.dart' show SetupTestReturn;
 import '../../features/statements/gmail_fill_screen.dart';
 import '../../features/auth/session.dart';
 import '../../features/backup/backup_screen.dart';
@@ -156,6 +157,14 @@ GoRouter buildRouter({
           ).toString();
         }
         if (u.host == 'review' || u.path == '/review') return Routes.review;
+        // Shortcuts coming back from the capture guide's test run.
+        final tested = SetupTestReturn.record(u);
+        if (tested != null) {
+          return Uri(
+            path: '${Routes.captureGuide}/${tested.name}',
+            queryParameters: {'step': 'test'},
+          ).toString();
+        }
         if (u.host == 'gmail' || u.path == '/gmail') {
           // pulse://gmail?status=connected: back from Google's consent page.
           return Uri(
@@ -268,6 +277,7 @@ GoRouter buildRouter({
             (e) => e.name == s.pathParameters['source'],
             orElse: () => CaptureSource.wallet,
           ),
+          atTest: s.uri.queryParameters['step'] == 'test',
         ),
       ),
       GoRoute(

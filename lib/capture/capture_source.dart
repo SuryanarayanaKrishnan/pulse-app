@@ -32,6 +32,9 @@ enum CaptureSource {
 
   /// Set when this path's automation ran with nothing to read.
   String get emptyRunKey => 'capture.empty_run.$name';
+
+  /// Set when the guide's "Test it" input came through this path's shortcut.
+  String get setupTestKey => 'capture.setup_test.$name';
 }
 
 /// Outcome of a "Test it" run for one path.

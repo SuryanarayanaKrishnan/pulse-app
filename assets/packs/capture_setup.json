@@ -1,0 +1,14 @@
+{
+ "version": 20261203,
+ "min_ios": 27,
+ "shortcuts": {
+  "wallet": {
+   "name": "Pulse Wallet Payment",
+   "link": ""
+  },
+  "bankSms": {
+   "name": "Pulse Bank SMS",
+   "link": ""
+  }
+ }
+}

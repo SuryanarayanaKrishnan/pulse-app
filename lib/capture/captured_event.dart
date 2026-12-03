@@ -5,6 +5,7 @@ import '../data/api/ingest_api.dart';
 import 'apple_shortcut.dart';
 import 'capture_source.dart';
 import 'ingest_queue.dart';
+import 'shortcut_links.dart' show setupTestMarker;
 
 /// A raw SMS or notification handed over by the Android layer.
 @immutable
@@ -31,6 +32,14 @@ class CapturedEvent {
   bool get isEmptyRun =>
       (shortcut?.isPlaceholder ?? false) ||
       (kind == 'sms' && body.trim().isEmpty);
+
+  /// The guide's "Test it" input, sent through the shortcut by Pulse
+  /// itself. Proves the shortcut and its input work; never a transaction.
+  bool get isSetupTest {
+    final tx = shortcut;
+    final text = tx != null ? tx.merchant : body;
+    return text.toUpperCase().contains(setupTestMarker);
+  }
 
   /// An item the iOS App Intent left in the native inbox: its fields are
   /// already structured, so no parsing is needed.

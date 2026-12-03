@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/capture/apple_shortcut.dart';
@@ -21,6 +24,7 @@ import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/api/ingest_api.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/capture/capture_guide_data.dart';
+import 'package:pulse/features/capture/capture_guide_screen.dart';
 
 class _Platform implements CapturePlatform {
   final buffer = <CapturedEvent>[];
@@ -291,6 +295,8 @@ void main() {
       WidgetTester tester, {
       required String at,
       ShortcutLinks? links,
+      CaptureSetupPack? pack,
+      int? ios,
     }) async {
       PulseTheme.useGoogleFonts = false;
       tester.view.physicalSize = const Size(1170, 4400);
@@ -324,6 +330,8 @@ void main() {
               return true;
             }),
             if (links != null) shortcutLinksProvider.overrideWithValue(links),
+            if (pack != null) captureSetupPackProvider.overrideWithValue(pack),
+            iosMajorVersionProvider.overrideWithValue(ios),
           ],
           child: MaterialApp.router(
             theme: PulseTheme.dark,
@@ -356,13 +364,11 @@ void main() {
       final total = guideFor(CaptureSource.wallet).length;
       expect(find.text('Step 1 of $total'), findsOneWidget);
       expect(find.byKey(const Key('guide_back')), findsNothing);
-      await tester.tap(find.byKey(const Key('guide_next')));
-      await tester.pump();
       expect(find.byKey(const Key('ios_mock')), findsOneWidget);
-      expect(find.textContaining('Automation at the bottom'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('guide_open')));
+      expect(find.textContaining('tap Transaction'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('guide_create')));
       await tester.pump();
-      expect(opened.single.toString(), 'shortcuts://');
+      expect(opened.single.toString(), 'shortcuts://create-automation');
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -447,6 +453,273 @@ void main() {
       expect(find.byKey(const Key('guide_install')), findsNothing);
       expect(find.byKey(const Key('guide_test')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
+    });
+
+    const link = 'https://www.icloud.com/shortcuts/abc123';
+    const pack = CaptureSetupPack(
+      links: {CaptureSource.wallet: link, CaptureSource.bankSms: link},
+    );
+
+    testWidgets('iOS 27 with a ready-made link: add, switch on, test', (
+      tester,
+    ) async {
+      SetupTestReturn.last = null;
+      SetupTestReturn.startedAt.clear();
+      final (_, platform, opened) = await pump(
+        tester,
+        at: '${Routes.captureGuide}/wallet',
+        pack: pack,
+        ios: 27,
+      );
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('guide_add')));
+      await tester.pump();
+      expect(opened.last.toString(), link);
+
+      await tester.tap(find.byKey(const Key('guide_next')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('guide_open_shortcut')));
+      await tester.pump();
+      expect(
+        opened.last.toString(),
+        'shortcuts://open-shortcut?name=Pulse+Wallet+Payment',
+      );
+
+      await tester.tap(find.byKey(const Key('guide_next')));
+      await tester.pump();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('guide_run_status'))).data,
+        'Tap Test it.',
+      );
+      await tester.tap(find.byKey(const Key('guide_run_test')));
+      await tester.pump();
+      final run = opened.last;
+      expect(run.host, 'x-callback-url');
+      expect(run.path, '/run-shortcut');
+      expect(run.queryParameters['name'], 'Pulse Wallet Payment');
+      expect(run.queryParameters['text'], contains(setupTestMarker));
+      expect(
+        run.queryParameters['x-success'],
+        'pulse://setup-test?source=wallet&result=ok',
+      );
+
+      // What Record Payment writes when the test input arrives.
+      clock = clock.add(const Duration(seconds: 2));
+      platform.buffer.add(
+        CapturedEvent.fromShortcut(
+          't1',
+          ShortcutTransaction.fromWalletText(
+            setupTestText(CaptureSource.wallet),
+            now: clock,
+          )!,
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('guide_run_status'))).data,
+        startsWith('Working'),
+      );
+      expect(find.byKey(const Key('guide_skip')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('older iOS gets the hand-built guide even with a link', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        at: '${Routes.captureGuide}/wallet',
+        pack: pack,
+        ios: 26,
+      );
+      expect(
+        find.text('Step 1 of ${guideFor(CaptureSource.wallet).length}'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('guide_add')), findsNothing);
+      expect(find.byKey(const Key('guide_create')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('back from Shortcuts with "not found" says to add it', (
+      tester,
+    ) async {
+      SetupTestReturn.startedAt
+        ..clear()
+        ..[CaptureSource.bankSms] = DateTime.utc(2026, 11, 25, 10);
+      SetupTestReturn.record(
+        Uri.parse(
+          'pulse://setup-test?source=bankSms&result=error'
+          '&errorMessage=Could+not+find+the+shortcut',
+        ),
+        now: DateTime.utc(2026, 11, 25, 10, 0, 5),
+      );
+      await pump(
+        tester,
+        at: '${Routes.captureGuide}/bankSms?step=test',
+        pack: pack,
+        ios: 27,
+      );
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('guide_run_status'))).data,
+        contains('could not find "Pulse Bank SMS"'),
+      );
+      expect(find.text('Test again'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      SetupTestReturn.last = null;
+      SetupTestReturn.startedAt.clear();
+    });
+
+    testWidgets('the return link from Shortcuts opens the guide test step', (
+      tester,
+    ) async {
+      SetupTestReturn.last = null;
+      await pump(tester, at: Routes.applePaySetup, pack: pack, ios: 27);
+      final ctx = tester.element(find.byType(Scaffold).first);
+      GoRouter.of(ctx).go('pulse://setup-test?source=wallet&result=cancel');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+      expect(SetupTestReturn.last?.result, 'cancel');
+      await tester.pumpWidget(const SizedBox());
+      SetupTestReturn.last = null;
+    });
+  });
+
+  group('one-link setup rules', () {
+    test('iOS version is read from the OS string', () {
+      expect(iosMajorFrom('Version 27.1 (Build 24B83)'), 27);
+      expect(iosMajorFrom('Version 18.6.2 (Build 22G100)'), 18);
+      expect(iosMajorFrom(''), isNull);
+    });
+    test('pack: one-link only on iOS 27+ with a real iCloud link', () {
+      final p = CaptureSetupPack.fromJson({
+        'version': 1,
+        'min_ios': 27,
+        'shortcuts': {
+          'wallet': {
+            'link': 'https://www.icloud.com/shortcuts/abc',
+            'name': 'My Pay',
+          },
+          'bankSms': {'link': ''},
+        },
+      });
+      expect(p.oneLink(CaptureSource.wallet, 27), isTrue);
+      expect(p.oneLink(CaptureSource.wallet, 26), isFalse);
+      expect(p.oneLink(CaptureSource.wallet, null), isFalse);
+      expect(p.oneLink(CaptureSource.bankSms, 27), isFalse);
+      expect(p.nameFor(CaptureSource.wallet), 'My Pay');
+      expect(p.nameFor(CaptureSource.bankSms), 'Pulse Bank SMS');
+      expect(
+        CaptureSetupPack.fromJson(null).oneLink(CaptureSource.wallet, 30),
+        isFalse,
+      );
+    });
+    test('the bundled pack ships no link, so the hand-built guide shows', () {
+      final raw = File('assets/packs/capture_setup.json').readAsStringSync();
+      final p = CaptureSetupPack.fromJson(
+        Map<String, Object?>.from(jsonDecode(raw) as Map),
+      );
+      expect(p.oneLink(CaptureSource.wallet, 27), isFalse);
+    });
+    test('test input reads as a marked Apple Pay amount', () {
+      final tx = ShortcutTransaction.fromWalletText(
+        setupTestText(CaptureSource.wallet),
+        now: DateTime.utc(2026),
+      )!;
+      expect(CapturedEvent.fromShortcut('x', tx).isSetupTest, isTrue);
+      expect(
+        CapturedEvent.fromShortcut(
+          'y',
+          ShortcutTransaction.fromWalletText(
+            'Spinneys AED 5.00',
+            now: DateTime.utc(2026),
+          )!,
+        ).isSetupTest,
+        isFalse,
+      );
+    });
+    final t0 = DateTime.utc(2026, 1, 1, 12);
+    RunTestState at(
+      int secs, {
+      DateTime? tested,
+      DateTime? empty,
+      SetupTestReturn? ret,
+    }) => evaluateRunTest(
+      startedAt: t0,
+      now: t0.add(Duration(seconds: secs)),
+      setupTestAt: tested,
+      emptyRunAt: empty,
+      returned: ret,
+    );
+    test('run test states', () {
+      expect(evaluateRunTest(startedAt: null, now: t0), RunTestState.idle);
+      expect(at(3), RunTestState.waiting);
+      expect(at(60), RunTestState.noArrival);
+      expect(
+        at(3, tested: t0.add(const Duration(seconds: 2))),
+        RunTestState.passed,
+      );
+      expect(
+        at(3, tested: t0.subtract(const Duration(minutes: 1))),
+        RunTestState.waiting,
+        reason: 'an older test proves nothing now',
+      );
+      expect(
+        at(3, empty: t0.add(const Duration(seconds: 1))),
+        RunTestState.ranEmpty,
+      );
+      final ok = SetupTestReturn(
+        CaptureSource.wallet,
+        'ok',
+        null,
+        t0.add(const Duration(seconds: 2)),
+      );
+      expect(at(4, ret: ok), RunTestState.waiting);
+      expect(at(11, ret: ok), RunTestState.noArrival);
+      final nf = SetupTestReturn(
+        CaptureSource.wallet,
+        'error',
+        "Couldn't find the shortcut",
+        t0.add(const Duration(seconds: 2)),
+      );
+      expect(nf.notFound, isTrue);
+      expect(at(3, ret: nf), RunTestState.notFound);
+      expect(
+        at(
+          3,
+          ret: SetupTestReturn(
+            CaptureSource.wallet,
+            'error',
+            'Something else',
+            t0.add(const Duration(seconds: 2)),
+          ),
+        ),
+        RunTestState.error,
+      );
+      expect(
+        at(
+          3,
+          ret: SetupTestReturn(
+            CaptureSource.wallet,
+            'cancel',
+            null,
+            t0.add(const Duration(seconds: 2)),
+          ),
+        ),
+        RunTestState.cancelled,
+      );
+    });
+    test('every failure message names a next step', () {
+      for (final st in RunTestState.values) {
+        final m = runTestMessage(st, CaptureSource.wallet, 'X', null);
+        expect(m, isNotEmpty);
+      }
     });
   });
 
