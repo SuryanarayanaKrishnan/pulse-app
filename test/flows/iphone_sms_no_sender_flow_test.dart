@@ -80,6 +80,11 @@ void main() {
       addTearDown(pipeline.dispose);
       final events = await AppleInboxCapturePlatform().peekPending();
       for (final e in events) {
+        // CaptureService.drain skips empty runs (see wallet_empty_run_flow).
+        if (e.isEmptyRun) {
+          acked.add(e.id);
+          continue;
+        }
         final p = e.toPending(at);
         await pipeline.ingest(
           IngestInput.fromPayload(TxnSource.sms, p.payload),

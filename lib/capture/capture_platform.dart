@@ -268,7 +268,19 @@ class AppleInboxCapturePlatform extends UnsupportedCapturePlatform {
       if (m['kind'] == 'sms') {
         final body = '${m['body'] ?? ''}'.trim();
         if (body.isEmpty) {
-          garbage.add(id);
+          // The automation ran with no text: tell the app so Home can explain
+          // the fix. Nothing is stored.
+          out.add(
+            CapturedEvent(
+              id: id,
+              kind: 'sms',
+              body: '',
+              diag: m['diag'] as String? ?? 'message_empty',
+              timestamp: DateTime.fromMillisecondsSinceEpoch(
+                ((m['ts'] as num?) ?? 0).toInt() * 1000,
+              ),
+            ),
+          );
         } else {
           out.add(
             CapturedEvent(
@@ -310,7 +322,7 @@ class AppleInboxCapturePlatform extends UnsupportedCapturePlatform {
           // The tap happened but iOS passed no amount: still proof the
           // automation works. Not stored as a payment.
           ShortcutTransaction.walletTap(ts);
-      out.add(CapturedEvent.fromShortcut(id, tx));
+      out.add(CapturedEvent.fromShortcut(id, tx, diag: m['diag'] as String?));
     }
     // An item without a usable amount can never succeed: drop it now.
     if (garbage.isNotEmpty) await ackPending(garbage);

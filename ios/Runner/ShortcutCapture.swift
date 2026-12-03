@@ -34,7 +34,8 @@ enum ShortcutInbox {
   /// Dart parses it.
   @discardableResult
   static func append(
-    amount: String, merchant: String, card: String?, raw: String? = nil
+    amount: String, merchant: String, card: String?, raw: String? = nil,
+    diag: String? = nil
   ) throws -> String {
     let id = UUID().uuidString
     var item: [String: Any] = [
@@ -43,6 +44,9 @@ enum ShortcutInbox {
       "merchant": merchant,
       "ts": Int(Date().timeIntervalSince1970),
     ]
+    // What the automation passed when it passed nothing usable, so the app
+    // can say exactly what to fix (never the payment itself).
+    if let diag = diag { item["diag"] = diag }
     // The whole Shortcut Input as text, for when no field was mapped.
     if let raw = raw, !raw.isEmpty { item["raw"] = raw }
     if let card = card, !card.isEmpty { item["card"] = card }
@@ -59,7 +63,7 @@ enum ShortcutInbox {
   /// Appends one bank SMS forwarded by a Shortcuts "Message" automation. The
   /// text is parsed on the phone like an Android SMS.
   @discardableResult
-  static func appendSms(body: String, sender: String?) throws -> String {
+  static func appendSms(body: String, sender: String?, diag: String? = nil) throws -> String {
     let id = UUID().uuidString
     var item: [String: Any] = [
       "id": id,
@@ -67,6 +71,7 @@ enum ShortcutInbox {
       "body": body,
       "ts": Int(Date().timeIntervalSince1970),
     ]
+    if let diag = diag { item["diag"] = diag }
     if let sender = sender, !sender.isEmpty { item["sender"] = sender }
     let data = try JSONSerialization.data(withJSONObject: item)
     lock.lock()
@@ -189,18 +194,22 @@ struct RecordPaymentIntent: AppIntent {
   @Parameter(title: "Card")
   var card: String?
 
-  func perform() async throws -> some IntentResult & ProvidesDialog {
+  // Never shows a dialog: a pop-up on every Apple Pay tap is worse than a
+  // missed payment. When nothing usable arrives, a marker is stored instead
+  // and the Pulse Home card explains the one-time fix.
+  func perform() async throws -> some IntentResult {
     let raw = (input ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     let amt = (amount ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    // Nothing arrived: say so instead of logging an empty payment, so the
-    // person knows the automation is not passing the Wallet details yet.
     if raw.isEmpty && amt.isEmpty {
-      return .result(
-        dialog: "Pulse got no payment details. In the automation, tap Payment and choose Shortcut Input.")
+      let what = input == nil ? "payment_unset" : "payment_empty"
+      try ShortcutInbox.append(
+        amount: "", merchant: "", card: nil, raw: nil,
+        diag: "\(what);amount_\(amount == nil ? "unset" : "empty")")
+      return .result()
     }
     try ShortcutInbox.append(
       amount: amt, merchant: merchant ?? "", card: card, raw: raw.isEmpty ? nil : raw)
-    return .result(dialog: "Payment saved to Pulse.")
+    return .result()
   }
 }
 
@@ -232,17 +241,18 @@ struct RecordBankSmsIntent: AppIntent {
   @Parameter(title: "Sender")
   var sender: String?
 
-  func perform() async throws -> some IntentResult & ProvidesDialog {
+  // Never shows a dialog, like Record Payment.
+  func perform() async throws -> some IntentResult {
     let body = (message ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    // Nothing arrived: say how to fix it instead of storing an empty text,
-    // the same way Record Payment does for a Wallet tap.
     if body.isEmpty {
-      return .result(
-        dialog: "Pulse got no message text. In the automation, tap Message and choose Shortcut Input.")
+      try ShortcutInbox.appendSms(
+        body: "", sender: sender, diag: message == nil ? "message_unset" : "message_empty")
+      return .result()
     }
     try ShortcutInbox.appendSms(body: body, sender: sender)
-    return .result(dialog: "Sent to Pulse.")
+    return .result()
   }
+
 }
 
 /// Reads a screenshot with Apple Vision on this phone and returns only the
@@ -371,24 +381,10 @@ struct PulseShortcuts: AppShortcutsProvider {
   static var shortcutTileColor: ShortcutTileColor = .teal
 
   static var appShortcuts: [AppShortcut] {
-    AppShortcut(
-      intent: RecordPaymentIntent(),
-      phrases: [
-        "Record a payment in \(.applicationName)",
-        "Log a payment in \(.applicationName)",
-      ],
-      shortTitle: "Record Payment",
-      systemImageName: "creditcard"
-    )
-    AppShortcut(
-      intent: RecordBankSmsIntent(),
-      phrases: [
-        "Record a bank text in \(.applicationName)",
-        "Add a bank SMS to \(.applicationName)",
-      ],
-      shortTitle: "Record Bank SMS",
-      systemImageName: "message"
-    )
+    // Record Payment and Record Bank SMS are not offered as tiles: a tile
+    // picked from the automation's app list cannot receive the payment or
+    // the text (no Shortcut Input), so it always ran empty. They are added
+    // with Add Action in a blank automation instead (see the in-app guide).
     AppShortcut(
       intent: CaptureScreenshotIntent(),
       phrases: [

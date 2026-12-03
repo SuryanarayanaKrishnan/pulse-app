@@ -29,6 +29,9 @@ enum CaptureSource {
       : const Duration(seconds: 90);
 
   String get lastSeenKey => 'capture.last_seen.$name';
+
+  /// Set when this path's automation ran with nothing to read.
+  String get emptyRunKey => 'capture.empty_run.$name';
 }
 
 /// Outcome of a "Test it" run for one path.

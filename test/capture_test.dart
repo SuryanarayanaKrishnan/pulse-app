@@ -342,9 +342,13 @@ void main() {
           return null;
         });
     final events = await AppleInboxCapturePlatform(methods: ch).peekPending();
-    expect(events, hasLength(2));
+    // The empty text (u2) comes through as an empty run, so Home can show
+    // the fix; it is never stored.
+    expect(events, hasLength(3));
     expect(events.first.kind, 'sms');
     expect(events.first.sender, 'ADCBAlert');
+    expect(events[1].id, 'u2');
+    expect(events[1].isEmptyRun, isTrue);
     expect(events.last.shortcut?.merchant, 'SPINNEYS');
   });
 }

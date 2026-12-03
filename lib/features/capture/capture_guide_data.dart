@@ -141,14 +141,20 @@ MockSpec _editor({
   ],
 );
 
-MockSpec _appList(String chosen) => MockSpec(
+MockSpec _blankAutomation() => const MockSpec(
   title: 'Choose an app',
   rows: [
-    const MockRow('Phone', value: 'Call Favourites…'),
-    const MockRow('Photos', value: 'Collections…'),
-    MockRow(Env.appName, value: 'Chosen: $chosen', highlight: true),
-    const MockRow('Reminders', value: 'Pinned Lists…'),
+    MockRow('New Blank Automation', highlight: true),
+    MockRow('Phone', value: 'Call Favourites…'),
+    MockRow('Photos', value: 'Collections…'),
   ],
+);
+
+MockSpec _search(String action) => MockSpec(
+  title: 'Add Action',
+  search: action,
+  highlightSearch: true,
+  rows: [MockRow('$action (${Env.appName})', highlight: true)],
 );
 
 const _automations = [
@@ -232,17 +238,29 @@ final _wallet = <GuideStep>[
     ),
   ),
   GuideStep(
-    'Tap ${Env.appName}, then Record Payment',
-    'iOS now shows a list of apps. Scroll to ${Env.appName}, tap it, then tap '
-        'Record Payment. If a Payment field shows, tap it and choose Shortcut Input '
-        '(Amount, Merchant and Card can stay empty). Nothing needs typing.',
-    mock: _appList('Record Payment'),
+    'Tap New Blank Automation',
+    'iOS now shows a list of apps. Do not pick ${Env.appName} there: that '
+        'version cannot receive the payment. Tap New Blank Automation at the '
+        'top instead.',
+    mock: _blankAutomation(),
   ),
   GuideStep(
-    'Tap Done',
-    'Tap Done at the top right. That is all: it fills itself in from the '
-        'payment.',
-    mock: _editor(openAction: false, hiDone: true),
+    'Add Record Payment',
+    'Tap Add Action, type Record Payment in the search box, and tap '
+        'Record Payment (${Env.appName}).',
+    mock: _search('Record Payment'),
+  ),
+  GuideStep(
+    'Tap Payment, choose Shortcut Input',
+    'In the action, tap the light blue word Payment. Above the keyboard, '
+        'tap Shortcut Input. Then tap Done at the top right.',
+    mock: _editor(
+      openAction: true,
+      fields: const [
+        MockRow('Payment', chip: 'Shortcut Input', highlight: true),
+      ],
+      hiDone: true,
+    ),
   ),
   const GuideStep(
     'Try it',
@@ -307,18 +325,29 @@ final _sms = <GuideStep>[
     ),
   ),
   GuideStep(
-    'Tap ${Env.appName}, then Record Bank SMS',
-    'iOS shows a list of apps. Scroll to ${Env.appName}, tap it, then tap '
-        'Record Bank SMS. If a Message field shows, tap it and choose '
-        'Shortcut Input. Nothing needs typing.',
-    mock: _appList('Record Bank SMS'),
+    'Tap New Blank Automation',
+    'iOS now shows a list of apps. Do not pick ${Env.appName} there: that '
+        'version cannot receive the text. Tap New Blank Automation at the top '
+        'instead.',
+    mock: _blankAutomation(),
   ),
   GuideStep(
-    'Tap Done',
-    'Tap Done at the top right.',
+    'Add Record Bank SMS',
+    'Tap Add Action, type Record Bank SMS in the search box, and tap '
+        'Record Bank SMS (${Env.appName}).',
+    mock: _search('Record Bank SMS'),
+  ),
+  GuideStep(
+    'Tap Message, choose Shortcut Input',
+    'In the action, tap the light blue word Message. Above the keyboard, '
+        'tap Shortcut Input. Then tap Done at the top right.',
     mock: _editor(
       action: 'Record Bank SMS',
       when: 'When I get a message containing AED',
+      openAction: true,
+      fields: const [
+        MockRow('Message', chip: 'Shortcut Input', highlight: true),
+      ],
       hiDone: true,
     ),
   ),
