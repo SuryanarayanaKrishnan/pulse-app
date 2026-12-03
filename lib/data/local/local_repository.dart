@@ -2617,25 +2617,31 @@ class LocalPulseRepository
     }
   }
 
-  /// Groups made on this phone, plus (best effort) the ones a configured
-  /// server already has. A server outage never hides the local groups.
+  /// Every group on this phone, including the ones shared with friends (they
+  /// sync end to end encrypted; see `docs/SHARING.md`). Nothing comes from
+  /// the server in readable form.
   @override
   Future<List<SplitGroup>> splitGroups() async {
-    final mine = await _splits.groups();
-    final remote = await _orDefault(
-      const <SplitGroup>[],
-      (s) => s.splitGroups(),
-    );
-    final ids = {for (final g in mine) g.id};
-    final all = [
-      ...mine,
-      for (final g in remote)
-        if (!ids.contains(g.id)) g,
-    ];
-    // Someone else paid and you are in it (they added you on Pulse, or you
-    // logged it): your share belongs in your own transactions.
+    final all = await _splits.groups();
+    // Someone else paid and you are in it (you logged it, or a friend did on
+    // their phone): your share belongs in your own transactions.
     await _recordOwedShares(all);
     return all;
+  }
+
+  @override
+  Future<void> syncSharedShares(
+    String groupId, {
+    Set<String> removedExpenses = const {},
+  }) async {
+    for (final id in removedExpenses) {
+      await (db.delete(
+        db.transactions,
+      )..where((t) => t.id.equals(splitShareTxId(id)))).go();
+    }
+    if (await _splits.hasGroup(groupId)) {
+      await _recordOwedShares([await _splits.group(groupId)]);
+    }
   }
 
   /// Adds a transaction for your share of every expense someone else paid,
