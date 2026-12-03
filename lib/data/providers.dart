@@ -749,6 +749,14 @@ void invalidateLedgerIn(ProviderContainer container) {
   _ledgerProviders.forEach(container.invalidate);
 }
 
+/// The ledger and the cards, from a provider (a background job such as the
+/// Gmail fill, which may also have found cards).
+void invalidateWalletFrom(Ref ref) {
+  _ledgerProviders.forEach(ref.invalidate);
+  ref.invalidate(myCardsProvider);
+  ref.invalidate(digitSuggestionsProvider);
+}
+
 /// Refreshes everything after the wallet itself changed (a card, an account
 /// or an asset was added or removed).
 void invalidateWallet(WidgetRef ref) {

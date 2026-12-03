@@ -15,7 +15,7 @@ enum Evidence {
   shortcut('Shortcut', 'Apple Pay Shortcut'),
   wallet('Wallet', 'Wallet notification'),
   statement('Statement', 'Card statement'),
-  email('Email', 'Emailed receipt'),
+  email('Email', 'Bank email or receipt'),
   manual('Manual', 'Typed in by you');
 
   const Evidence(this.label, this.long);
@@ -31,6 +31,7 @@ Evidence evidenceOf(Transaction t) => switch (t.source) {
   TxSource.applePayShortcut => Evidence.shortcut,
   TxSource.walletNotification => Evidence.wallet,
   TxSource.statement => Evidence.statement,
+  TxSource.email => Evidence.email,
   TxSource.manual => t.receiptRef != null ? Evidence.email : Evidence.manual,
 };
 

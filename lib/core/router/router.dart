@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../capture/capture_source.dart';
+import '../../features/statements/gmail_fill_screen.dart';
 import '../../features/auth/session.dart';
 import '../../features/backup/backup_screen.dart';
 import '../../features/privacy/learning_preview_screen.dart';
@@ -71,6 +72,7 @@ abstract class Routes {
   static const applePaySetup = '/apple-pay-setup';
   static const captureGuide = '/capture-guide';
   static const appleIngest = '/apple-ingest';
+  static const gmailFill = '/gmail-fill';
   static const categories = '/categories';
   static const budgetSetup = '/budget-setup';
   static const budgetImport = '/budget-import';
@@ -154,6 +156,15 @@ GoRouter buildRouter({
           ).toString();
         }
         if (u.host == 'review' || u.path == '/review') return Routes.review;
+        if (u.host == 'gmail' || u.path == '/gmail') {
+          // pulse://gmail?status=connected: back from Google's consent page.
+          return Uri(
+            path: Routes.gmailFill,
+            queryParameters: u.queryParameters.isEmpty
+                ? null
+                : u.queryParameters,
+          ).toString();
+        }
         return (u.host == 'ingest' || u.path == '/ingest')
             ? Uri(
                 path: Routes.appleIngest,
@@ -171,7 +182,11 @@ GoRouter buildRouter({
       }
       if (!session.connected) {
         // The Apple Pay guide is part of the connect step.
-        return {Routes.connect, Routes.applePaySetup}.contains(loc) ||
+        return {
+                  Routes.connect,
+                  Routes.applePaySetup,
+                  Routes.gmailFill,
+                }.contains(loc) ||
                 loc.startsWith('${Routes.captureGuide}/')
             ? null
             : Routes.connect;
@@ -259,6 +274,11 @@ GoRouter buildRouter({
         path: Routes.appleIngest,
         name: 'apple_ingest',
         builder: (c, s) => AppleIngestScreen(params: s.uri.queryParameters),
+      ),
+      GoRoute(
+        path: Routes.gmailFill,
+        pageBuilder: (c, s) =>
+            fade(s, GmailFillScreen(status: s.uri.queryParameters['status'])),
       ),
       GoRoute(
         path: Routes.review,

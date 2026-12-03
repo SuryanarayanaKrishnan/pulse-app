@@ -48,9 +48,11 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
     await showPulseSheet<void>(
       context,
       builder: (_) => const SheetScaffold(
-        title: 'Gmail statements',
+        title: 'Gmail',
         child: NeedsSignIn(
-          feature: 'Finds bank statements in your inbox. Read-only.',
+          feature:
+              'Reads your bank emails to fill in cards and payments. '
+              'Read-only.',
           detail: 'You can still add statements from Files in the meantime.',
         ),
       ),

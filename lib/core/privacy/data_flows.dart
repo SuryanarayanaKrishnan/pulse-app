@@ -183,18 +183,23 @@ const dataFlows = <DataFlow>[
   ),
   DataFlow(
     id: 'gmail',
-    title: 'Gmail statements',
+    title: 'Gmail bank emails',
     trigger: FlowTrigger.optIn,
     leaves:
-        'If you connect Gmail, our server reads statement emails from your '
-        'banks (read-only access) and keeps the file as the bank sent it. '
-        'The phone downloads it and opens it with a password saved on the '
-        'phone.',
-    never: 'Your other email. Nothing is sent or deleted in your mailbox.',
-    offline: 'Statements already on the phone stay. New ones wait.',
+        'If you connect Gmail, our server keeps the read-only Google sign-in '
+        '(encrypted) and hands this phone a one-hour key. The phone itself '
+        'fetches your banks\' alert emails and reads them there; the '
+        'emails never reach our server. Statement PDFs are fetched by the '
+        'server as the bank sent them (still locked) and opened on the phone '
+        'with a password saved here.',
+    never:
+        'Your other email (only bank addresses are searched). Nothing is '
+        'sent or deleted in your mailbox. Email text is never stored.',
+    offline: 'Payments already on the phone stay. New emails wait.',
     code: [
       'lib/features/statements/statement_actions.dart',
-      'lib/core/engine/receipts/receipt_source.dart',
+      'lib/data/local/gmail_fill.dart',
+      'lib/core/engine/bank_email.dart',
     ],
   ),
   DataFlow(

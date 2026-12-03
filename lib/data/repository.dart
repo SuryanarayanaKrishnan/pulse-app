@@ -264,6 +264,12 @@ abstract class PulseRepository {
   /// Stops reading this Gmail account. Statements already saved stay.
   Future<void> disconnectEmail(String connectionId);
 
+  /// A short-lived read-only Gmail token for this phone, so it reads its own
+  /// bank emails and the server never sees one. Null when there is no
+  /// server (sample data). Throws [ApiException] code `gmail_needs_reauth`
+  /// when Google ended the connection.
+  Future<GmailAccess?> gmailAccess(String connectionId) async => null;
+
   // ---- insights ----------------------------------------------------------------
 
   /// Income, spend and savings by month, plus the projected month-end balance.

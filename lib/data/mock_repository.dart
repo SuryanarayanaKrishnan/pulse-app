@@ -1692,6 +1692,9 @@ class MockPulseRepository
   Future<List<EmailConnection>> emailConnections() => _d(List.of(_gmail));
 
   @override
+  Future<GmailAccess?> gmailAccess(String connectionId) => _d(null);
+
+  @override
   Future<void> disconnectEmail(String connectionId) {
     _gmail.removeWhere((g) => g.id == connectionId);
     return _d(null);

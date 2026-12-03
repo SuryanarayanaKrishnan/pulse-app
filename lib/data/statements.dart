@@ -296,6 +296,18 @@ class EmailConnection {
   bool get active => status == 'active';
 }
 
+/// A Gmail access token handed to the phone (about an hour).
+class GmailAccess {
+  const GmailAccess({
+    required this.token,
+    required this.email,
+    required this.expiresAt,
+  });
+  final String token;
+  final String email;
+  final DateTime expiresAt;
+}
+
 class UploadResult {
   const UploadResult({required this.id, required this.duplicate});
   final String id;

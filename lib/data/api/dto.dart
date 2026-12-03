@@ -258,6 +258,7 @@ TxSource txSourceFor(String wire) => switch (wire) {
   'google_wallet' ||
   'samsung_wallet' => TxSource.walletNotification,
   'apple_shortcut' => TxSource.applePayShortcut,
+  'email' => TxSource.email,
   _ => TxSource.manual,
 };
 

@@ -20,6 +20,9 @@ enum TxnSource {
   appleShortcut('apple_shortcut'),
   googleWallet('google_wallet'),
   samsungWallet('samsung_wallet'),
+
+  /// A bank alert email read from the person's Gmail on this phone.
+  email('email'),
   manual('manual');
 
   const TxnSource(this.wire);

@@ -875,10 +875,57 @@ class LocalPulseRepository
           r.categoryId ?? '',
         ),
     };
+    // Payments Pulse already has from banks (texts, emails, taps, statements)
+    // or that were typed in: a sheet row for the same payment is not added
+    // again. Each existing payment answers for one sheet row.
+    final days = [
+      for (final t in txs) CalDate(t.date.year, t.date.month, t.date.day),
+    ]..sort();
+    final already = days.isEmpty
+        ? <TxRow>[]
+        : await (db.select(db.transactions)..where(
+                (r) =>
+                    r.deletedAt.isNull() &
+                    r.sources.equals('["import"]').not() &
+                    r.postedAt.isBetweenValues(
+                      atDate(days.first.addDays(-3)),
+                      atDate(days.last.addDays(3)),
+                    ),
+              ))
+              .get();
+    already.removeWhere((r) => r.sources.contains('salary_plan'));
+    final claimed = <String>{};
+    bool alreadyHave(ImportedTransaction t) {
+      final day = CalDate(t.date.year, t.date.month, t.date.day);
+      final dir = t.isIncome ? 'credit' : 'debit';
+      if (t.monthlyTotal) {
+        // A month total next to that month's real payments would count the
+        // month twice: Pulse's own payments win.
+        return already.any((r) {
+          final d = toDubaiDate(r.postedAt);
+          return r.direction == dir &&
+              d.year == day.year &&
+              d.month == day.month;
+        });
+      }
+      for (final r in already) {
+        if (claimed.contains(r.id) ||
+            r.amountMinor != t.amountMinor ||
+            r.direction != dir ||
+            toDubaiDate(r.postedAt).daysSince(day).abs() > 2) {
+          continue;
+        }
+        claimed.add(r.id);
+        return true;
+      }
+      return false;
+    }
+
     var added = 0;
     await db.transaction(() async {
       for (final t in txs) {
         if (t.amountMinor <= 0) continue;
+        if (alreadyHave(t)) continue;
         final catId = await _categoryId(t.category);
         final name = t.merchant.trim().isEmpty
             ? t.category.label
@@ -2872,6 +2919,10 @@ class LocalPulseRepository
   @override
   Future<void> disconnectEmail(String connectionId) =>
       _needsServer('Gmail', (s) => s.disconnectEmail(connectionId));
+
+  @override
+  Future<GmailAccess?> gmailAccess(String connectionId) =>
+      _needsServer('Gmail', (s) => s.gmailAccess(connectionId));
 
   @override
   Future<Household> household() async {

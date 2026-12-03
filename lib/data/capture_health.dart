@@ -143,6 +143,8 @@ String captureHint(TxSource path, String issuer, int days) {
     case TxSource.walletNotification:
       return 'No wallet notifications from $issuer in $span, '
           'is notification access still on?';
+    case TxSource.email:
+      return 'No bank emails from $issuer in $span, is Gmail still connected?';
     case TxSource.statement:
     case TxSource.manual:
       return 'No captures from $issuer in $span.';
