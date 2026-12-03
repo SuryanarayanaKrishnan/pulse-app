@@ -101,6 +101,9 @@ jobs:
           path: backend
 
       - uses: astral-sh/setup-uv@v5
+        with:
+          # The cache prune at the end runs outside a uv project and fails.
+          prune-cache: false
 
       - name: Start the backend
         working-directory: backend
@@ -122,7 +125,11 @@ jobs:
       - name: Two phones share a split group and couple mode
         env:
           PULSE_LIVE_API: http://127.0.0.1:8000
-        run: flutter test test/live --reporter expanded
+        run: |
+          # Never pass by skipping: both phones must be signed in.
+          test -n "$PULSE_LIVE_TOKEN_A" && test -n "$PULSE_LIVE_TOKEN_B"
+          flutter test test/live --reporter expanded 2>&1 | tee live.log
+          ! grep -q "Skip:" live.log
 
       - name: Server log
         if: always()
