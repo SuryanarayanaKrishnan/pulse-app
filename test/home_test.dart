@@ -63,6 +63,7 @@ void main() {
       expect(find.textContaining('Financial health'), findsNothing);
       expect(find.text('Best moves'), findsNothing);
       expect(find.text('Family'), findsNothing);
+      expect(find.text('Household'), findsNothing);
       expect(find.text('Check my statements'), findsNothing);
       expect(find.byKey(const Key('capture_nudge')), findsNothing);
       // At most one insight card sits under the card advice, and each kind is
@@ -186,23 +187,11 @@ void main() {
     await tester.pump(const Duration(seconds: 9));
   });
 
-  testWidgets('family lists members and the family vault opens', (
+  testWidgets('the old Family link lands on Household, with no demo people', (
     tester,
   ) async {
     await _pump(tester, location: '/family');
-    expect(find.text('Just you so far'), findsOneWidget);
+    expect(find.text('Start a household'), findsOneWidget);
     expect(find.text('Khalid'), findsNothing);
-    expect(find.text('Invite someone'), findsOneWidget);
-    await tester.dragUntilVisible(
-      find.text('Family vault'),
-      find.byType(ListView).first,
-      const Offset(0, -300),
-    );
-    await tester.tap(find.text('Family vault'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('A calm place for the things your family would need to find.'),
-      findsOneWidget,
-    );
   });
 }

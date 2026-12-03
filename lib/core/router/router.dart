@@ -31,7 +31,6 @@ import '../../features/statements/statements_screen.dart';
 import '../../features/cards/cards_screen.dart';
 import '../../features/cards/checkout_view.dart';
 import '../../features/cards/ranked_screen.dart';
-import '../../features/family/family_screen.dart';
 import '../../features/goals/goal_detail_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/household/household_screen.dart';
@@ -358,7 +357,9 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.family,
         name: 'family',
-        builder: (c, s) => const FamilyScreen(),
+        // Family is part of Household now (members, invites); old links
+        // land there.
+        builder: (c, s) => const HouseholdScreen(),
       ),
       GoRoute(
         path: Routes.legacy,

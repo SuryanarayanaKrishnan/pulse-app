@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/providers.dart';
-import 'package:pulse/features/family/family_screen.dart';
 import 'package:pulse/features/household/household_screen.dart';
 import 'package:pulse/features/settings/ai_screen.dart';
 import 'package:pulse/features/settings/settings_screen.dart';
@@ -56,23 +55,13 @@ void main() {
     await shutDown(tester);
   });
 
-  testWidgets('Family is two taps away: Splits, then Family', (tester) async {
-    final app = await open(tester);
-    await qaGuard(app, () async {
-      await tap(app, tester, find.text('Splits'));
-      await tap(app, tester, find.byKey(const Key('shortcut-family')));
-      expect(find.byType(FamilyScreen), findsOneWidget);
-    });
-    await shutDown(tester);
-  });
-
-  testWidgets('Household is two taps away: Splits, then Household', (
+  testWidgets('"partner" or "family" in Search opens Household', (
     tester,
   ) async {
     final app = await open(tester);
     await qaGuard(app, () async {
-      await tap(app, tester, find.text('Splits'));
-      await tap(app, tester, find.byKey(const Key('shortcut-household')));
+      await search(app, tester, 'family');
+      await tap(app, tester, find.byKey(const Key('feature-household')));
       expect(find.byType(HouseholdScreen), findsOneWidget);
     });
     await shutDown(tester);
@@ -113,9 +102,9 @@ void main() {
       await qaGuard(app, () async {
         await search(app, tester, 'family');
         expect(
-          find.byKey(const Key('feature-family')),
+          find.byKey(const Key('feature-household')),
           findsOneWidget,
-          reason: 'search on $tab finds Family',
+          reason: 'search on $tab finds Household (family lives there)',
         );
       });
       await shutDown(tester);

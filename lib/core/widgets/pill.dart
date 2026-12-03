@@ -45,11 +45,16 @@ class Pill extends StatelessWidget {
             Icon(icon, size: 16, color: fg),
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: context.tt.labelMedium!.copyWith(
-              color: fg,
-              fontWeight: FontWeight.w500,
+          // A long name at large text sizes shortens instead of overflowing.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.labelMedium!.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

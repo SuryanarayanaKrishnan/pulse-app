@@ -111,7 +111,9 @@ List<SpendRow> spendRowsFrom(Iterable<Transaction> txs) => [
         !t.category.isTransfer)
       SpendRow(
         date: toDubaiDate(t.date),
-        amountMinor: (t.amount * 100).round(),
+        // Your share only when split, as on the Budget tab.
+        amountMinor: ((t.amount - t.othersShare.clamp(0, t.amount)) * 100)
+            .round(),
         categoryId: t.category.id,
         merchant: t.merchant,
       ),

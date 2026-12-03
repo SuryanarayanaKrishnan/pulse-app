@@ -24,7 +24,6 @@ import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart' as eng;
 import '../../core/engine/types.dart' show Direction, TxnSource;
 import '../api/api_exception.dart';
-import '../../core/network/cloud_access.dart';
 import '../api/dto.dart';
 import '../cap_snapshot.dart';
 import '../insights.dart';
@@ -99,7 +98,8 @@ class LocalPulseRepository
         Recategoriser,
         NetWorthHistorySource,
         CapSource,
-        CapShareSettings {
+        CapShareSettings,
+        SplitLedger {
   LocalPulseRepository({
     required this.db,
     required this.catalog,
@@ -108,9 +108,9 @@ class LocalPulseRepository
     this.wealth,
     this.statementService,
     DateTime Function()? clock,
+    // Kept so callers compile; split groups no longer go to the server.
     bool Function()? cloudReady,
-  }) : _clock = clock ?? AppClock.now,
-       _cloudReady = cloudReady ?? (() => currentCloudAccess().isReady);
+  }) : _clock = clock ?? AppClock.now;
 
   /// Statement PDFs read on this device; without it uploads need the server.
   final LocalStatementService? statementService;
@@ -125,9 +125,6 @@ class LocalPulseRepository
   final IngestPipeline pipeline;
   final PulseRepository? shared;
   final DateTime Function() _clock;
-
-  /// Whether a Pulse sign-in exists for the backend (overridden in tests).
-  final bool Function() _cloudReady;
 
   CalDate get _today => toDubaiDate(_clock());
 
@@ -677,6 +674,38 @@ class LocalPulseRepository
   Future<void> deleteTransaction(String txId) async {
     await (db.update(db.transactions)..where((t) => t.id.equals(txId))).write(
       TransactionsCompanion(deletedAt: Value(_clock().toUtc())),
+    );
+  }
+
+  @override
+  Future<void> deleteSplitExpense(String groupId, String expenseId) =>
+      _splits.deleteExpense(groupId, expenseId);
+
+  /// Tag on a payment that settled a split; it is kept out of budgets.
+  static const splitPaybackTag = 'split_payback';
+
+  @override
+  Future<void> markSplitPayback(String txId, {bool on = true}) async {
+    final row = await (db.select(
+      db.transactions,
+    )..where((t) => t.id.equals(txId))).getSingleOrNull();
+    if (row == null) return;
+    final tags = [for (final t in jsonDecode(row.tags) as List) t as String];
+    final had = tags.contains(splitPaybackTag);
+    if (on == had) return;
+    if (on) {
+      tags.add(splitPaybackTag);
+    } else {
+      tags.remove(splitPaybackTag);
+    }
+    await (db.update(db.transactions)..where((t) => t.id.equals(txId))).write(
+      TransactionsCompanion(
+        tags: Value(jsonEncode(tags)),
+        // Only undo the exclusion this step made.
+        excludeFromBudget: on || row.excludeFromBudget
+            ? Value(on)
+            : const Value.absent(),
+      ),
     );
   }
 
@@ -2284,15 +2313,19 @@ class LocalPulseRepository
       today.month - 6,
       1,
     ).subtract(const Duration(days: 1));
-    final (rows, accounts, cats, cash) = await (
+    final (rows, accounts, cats, cash, back) = await (
       _txRows(since: since),
       _accountMap(),
       _categoryMap(),
       _cash(),
+      _splits.othersShareByTransaction(),
     ).wait;
+    // A split payment counts as your own share here too, the same as the
+    // Budget tab; the friend's part is money they owe you, not your spending.
     final domain = [
       for (final t in rows)
-        if (t.currency == 'AED') _toTx(t, accounts, cats),
+        if (t.currency == 'AED')
+          _toTx(t, accounts, cats, othersMinor: back[t.id] ?? 0),
     ];
     final months = cashflowFromTransactions(domain, now: now, payday: payday);
     final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
@@ -2651,24 +2684,10 @@ class LocalPulseRepository
     String emoji = '👥',
     List<NewGroupMember> members = const [],
   }) async {
-    // Signed in to the backend: make a shared group on the server, so people
-    // added by phone number who use Pulse see it too. Offline, signed out, or
-    // a server problem: keep it on this phone (it still works, just unshared).
-    final s = shared;
-    if (s != null && _cloudReady()) {
-      try {
-        return await s.createSplitGroup(
-          name: name,
-          emoji: emoji,
-          members: members,
-        );
-      } on ApiException catch (e) {
-        // A rejected request (bad phone number, ...) is the person's to fix.
-        if (e.isPermanent) rethrow;
-      } on Object {
-        // Offline or unavailable: fall through to a group on this phone.
-      }
-    }
+    // Always on this phone. A group never goes to the server in readable
+    // form (names, phone numbers, amounts): on-device first. Sharing a group
+    // with a friend who uses Pulse will go through the end-to-end encrypted
+    // relay the household uses, never as plain rows.
     return _splits.createGroup(name: name, emoji: emoji, members: members);
   }
 

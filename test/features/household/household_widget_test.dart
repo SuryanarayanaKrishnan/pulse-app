@@ -157,7 +157,10 @@ void main() {
       await pumpApp(tester, Rig(), '/settings/family');
       final row = find.byKey(const Key('settings_household'));
       await reveal(tester, row);
-      expect(find.text('Plan money together, privately'), findsOneWidget);
+      expect(
+        find.text('Share budgets and goals with your partner or family'),
+        findsOneWidget,
+      );
       await tester.tap(row);
       await settle(tester);
       expect(find.text('Start a household'), findsOneWidget);
@@ -365,25 +368,14 @@ void main() {
     });
 
     testWidgets(
-      'a shared bill can be added with a split and shows what each pays',
+      'no bill splitting here: splitting lives in Splits, one tap away',
       (tester) async {
         final rig = Rig(joined: true);
         await pumpApp(tester, rig, '/household');
-        expect(find.byKey(const Key('bill_b_rent')), findsOneWidget);
-        expect(find.textContaining('your share AED 3,250'), findsOneWidget);
-        await reveal(tester, find.byKey(const Key('bill_b_rent')));
-        await tester.tap(find.byKey(const Key('bill_b_rent')));
-        await settle(tester);
-        await tester.enterText(find.byKey(const Key('bill_amount')), '700');
-        await tester.pump();
-        await tester.tap(find.byKey(const Key('bill_save')));
-        await settle(tester);
-        expect(
-          (await rig.store.bills())
-              .firstWhere((b) => b.id == 'b_rent')
-              .amountMinor,
-          70000,
-        );
+        expect(find.byKey(const Key('bill_b_rent')), findsNothing);
+        expect(find.text('Shared bills'), findsNothing);
+        await reveal(tester, find.byKey(const Key('household_split_pointer')));
+        expect(find.text('Split rent or a bill'), findsOneWidget);
       },
     );
   });
@@ -513,7 +505,7 @@ void main() {
       expect(find.text('Flexible left'), findsOneWidget);
     });
 
-    testWidgets('Budget: Joint shows limits, who spent it, bills and goals', (
+    testWidgets('Budget: Joint shows limits, who spent it and goals', (
       tester,
     ) async {
       await pumpApp(tester, Rig(joined: true), '/budget');

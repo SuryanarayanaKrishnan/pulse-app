@@ -184,11 +184,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       await shot('household-invite');
 
-      await open('/household');
-      await tester.tap(find.byKey(const Key('bill_b_rent')));
-      await tester.pump(const Duration(milliseconds: 600));
-      await shot('household-bill-split');
-
       await open('/budget');
       await shot('budget-mine-toggle');
       await tester.tap(find.text('Joint'));
