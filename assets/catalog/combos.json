@@ -1,6 +1,6 @@
 {
  "generated_by": "pulse scripts/export_app_combos.py: do not edit by hand",
- "as_of": "2026-11-30",
+ "as_of": "2026-12-03",
  "items": [
   {
    "id": "amazon-prime-or-online-cash",
@@ -51,9 +51,9 @@
   {
    "id": "reddit-tabby-sib-chain",
    "kind": "combo",
-   "title": "Spend on Tabby, repay it with SIB Cashback via Apple Pay",
-   "body": "Spend with the Tabby card, repay Tabby from the SIB Cashback card through Apple Pay or Google Pay so the repayment earns SIB's online rate, then pay the SIB bill with a card that may add its own cashback. Only the first two steps are counted in the figure. The repayment rate and Tabby's repayment fee both come from community reports; check the cashback line after your first repayment.",
-   "severity": "info",
+   "title": "At risk: spend on Tabby, repay it with SIB Cashback via Apple Pay",
+   "body": "At risk: a newer report says SIB now pays only its lowest rate on Tabby repayments, which the member says SIB customer service confirmed. It is one report and does not say whether a wallet was used, so the figure below still assumes the online rate until a fresh statement settles it. Check your next statement before relying on it. Spend with the Tabby card, repay Tabby from the SIB Cashback card through Apple Pay or Google Pay so the repayment earns SIB's online rate, then pay the SIB bill with a card that may add its own cashback. Only the first two steps are counted in the figure. The repayment rate and Tabby's repayment fee both come from community reports; check the cashback line after your first repayment.",
+   "severity": "warn",
    "tier": "free",
    "confidence": "reported",
    "card_ids": [
@@ -74,7 +74,8 @@
    "sources": [
     "https://sib.ae/en/cashback-card-faqs",
     "https://www.reddit.com/r/UAEcreditcards/comments/1xvwqu3/",
-    "surya relaying r/UAECreditCards, 2026-11-27"
+    "surya relaying r/UAECreditCards, 2026-11-27",
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y9bdwc/"
    ],
    "confidence_label": "Based on community reports, not confirmed by the bank",
    "steps": [
@@ -223,6 +224,26 @@
    ]
   },
   {
+   "id": "adib-cashback-tabby-zero",
+   "kind": "caveat",
+   "title": "At risk: ADIB Cashback may no longer earn on Tabby repayments",
+   "body": "A member who used to get 4% (about 3% after Tabby's fee) on Tabby repayments with the ADIB Cashback card got nothing on the latest repayment (late November 2026). One report so far, and the card variant is not stated. If you repay Tabby with ADIB Cashback, check the cashback line on your next statement before repeating it.",
+   "severity": "warn",
+   "tier": "free",
+   "confidence": "reported",
+   "card_ids": [
+    "adib-cashback-covered",
+    "tabby-card"
+   ],
+   "owned_card_ids": [],
+   "missing_card_ids": [],
+   "valid_until": null,
+   "last_confirmed": "2026-12-03",
+   "sources": [
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y98lwl/"
+   ]
+  },
+  {
    "id": "wio-card-bill-pairing",
    "kind": "combo",
    "title": "Wio: pay other cards' bills with it for up to 0.5% back (check terms)",
@@ -326,7 +347,7 @@
    "id": "sib-cashback-tabby-wallet-only",
    "kind": "caveat",
    "title": "Repay Tabby with SIB via Apple or Google Pay, never card number: 10% vs 0.5%",
-   "body": "Statement evidence shared on r/UAECreditCards: a Tabby repayment paid with the card details (merchant shows as 'TABBY 800 ...') earned 0.5%, while the same repayment through Apple Pay (merchant 'TABBY FZ LLC' / 'TABBYDUBAI') earned 10% on the September statement. Several members confirmed 10% through Apple Pay or Google Pay in October, and one says a SIB call confirmed it as eligible. SIB care also told another member that MCC 5999 earns only 0.5%, and Tabby's merchant code is not consistent, so it may change again. Tip from the thread: pre-check the MCC by paying Tabby with a prepaid card that shows it. Tabby can also charge up to about 1% to repay by card. Check the cashback line after the first repayment. Update 2026-11-30: a new thread reports the Android path differs. Paying Tabby with the card, or through Google Pay on Samsung, showed 'Tabby 800' (not eligible) for some members while Apple Pay showed 'Tabby Dubai'; one member got AED 15 cashback instead of the usual AED 300 after the card moved to the new version. Others on Samsung still saw 'Tabby Dubai'. Annual fee was charged to a member who met the spend and refunded after a complaint.",
+   "body": "Statement evidence shared on r/UAECreditCards: a Tabby repayment paid with the card details (merchant shows as 'TABBY 800 ...') earned 0.5%, while the same repayment through Apple Pay (merchant 'TABBY FZ LLC' / 'TABBYDUBAI') earned 10% on the September statement. Several members confirmed 10% through Apple Pay or Google Pay in October, and one says a SIB call confirmed it as eligible. SIB care also told another member that MCC 5999 earns only 0.5%, and Tabby's merchant code is not consistent, so it may change again. Tip from the thread: pre-check the MCC by paying Tabby with a prepaid card that shows it. Tabby can also charge up to about 1% to repay by card. Check the cashback line after the first repayment. Update 2026-11-30: a new thread reports the Android path differs. Paying Tabby with the card, or through Google Pay on Samsung, showed 'Tabby 800' (not eligible) for some members while Apple Pay showed 'Tabby Dubai'; one member got AED 15 cashback instead of the usual AED 300 after the card moved to the new version. Others on Samsung still saw 'Tabby Dubai'. Annual fee was charged to a member who met the spend and refunded after a complaint. Update 2026-12-03: a member who repaid over AED 3,000 got only 0.5% and says SIB customer service told them the Tabby merchant code now earns 0.5%; the post does not say whether Apple Pay was used. Treat the 10% as at risk until a newer statement shows it.",
    "severity": "warn",
    "tier": "plus",
    "confidence": "corroborated",
@@ -337,12 +358,13 @@
    "owned_card_ids": [],
    "missing_card_ids": [],
    "valid_until": null,
-   "last_confirmed": "2026-11-30",
+   "last_confirmed": "2026-12-03",
    "sources": [
     "https://www.reddit.com/r/UAEcreditcards/comments/1xicy5u/",
     "https://www.reddit.com/r/UAEcreditcards/comments/1xvwqu3/",
     "https://kredit.ae/blog/sib-tabby-cashback.md",
-    "https://www.reddit.com/r/UAEcreditcards/comments/1y6kxgu/"
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y6kxgu/",
+    "https://www.reddit.com/r/UAEcreditcards/comments/1y9bdwc/"
    ]
   }
  ]
