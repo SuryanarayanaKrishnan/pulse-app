@@ -53,7 +53,7 @@
    "kind": "combo",
    "title": "At risk: spend on Tabby, repay it with SIB Cashback via Apple Pay",
    "body": "At risk: a newer report says SIB now pays only its lowest rate on Tabby repayments, which the member says SIB customer service confirmed. It is one report and does not say whether a wallet was used, so the figure below still assumes the online rate until a fresh statement settles it. Check your next statement before relying on it. Spend with the Tabby card, repay Tabby from the SIB Cashback card through Apple Pay or Google Pay so the repayment earns SIB's online rate, then pay the SIB bill with a card that may add its own cashback. Only the first two steps are counted in the figure. The repayment rate and Tabby's repayment fee both come from community reports; check the cashback line after your first repayment.",
-   "severity": "warn",
+   "severity": "info",
    "tier": "free",
    "confidence": "reported",
    "card_ids": [
