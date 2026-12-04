@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../capture/auto_capture_card.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
@@ -14,7 +13,6 @@ import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
 import 'home_extras.dart';
 import '../coach/coach.dart';
-import '../tour/nudges.dart';
 
 /// Home answers one question: how much can I safely spend today?
 class HomeScreen extends ConsumerWidget {
@@ -84,12 +82,9 @@ class HomeScreen extends ConsumerWidget {
                       : null,
                 ),
                 const CalmOfferHost(),
-                if (!empty && !editing) const AutoCaptureCard(),
-                if (!empty && !editing) const NudgeCard(),
                 if (empty)
                   const _GetStarted()
                 else ...[
-                  const DashboardChips(),
                   if (editing)
                     const DashboardEditor()
                   else ...[
@@ -98,13 +93,13 @@ class HomeScreen extends ConsumerWidget {
                       // The calm part of Home: which card to use and the one
                       // insight worth knowing, right under the lead widget.
                       if (i == 0) ...[
-                        const _WhichCard(),
-                        TopInsight(skip: {for (final w in widgets) w.kind}),
+                        TodaySlot(skip: {for (final w in widgets) w.kind}),
+                        const WhichCardRow(),
                       ],
                     ],
                     if (widgets.isEmpty) ...[
-                      const _WhichCard(),
-                      const TopInsight(),
+                      const TodaySlot(),
+                      const WhichCardRow(),
                     ],
                     Padding(
                       padding: const EdgeInsets.only(top: Space.xl),
@@ -149,47 +144,4 @@ class _GetStarted extends StatelessWidget {
       onPressed: () => showAddMenu(context),
     ),
   );
-}
-
-/// Pre-purchase advice, one tap from Home.
-class _WhichCard extends ConsumerWidget {
-  const _WhichCard();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.pc;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.gutter,
-        Space.xl,
-        Space.gutter,
-        0,
-      ),
-      child: SurfaceCard(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.lg,
-          vertical: Space.md + 2,
-        ),
-        onTap: () => showWhichCard(context, ref),
-        child: Row(
-          children: [
-            IconWell(Icons.bolt_rounded, color: c.textSecondary),
-            const SizedBox(width: Space.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Which card should I use?',
-                    style: context.tt.titleSmall,
-                  ),
-                  Text('Before you pay', style: context.tt.bodySmall),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.textTertiary, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
 }

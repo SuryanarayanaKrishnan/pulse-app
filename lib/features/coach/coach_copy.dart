@@ -48,18 +48,18 @@ const coachSteps = <CoachScreen, List<CoachStep>>{
   CoachScreen.cards: [
     CoachStep(
       'add',
-      'Add a card or account',
+      'Add a card',
       'Pick from the catalogue and the card appears exactly as it looks in your wallet.',
     ),
     CoachStep(
       'which',
       'Which card should I use?',
-      'Tap Which card to use before you pay. We rank your cards for that purchase.',
+      'Tap this before you pay. We rank your cards for that purchase.',
     ),
     CoachStep(
-      'switch',
-      'Cards and accounts',
-      'Switch between your cards and your bank accounts here.',
+      'pane',
+      'Combos, offers and credit',
+      'Your cards are on Wallet. The best combos, welcome offers and your credit picture are one tap along.',
     ),
   ],
   CoachScreen.splits: [

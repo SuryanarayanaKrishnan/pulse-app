@@ -116,25 +116,29 @@ Future<void> customise(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-    'Home shows the saved dashboard and the chips switch between them',
+    'Home has no dashboard switcher and always opens on the main one',
     (tester) async {
-      await pumpHome(tester);
+      final l = const DashboardLayout(
+        activeId: 'month_end',
+        dashboards: [
+          Dashboard(
+            id: 'everyday',
+            name: 'Everyday',
+            widgets: [DashWidget(DashKind.safeToSpend)],
+          ),
+          Dashboard(
+            id: 'month_end',
+            name: 'Month end',
+            widgets: [DashWidget(DashKind.cashFlow)],
+          ),
+        ],
+      );
+      await pumpHome(tester, saved: l);
       expect(find.text('Safe to spend today'), findsOneWidget);
-      expect(find.text('Everyday'), findsOneWidget);
-      expect(find.text('Month end'), findsOneWidget);
+      expect(find.text('Everyday'), findsNothing);
+      expect(find.text('Month end'), findsNothing);
       expect(find.text('Which card should I use?'), findsOneWidget);
       expect(find.text('Cash flow'), findsNothing);
-
-      await tester.tap(find.text('Month end'));
-      await tester.pumpAndSettle();
-      expect(find.text('Safe to spend today'), findsNothing);
-      await tester.dragUntilVisible(
-        find.text('Cash flow'),
-        find.byType(ListView).first,
-        const Offset(0, -300),
-      );
-      expect(find.text('Cash flow'), findsOneWidget);
-      expect(stored().activeId, 'month_end');
     },
   );
 
@@ -164,7 +168,8 @@ void main() {
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('Add a widget'), findsOneWidget);
     expect(find.text('Safe to spend'), findsOneWidget); // edit tile label
-    expect(find.text('New'), findsOneWidget);
+    expect(find.text('New'), findsNothing);
+    expect(find.text('Rename'), findsNothing);
     expect(find.bySemanticsLabel('Customise'), findsNothing);
 
     await tester.tap(find.text('Done'));
@@ -241,35 +246,5 @@ void main() {
     expect(after.toSet(), before.toSet());
     final e = rec.events.singleWhere((e) => e.name == 'dashboard_customised');
     expect(e.properties, {'action': 'moved', 'widget': 'safe_to_spend'});
-  });
-
-  testWidgets('a new dashboard can be named, then renamed and deleted', (
-    tester,
-  ) async {
-    await pumpHome(tester);
-    await customise(tester);
-    await tester.tap(find.text('New'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'Holiday');
-    await tester.tap(find.text('Create'));
-    await tester.pumpAndSettle();
-    expect(stored().active.name, 'Holiday');
-    expect(stored().dashboards.length, 3);
-    expect(find.text('Nothing here yet. Add a widget below.'), findsOneWidget);
-    // The name is never sent as analytics.
-    expect(rec.events.where((e) => e.name == 'dashboard_customised'), isEmpty);
-
-    await reveal(tester, find.text('Rename'));
-    await tester.tap(find.text('Rename'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'Rome');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    expect(stored().active.name, 'Rome');
-
-    await reveal(tester, find.text('Delete dashboard'));
-    await tester.tap(find.text('Delete dashboard'));
-    await tester.pumpAndSettle();
-    expect(stored().dashboards.map((d) => d.name), ['Everyday', 'Month end']);
   });
 }

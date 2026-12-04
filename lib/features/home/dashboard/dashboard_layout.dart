@@ -144,30 +144,23 @@ class DashboardLayout {
   /// What a new install gets. Home is never empty: the number to spend, what
   /// needs a look, the latest payments, the month so far and what is due. The
   /// card to use and one insight sit under the lead widget (Home adds those
-  /// itself). Every widget can be removed and more can be added. A "Month end"
-  /// view closes the month.
+  /// itself). Every widget can be removed and more can be added. One Home
+  /// only: switching between named dashboards was a power-user idea that a
+  /// first-time user could not guess; month-end figures live on Budget.
+  /// Items to review come through Home's Today block, so they are not a
+  /// default widget.
   factory DashboardLayout.defaults() => const DashboardLayout(
     activeId: 'everyday',
     dashboards: [
       Dashboard(id: 'everyday', name: 'Everyday', widgets: _everyday),
-      Dashboard(id: 'month_end', name: 'Month end', widgets: _monthEnd),
     ],
   );
 
   static const _everyday = [
     DashWidget(DashKind.safeToSpend),
-    DashWidget(DashKind.review),
     DashWidget(DashKind.recentCaptures),
     DashWidget(DashKind.budgetProgress),
     DashWidget(DashKind.upcoming),
-  ];
-
-  static const _monthEnd = [
-    DashWidget(DashKind.budgetProgress),
-    DashWidget(DashKind.cashFlow),
-    DashWidget(DashKind.savingsRate, WidgetSize.compact),
-    DashWidget(DashKind.spendByCategory),
-    DashWidget(DashKind.cardRewards, WidgetSize.compact),
   ];
 
   /// The earlier calm default: Everyday held only safe to spend.
@@ -228,6 +221,18 @@ class DashboardLayout {
           d.id == mainId ? Dashboard(id: d.id, name: d.name, widgets: calm) : d,
       ],
     );
+  }
+
+  /// This layout showing its main dashboard (Everyday, else the first).
+  /// Home has no switcher any more, so whatever was picked last must not
+  /// leave someone stuck on a second dashboard they cannot leave.
+  DashboardLayout onMain() {
+    final mainId = dashboards
+        .firstWhere((d) => d.id == 'everyday', orElse: () => dashboards.first)
+        .id;
+    return mainId == activeId
+        ? this
+        : DashboardLayout(activeId: mainId, dashboards: dashboards);
   }
 
   Dashboard get active => dashboards.firstWhere(

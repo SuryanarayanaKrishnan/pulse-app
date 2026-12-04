@@ -165,6 +165,7 @@ class SafeToSpendTile extends ConsumerWidget {
                     child: HeroNumber(
                       label: 'Safe to spend today',
                       value: v.today,
+                      onTap: open,
                       color: none ? c.warning : null,
                       caption: none
                           ? 'Bills, card dues and goals take what is left until ${v.nextPayday == null ? 'month end' : 'payday'}'

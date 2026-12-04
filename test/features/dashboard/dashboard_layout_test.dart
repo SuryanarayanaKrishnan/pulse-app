@@ -60,9 +60,9 @@ void main() {
   });
 
   group('dashboards', () {
-    test('defaults: Everyday and Month end, Everyday active', () {
+    test('defaults: one Home, Everyday, active', () {
       final l = DashboardLayout.defaults();
-      expect(l.dashboards.map((d) => d.name), ['Everyday', 'Month end']);
+      expect(l.dashboards.map((d) => d.name), ['Everyday']);
       expect(l.active.name, 'Everyday');
       for (final d in l.dashboards) {
         expect(kinds(d).toSet().length, d.widgets.length);
@@ -70,13 +70,27 @@ void main() {
     });
 
     test('edits apply to the active dashboard only', () {
-      var l = DashboardLayout.defaults();
+      var l = _two();
       final month = l.dashboards[1];
       l = l.removeWidget(DashKind.recentCaptures).select('month_end');
       expect(l.dashboards[1], month);
       expect(l.dashboards[0].has(DashKind.recentCaptures), isFalse);
       l = l.addWidget(DashKind.recentCaptures);
       expect(l.dashboards[1].has(DashKind.recentCaptures), isTrue);
+    });
+
+    test('onMain brings back the main dashboard', () {
+      final l = _two().select('month_end');
+      expect(l.onMain().activeId, 'everyday');
+      expect(l.onMain().dashboards.length, 2, reason: 'nothing is deleted');
+      final mine = const DashboardLayout(
+        activeId: 'b',
+        dashboards: [
+          Dashboard(id: 'a', name: 'A'),
+          Dashboard(id: 'b', name: 'B'),
+        ],
+      );
+      expect(mine.onMain().activeId, 'a');
     });
 
     test('select ignores an unknown id', () {
@@ -99,7 +113,7 @@ void main() {
     });
 
     test('a clashing id is made unique; the count is capped', () {
-      var l = DashboardLayout.defaults();
+      var l = _two();
       l = l.addDashboard('A', id: 'everyday');
       expect(l.dashboards.map((d) => d.id).toSet().length, 3);
       l = l
@@ -118,7 +132,7 @@ void main() {
     });
 
     test('delete moves to a neighbour and never removes the last', () {
-      var l = DashboardLayout.defaults().select('month_end').deleteActive();
+      var l = _two().select('month_end').deleteActive();
       expect(l.dashboards.length, 1);
       expect(l.activeId, 'everyday');
       expect(l.deleteActive(), l);
@@ -128,7 +142,7 @@ void main() {
 
   group('serialise and migrate', () {
     test('round trips', () {
-      final l = DashboardLayout.defaults()
+      final l = _two()
           .resizeWidget(DashKind.upcoming, WidgetSize.compact)
           .reorderWidget(0, 3)
           .select('month_end');
@@ -231,7 +245,6 @@ void main() {
       final l = DashboardLayout.defaults();
       expect(l.active.widgets.map((w) => w.kind), [
         DashKind.safeToSpend,
-        DashKind.review,
         DashKind.recentCaptures,
         DashKind.budgetProgress,
         DashKind.upcoming,
@@ -266,3 +279,19 @@ void main() {
     });
   });
 }
+
+/// A layout made before Home had one dashboard: Everyday plus Month end.
+DashboardLayout _two() => DashboardLayout(
+  activeId: 'everyday',
+  dashboards: [
+    DashboardLayout.defaults().dashboards.first,
+    const Dashboard(
+      id: 'month_end',
+      name: 'Month end',
+      widgets: [
+        DashWidget(DashKind.budgetProgress),
+        DashWidget(DashKind.cashFlow),
+      ],
+    ),
+  ],
+);

@@ -428,3 +428,44 @@ WhyTree whySplits(List<SplitGroup> groups) {
         'share, after confirmed settlements.',
   );
 }
+
+/// What makes up "Total due" on Cards: each card's due, and whether that is
+/// the statement amount or the running balance.
+WhyTree whyCardDues(List<CreditCard> cards) {
+  String d(DateTime t) =>
+      '${t.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.month - 1]}';
+  final rows = [
+    for (final k in cards)
+      if (k.totalDue > 0)
+        WhyRow(
+          '${k.issuer} ${k.name}'.trim(),
+          k.totalDue,
+          subtitle: [
+            k.statementBalance != null
+                ? 'From the last statement'
+                : 'Spent so far, no statement yet',
+            if (k.hasDueDate) 'due ${d(k.dueDate)}',
+          ].join(' · '),
+        ),
+  ]..sort((a, b) => b.amount.compareTo(a.amount));
+  return WhyTree(
+    title: 'Total due',
+    total: cards.fold(0.0, (a, k) => a + k.totalDue),
+    sections: [WhySection('By card', rows)],
+    note:
+        'What you owe on each card: the statement amount when one has '
+        'arrived, otherwise what you have spent on it so far.',
+  );
+}
+
+/// What makes up "Total balance": each bank account.
+WhyTree whyAccountBalance(List<BankAccount> accounts) {
+  final rows = [for (final a in accounts) WhyRow(a.label, a.balance)]
+    ..sort((a, b) => b.amount.compareTo(a.amount));
+  return WhyTree(
+    title: 'Total balance',
+    total: accounts.fold(0.0, (a, k) => a + k.balance),
+    sections: [WhySection('By account', rows)],
+    note: 'The latest balance of each account, from bank texts and emails.',
+  );
+}

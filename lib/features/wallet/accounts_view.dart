@@ -1,0 +1,128 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/models.dart';
+import '../../data/providers.dart';
+import '../../data/why_number.dart' show whyAccountBalance;
+import '../why/why_sheet.dart' show showWhyTreeSheet;
+import 'add_sheets.dart';
+import 'wallet_sections.dart';
+import 'wallet_stack.dart';
+
+/// Bank accounts as a wallet: the total, money in and out, then the stack.
+/// Lives under Wealth, next to everything else you own; Cards is only cards.
+class AccountsView extends ConsumerWidget {
+  const AccountsView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final accounts = ref.watch(bankAccountsProvider);
+    final cf = ref.watch(cashflowProvider).value;
+    return AsyncView<List<BankAccount>>(
+      value: accounts,
+      loading: const SkeletonList(rows: 3, height: 120),
+      onRetry: () => ref.invalidate(bankAccountsProvider),
+      builder: (list) {
+        if (list.isEmpty) {
+          return EmptyState(
+            icon: Icons.account_balance_outlined,
+            title: 'No accounts yet',
+            message:
+                'Add your bank accounts so balances and safe-to-spend are '
+                'real. Alerts then keep them current.',
+            action: PrimaryButton(
+              label: 'Add an account',
+              expand: false,
+              onPressed: () => showPulseSheet<void>(
+                context,
+                builder: (_) => const AddAccountSheet(),
+              ),
+            ),
+          );
+        }
+        final total = list.fold<double>(0, (a, k) => a + k.balance);
+        final inflow = list.fold<double>(0, (a, k) => a + k.monthIn);
+        final outflow = list.fold<double>(0, (a, k) => a + k.monthOut);
+        final net = inflow - outflow;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HeroNumber(
+              label: 'Total balance',
+              value: total,
+              onTap: () => showWhyTreeSheet(
+                context,
+                (ref) => whyAccountBalance(
+                  ref.watch(bankAccountsProvider).value ?? list,
+                ),
+              ),
+              caption:
+                  'Across ${list.length} ${list.length == 1 ? 'account' : 'accounts'}',
+            ),
+            SummaryGrid(
+              tiles: [
+                SummaryTile(
+                  icon: Icons.south_west_rounded,
+                  label: 'In this month',
+                  value: Money.aed(inflow, decimals: false),
+                ),
+                SummaryTile(
+                  icon: Icons.north_east_rounded,
+                  label: 'Out',
+                  value: Money.aed(outflow, decimals: false),
+                ),
+                SummaryTile(
+                  icon: Icons.swap_vert_rounded,
+                  label: 'Net',
+                  value:
+                      '${net >= 0 ? '+' : '−'}${Money.aed(net.abs(), decimals: false)}',
+                  valueColor: net >= 0 ? c.positive : c.negative,
+                ),
+              ],
+            ),
+            const SectionHeader('Your accounts'),
+            const SizedBox(height: Space.sm),
+            WalletStack(
+              count: list.length,
+              faceBuilder: (_, i) =>
+                  AccountCardVisual(account: list[i], elevated: true),
+              heroTag: (i) => 'account-${list[i].id}',
+              semanticLabel: (i) => list[i].label,
+              onTap: (i) => openAccountDetail(context, list, i),
+            ),
+            if (cf != null && cf.months.isNotEmpty) ...[
+              const SectionHeader('Money in and out'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  Space.md,
+                  Space.gutter,
+                  0,
+                ),
+                child: GroupedBarChart(
+                  height: 120,
+                  labels: [for (final m in cf.months) m.label],
+                  title: (i) => i == cf.months.length - 1
+                      ? '${cf.months[i].label} so far'
+                      : cf.months[i].label,
+                  series: [
+                    ChartSeries('In', [
+                      for (final m in cf.months) m.income,
+                    ], c.textTertiary),
+                    ChartSeries('Out', [
+                      for (final m in cf.months) m.spend,
+                    ], c.accent),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}

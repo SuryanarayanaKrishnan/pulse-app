@@ -63,8 +63,11 @@ void main() {
     await _pump(tester, '/cards');
     expect(find.text('No cards yet'), findsOneWidget);
     expect(find.text('Pick your cards'), findsOneWidget);
-    await tester.tap(find.text('Accounts'));
-    await tester.pumpAndSettle();
+  });
+
+  // Bank accounts live under Wealth, in Bank and cash.
+  testWidgets('Bank and cash offers to add the first account', (tester) async {
+    await _pump(tester, '/wealth-section/cash');
     expect(find.text('No accounts yet'), findsOneWidget);
     expect(find.text('Add an account'), findsOneWidget);
   });

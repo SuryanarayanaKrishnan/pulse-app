@@ -2,20 +2,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../capture/auto_capture_state.dart';
+import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/engine/review.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/router/router.dart';
 import '../../core/utils/money.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/card_util.dart';
+import '../../data/daily_recap.dart';
 import '../../data/cap_providers.dart';
 import '../../data/overrun_providers.dart';
 import '../../data/providers.dart';
 import '../budgets/overrun_section.dart';
+import '../capture/auto_capture_card.dart';
 import '../cards/cap_watch_card.dart';
 import '../cards/card_widgets.dart';
 import '../review/review_state.dart';
+import '../tour/nudges.dart';
 import 'dashboard/dashboard_controller.dart';
 import 'dashboard/dashboard_layout.dart';
 import 'health_sheet.dart';
@@ -226,10 +232,33 @@ class BillDueLine extends StatelessWidget {
   }
 }
 
-/// The one thing worth knowing right now. Home shows a single insight, picked
-/// in this order: a bill due within five days, a budget overrun, a reward cap, then items to review. Each
-/// of these is also a Home widget a person can add, and then it is not
-/// repeated here.
+/// The one thing worth knowing right now, in this order: a bill due within
+/// five days, a budget overrun, items to review, then a reward cap. Each of
+/// these is also a Home widget a person can add, and then it is not repeated
+/// here. Null when there is nothing.
+Widget? topInsightFor(WidgetRef ref, {Set<DashKind> skip = const {}}) {
+  final cards = ref.watch(myCardsProvider).value;
+  final bill = cards == null || skip.contains(DashKind.upcoming)
+      ? null
+      : urgentBill(cards);
+  if (bill != null) return BillDueLine(bill);
+  final overrun = skip.contains(DashKind.overrun)
+      ? null
+      : ref.watch(overrunReportProvider).value;
+  if (overrun != null && overrun.items.isNotEmpty) {
+    return const OverrunHomeLine();
+  }
+  final n = skip.contains(DashKind.review)
+      ? null
+      : ref.watch(reviewCountProvider).value;
+  if (n != null && n > 0) return const ReviewTile();
+  final caps = skip.contains(DashKind.capWatch)
+      ? null
+      : ref.watch(capWatchProvider).value;
+  if (caps != null && caps.isNotEmpty) return const CapWatchCard();
+  return null;
+}
+
 class TopInsight extends ConsumerWidget {
   const TopInsight({super.key, this.skip = const {}});
 
@@ -237,25 +266,60 @@ class TopInsight extends ConsumerWidget {
   final Set<DashKind> skip;
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      topInsightFor(ref, skip: skip) ?? const SizedBox.shrink();
+}
+
+/// Home's "Today" block: yesterday in one sentence, then at most one card.
+/// Before this, up to five cards (capture setup, a tip, a bill, an overrun,
+/// items to review) could stack up on Home at once. Now they queue: a bill
+/// due soon first, then automatic capture (Pulse is only as good as what it
+/// sees), then the other insights, then a tip.
+class TodaySlot extends ConsumerWidget {
+  const TodaySlot({super.key, this.skip = const {}});
+  final Set<DashKind> skip;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final txs = ref.watch(transactionsProvider).value;
+    final recap = txs == null
+        ? null
+        : dailyRecap(txs, today: toDubaiDate(AppClock.now()));
     final cards = ref.watch(myCardsProvider).value;
-    final bill = cards == null ? null : urgentBill(cards);
-    if (bill != null) return BillDueLine(bill);
-    final overrun = skip.contains(DashKind.overrun)
+    // The "Upcoming bills and dues" widget already lists it.
+    final bill = cards == null || skip.contains(DashKind.upcoming)
         ? null
-        : ref.watch(overrunReportProvider).value;
-    if (overrun != null && overrun.items.isNotEmpty) {
-      return const OverrunHomeLine();
-    }
-    final caps = skip.contains(DashKind.capWatch)
-        ? null
-        : ref.watch(capWatchProvider).value;
-    if (caps != null && caps.isNotEmpty) return const CapWatchCard();
-    final n = skip.contains(DashKind.review)
-        ? null
-        : ref.watch(reviewCountProvider).value;
-    if (n != null && n > 0) return const ReviewTile();
-    return const SizedBox.shrink();
+        : urgentBill(cards);
+    final capture = ref.watch(autoCaptureCardProvider).value;
+    final hasCapture =
+        capture != null && capture.kind != AutoCaptureCardKind.none;
+    final Widget card = bill != null
+        ? BillDueLine(bill)
+        : hasCapture
+        ? const AutoCaptureCard()
+        : topInsightFor(ref, skip: skip) ?? const NudgeCard();
+    return Column(
+      key: const Key('today_slot'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (recap != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.xl,
+              Space.gutter,
+              0,
+            ),
+            child: Text(
+              recap.line,
+              key: const Key('daily_recap'),
+              style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
+            ),
+          ),
+        card,
+      ],
+    );
   }
 }
 

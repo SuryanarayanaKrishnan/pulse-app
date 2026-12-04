@@ -86,10 +86,18 @@ void main() {
     );
   });
 
-  testWidgets('budget surfaces Recurring and Household up top', (tester) async {
+  testWidgets('budget surfaces All payments and Recurring up top', (
+    tester,
+  ) async {
     await _pump(tester, '/budget');
+    expect(find.byKey(const Key('shortcut-activity')), findsOneWidget);
+    expect(find.text('All payments'), findsOneWidget);
     expect(find.byKey(const Key('shortcut-recurring')), findsOneWidget);
-    expect(find.byKey(const Key('shortcut-household')), findsOneWidget);
+    expect(
+      find.byKey(const Key('shortcut-household')),
+      findsNothing,
+      reason: 'Household has one door on the tabs: Splits',
+    );
     expect(
       find.byKey(const Key('shortcut-all')),
       findsNothing,
@@ -120,9 +128,16 @@ void main() {
     expect(find.byKey(const Key('connection_gmail_switch')), findsOneWidget);
   });
 
-  testWidgets('wealth surfaces Household; Goals is a tile', (tester) async {
+  testWidgets('Household lives on Splits only; Goals is a Wealth tile', (
+    tester,
+  ) async {
     await _pump(tester, '/wealth');
     expect(find.byKey(const Key('shortcut-goals')), findsNothing);
+    expect(find.byKey(const Key('shortcut-household')), findsNothing);
+  });
+
+  testWidgets('Splits surfaces Household', (tester) async {
+    await _pump(tester, '/splits');
     expect(find.byKey(const Key('shortcut-household')), findsOneWidget);
   });
 

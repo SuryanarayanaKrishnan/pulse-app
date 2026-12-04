@@ -190,10 +190,10 @@ void whyTreeTests() {
       final w = whyNetWorth(assets, nw);
       expect(w.sections.map((s) => s.title), [
         'Mutual funds',
-        'Cash',
-        'Liabilities',
+        'Bank and cash',
+        'You owe',
       ]);
-      expect(w.negative, {'Liabilities'});
+      expect(w.negative, {'You owe'});
       expect(w.itemised, 9000);
       expect(w.hasGap, isFalse);
       final fund = w.sections.first.rows.single;

@@ -49,13 +49,6 @@ class BudgetScreen extends ConsumerWidget {
                 showSettings: true,
                 'Budget',
                 subtitle: DateFormat('MMMM y').format(AppClock.now()),
-                trailing: [
-                  RoundIconButton(
-                    icon: Icons.receipt_long_outlined,
-                    label: 'Activity',
-                    onTap: () => context.push(Routes.activity),
-                  ),
-                ],
               ),
               if (joint != null)
                 ScopeToggle(
@@ -137,7 +130,7 @@ class _Body extends ConsumerWidget {
       children: [
         const TabTip(
           tab: TipTab.budget,
-          child: FeatureShortcuts(ids: ['recurring', 'household']),
+          child: FeatureShortcuts(ids: ['activity', 'recurring']),
         ),
         if (!flex)
           CoachTarget(

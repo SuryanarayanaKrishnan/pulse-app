@@ -79,7 +79,7 @@ void main() {
         reason: 'the app must handle Back, not let the system exit',
       );
       expect(find.text('Total due'), findsNothing);
-      expect(find.text('Everyday'), findsOneWidget);
+      expect(find.text('Safe to spend today'), findsOneWidget);
     },
   );
 }

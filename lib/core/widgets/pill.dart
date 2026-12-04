@@ -82,10 +82,14 @@ class Segmented<T> extends StatelessWidget {
     required this.segments,
     required this.value,
     required this.onChanged,
+    this.badges = const {},
   });
   final Map<T, String> segments;
   final T value;
   final ValueChanged<T> onChanged;
+
+  /// Segments that carry a small dot: something new in there.
+  final Set<T> badges;
 
   @override
   Widget build(BuildContext context) {
@@ -133,16 +137,37 @@ class Segmented<T> extends StatelessWidget {
                             onChanged(k);
                           },
                           child: Center(
-                            child: Text(
-                              segments[k]!,
-                              style: context.tt.labelMedium!.copyWith(
-                                color: k == value
-                                    ? context.tabInk()
-                                    : c.textSecondary,
-                                fontWeight: k == value
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    segments[k]!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.tt.labelMedium!.copyWith(
+                                      color: k == value
+                                          ? context.tabInk()
+                                          : c.textSecondary,
+                                      fontWeight: k == value
+                                          ? FontWeight.w600
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                if (badges.contains(k)) ...[
+                                  const SizedBox(width: 4),
+                                  Container(
+                                    key: Key('segment_badge_$k'),
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: c.accent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),

@@ -16,6 +16,8 @@ import '../../data/card_util.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/local/local_repository.dart';
+import '../../data/why_number.dart' show whyCardDues;
+import '../why/why_sheet.dart' show showWhyTreeSheet;
 import '../wallet/add_sheets.dart';
 import '../wallet/wallet_sections.dart';
 import '../wallet/wallet_stack.dart';
@@ -28,27 +30,19 @@ import 'quick_pick_sheet.dart';
 import 'tabby_instalments_section.dart';
 import 'suggestion_widgets.dart';
 import 'card_planner_section.dart';
-import '../discover/feature_shortcuts.dart';
 import 'welcome_offers_section.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
 
-enum _Wallet { cards, accounts }
-
-/// Cards and accounts as a wallet: totals first, then the stack. Tap a card
-/// to open it; swipe between cards inside.
-class CardsScreen extends ConsumerStatefulWidget {
+/// Cards as a wallet: what is due first, then the stack. Tap a card to open
+/// it; swipe between cards inside. One menu only (Wallet, Combos, Offers,
+/// Credit); bank accounts live under Wealth with everything else you own.
+class CardsScreen extends ConsumerWidget {
   const CardsScreen({super.key});
-  @override
-  ConsumerState<CardsScreen> createState() => _CardsScreenState();
-}
-
-class _CardsScreenState extends ConsumerState<CardsScreen> {
-  _Wallet _tab = _Wallet.cards;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     return CoachHost(
       screen: CoachScreen.cards,
@@ -81,65 +75,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
                     ),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.gutter,
-                    0,
-                    Space.gutter,
-                    Space.lg,
-                  ),
-                  child: Wrap(
-                    spacing: Space.sm,
-                    runSpacing: Space.sm,
-                    children: [
-                      CoachTarget(
-                        id: 'which',
-                        child: TabTip(
-                          tab: TipTab.cards,
-                          child: QuickChip(
-                            key: const Key('cards-which-button'),
-                            icon: Icons.bolt_rounded,
-                            label: 'Which card to use',
-                            onTap: () => showWhichCard(context, ref),
-                          ),
-                        ),
-                      ),
-                      QuickChip(
-                        key: const Key('cards-combos-button'),
-                        icon: Icons.layers_outlined,
-                        label: 'Best combos',
-                        badge: ref
-                            .watch(newHighValueCombosProvider)
-                            .isNotEmpty,
-                        onTap: () => showAllCombos(context),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.gutter,
-                    0,
-                    Space.gutter,
-                    Space.lg,
-                  ),
-                  child: CoachTarget(
-                    id: 'switch',
-                    child: Segmented<_Wallet>(
-                      segments: const {
-                        _Wallet.cards: 'Cards',
-                        _Wallet.accounts: 'Accounts',
-                      },
-                      value: _tab,
-                      onChanged: (v) => setState(() => _tab = v),
-                    ),
-                  ),
-                ),
-                PulseSwitcher(
-                  child: _tab == _Wallet.cards
-                      ? const _CardsView(key: ValueKey('cards'))
-                      : const _AccountsView(key: ValueKey('accounts')),
-                ),
+                const _CardsView(),
               ],
             ),
           ),
@@ -152,7 +88,7 @@ class _CardsScreenState extends ConsumerState<CardsScreen> {
 enum _CardsPane { wallet, combos, offers, credit }
 
 class _CardsView extends ConsumerStatefulWidget {
-  const _CardsView({super.key});
+  const _CardsView();
   @override
   ConsumerState<_CardsView> createState() => _CardsViewState();
 }
@@ -168,6 +104,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
     final cards = ref.watch(myCardsProvider);
     final txs = ref.watch(transactionsProvider).value ?? const [];
     final catalog = ref.watch(catalogProvider);
+    final fresh = ref.watch(newHighValueCombosProvider);
     return AsyncView<List<CreditCard>>(
       value: cards,
       loading: const SkeletonList(rows: 3, height: 120),
@@ -221,6 +158,10 @@ class _CardsViewState extends ConsumerState<_CardsView> {
             HeroNumber(
               label: 'Total due',
               value: due,
+              onTap: () => showWhyTreeSheet(
+                context,
+                (ref) => whyCardDues(ref.watch(myCardsProvider).value ?? list),
+              ),
               caption: next == null
                   ? 'Add a due day to a card to see when to pay'
                   : 'Next: ${next.card.issuer} on ${DateFormat('d MMM').format(next.card.dueDate)}',
@@ -233,19 +174,33 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                 Space.gutter,
                 Space.sm,
               ),
-              child: Segmented<_CardsPane>(
-                key: const Key('cards-pane'),
-                segments: const {
-                  _CardsPane.wallet: 'Wallet',
-                  _CardsPane.combos: 'Combos',
-                  _CardsPane.offers: 'Offers',
-                  _CardsPane.credit: 'Credit',
-                },
-                value: _pane,
-                onChanged: (v) => setState(() => _pane = v),
+              child: CoachTarget(
+                id: 'pane',
+                child: Segmented<_CardsPane>(
+                  key: const Key('cards-pane'),
+                  segments: const {
+                    _CardsPane.wallet: 'Wallet',
+                    _CardsPane.combos: 'Combos',
+                    _CardsPane.offers: 'Offers',
+                    _CardsPane.credit: 'Credit',
+                  },
+                  value: _pane,
+                  badges: {if (fresh.isNotEmpty) _CardsPane.combos},
+                  onChanged: (v) {
+                    setState(() => _pane = v);
+                    // Opening Combos counts as seeing what is new there.
+                    if (v == _CardsPane.combos && fresh.isNotEmpty) {
+                      ref.read(seenCombosProvider.notifier).markSeen(fresh);
+                    }
+                  },
+                ),
               ),
             ),
             if (_pane == _CardsPane.wallet) ...[
+              const CoachTarget(
+                id: 'which',
+                child: TabTip(tab: TipTab.cards, child: WhichCardRow()),
+              ),
               SectionHeader(
                 'Your cards',
                 action: 'Ranked',
@@ -338,113 +293,6 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               const SectionHeader('Utilisation'),
               UtilisationChart(list),
               const CreditCapacitySection(),
-            ],
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _AccountsView extends ConsumerWidget {
-  const _AccountsView({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.pc;
-    final accounts = ref.watch(bankAccountsProvider);
-    final cf = ref.watch(cashflowProvider).value;
-    return AsyncView<List<BankAccount>>(
-      value: accounts,
-      loading: const SkeletonList(rows: 3, height: 120),
-      onRetry: () => ref.invalidate(bankAccountsProvider),
-      builder: (list) {
-        if (list.isEmpty) {
-          return EmptyState(
-            icon: Icons.account_balance_outlined,
-            title: 'No accounts yet',
-            message:
-                'Add your bank accounts so balances and safe-to-spend are '
-                'real. Alerts then keep them current.',
-            action: PrimaryButton(
-              label: 'Add an account',
-              expand: false,
-              onPressed: () => showPulseSheet<void>(
-                context,
-                builder: (_) => const AddAccountSheet(),
-              ),
-            ),
-          );
-        }
-        final total = list.fold<double>(0, (a, k) => a + k.balance);
-        final inflow = list.fold<double>(0, (a, k) => a + k.monthIn);
-        final outflow = list.fold<double>(0, (a, k) => a + k.monthOut);
-        final net = inflow - outflow;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HeroNumber(
-              label: 'Total balance',
-              value: total,
-              caption:
-                  'Across ${list.length} ${list.length == 1 ? 'account' : 'accounts'}',
-            ),
-            SummaryGrid(
-              tiles: [
-                SummaryTile(
-                  icon: Icons.south_west_rounded,
-                  label: 'In this month',
-                  value: Money.aed(inflow, decimals: false),
-                ),
-                SummaryTile(
-                  icon: Icons.north_east_rounded,
-                  label: 'Out',
-                  value: Money.aed(outflow, decimals: false),
-                ),
-                SummaryTile(
-                  icon: Icons.swap_vert_rounded,
-                  label: 'Net',
-                  value:
-                      '${net >= 0 ? '+' : '−'}${Money.aed(net.abs(), decimals: false)}',
-                  valueColor: net >= 0 ? c.positive : c.negative,
-                ),
-              ],
-            ),
-            const SectionHeader('Your accounts'),
-            const SizedBox(height: Space.sm),
-            WalletStack(
-              count: list.length,
-              faceBuilder: (_, i) =>
-                  AccountCardVisual(account: list[i], elevated: true),
-              heroTag: (i) => 'account-${list[i].id}',
-              semanticLabel: (i) => list[i].label,
-              onTap: (i) => openAccountDetail(context, list, i),
-            ),
-            if (cf != null && cf.months.isNotEmpty) ...[
-              const SectionHeader('Money in and out'),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.gutter,
-                  Space.md,
-                  Space.gutter,
-                  0,
-                ),
-                child: GroupedBarChart(
-                  height: 120,
-                  labels: [for (final m in cf.months) m.label],
-                  title: (i) => i == cf.months.length - 1
-                      ? '${cf.months[i].label} so far'
-                      : cf.months[i].label,
-                  series: [
-                    ChartSeries('In', [
-                      for (final m in cf.months) m.income,
-                    ], c.textTertiary),
-                    ChartSeries('Out', [
-                      for (final m in cf.months) m.spend,
-                    ], c.accent),
-                  ],
-                ),
-              ),
             ],
           ],
         );
