@@ -21,5 +21,8 @@ import workmanager_apple
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ShortcutInboxPlugin") {
       ShortcutInboxPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VoicePlugin") {
+      VoicePlugin.register(with: registrar)
+    }
   }
 }

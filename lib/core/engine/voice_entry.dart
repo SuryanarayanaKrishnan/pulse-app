@@ -1,0 +1,649 @@
+/// Turns one spoken sentence into a payment, with rules only (no model, no
+/// network). "50 aed in carrefour" -> AED 50, Carrefour, Groceries.
+/// "100 at vox split with kp equally" -> AED 100, VOX Cinemas, Entertainment,
+/// split half and half with KP.
+///
+/// The recogniser hands over plain text; everything here is pure Dart so it
+/// is tested phrase by phrase (test/engine/voice_entry_test.dart).
+library;
+
+import 'types.dart' show Direction;
+import '../utils/app_clock.dart';
+import 'dates.dart';
+import 'merchants.dart';
+import 'sheet_import.dart' show matchCategory;
+
+/// What was understood from one sentence.
+class VoiceDraft {
+  const VoiceDraft({
+    required this.transcript,
+    this.amount,
+    this.currency = 'AED',
+    this.merchant,
+    this.categoryId,
+    this.categoryFromWords = false,
+    this.income = false,
+    this.daysAgo = 0,
+    this.splitWith = const [],
+    this.paidBy,
+  });
+
+  final String transcript;
+
+  /// Null when no amount was heard: nothing is saved then.
+  final double? amount;
+
+  /// ISO code. Only AED saves straight away; another currency opens the
+  /// form so the AED amount can be checked.
+  final String currency;
+
+  /// Display name ("Carrefour", "VOX Cinemas"), or null when only a category
+  /// was said ("30 on coffee").
+  final String? merchant;
+
+  /// Default category id, or null when nothing said which.
+  final String? categoryId;
+
+  /// True when the category came from a word the person said ("for
+  /// groceries"), which beats anything remembered about the merchant.
+  final bool categoryFromWords;
+
+  final bool income;
+
+  /// 0 today, 1 yesterday, ...
+  final int daysAgo;
+
+  /// The other people sharing it equally with me, as heard (matched to a
+  /// known name where one fits).
+  final List<String> splitWith;
+
+  /// Someone in [splitWith] who paid instead of me; null when I paid.
+  final String? paidBy;
+
+  bool get isSplit => splitWith.isNotEmpty;
+
+  /// Saved straight away, no form: an AED amount was heard.
+  bool get ready => amount != null && amount! > 0 && currency == 'AED';
+
+  /// My part of [amount].
+  double? get myShare => amount == null
+      ? null
+      : (isSplit ? amount! / (splitWith.length + 1) : amount);
+
+  VoiceDraft copyWith({String? categoryId, bool? categoryFromWords}) =>
+      VoiceDraft(
+        transcript: transcript,
+        amount: amount,
+        currency: currency,
+        merchant: merchant,
+        categoryId: categoryId ?? this.categoryId,
+        categoryFromWords: categoryFromWords ?? this.categoryFromWords,
+        income: income,
+        daysAgo: daysAgo,
+        splitWith: splitWith,
+        paidBy: paidBy,
+      );
+
+  @override
+  String toString() =>
+      'VoiceDraft($amount $currency, $merchant, $categoryId, income=$income, '
+      'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy)';
+}
+
+// ---- numbers ------------------------------------------------------------------------
+
+const _units = {
+  'zero': 0,
+  'a': 1,
+  'an': 1,
+  'one': 1,
+  'two': 2,
+  'three': 3,
+  'four': 4,
+  'five': 5,
+  'six': 6,
+  'seven': 7,
+  'eight': 8,
+  'nine': 9,
+  'ten': 10,
+  'eleven': 11,
+  'twelve': 12,
+  'thirteen': 13,
+  'fourteen': 14,
+  'fifteen': 15,
+  'sixteen': 16,
+  'seventeen': 17,
+  'eighteen': 18,
+  'nineteen': 19,
+};
+const _tens = {
+  'twenty': 20,
+  'thirty': 30,
+  'forty': 40,
+  'fourty': 40,
+  'fifty': 50,
+  'sixty': 60,
+  'seventy': 70,
+  'eighty': 80,
+  'ninety': 90,
+};
+
+/// "two hundred fifty" -> "250", "one thousand two hundred" -> "1200",
+/// "twelve point five" -> "12.5". "a"/"an" count only before hundred or
+/// thousand ("a hundred"), so "an apple" stays words.
+String _wordsToDigits(String s) {
+  final words = s.split(' ');
+  final out = <String>[];
+  var i = 0;
+  while (i < words.length) {
+    var j = i;
+    var total = 0, current = 0;
+    var any = false;
+    while (j < words.length) {
+      final w = words[j];
+      if ((w == 'a' || w == 'an') &&
+          !(j + 1 < words.length &&
+              (words[j + 1] == 'hundred' || words[j + 1] == 'thousand'))) {
+        break;
+      }
+      final low = current % 100;
+      if (_units.containsKey(w)) {
+        // "five five" or "fifteen five" are two numbers.
+        if (low % 10 != 0 || (low >= 10 && low < 20)) break;
+        current += _units[w]!;
+      } else if (_tens.containsKey(w)) {
+        // "fifty fifty" is two numbers.
+        if (low != 0) break;
+        current += _tens[w]!;
+      } else if (w == 'hundred' && any) {
+        current = (current == 0 ? 1 : current) * 100;
+      } else if (w == 'thousand' && any) {
+        total += (current == 0 ? 1 : current) * 1000;
+        current = 0;
+      } else if (w == 'and' &&
+          any &&
+          j + 1 < words.length &&
+          (_units.containsKey(words[j + 1]) ||
+              _tens.containsKey(words[j + 1]))) {
+        // "two hundred and fifty"
+      } else {
+        break;
+      }
+      any = true;
+      j++;
+    }
+    if (!any) {
+      out.add(words[i]);
+      i++;
+      continue;
+    }
+    var number = '${total + current}';
+    // "twelve point five"
+    if (j + 1 < words.length && words[j] == 'point') {
+      final d = _units[words[j + 1]];
+      if (d != null && d < 10) {
+        number = '$number.$d';
+        j += 2;
+      }
+    }
+    out.add(number);
+    i = j;
+  }
+  return out.join(' ');
+}
+
+// ---- currency -----------------------------------------------------------------------
+
+/// Spoken currency words, normalised to a code token the rest reads.
+final _currencyWords = <RegExp, String>{
+  RegExp(
+    r'\b(?:aed|a\.?e\.?d\.?|a e d|dhs?|dirhams?|derhams?|durhams?|dirhans?|bucks)\b',
+  ): ' aed ',
+  RegExp(r'\b(?:usd|dollars?|us dollars?)\b'): ' usd ',
+  RegExp(r'\$\s*'): ' usd ',
+  RegExp(r'\b(?:eur|euros?)\b|€\s*'): ' eur ',
+  RegExp(r'\b(?:gbp|pounds?|quid)\b|£\s*'): ' gbp ',
+  RegExp(r'\b(?:inr|rupees?|rs\.?)(?=\s|\d|$)|₹\s*'): ' inr ',
+  RegExp(r'\b(?:sar|riyals?)\b'): ' sar ',
+};
+
+// ---- dates --------------------------------------------------------------------------
+
+const _weekdays = {
+  'monday': DateTime.monday,
+  'tuesday': DateTime.tuesday,
+  'wednesday': DateTime.wednesday,
+  'thursday': DateTime.thursday,
+  'friday': DateTime.friday,
+  'saturday': DateTime.saturday,
+  'sunday': DateTime.sunday,
+};
+
+// ---- the parser ---------------------------------------------------------------------
+
+final _ws = RegExp(r'\s+');
+
+/// Words that only frame the sentence, dropped before the merchant is read.
+final _filler = RegExp(
+  r'\b(?:i|i ve|ive|i just|just|spent|spend|paid|pay|bought|buy|got|for|on|'
+  r'at|in|from|to|the|a|an|my|of|some|worth|this|that|it|was|is|and|with|'
+  r'today|tonight|now|please|log|add|record|expense|payment|cash|by card|'
+  r'card|aed|usd|eur|gbp|inr|sar|me|we|us|total|about|around|like|um|uh)\b',
+);
+
+/// Says money came in.
+final _incomeWords = RegExp(
+  r'\b(?:received|receive|got paid|earned|earn|salary|income|bonus|'
+  r'credited|refund(?:ed)?)\b',
+);
+
+/// Spoken fragments that mean "split it".
+final _splitWord = RegExp(
+  r'\b(?:split(?:ting)?|shared?|sharing|divide[ds]?|dividing|go(?:ing)? halves|'
+  r'half and half|fifty fifty|50 50)\b',
+);
+
+/// Ends a list of names.
+final _nameStop = RegExp(
+  r'\b(?:equally|evenly|equal|half|halves|50 50|fifty fifty|at|in|on|for|'
+  r'from|yesterday|today|last|paid|who|he|she|they|split|aed|usd|eur|gbp|'
+  r'inr|sar)\b|\d',
+);
+
+/// Words that are never a person.
+const _notNames = {
+  'me',
+  'myself',
+  'i',
+  'us',
+  'everyone',
+  'all',
+  'the',
+  'a',
+  'my',
+  'it',
+  'friends',
+  'friend',
+  'them',
+  'him',
+  'her',
+  'equally',
+  'evenly',
+  'and',
+};
+
+/// Letter names a recogniser writes for spoken initials ("kay pee" = KP).
+const _letterNames = {
+  'ay': 'a',
+  'bee': 'b',
+  'be': 'b',
+  'see': 'c',
+  'cee': 'c',
+  'dee': 'd',
+  'ee': 'e',
+  'eff': 'f',
+  'gee': 'g',
+  'aitch': 'h',
+  'jay': 'j',
+  'kay': 'k',
+  'kei': 'k',
+  'el': 'l',
+  'em': 'm',
+  'en': 'n',
+  'oh': 'o',
+  'pee': 'p',
+  'pea': 'p',
+  'pe': 'p',
+  'cue': 'q',
+  'queue': 'q',
+  'ar': 'r',
+  'are': 'r',
+  'es': 's',
+  'tee': 't',
+  'tea': 't',
+  'you': 'u',
+  'vee': 'v',
+  'ex': 'x',
+  'why': 'y',
+  'zed': 'z',
+  'zee': 'z',
+};
+
+/// Reads [text]. [knownPeople] are the names already in Splits, so "kp",
+/// "k p" and "kay pee" all land on the "KP" you split with before.
+/// [rememberedCategory] returns the category this person last chose for a
+/// merchant (the learning memory), or null.
+VoiceDraft parseVoiceEntry(
+  String text, {
+  List<String> knownPeople = const [],
+  String? Function(String merchant)? rememberedCategory,
+}) {
+  final transcript = text.trim();
+  var s = ' ${transcript.toLowerCase()} ';
+  // Punctuation the recogniser adds, and thousands separators.
+  s = s.replaceAllMapped(RegExp(r'(\d),(\d{3})\b'), (m) => '${m[1]}${m[2]}');
+  s = s.replaceAll('%', ' percent ');
+  s = s.replaceAll(RegExp(r"[^a-z0-9.$€£₹' ]"), ' ');
+  s = s.replaceAll(RegExp(r"'s\b"), 's').replaceAll("'", ' ');
+  s = s.replaceAll(RegExp(r'\.(?!\d)'), ' ');
+  s = s.replaceAll(RegExp(r'(?<=\d)k\b'), '000');
+  for (final e in _currencyWords.entries) {
+    s = s.replaceAll(e.key, e.value);
+  }
+  // "aed50" -> "aed 50"
+  s = s.replaceAllMapped(
+    RegExp(r'\b(aed|usd|eur|gbp|inr|sar)(\d)'),
+    (m) => '${m[1]} ${m[2]}',
+  );
+  s = s.replaceAllMapped(
+    RegExp(r'(\d)(aed|usd|eur|gbp|inr|sar)\b'),
+    (m) => '${m[1]} ${m[2]}',
+  );
+  s = s.replaceAll(_ws, ' ').trim();
+  s = _wordsToDigits(s);
+
+  // Amount: the number next to a currency word wins; else the first number.
+  double? amount;
+  var currency = 'AED';
+  String? amountText;
+  final withCcy = RegExp(
+    r'\b(aed|usd|eur|gbp|inr|sar) (\d+(?:\.\d+)?)\b|\b(\d+(?:\.\d+)?) (aed|usd|eur|gbp|inr|sar)\b',
+  ).firstMatch(s);
+  if (withCcy != null) {
+    final n = withCcy[2] ?? withCcy[3]!;
+    amount = double.tryParse(n);
+    currency = (withCcy[1] ?? withCcy[4]!).toUpperCase();
+    amountText = withCcy[0];
+  } else {
+    final bare = RegExp(r'\b\d+(?:\.\d+)?\b').firstMatch(s);
+    if (bare != null) {
+      amount = double.tryParse(bare[0]!);
+      amountText = bare[0];
+    }
+  }
+  if (amount != null && (!amount.isFinite || amount <= 0)) amount = null;
+  var rest = amountText == null ? s : s.replaceFirst(amountText, ' ');
+
+  // Split: "split with kp equally", "split equally between kp and ali",
+  // "kp paid 100 at vox split".
+  var splitWith = <String>[];
+  String? paidBy;
+  final hasSplit = _splitWord.hasMatch(rest);
+  final paidByMatch =
+      RegExp(r'\bpaid by ([a-z]+(?: [a-z]+)?)').firstMatch(rest) ??
+      RegExp(r'\b([a-z]+) paid\b').firstMatch(rest);
+  if (hasSplit || paidByMatch != null) {
+    final listMatch =
+        RegExp(
+          r'\b(?:with|between|among|amongst) (.+)$',
+        ).firstMatch(rest.substring(_splitWord.firstMatch(rest)?.start ?? 0)) ??
+        RegExp(r'\b(?:with|between) (.+)$').firstMatch(rest);
+    if (listMatch != null) {
+      splitWith = _names(listMatch[1]!);
+      final idx = rest.indexOf(listMatch[0]!);
+      if (idx >= 0) {
+        final cut = _nameStop.firstMatch(listMatch[1]!);
+        final namesPart = cut == null
+            ? listMatch[0]!
+            : listMatch[0]!.substring(
+                0,
+                listMatch[0]!.length - listMatch[1]!.length + cut.start,
+              );
+        rest = rest.replaceFirst(namesPart, ' ');
+      }
+    }
+    if (paidByMatch != null) {
+      bool framing(String w) =>
+          _notNames.contains(w) || _filler.hasMatch(w) || w == 'already';
+      final words = paidByMatch[1]!.trim().split(' ');
+      // "paid by kp at vox" -> "kp"; "i just paid" -> nobody.
+      final byForm = paidByMatch[0]!.startsWith('paid by');
+      final who = byForm
+          ? words.takeWhile((w) => !framing(w)).join(' ')
+          : (words.any(framing) ? '' : words.join(' '));
+      if (who.isNotEmpty) {
+        final names = _names(who);
+        if (names.isNotEmpty) {
+          paidBy = names.first;
+          if (!splitWith.any((n) => _key(n) == _key(paidBy!))) {
+            splitWith = [paidBy, ...splitWith];
+          }
+        }
+      }
+      rest = rest.replaceFirst(paidByMatch[0]!, ' ');
+    }
+    rest = rest.replaceAll(_splitWord, ' ');
+    rest = rest.replaceAll(
+      RegExp(r'\b(?:equally|evenly|equal|half|halves|it|each|between us)\b'),
+      ' ',
+    );
+  }
+  splitWith = [for (final n in splitWith) _matchPerson(n, knownPeople)];
+  if (paidBy != null) paidBy = _matchPerson(paidBy, knownPeople);
+  // One name once.
+  final seen = <String>{};
+  splitWith = [
+    for (final n in splitWith)
+      if (seen.add(_key(n))) n,
+  ];
+
+  // Date.
+  var daysAgo = 0;
+  if (RegExp(r'\bday before yesterday\b').hasMatch(rest)) {
+    daysAgo = 2;
+    rest = rest.replaceAll(RegExp(r'\bday before yesterday\b'), ' ');
+  } else if (RegExp(r'\b(?:yesterday|last night)\b').hasMatch(rest)) {
+    daysAgo = 1;
+    rest = rest.replaceAll(RegExp(r'\b(?:yesterday|last night)\b'), ' ');
+  } else {
+    final wd = RegExp(
+      r'\b(?:on |last )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b',
+    ).firstMatch(rest);
+    if (wd != null) {
+      final today = toDubaiDate(AppClock.now());
+      final target = _weekdays[wd[1]]!;
+      final w = DateTime.utc(today.year, today.month, today.day).weekday;
+      daysAgo = (w - target) % 7;
+      if (daysAgo == 0) daysAgo = 7;
+      rest = rest.replaceFirst(wd[0]!, ' ');
+    }
+  }
+
+  final income = _incomeWords.hasMatch(rest);
+  if (income) rest = rest.replaceAll(_incomeWords, ' ');
+
+  // Merchant: the words after at/in/from/to, else whatever is left.
+  rest = rest.replaceAll(_ws, ' ').trim();
+  String? place;
+  final at = RegExp(r'\b(?:at|in|from|to|@)\s+(.+?)(?=\s+\b(?:for|on)\b|$)')
+      .firstMatch(rest);
+  if (at != null) place = _clean(at[1]!);
+  final leftover = _clean(rest);
+  place = (place == null || place.isEmpty) ? null : place;
+
+  // Category: a word the person said ("for groceries", "movies") wins; then
+  // what they chose for this merchant before; then the merchant dictionary.
+  String? categoryId;
+  var fromWords = false;
+  final forWhat = RegExp(r'\b(?:for|on)\s+(.+)$').firstMatch(rest);
+  final saidWords = [
+    if (forWhat != null) _clean(forWhat[1]!),
+    if (place == null) leftover,
+  ];
+  for (final w in saidWords) {
+    if (w.isEmpty) continue;
+    final m = matchCategory(w, income: income)?.id ?? _voiceCategory(w);
+    if (m != null) {
+      categoryId = m;
+      fromWords = true;
+      break;
+    }
+  }
+
+  final merchantRaw = place ?? (leftover.isEmpty ? null : leftover);
+  String? merchant;
+  if (merchantRaw != null) {
+    final entry = matchEntry(
+      merchantRaw.toUpperCase(),
+      income ? Direction.credit : Direction.debit,
+    );
+    merchant = entry?.name ?? _title(merchantRaw);
+    if (!fromWords) {
+      categoryId =
+          rememberedCategory?.call(merchant) ??
+          entry?.category ??
+          (income ? null : _voiceCategory(merchantRaw));
+    }
+  }
+  if (income && categoryId == null) categoryId = 'salary';
+  // A merchant name that is only a category word ("coffee") is fine as the
+  // name; a sentence with nothing but an amount has no merchant.
+  return VoiceDraft(
+    transcript: transcript,
+    amount: amount,
+    currency: currency,
+    merchant: merchant,
+    categoryId: categoryId,
+    categoryFromWords: fromWords,
+    income: income,
+    daysAgo: daysAgo,
+    splitWith: income ? const [] : splitWith,
+    paidBy: income ? null : paidBy,
+  );
+}
+
+/// Everyday spoken words the sheet-import aliases do not cover.
+String? _voiceCategory(String words) {
+  const map = {
+    'dining': [
+      'lunch',
+      'dinner',
+      'breakfast',
+      'brunch',
+      'snack',
+      'snacks',
+      'tea',
+      'karak',
+      'shawarma',
+      'pizza',
+      'burger',
+      'meal',
+      'eat',
+      'eating',
+    ],
+    'groceries': ['grocery', 'vegetables', 'fruits', 'milk', 'bread'],
+    'transport': ['cab', 'bus', 'tram', 'toll', 'diesel', 'rta'],
+    'entertainment': [
+      'movie',
+      'movies',
+      'film',
+      'cinema',
+      'concert',
+      'bowling',
+    ],
+    'health': ['pharmacy', 'medicine', 'doctor', 'clinic', 'hospital', 'gym'],
+    'shopping': ['clothes', 'shoes', 'gift', 'gifts', 'amazon', 'noon'],
+    'utilities': ['dewa', 'electricity', 'water bill'],
+    'telecom': ['recharge', 'du', 'etisalat', 'e and', 'mobile bill'],
+    'travel': ['flight', 'hotel', 'visa'],
+    'rent': ['rent'],
+  };
+  final w = ' $words ';
+  for (final e in map.entries) {
+    for (final k in e.value) {
+      if (w.contains(' $k ')) return e.key;
+    }
+  }
+  return null;
+}
+
+String _clean(String s) => s
+    .replaceAll(_filler, ' ')
+    .replaceAll(RegExp(r'\b\d+(?:\.\d+)?\b'), ' ')
+    .replaceAll(_ws, ' ')
+    .trim();
+
+String _title(String s) => s
+    .split(' ')
+    .where((w) => w.isNotEmpty)
+    .map(
+      (w) => w.length <= 2 && !RegExp('[aeiou]').hasMatch(w)
+          ? w.toUpperCase()
+          : '${w[0].toUpperCase()}${w.substring(1)}',
+    )
+    .join(' ');
+
+/// "kp and ali equally at vox" -> [kp, ali].
+List<String> _names(String list) {
+  final cut = _nameStop.firstMatch(list);
+  final part = cut == null ? list : list.substring(0, cut.start);
+  final out = <String>[];
+  for (final raw in part.split(RegExp(r'\s*(?:,|&|\band\b)\s*'))) {
+    var n = raw.trim();
+    if (n.isEmpty || _notNames.contains(n)) continue;
+    // Spoken initials: "kay pee" -> "kp", "k p" -> "kp".
+    final ws = n.split(' ');
+    if (ws.length > 1 &&
+        ws.every((w) => w.length == 1 || _letterNames.containsKey(w))) {
+      n = ws.map((w) => _letterNames[w] ?? w).join();
+    }
+    out.add(n);
+  }
+  return out;
+}
+
+String _key(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+
+/// The known person [heard] most likely is; else [heard] in display case
+/// (short initials in capitals: "KP").
+String _matchPerson(String heard, List<String> known) {
+  final k = _key(heard);
+  for (final p in known) {
+    if (_key(p) == k) return p;
+  }
+  // Initials of a full name: "kp" for "Krishna Prasad".
+  for (final p in known) {
+    final initials = p
+        .trim()
+        .split(_ws)
+        .where((w) => w.isNotEmpty)
+        .map((w) => w[0].toLowerCase())
+        .join();
+    if (initials.length > 1 && initials == k) return p;
+  }
+  // First name of a known full name.
+  for (final p in known) {
+    final first = p.trim().split(_ws).first;
+    if (_key(first) == k && k.length >= 3) return p;
+  }
+  // One letter off, for longer names ("ally" / "ali" stays different).
+  if (k.length >= 4) {
+    for (final p in known) {
+      if (_editDistance(_key(p), k) <= 1) return p;
+    }
+  }
+  // Initials ("kp", "jd") in capitals; a short name ("ali") stays a name.
+  if (k.length <= 2 || (k.length <= 4 && !RegExp('[aeiouy]').hasMatch(k))) {
+    return k.toUpperCase();
+  }
+  return _title(heard);
+}
+
+int _editDistance(String a, String b) {
+  if ((a.length - b.length).abs() > 1) return 2;
+  final prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    var diag = prev[0];
+    prev[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final tmp = prev[j];
+      prev[j] = [
+        prev[j] + 1,
+        prev[j - 1] + 1,
+        diag + (a[i - 1] == b[j - 1] ? 0 : 1),
+      ].reduce((x, y) => x < y ? x : y);
+      diag = tmp;
+    }
+  }
+  return prev[b.length];
+}

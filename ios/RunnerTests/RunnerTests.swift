@@ -79,8 +79,24 @@ struct CaptureIntentTests {
   @Test func inputLessTilesAreNotOffered() {
     // Record Payment and Record Bank SMS need the automation's input, which
     // an App Shortcut tile can never receive. Only the two screenshot
-    // actions, which need no input, are offered as tiles.
-    #expect(PulseShortcuts.appShortcuts.count == 2)
+    // actions and Log by voice, which need no input, are offered as tiles.
+    #expect(PulseShortcuts.appShortcuts.count == 3)
     print("PROOF app_shortcuts=\(PulseShortcuts.appShortcuts.count)")
+  }
+
+  @available(iOS 16.0, *)
+  @Test func logByVoiceLeavesOneRequest() async throws {
+    _ = VoiceRequest.take()
+    _ = try await LogByVoiceIntent().perform()
+    #expect(VoiceRequest.take() == true)
+    #expect(VoiceRequest.take() == false, "a request opens the sheet once")
+    #expect(LogByVoiceIntent.openAppWhenRun == true)
+    print("PROOF log_by_voice_request_taken_once")
+  }
+
+  @Test func staleVoiceRequestIsIgnored() {
+    UserDefaults.standard.set(Date().timeIntervalSince1970 - 600, forKey: VoiceRequest.key)
+    #expect(VoiceRequest.take() == false, "an old request must not open the mic later")
+    print("PROOF stale_voice_request_ignored")
   }
 }

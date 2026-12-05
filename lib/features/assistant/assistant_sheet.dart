@@ -11,6 +11,7 @@ import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
+import '../voice/voice_sheet.dart' show showVoiceLog;
 
 const _tabRoutes = {
   Routes.home,
@@ -457,7 +458,9 @@ class AssistantButton extends ConsumerWidget {
   }
 }
 
-/// "Add" logs a payment by hand, "Ask" opens Ask Pulse. Stacked, Add below.
+/// "Add" logs a payment by hand, the mic logs one by voice, "Ask" opens Ask
+/// Pulse. Mic and Ask share the top row so the stack never reaches the middle
+/// of the screen, where full-width buttons sit.
 class QuickActionButtons extends StatelessWidget {
   const QuickActionButtons({super.key});
 
@@ -466,16 +469,30 @@ class QuickActionButtons extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
-      _Fab(
-        key: const Key('assistant_button'),
-        label: 'Ask Pulse',
-        caption: 'Ask',
-        icon: Icons.auto_awesome_rounded,
-        height: 44,
-        onTap: () {
-          final root = rootNavigatorKey.currentContext;
-          if (root != null) showAssistant(root);
-        },
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Say it instead of typing: one tap, speak, done.
+          _Fab(
+            key: const Key('quick_voice'),
+            label: 'Log a payment by voice',
+            icon: Icons.mic_rounded,
+            height: 44,
+            onTap: () => showVoiceLog(),
+          ),
+          const SizedBox(width: Space.sm),
+          _Fab(
+            key: const Key('assistant_button'),
+            label: 'Ask Pulse',
+            caption: 'Ask',
+            icon: Icons.auto_awesome_rounded,
+            height: 44,
+            onTap: () {
+              final root = rootNavigatorKey.currentContext;
+              if (root != null) showAssistant(root);
+            },
+          ),
+        ],
       ),
       const SizedBox(height: Space.sm),
       _Fab(
@@ -503,13 +520,15 @@ class _Fab extends StatelessWidget {
   const _Fab({
     super.key,
     required this.label,
-    required this.caption,
+    this.caption,
     required this.icon,
     required this.onTap,
     required this.height,
   });
   final String label;
-  final String caption;
+
+  /// Null for a round, icon-only button.
+  final String? caption;
   final IconData icon;
   final double height;
   final VoidCallback onTap;
@@ -531,7 +550,10 @@ class _Fab extends StatelessWidget {
         },
         child: Container(
           height: height,
-          padding: EdgeInsets.symmetric(horizontal: big ? 22 : 16),
+          width: caption == null ? height : null,
+          padding: caption == null
+              ? EdgeInsets.zero
+              : EdgeInsets.symmetric(horizontal: big ? 22 : 16),
           decoration: BoxDecoration(
             color: c.accent,
             borderRadius: BorderRadius.circular(height / 2),
@@ -545,14 +567,17 @@ class _Fab extends StatelessWidget {
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: big ? 28 : 20, color: fg),
-              const SizedBox(width: Space.sm),
-              Text(
-                caption,
-                style: (big ? context.tt.titleMedium : context.tt.labelLarge)!
-                    .copyWith(color: fg, fontWeight: FontWeight.w700),
-              ),
+              if (caption != null) ...[
+                const SizedBox(width: Space.sm),
+                Text(
+                  caption!,
+                  style: (big ? context.tt.titleMedium : context.tt.labelLarge)!
+                      .copyWith(color: fg, fontWeight: FontWeight.w700),
+                ),
+              ],
             ],
           ),
         ),

@@ -374,6 +374,74 @@ struct AskThenCaptureIntent: AppIntent {
   }
 }
 
+// MARK: - Log by voice
+
+/// A "Log by voice" request from Siri, Spotlight or the Action button. The
+/// intent opens the app; Flutter is told straight away when it is running
+/// (notification below) and otherwise picks the request up on start.
+enum VoiceRequest {
+  static let key = "pulse.voice.request"
+  static let notification = Notification.Name("PulseOpenVoice")
+
+  /// Leaves the request and tells a running Flutter.
+  static func post(defaults: UserDefaults = .standard) {
+    defaults.set(Date().timeIntervalSince1970, forKey: key)
+    NotificationCenter.default.post(name: notification, object: nil)
+  }
+
+  /// True once for a request made in the last minute; clears it.
+  static func take(defaults: UserDefaults = .standard) -> Bool {
+    let ts = defaults.double(forKey: key)
+    defaults.removeObject(forKey: key)
+    return ts > 0 && Date().timeIntervalSince1970 - ts < 60
+  }
+}
+
+final class VoicePlugin: NSObject, FlutterPlugin {
+  private var channel: FlutterMethodChannel?
+  private var observer: NSObjectProtocol?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = VoicePlugin()
+    let channel = FlutterMethodChannel(
+      name: "pulse/voice", binaryMessenger: registrar.messenger())
+    instance.channel = channel
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    instance.observer = NotificationCenter.default.addObserver(
+      forName: VoiceRequest.notification, object: nil, queue: .main
+    ) { [weak instance] _ in
+      // Taken here so the check on resume does not open it a second time.
+      if VoiceRequest.take() { instance?.channel?.invokeMethod("openVoice", arguments: nil) }
+    }
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "takeRequest":
+      result(VoiceRequest.take())
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+/// "Log by voice": opens Pulse listening. No input, so it is safe as an
+/// Action button, Siri phrase or Spotlight tile.
+@available(iOS 16.0, *)
+struct LogByVoiceIntent: AppIntent {
+  static let title: LocalizedStringResource = "Log by voice"
+  static let description = IntentDescription(
+    "Opens Pulse listening. Say what you spent, like “50 at Carrefour”.",
+    categoryName: "Capture")
+  static let openAppWhenRun: Bool = true
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    VoiceRequest.post()
+    return .result()
+  }
+}
+
 /// Everything here appears automatically in Shortcuts, Spotlight, Siri and the
 /// Action Button picker, with no shortcut to build.
 @available(iOS 16.0, *)
@@ -381,6 +449,16 @@ struct PulseShortcuts: AppShortcutsProvider {
   static var shortcutTileColor: ShortcutTileColor = .teal
 
   static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: LogByVoiceIntent(),
+      phrases: [
+        "Log by voice in \(.applicationName)",
+        "Log a payment in \(.applicationName)",
+        "Log spending in \(.applicationName)",
+      ],
+      shortTitle: "Log by voice",
+      systemImageName: "mic"
+    )
     // Record Payment and Record Bank SMS are not offered as tiles: a tile
     // picked from the automation's app list cannot receive the payment or
     // the text (no Shortcut Input), so it always ran empty. They are added

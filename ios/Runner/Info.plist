@@ -14,6 +14,10 @@
 	<string>Pulse does not save to your library; this string is required by the photo picker.</string>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>Remind you before a deposit matures or a document expires. Reminders are scheduled on this phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Log a payment by saying it, like “50 at Carrefour”. Pulse listens only while the microphone screen is open and never keeps the recording.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn what you say into a payment. Recognition runs on this iPhone where it can; Pulse never keeps the recording.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Pick people to split expenses with. Only a one-way fingerprint of each number is checked to show who already uses Pulse.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

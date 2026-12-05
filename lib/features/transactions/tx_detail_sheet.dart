@@ -431,7 +431,20 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
 
 /// Add a payment by hand: an expense or income, on any day, with a note.
 class AddManualTxSheet extends ConsumerStatefulWidget {
-  const AddManualTxSheet({super.key});
+  const AddManualTxSheet({
+    super.key,
+    this.initialAmount,
+    this.initialMerchant,
+    this.initialCategory,
+    this.initialNote,
+  });
+
+  /// Filled in from a spoken payment that needs a look (another currency,
+  /// or no amount heard).
+  final double? initialAmount;
+  final String? initialMerchant;
+  final SpendCategory? initialCategory;
+  final String? initialNote;
 
   @override
   ConsumerState<AddManualTxSheet> createState() => _AddManualTxSheetState();
@@ -460,6 +473,22 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     SpendCategory.shopping,
     SpendCategory.health,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final a = widget.initialAmount;
+    if (a != null) {
+      _amount.text = a == a.roundToDouble() ? '${a.round()}' : '$a';
+    }
+    _merchant.text = widget.initialMerchant ?? '';
+    _note.text = widget.initialNote ?? '';
+    final cat = widget.initialCategory;
+    if (cat != null) {
+      _cat = cat;
+      _income = cat.isIncome;
+    }
+  }
 
   @override
   void dispose() {
