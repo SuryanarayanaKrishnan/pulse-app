@@ -34,6 +34,9 @@ import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
 import 'features/voice/voice_launch.dart';
+import 'features/demo/demo_bar.dart';
+import 'features/privacy/consent_prompt.dart';
+import 'data/local/ingest_pipeline.dart' show IngestPipeline;
 
 class PulseApp extends ConsumerStatefulWidget {
   const PulseApp({super.key, this.initialLocation});
@@ -86,16 +89,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
         .listen(_onCaptureReply);
     _refreshWealth();
     _aiReview();
-    // A captured card payment may clear a bill; a Tabby due email may set one.
-    final pipeline = ref.read(ingestPipelineProvider);
-    // Messages an older build parked out of sight (a payment that named no
-    // card) are placed now, so they show without the person doing anything.
-    pipeline?.reprocessPending().catchError((Object e) {
-      debugPrint('Reprocess on start failed: $e');
-      return 0;
-    });
-    _dueSub = pipeline?.results.listen((_) => _refreshCardDues());
-    _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
+    _wirePipeline(ref.read(ingestPipelineProvider));
     _noteOpen();
     _vaultCheckIn();
     _gmailFill();
@@ -107,7 +101,48 @@ class _PulseAppState extends ConsumerState<PulseApp>
       modalObserver: _modals,
     );
     _router.routeInformationProvider.addListener(_onRoute);
+    final session = ref.read(sessionProvider);
+    // Only a person who started on the demo is asked here; everyone else
+    // was asked after the tour.
+    if (session.demo) {
+      ref.read(analyticsProvider).track(AnalyticsEvent.demoStarted);
+      _session = session..addListener(_onSession);
+    }
   }
+
+  /// A captured card payment may clear a bill; a Tabby due email may set one.
+  /// Runs again when the ledger changes under the app (leaving the demo, a
+  /// restore), so the new pipeline is listened to as well.
+  void _wirePipeline(IngestPipeline? pipeline) {
+    _dueSub?.cancel();
+    _dueNoticeSub?.cancel();
+    // Messages an older build parked out of sight (a payment that named no
+    // card) are placed now, so they show without the person doing anything.
+    pipeline?.reprocessPending().catchError((Object e) {
+      debugPrint('Reprocess on start failed: $e');
+      return 0;
+    });
+    _dueSub = pipeline?.results.listen((_) => _refreshCardDues());
+    _dueNoticeSub = pipeline?.cardDueChanges.listen((_) => _refreshCardDues());
+  }
+
+  /// After the demo, once the person is set up: ask the one usage question
+  /// that the tour used to ask (it is asked once, ever).
+  void _onSession() {
+    final s = ref.read(sessionProvider);
+    if (_usageAsked || s.demo || !s.connected || s.mustSignIn) return;
+    _usageAsked = true;
+    Future<void>.delayed(const Duration(milliseconds: 1500), () {
+      final ctx = rootNavigatorKey.currentContext;
+      if (!mounted || ctx == null || !ctx.mounted) return;
+      askForUsageSharingOnce(ctx, ref);
+    });
+  }
+
+  bool _usageAsked = false;
+  SessionController? _session;
+
+  String get _shownPath => _router.routeInformationProvider.value.uri.path;
 
   String? _fabPath;
 
@@ -260,6 +295,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueNoticeSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router.routeInformationProvider.removeListener(_onRoute);
+    _session?.removeListener(_onSession);
     _router.dispose();
     _fabHidden.dispose();
     super.dispose();
@@ -273,6 +309,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
     ref.watch(syncServiceProvider);
     ref.watch(householdSchedulerProvider);
     ref.watch(splitShareSchedulerProvider);
+    // The ledger can change under the app (leaving the demo, a restore):
+    // start the new capture service and listen to the new pipeline.
+    ref.listen(captureServiceProvider, (_, next) => unawaited(next.start()));
+    ref.listen(ingestPipelineProvider, (_, next) => _wirePipeline(next));
     final mood = ref.watch(moodProvider);
     return MaterialApp.router(
       title: Env.appName,
@@ -298,15 +338,49 @@ class _PulseAppState extends ConsumerState<PulseApp>
                   Positioned.fill(
                     child: NotificationListener<ScrollNotification>(
                       onNotification: _onScroll,
-                      child: child ?? const SizedBox.shrink(),
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([
+                          ref.read(sessionProvider),
+                          _router.routeInformationProvider,
+                        ]),
+                        builder: (context, _) {
+                          final path = _shownPath;
+                          final demo =
+                              ref.read(sessionProvider).demo &&
+                              path != Routes.makeItYours;
+                          return Column(
+                            children: [
+                              if (demo) DemoBar(path: path),
+                              Expanded(
+                                key: const ValueKey('app_body'),
+                                child: MediaQuery.removePadding(
+                                  context: context,
+                                  removeTop: demo,
+                                  child: child ?? const SizedBox.shrink(),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ),
                   ListenableBuilder(
-                    listenable: _router.routeInformationProvider,
+                    listenable: Listenable.merge([
+                      ref.read(sessionProvider),
+                      _router.routeInformationProvider,
+                    ]),
                     builder: (context, _) {
-                      final path =
-                          _router.routeInformationProvider.value.uri.path;
-                      if (_noAssistantOn.any(path.startsWith)) {
+                      final path = _shownPath;
+                      final session = ref.read(sessionProvider);
+                      // Sign-in and setup can show at any address (a
+                      // redirect): no Add or Ask until the app is set up.
+                      final settingUp =
+                          !session.demo &&
+                          (session.mustSignIn ||
+                              !session.onboarded ||
+                              !session.connected);
+                      if (settingUp || _noAssistantOn.any(path.startsWith)) {
                         return const SizedBox.shrink();
                       }
                       return AssistantButton(

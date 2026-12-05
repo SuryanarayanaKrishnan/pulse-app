@@ -10,11 +10,17 @@ import '../../data/phone.dart';
 import '../../data/providers.dart';
 import 'split_widgets.dart';
 import 'splits_errors.dart';
+import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 const _emojis = ['👥', '🏠', '✈️', '🍽️', '🎉', '🛒'];
 
 /// Opens the create-group sheet; resolves to the new group, or null.
-Future<SplitGroup?> showCreateGroupSheet(BuildContext context) =>
+Future<SplitGroup?> showCreateGroupSheet(BuildContext context) async {
+  if (demoTakesOver(context, DemoAction.splits)) return null;
+  return _showCreateGroupSheet(context);
+}
+
+Future<SplitGroup?> _showCreateGroupSheet(BuildContext context) =>
     showPulseSheet<SplitGroup>(
       context,
       full: true,

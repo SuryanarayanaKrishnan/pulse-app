@@ -21,9 +21,18 @@ import 'investing_screens.dart';
 import 'jewellery_screens.dart';
 import 'wealth_icons.dart';
 import 'wealth_widgets.dart';
+import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 /// What can be added from Wealth.
 Future<void> showWealthAddMenu(
+  BuildContext context, {
+  required Widget Function(BuildContext) assetSheet,
+}) async {
+  if (demoTakesOver(context, DemoAction.wealth)) return;
+  return _showWealthAddMenu(context, assetSheet: assetSheet);
+}
+
+Future<void> _showWealthAddMenu(
   BuildContext context, {
   required Widget Function(BuildContext) assetSheet,
 }) => showPulseSheet<void>(

@@ -14,6 +14,7 @@ import '../data/repository.dart';
 import '../data/split_share_service.dart';
 import '../sync/file_sync_state_store.dart';
 import 'relay_transport.dart';
+import '../core/demo/demo_gate.dart';
 
 /// How a shared split group reaches the other phones: the share relay on our
 /// backend. Null where nothing can leave the phone (demo data, web, no
@@ -23,6 +24,7 @@ final splitShareTransportProvider =
     Provider<SyncTransport Function(String channel, List<int> key)?>((ref) {
       final db = ref.watch(localDatabaseProvider);
       if (Env.demoData || kIsWeb || db == null || !Env.useApi) return null;
+      if (DemoGate.isDemo(db)) return null;
       final dio = ref.watch(dioProvider);
       return (channel, key) => RelayTransport(
         dio,
@@ -37,7 +39,7 @@ final splitShareTransportProvider =
 final splitShareStateProvider =
     Provider<SyncStateStore Function(String groupId)?>((ref) {
       final db = ref.watch(localDatabaseProvider);
-      if (kIsWeb || db == null) return null;
+      if (kIsWeb || db == null || DemoGate.isDemo(db)) return null;
       return (id) => FileSyncStateStore(
         locate: () async => File(
           '${(await getApplicationSupportDirectory()).path}/pulse-split-$id.json',
@@ -87,6 +89,7 @@ final splitShareSchedulerProvider = Provider<SyncScheduler?>((ref) {
   final db = ref.watch(localDatabaseProvider);
   final svc = ref.watch(splitShareServiceProvider);
   if (db == null || svc == null || !svc.available) return null;
+  if (DemoGate.isDemo(db)) return null;
   final sched = SyncScheduler(
     debounce: const Duration(seconds: 5),
     run: (_) async {

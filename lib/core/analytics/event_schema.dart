@@ -181,6 +181,28 @@ abstract final class AnalyticsSchema {
       'Getting started',
       'You reach the end of the tour.',
     ),
+    EventSpec(
+      'demo_started',
+      'Getting started',
+      'A new install opens on the demo household.',
+    ),
+    EventSpec(
+      'demo_exit_tapped',
+      'Getting started',
+      'You leave the demo to start with your own money.',
+      props: {
+        'from': EnumProp('What you tapped', [
+          'start',
+          'add_payment',
+          'cards',
+          'budget',
+          'splits',
+          'wealth',
+          'capture',
+          'account',
+        ]),
+      },
+    ),
     EventSpec('signup_completed', 'Getting started', 'You sign in.'),
     EventSpec(
       'source_connected',

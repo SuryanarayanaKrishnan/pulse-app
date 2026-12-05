@@ -17,6 +17,7 @@ import 'drift_sync_bridge.dart';
 import 'file_sync_state_store.dart';
 import 'supabase_sync_transport.dart';
 import 'sync_service.dart';
+import '../core/demo/demo_gate.dart';
 
 final syncTransportProvider = Provider<SyncTransport?>((ref) {
   if (Env.demoData || !Env.hasSupabase) return null;
@@ -26,7 +27,7 @@ final syncTransportProvider = Provider<SyncTransport?>((ref) {
 /// Null where sync cannot run: demo data, web, no on-device database.
 final syncServiceProvider = Provider<SyncService?>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (Env.demoData || db == null || kIsWeb) return null;
+  if (Env.demoData || db == null || kIsWeb || DemoGate.isDemo(db)) return null;
   final svc = SyncService(
     kv: ref.watch(backupKvProvider),
     keys: ref.watch(backupKeyStoreProvider),

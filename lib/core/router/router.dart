@@ -41,6 +41,8 @@ import '../../features/household/household_screen.dart';
 import '../../features/vault/vault_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/net_worth/wealth_screen.dart';
+import '../../features/demo/demo_mode.dart';
+import '../../features/demo/make_it_yours_screen.dart';
 import '../../features/onboarding/connect_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/settings/ai_screen.dart';
@@ -103,6 +105,10 @@ abstract class Routes {
 
   /// Replay of the first-launch tour (Settings).
   static const tour = '/tour';
+
+  /// In the demo: the step that makes the app the person's own.
+  /// `?for=<DemoAction key>` names the feature that was tapped.
+  static const makeItYours = '/make-it-yours';
 
   /// `/group/<id>`
   static const group = '/group';
@@ -190,6 +196,15 @@ GoRouter buildRouter({
             : Routes.home;
       }
       final loc = state.uri.path;
+      // The demo household: the real screens on sample money, nothing asked.
+      // Screens that would make something real go to "Make it yours".
+      if (session.demo) {
+        if ({Routes.onboarding, Routes.signIn, Routes.connect}.contains(loc)) {
+          return Routes.home;
+        }
+        final blocked = demoBlockedRoute(loc);
+        return blocked == null ? null : makeItYoursLocation(blocked);
+      }
       // Restore happens before the app is set up, whatever the session says.
       if (loc == Routes.restore && !session.connected) return null;
       if (!session.onboarded)
@@ -208,8 +223,14 @@ GoRouter buildRouter({
             ? null
             : Routes.connect;
       }
-      if ({Routes.onboarding, Routes.signIn, Routes.connect}.contains(loc)) {
-        return Routes.home;
+      if ({
+        Routes.onboarding,
+        Routes.signIn,
+        Routes.connect,
+        Routes.makeItYours,
+      }.contains(loc)) {
+        // Set up: open the feature that was tapped in the demo, if any.
+        return session.takeNext() ?? Routes.home;
       }
       return null;
     },
@@ -254,6 +275,15 @@ GoRouter buildRouter({
         pageBuilder: (c, s) => fade(
           s,
           BackupSetupScreen(change: s.uri.queryParameters['change'] == '1'),
+        ),
+      ),
+      GoRoute(
+        path: Routes.makeItYours,
+        pageBuilder: (c, s) => fade(
+          s,
+          MakeItYoursScreen(
+            action: DemoAction.parse(s.uri.queryParameters['for']),
+          ),
         ),
       ),
       GoRoute(

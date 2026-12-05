@@ -1,3 +1,5 @@
+import 'core/demo/demo_gate.dart';
+import 'data/demo_seed.dart';
 import 'core/learning/contribution_transport.dart';
 import 'core/learning/http_learning.dart';
 import 'core/learning/global_merchant_map_loader.dart';
@@ -160,6 +162,18 @@ Future<void> main() async {
   try {
     choice = await kv.read(startChoiceKey);
   } catch (_) {}
+  // A new install opens on the demo household: the real app over an
+  // in-memory ledger, labelled as made up. A failure only skips the demo.
+  PulseDatabase? demoDb;
+  if (session.demo && db != null) {
+    try {
+      demoDb = await openDemoHousehold();
+      DemoGate.db = demoDb;
+    } catch (e, s) {
+      debugPrint('Demo household failed to open: $e\n$s');
+      session.leaveDemo();
+    }
+  }
   var sample = StartChoice.parse(choice) == StartChoice.sample;
   if (sample && !Env.sampleAllowed) {
     // Release builds never run on sample data: move earlier testers who
@@ -189,7 +203,7 @@ Future<void> main() async {
         ),
         if (db != null)
           databaseHolderProvider.overrideWith(
-            () => DatabaseHolder(sample ? null : db, db),
+            () => DatabaseHolder(demoDb ?? (sample ? null : db), db),
           ),
       ],
       child: const PulseApp(),

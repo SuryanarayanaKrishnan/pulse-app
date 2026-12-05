@@ -116,31 +116,17 @@ void main() {
       findsWidgets,
     );
     expect(find.textContaining('automatic'), findsOneWidget);
-    // The cash-flow forecast is on Charts, one labelled tap away.
-    final more = find.byKey(const Key('more_charts'));
+    // The cash-flow forecast is one labelled chip away.
+    final chip = find.byKey(const Key('chart-chip-forecast'));
     await tester.dragUntilVisible(
-      more,
+      chip,
       find.byType(ListView).first,
       const Offset(0, -300),
     );
-    await Scrollable.ensureVisible(tester.element(more), alignment: 0.4);
+    await Scrollable.ensureVisible(tester.element(chip), alignment: 0.4);
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(more);
+    await tester.tap(chip);
     for (var i = 0; i < 8; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    final section = find.byKey(const Key('chart_section_forecast'));
-    await tester.scrollUntilVisible(
-      section,
-      300,
-      scrollable: find
-          .descendant(
-            of: find.byKey(const Key('budget_charts')),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Cash-flow forecast'), findsOneWidget);

@@ -19,9 +19,11 @@ import '../data/providers.dart';
 import '../share/relay_transport.dart';
 import '../sync/file_sync_state_store.dart';
 import 'secure_household_key_store.dart';
+import '../core/demo/demo_gate.dart';
 
 final householdKeyStoreProvider = Provider<HouseholdKeyStore>((ref) {
-  if (Env.demoData || kIsWeb || ref.watch(localDatabaseProvider) == null) {
+  final db = ref.watch(localDatabaseProvider);
+  if (Env.demoData || kIsWeb || db == null || DemoGate.isDemo(db)) {
     return MemoryHouseholdKeyStore();
   }
   return SecureHouseholdKeyStore();
@@ -64,7 +66,7 @@ const _watched = {
 
 final householdServiceProvider = Provider<HouseholdService>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  final real = !Env.demoData && !kIsWeb && db != null;
+  final real = !Env.demoData && !kIsWeb && db != null && !DemoGate.isDemo(db);
   final svc = HouseholdService(
     store: ref.watch(householdStoreProvider),
     keys: ref.watch(householdKeyStoreProvider),
@@ -94,6 +96,7 @@ final householdServiceProvider = Provider<HouseholdService>((ref) {
 final householdSchedulerProvider = Provider<SyncScheduler?>((ref) {
   final db = ref.watch(localDatabaseProvider);
   if (Env.demoData || kIsWeb || db == null || !Env.useApi) return null;
+  if (DemoGate.isDemo(db)) return null;
   final svc = ref.watch(householdServiceProvider);
   final sched = SyncScheduler(
     run: (_) async {

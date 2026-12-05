@@ -152,4 +152,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Niche detail with Plus'), findsNothing);
   });
+
+  testWidgets('the paywall says in full what stays free, and lists Ask', (
+    tester,
+  ) async {
+    await _pump(tester, '/plus');
+    await tester.pumpAndSettle();
+    expect(find.text('Ask Pulse'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('plus_always_free')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Free for everyone, always'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Encrypted backup to a new phone'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text('Payments from bank texts, Wallet taps and statements'),
+      findsOneWidget,
+    );
+  });
 }

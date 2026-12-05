@@ -40,6 +40,11 @@ class AnalyticsEvent {
   factory AnalyticsEvent.tourSkipped(String step) =>
       AnalyticsEvent._('tour_skipped', {'step': step});
   static const tourCompleted = AnalyticsEvent._('tour_completed');
+  // ---- Demo household (new installs). `from`: what was tapped to leave it,
+  // a DemoAction key. ----
+  static const demoStarted = AnalyticsEvent._('demo_started');
+  factory AnalyticsEvent.demoExitTapped(String from) =>
+      AnalyticsEvent._('demo_exit_tapped', {'from': from});
   static const signupCompleted = AnalyticsEvent._('signup_completed');
   factory AnalyticsEvent.sourceConnected(String type) =>
       AnalyticsEvent._('source_connected', {'type': type});

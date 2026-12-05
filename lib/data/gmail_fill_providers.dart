@@ -5,12 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/utils/app_clock.dart';
 import 'local/gmail_fill.dart';
 import 'providers.dart';
+import '../core/demo/demo_gate.dart';
 
 /// Null with sample data or without the on-device ledger.
 final gmailFillServiceProvider = Provider<GmailFillService?>((ref) {
   final db = ref.watch(localDatabaseProvider);
   final pipeline = ref.watch(ingestPipelineProvider);
-  if (db == null || pipeline == null) return null;
+  if (db == null || pipeline == null || DemoGate.isDemo(db)) return null;
   final repo = ref.watch(repositoryProvider);
   return GmailFillService(db: db, pipeline: pipeline, access: repo.gmailAccess);
 });

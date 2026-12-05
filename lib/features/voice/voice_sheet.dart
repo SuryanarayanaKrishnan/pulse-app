@@ -15,6 +15,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
 import '../categories/category_picker.dart';
+import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../transactions/tx_detail_sheet.dart';
 import 'voice_logger.dart';
 import 'voice_recognizer.dart';
@@ -24,6 +25,9 @@ import 'voice_recognizer.dart';
 Future<void> showVoiceLog([BuildContext? context]) async {
   final ctx = context ?? rootNavigatorKey.currentContext;
   if (ctx == null || _open) return;
+  // In the demo household a payment is not logged: "Make it yours" instead,
+  // as Add does.
+  if (demoTakesOver(ctx, DemoAction.addPayment)) return;
   _open = true;
   try {
     await showPulseSheet<void>(ctx, builder: (_) => const VoiceLogSheet());

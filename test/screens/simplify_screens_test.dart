@@ -122,7 +122,7 @@ void main() {
         }
       }
       if (tab == 'Budget') {
-        final more = find.byKey(const Key('more_charts'));
+        final more = find.byKey(const Key('chart-chip-flow'));
         if (more.evaluate().isNotEmpty) {
           await tester.ensureVisible(more);
           await tester.tap(more);
