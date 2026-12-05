@@ -9,6 +9,7 @@ import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/demo_seed.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/voice/voice_recognizer.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
@@ -108,6 +109,55 @@ void main() {
           find.text('Which cards do you hold?'),
           findsOneWidget,
           reason: 'without a feature, the usual setup starts with cards',
+        );
+        expect(app.errors.drain(), isEmpty);
+      });
+      await shutDown(tester);
+    },
+  );
+
+  testWidgets(
+    'in the demo, voice logging asks to make it yours and never listens',
+    (tester) async {
+      final session = SessionController(
+        demo: true,
+        requireSignIn: false,
+        store: MemoryKvStore(),
+      );
+      final mic = FakeVoiceRecognizer();
+      final app = await launchApp(
+        tester,
+        data: QaData.empty,
+        session: session,
+        demo: _demo,
+        overrides: [voiceRecognizerProvider.overrideWithValue(mic)],
+      );
+      await qaGuard(app, () async {
+        final before = await app.real(
+          () => (DemoGate.db! as PulseDatabase)
+              .select((DemoGate.db! as PulseDatabase).transactions)
+              .get(),
+        );
+        await tester.tap(find.byKey(const Key('quick_voice')));
+        await app.settle(8);
+        expect(find.text('Log your own payments'), findsOneWidget);
+        expect(find.byKey(const Key('voice_listening')), findsNothing);
+        expect(mic.listens, 0, reason: 'no microphone in the demo');
+
+        // The app icon / Siri door lands the same way.
+        await app.go('/home');
+        await app.go('pulse://voice');
+        await app.settle(8);
+        expect(mic.listens, 0);
+        final after = await app.real(
+          () => (DemoGate.db! as PulseDatabase)
+              .select((DemoGate.db! as PulseDatabase).transactions)
+              .get(),
+        );
+        expect(
+          after.length,
+          before.length,
+          reason: 'the demo ledger is untouched',
         );
         expect(app.errors.drain(), isEmpty);
       });
