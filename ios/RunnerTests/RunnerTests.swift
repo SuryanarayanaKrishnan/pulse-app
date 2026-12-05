@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import Flutter
 import UIKit
 
 @testable import Runner
@@ -98,5 +99,39 @@ struct CaptureIntentTests {
     UserDefaults.standard.set(Date().timeIntervalSince1970 - 600, forKey: VoiceRequest.key)
     #expect(VoiceRequest.take() == false, "an old request must not open the mic later")
     print("PROOF stale_voice_request_ignored")
+  }
+
+  /// The channel Flutter asks on start and on resume hands the request over
+  /// once, so the voice sheet opens once.
+  @available(iOS 16.0, *)
+  @Test func voiceChannelHandsTheRequestToFlutterOnce() async throws {
+    _ = VoiceRequest.take()
+    _ = try await LogByVoiceIntent().perform()
+    let plugin = VoicePlugin()
+    func ask() async -> Any? {
+      await withCheckedContinuation { cont in
+        plugin.handle(FlutterMethodCall(methodName: "takeRequest", arguments: nil)) {
+          cont.resume(returning: $0)
+        }
+      }
+    }
+    #expect(await ask() as? Bool == true)
+    #expect(await ask() as? Bool == false)
+    print("PROOF voice_channel_take_once")
+  }
+
+  /// The app icon's long-press "Log by voice": Dart registers it at launch.
+  /// The test host runs the real app, so after start-up iOS must list it.
+  @MainActor
+  @Test func appIconOffersLogByVoice() async throws {
+    var items: [UIApplicationShortcutItem] = []
+    for _ in 0..<60 {
+      items = UIApplication.shared.shortcutItems ?? []
+      if items.contains(where: { $0.type == "voice" }) { break }
+      try await Task.sleep(nanoseconds: 500_000_000)
+    }
+    let voice = items.first { $0.type == "voice" }
+    #expect(voice?.localizedTitle == "Log by voice")
+    print("PROOF app_icon_items=\(items.map { $0.type }) title=\(voice?.localizedTitle ?? "nil")")
   }
 }
