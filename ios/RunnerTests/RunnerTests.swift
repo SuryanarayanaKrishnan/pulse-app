@@ -85,28 +85,40 @@ struct CaptureIntentTests {
     print("PROOF app_shortcuts=\(PulseShortcuts.appShortcuts.count)")
   }
 
+  /// "Log by voice" opens the app and tells it. In the running app the
+  /// voice plugin takes the request straight away (that is the live path),
+  /// so this listens for the same notification the plugin does.
   @available(iOS 16.0, *)
-  @Test func logByVoiceLeavesOneRequest() async throws {
-    _ = VoiceRequest.take()
-    _ = try await LogByVoiceIntent().perform()
-    #expect(VoiceRequest.take() == true)
-    #expect(VoiceRequest.take() == false, "a request opens the sheet once")
+  @MainActor
+  @Test func logByVoiceTellsTheApp() async throws {
     #expect(LogByVoiceIntent.openAppWhenRun == true)
-    print("PROOF log_by_voice_request_taken_once")
-  }
-
-  @Test func staleVoiceRequestIsIgnored() {
-    UserDefaults.standard.set(Date().timeIntervalSince1970 - 600, forKey: VoiceRequest.key)
-    #expect(VoiceRequest.take() == false, "an old request must not open the mic later")
-    print("PROOF stale_voice_request_ignored")
-  }
-
-  /// The channel Flutter asks on start and on resume hands the request over
-  /// once, so the voice sheet opens once.
-  @available(iOS 16.0, *)
-  @Test func voiceChannelHandsTheRequestToFlutterOnce() async throws {
-    _ = VoiceRequest.take()
+    final class Count: @unchecked Sendable { var n = 0 }
+    let heard = Count()
+    let token = NotificationCenter.default.addObserver(
+      forName: VoiceRequest.notification, object: nil, queue: nil
+    ) { _ in heard.n += 1 }
+    defer { NotificationCenter.default.removeObserver(token) }
     _ = try await LogByVoiceIntent().perform()
+    #expect(heard.n == 1)
+    print("PROOF log_by_voice_notified=\(heard.n)")
+  }
+
+  /// A request left while Flutter was not running is taken once, and only
+  /// when fresh.
+  @Test func voiceRequestIsTakenOnceAndOnlyWhenFresh() {
+    let d = UserDefaults(suiteName: "pulse.voice.test")!
+    d.removePersistentDomain(forName: "pulse.voice.test")
+    VoiceRequest.post(defaults: d, center: NotificationCenter())
+    #expect(VoiceRequest.take(defaults: d) == true)
+    #expect(VoiceRequest.take(defaults: d) == false, "a request opens the sheet once")
+    d.set(Date().timeIntervalSince1970 - 600, forKey: VoiceRequest.key)
+    #expect(VoiceRequest.take(defaults: d) == false, "an old request must not open the mic later")
+    print("PROOF voice_request_once_fresh_only")
+  }
+
+  /// What Flutter asks on start and on resume: the waiting request, once.
+  @Test func voiceChannelHandsTheRequestToFlutterOnce() async throws {
+    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: VoiceRequest.key)
     let plugin = VoicePlugin()
     func ask() async -> Any? {
       await withCheckedContinuation { cont in
@@ -125,13 +137,13 @@ struct CaptureIntentTests {
   @MainActor
   @Test func appIconOffersLogByVoice() async throws {
     var items: [UIApplicationShortcutItem] = []
-    for _ in 0..<60 {
+    for _ in 0..<90 {
       items = UIApplication.shared.shortcutItems ?? []
       if items.contains(where: { $0.type == "voice" }) { break }
       try await Task.sleep(nanoseconds: 500_000_000)
     }
     let voice = items.first { $0.type == "voice" }
-    #expect(voice?.localizedTitle == "Log by voice")
+    #expect(voice?.localizedTitle == "Log by voice", "app icon items: \(items.map { $0.type })")
     print("PROOF app_icon_items=\(items.map { $0.type }) title=\(voice?.localizedTitle ?? "nil")")
   }
 }

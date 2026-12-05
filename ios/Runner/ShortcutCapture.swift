@@ -384,9 +384,11 @@ enum VoiceRequest {
   static let notification = Notification.Name("PulseOpenVoice")
 
   /// Leaves the request and tells a running Flutter.
-  static func post(defaults: UserDefaults = .standard) {
+  static func post(
+    defaults: UserDefaults = .standard, center: NotificationCenter = .default
+  ) {
     defaults.set(Date().timeIntervalSince1970, forKey: key)
-    NotificationCenter.default.post(name: notification, object: nil)
+    center.post(name: notification, object: nil)
   }
 
   /// True once for a request made in the last minute; clears it.

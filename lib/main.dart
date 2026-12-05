@@ -32,6 +32,7 @@ import 'data/local/open.dart';
 import 'data/providers.dart';
 import 'features/auth/session.dart';
 import 'features/onboarding/start_choice.dart';
+import 'features/voice/voice_launch.dart';
 
 var _started = false;
 
@@ -41,6 +42,9 @@ Future<void> main() async {
   if (!_started) {
     _started = true;
     BugLog.instance.installErrorHooks();
+    // The app icon's "Log by voice" and the iPhone action: registered before
+    // anything slow, so they work even while the rest is still starting.
+    unawaited(VoiceLaunch.start());
     if (Env.hasSupabase) {
       await Supabase.initialize(
         url: Env.supabaseUrl,

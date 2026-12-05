@@ -107,7 +107,6 @@ class _PulseAppState extends ConsumerState<PulseApp>
       modalObserver: _modals,
     );
     _router.routeInformationProvider.addListener(_onRoute);
-    unawaited(VoiceLaunch.start());
   }
 
   String? _fabPath;

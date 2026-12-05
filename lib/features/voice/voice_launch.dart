@@ -36,7 +36,8 @@ class VoiceLaunch {
     Timer(const Duration(milliseconds: 300), () {
       if (rootNavigatorKey.currentContext != null) {
         unawaited(showVoiceLog());
-      } else if (tries < 20) {
+      } else if (tries < 60) {
+        // A cold start from the shortcut: the app is still opening.
         _openWhenReady(tries + 1);
       }
     });
