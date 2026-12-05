@@ -533,13 +533,13 @@ class BudgetOverview {
 }
 
 enum AssetKind {
-  cash('Cash', Icons.account_balance_rounded, Color(0xFF2DD4BF)),
+  cash('Bank and cash', Icons.account_balance_rounded, Color(0xFF2DD4BF)),
   fixedDeposit('Fixed deposits', Icons.savings_rounded, Color(0xFF60A5FA)),
   stocks('Stocks', Icons.show_chart_rounded, Color(0xFFA78BFA)),
   funds('Mutual funds', Icons.pie_chart_rounded, Color(0xFF34D399)),
   gold('Gold', Icons.diamond_rounded, Color(0xFFFBBF24)),
   realEstate('Real estate', Icons.apartment_rounded, Color(0xFFF472B6)),
-  liability('Liabilities', Icons.credit_score_rounded, Color(0xFFFB7185)),
+  liability('You owe', Icons.credit_score_rounded, Color(0xFFFB7185)),
   other('Other', Icons.category_rounded, Color(0xFF94A3B8));
 
   const AssetKind(this.label, this.icon, this.color);

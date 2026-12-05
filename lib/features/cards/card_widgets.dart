@@ -481,3 +481,48 @@ class UtilisationChart extends StatelessWidget {
     );
   }
 }
+
+/// "Which card should I use?" as one full-width row. The same row, in the
+/// same words, on Home and on Cards, so it is learnt once.
+class WhichCardRow extends ConsumerWidget {
+  const WhichCardRow({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.xl,
+        Space.gutter,
+        0,
+      ),
+      child: SurfaceCard(
+        key: const Key('which-card-row'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.lg,
+          vertical: Space.md + 2,
+        ),
+        onTap: () => showWhichCard(context, ref),
+        child: Row(
+          children: [
+            IconWell(Icons.bolt_rounded, color: c.textSecondary),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Which card should I use?',
+                    style: context.tt.titleSmall,
+                  ),
+                  Text('Before you pay', style: context.tt.bodySmall),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.textTertiary, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}

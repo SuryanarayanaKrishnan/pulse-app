@@ -46,12 +46,19 @@ const pulseFeatures = <PulseFeature>[
   ),
   PulseFeature(
     id: 'activity',
-    title: 'Activity',
+    title: 'All payments',
     subtitle: 'Every payment, searchable, by day or in a calendar',
     icon: Icons.receipt_long_outlined,
     route: Routes.activity,
     group: 'Money',
-    keywords: ['transactions', 'history', 'payments', 'spending', 'list'],
+    keywords: [
+      'activity',
+      'transactions',
+      'history',
+      'payments',
+      'spending',
+      'list',
+    ],
   ),
   PulseFeature(
     id: 'calendar',

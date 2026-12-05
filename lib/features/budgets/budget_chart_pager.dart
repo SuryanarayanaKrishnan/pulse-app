@@ -11,15 +11,13 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
-import '../../data/budget_plan_service.dart' show BudgetPlanView;
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/why_number.dart' show countsAsSpend;
-import '../tour/tour_progress.dart';
 import 'budget_charts.dart';
 import 'cashflow_sankey.dart';
 
-/// The charts on the Budget tab, one at a time in a single compact card.
+/// The Budget charts: spend by category on the tab, the rest on Charts.
 enum BudgetChart {
   category('category', 'Spend by category', 'Category'),
   trend('trend', 'Month trend', 'Trend'),
@@ -44,216 +42,94 @@ enum BudgetChart {
   };
 }
 
-const budgetChartPageKey = 'budget.chart_page';
-
-/// Which chart was open last, remembered on this device (one person per
-/// phone, so per user). Falls back to the first chart.
-class BudgetChartPageController extends Notifier<({bool loaded, String key})> {
-  @override
-  ({bool loaded, String key}) build() {
-    _load();
-    return (loaded: false, key: BudgetChart.category.key);
-  }
-
-  Future<void> _load() async {
-    var key = BudgetChart.category.key;
-    try {
-      final v = await ref.read(tourKvProvider).read(budgetChartPageKey);
-      if (v != null && BudgetChart.values.any((c) => c.key == v)) key = v;
-    } catch (_) {}
-    if (ref.mounted) state = (loaded: true, key: key);
-  }
-
-  Future<void> set(BudgetChart c) async {
-    state = (loaded: true, key: c.key);
-    try {
-      await ref.read(tourKvProvider).write(budgetChartPageKey, c.key);
-    } catch (_) {}
-  }
-}
-
-final budgetChartPageProvider =
-    NotifierProvider<BudgetChartPageController, ({bool loaded, String key})>(
-      BudgetChartPageController.new,
-    );
-
-/// Swipeable chart card: dots underneath, the last page remembered, no
-/// motion when the system asks for reduced motion.
-class BudgetChartPager extends ConsumerStatefulWidget {
+/// The Budget tab shows one chart, spend by category, so the page reads at a
+/// glance. The other charts are one labelled tap away on their own page,
+/// instead of hiding behind swipes and dots.
+class BudgetChartPager extends StatelessWidget {
   const BudgetChartPager(this.o, {super.key});
   final BudgetOverview o;
 
   @override
-  ConsumerState<BudgetChartPager> createState() => _BudgetChartPagerState();
-}
-
-class _BudgetChartPagerState extends ConsumerState<BudgetChartPager> {
-  final PageController _controller = PageController();
-  int _page = 0;
-
-  /// Set once the person swipes or taps, so a late-loading saved page never
-  /// moves the chart out from under them.
-  bool _touched = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  List<BudgetChart> _pages(BudgetPlanView? plan) => [
-    for (final c in BudgetChart.values)
-      if (c != BudgetChart.flexFixed || (plan != null && plan.rows.isNotEmpty))
-        c,
-  ];
-
-  void _go(int i) {
-    _touched = true;
-    if (!_controller.hasClients) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.jumpToPage(i);
-    } else {
-      _controller.animateToPage(i, duration: Motion.base, curve: Motion.curve);
-    }
-  }
-
-  /// Opens on the page that was open last, as soon as it has been read.
-  void _restore(String key, List<BudgetChart> pages) {
-    if (_touched) return;
-    final i = pages.indexWhere((p) => p.key == key);
-    if (i <= 0 || i == _page) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _touched || !_controller.hasClients) return;
-      _controller.jumpToPage(i);
-      setState(() => _page = i);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pc;
-    final plan = ref.watch(budgetPlanProvider).value;
-    final pages = _pages(plan);
-    ref.listen(budgetChartPageProvider, (_, next) {
-      if (next.loaded) _restore(next.key, pages);
-    });
-    final saved = ref.read(budgetChartPageProvider);
-    if (saved.loaded && !_touched && _page == 0) _restore(saved.key, pages);
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-    final index = _page.clamp(0, pages.length - 1);
-    final current = pages[index];
-    final height = (current.height - 80) * scale + 80;
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.md, bottom: Space.lg),
-      child: Column(
-        key: const Key('chart_pager'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      current.title,
-                      key: const Key('chart_title'),
-                      style: context.tt.titleMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${index + 1} / ${pages.length}',
-                  style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
-                ),
-              ],
-            ),
-          ),
-          AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : Motion.base,
-            curve: Motion.curve,
-            height: height,
-            child: PageView(
-              key: const Key('chart_pages'),
-              controller: _controller,
-              onPageChanged: (i) {
-                _touched = true;
-                setState(() => _page = i);
-                ref.read(budgetChartPageProvider.notifier).set(pages[i]);
-              },
-              children: [
-                for (final p in pages)
-                  SingleChildScrollView(
-                    key: Key('chart_page_${p.key}'),
-                    padding: const EdgeInsets.only(top: Space.sm),
-                    child: _page_(p),
-                  ),
-              ],
-            ),
-          ),
-          _Dots(pages: pages, index: index, onTap: _go),
-        ],
-      ),
-    );
-  }
-
-  Widget _page_(BudgetChart p) => switch (p) {
-    BudgetChart.category => _CategoryDonut(widget.o),
-    BudgetChart.trend => const CategoryTrendSection(showHeader: false),
-    BudgetChart.flexFixed => const _FlexVsFixed(),
-    BudgetChart.flow => const CashflowSankeySection(showHeader: false),
-    BudgetChart.forecast => const CashflowSection(showHeader: false),
-    BudgetChart.pace => _SpendPace(widget.o),
-  };
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.pages, required this.index, required this.onTap});
-  final List<BudgetChart> pages;
-  final int index;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pc;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.md, bottom: Space.lg),
+    child: Column(
+      key: const Key('chart_pager'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < pages.length; i++)
-          Semantics(
-            button: true,
-            selected: i == index,
-            label: 'Chart ${i + 1} of ${pages.length}, ${pages[i].title}',
-            child: GestureDetector(
-              key: Key('chart-dot-${pages[i].key}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onTap(i),
-              // A 44 point target around a small dot.
-              child: SizedBox(
-                width: 44,
-                height: 36,
-                child: Center(
-                  child: AnimatedContainer(
-                    duration: reduce ? Duration.zero : Motion.fast,
-                    width: i == index ? 20 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: i == index ? c.accent : c.border,
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
-                  ),
-                ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          child: Semantics(
+            header: true,
+            child: Text(
+              BudgetChart.category.title,
+              key: const Key('chart_title'),
+              style: context.tt.titleMedium,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: Space.sm),
+          child: _CategoryDonut(o),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.md,
+            Space.gutter,
+            0,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextAction(
+              'More charts: trend, flow, forecast',
+              key: const Key('more_charts'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => BudgetChartsScreen(o)),
               ),
             ),
           ),
+        ),
       ],
+    ),
+  );
+}
+
+/// Every budget chart on one page, one under the other, each with its name.
+class BudgetChartsScreen extends ConsumerWidget {
+  const BudgetChartsScreen(this.o, {super.key});
+  final BudgetOverview o;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plan = ref.watch(budgetPlanProvider).value;
+    final charts = [
+      for (final ch in BudgetChart.values)
+        if (ch != BudgetChart.category &&
+            (ch != BudgetChart.flexFixed ||
+                (plan != null && plan.rows.isNotEmpty)))
+          ch,
+    ];
+    Widget body(BudgetChart p) => switch (p) {
+      BudgetChart.category => _CategoryDonut(o),
+      BudgetChart.trend => const CategoryTrendSection(showHeader: false),
+      BudgetChart.flexFixed => const _FlexVsFixed(),
+      BudgetChart.flow => const CashflowSankeySection(showHeader: false),
+      BudgetChart.forecast => const CashflowSection(showHeader: false),
+      BudgetChart.pace => _SpendPace(o),
+    };
+    return Scaffold(
+      appBar: AppBar(title: const Text('Charts')),
+      body: ListView(
+        key: const Key('budget_charts'),
+        padding: const EdgeInsets.only(bottom: Space.xxxl),
+        children: [
+          for (final ch in charts) ...[
+            SectionHeader(ch.title, key: Key('chart_section_${ch.key}')),
+            body(ch),
+          ],
+        ],
+      ),
     );
   }
 }

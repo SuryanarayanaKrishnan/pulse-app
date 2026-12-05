@@ -81,7 +81,7 @@ class DashboardController extends Notifier<DashboardState> {
       } else if (raw == null || raw.isEmpty) {
         await _kv.write(fullerMigrationKey, '1');
       }
-      state = state.copyWith(layout: layout, offerCalm: offer);
+      state = state.copyWith(layout: layout.onMain(), offerCalm: offer);
     } on Object {
       // Storage unavailable: keep the defaults, quietly.
     }

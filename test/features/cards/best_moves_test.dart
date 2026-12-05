@@ -210,20 +210,16 @@ void main() {
         final kv = MemoryKvStore();
         await pump(tester, '/cards', kv: kv);
         expect(find.byKey(const Key('nav_badge_cards')), findsOneWidget);
-        expect(find.byKey(const Key('round_icon_badge')), findsOneWidget);
-        await tester.tap(find.byKey(const Key('cards-combos-button')));
+        final badge = find.byKey(const Key('segment_badge__CardsPane.combos'));
+        expect(badge, findsOneWidget);
+        await tester.tap(find.text('Combos'));
         for (var i = 0; i < 12; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        expect(find.text('Card combos'), findsWidgets);
         expect(kv.data[seenCombosKey], isNotNull);
-        // Close the sheet; the badges are gone and stay gone.
-        await tester.tapAt(const Offset(10, 60));
-        for (var i = 0; i < 12; i++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
+        // Opening Combos clears both dots, and they stay gone.
         expect(find.byKey(const Key('nav_badge_cards')), findsNothing);
-        expect(find.byKey(const Key('round_icon_badge')), findsNothing);
+        expect(badge, findsNothing);
       },
     );
 
@@ -232,7 +228,10 @@ void main() {
         ..data[seenCombosKey] = jsonEncode(['reddit-tabby-sib-chain']);
       await pump(tester, '/cards', kv: kv);
       expect(find.byKey(const Key('nav_badge_cards')), findsNothing);
-      expect(find.byKey(const Key('round_icon_badge')), findsNothing);
+      expect(
+        find.byKey(const Key('segment_badge__CardsPane.combos')),
+        findsNothing,
+      );
     });
 
     for (final dark in [false, true]) {
@@ -263,20 +262,20 @@ void main() {
       );
     }
 
-    testWidgets(
-      'Cards header at 360px, text 1.5, dark has room for three buttons',
-      (tester) async {
-        await pump(
-          tester,
-          '/cards',
-          size: const Size(360, 640),
-          dpr: 2,
-          textScale: 1.5,
-          brightness: Brightness.dark,
-        );
-        expect(find.byKey(const Key('cards-combos-button')), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('Cards header and menu fit 360px, text 1.5, dark', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        '/cards',
+        size: const Size(360, 640),
+        dpr: 2,
+        textScale: 1.5,
+        brightness: Brightness.dark,
+      );
+      expect(find.byKey(const Key('cards-pane')), findsOneWidget);
+      expect(find.byKey(const Key('which-card-row')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

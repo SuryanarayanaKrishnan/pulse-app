@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,55 +5,6 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/widgets.dart';
 import 'dashboard_controller.dart';
 import 'dashboard_layout.dart';
-
-/// The dashboard chips: tap to switch. In Customise mode a "New" chip joins.
-class DashboardChips extends ConsumerWidget {
-  const DashboardChips({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(dashboardProvider);
-    final ctl = ref.read(dashboardProvider.notifier);
-    final l = s.layout;
-    if (l.dashboards.length < 2 && !s.editing) return const SizedBox.shrink();
-    return Padding(
-      // Same vertical rhythm as every home block: Space.md above and below,
-      // so the chips never sit flush against a banner above them.
-      padding: const EdgeInsets.symmetric(vertical: Space.md),
-      child: SizedBox(
-        height: 36,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: screenPad,
-          children: [
-            for (final d in l.dashboards) ...[
-              Pill(
-                d.name,
-                selected: d.id == l.activeId,
-                onTap: () => ctl.select(d.id),
-              ),
-              const SizedBox(width: Space.sm),
-            ],
-            if (s.editing && l.canAddDashboard)
-              Pill(
-                'New',
-                icon: Icons.add_rounded,
-                onTap: () async {
-                  final name = await showNameSheet(
-                    context,
-                    title: 'New dashboard',
-                    initial: '',
-                    action: 'Create',
-                  );
-                  if (name != null) ctl.addDashboard(name);
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Customise mode: reorder, resize, remove and add the active dashboard's
 /// widgets. Changes apply and save as you make them.
@@ -158,36 +108,6 @@ class DashboardEditor extends ConsumerWidget {
             ],
           ),
         ],
-        const SectionHeader('This dashboard'),
-        RowGroup(
-          children: [
-            ListRow(
-              dense: true,
-              title: 'Rename',
-              subtitle: d.name,
-              chevron: true,
-              onTap: () async {
-                final name = await showNameSheet(
-                  context,
-                  title: 'Rename dashboard',
-                  initial: d.name,
-                  action: 'Save',
-                );
-                if (name != null) ctl.renameActive(name);
-              },
-            ),
-            if (s.layout.canDeleteDashboard)
-              ListRow(
-                dense: true,
-                title: 'Delete dashboard',
-                titleStyle: context.tt.bodyLarge!.copyWith(color: c.negative),
-                onTap: () {
-                  Haptics.medium();
-                  ctl.deleteActive();
-                },
-              ),
-          ],
-        ),
         const SizedBox(height: Space.lg),
       ],
     );
@@ -282,65 +202,4 @@ class _EditTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Asks for a dashboard name. Returns the cleaned name, or null if dismissed.
-Future<String?> showNameSheet(
-  BuildContext context, {
-  required String title,
-  required String initial,
-  required String action,
-}) => showPulseSheet<String>(
-  context,
-  useRootNavigator: true,
-  builder: (_) => _NameSheet(title: title, initial: initial, action: action),
-);
-
-class _NameSheet extends StatefulWidget {
-  const _NameSheet({
-    required this.title,
-    required this.initial,
-    required this.action,
-  });
-  final String title, initial, action;
-  @override
-  State<_NameSheet> createState() => _NameSheetState();
-}
-
-class _NameSheetState extends State<_NameSheet> {
-  late final _c = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  void _done() {
-    if (_c.text.trim().isEmpty) return;
-    Navigator.of(context).pop(_c.text);
-  }
-
-  @override
-  Widget build(BuildContext context) => SheetScaffold(
-    title: widget.title,
-    subtitle: 'Like "Everyday" or "Month end". It stays on this phone.',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _c,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(DashboardLayout.maxNameLength),
-          ],
-          decoration: const InputDecoration(hintText: 'Name'),
-          onSubmitted: (_) => _done(),
-        ),
-        const SizedBox(height: Space.lg),
-        PrimaryButton(label: widget.action, onPressed: _done),
-      ],
-    ),
-  );
 }

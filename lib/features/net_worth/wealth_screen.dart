@@ -1,5 +1,4 @@
 import '../wealth/wealth_icons.dart';
-import '../discover/feature_shortcuts.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +26,7 @@ import '../household/household_common.dart';
 import '../household/joint_views.dart';
 import '../household/ownership_widgets.dart';
 import '../wallet/add_sheets.dart';
+import '../wallet/accounts_view.dart';
 import '../wealth/investing_screens.dart';
 import '../wealth/wealth_sections.dart';
 import '../tour/tab_tip.dart';
@@ -90,7 +90,6 @@ class WealthScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              const FeatureShortcuts(ids: ['household']),
               if (joint != null)
                 ScopeToggle(
                   value: scope,
@@ -425,13 +424,20 @@ class WealthSectionScreen extends ConsumerWidget {
     final kind = AssetKind.values.where((k) => k.name == id).firstOrNull;
     final title = plan?.$1 ?? kind?.label ?? 'Wealth';
     final joint = ref.watch(jointDataProvider).value;
+    // Bank accounts show as the wallet stack on Cash, not as plain rows.
     final assets = (ref.watch(assetsProvider).value ?? const <Asset>[])
-        .where((a) => a.kind == kind && !_inSections(a))
+        .where(
+          (a) =>
+              a.kind == kind &&
+              !_inSections(a) &&
+              !(kind == AssetKind.cash && a.id.startsWith('account:')),
+        )
         .toList();
     final top = switch (kind) {
       AssetKind.gold => const <Widget>[JewellerySection()],
       AssetKind.funds => const <Widget>[FundsSection()],
       AssetKind.stocks => const <Widget>[InvestmentsSection()],
+      AssetKind.cash => const <Widget>[AccountsView()],
       _ => const <Widget>[],
     };
     return Scaffold(

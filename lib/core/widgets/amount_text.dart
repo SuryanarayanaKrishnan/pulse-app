@@ -108,6 +108,39 @@ class HeroNumber extends StatelessWidget {
             style: context.tt.bodyMedium!.copyWith(color: captionColor),
           ),
         ],
+        // Every big number says, in words, that it can be opened. Tapping the
+        // number itself still works; this line is for people who would never
+        // guess that a number is a button.
+        if (onTap != null)
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              key: const Key('hero_how'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 36),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'How is this worked out',
+                        style: context.tt.labelLarge!.copyWith(
+                          color: context.pc.accent,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: context.pc.accent,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (footer != null) ...[const SizedBox(height: Space.lg), footer!],
       ],
     ),

@@ -71,18 +71,32 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 700));
 }
 
-/// Opens one page of the Budget chart card (they are swiped, not stacked).
+/// Opens Charts from the Budget tab and scrolls to one chart.
 Future<void> openChart(WidgetTester tester, String key) async {
-  final dot = find.byKey(Key('chart-dot-$key'));
+  final more = find.byKey(const Key('more_charts'));
   await tester.scrollUntilVisible(
-    dot,
+    more,
     200,
     scrollable: find.byType(Scrollable).first,
   );
-  await Scrollable.ensureVisible(tester.element(dot), alignment: 0.4);
+  await Scrollable.ensureVisible(tester.element(more), alignment: 0.4);
   await tester.pump(const Duration(milliseconds: 400));
-  await tester.tap(dot);
+  await tester.tap(more);
   for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  final section = find.byKey(Key('chart_section_$key'));
+  await tester.scrollUntilVisible(
+    section,
+    300,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const Key('budget_charts')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }

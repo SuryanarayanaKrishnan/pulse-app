@@ -48,6 +48,15 @@ void main() {
       await _pump(tester);
       expect(find.text('Safe to spend today'), findsOneWidget);
       expect(find.text('Which card should I use?'), findsOneWidget);
+      // Today: yesterday in one sentence, then at most one card under it.
+      expect(find.byKey(const Key('today_slot')), findsOneWidget);
+      expect(find.byKey(const Key('daily_recap')), findsOneWidget);
+      expect(find.byKey(const Key('nudge_card')), findsNothing);
+      // One Home: no dashboard switcher.
+      expect(find.text('Everyday'), findsNothing);
+      expect(find.text('Month end'), findsNothing);
+      // The number says, in words, that it can be opened.
+      expect(find.text('How is this worked out'), findsWidgets);
       // The default set: what to review, the latest payments, the month so far.
       expect(
         find.textContaining('to review', skipOffstage: false),
@@ -107,17 +116,31 @@ void main() {
       findsWidgets,
     );
     expect(find.textContaining('automatic'), findsOneWidget);
-    // The cash-flow forecast is one page of the chart card.
-    final dot = find.byKey(const Key('chart-dot-forecast'));
+    // The cash-flow forecast is on Charts, one labelled tap away.
+    final more = find.byKey(const Key('more_charts'));
     await tester.dragUntilVisible(
-      dot,
+      more,
       find.byType(ListView).first,
       const Offset(0, -300),
     );
-    await Scrollable.ensureVisible(tester.element(dot), alignment: 0.4);
+    await Scrollable.ensureVisible(tester.element(more), alignment: 0.4);
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(dot);
+    await tester.tap(more);
     for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final section = find.byKey(const Key('chart_section_forecast'));
+    await tester.scrollUntilVisible(
+      section,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('budget_charts')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Cash-flow forecast'), findsOneWidget);
@@ -144,12 +167,11 @@ void main() {
     expect(find.text('Your cards'), findsOneWidget);
   });
 
-  testWidgets('accounts segment shows total balance and opens an account', (
+  testWidgets('Bank and cash shows total balance and opens an account', (
     tester,
   ) async {
-    await _pump(tester, location: '/cards');
-    await tester.tap(find.text('Accounts'));
-    await tester.pumpAndSettle();
+    await _pump(tester, location: '/wealth-section/cash');
+    expect(find.text('Bank and cash'), findsOneWidget);
     expect(find.text('Total balance'), findsOneWidget);
     await tester.tap(find.text('Emirates NBD').first);
     await tester.pumpAndSettle();
