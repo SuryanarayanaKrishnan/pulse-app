@@ -11,6 +11,7 @@ import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
+import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 const _tabRoutes = {
   Routes.home,
@@ -487,6 +488,9 @@ class QuickActionButtons extends StatelessWidget {
         height: 60,
         onTap: () {
           final root = rootNavigatorKey.currentContext;
+          if (root != null && demoTakesOver(root, DemoAction.addPayment)) {
+            return;
+          }
           if (root != null) {
             showPulseSheet<void>(
               root,

@@ -12,6 +12,7 @@ import '../../backup/backup_providers.dart';
 import '../../backup/restore_flow.dart' show formatWhen;
 import '../../core/router/router.dart';
 import '../splits/auto_settle.dart' show AutoSettleHost;
+import '../demo/demo_mode.dart' show returnToDemo;
 import 'session.dart';
 
 import 'package:go_router/go_router.dart';
@@ -138,6 +139,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final fromDemo = ref.read(sessionProvider).cameFromDemo;
     return Scaffold(
       body: Stack(
         children: [
@@ -149,12 +151,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 children: [
                   const SizedBox(height: 56),
                   Text(
-                    'Welcome to\n${Env.appName}',
+                    fromDemo
+                        ? 'Now make it\nyours'
+                        : 'Welcome to\n${Env.appName}',
                     style: context.tt.displayLarge,
                   ),
                   const SizedBox(height: Space.md),
                   Text(
-                    'Sign in to see your money on autopilot.',
+                    fromDemo
+                        ? 'Sign in so your money is backed up and comes back on a new phone. Used Pulse before? Your data comes back too.'
+                        : 'Sign in to see your money on autopilot.',
                     style: context.tt.bodyLarge!.copyWith(
                       color: c.textSecondary,
                     ),
@@ -267,6 +273,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       child: const Text('Not now'),
                     ),
                   ),
+                  if (fromDemo)
+                    Center(
+                      child: TextButton(
+                        key: const Key('sign_in_back_to_demo'),
+                        onPressed: _busy ? null : () => returnToDemo(ref),
+                        child: const Text('Back to the demo'),
+                      ),
+                    ),
                   const SizedBox(height: Space.md),
                   Center(
                     child: Text(

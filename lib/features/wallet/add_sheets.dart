@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/vault_service.dart' show vaultTypeForAsset;
 import '../vault/held_at.dart';
+import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 double? _parseAmount(String s) {
   final v = double.tryParse(s.trim().replaceAll(',', ''));
@@ -28,7 +29,12 @@ void _fail(BuildContext context, Object e) {
 
 /// What can be added to the wallet, in one place. Everything stays on this
 /// phone.
-Future<void> showAddMenu(BuildContext context) => showPulseSheet<void>(
+Future<void> showAddMenu(BuildContext context) async {
+  if (demoTakesOver(context, DemoAction.cards)) return;
+  return _showAddMenu(context);
+}
+
+Future<void> _showAddMenu(BuildContext context) => showPulseSheet<void>(
   context,
   builder: (sheet) => SheetScaffold(
     title: 'Add to Pulse',

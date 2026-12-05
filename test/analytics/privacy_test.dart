@@ -44,6 +44,8 @@ List<AnalyticsEvent> everyEvent() => [
   AnalyticsEvent.tourStepViewed('right_card'),
   AnalyticsEvent.tourSkipped('net_worth'),
   AnalyticsEvent.tourCompleted,
+  AnalyticsEvent.demoStarted,
+  AnalyticsEvent.demoExitTapped('budget'),
   AnalyticsEvent.signupCompleted,
   AnalyticsEvent.sourceConnected('gmail'),
   AnalyticsEvent.statementUploaded,

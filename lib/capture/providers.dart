@@ -1,3 +1,5 @@
+import '../core/demo/demo_gate.dart';
+
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -22,13 +24,23 @@ final kvStoreProvider = Provider<KvStore>((ref) => SharedPrefsKvStore());
 /// pipeline. Without a database (tests, demo data) the queue drains into the
 /// void so it never builds a backlog.
 final captureConfirmerProvider = Provider<CaptureConfirmer>(
-  (ref) => kIsWeb || ref.watch(ingestPipelineProvider) == null || Env.demoData
+  (ref) =>
+      kIsWeb ||
+          ref.watch(ingestPipelineProvider) == null ||
+          Env.demoData ||
+          DemoGate.isDemo(ref.watch(localDatabaseProvider))
       ? const NoopCaptureConfirmer()
       : LocalNotificationCaptureConfirmer(),
 );
 
 final ingestSenderProvider = Provider<IngestSender>((ref) {
   final pipeline = ref.watch(ingestPipelineProvider);
+  if (DemoGate.isDemo(ref.watch(localDatabaseProvider))) {
+    // The demo household is showing: a real payment that arrives now (a
+    // Wallet shortcut kept from an earlier install) waits in the queue for
+    // the person's own ledger instead of being dropped.
+    return (item) async => SendOutcome.unauthorized;
+  }
   if (pipeline == null || Env.demoData) {
     return (item) async {
       debugPrint('[ingest:demo] ${item.channel.wire} ${item.id}');
