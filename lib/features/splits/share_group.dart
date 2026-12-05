@@ -14,6 +14,7 @@ import '../../data/providers.dart';
 import '../../data/split_share_service.dart';
 import '../../share/split_share_providers.dart';
 import 'split_widgets.dart';
+import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 /// The text sent to a friend: one line to read, the code on its own line.
 /// Their phone finds the code inside the whole message.
@@ -168,7 +169,12 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
 
 /// Opens the join sheet. It looks for an invite in what was copied, so the
 /// usual path is: copy the WhatsApp message, tap Join a group, tap Join.
-Future<void> showJoinGroupSheet(BuildContext context) => showPulseSheet<void>(
+Future<void> showJoinGroupSheet(BuildContext context) async {
+  if (demoTakesOver(context, DemoAction.splits)) return;
+  return _showJoinGroupSheet(context);
+}
+
+Future<void> _showJoinGroupSheet(BuildContext context) => showPulseSheet<void>(
   context,
   full: true,
   builder: (_) => const JoinGroupSheet(),

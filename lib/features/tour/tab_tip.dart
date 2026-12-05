@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
+import '../auth/session.dart';
 import 'tour_progress.dart';
 
 /// The one line of copy for each tab's first-visit tip.
@@ -140,6 +141,9 @@ class _TipDockState extends ConsumerState<TipDock> {
 
   bool _eligible(TipTab t) {
     final p = ref.read(tourProgressProvider);
+    // The demo has its own line per tab (the demo bar); the tips wait for
+    // the person's own money, so they are not used up on sample data.
+    if (ref.read(sessionProvider).demo) return false;
     return p.loaded &&
         !p.tipSeen(t) &&
         ref.read(tipControllerProvider).hasTarget(t);

@@ -14,3 +14,7 @@ Future<PulseDatabase> openEncryptedDatabase({
 }) => throw UnsupportedError(
   'The on-device ledger needs the iOS or Android app. Use DEMO_DATA=true on the web.',
 );
+
+/// The web build runs on DEMO_DATA and never opens the demo household.
+PulseDatabase openInMemoryDatabase() =>
+    throw UnsupportedError('The demo household needs the iOS or Android app.');

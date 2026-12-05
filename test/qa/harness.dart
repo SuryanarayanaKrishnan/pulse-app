@@ -164,6 +164,8 @@ Future<QaApp> launchApp(
   List<Override> overrides = const [],
   bool signedIn = true,
   double textScale = 1.0,
+  SessionController? session,
+  Future<PulseDatabase> Function()? demo,
 }) async {
   PulseTheme.useGoogleFonts = false;
   await loadRealFonts();
@@ -240,6 +242,11 @@ Future<QaApp> launchApp(
       if (seed != null) await seed(d);
     });
   }
+  PulseDatabase? demoDb;
+  if (demo != null) {
+    demoDb = await tester.runAsync(demo);
+    addTearDown(demoDb!.close);
+  }
   final kv = MemoryKvStore();
   final privacy = PrivacyController(kv);
   await privacy.load();
@@ -257,16 +264,20 @@ Future<QaApp> launchApp(
           () => const Stream<Accel>.empty(),
         ),
         sessionProvider.overrideWith((ref) {
-          final s = SessionController(
-            onboarded: true,
-            signedIn: signedIn,
-            connected: signedIn,
-          );
+          final s =
+              session ??
+              SessionController(
+                onboarded: true,
+                signedIn: signedIn,
+                connected: signedIn,
+              );
           ref.onDispose(s.dispose);
           return s;
         }),
         if (db != null)
-          databaseHolderProvider.overrideWith(() => DatabaseHolder(db!)),
+          databaseHolderProvider.overrideWith(
+            () => DatabaseHolder(demoDb ?? db!, db),
+          ),
         ...overrides,
       ],
       child: PulseApp(initialLocation: location),

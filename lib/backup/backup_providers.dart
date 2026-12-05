@@ -27,6 +27,7 @@ import 'recovery_secret_store.dart';
 import 'restore_flow.dart';
 import 'restore_service.dart';
 import 'supabase_backup_provider.dart';
+import '../core/demo/demo_gate.dart';
 
 final backupKvProvider = Provider<KvStore>((ref) => SharedPrefsKvStore());
 final backupKeyStoreProvider = Provider<BackupKeyStore>(
@@ -47,7 +48,8 @@ final cloudBackupProvider = Provider<BackupProvider?>((ref) {
 /// otherwise (demo data, web, widget tests).
 final backupControllerProvider = Provider<BackupController>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (Env.demoData || db == null || kIsWeb) return DemoBackupController();
+  if (Env.demoData || db == null || kIsWeb || DemoGate.isDemo(db))
+    return DemoBackupController();
   final svc = BackupService(
     db: db,
     kv: ref.watch(backupKvProvider),
@@ -83,7 +85,7 @@ final backupStateProvider = NotifierProvider<BackupStateNotifier, BackupState>(
 final backupSchedulerProvider = Provider<BackupScheduler?>((ref) {
   final db = ref.watch(localDatabaseProvider);
   final c = ref.watch(backupControllerProvider);
-  if (Env.demoData || db == null || kIsWeb) return null;
+  if (Env.demoData || db == null || kIsWeb || DemoGate.isDemo(db)) return null;
   final s = BackupScheduler(service: c, db: db)..start();
   var last = '';
   void sync() {
@@ -153,6 +155,7 @@ final autoBackupProvider =
       final c = ref.watch(backupControllerProvider);
       final cloud = ref.watch(cloudBackupProvider);
       if (Env.demoData || db == null || kIsWeb || cloud == null) return null;
+      if (DemoGate.isDemo(db)) return null;
       if (c is! BackupService) return null;
       return ({RestoreService? restore}) => AutoBackup(
         cloud: cloud,
@@ -188,7 +191,8 @@ Future<AutoBackupOutcome> runAutoBackupAfterSignIn(WidgetRef ref) async {
 
 final restoreFlowProvider = FutureProvider<RestoreFlow>((ref) async {
   final db = ref.read(localDatabaseProvider);
-  if (Env.demoData || db == null || kIsWeb) return DemoRestoreFlow();
+  if (Env.demoData || db == null || kIsWeb || DemoGate.isDemo(db))
+    return DemoRestoreFlow();
   return RealRestoreFlow(
     service: await _deviceRestoreService(ref.read),
     cloud: ref.read(cloudBackupProvider),

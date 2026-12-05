@@ -12,6 +12,7 @@ class SessionController extends ChangeNotifier {
     this.onboarded = Env.devSkipOnboarding,
     this.signedIn = Env.devSkipOnboarding,
     this.connected = Env.devSkipOnboarding,
+    this.demo = false,
     bool? requireSignIn,
     KvStore? store,
   }) : requireSignIn = requireSignIn ?? Env.hasSupabase,
@@ -21,6 +22,21 @@ class SessionController extends ChangeNotifier {
   bool onboarded;
   bool signedIn;
   bool connected;
+
+  /// True while a new install is looking around the built-in demo household.
+  /// The app shows sample money on the real screens and nothing is asked:
+  /// no sign-in, no setup. Leaving it ([leaveDemo]) is the "Make it yours"
+  /// step: sign-in, then the person's own (empty) ledger.
+  bool demo;
+
+  /// Set while the sign-in screen was reached by leaving the demo, so it can
+  /// offer a way back before anything of the person's own exists.
+  bool cameFromDemo = false;
+
+  /// Where to go once the person has made the app theirs: the screen of the
+  /// feature they tapped in the demo. Taken once by the router.
+  String? _next;
+  String? get pendingNext => _next;
 
   /// Sign-in only means something when there is a backend to sign in to. On
   /// device with no backend the app never asks for an account.
@@ -32,7 +48,9 @@ class SessionController extends ChangeNotifier {
   /// Sign-in blocks the app only when a backend needs it, or when a feature
   /// that needs an account asked for it.
   bool get mustSignIn =>
-      !signedIn && (_signInRequested || (requireSignIn && !_signInSkipped));
+      !demo &&
+      !signedIn &&
+      (_signInRequested || (requireSignIn && !_signInSkipped));
 
   /// "Not now" on the sign-in screen: the app opens without an account (the
   /// shared features stay "available once you're signed in") and the screen
@@ -50,6 +68,7 @@ class SessionController extends ChangeNotifier {
   static const _kSignedIn = 'session.signed_in';
   static const _kConnected = 'session.connected';
   static const _kSkipped = 'session.sign_in_skipped';
+  static const _kDemo = 'session.demo';
 
   /// Reads the remembered steps. A storage failure leaves the defaults.
   static Future<SessionController> load(
@@ -60,19 +79,74 @@ class SessionController extends ChangeNotifier {
         s = Env.devSkipOnboarding,
         c = Env.devSkipOnboarding;
     var skipped = false;
+    String? demo;
+    var readOk = false;
     try {
       skipped = await store.read(_kSkipped) == '1';
       o = o || await store.read(_kOnboarded) == '1';
       s = s || await store.read(_kSignedIn) == '1';
       c = c || await store.read(_kConnected) == '1';
+      demo = await store.read(_kDemo);
+      readOk = true;
     } catch (_) {}
-    return SessionController(
+    // A brand-new install (nothing remembered at all) opens on the demo. Once
+    // the demo is left, `session.demo` is '0' and it never comes back.
+    final firstRun = readOk && !o && !s && !c && !skipped && demo == null;
+    final inDemo = demoOnFirstRun && (demo == '1' || firstRun);
+    final session = SessionController(
       onboarded: o,
       signedIn: s,
       connected: c,
+      demo: inDemo,
       requireSignIn: requireSignIn,
       store: store,
     ).._signInSkipped = skipped;
+    if (firstRun && inDemo) session._remember(_kDemo, true);
+    return session;
+  }
+
+  /// The demo opens a new install unless this build has no own ledger to go
+  /// back to (the DEMO_DATA preview) or skips first-run steps (dev builds).
+  static bool get demoOnFirstRun => !Env.demoData && !Env.devSkipOnboarding;
+
+  /// Leaves the demo for the person's own money. [next] is the screen of the
+  /// feature they tapped, opened straight after sign-in; with no feature the
+  /// usual setup (cards, then payments) follows.
+  void leaveDemo({String? next}) {
+    if (!demo) return;
+    demo = false;
+    cameFromDemo = true;
+    onboarded = true;
+    _remember(_kOnboarded, true);
+    _store?.write(_kDemo, '0').catchError((Object _) {});
+    if (next != null) {
+      _next = next;
+      connected = true;
+      _remember(_kConnected, true);
+    }
+    notifyListeners();
+  }
+
+  /// Back to the demo from the sign-in screen, before anything of the
+  /// person's own was set up.
+  void backToDemo() {
+    if (demo || signedIn) return;
+    demo = true;
+    cameFromDemo = false;
+    onboarded = false;
+    connected = false;
+    _next = null;
+    _remember(_kOnboarded, false);
+    _remember(_kConnected, false);
+    _remember(_kDemo, true);
+    notifyListeners();
+  }
+
+  /// The feature screen to open now that setup is done, once.
+  String? takeNext() {
+    final n = _next;
+    _next = null;
+    return n;
   }
 
   void _remember(String key, bool on) {
@@ -88,6 +162,7 @@ class SessionController extends ChangeNotifier {
   }
 
   void signIn() {
+    cameFromDemo = false;
     signedIn = true;
     _signInRequested = false;
     _signInSkipped = false;
@@ -106,6 +181,7 @@ class SessionController extends ChangeNotifier {
 
   /// Leaves the sign-in screen without an account.
   void skipSignIn() {
+    cameFromDemo = false;
     _signInRequested = false;
     _signInSkipped = true;
     _remember(_kSkipped, true);

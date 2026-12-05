@@ -77,6 +77,7 @@ import 'local/vault_store.dart';
 import 'vault_service.dart';
 import 'repository.dart';
 import 'budget_import_service.dart';
+import '../core/demo/demo_gate.dart';
 
 /// Shared dio client (Supabase JWT interceptor). Overridden in tests.
 /// Feature flags and params from the backend (bundled fallback, offline-safe).
@@ -154,6 +155,10 @@ class DatabaseHolder extends Notifier<PulseDatabase?> {
   /// demo version while there is no database). The ledger on disk is untouched.
   void useSample() => state = null;
 
+  /// Runs the app on the demo household's in-memory ledger. The person's own
+  /// ledger stays open and untouched underneath.
+  void useDemo(PulseDatabase demo) => state = demo;
+
   /// Back to the person's own ledger. False when there is none to go back to.
   bool useOwn() {
     final own = _own;
@@ -176,6 +181,11 @@ final catalogServiceProvider = Provider<CatalogService?>((ref) {
 });
 
 /// The on-device ingest pipeline every capture channel feeds.
+/// True for the person's own ledger: not missing, not the demo household.
+/// Anything that leaves the phone, reaches the OS (notifications, files,
+/// photos) or takes in real payments needs this, not just a database.
+bool _ownLedger(PulseDatabase? db) => db != null && !DemoGate.isDemo(db);
+
 final ingestPipelineProvider = Provider<IngestPipeline?>((ref) {
   final db = ref.watch(localDatabaseProvider);
   if (db == null) return null;
@@ -212,26 +222,26 @@ final wealthStoreProvider = Provider<WealthStore>((ref) {
 });
 
 final photoPickerProvider = Provider<PhotoPicker>(
-  (ref) => kIsWeb || ref.watch(localDatabaseProvider) == null
+  (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
       ? const NoPhotoPicker()
       : ImagePickerPhotoPicker(),
 );
 
 final attachmentStorageProvider = Provider<AttachmentStorage>(
-  (ref) => kIsWeb || ref.watch(localDatabaseProvider) == null
+  (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
       ? MemoryAttachmentStorage()
       : PrivateAttachmentStorage(),
 );
 
 /// The family vault's papers: photos and PDFs, encrypted on the phone.
 final vaultAttachmentStorageProvider = Provider<AttachmentStorage>(
-  (ref) => kIsWeb || ref.watch(localDatabaseProvider) == null
+  (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
       ? MemoryAttachmentStorage()
       : EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
 );
 
 final remindersProvider = Provider<Reminders>(
-  (ref) => kIsWeb || ref.watch(localDatabaseProvider) == null
+  (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
       ? const NoopReminders()
       : LocalNotificationReminders(),
 );
@@ -240,7 +250,7 @@ final remindersProvider = Provider<Reminders>(
 /// avoids interest. Null with no on-device database.
 final cardDueRemindersProvider = Provider<CardDueReminderService?>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (db == null) return null;
+  if (db == null || !_ownLedger(db)) return null;
   return CardDueReminderService(
     db: db,
     reminders: ref.watch(remindersProvider),
@@ -337,7 +347,7 @@ final stockQuoteServiceProvider = Provider<StockQuoteService>(
 
 /// Reads text off a screenshot or bill on the phone (ML Kit); none on web.
 final ocrServiceProvider = Provider<OcrService>(
-  (ref) => kIsWeb || ref.watch(localDatabaseProvider) == null
+  (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
       ? const NoOcr()
       : MlKitOcr(),
 );
@@ -544,7 +554,10 @@ final repositoryProvider = Provider<PulseRepository>((ref) {
     pipeline: pipeline,
     wealth: wealth,
     statementService: ref.watch(localStatementServiceProvider),
-    shared: Env.useApi ? ApiPulseRepository(ref.watch(dioProvider)) : null,
+    // The demo household never talks to the server.
+    shared: Env.useApi && _ownLedger(db)
+        ? ApiPulseRepository(ref.watch(dioProvider))
+        : null,
   );
 });
 
@@ -777,7 +790,7 @@ final receiptSourceProvider = Provider<ReceiptSource>(
 /// or no database.
 final receiptServiceProvider = Provider<ReceiptService?>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (Env.demoData || db == null) return null;
+  if (Env.demoData || db == null || !_ownLedger(db)) return null;
   return ReceiptService(
     db: db,
     source: ref.watch(receiptSourceProvider),

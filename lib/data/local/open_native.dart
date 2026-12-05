@@ -71,3 +71,7 @@ Future<PulseDatabase> openEncryptedDatabase({
       : NativeDatabase(file, setup: setup);
   return PulseDatabase(executor);
 }
+
+/// A ledger that lives only in memory: the demo household. Nothing is
+/// written to disk, so nothing of it can reach a backup or survive a restart.
+PulseDatabase openInMemoryDatabase() => PulseDatabase(NativeDatabase.memory());
