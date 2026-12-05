@@ -30,10 +30,27 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
       'Rare stacking combos, time-bound caveats and offer changes, dated and sourced.',
     ),
     (
+      Icons.chat_bubble_outline_rounded,
+      'Ask Pulse',
+      'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
+    ),
+    (
       Icons.auto_awesome_outlined,
       'AI summaries',
       'Plain-language explanations of your month. The only part that uses an AI model.',
     ),
+  ];
+
+  /// What never needs Plus. Said in full, so nobody wonders what gets
+  /// locked later.
+  static const _alwaysFree = [
+    'Budget and your number for today',
+    'Payments from bank texts, Wallet taps and statements',
+    'Cards, due dates and which card to use',
+    'Everyday card combos and welcome bonuses',
+    'Splits with friends',
+    'Gold, funds, property and net worth',
+    'Encrypted backup to a new phone',
   ];
 
   @override
@@ -80,6 +97,8 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
               style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
             ),
             const SizedBox(height: Space.xl),
+            Text('Plus adds', style: context.tt.titleMedium),
+            const SizedBox(height: Space.sm),
             CoachTarget(
               id: 'perks',
               child: RowGroup(
@@ -94,6 +113,25 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: Space.xl),
+            Text(
+              'Free for everyone, always',
+              key: const Key('plus_always_free'),
+              style: context.tt.titleMedium,
+            ),
+            const SizedBox(height: Space.sm),
+            for (final f in _alwaysFree)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.check_rounded, size: 18, color: c.positive),
+                    const SizedBox(width: Space.sm),
+                    Expanded(child: Text(f, style: context.tt.bodyMedium)),
+                  ],
+                ),
+              ),
             if (!e.isPlus) ...[
               const SizedBox(height: Space.xl),
               for (final o in plusOffers) ...[
