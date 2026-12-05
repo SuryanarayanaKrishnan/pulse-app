@@ -3,6 +3,8 @@ import '../theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/voice/voice_launch.dart';
+
 import '../../capture/capture_source.dart';
 import '../../capture/shortcut_links.dart' show SetupTestReturn;
 import '../../features/statements/gmail_fill_screen.dart';
@@ -163,6 +165,12 @@ GoRouter buildRouter({
           ).toString();
         }
         if (u.host == 'review' || u.path == '/review') return Routes.review;
+        if (u.host == 'voice' || u.path == '/voice') {
+          // pulse://voice: Shortcuts, the Action button, Back Tap, the app
+          // icon's "Log by voice". Opens over Home and starts listening.
+          VoiceLaunch.request();
+          return Routes.home;
+        }
         // Shortcuts coming back from the capture guide's test run.
         final tested = SetupTestReturn.record(u);
         if (tested != null) {

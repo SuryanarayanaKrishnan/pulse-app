@@ -33,6 +33,7 @@ import 'data/gmail_fill_providers.dart';
 import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
+import 'features/voice/voice_launch.dart';
 import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
 import 'data/local/ingest_pipeline.dart' show IngestPipeline;
@@ -163,6 +164,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     }
     if (state == AppLifecycleState.resumed) {
       ref.read(captureServiceProvider).onResumed();
+      unawaited(VoiceLaunch.checkPending());
       // A new day (or payday) since the app was last in front: move "this
       // month" and everything counted from it on.
       ref.read(todayProvider.notifier).sync();

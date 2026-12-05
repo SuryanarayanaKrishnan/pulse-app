@@ -1,0 +1,115 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pulse/core/utils/app_clock.dart';
+import 'package:pulse/data/providers.dart';
+import 'package:pulse/features/voice/voice_recognizer.dart';
+
+import '../qa/harness.dart';
+import 'flow_harness.dart' show dubai;
+
+/// Log by voice through the real screens: one tap on the mic beside Add,
+/// speak, "Recorded", and the payment is on the ledger. The microphone is a
+/// fake that "hears" the words; everything after it is the real app.
+void main() {
+  Future<(QaApp, FakeVoiceRecognizer)> open(WidgetTester tester) async {
+    final prev = AppClock.source;
+    AppClock.source = () => dubai(2026, 12, 5, 9);
+    addTearDown(() => AppClock.source = prev);
+    final mic = FakeVoiceRecognizer();
+    final app = await launchApp(
+      tester,
+      data: QaData.empty,
+      location: '/home',
+      overrides: [voiceRecognizerProvider.overrideWithValue(mic)],
+    );
+    return (app, mic);
+  }
+
+  Future<List<String>> ledger(QaApp app) async => [
+    for (final t in await app.real(
+      () => app.container.read(repositoryProvider).transactions(),
+    ))
+      '${t.merchant}|${t.amount}|${t.category.id}',
+  ];
+
+  testWidgets('one tap, say it, Recorded, closes by itself', (tester) async {
+    final (app, mic) = await open(tester);
+    await qaGuard(app, () async {
+      expect(
+        find.byKey(const Key('quick_voice')),
+        findsOneWidget,
+        reason: 'the mic sits beside Add',
+      );
+      await tester.tap(find.byKey(const Key('quick_voice')));
+      await app.settle(6);
+      expect(find.byKey(const Key('voice_listening')), findsOneWidget);
+      expect(mic.listens, 1, reason: 'listening starts with no second tap');
+
+      mic.say('50 aed in carrefour');
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
+      expect(find.text('Recorded'), findsOneWidget);
+      expect(find.textContaining('Carrefour'), findsWidgets);
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(await ledger(app), ['Carrefour|50.0|groceries']);
+
+      // Nothing else to do: it goes away on its own.
+      await tester.pump(const Duration(seconds: 4));
+      await app.settle(4);
+      expect(find.byKey(const Key('voice_recorded')), findsNothing);
+    });
+    await shutDown(tester);
+  });
+
+  testWidgets('split with KP shows what KP owes; Undo takes it all back', (
+    tester,
+  ) async {
+    final (app, mic) = await open(tester);
+    await qaGuard(app, () async {
+      await tester.tap(find.byKey(const Key('quick_voice')));
+      await app.settle(6);
+      mic.say('100 aed at vox split with kp equally');
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_split')), findsOneWidget);
+      expect(find.textContaining('KP owes you AED 50.00'), findsOneWidget);
+      expect(await ledger(app), ['VOX Cinemas|100.0|entertainment']);
+
+      await tester.tap(find.byKey(const Key('voice_undo')));
+      await app.settle(8);
+      expect(await ledger(app), isEmpty);
+      expect(find.byKey(const Key('voice_recorded')), findsNothing);
+    });
+    await shutDown(tester);
+  });
+
+  testWidgets(
+    'no amount heard: nothing saved, Type it opens the form filled in',
+    (tester) async {
+      final (app, mic) = await open(tester);
+      await qaGuard(app, () async {
+        await tester.tap(find.byKey(const Key('quick_voice')));
+        await app.settle(6);
+        mic.say('at carrefour');
+        await app.settle(8);
+        expect(find.byKey(const Key('voice_check')), findsOneWidget);
+        expect(await ledger(app), isEmpty);
+        await tester.tap(find.text('Type it'));
+        await app.settle(10);
+        expect(find.text('Add a payment'), findsOneWidget);
+        expect(find.widgetWithText(TextField, 'Carrefour'), findsOneWidget);
+      });
+      await shutDown(tester);
+    },
+  );
+
+  testWidgets('pulse://voice opens the same sheet, listening', (tester) async {
+    final (app, mic) = await open(tester);
+    await qaGuard(app, () async {
+      await app.go('pulse://voice');
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_listening')), findsOneWidget);
+      expect(mic.listens, 1);
+    });
+    await shutDown(tester);
+  });
+}
