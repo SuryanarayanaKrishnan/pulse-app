@@ -71,32 +71,18 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 700));
 }
 
-/// Opens Charts from the Budget tab and scrolls to one chart.
+/// Picks one Budget chart by its chip.
 Future<void> openChart(WidgetTester tester, String key) async {
-  final more = find.byKey(const Key('more_charts'));
+  final chip = find.byKey(Key('chart-chip-$key'));
   await tester.scrollUntilVisible(
-    more,
+    chip,
     200,
     scrollable: find.byType(Scrollable).first,
   );
-  await Scrollable.ensureVisible(tester.element(more), alignment: 0.4);
+  await Scrollable.ensureVisible(tester.element(chip), alignment: 0.4);
   await tester.pump(const Duration(milliseconds: 400));
-  await tester.tap(more);
+  await tester.tap(chip);
   for (var i = 0; i < 8; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-  final section = find.byKey(Key('chart_section_$key'));
-  await tester.scrollUntilVisible(
-    section,
-    300,
-    scrollable: find
-        .descendant(
-          of: find.byKey(const Key('budget_charts')),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }

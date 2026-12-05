@@ -96,38 +96,20 @@ Future<void> _pumpMs(WidgetTester tester, [int ms = 600]) async {
 String _title(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('chart_title'))).data!;
 
-/// Opens Charts from the Budget tab.
-Future<void> _openMore(WidgetTester tester) async {
-  final more = find.byKey(const Key('more_charts'));
-  await Scrollable.ensureVisible(tester.element(more), alignment: 0.4);
+/// Taps a chart's chip on the Budget tab.
+Future<void> _pick(WidgetTester tester, String key) async {
+  final chip = find.byKey(Key('chart-chip-$key'));
+  await Scrollable.ensureVisible(tester.element(chip), alignment: 0.4);
   await _pumpMs(tester);
-  await tester.tap(more);
+  await tester.tap(chip);
   await _pumpMs(tester, 900);
 }
 
-/// Scrolls Charts to one chart's section.
-Future<void> _section(WidgetTester tester, String key) async {
-  final f = find.byKey(Key('chart_section_$key'));
-  await tester.scrollUntilVisible(
-    f,
-    300,
-    scrollable: find
-        .descendant(
-          of: find.byKey(const Key('budget_charts')),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  await _pumpMs(tester);
-}
-
 void main() {
-  testWidgets('key numbers sit above one chart, with a labelled way to more', (
+  testWidgets('key numbers sit above the chart, with a named chip per view', (
     tester,
   ) async {
     await _pump(tester);
-    expect(find.byKey(const Key('budget_key_numbers')), findsOneWidget);
-    expect(find.byKey(const Key('chart_pager')), findsOneWidget);
     final numbers = tester.getTopLeft(
       find.byKey(const Key('budget_key_numbers')),
     );
@@ -135,22 +117,31 @@ void main() {
     expect(numbers.dy, lessThan(pager.dy));
     expect(_title(tester), 'Spend by category');
     expect(find.byKey(const Key('category_donut')), findsOneWidget);
-    // No swiping, no dots: the rest are named on one link.
+    for (final c in BudgetChart.values) {
+      expect(find.byKey(Key('chart-chip-${c.key}')), findsOneWidget);
+    }
+    // No swiping and no dots.
     expect(find.byKey(const Key('chart_pages')), findsNothing);
-    expect(find.text('More charts: trend, flow, forecast'), findsOneWidget);
-    expect(find.byKey(const Key('sankey_section')), findsNothing);
+    expect(find.byKey(const Key('more_charts')), findsNothing);
   });
 
-  testWidgets('More charts lists every other chart by name', (tester) async {
-    await _pump(tester);
-    await _openMore(tester);
-    expect(find.byKey(const Key('budget_charts')), findsOneWidget);
-    expect(find.text('Charts'), findsOneWidget);
-    await _section(tester, 'trend');
-    expect(find.text('Month trend'), findsOneWidget);
-    await _section(tester, 'flow');
+  testWidgets('a chip switches the chart in place and is remembered', (
+    tester,
+  ) async {
+    final kv = _kv();
+    await _pump(tester, kv: kv);
+    await _pick(tester, 'flow');
+    expect(_title(tester), 'Where the money flows');
     expect(find.byKey(const Key('sankey_section')), findsOneWidget);
-    await _section(tester, 'forecast');
+    expect(find.byKey(const Key('category_donut')), findsNothing);
+    expect(kv.data[budgetChartPageKey], 'flow');
+    await _pick(tester, 'trend');
+    expect(_title(tester), 'Month trend');
+  });
+
+  testWidgets('reopens on the chart that was picked last', (tester) async {
+    await _pump(tester, kv: _kv({budgetChartPageKey: 'forecast'}));
+    expect(_title(tester), 'Cash-flow forecast');
     expect(find.textContaining('Projected on'), findsOneWidget);
   });
 
@@ -167,7 +158,6 @@ void main() {
     await _pumpMs(tester);
     expect(tester.widget<Text>(centre).data, isNot('Spent'));
     expect(find.byKey(const Key('donut_see_payments')), findsOneWidget);
-    // Tapping it again clears the choice.
     await tester.tap(row);
     await _pumpMs(tester);
     expect(tester.widget<Text>(centre).data, 'Spent');
@@ -177,9 +167,8 @@ void main() {
   testWidgets('the pace chart says how this month compares', (tester) async {
     AppClock.source = () => DateTime(2026, 11, 12, 10);
     addTearDown(() => AppClock.source = DateTime.now);
-    await _pump(tester);
-    await _openMore(tester);
-    await _section(tester, 'pace');
+    await _pump(tester, kv: _kv({budgetChartPageKey: 'pace'}));
+    expect(_title(tester), 'Pace through the month');
     expect(find.byKey(const Key('pace_headline')), findsOneWidget);
     expect(find.byKey(const Key('pace_chart')), findsOneWidget);
   });
@@ -189,20 +178,28 @@ void main() {
   ) async {
     AppClock.source = () => DateTime(2026, 12, 1, 10);
     addTearDown(() => AppClock.source = DateTime.now);
-    await _pump(tester);
-    await _openMore(tester);
-    await _section(tester, 'pace');
+    await _pump(tester, kv: _kv({budgetChartPageKey: 'pace'}));
     expect(find.textContaining('from the second day'), findsOneWidget);
     expect(find.byKey(const Key('pace_chart')), findsNothing);
   });
 
   testWidgets('flex vs fixed shows the three groups', (tester) async {
-    await _pump(tester);
-    await _openMore(tester);
-    await _section(tester, 'flex');
+    await _pump(tester, kv: _kv({budgetChartPageKey: 'flex'}));
+    expect(_title(tester), 'Flex vs fixed');
     expect(find.byKey(const Key('flex_vs_fixed')), findsOneWidget);
     expect(find.text('Fixed'), findsWidgets);
     expect(find.text('Flexible'), findsWidgets);
+  });
+
+  testWidgets('reduced motion switches straight away', (tester) async {
+    await _pump(tester, reduceMotion: true);
+    final chip = find.byKey(const Key('chart-chip-forecast'));
+    await Scrollable.ensureVisible(tester.element(chip), alignment: 0.4);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(chip);
+    await tester.pump();
+    await tester.pump();
+    expect(_title(tester), 'Cash-flow forecast');
   });
 
   for (final dark in [false, true]) {
@@ -217,11 +214,9 @@ void main() {
           brightness: dark ? Brightness.dark : Brightness.light,
         );
         expect(tester.takeException(), isNull);
-        await _openMore(tester);
-        expect(tester.takeException(), isNull);
         for (final c in BudgetChart.values) {
-          if (c == BudgetChart.category) continue;
-          await _section(tester, c.key);
+          await _pick(tester, c.key);
+          expect(_title(tester), c.title);
           expect(tester.takeException(), isNull, reason: c.key);
         }
       },
