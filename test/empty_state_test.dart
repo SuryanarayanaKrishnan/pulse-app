@@ -65,7 +65,7 @@ void main() {
     expect(find.text('Pick your cards'), findsOneWidget);
   });
 
-  // Bank accounts live under Wealth, in Bank and cash.
+  // Bank accounts sit on Cards; Wealth > Bank and cash opens the same list.
   testWidgets('Bank and cash offers to add the first account', (tester) async {
     await _pump(tester, '/wealth-section/cash');
     expect(find.text('No accounts yet'), findsOneWidget);

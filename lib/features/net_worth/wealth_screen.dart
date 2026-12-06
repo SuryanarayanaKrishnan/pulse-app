@@ -424,7 +424,7 @@ class WealthSectionScreen extends ConsumerWidget {
     final kind = AssetKind.values.where((k) => k.name == id).firstOrNull;
     final title = plan?.$1 ?? kind?.label ?? 'Wealth';
     final joint = ref.watch(jointDataProvider).value;
-    // Bank accounts show as the wallet stack on Cash, not as plain rows.
+    // Bank accounts show as the same wallet stack as on Cards, not as rows.
     final assets = (ref.watch(assetsProvider).value ?? const <Asset>[])
         .where(
           (a) =>
