@@ -222,7 +222,9 @@ String tryOutcomeText(SmsAiOutcome o, {required bool allowed}) {
       'The AI answered, but not in a form Pulse could use. Add it by hand.',
     SmsAiOutcome.failedChecks => 'The AI thought this was a payment but its numbers did not match the message, so Pulse ignored it. Add it by hand.',
     SmsAiOutcome.notWorthAsking =>
-      'That text is too short, too long, has no numbers, or looks like a code.',
+      'Not read: this is not a payment. It looks like an offer, a bill or '
+          'statement notice, a code, or it names no card, account or shop. '
+          'Pulse never logs these.',
     _ => 'Not read. The AI says this is not a payment (an offer, reminder or balance notice).',
   };
 }

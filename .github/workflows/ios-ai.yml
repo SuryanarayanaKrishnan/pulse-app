@@ -1,0 +1,51 @@
+name: iOS on-device AI
+
+# Runs the real on-device AI on an iPhone simulator: downloads the Qwen 0.5B
+# model the app offers, loads it with the app's own engine and asks it to read
+# a bank text (integration_test/ai_model_test.dart). Nothing is mocked. Runs
+# when the AI engine changes, and by hand.
+
+on:
+  pull_request:
+    paths:
+      - 'lib/core/ai/engine/**'
+      - 'lib/core/ai/model_catalog.dart'
+      - 'integration_test/ai_model_test.dart'
+      - '.github/workflows/ios-ai.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ai-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Download, load and ask the real model
+        run: |
+          set -o pipefail
+          flutter test integration_test/ai_model_test.dart -d "${{ steps.sim.outputs.udid }}" 2>&1 | tee ai.log
+          echo "---- proof lines ----"
+          grep -E "PROOF|AI load failed|AI:" ai.log || true

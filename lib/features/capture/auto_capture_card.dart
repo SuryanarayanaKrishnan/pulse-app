@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../capture/auto_capture_state.dart';
 import '../../capture/capture_source.dart';
+import '../../capture/ingest_queue.dart' show lastCaptureVerdict;
 import '../../capture/providers.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
@@ -18,6 +19,12 @@ const _ackKey = 'capture.working_ack';
 final autoCaptureCardProvider =
     FutureProvider.autoDispose<AutoCaptureCardState>((ref) async {
       if (!ref.watch(iosCaptureProvider)) return AutoCaptureCardState.none;
+      // Re-check whenever a capture is read, so "Turn on auto-capture" turns
+      // into "working" the moment a text or tap arrives, without leaving
+      // Home (tester report 2026-12-06: card stayed after a text logged).
+      void recheck() => ref.invalidateSelf();
+      lastCaptureVerdict.addListener(recheck);
+      ref.onDispose(() => lastCaptureVerdict.removeListener(recheck));
       final svc = ref.watch(captureServiceProvider);
       final kv = ref.watch(kvStoreProvider);
       await svc.drain();

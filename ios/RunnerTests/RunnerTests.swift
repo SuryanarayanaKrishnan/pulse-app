@@ -14,7 +14,9 @@ import UIKit
 struct CaptureIntentTests {
 
   init() {
-    // Start every test from an empty inbox.
+    // Start every test from an empty inbox, in the real folder.
+    ShortcutInbox.directoryOverride = nil
+    UserDefaults.standard.removeObject(forKey: ShortcutInbox.fallbackKey)
     ShortcutInbox.ack(ShortcutInbox.peek().compactMap { $0["id"] as? String })
   }
 
@@ -64,6 +66,64 @@ struct CaptureIntentTests {
     #expect(item["kind"] as? String == "sms")
     #expect(item["body"] as? String == intent.message)
     print("PROOF bank_sms_stored body=\(item["body"] ?? "nil")")
+  }
+
+  /// Tester report 2026-12-06: a bank text arrived but the action failed
+  /// with "file couldn't be created". Force the inbox folder to be
+  /// impossible to create (a plain file sits where the folder should be):
+  /// the text must still reach the app, with the error attached, and the
+  /// action must not fail.
+  @available(iOS 16.0, *)
+  @Test func bankTextSurvivesAFileWriteFailure() async throws {
+    let blocker = FileManager.default.temporaryDirectory
+      .appendingPathComponent("PulseInboxBlocked-\(UUID().uuidString)")
+    try Data("x".utf8).write(to: blocker)
+    ShortcutInbox.directoryOverride = blocker.appendingPathComponent("PulseInbox")
+    defer {
+      ShortcutInbox.directoryOverride = nil
+      try? FileManager.default.removeItem(at: blocker)
+    }
+    var intent = RecordBankSmsIntent()
+    intent.message = "Purchase of AED 34.00 at TEST using card ending 0000"
+    _ = try await intent.perform()  // must not throw
+    let items = ShortcutInbox.peek()
+    #expect(items.count == 1)
+    let item = try #require(items.first)
+    #expect(item["body"] as? String == intent.message)
+    let err = try #require(item["store_error"] as? String)
+    print("PROOF bank_sms_file_failure_fallback body=\(item["body"] ?? "nil") store_error=\(err)")
+    ShortcutInbox.ack([item["id"] as! String])
+    #expect(ShortcutInbox.peek().isEmpty, "ack must clear the second store too")
+    print("PROOF fallback_acked")
+  }
+
+  @available(iOS 16.0, *)
+  @Test func walletPaymentSurvivesAFileWriteFailure() async throws {
+    let blocker = FileManager.default.temporaryDirectory
+      .appendingPathComponent("PulseInboxBlocked-\(UUID().uuidString)")
+    try Data("x".utf8).write(to: blocker)
+    ShortcutInbox.directoryOverride = blocker.appendingPathComponent("PulseInbox")
+    defer {
+      ShortcutInbox.directoryOverride = nil
+      try? FileManager.default.removeItem(at: blocker)
+    }
+    var intent = RecordPaymentIntent()
+    intent.input = "Apple Pay\nCarrefour\nAED 45.50"
+    _ = try await intent.perform()
+    let item = try #require(ShortcutInbox.peek().first)
+    #expect(item["raw"] as? String == intent.input)
+    #expect(item["store_error"] != nil)
+    print("PROOF wallet_file_failure_fallback raw_stored=\(item["raw"] != nil)")
+  }
+
+  @available(iOS 16.0, *)
+  @Test func bankTextNormalWriteHasNoError() async throws {
+    var intent = RecordBankSmsIntent()
+    intent.message = "Purchase of AED 1.00 at TEST using card ending 0000"
+    _ = try await intent.perform()
+    let item = try #require(ShortcutInbox.peek().first)
+    #expect(item["store_error"] == nil)
+    print("PROOF bank_sms_file_write_ok")
   }
 
   @available(iOS 16.0, *)

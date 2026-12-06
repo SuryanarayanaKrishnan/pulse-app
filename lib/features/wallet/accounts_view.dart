@@ -13,9 +13,16 @@ import 'wallet_sections.dart';
 import 'wallet_stack.dart';
 
 /// Bank accounts as a wallet: the total, money in and out, then the stack.
-/// Lives under Wealth, next to everything else you own; Cards is only cards.
+///
+/// Home is the Cards tab (Wallet pane, under your cards), where you check what
+/// you can pay from. [compact] is that version: no hero number or chart, just
+/// balance, in and out, and the stack. Wealth's "Bank and cash" tile opens the
+/// full version of this same widget, so there is one list, never a copy.
 class AccountsView extends ConsumerWidget {
-  const AccountsView({super.key});
+  const AccountsView({super.key, this.compact = false});
+
+  /// The Cards tab version: a section under your cards, not a page of its own.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,6 +34,30 @@ class AccountsView extends ConsumerWidget {
       loading: const SkeletonList(rows: 3, height: 120),
       onRetry: () => ref.invalidate(bankAccountsProvider),
       builder: (list) {
+        if (list.isEmpty && compact) {
+          return Column(
+            key: const Key('cards-accounts'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader('Your accounts'),
+              RowGroup(
+                children: [
+                  ListRow(
+                    key: const Key('cards-add-account'),
+                    leading: const Icon(Icons.account_balance_outlined),
+                    title: 'Add a bank account',
+                    subtitle: 'See balances and money in and out',
+                    chevron: true,
+                    onTap: () => showPulseSheet<void>(
+                      context,
+                      builder: (_) => const AddAccountSheet(),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
         if (list.isEmpty) {
           return EmptyState(
             icon: Icons.account_balance_outlined,
@@ -48,18 +79,60 @@ class AccountsView extends ConsumerWidget {
         final inflow = list.fold<double>(0, (a, k) => a + k.monthIn);
         final outflow = list.fold<double>(0, (a, k) => a + k.monthOut);
         final net = inflow - outflow;
+        void why() => showWhyTreeSheet(
+          context,
+          (ref) =>
+              whyAccountBalance(ref.watch(bankAccountsProvider).value ?? list),
+        );
+        final stack = WalletStack(
+          count: list.length,
+          faceBuilder: (_, i) =>
+              AccountCardVisual(account: list[i], elevated: true),
+          heroTag: (i) => 'account-${list[i].id}',
+          semanticLabel: (i) => list[i].label,
+          onTap: (i) => openAccountDetail(context, list, i),
+        );
+        if (compact) {
+          return Column(
+            key: const Key('cards-accounts'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader('Your accounts'),
+              SummaryGrid(
+                tiles: [
+                  SummaryTile(
+                    key: const Key('cards-accounts-balance'),
+                    icon: Icons.account_balance_outlined,
+                    label: 'Balance',
+                    value: Money.aed(total, decimals: false),
+                    caption:
+                        '${list.length} ${list.length == 1 ? 'account' : 'accounts'}',
+                    onTap: why,
+                  ),
+                  SummaryTile(
+                    icon: Icons.south_west_rounded,
+                    label: 'In this month',
+                    value: Money.aed(inflow, decimals: false),
+                  ),
+                  SummaryTile(
+                    icon: Icons.north_east_rounded,
+                    label: 'Out',
+                    value: Money.aed(outflow, decimals: false),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.sm),
+              stack,
+            ],
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             HeroNumber(
               label: 'Total balance',
               value: total,
-              onTap: () => showWhyTreeSheet(
-                context,
-                (ref) => whyAccountBalance(
-                  ref.watch(bankAccountsProvider).value ?? list,
-                ),
-              ),
+              onTap: why,
               caption:
                   'Across ${list.length} ${list.length == 1 ? 'account' : 'accounts'}',
             ),
@@ -86,14 +159,7 @@ class AccountsView extends ConsumerWidget {
             ),
             const SectionHeader('Your accounts'),
             const SizedBox(height: Space.sm),
-            WalletStack(
-              count: list.length,
-              faceBuilder: (_, i) =>
-                  AccountCardVisual(account: list[i], elevated: true),
-              heroTag: (i) => 'account-${list[i].id}',
-              semanticLabel: (i) => list[i].label,
-              onTap: (i) => openAccountDetail(context, list, i),
-            ),
+            stack,
             if (cf != null && cf.months.isNotEmpty) ...[
               const SectionHeader('Money in and out'),
               Padding(

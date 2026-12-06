@@ -18,6 +18,7 @@ import '../../data/providers.dart';
 import '../../data/local/local_repository.dart';
 import '../../data/why_number.dart' show whyCardDues;
 import '../why/why_sheet.dart' show showWhyTreeSheet;
+import '../wallet/accounts_view.dart';
 import '../wallet/add_sheets.dart';
 import '../wallet/wallet_sections.dart';
 import '../wallet/wallet_stack.dart';
@@ -37,7 +38,8 @@ import '../coach/coach.dart';
 
 /// Cards as a wallet: what is due first, then the stack. Tap a card to open
 /// it; swipe between cards inside. One menu only (Wallet, Combos, Offers,
-/// Credit); bank accounts live under Wealth with everything else you own.
+/// Credit). Bank accounts sit under your cards on Wallet; Wealth's "Bank and
+/// cash" tile opens the same list.
 class CardsScreen extends ConsumerWidget {
   const CardsScreen({super.key});
 
@@ -126,6 +128,8 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   onPressed: () => showQuickPickCards(context),
                 ),
               ),
+              // Debit-only people still see their balances here.
+              const AccountsView(compact: true),
               const CardSuggestionsSection(),
               const CardCombosSection(),
               const SectionHeader('Welcome offers'),
@@ -236,6 +240,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   ],
                 ),
               ],
+              const AccountsView(compact: true),
               const TabbyInstalmentsSection(),
               const FeeWatchStrip(),
             ],

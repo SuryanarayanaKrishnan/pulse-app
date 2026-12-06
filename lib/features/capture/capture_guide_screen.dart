@@ -419,9 +419,10 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
 /// What to say when the automation runs but passes Pulse nothing.
 String emptyRunHint(CaptureSource s) => s == CaptureSource.bankSms
     ? 'The automation ran, but iOS passed ${Env.appName} no text. Open the '
-          'automation, tap the light blue word Message in Record Bank SMS and '
-          'choose Shortcut Input. If there is no Message word, delete the '
-          'action and add it with Add Action instead of the app list.'
+          'automation, tap the blue words inside Record bank text and choose '
+          'Shortcut Input, then tap it again and choose Content. If there is '
+          'no blue word, delete the action and add it with Search Actions '
+          'instead of the app list.'
     : 'The automation ran, but iOS passed ${Env.appName} no payment. Open the '
           'automation, tap the light blue word Payment in Record Payment and '
           'choose Shortcut Input. If there is no Payment word, delete the '

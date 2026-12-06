@@ -129,8 +129,27 @@ bool worthAskingModel(String text) {
   return t.length >= 15 &&
       t.length <= _maxChars &&
       _hasDigit.hasMatch(t) &&
-      !isOtpMessage(t);
+      !isOtpMessage(t) &&
+      // The rules' verdict on adverts, statement notices, bill reminders and
+      // own transfers is final: the model never gets a second say on them.
+      // The iPhone automation fires on every text containing "AED", so these
+      // arrive often, and a small model can mistake "AED 100 off" for a spend.
+      !isNonTransactionNotice(t) &&
+      !isPaymentReminder(t) &&
+      looksLikeBankAlert(t);
 }
+
+/// A bank alert talks about a card or account, or says money moved. An
+/// advert or a shop's message that only names a price does neither, so it
+/// never reaches the model.
+bool looksLikeBankAlert(String text) => _bankAlert.hasMatch(text);
+
+final _bankAlert = RegExp(
+  r'\b(card|a/c|acct|account|ending|xx+\d{2,4}|\*{2,}\d{2,4}|debit(?:ed)?|credit(?:ed)?|'
+  r'purchase[ds]?|spent|withdrawn|withdrawal|transaction|txn|paid|payment|transfer(?:red)?|'
+  r'refund(?:ed)?|deposit(?:ed)?|received|salary|pos|atm|wallet|apple ?pay)\b',
+  caseSensitive: false,
+);
 
 bool _containsAmount(String text, int minor) {
   for (final m in _amountToken.allMatches(text)) {

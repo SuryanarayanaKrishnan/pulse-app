@@ -106,9 +106,16 @@ void main() {
     rt.answer = '{"is_transaction": false}';
     final out = await tryText(
       tester,
-      'Your statement for card 4821 is ready. Min due QAR 300.00 by 5 Jan.',
+      'Your card 4821 reward balance is QAR 300.00 as of 5 Jan.',
     );
     expect(out, contains('not a payment'));
     expect(out, contains('The AI said'));
+    // A statement notice is settled by the rules: the AI is never asked.
+    final notice = await tryText(
+      tester,
+      'Your statement for card 4821 is ready. Min due QAR 300.00 by 5 Jan.',
+    );
+    expect(notice, contains('not a payment'));
+    expect(notice, isNot(contains('The AI said')));
   });
 }
