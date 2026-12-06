@@ -197,7 +197,8 @@ String _wordsToDigits(String s) {
 /// Spoken currency words, normalised to a code token the rest reads.
 final _currencyWords = <RegExp, String>{
   RegExp(
-    r'\b(?:aed|a\.?e\.?d\.?|a e d|dhs?|dirhams?|derhams?|durhams?|dirhans?|bucks)\b',
+    r'\b(?:aed|a\.?e\.?d\.?|a e d|dhs?|dirhams?|derhams?|durhams?|dirhans?|'
+    r'durams?|dirams?|darams?|derems?|dhirams?|dirhems?|bucks)\b',
   ): ' aed ',
   RegExp(r'\b(?:usd|dollars?|us dollars?)\b'): ' usd ',
   RegExp(r'\$\s*'): ' usd ',
@@ -206,6 +207,79 @@ final _currencyWords = <RegExp, String>{
   RegExp(r'\b(?:inr|rupees?|rs\.?)(?=\s|\d|$)|₹\s*'): ' inr ',
   RegExp(r'\b(?:sar|riyals?)\b'): ' sar ',
 };
+
+/// What a recogniser makes of a spoken "AED" or "at" right after a number,
+/// put back: "64 a ed", "78 aid", "15 aedt" are AED; "128 ed" is
+/// "120 AED" (the "A" was heard as "eight"); "108 set al sham" with no
+/// currency and no "at" is "100 at set al sham".
+String _fixSpokenAed(String s) {
+  var t = ' $s ';
+  // "640a ed", "75a eb": a letter stuck to the number.
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+)(a{1,2}|e)(?=\s+(?:ed|eb|e d|d|edt|dt)\b)'),
+    (m) => '${m[1]} a',
+  );
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+)(aid|aad|ad|oed|aedt|aeb|ed)(?=\s)'),
+    (m) => '${m[1]} ${m[2]}',
+  );
+  // The "A" of AED heard as "eight": "120 aed" -> "128 ed".
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+)8 (?:ed|e d|eb|e b|d|edt|e dt|dt)(?=\s)'),
+    (m) => _roundPlusEight(m[1]!) != null
+        ? ' ${_roundPlusEight(m[1]!)} aed '
+        : m[0]!,
+  );
+  // "two hundred AED" heard as "two hundred eighty d".
+  t = t.replaceAllMapped(RegExp(r'(?<=\s)(\d+) (?:d|ed|e d)(?=\s)'), (m) {
+    final n = int.parse(m[1]!);
+    return n >= 180 && n % 100 == 80 ? ' ${n - 80} aed ' : m[0]!;
+  });
+  // The rest of the mangled AED forms, only straight after a number.
+  t = t.replaceAllMapped(
+    RegExp(
+      r'(?<=\s)(\d+(?:\.\d+)?) (?:(?:and|at) )?(?:a ed|a e d|a d|ae d|a i d|'
+      r'aid|aad|ad|aeb|aedt|a edt|aed t|ed|e d|eb|oed|a eb|a dt|edt)(?=\s)',
+    ),
+    (m) => ' ${m[1]} aed ',
+  );
+  final hasCcy = RegExp(r'\b(?:aed|usd|eur|gbp|inr|sar)\b').hasMatch(t);
+  final saidAt = RegExp(r' (?:at|in|from) ').hasMatch(t);
+  if (!hasCcy) {
+    // "at" heard as "had", "it", "et", "add": "100 had set al sham".
+    t = t.replaceAllMapped(
+      RegExp(r'(?<=\s)(\d+) (?:had|it|et|add|that)(?= [a-z])'),
+      (m) => ' ${m[1]} at',
+    );
+    // "100 at" heard as "108": a round number plus 8, straight before a
+    // place, with no currency and no "at" said anywhere.
+    t = t.replaceAllMapped(
+      RegExp(
+        r'(?<=\s)(\d+)8 (?!(?:at|in|on|for|from|to|and|with|split|'
+        r'paid|yesterday|today|times|people)\b)(?=[a-z])',
+      ),
+      (m) {
+        final base = _roundPlusEight(m[1]!);
+        // Only well-rounded amounts (50, 100, 150...): "38 carrefour" is
+        // left alone.
+        return base != null && int.parse(base) % 50 == 0 && !saidAt
+            ? ' $base at '
+            : m[0]!;
+      },
+    );
+  }
+  return t.replaceAll(_ws, ' ').trim();
+}
+
+/// For a number said as [head] then "8" ("10" + "8" = 108): the round
+/// number it was before the 8 (100), or null when it was not round.
+String? _roundPlusEight(String head) {
+  final n = int.tryParse('${head}8');
+  if (n == null) return null;
+  final base = n - 8;
+  if (base < 10 || base % 10 != 0) return null;
+  return '$base';
+}
 
 // ---- dates --------------------------------------------------------------------------
 
@@ -311,11 +385,14 @@ const _letterNames = {
 
 /// Reads [text]. [knownPeople] are the names already in Splits, so "kp",
 /// "k p" and "kay pee" all land on the "KP" you split with before.
-/// [rememberedCategory] returns the category this person last chose for a
-/// merchant (the learning memory), or null.
+/// [knownMerchants] are names from this person's own payments: a misheard
+/// place ("carrefore") snaps to the closest one. [rememberedCategory]
+/// returns the category this person last chose for a merchant (the learning
+/// memory), or null.
 VoiceDraft parseVoiceEntry(
   String text, {
   List<String> knownPeople = const [],
+  List<String> knownMerchants = const [],
   String? Function(String merchant)? rememberedCategory,
 }) {
   final transcript = text.trim();
@@ -326,6 +403,7 @@ VoiceDraft parseVoiceEntry(
   s = s.replaceAll(RegExp(r"[^a-z0-9.$€£₹' ]"), ' ');
   s = s.replaceAll(RegExp(r"'s\b"), 's').replaceAll("'", ' ');
   s = s.replaceAll(RegExp(r'\.(?!\d)'), ' ');
+  s = _fixSpokenMerchants(' ${s.replaceAll(_ws, ' ').trim()} ');
   s = s.replaceAll(RegExp(r'(?<=\d)k\b'), '000');
   for (final e in _currencyWords.entries) {
     s = s.replaceAll(e.key, e.value);
@@ -341,6 +419,7 @@ VoiceDraft parseVoiceEntry(
   );
   s = s.replaceAll(_ws, ' ').trim();
   s = _wordsToDigits(s);
+  s = _fixSpokenAed(s);
 
   // Amount: the number next to a currency word wins; else the first number.
   double? amount;
@@ -458,6 +537,17 @@ VoiceDraft parseVoiceEntry(
   final at = RegExp(r'\b(?:at|in|from|to|@)\s+(.+?)(?=\s+\b(?:for|on)\b|$)')
       .firstMatch(rest);
   if (at != null) place = _clean(at[1]!);
+  // "uber to the airport": the merchant said first wins over where to.
+  if (place != null && matchEntry(place.toUpperCase()) == null) {
+    final lead = _clean(rest.substring(0, at!.start)).split(' ');
+    for (var n = lead.length < 2 ? lead.length : 2; n >= 1; n--) {
+      final w = lead.take(n).join(' ');
+      if (w.length >= 3 && matchEntry(w.toUpperCase()) != null) {
+        place = w;
+        break;
+      }
+    }
+  }
   final leftover = _clean(rest);
   place = (place == null || place.isEmpty) ? null : place;
 
@@ -480,14 +570,21 @@ VoiceDraft parseVoiceEntry(
     }
   }
 
-  final merchantRaw = place ?? (leftover.isEmpty ? null : leftover);
+  final merchantRaw = _snapMerchant(
+    place ?? (leftover.isEmpty ? null : leftover),
+    knownMerchants,
+  );
   String? merchant;
   if (merchantRaw != null) {
     final entry = matchEntry(
       merchantRaw.toUpperCase(),
       income ? Direction.credit : Direction.debit,
     );
-    merchant = entry?.name ?? _title(merchantRaw);
+    // One of this person's own merchants keeps the spelling they use.
+    final own = knownMerchants
+        .where((k) => _key(k) == _key(merchantRaw))
+        .firstOrNull;
+    merchant = entry?.name ?? own ?? _title(merchantRaw);
     if (!fromWords) {
       categoryId =
           rememberedCategory?.call(merchant) ??
@@ -567,7 +664,7 @@ String _title(String s) => s
     .split(' ')
     .where((w) => w.isNotEmpty)
     .map(
-      (w) => w.length <= 2 && !RegExp('[aeiou]').hasMatch(w)
+      (w) => w.length <= 2 && !RegExp('[aeiouAEIOU]').hasMatch(w)
           ? w.toUpperCase()
           : '${w[0].toUpperCase()}${w.substring(1)}',
     )
@@ -646,4 +743,380 @@ int _editDistance(String a, String b) {
     }
   }
   return prev[b.length];
+}
+
+// ---- what recognisers get wrong about UAE merchants --------------------------------
+
+/// Spoken forms a recogniser writes for UAE merchants, fixed anywhere in the
+/// sentence. Only forms that are never ordinary words: "career" (Careem) or
+/// "karim" (a friend's name) are fixed only where a place is said, below.
+const _spokenAnywhere = <String, List<String>>{
+  'carrefour': [
+    'k4',
+    'k 4',
+    'k four',
+    'kay four',
+    'car four',
+    'car for',
+    'carry four',
+    'carrie four',
+    'care four',
+    'cara four',
+    'carre four',
+    'kar four',
+    'carrefore',
+    'carrefor',
+    'kerfur',
+    'carfour',
+    'carrefours',
+  ],
+  'lulu': ['lou lou', 'lu lu', 'loo loo', 'lulu s'],
+  'spinneys': ['spinnys', 'spinnies', 'spinney s', 'spinny s'],
+  'choithrams': ['choith rams', 'choice rams', 'choitrams', 'choitram'],
+  'talabat': ['tala bat', 'tallah bat', 'talla bat', 'talabot', 'tala but'],
+  'deliveroo': ['deliver roo', 'deliveru', 'delivery roo'],
+  'starbucks': ['star bucks', 'star box'],
+  'mcdonalds': ['mc donalds', 'mac donalds', 'mcdonald s', 'mac donald s'],
+  'kfc': ['k f c', 'kay ef see'],
+  'adnoc': ['ad knock', 'add knock', 'adnock', 'at knock', 'ad nok'],
+  'enoc': ['e knock', 'enock', 'ee knock'],
+  'eppco': ['epco', 'ep co'],
+  'waitrose': ['wait rose', 'weight rose', 'waitroses'],
+  'ikea': ['i kia', 'eye kia', 'ikia', 'i kea'],
+  'instashop': ['insta shop'],
+  'union coop': ['union co op', 'union co-op', 'union cop'],
+  'west zone': ['westzone', 'west zones'],
+  'vox cinemas': [
+    'box cinemas',
+    'box cinema',
+    'fox cinemas',
+    'fox cinema',
+    'vox cinema',
+  ],
+  'zomato': ['zo mato', 'zomatoes'],
+  'salik': ['salic', 'sallick', 'sali k'],
+  'namshi': ['nam she', 'namshee'],
+  'noon': ['noon com', 'noon dot com'],
+};
+
+/// Fixed only as the place ("at career" is Careem; "split with karim" stays
+/// Karim).
+const _spokenAsPlace = <String, List<String>>{
+  'careem': ['career', 'kareem', 'karim', 'careen', 'car em', 'kerim'],
+  'dewa': ['diva', 'deewa', 'dewar'],
+  'etisalat': ['etisa lat', 'it is a lat', 'etisalaat'],
+  'du': ['do', 'dew', 'due'],
+  'nol': ['knoll', 'noll', 'null'],
+  'vox cinemas': ['box', 'fox', 'vox', 'vaux'],
+  'shein': ['she in', 'shean'],
+  'geant': ['jean', 'giant'],
+  'nesto': ['nesto s', 'nest o'],
+};
+
+String _fixSpokenMerchants(String s) {
+  for (final e in _spokenAnywhere.entries) {
+    for (final v in e.value) {
+      s = s.replaceAll(' $v ', ' ${e.key} ');
+    }
+  }
+  return s;
+}
+
+/// Letters only, for comparing spellings.
+String _letters(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+
+/// Spoken names of dictionary merchants whose card name differs
+/// ("e&" is said "etisalat").
+const _spokenNames = [
+  'etisalat',
+  'emirates nbd',
+  'nandos',
+  'mcdonalds',
+  'dominos',
+  'dunkin donuts',
+  'amazon',
+  'aster pharmacy',
+  'vox',
+  'reel cinemas',
+  'home centre',
+  'jumbo',
+  'sharaf dg',
+];
+
+/// A rough sound key: what is left of a name once vowels and the letters
+/// that sound alike are folded together, so "talibat" and "talabat",
+/// "karim" and "careem", "edisalet" and "etisalat" share a key.
+String _soundKey(String s) {
+  var t = _letters(s);
+  if (t.isEmpty) return t;
+  t = t
+      .replaceAll('ph', 'f')
+      .replaceAll('th', 't')
+      .replaceAll('ch', 'j')
+      .replaceAll('sh', 'j')
+      .replaceAll('ck', 'k')
+      .replaceAll('gh', 'k')
+      .replaceAll('x', 'ks');
+  const fold = {
+    'b': 'p',
+    'd': 't',
+    'g': 'k',
+    'c': 'k',
+    'q': 'k',
+    'v': 'f',
+    'w': '',
+    'h': '',
+    'y': '',
+    'z': 's',
+  };
+  final first = t[0];
+  final out = StringBuffer();
+  // A leading vowel is kept ("uber", "aster", "union").
+  if ('aeiou'.contains(first)) out.write('a');
+  String? last;
+  for (final ch in t.split('')) {
+    if ('aeiou'.contains(ch)) {
+      last = null;
+      continue;
+    }
+    final f = fold[ch] ?? ch;
+    if (f.isEmpty || f == last) continue;
+    out.write(f);
+    last = f;
+  }
+  return out.toString();
+}
+
+/// Words that are never part of a merchant name.
+final _notPlace = RegExp(
+  r'^(?:bill|order|ride|top|up|membership|tickets?|groceries|grocery|'
+  r'dinner|lunch|breakfast|coffee|medicine|petrol|fuel|parking|credit|card|'
+  r'shoes|sofa|rent|haircut|airport|the|for|on|at|in|ed|d)$',
+);
+
+/// The place as said, or the merchant it most likely is: a place-only
+/// alias, then the closest of this person's own merchants or the built-in
+/// UAE list, by spelling (one or two letters off) or by sound ("talibat",
+/// "edisalet", "choy rams"). Only one to three words of the place are
+/// compared, so "kareem ride" finds Careem and "etisalat bill" Etisalat.
+String? _snapMerchant(String? raw, List<String> known) {
+  if (raw == null) return null;
+  for (final e in _spokenAsPlace.entries) {
+    if (e.value.contains(raw)) return e.key;
+  }
+  // Already a known merchant: keep it.
+  if (matchEntry(raw.toUpperCase()) != null) return raw;
+  final candidates = <String>{
+    ...known,
+    for (final e in merchantDictionary) e.name,
+    ..._spokenNames,
+  }.where((n) => _letters(n).length >= 3).toList();
+
+  var words = raw.split(' ').where((w) => w.isNotEmpty).toList();
+  // "at" run into the name: "atset al shem", "adset al shem" are
+  // "set al shem".
+  if (words.isNotEmpty &&
+      words.first.length > 4 &&
+      RegExp('^(?:at|ad|et)').hasMatch(words.first) &&
+      matchEntry(words.first.toUpperCase()) == null) {
+    final cut = [words.first.substring(2), ...words.skip(1)];
+    final again = _snapMerchant(cut.join(' '), known);
+    if (again != null && again != cut.join(' ')) return again;
+  }
+  String? best;
+  var bestScore = 1.0;
+  for (var len = words.length < 3 ? words.length : 3; len >= 1; len--) {
+    // From the first word only: "blue moon store" is not "store".
+    for (var i = 0; i + len <= words.length && i < 1; i++) {
+      final part = words.sublist(i, i + len);
+      // The words after the name must be ones like "bill" or "ride".
+      if (!words.sublist(i + len).every(_notPlace.hasMatch)) continue;
+      if (part.every(_notPlace.hasMatch)) continue;
+      if (_notPlace.hasMatch(part.first) || _notPlace.hasMatch(part.last)) {
+        continue;
+      }
+      final window = part.join(' ');
+      final key = _letters(window);
+      if (key.length < 4) continue;
+      final sound = _soundKey(window);
+      for (final name in candidates) {
+        final k = _letters(name);
+        // By spelling.
+        if (k.length >= 5 && (k.length - key.length).abs() <= 2) {
+          final d = _editDistanceAny(k, key);
+          final score = d / k.length;
+          if (d <= 2 && score <= 0.25 && score < bestScore) {
+            bestScore = score;
+            best = name;
+          }
+        }
+        // By sound: same key, or one sound off for longer keys.
+        final ks = _soundKey(name);
+        if (ks.length < 3 || (ks.length - sound.length).abs() > 1) continue;
+        final d = _editDistanceAny(ks, sound);
+        final ok =
+            d == 0 ||
+            (d == 1 &&
+                ks.length >= 4 &&
+                sound.length >= 4 &&
+                ks[0] == sound[0]);
+        if (!ok) continue;
+        // And still spelt roughly alike: "operation" is not "uber eats".
+        final spelt =
+            _editDistanceAny(k, key) /
+            (k.length > key.length ? k.length : key.length);
+        if (spelt > (d == 0 ? 0.6 : 0.5)) continue;
+        final score = 0.1 + d * 0.2;
+        if (score < bestScore) {
+          bestScore = score;
+          best = name;
+        }
+      }
+    }
+  }
+  return best ?? raw;
+}
+
+int _editDistanceAny(String a, String b) {
+  final prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    var diag = prev[0];
+    prev[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final tmp = prev[j];
+      final sub = diag + (a[i - 1] == b[j - 1] ? 0 : 1);
+      final ins = prev[j - 1] + 1;
+      final del = prev[j] + 1;
+      prev[j] = sub < ins ? (sub < del ? sub : del) : (ins < del ? ins : del);
+      diag = tmp;
+    }
+  }
+  return prev[b.length];
+}
+
+// ---- when the person has finished -------------------------------------------------
+
+/// Words a sentence never ends on: the person is still talking.
+final _danglingEnd = RegExp(
+  r'\b(?:at|in|on|for|with|and|split|splitting|between|paid|by|from|to|the|a|'
+  r'an|of|aed|dirhams?|dhs?|point|hundred|thousand|share|shared|among|me)$',
+);
+
+/// True when [text] already reads as a whole payment ("50 at Carrefour",
+/// "100 at VOX split with KP equally") and does not end mid-phrase, so a
+/// short pause can end listening. Anything else gets a longer pause.
+bool voiceSentenceComplete(String text, {List<String> knownPeople = const []}) {
+  final t = text
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(_ws, ' ')
+      .trim();
+  if (t.isEmpty || _danglingEnd.hasMatch(t)) return false;
+  final d = parseVoiceEntry(text, knownPeople: knownPeople);
+  if (d.amount == null) return false;
+  if (d.merchant == null && d.categoryId == null) return false;
+  // "split" said but nobody named yet.
+  if (_splitWord.hasMatch(t) && d.splitWith.isEmpty) return false;
+  return true;
+}
+
+// ---- hints for the recogniser -----------------------------------------------------
+
+/// UAE merchants people say most, so the recogniser spells them right.
+const voiceMerchantHints = [
+  'Carrefour',
+  'Lulu',
+  'Spinneys',
+  'Choithrams',
+  'Waitrose',
+  'Union Coop',
+  'Talabat',
+  'Deliveroo',
+  'Careem',
+  'Noon',
+  'Amazon',
+  'VOX Cinemas',
+  'Starbucks',
+  'ADNOC',
+  'ENOC',
+  'Salik',
+  'DEWA',
+  'Etisalat',
+  'du',
+  'IKEA',
+  'Instashop',
+  'Zomato',
+  'Uber',
+  'Nol',
+  'Namshi',
+  'Shein',
+  'Tabby',
+  'Tamara',
+  'McDonalds',
+  'KFC',
+  'Nandos',
+  'Shake Shack',
+  'Costa',
+  'Tim Hortons',
+  'Emirates',
+  'flydubai',
+  'Dubai Mall',
+  'Mall of the Emirates',
+  'Ace',
+  'West Zone',
+  'Nesto',
+  'Geant',
+  'Al Maya',
+  'Viva',
+  'Apple',
+  'Sharaf DG',
+  'Emax',
+  'Jumbo',
+  'Daiso',
+  'Max',
+  'Centrepoint',
+  'Home Centre',
+  'Pharmacy',
+];
+
+/// What the recogniser is told to expect: the people you split with and
+/// your own merchants first (they matter most), then the UAE list and the
+/// words of a payment.
+List<String> voiceHints({
+  List<String> people = const [],
+  List<String> merchants = const [],
+}) {
+  final out = <String>[];
+  final seen = <String>{};
+  for (final h in [
+    ...people,
+    ...merchants,
+    'AED',
+    'dirhams',
+    'split',
+    'split with',
+    'equally',
+    'paid',
+    ...voiceMerchantHints,
+  ]) {
+    final k = h.trim().toLowerCase();
+    if (k.isNotEmpty && seen.add(k)) out.add(h.trim());
+  }
+  return out.take(100).toList();
+}
+
+/// This person's merchants, most used first (at most [limit]).
+List<String> frequentMerchants(Iterable<String> names, {int limit = 40}) {
+  final count = <String, int>{};
+  final display = <String, String>{};
+  for (final n in names) {
+    final k = n.trim().toLowerCase();
+    if (k.isEmpty) continue;
+    count[k] = (count[k] ?? 0) + 1;
+    display.putIfAbsent(k, () => n.trim());
+  }
+  final keys = count.keys.toList()
+    ..sort((a, b) => count[b]!.compareTo(count[a]!));
+  return [for (final k in keys.take(limit)) display[k]!];
 }

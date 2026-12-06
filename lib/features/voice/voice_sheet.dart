@@ -62,11 +62,15 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
   Timer? _closeTimer;
   late final VoiceRecognizer _mic;
   List<String> _people = const [];
+  List<String> _merchants = const [];
 
   @override
   void initState() {
     super.initState();
-    _mic = ref.read(voiceRecognizerProvider);
+    _mic = VoiceEndpointer(
+      ref.read(voiceRecognizerProvider),
+      isComplete: (t) => voiceSentenceComplete(t, knownPeople: _people),
+    );
     unawaited(_listen());
   }
 
@@ -95,18 +99,15 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       // Splitting still works with names as heard.
     }
     _people = [for (final p in splitPeople(groups)) p.name];
+    try {
+      final txs = await ref.read(repositoryProvider).transactions();
+      _merchants = frequentMerchants([for (final t in txs) t.merchant]);
+    } on Object {
+      // The built-in UAE merchants still go in as hints.
+    }
     if (!mounted) return;
     await _mic.listen(
-      hints: [
-        ..._people,
-        'AED',
-        'dirhams',
-        'split',
-        'Carrefour',
-        'Lulu',
-        'Talabat',
-        'Careem',
-      ],
+      hints: voiceHints(people: _people, merchants: _merchants),
       onHeard: _onHeard,
       onProblem: (p) {
         if (!mounted || _stage != _Stage.listening) return;
@@ -122,10 +123,18 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     if (!mounted || _stage != _Stage.listening) return;
     setState(() => _words = h.text);
     if (!h.isFinal) return;
+    if (h.text.trim().isEmpty && h.alternatives.isEmpty) {
+      setState(() {
+        _stage = _Stage.problem;
+        _problem = VoiceProblem.silence;
+      });
+      return;
+    }
     final memory = ref.read(merchantMemoryProvider);
     VoiceDraft read(String t) => parseVoiceEntry(
       t,
       knownPeople: _people,
+      knownMerchants: _merchants,
       rememberedCategory: (m) => memory.lookup(m)?.category,
     );
     var d = read(h.text);

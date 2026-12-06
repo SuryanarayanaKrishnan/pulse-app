@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+
+import 'offline_voice_recognizer.dart';
 
 /// What the microphone heard so far. [isFinal] once the person stopped.
 /// [alternatives] are the recogniser's other readings, best first, tried when
@@ -48,9 +51,9 @@ abstract class VoiceRecognizer {
   Future<void> cancel();
 }
 
-/// The phone's own recogniser (Apple Speech on iPhone, the system one on
-/// Android). Free, no account. On-device where the phone supports it, so the
-/// words never leave the phone; otherwise the system recogniser is used.
+/// Android's own recogniser, through speech_to_text. Free, no account.
+/// (Its "contextual phrases" option is not passed to the phone by the
+/// package, so hints cannot help here; the parser's merchant fix-up does.)
 class SystemVoiceRecognizer implements VoiceRecognizer {
   SystemVoiceRecognizer([SpeechToText? stt]) : _stt = stt ?? SpeechToText();
   final SpeechToText _stt;
@@ -60,7 +63,6 @@ class SystemVoiceRecognizer implements VoiceRecognizer {
   bool _gotWords = false;
   bool _done = false;
   bool _triedServer = false;
-  List<String> _hints = const [];
   String? _locale;
 
   @override
@@ -74,7 +76,6 @@ class SystemVoiceRecognizer implements VoiceRecognizer {
     _gotWords = false;
     _done = false;
     _triedServer = false;
-    _hints = hints;
     bool ok;
     try {
       ok = await _stt.initialize(onError: _error, onStatus: _status);
@@ -93,9 +94,7 @@ class SystemVoiceRecognizer implements VoiceRecognizer {
       return;
     }
     _locale ??= await _pickLocale();
-    await _start(
-      onDevice: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS,
-    );
+    await _start(onDevice: false);
   }
 
   /// English, in the phone's own variety when it has one (UAE, India, UK).
@@ -146,10 +145,11 @@ class SystemVoiceRecognizer implements VoiceRecognizer {
           cancelOnError: true,
           autoPunctuation: false,
           localeId: _locale,
-          listenFor: const Duration(seconds: 20),
-          // Stops by itself once the person pauses.
-          pauseFor: const Duration(milliseconds: 1800),
-          contextualPhrases: _hints.isEmpty ? null : _hints,
+          listenFor: const Duration(seconds: 30),
+          // Only a safety net: VoiceEndpointer decides when the sentence is
+          // finished (a short pause after "50 at Carrefour", a long one after
+          // "100 at VOX split with…").
+          pauseFor: const Duration(seconds: 6),
         ),
       );
     } on Object catch (e) {
@@ -230,20 +230,203 @@ class FakeVoiceRecognizer implements VoiceRecognizer {
     _onHeard?.call(Heard(text, isFinal: true, alternatives: alternatives));
   }
 
+  String _partial = '';
+  int stops = 0;
+
   /// Words still arriving (not final).
-  void sayPartial(String text) => _onHeard?.call(Heard(text));
+  void sayPartial(String text) {
+    _partial = text;
+    _onHeard?.call(Heard(text));
+  }
 
   void fail(VoiceProblem p) => _onProblem?.call(p);
 
+  /// Like the phone: stopping delivers what was heard so far as final.
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async {
+    stops++;
+    final h = _onHeard;
+    _onHeard = null;
+    h?.call(Heard(_partial, isFinal: true));
+  }
 
   @override
   Future<void> cancel() async {
     cancelled = true;
+    _onHeard = null;
   }
 }
 
-final voiceRecognizerProvider = Provider<VoiceRecognizer>(
-  (ref) => SystemVoiceRecognizer(),
-);
+/// Pulse's own on-device model on both phones (offline, hints as
+/// hotwords). If a build has no model, the phone's recogniser: Apple Speech
+/// through Pulse's bridge on iPhone, the system one on Android.
+final voiceRecognizerProvider = Provider<VoiceRecognizer>((ref) {
+  final phone = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+      ? AppleVoiceRecognizer()
+      : SystemVoiceRecognizer();
+  if (kIsWeb) return phone;
+  return OfflineVoiceRecognizer(fallback: phone);
+});
+
+/// Apple Speech through `ios/Runner/ShortcutCapture.swift` (SpeechPlugin):
+/// merchant and people hints go in as contextual strings, Apple's full model
+/// is used when reachable and the on-device one offline. Listens until
+/// [stop]; [VoiceEndpointer] decides when.
+class AppleVoiceRecognizer implements VoiceRecognizer {
+  AppleVoiceRecognizer({MethodChannel? methods, EventChannel? events})
+    : _methods = methods ?? const MethodChannel('pulse/speech'),
+      _events = events ?? const EventChannel('pulse/speech/events');
+
+  final MethodChannel _methods;
+  final EventChannel _events;
+  StreamSubscription<Object?>? _sub;
+
+  @override
+  Future<void> listen({
+    required void Function(Heard) onHeard,
+    required void Function(VoiceProblem) onProblem,
+    List<String> hints = const [],
+  }) async {
+    await _sub?.cancel();
+    _sub = _events.receiveBroadcastStream().listen(
+      (raw) {
+        final e = Map<Object?, Object?>.from(raw! as Map);
+        final text = '${e['text'] ?? ''}'.trim();
+        final alts = [
+          for (final a in (e['alternatives'] as List?) ?? const [])
+            if ('$a'.trim().isNotEmpty) '$a'.trim(),
+        ];
+        switch (e['type']) {
+          case 'partial':
+            onHeard(Heard(text, alternatives: alts));
+          case 'final':
+            onHeard(Heard(text, isFinal: true, alternatives: alts));
+          case 'error':
+            final code = '${e['code']}';
+            debugPrint('Voice error: $code');
+            onProblem(switch (code) {
+              'denied' => VoiceProblem.denied,
+              'unavailable' => VoiceProblem.unavailable,
+              'silence' => VoiceProblem.silence,
+              _ => VoiceProblem.failed,
+            });
+        }
+      },
+      onError: (Object e) {
+        debugPrint('Voice stream failed: $e');
+        onProblem(VoiceProblem.failed);
+      },
+    );
+    try {
+      await _methods.invokeMethod<void>('start', {'hints': hints});
+    } on Object catch (e) {
+      debugPrint('Voice start failed: $e');
+      onProblem(VoiceProblem.unavailable);
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    try {
+      await _methods.invokeMethod<void>('stop');
+    } on Object catch (e) {
+      debugPrint('Voice stop failed: $e');
+    }
+  }
+
+  @override
+  Future<void> cancel() async {
+    try {
+      await _methods.invokeMethod<void>('cancel');
+    } on Object catch (e) {
+      debugPrint('Voice cancel failed: $e');
+    }
+    await _sub?.cancel();
+    _sub = null;
+  }
+}
+
+/// Decides when the person has finished, from what they said so far: a short
+/// pause once the sentence holds an amount and a place ("50 at Carrefour"), a
+/// longer one while it is still going ("100 at VOX split with…"), and a long
+/// wait before the first word. Wraps any recogniser.
+class VoiceEndpointer implements VoiceRecognizer {
+  VoiceEndpointer(
+    this.inner, {
+    required this.isComplete,
+    this.completePause = const Duration(milliseconds: 2000),
+    this.midSentencePause = const Duration(milliseconds: 4000),
+    this.firstWordWait = const Duration(seconds: 8),
+    this.maxLength = const Duration(seconds: 30),
+  });
+
+  final VoiceRecognizer inner;
+  final bool Function(String text) isComplete;
+  final Duration completePause, midSentencePause, firstWordWait, maxLength;
+
+  Timer? _pause, _cap;
+  String _last = '';
+  bool _ended = false;
+
+  /// How long a silence ends [text] (for tests and the timer).
+  Duration pauseAfter(String text) => text.trim().isEmpty
+      ? firstWordWait
+      : (isComplete(text) ? completePause : midSentencePause);
+
+  void _arm() {
+    _pause?.cancel();
+    _pause = Timer(pauseAfter(_last), _end);
+  }
+
+  void _end() {
+    if (_ended) return;
+    _ended = true;
+    _pause?.cancel();
+    _cap?.cancel();
+    unawaited(inner.stop());
+  }
+
+  @override
+  Future<void> listen({
+    required void Function(Heard) onHeard,
+    required void Function(VoiceProblem) onProblem,
+    List<String> hints = const [],
+  }) async {
+    _last = '';
+    _ended = false;
+    _arm();
+    _cap?.cancel();
+    _cap = Timer(maxLength, _end);
+    await inner.listen(
+      hints: hints,
+      onHeard: (h) {
+        if (h.isFinal) {
+          _ended = true;
+          _pause?.cancel();
+          _cap?.cancel();
+        } else if (h.text != _last) {
+          _last = h.text;
+          if (!_ended) _arm();
+        }
+        onHeard(h);
+      },
+      onProblem: (p) {
+        _ended = true;
+        _pause?.cancel();
+        _cap?.cancel();
+        onProblem(p);
+      },
+    );
+  }
+
+  @override
+  Future<void> stop() async => _end();
+
+  @override
+  Future<void> cancel() async {
+    _ended = true;
+    _pause?.cancel();
+    _cap?.cancel();
+    await inner.cancel();
+  }
+}

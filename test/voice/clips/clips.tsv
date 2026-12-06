@@ -1,0 +1,41 @@
+clip	text	amount	merchant	split
+s01_us_f_clean.wav	50 AED in Carrefour	50	carrefour	
+s02_gb_m_noisy.wav	100 AED at Vox split with KP equally	100	vox	kp
+s03_in_f_clean.wav	35 dirhams at Starbucks	35	starbucks	
+s04_us_m_noisy.wav	Paid 120 AED for groceries at Lulu	120	lulu	
+s05_gb_f_clean.wav	Talabat order 64 dirhams	64	talabat	
+s06_in_m_noisy.wav	Careem ride 27 AED	27	careem	
+s07_in_m2_clean.wav	Filled petrol at ADNOC for 150 AED	150	adnoc	
+s08_us_f2_noisy.wav	Spent 230 AED on Noon	230	noon	
+s09_gb_m2_clean.wav	Amazon 89 dirhams yesterday	89	amazon	
+s10_gb_f2_noisy.wav	Dinner at Zuma 640 AED split with Rahul and Sara	640	zuma	rahul,sara
+s11_us_f_clean.wav	Spinneys 78 AED	78	spinneys	
+s12_gb_m_noisy.wav	Choithrams 42 dirhams	42	choithrams	
+s13_in_f_clean.wav	Waitrose 156 AED	156	waitrose	
+s14_us_m_noisy.wav	IKEA 1200 AED for a sofa	1200	ikea	
+s15_gb_f_clean.wav	Deliveroo 58 dirhams split with Ali	58	deliveroo	ali
+s16_in_m_noisy.wav	Salik top up 100 AED	100	salik	
+s17_in_m2_clean.wav	DEWA bill 480 AED	480	dewa	
+s18_us_f2_noisy.wav	Etisalat bill 299 dirhams	299	etisalat	
+s19_gb_m2_clean.wav	Coffee at Tim Hortons 18 AED	18	tim hortons	
+s20_gb_f2_noisy.wav	Lunch at Shake Shack 75 AED	75	shake shack	
+s21_us_f_clean.wav	Uber to the airport 95 dirhams	95	uber	
+s22_gb_m_noisy.wav	Ali paid 200 AED for dinner at Ravi	200	ravi	ali
+s23_in_f_clean.wav	Gym membership 350 AED	350	gym	
+s24_us_m_noisy.wav	Bought shoes at Centrepoint for 199 AED	199	centrepoint	
+s25_gb_f_clean.wav	McDonald's 32 AED	32	mcdonald's	
+s26_in_m_noisy.wav	Netflix 56 AED	56	netflix	
+s27_in_m2_clean.wav	Cinema tickets at Reel Cinemas 110 AED split with KP	110	reel cinemas	kp
+s28_us_f2_noisy.wav	Medicine at Aster pharmacy 64 AED	64	aster	
+s29_gb_m2_clean.wav	Haircut 60 dirhams	60	haircut	
+s30_gb_f2_noisy.wav	Emirates NBD credit card bill 2500 AED	2500	emirates nbd	
+s31_us_f_clean.wav	Groceries at Union Coop 210 AED	210	union coop	
+s32_gb_m_noisy.wav	Paid 45 AED at Nando's	45	nando's	
+s33_in_f_clean.wav	Dubai Mall parking 20 dirhams	20	parking	
+s34_us_m_noisy.wav	Fifteen AED tea at Karak House	15	karak house	
+s35_gb_f_clean.wav	Two hundred and fifty AED at Sharaf DG	250	sharaf dg	
+s36_in_m_noisy.wav	Rent 6500 AED	6500	rent	
+s37_in_m2_clean.wav	100 at Set Al Sham	100	set al sham	
+s38_us_f2_noisy.wav	40 at Operation Falafel	40	operation falafel	
+s39_gb_m2_clean.wav	85 AED at Allo Beirut split with KP	85	allo beirut	kp
+s40_gb_f2_noisy.wav	30 dirhams at Al Safadi	30	al safadi	

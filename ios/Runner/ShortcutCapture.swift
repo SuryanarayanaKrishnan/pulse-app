@@ -12,7 +12,9 @@
 import AppIntents
 import Flutter
 import Foundation
+import AVFoundation
 import Photos
+import Speech
 import Vision
 
 // MARK: - Inbox
@@ -513,5 +515,224 @@ struct PulseShortcuts: AppShortcutsProvider {
       shortTitle: "Ask then Capture",
       systemImageName: "questionmark.bubble"
     )
+  }
+}
+
+// MARK: - Speech for Log by voice
+
+/// How every recognition request is set up, shared by the live microphone and
+/// the simulator test that recognises a recorded clip, so the test checks what
+/// the app really sends to Apple's recogniser.
+enum SpeechSetup {
+  /// Apple caps contextual strings; the first ones matter most.
+  static let maxHints = 100
+
+  static func configure(
+    _ request: SFSpeechRecognitionRequest, hints: [String], onDevice: Bool
+  ) {
+    request.shouldReportPartialResults = true
+    request.taskHint = .dictation
+    // Merchants and the people you split with, so "Carrefour" and "KP" are
+    // spelled right instead of guessed ("k4").
+    request.contextualStrings = Array(hints.prefix(maxHints))
+    request.addsPunctuation = false
+    request.requiresOnDeviceRecognition = onDevice
+  }
+
+  /// English as spoken in the UAE when the phone has it, else the closest.
+  static func recognizer(locale: String?) -> SFSpeechRecognizer? {
+    for id in [locale, "en-AE", "en-IN", "en-GB", "en-US"].compactMap({ $0 }) {
+      if let r = SFSpeechRecognizer(locale: Locale(identifier: id)) { return r }
+    }
+    return SFSpeechRecognizer()
+  }
+
+  /// Apple's full model (better with names) when it is reachable; the
+  /// on-device one only offline.
+  static func useOnDevice(_ r: SFSpeechRecognizer, preferServer: Bool) -> Bool {
+    if !r.supportsOnDeviceRecognition { return false }
+    return !preferServer || !r.isAvailable
+  }
+
+  /// Best reading first, then up to two others.
+  static func readings(_ result: SFSpeechRecognitionResult) -> [String] {
+    var out = [result.bestTranscription.formattedString]
+    for t in result.transcriptions where out.count < 3 {
+      if !out.contains(t.formattedString) { out.append(t.formattedString) }
+    }
+    return out
+  }
+}
+
+/// The microphone side of Log by voice on iPhone (channel `pulse/speech`,
+/// events on `pulse/speech/events`). Dart decides when the person has
+/// finished (it knows whether the sentence is complete) and calls stop.
+final class SpeechPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
+  private var sink: FlutterEventSink?
+  private let engine = AVAudioEngine()
+  private var request: SFSpeechAudioBufferRecognitionRequest?
+  private var task: SFSpeechRecognitionTask?
+  private var lastText = ""
+  private var finished = true
+  private var hints: [String] = []
+  private var locale: String?
+  private var triedOnDevice = false
+  /// Bumped on every start, so a late timer never ends a newer session.
+  private var generation = 0
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = SpeechPlugin()
+    let methods = FlutterMethodChannel(
+      name: "pulse/speech", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(instance, channel: methods)
+    FlutterEventChannel(name: "pulse/speech/events", binaryMessenger: registrar.messenger())
+      .setStreamHandler(instance)
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
+    -> FlutterError?
+  {
+    sink = events
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    sink = nil
+    return nil
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "start":
+      hints = args["hints"] as? [String] ?? []
+      locale = args["locale"] as? String
+      triedOnDevice = false
+      authorize { ok in
+        if ok { self.begin(preferServer: true) } else { self.emit(["type": "error", "code": "denied"]) }
+        result(nil)
+      }
+    case "stop":
+      request?.endAudio()
+      stopAudio()
+      // The final reading normally follows endAudio; never leave Dart waiting.
+      let gen = generation
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+        if self?.generation == gen { self?.finish(text: nil) }
+      }
+      result(nil)
+    case "cancel":
+      finished = true
+      task?.cancel()
+      teardown()
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func authorize(_ done: @escaping (Bool) -> Void) {
+    SFSpeechRecognizer.requestAuthorization { status in
+      guard status == .authorized else {
+        DispatchQueue.main.async { done(false) }
+        return
+      }
+      AVAudioSession.sharedInstance().requestRecordPermission { granted in
+        DispatchQueue.main.async { done(granted) }
+      }
+    }
+  }
+
+  private func begin(preferServer: Bool) {
+    teardown()
+    guard let recognizer = SpeechSetup.recognizer(locale: locale) else {
+      emit(["type": "error", "code": "unavailable"])
+      return
+    }
+    let onDevice = SpeechSetup.useOnDevice(recognizer, preferServer: preferServer)
+    if !onDevice && !recognizer.isAvailable {
+      emit(["type": "error", "code": "unavailable"])
+      return
+    }
+    triedOnDevice = triedOnDevice || onDevice
+    generation += 1
+    let req = SFSpeechAudioBufferRecognitionRequest()
+    SpeechSetup.configure(req, hints: hints, onDevice: onDevice)
+    request = req
+    lastText = ""
+    finished = false
+    do {
+      let session = AVAudioSession.sharedInstance()
+      try session.setCategory(.record, mode: .measurement, options: .duckOthers)
+      try session.setActive(true, options: .notifyOthersOnDeactivation)
+      let input = engine.inputNode
+      let format = input.outputFormat(forBus: 0)
+      input.removeTap(onBus: 0)
+      input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        req.append(buffer)
+      }
+      engine.prepare()
+      try engine.start()
+    } catch {
+      emit(["type": "error", "code": "audio"])
+      teardown()
+      return
+    }
+    emit(["type": "listening", "onDevice": onDevice])
+    task = recognizer.recognitionTask(with: req) { [weak self] result, error in
+      DispatchQueue.main.async { self?.onResult(result, error, recognizer: recognizer) }
+    }
+  }
+
+  private func onResult(
+    _ result: SFSpeechRecognitionResult?, _ error: Error?, recognizer: SFSpeechRecognizer
+  ) {
+    if finished { return }
+    if let result = result {
+      let readings = SpeechSetup.readings(result)
+      lastText = readings.first ?? lastText
+      if result.isFinal {
+        finish(text: lastText, alternatives: Array(readings.dropFirst()))
+      } else {
+        emit(["type": "partial", "text": lastText, "alternatives": Array(readings.dropFirst())])
+      }
+      return
+    }
+    guard let error = error as NSError? else { return }
+    if !lastText.isEmpty {
+      finish(text: lastText)
+      return
+    }
+    // Apple's server could not be reached: try once on the phone.
+    if !triedOnDevice && recognizer.supportsOnDeviceRecognition && error.code != 1110 {
+      begin(preferServer: false)
+      return
+    }
+    finished = true
+    teardown()
+    emit(["type": "error", "code": error.code == 1110 ? "silence" : "failed:\(error.domain):\(error.code)"])
+  }
+
+  private func finish(text: String?, alternatives: [String] = []) {
+    if finished { return }
+    finished = true
+    emit(["type": "final", "text": text ?? lastText, "alternatives": alternatives])
+    teardown()
+  }
+
+  private func stopAudio() {
+    if engine.isRunning { engine.stop() }
+    engine.inputNode.removeTap(onBus: 0)
+  }
+
+  private func teardown() {
+    stopAudio()
+    task = nil
+    request = nil
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+  }
+
+  private func emit(_ event: [String: Any]) {
+    sink?(event)
   }
 }

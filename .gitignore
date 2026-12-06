@@ -48,3 +48,6 @@ app.*.map.json
 .widget_preview/
 test/qa/failures/
 **/failures/
+
+# On-device speech model files (tool/fetch_voice_model.sh)
+assets/voice/*.onnx

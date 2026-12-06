@@ -10,6 +10,7 @@ on:
     paths:
       - 'ios/**'
       - 'lib/capture/**'
+      - 'lib/features/voice/**'
       - '.github/workflows/ios-intents.yml'
   workflow_dispatch:
 
@@ -32,6 +33,15 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
       - run: flutter pub get
 
       - name: Build for the simulator (generates config and installs pods)
@@ -43,6 +53,27 @@ jobs:
           UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
+      - name: Record test sentences and let the app use speech
+        run: |
+          # The simulator has no microphone: the Mac speaks the sentences
+          # into files the speech test recognises.
+          mkdir -p /Users/Shared/pulse-voice
+          say -v Samantha -o /Users/Shared/pulse-voice/carrefour.wav --data-format=LEI16@16000 "fifty dirhams at Carrefour"
+          say -v Samantha -o /Users/Shared/pulse-voice/vox_split.wav --data-format=LEI16@16000 "one hundred dirhams at Vox, split with K P equally"
+          ls -la /Users/Shared/pulse-voice
+          UDID="${{ steps.sim.outputs.udid }}"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # Speech Recognition has no simctl privacy switch: grant it in the
+          # simulator's own permission database, as tapping Allow would.
+          DB="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db"
+          ls -la "$(dirname "$DB")" || true
+          for bid in com.pulse.pulse com.pulse.pulse.RunnerTests; do
+            sqlite3 "$DB" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags, indirect_object_identifier) VALUES ('kTCCServiceSpeechRecognition', '$bid', 0, 2, 2, 1, 0, 'UNUSED');" || echo "TCC insert failed for $bid"
+            xcrun simctl privacy "$UDID" grant microphone "$bid" || true
+          done
+          sqlite3 "$DB" "SELECT service, client, auth_value FROM access WHERE service LIKE '%Speech%';" || true
+
       - name: Run the intent tests
         run: |
           set -o pipefail
@@ -51,6 +82,7 @@ jobs:
             -scheme Runner \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -only-testing:RunnerTests \
+            -parallel-testing-enabled NO \
             -resultBundlePath intents.xcresult \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee intents.log
           echo "---- proof lines ----"
