@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../bugreport/bug_log.dart';
 import 'capture_config.dart';
 import 'apple_shortcut.dart';
 import 'captured_event.dart';
@@ -249,6 +250,12 @@ class AppleInboxCapturePlatform extends UnsupportedCapturePlatform {
     for (final e in raw ?? const <Object?>[]) {
       final m = Map<Object?, Object?>.from(e! as Map);
       final id = '${m['id']}';
+      // The phone could not write the inbox file and kept this item in its
+      // second store instead. It still arrives; the error goes in bug reports.
+      final storeError = m['store_error'];
+      if (storeError != null) {
+        BugLog.instance.error('iPhone inbox file write failed: $storeError');
+      }
       if (m['kind'] == 'ocr') {
         // Text read from a screenshot on this phone. Unparseable text is dropped.
         final tx = parseScreenshotText(
