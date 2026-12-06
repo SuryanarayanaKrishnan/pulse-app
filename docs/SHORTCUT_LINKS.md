@@ -27,7 +27,7 @@ app shows the hand-built guide (5 steps + test).
 `Pulse Bank SMS`
 1. New shortcut, Message automation trigger: Sender empty, Message Contains
    `AED`, Run Immediately.
-2. Action **Record Bank SMS** (Pulse), Message = **Shortcut Input**.
+2. Action **Record Bank SMS** (Pulse), Message = **Shortcut Input**, then tap it and choose **Content** (the message text; the whole message object can fail to convert, tester report 2026-12-06).
 3. Name it exactly `Pulse Bank SMS`. Share > Copy iCloud Link.
 
 Put both links in `data/packs/capture_setup.json` (pulse repo) and bump its
@@ -100,7 +100,7 @@ shortcut by instead building the Wallet automation with Record Payment directly
 
 ### 2. `Pulse Bank SMS`  (`SHORTCUT_LINK_BANK_SMS`)
 Actions:
-1. **Record Bank SMS** (Pulse): Message = `Shortcut Input`. Leave Sender empty.
+1. **Record Bank SMS** (Pulse): Message = `Shortcut Input` > **Content**. Leave Sender empty.
 
 (The action also works with no wrapper: it takes the previous action's output,
 or the Message automation's Shortcut Input, automatically. The wrapper exists so

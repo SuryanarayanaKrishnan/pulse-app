@@ -20,6 +20,7 @@ import 'backup/auto_backup.dart';
 import 'backup/backup_providers.dart';
 import 'household/household_providers.dart';
 import 'sync/sync_providers.dart';
+import 'capture/capture_verdict_host.dart';
 import 'capture/capture_confirmation.dart';
 import 'capture/providers.dart';
 import 'core/analytics/analytics.dart';
@@ -333,64 +334,66 @@ class _PulseAppState extends ConsumerState<PulseApp>
             behavior: HitTestBehavior.translucent,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
             child: AutoSettleHost(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: NotificationListener<ScrollNotification>(
-                      onNotification: _onScroll,
-                      child: ListenableBuilder(
-                        listenable: Listenable.merge([
-                          ref.read(sessionProvider),
-                          _router.routeInformationProvider,
-                        ]),
-                        builder: (context, _) {
-                          final path = _shownPath;
-                          final demo =
-                              ref.read(sessionProvider).demo &&
-                              path != Routes.makeItYours;
-                          return Column(
-                            children: [
-                              if (demo) DemoBar(path: path),
-                              Expanded(
-                                key: const ValueKey('app_body'),
-                                child: MediaQuery.removePadding(
-                                  context: context,
-                                  removeTop: demo,
-                                  child: child ?? const SizedBox.shrink(),
+              child: CaptureVerdictHost(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _onScroll,
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([
+                            ref.read(sessionProvider),
+                            _router.routeInformationProvider,
+                          ]),
+                          builder: (context, _) {
+                            final path = _shownPath;
+                            final demo =
+                                ref.read(sessionProvider).demo &&
+                                path != Routes.makeItYours;
+                            return Column(
+                              children: [
+                                if (demo) DemoBar(path: path),
+                                Expanded(
+                                  key: const ValueKey('app_body'),
+                                  child: MediaQuery.removePadding(
+                                    context: context,
+                                    removeTop: demo,
+                                    child: child ?? const SizedBox.shrink(),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          );
-                        },
+                              ],
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                  ListenableBuilder(
-                    listenable: Listenable.merge([
-                      ref.read(sessionProvider),
-                      _router.routeInformationProvider,
-                    ]),
-                    builder: (context, _) {
-                      final path = _shownPath;
-                      final session = ref.read(sessionProvider);
-                      // Sign-in and setup can show at any address (a
-                      // redirect): no Add or Ask until the app is set up.
-                      final settingUp =
-                          !session.demo &&
-                          (session.mustSignIn ||
-                              !session.onboarded ||
-                              !session.connected);
-                      if (settingUp || _noAssistantOn.any(path.startsWith)) {
-                        return const SizedBox.shrink();
-                      }
-                      return AssistantButton(
-                        location: path,
-                        modals: _modals.open,
-                        hidden: _fabHidden,
-                      );
-                    },
-                  ),
-                ],
+                    ListenableBuilder(
+                      listenable: Listenable.merge([
+                        ref.read(sessionProvider),
+                        _router.routeInformationProvider,
+                      ]),
+                      builder: (context, _) {
+                        final path = _shownPath;
+                        final session = ref.read(sessionProvider);
+                        // Sign-in and setup can show at any address (a
+                        // redirect): no Add or Ask until the app is set up.
+                        final settingUp =
+                            !session.demo &&
+                            (session.mustSignIn ||
+                                !session.onboarded ||
+                                !session.connected);
+                        if (settingUp || _noAssistantOn.any(path.startsWith)) {
+                          return const SizedBox.shrink();
+                        }
+                        return AssistantButton(
+                          location: path,
+                          modals: _modals.open,
+                          hidden: _fabHidden,
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

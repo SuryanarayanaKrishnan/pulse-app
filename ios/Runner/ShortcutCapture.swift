@@ -23,12 +23,61 @@ import Vision
 enum ShortcutInbox {
   private static let lock = NSLock()
 
+  /// Second store, used only when the file cannot be written. iOS keeps
+  /// UserDefaults through its own preferences service, so a file-system
+  /// error in this process (tester report 2026-12-06: "file couldn't be
+  /// created" on a bank text) does not lose the text.
+  static var fallbackDefaults: UserDefaults = .standard
+  static let fallbackKey = "pulse.inbox.fallback.v1"
+
+  /// Test hook: the folder items are written to.
+  static var directoryOverride: URL?
+
   private static var directory: URL {
+    if let d = directoryOverride { return d }
     let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    let dir = base.appendingPathComponent("PulseInbox", isDirectory: true)
-    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    return dir
+    return base.appendingPathComponent("PulseInbox", isDirectory: true)
   }
+
+  /// Writes one item. Tries the inbox file first; if that fails for any
+  /// reason the item goes to UserDefaults with the error text attached, so
+  /// the app still gets it and can show what went wrong. Throws only when
+  /// both stores fail.
+  @discardableResult
+  static func store(_ item: [String: Any]) throws -> String {
+    var item = item
+    let id = UUID().uuidString
+    item["id"] = id
+    item["ts"] = Int(Date().timeIntervalSince1970)
+    lock.lock()
+    defer { lock.unlock() }
+    do {
+      let dir = directory
+      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+      let data = try JSONSerialization.data(withJSONObject: item)
+      // Not .atomic: an atomic write first creates a temporary file
+      // elsewhere and moves it in, one more file to create while the phone
+      // may be locked. One small file is written in one go.
+      try data.write(
+        to: dir.appendingPathComponent("\(id).json"),
+        options: [.completeFileProtectionUntilFirstUserAuthentication]
+      )
+    } catch {
+      item["store_error"] = String(describing: error).prefix(300).description
+      let data = try JSONSerialization.data(withJSONObject: item)
+      var list = fallbackDefaults.array(forKey: fallbackKey) as? [Data] ?? []
+      list.append(data)
+      fallbackDefaults.set(list, forKey: fallbackKey)
+      guard (fallbackDefaults.array(forKey: fallbackKey) as? [Data])?.contains(data) == true
+      else { throw error }
+    }
+    // Tell a running Pulse to read it now (see ShortcutInboxPlugin).
+    NotificationCenter.default.post(name: changed, object: nil)
+    return id
+  }
+
+  /// Posted after every stored item.
+  static let changed = Notification.Name("PulseInboxChanged")
 
   /// Appends one payment. `amount` is the raw text from Shortcuts ("AED 45.50");
   /// Dart parses it.
@@ -37,83 +86,48 @@ enum ShortcutInbox {
     amount: String, merchant: String, card: String?, raw: String? = nil,
     diag: String? = nil
   ) throws -> String {
-    let id = UUID().uuidString
-    var item: [String: Any] = [
-      "id": id,
-      "amount": amount,
-      "merchant": merchant,
-      "ts": Int(Date().timeIntervalSince1970),
-    ]
+    var item: [String: Any] = ["amount": amount, "merchant": merchant]
     // What the automation passed when it passed nothing usable, so the app
     // can say exactly what to fix (never the payment itself).
     if let diag = diag { item["diag"] = diag }
     // The whole Shortcut Input as text, for when no field was mapped.
     if let raw = raw, !raw.isEmpty { item["raw"] = raw }
     if let card = card, !card.isEmpty { item["card"] = card }
-    let data = try JSONSerialization.data(withJSONObject: item)
-    lock.lock()
-    defer { lock.unlock() }
-    try data.write(
-      to: directory.appendingPathComponent("\(id).json"),
-      options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
-    )
-    return id
+    return try store(item)
   }
 
   /// Appends one bank SMS forwarded by a Shortcuts "Message" automation. The
   /// text is parsed on the phone like an Android SMS.
   @discardableResult
   static func appendSms(body: String, sender: String?, diag: String? = nil) throws -> String {
-    let id = UUID().uuidString
-    var item: [String: Any] = [
-      "id": id,
-      "kind": "sms",
-      "body": body,
-      "ts": Int(Date().timeIntervalSince1970),
-    ]
+    var item: [String: Any] = ["kind": "sms", "body": body]
     if let diag = diag { item["diag"] = diag }
     if let sender = sender, !sender.isEmpty { item["sender"] = sender }
-    let data = try JSONSerialization.data(withJSONObject: item)
-    lock.lock()
-    defer { lock.unlock() }
-    try data.write(
-      to: directory.appendingPathComponent("\(id).json"),
-      options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
-    )
-    return id
+    return try store(item)
   }
 
   /// Appends text recognised on a screenshot. Only the text is kept.
   @discardableResult
   static func appendOcr(text: String, nudge: Bool = false) throws -> String {
-    let id = UUID().uuidString
-    var item: [String: Any] = [
-      "id": id, "kind": "ocr", "body": text,
-      "ts": Int(Date().timeIntervalSince1970),
-    ]
+    var item: [String: Any] = ["kind": "ocr", "body": text]
     // Lets the setup screen tell the shopping-app nudge from Back Tap.
     if nudge { item["src"] = "nudge" }
-    let data = try JSONSerialization.data(withJSONObject: item)
-    lock.lock()
-    defer { lock.unlock() }
-    try data.write(
-      to: directory.appendingPathComponent("\(id).json"),
-      options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
-    )
-    return id
+    return try store(item)
   }
 
-  /// Everything waiting, oldest first.
+  /// Everything waiting in both stores, oldest first.
   static func peek() -> [[String: Any]] {
     lock.lock()
     defer { lock.unlock() }
     let files = (try? FileManager.default.contentsOfDirectory(
       at: directory, includingPropertiesForKeys: nil)) ?? []
-    return files
+    let fromFiles = files
       .filter { $0.pathExtension == "json" }
-      .compactMap { url -> (Int, [String: Any])? in
-        guard let data = try? Data(contentsOf: url),
-          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+      .compactMap { try? Data(contentsOf: $0) }
+    let fromDefaults = fallbackDefaults.array(forKey: fallbackKey) as? [Data] ?? []
+    return (fromFiles + fromDefaults)
+      .compactMap { data -> (Int, [String: Any])? in
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return nil }
         return ((obj["ts"] as? Int) ?? 0, obj)
       }
@@ -121,14 +135,22 @@ enum ShortcutInbox {
       .map { $0.1 }
   }
 
-  /// Removes items Flutter has taken over.
+  /// Removes items Flutter has taken over, from both stores.
   static func ack(_ ids: [String]) {
     lock.lock()
     defer { lock.unlock() }
+    let gone = Set(ids)
     for id in ids {
       // Ids are UUIDs we generated; refuse anything that could leave the folder.
       guard !id.contains("/"), !id.contains("..") else { continue }
       try? FileManager.default.removeItem(at: directory.appendingPathComponent("\(id).json"))
+    }
+    if let list = fallbackDefaults.array(forKey: fallbackKey) as? [Data], !list.isEmpty {
+      let keep = list.filter { data in
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        return !gone.contains(obj?["id"] as? String ?? "")
+      }
+      fallbackDefaults.set(keep, forKey: fallbackKey)
     }
   }
 }
@@ -136,10 +158,21 @@ enum ShortcutInbox {
 // MARK: - Flutter channel
 
 final class ShortcutInboxPlugin: NSObject, FlutterPlugin {
+  private var channel: FlutterMethodChannel?
+  private var observer: NSObjectProtocol?
+
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "pulse/shortcut_inbox", binaryMessenger: registrar.messenger())
-    registrar.addMethodCallDelegate(ShortcutInboxPlugin(), channel: channel)
+    let instance = ShortcutInboxPlugin()
+    instance.channel = channel
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    // A capture action ran while Pulse is open: let Flutter read it now.
+    instance.observer = NotificationCenter.default.addObserver(
+      forName: ShortcutInbox.changed, object: nil, queue: .main
+    ) { [weak instance] _ in
+      instance?.channel?.invokeMethod("pending", arguments: nil)
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

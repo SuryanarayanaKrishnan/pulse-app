@@ -146,6 +146,36 @@ void main() {
     },
   );
 
+  // The exact text the tester logged on 6 Dec (no card digits), with the
+  // Apple Pay tap for the same payment, in both orders.
+  for (final walletFirst in [true, false]) {
+    test(
+      'Apple Pay tap + "Aed 12 deducted from your mashreq credit card at '
+      'talabat": one payment (${walletFirst ? 'tap first' : 'text first'})',
+      () async {
+        final r = Rig();
+        await r.init(AppleInboxCapturePlatform());
+        final tap = walletText(
+          'w1',
+          'Talabat\nAED 12.00\nMashreq Credit Card',
+          0,
+        );
+        final text = bankText(
+          's1',
+          'Aed 12 deducted from your mashreq credit card at talabat',
+          1,
+        );
+        inbox.add(walletFirst ? tap : text);
+        await r.service.drain();
+        inbox.add(walletFirst ? text : tap);
+        await r.service.drain();
+        final txs = await r.repo.transactions();
+        expect(txs, hasLength(1), reason: 'logged twice: $txs');
+        expect(txs.single.amount, 12.0);
+      },
+    );
+  }
+
   test(
     'two real payments of the same amount at different shops stay two',
     () async {
