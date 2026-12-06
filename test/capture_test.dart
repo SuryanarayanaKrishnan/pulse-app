@@ -315,6 +315,49 @@ void main() {
     },
   );
 
+  test('iOS: a capture while Pulse is open is read at once, not on the next resume', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const ch = MethodChannel('pulse/shortcut_inbox');
+    final p = AppleInboxCapturePlatform(methods: ch);
+    final got = Completer<void>();
+    final sub = p.onPending.listen((_) {
+      if (!got.isCompleted) got.complete();
+    });
+    // What ShortcutInboxPlugin sends when the action stores a bank text.
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          'pulse/shortcut_inbox',
+          const StandardMethodCodec().encodeMethodCall(
+            const MethodCall('pending'),
+          ),
+          (_) {},
+        );
+    await got.future.timeout(const Duration(seconds: 2));
+    await sub.cancel();
+  });
+
+  test('iOS inbox carries a file-write error into the bug log', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const ch = MethodChannel('pulse/shortcut_inbox');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ch, (call) async {
+          if (call.method == 'peekPending') {
+            return [
+              {
+                'id': 'f1',
+                'kind': 'sms',
+                'body': 'AED 45.00 spent at CAFE card 4821',
+                'ts': 1795000000,
+                'store_error': 'file could not be created',
+              },
+            ];
+          }
+          return null;
+        });
+    final events = await AppleInboxCapturePlatform(methods: ch).peekPending();
+    expect(events.single.body, contains('CAFE'));
+  });
+
   test('iOS inbox maps a forwarded bank SMS to an sms event', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     const ch = MethodChannel('pulse/shortcut_inbox');

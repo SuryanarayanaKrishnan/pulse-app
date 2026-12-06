@@ -3,7 +3,11 @@ import 'package:integration_test/integration_test.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/ai/engine/edge_engine.dart';
 import 'package:pulse/core/ai/model_catalog.dart';
+import 'package:pulse/core/ai/assistant_tools.dart';
+import 'package:pulse/core/ai/assistant_catalog.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
+
+import '../test/ai/sms_promo_gate_test.dart' show oddBankTexts, promoTexts;
 
 /// Runs the REAL on-device AI on an iPhone simulator: downloads the same
 /// Qwen 0.5B file the app offers, loads it with the same engine the app
@@ -31,12 +35,19 @@ void main() {
 
     engine.use(qwen05);
     sw.reset();
-    expect(await engine.isReady, isTrue, reason: 'load failed: ${engine.lastError}');
+    expect(
+      await engine.isReady,
+      isTrue,
+      reason: 'load failed: ${engine.lastError}',
+    );
     // ignore: avoid_print
     print('PROOF loaded in ${sw.elapsed.inSeconds}s');
 
     sw.reset();
-    final reply = await engine.generate('Reply with the single word OK.', maxTokens: 16);
+    final reply = await engine.generate(
+      'Reply with the single word OK.',
+      maxTokens: 16,
+    );
     // ignore: avoid_print
     print('PROOF answer in ${sw.elapsed.inSeconds}s: ${reply.trim()}');
     expect(reply.trim(), isNotEmpty);
@@ -56,19 +67,86 @@ void main() {
       'amount=${parsed?.amountMinor} merchant=${parsed?.merchantRaw} '
       'fault=${fallback.lastFault} reply=${fallback.lastReply}',
     );
-    expect(fallback.lastOutcome, isNot(SmsAiOutcome.modelFault),
-        reason: 'model fault: ${fallback.lastFault}');
+    expect(
+      fallback.lastOutcome,
+      isNot(SmsAiOutcome.modelFault),
+      reason: 'model fault: ${fallback.lastFault}',
+    );
     expect(fallback.lastOutcome, isNot(SmsAiOutcome.modelNotReady));
+
+    // Ads never reach the model (rules gate), and odd real alerts are read.
+    for (final t in promoTexts) {
+      final r = await fallback.parse(t);
+      // ignore: avoid_print
+      print(
+        'PROOF promo outcome=${fallback.lastOutcome.name} logged=${r != null}',
+      );
+      expect(r, isNull, reason: t);
+    }
+    var read = 0;
+    for (final t in oddBankTexts) {
+      sw.reset();
+      final r = await fallback.parse(t);
+      if (r != null) read++;
+      // ignore: avoid_print
+      print(
+        'PROOF odd bank text outcome=${fallback.lastOutcome.name} in ${sw.elapsed.inSeconds}s '
+        'amount=${r?.amountMinor} merchant=${r?.merchantRaw} reply=${fallback.lastReply}',
+      );
+      expect(
+        fallback.lastOutcome,
+        isNot(SmsAiOutcome.modelFault),
+        reason: 'model fault: ${fallback.lastFault}',
+      );
+    }
+    // ignore: avoid_print
+    print(
+      'PROOF odd bank texts read by the model: $read/${oddBankTexts.length}',
+    );
+
+    // Ask Pulse with the real model: the prompt fits the window and the
+    // answer is usable JSON.
+    for (final ask in const [
+      'how much did I spend on food this month',
+      'show me the Budget screen',
+    ]) {
+      final prompt = assistantPrompt(ask, const [], tools: toolsFor(ask));
+      sw.reset();
+      final reply = await engine.generate(
+        prompt,
+        maxTokens: assistantAnswerTokens,
+      );
+      // ignore: avoid_print
+      print(
+        'PROOF assistant "$ask" prompt=${prompt.length} chars in ${sw.elapsed.inSeconds}s reply=${reply.trim()}',
+      );
+      expect(
+        reply.contains('{'),
+        isTrue,
+        reason: 'no JSON from the model: $reply',
+      );
+    }
+    // ignore: avoid_print
+    print('PROOF tools in catalog=${assistantTools.length}');
     await engine.close();
 
     // After an app restart: a fresh engine must load the file already on the
     // phone without downloading it again.
     final again = EdgeEngine()..use(qwen05);
     sw.reset();
-    expect(await again.isReady, isTrue, reason: 'reload failed: ${again.lastError}');
-    final r2 = await again.generate('Reply with the single word OK.', maxTokens: 16);
+    expect(
+      await again.isReady,
+      isTrue,
+      reason: 'reload failed: ${again.lastError}',
+    );
+    final r2 = await again.generate(
+      'Reply with the single word OK.',
+      maxTokens: 16,
+    );
     // ignore: avoid_print
-    print('PROOF after restart loaded+answered in ${sw.elapsed.inSeconds}s: ${r2.trim()}');
+    print(
+      'PROOF after restart loaded+answered in ${sw.elapsed.inSeconds}s: ${r2.trim()}',
+    );
     expect(r2.trim(), isNotEmpty);
     await again.close();
   }, timeout: const Timeout(Duration(minutes: 40)));

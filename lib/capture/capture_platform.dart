@@ -233,9 +233,21 @@ class MethodChannelCapturePlatform implements CapturePlatform {
 /// whenever the app returns to the foreground.
 class AppleInboxCapturePlatform extends UnsupportedCapturePlatform {
   AppleInboxCapturePlatform({MethodChannel? methods})
-    : _methods = methods ?? const MethodChannel('pulse/shortcut_inbox');
+    : _methods = methods ?? const MethodChannel('pulse/shortcut_inbox') {
+    // The capture actions run inside the app's process. When Pulse is open
+    // they say so at once, so a bank text shows up while you look at the app
+    // instead of only after you leave it and come back.
+    _methods.setMethodCallHandler((call) async {
+      if (call.method == 'pending') _pending.add(null);
+      return null;
+    });
+  }
 
   final MethodChannel _methods;
+  final _pending = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get onPending => _pending.stream;
 
   static bool get isAvailable => !kIsWeb && Platform.isIOS;
 

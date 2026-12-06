@@ -97,6 +97,38 @@ IngestSender apiIngestSender(IngestApi api) => (item) async {
   }
 };
 
+/// What Pulse did with the last text or tap an iPhone automation handed it.
+/// Without this a text that was read and correctly ignored ("AED 12" with no
+/// bank, card or shop) looked exactly like a broken setup (tester report
+/// 2026-12-06: "no record and no error").
+@immutable
+class CaptureVerdict {
+  const CaptureVerdict(this.status, this.reason);
+  final IngestStatus status;
+  final String? reason;
+
+  /// One plain line for the person, or null when nothing needs saying.
+  String? get message => switch (status) {
+    IngestStatus.stored ||
+    IngestStatus.needsReview ||
+    IngestStatus.merged => 'Pulse logged your bank text.',
+    IngestStatus.duplicate =>
+      'Pulse already had that payment, so it was not logged twice.',
+    IngestStatus.holdUpdated => 'Pulse updated a pending card hold.',
+    IngestStatus.ignored => switch (reason) {
+      'otp' => null,
+      'card_due' =>
+        'Pulse read a bill reminder and saved the due date. Nothing was spent.',
+      'tabby_instalments' =>
+        'Pulse saved your Tabby plan. Nothing new was spent.',
+      _ => 'Pulse read the text, but it is not a payment (no bank card, account or shop in it), so nothing was logged.',
+    },
+  };
+}
+
+/// The last verdict for an iPhone capture; the app shows it as a short note.
+final lastCaptureVerdict = ValueNotifier<CaptureVerdict?>(null);
+
 /// Builds an [IngestSender] over the on-device pipeline. A message that is
 /// not a transaction, a duplicate or waiting for an account all count as
 /// handled; only an unexpected failure is retried.
@@ -112,6 +144,9 @@ IngestSender localIngestSender(
         IngestChannel.appleShortcut => TxnSource.appleShortcut,
       }, item.payload),
     );
+    if (item.channel == IngestChannel.appleShortcut) {
+      lastCaptureVerdict.value = CaptureVerdict(outcome.status, outcome.reason);
+    }
     final txId = outcome.transactionId;
     final raw = item.payload['raw_text'];
     final f = item.payload['fields'];

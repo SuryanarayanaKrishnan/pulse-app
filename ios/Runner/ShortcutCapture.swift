@@ -71,8 +71,13 @@ enum ShortcutInbox {
       guard (fallbackDefaults.array(forKey: fallbackKey) as? [Data])?.contains(data) == true
       else { throw error }
     }
+    // Tell a running Pulse to read it now (see ShortcutInboxPlugin).
+    NotificationCenter.default.post(name: changed, object: nil)
     return id
   }
+
+  /// Posted after every stored item.
+  static let changed = Notification.Name("PulseInboxChanged")
 
   /// Appends one payment. `amount` is the raw text from Shortcuts ("AED 45.50");
   /// Dart parses it.
@@ -153,10 +158,21 @@ enum ShortcutInbox {
 // MARK: - Flutter channel
 
 final class ShortcutInboxPlugin: NSObject, FlutterPlugin {
+  private var channel: FlutterMethodChannel?
+  private var observer: NSObjectProtocol?
+
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "pulse/shortcut_inbox", binaryMessenger: registrar.messenger())
-    registrar.addMethodCallDelegate(ShortcutInboxPlugin(), channel: channel)
+    let instance = ShortcutInboxPlugin()
+    instance.channel = channel
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    // A capture action ran while Pulse is open: let Flutter read it now.
+    instance.observer = NotificationCenter.default.addObserver(
+      forName: ShortcutInbox.changed, object: nil, queue: .main
+    ) { [weak instance] _ in
+      instance?.channel?.invokeMethod("pending", arguments: nil)
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
