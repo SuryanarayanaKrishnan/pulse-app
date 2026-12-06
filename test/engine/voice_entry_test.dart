@@ -210,4 +210,110 @@ void main() {
       reason: 'going with someone is not splitting; only split words or "paid" split',
     );
   });
+
+  group('what the recogniser gets wrong', () {
+    test('"k4" and friends are Carrefour (surya, 6 Dec)', () {
+      for (final heard in [
+        '50 aed in k4',
+        '50 AED at K4',
+        '50 dirhams at car four',
+        'fifty dirhams at carry four',
+        '50 at carrefore',
+        '50 at Kerfur',
+        '50 aed at K 4',
+      ]) {
+        final d = p(heard);
+        expect(d.amount, 50, reason: heard);
+        expect(d.merchant, 'Carrefour', reason: heard);
+        expect(d.categoryId, 'groceries', reason: heard);
+      }
+    });
+
+    test('other UAE merchants as they are misheard', () {
+      expect(p('30 at star bucks').merchant, 'Starbucks');
+      expect(
+        p('30 at star bucks').amount,
+        30,
+        reason: 'bucks is not the currency here',
+      );
+      expect(p('45 at lou lou').merchant, 'Lulu');
+      expect(p('120 tala bat').merchant, 'Talabat');
+      expect(p('100 at box cinemas split with kp').merchant, 'VOX Cinemas');
+      expect(p('100 at box split with kp').merchant, 'VOX Cinemas');
+      expect(p('35 at career').merchant, 'Careem');
+      expect(p('200 at ad knock').merchant, 'ADNOC');
+    });
+
+    test('a friend called Karim is still Karim', () {
+      final d = p('100 at vox split with karim');
+      expect(d.splitWith, ['Karim']);
+      expect(d.merchant, 'VOX Cinemas');
+    });
+
+    test('a near spelling snaps to your own merchant', () {
+      final d = parseVoiceEntry(
+        '40 at mamas kichen',
+        knownMerchants: const ['Mamas Kitchen', 'Blue Moon'],
+      );
+      expect(d.merchant, 'Mamas Kitchen');
+      // Too far off: kept as said.
+      expect(
+        parseVoiceEntry(
+          '40 at moon light',
+          knownMerchants: const ['Blue Moon'],
+        ).merchant,
+        'Moon Light',
+      );
+    });
+  });
+
+  group('has the person finished?', () {
+    test('a whole payment ends on a short pause', () {
+      expect(voiceSentenceComplete('50 aed in carrefour'), isTrue);
+      expect(
+        voiceSentenceComplete('100 aed at vox split with kp equally'),
+        isTrue,
+      );
+      expect(voiceSentenceComplete('30 on coffee'), isTrue);
+    });
+
+    test('mid-sentence keeps listening', () {
+      for (final t in [
+        '',
+        '50',
+        '50 aed',
+        '50 aed at',
+        '50 aed in',
+        '100 aed at vox split',
+        '100 aed at vox split with',
+        '100 at vox split with kp and',
+        'at carrefour',
+        'two hundred and',
+      ]) {
+        expect(voiceSentenceComplete(t), isFalse, reason: '"$t"');
+      }
+    });
+  });
+
+  test('hints: your people and merchants first, at most 100, no repeats', () {
+    final h = voiceHints(
+      people: const ['KP'],
+      merchants: const ['Mamas Kitchen', 'carrefour'],
+    );
+    expect(h.take(3), ['KP', 'Mamas Kitchen', 'carrefour']);
+    expect(h.where((x) => x.toLowerCase() == 'carrefour'), hasLength(1));
+    expect(h, contains('VOX Cinemas'));
+    expect(h.length, lessThanOrEqualTo(100));
+    expect(
+      frequentMerchants([
+        'Lulu',
+        'Carrefour',
+        'carrefour',
+        'Lulu',
+        'Lulu',
+        'Noon',
+      ]),
+      ['Lulu', 'Carrefour', 'Noon'],
+    );
+  });
 }

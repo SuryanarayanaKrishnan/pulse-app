@@ -311,11 +311,14 @@ const _letterNames = {
 
 /// Reads [text]. [knownPeople] are the names already in Splits, so "kp",
 /// "k p" and "kay pee" all land on the "KP" you split with before.
-/// [rememberedCategory] returns the category this person last chose for a
-/// merchant (the learning memory), or null.
+/// [knownMerchants] are names from this person's own payments: a misheard
+/// place ("carrefore") snaps to the closest one. [rememberedCategory]
+/// returns the category this person last chose for a merchant (the learning
+/// memory), or null.
 VoiceDraft parseVoiceEntry(
   String text, {
   List<String> knownPeople = const [],
+  List<String> knownMerchants = const [],
   String? Function(String merchant)? rememberedCategory,
 }) {
   final transcript = text.trim();
@@ -326,6 +329,7 @@ VoiceDraft parseVoiceEntry(
   s = s.replaceAll(RegExp(r"[^a-z0-9.$€£₹' ]"), ' ');
   s = s.replaceAll(RegExp(r"'s\b"), 's').replaceAll("'", ' ');
   s = s.replaceAll(RegExp(r'\.(?!\d)'), ' ');
+  s = _fixSpokenMerchants(' ${s.replaceAll(_ws, ' ').trim()} ');
   s = s.replaceAll(RegExp(r'(?<=\d)k\b'), '000');
   for (final e in _currencyWords.entries) {
     s = s.replaceAll(e.key, e.value);
@@ -480,7 +484,10 @@ VoiceDraft parseVoiceEntry(
     }
   }
 
-  final merchantRaw = place ?? (leftover.isEmpty ? null : leftover);
+  final merchantRaw = _snapMerchant(
+    place ?? (leftover.isEmpty ? null : leftover),
+    knownMerchants,
+  );
   String? merchant;
   if (merchantRaw != null) {
     final entry = matchEntry(
@@ -646,4 +653,262 @@ int _editDistance(String a, String b) {
     }
   }
   return prev[b.length];
+}
+
+// ---- what recognisers get wrong about UAE merchants --------------------------------
+
+/// Spoken forms a recogniser writes for UAE merchants, fixed anywhere in the
+/// sentence. Only forms that are never ordinary words: "career" (Careem) or
+/// "karim" (a friend's name) are fixed only where a place is said, below.
+const _spokenAnywhere = <String, List<String>>{
+  'carrefour': [
+    'k4',
+    'k 4',
+    'k four',
+    'kay four',
+    'car four',
+    'car for',
+    'carry four',
+    'carrie four',
+    'care four',
+    'cara four',
+    'carre four',
+    'kar four',
+    'carrefore',
+    'carrefor',
+    'kerfur',
+    'carfour',
+    'carrefours',
+  ],
+  'lulu': ['lou lou', 'lu lu', 'loo loo', 'lulu s'],
+  'spinneys': ['spinnys', 'spinnies', 'spinney s', 'spinny s'],
+  'choithrams': ['choith rams', 'choice rams', 'choitrams', 'choitram'],
+  'talabat': ['tala bat', 'tallah bat', 'talla bat', 'talabot', 'tala but'],
+  'deliveroo': ['deliver roo', 'deliveru', 'delivery roo'],
+  'starbucks': ['star bucks', 'star box'],
+  'mcdonalds': ['mc donalds', 'mac donalds', 'mcdonald s', 'mac donald s'],
+  'kfc': ['k f c', 'kay ef see'],
+  'adnoc': ['ad knock', 'add knock', 'adnock', 'at knock', 'ad nok'],
+  'enoc': ['e knock', 'enock', 'ee knock'],
+  'eppco': ['epco', 'ep co'],
+  'waitrose': ['wait rose', 'weight rose', 'waitroses'],
+  'ikea': ['i kia', 'eye kia', 'ikia', 'i kea'],
+  'instashop': ['insta shop'],
+  'union coop': ['union co op', 'union co-op', 'union cop'],
+  'west zone': ['westzone', 'west zones'],
+  'vox cinemas': [
+    'box cinemas',
+    'box cinema',
+    'fox cinemas',
+    'fox cinema',
+    'vox cinema',
+  ],
+  'zomato': ['zo mato', 'zomatoes'],
+  'salik': ['salic', 'sallick', 'sali k'],
+  'namshi': ['nam she', 'namshee'],
+  'noon': ['noon com', 'noon dot com'],
+};
+
+/// Fixed only as the place ("at career" is Careem; "split with karim" stays
+/// Karim).
+const _spokenAsPlace = <String, List<String>>{
+  'careem': ['career', 'kareem', 'karim', 'careen', 'car em', 'kerim'],
+  'dewa': ['diva', 'deewa', 'dewar'],
+  'etisalat': ['etisa lat', 'it is a lat', 'etisalaat'],
+  'du': ['do', 'dew', 'due'],
+  'nol': ['knoll', 'noll', 'null'],
+  'vox cinemas': ['box', 'fox', 'vox', 'vaux'],
+  'shein': ['she in', 'shean'],
+  'geant': ['jean', 'giant'],
+  'nesto': ['nesto s', 'nest o'],
+};
+
+String _fixSpokenMerchants(String s) {
+  for (final e in _spokenAnywhere.entries) {
+    for (final v in e.value) {
+      s = s.replaceAll(' $v ', ' ${e.key} ');
+    }
+  }
+  return s;
+}
+
+/// Letters only, for comparing spellings.
+String _letters(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+
+/// The place as said, or the merchant it most likely is: a place-only
+/// alias, then the closest of this person's own merchants or the built-in
+/// UAE list when the spelling is one or two letters off.
+String? _snapMerchant(String? raw, List<String> known) {
+  if (raw == null) return null;
+  for (final e in _spokenAsPlace.entries) {
+    if (e.value.contains(raw)) return e.key;
+  }
+  final key = _letters(raw);
+  if (key.length < 5) return raw;
+  // Already a known merchant: keep it.
+  if (matchEntry(raw.toUpperCase()) != null) return raw;
+  String? best;
+  var bestScore = 1.0;
+  void consider(String name) {
+    final k = _letters(name);
+    if (k.length < 5 || (k.length - key.length).abs() > 2) return;
+    final d = _editDistanceAny(k, key);
+    final score = d / k.length;
+    if (d <= 2 && score <= 0.25 && score < bestScore) {
+      bestScore = score;
+      best = name;
+    }
+  }
+
+  for (final m in known) {
+    consider(m);
+  }
+  for (final e in merchantDictionary) {
+    consider(e.name);
+  }
+  return best ?? raw;
+}
+
+int _editDistanceAny(String a, String b) {
+  final prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    var diag = prev[0];
+    prev[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final tmp = prev[j];
+      final sub = diag + (a[i - 1] == b[j - 1] ? 0 : 1);
+      final ins = prev[j - 1] + 1;
+      final del = prev[j] + 1;
+      prev[j] = sub < ins ? (sub < del ? sub : del) : (ins < del ? ins : del);
+      diag = tmp;
+    }
+  }
+  return prev[b.length];
+}
+
+// ---- when the person has finished -------------------------------------------------
+
+/// Words a sentence never ends on: the person is still talking.
+final _danglingEnd = RegExp(
+  r'\b(?:at|in|on|for|with|and|split|splitting|between|paid|by|from|to|the|a|'
+  r'an|of|aed|dirhams?|dhs?|point|hundred|thousand|share|shared|among|me)$',
+);
+
+/// True when [text] already reads as a whole payment ("50 at Carrefour",
+/// "100 at VOX split with KP equally") and does not end mid-phrase, so a
+/// short pause can end listening. Anything else gets a longer pause.
+bool voiceSentenceComplete(String text, {List<String> knownPeople = const []}) {
+  final t = text
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(_ws, ' ')
+      .trim();
+  if (t.isEmpty || _danglingEnd.hasMatch(t)) return false;
+  final d = parseVoiceEntry(text, knownPeople: knownPeople);
+  if (d.amount == null) return false;
+  if (d.merchant == null && d.categoryId == null) return false;
+  // "split" said but nobody named yet.
+  if (_splitWord.hasMatch(t) && d.splitWith.isEmpty) return false;
+  return true;
+}
+
+// ---- hints for the recogniser -----------------------------------------------------
+
+/// UAE merchants people say most, so the recogniser spells them right.
+const voiceMerchantHints = [
+  'Carrefour',
+  'Lulu',
+  'Spinneys',
+  'Choithrams',
+  'Waitrose',
+  'Union Coop',
+  'Talabat',
+  'Deliveroo',
+  'Careem',
+  'Noon',
+  'Amazon',
+  'VOX Cinemas',
+  'Starbucks',
+  'ADNOC',
+  'ENOC',
+  'Salik',
+  'DEWA',
+  'Etisalat',
+  'du',
+  'IKEA',
+  'Instashop',
+  'Zomato',
+  'Uber',
+  'Nol',
+  'Namshi',
+  'Shein',
+  'Tabby',
+  'Tamara',
+  'McDonalds',
+  'KFC',
+  'Nandos',
+  'Shake Shack',
+  'Costa',
+  'Tim Hortons',
+  'Emirates',
+  'flydubai',
+  'Dubai Mall',
+  'Mall of the Emirates',
+  'Ace',
+  'West Zone',
+  'Nesto',
+  'Geant',
+  'Al Maya',
+  'Viva',
+  'Apple',
+  'Sharaf DG',
+  'Emax',
+  'Jumbo',
+  'Daiso',
+  'Max',
+  'Centrepoint',
+  'Home Centre',
+  'Pharmacy',
+];
+
+/// What the recogniser is told to expect: the people you split with and
+/// your own merchants first (they matter most), then the UAE list and the
+/// words of a payment.
+List<String> voiceHints({
+  List<String> people = const [],
+  List<String> merchants = const [],
+}) {
+  final out = <String>[];
+  final seen = <String>{};
+  for (final h in [
+    ...people,
+    ...merchants,
+    'AED',
+    'dirhams',
+    'split',
+    'split with',
+    'equally',
+    'paid',
+    ...voiceMerchantHints,
+  ]) {
+    final k = h.trim().toLowerCase();
+    if (k.isNotEmpty && seen.add(k)) out.add(h.trim());
+  }
+  return out.take(100).toList();
+}
+
+/// This person's merchants, most used first (at most [limit]).
+List<String> frequentMerchants(Iterable<String> names, {int limit = 40}) {
+  final count = <String, int>{};
+  final display = <String, String>{};
+  for (final n in names) {
+    final k = n.trim().toLowerCase();
+    if (k.isEmpty) continue;
+    count[k] = (count[k] ?? 0) + 1;
+    display.putIfAbsent(k, () => n.trim());
+  }
+  final keys = count.keys.toList()
+    ..sort((a, b) => count[b]!.compareTo(count[a]!));
+  return [for (final k in keys.take(limit)) display[k]!];
 }

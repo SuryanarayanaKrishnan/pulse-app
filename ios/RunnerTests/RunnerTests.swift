@@ -147,3 +147,64 @@ struct CaptureIntentTests {
     print("PROOF app_icon_items=\(items.map { $0.type }) title=\(voice?.localizedTitle ?? "nil")")
   }
 }
+
+import Speech
+
+/// Apple's recogniser on a recorded sentence (made by the CI step with the
+/// Mac's `say`), set up exactly as the app's microphone is. A simulator has
+/// no microphone, so a clip stands in for the voice; everything after the
+/// audio is the app's own path.
+@Suite(.serialized)
+struct SpeechClipTests {
+  static let dir = "/Users/Shared/pulse-voice"
+
+  final class Once: @unchecked Sendable { var done = false }
+
+  func recognize(_ name: String, hints: [String]) async throws -> String {
+    let url = URL(fileURLWithPath: "\(Self.dir)/\(name).wav")
+    let r = try #require(SpeechSetup.recognizer(locale: "en-AE"))
+    let req = SFSpeechURLRecognitionRequest(url: url)
+    SpeechSetup.configure(
+      req, hints: hints, onDevice: SpeechSetup.useOnDevice(r, preferServer: true))
+    req.shouldReportPartialResults = false
+    let once = Once()
+    return try await withCheckedThrowingContinuation { cont in
+      r.recognitionTask(with: req) { result, error in
+        if once.done { return }
+        if let result = result, result.isFinal {
+          once.done = true
+          cont.resume(returning: result.bestTranscription.formattedString)
+        } else if let error = error {
+          once.done = true
+          cont.resume(throwing: error)
+        }
+      }
+    }
+  }
+
+  static var haveClips: Bool {
+    FileManager.default.fileExists(atPath: "\(dir)/carrefour.wav")
+  }
+
+  @Test(.enabled(if: SpeechClipTests.haveClips))
+  func carrefourIsHeardAsCarrefour() async throws {
+    print("PROOF speech_auth=\(SFSpeechRecognizer.authorizationStatus().rawValue)")
+    let hints = ["Carrefour", "Lulu", "VOX Cinemas", "KP", "AED", "dirhams", "split"]
+    let withHints = try await recognize("carrefour", hints: hints)
+    print("PROOF speech_carrefour_with_hints=\"\(withHints)\"")
+    let plain = try? await recognize("carrefour", hints: [])
+    print("PROOF speech_carrefour_no_hints=\"\(plain ?? "error")\"")
+    #expect(withHints.lowercased().contains("carrefour"), "heard: \(withHints)")
+  }
+
+  @Test(.enabled(if: SpeechClipTests.haveClips))
+  func splitSentenceIsHeardWhole() async throws {
+    let hints = ["Carrefour", "VOX Cinemas", "KP", "AED", "dirhams", "split"]
+    let heard = try await recognize("vox_split", hints: hints)
+    print("PROOF speech_vox_split=\"\(heard)\"")
+    let low = heard.lowercased()
+    #expect(low.contains("vox"), "heard: \(heard)")
+    #expect(low.contains("split"), "heard: \(heard)")
+    #expect(low.contains("kp") || low.contains("k p") || low.contains("k.p"), "heard: \(heard)")
+  }
+}
