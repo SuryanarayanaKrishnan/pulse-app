@@ -231,10 +231,10 @@ String _fixSpokenAed(String s) {
         : m[0]!,
   );
   // "two hundred AED" heard as "two hundred eighty d".
-  t = t.replaceAllMapped(
-    RegExp(r'(?<=\s)(\d+00)80 (?:d|ed|e d)(?=\s)'),
-    (m) => ' ${m[1]} aed ',
-  );
+  t = t.replaceAllMapped(RegExp(r'(?<=\s)(\d+) (?:d|ed|e d)(?=\s)'), (m) {
+    final n = int.parse(m[1]!);
+    return n >= 180 && n % 100 == 80 ? ' ${n - 80} aed ' : m[0]!;
+  });
   // The rest of the mangled AED forms, only straight after a number.
   t = t.replaceAllMapped(
     RegExp(

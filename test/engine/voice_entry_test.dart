@@ -229,6 +229,54 @@ void main() {
       }
     });
 
+    test("Apple's backup: '50 dirham Z car four' (simulator, 7 Dec)", () {
+      final d = p('50 dirham Z car four');
+      expect(d.amount, 50);
+      expect(d.merchant, 'Carrefour');
+    });
+
+    test('"100 at Set Al Sham" heard as 108 (surya, 7 Dec)', () {
+      for (final heard in [
+        '108 Saal Syam',
+        '108 set al sham',
+        'one hundred had set al sham',
+        'ONE HUNDRED ADSET AL-SHEM',
+        'ONE HUNDRED ATSET AL-SHEM',
+      ]) {
+        final d = parseVoiceEntry(heard, knownMerchants: const ['Set Al Sham']);
+        expect(d.amount, 100, reason: heard);
+        if (!heard.contains('Saal')) {
+          expect(d.merchant, 'Set Al Sham', reason: heard);
+        }
+      }
+    });
+
+    test('AED heard as "eight", "a ed", "aid"', () {
+      expect(
+        p('paid one hundred and twenty eight ED for groceries at Lulu').amount,
+        120,
+      );
+      expect(p('two hundred eighty D for dinner at Ravi').amount, 200);
+      expect(p('Spinneys 78 aid').amount, 78);
+      expect(p('64a ed at Aster pharmacy').amount, 64);
+      expect(p('Talabat sixty four durams').amount, 64);
+      // Said on purpose: stays.
+      expect(p('28 AED at Lulu').amount, 28);
+      expect(p('38 carrefour').amount, 38);
+      expect(p('128 dirhams at Lulu').amount, 128);
+    });
+
+    test('names that sound alike snap to the merchant', () {
+      expect(p('Talibat order 64 dirhams').merchant, 'Talabat');
+      expect(p('Kareem ride 27 AED').merchant, 'Careem');
+      expect(p('Edisalet bill 299 dirhams').merchant, 'e&');
+      expect(p('Choy Rams 42 dirhams').merchant, 'Choithrams');
+      expect(p('Uber to the airport 95 dirhams').merchant, 'Uber');
+      // Unknown places are left as said.
+      expect(p('20 at Blue Moon Store').merchant, 'Blue Moon Store');
+      expect(p('40 at Operation Falafel').merchant, 'Operation Falafel');
+    });
+
     test('other UAE merchants as they are misheard', () {
       expect(p('30 at star bucks').merchant, 'Starbucks');
       expect(
