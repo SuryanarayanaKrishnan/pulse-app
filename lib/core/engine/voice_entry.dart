@@ -197,7 +197,8 @@ String _wordsToDigits(String s) {
 /// Spoken currency words, normalised to a code token the rest reads.
 final _currencyWords = <RegExp, String>{
   RegExp(
-    r'\b(?:aed|a\.?e\.?d\.?|a e d|dhs?|dirhams?|derhams?|durhams?|dirhans?|bucks)\b',
+    r'\b(?:aed|a\.?e\.?d\.?|a e d|dhs?|dirhams?|derhams?|durhams?|dirhans?|'
+    r'durams?|dirams?|darams?|derems?|dhirams?|dirhems?|bucks)\b',
   ): ' aed ',
   RegExp(r'\b(?:usd|dollars?|us dollars?)\b'): ' usd ',
   RegExp(r'\$\s*'): ' usd ',
@@ -206,6 +207,79 @@ final _currencyWords = <RegExp, String>{
   RegExp(r'\b(?:inr|rupees?|rs\.?)(?=\s|\d|$)|₹\s*'): ' inr ',
   RegExp(r'\b(?:sar|riyals?)\b'): ' sar ',
 };
+
+/// What a recogniser makes of a spoken "AED" or "at" right after a number,
+/// put back: "64 a ed", "78 aid", "15 aedt" are AED; "128 ed" is
+/// "120 AED" (the "A" was heard as "eight"); "108 set al sham" with no
+/// currency and no "at" is "100 at set al sham".
+String _fixSpokenAed(String s) {
+  var t = ' $s ';
+  // "640a ed", "75a eb": a letter stuck to the number.
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+)(a{1,2}|e)(?=\s+(?:ed|eb|e d|d|edt|dt)\b)'),
+    (m) => '${m[1]} a',
+  );
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+)(aid|aad|ad|oed|aedt|aeb|ed)(?=\s)'),
+    (m) => '${m[1]} ${m[2]}',
+  );
+  // The "A" of AED heard as "eight": "120 aed" -> "128 ed".
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+)8 (?:ed|e d|eb|e b|d|edt|e dt|dt)(?=\s)'),
+    (m) => _roundPlusEight(m[1]!) != null
+        ? ' ${_roundPlusEight(m[1]!)} aed '
+        : m[0]!,
+  );
+  // "two hundred AED" heard as "two hundred eighty d".
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+00)80 (?:d|ed|e d)(?=\s)'),
+    (m) => ' ${m[1]} aed ',
+  );
+  // The rest of the mangled AED forms, only straight after a number.
+  t = t.replaceAllMapped(
+    RegExp(
+      r'(?<=\s)(\d+(?:\.\d+)?) (?:(?:and|at) )?(?:a ed|a e d|a d|ae d|a i d|'
+      r'aid|aad|ad|aeb|aedt|a edt|aed t|ed|e d|eb|oed|a eb|a dt|edt)(?=\s)',
+    ),
+    (m) => ' ${m[1]} aed ',
+  );
+  final hasCcy = RegExp(r'\b(?:aed|usd|eur|gbp|inr|sar)\b').hasMatch(t);
+  final saidAt = RegExp(r' (?:at|in|from) ').hasMatch(t);
+  if (!hasCcy) {
+    // "at" heard as "had", "it", "et", "add": "100 had set al sham".
+    t = t.replaceAllMapped(
+      RegExp(r'(?<=\s)(\d+) (?:had|it|et|add|that)(?= [a-z])'),
+      (m) => ' ${m[1]} at',
+    );
+    // "100 at" heard as "108": a round number plus 8, straight before a
+    // place, with no currency and no "at" said anywhere.
+    t = t.replaceAllMapped(
+      RegExp(
+        r'(?<=\s)(\d+)8 (?!(?:at|in|on|for|from|to|and|with|split|'
+        r'paid|yesterday|today|times|people)\b)(?=[a-z])',
+      ),
+      (m) {
+        final base = _roundPlusEight(m[1]!);
+        // Only well-rounded amounts (50, 100, 150...): "38 carrefour" is
+        // left alone.
+        return base != null && int.parse(base) % 50 == 0 && !saidAt
+            ? ' $base at '
+            : m[0]!;
+      },
+    );
+  }
+  return t.replaceAll(_ws, ' ').trim();
+}
+
+/// For a number said as [head] then "8" ("10" + "8" = 108): the round
+/// number it was before the 8 (100), or null when it was not round.
+String? _roundPlusEight(String head) {
+  final n = int.tryParse('${head}8');
+  if (n == null) return null;
+  final base = n - 8;
+  if (base < 10 || base % 10 != 0) return null;
+  return '$base';
+}
 
 // ---- dates --------------------------------------------------------------------------
 
@@ -345,6 +419,7 @@ VoiceDraft parseVoiceEntry(
   );
   s = s.replaceAll(_ws, ' ').trim();
   s = _wordsToDigits(s);
+  s = _fixSpokenAed(s);
 
   // Amount: the number next to a currency word wins; else the first number.
   double? amount;
@@ -462,6 +537,17 @@ VoiceDraft parseVoiceEntry(
   final at = RegExp(r'\b(?:at|in|from|to|@)\s+(.+?)(?=\s+\b(?:for|on)\b|$)')
       .firstMatch(rest);
   if (at != null) place = _clean(at[1]!);
+  // "uber to the airport": the merchant said first wins over where to.
+  if (place != null && matchEntry(place.toUpperCase()) == null) {
+    final lead = _clean(rest.substring(0, at!.start)).split(' ');
+    for (var n = lead.length < 2 ? lead.length : 2; n >= 1; n--) {
+      final w = lead.take(n).join(' ');
+      if (w.length >= 3 && matchEntry(w.toUpperCase()) != null) {
+        place = w;
+        break;
+      }
+    }
+  }
   final leftover = _clean(rest);
   place = (place == null || place.isEmpty) ? null : place;
 
@@ -494,7 +580,11 @@ VoiceDraft parseVoiceEntry(
       merchantRaw.toUpperCase(),
       income ? Direction.credit : Direction.debit,
     );
-    merchant = entry?.name ?? _title(merchantRaw);
+    // One of this person's own merchants keeps the spelling they use.
+    final own = knownMerchants
+        .where((k) => _key(k) == _key(merchantRaw))
+        .firstOrNull;
+    merchant = entry?.name ?? own ?? _title(merchantRaw);
     if (!fromWords) {
       categoryId =
           rememberedCategory?.call(merchant) ??
@@ -574,7 +664,7 @@ String _title(String s) => s
     .split(' ')
     .where((w) => w.isNotEmpty)
     .map(
-      (w) => w.length <= 2 && !RegExp('[aeiou]').hasMatch(w)
+      (w) => w.length <= 2 && !RegExp('[aeiouAEIOU]').hasMatch(w)
           ? w.toUpperCase()
           : '${w[0].toUpperCase()}${w.substring(1)}',
     )
@@ -735,36 +825,154 @@ String _fixSpokenMerchants(String s) {
 /// Letters only, for comparing spellings.
 String _letters(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
 
+/// Spoken names of dictionary merchants whose card name differs
+/// ("e&" is said "etisalat").
+const _spokenNames = [
+  'etisalat',
+  'emirates nbd',
+  'nandos',
+  'mcdonalds',
+  'dominos',
+  'dunkin donuts',
+  'amazon',
+  'aster pharmacy',
+  'vox',
+  'reel cinemas',
+  'home centre',
+  'jumbo',
+  'sharaf dg',
+];
+
+/// A rough sound key: what is left of a name once vowels and the letters
+/// that sound alike are folded together, so "talibat" and "talabat",
+/// "karim" and "careem", "edisalet" and "etisalat" share a key.
+String _soundKey(String s) {
+  var t = _letters(s);
+  if (t.isEmpty) return t;
+  t = t
+      .replaceAll('ph', 'f')
+      .replaceAll('th', 't')
+      .replaceAll('ch', 'j')
+      .replaceAll('sh', 'j')
+      .replaceAll('ck', 'k')
+      .replaceAll('gh', 'k')
+      .replaceAll('x', 'ks');
+  const fold = {
+    'b': 'p',
+    'd': 't',
+    'g': 'k',
+    'c': 'k',
+    'q': 'k',
+    'v': 'f',
+    'w': '',
+    'h': '',
+    'y': '',
+    'z': 's',
+  };
+  final first = t[0];
+  final out = StringBuffer();
+  // A leading vowel is kept ("uber", "aster", "union").
+  if ('aeiou'.contains(first)) out.write('a');
+  String? last;
+  for (final ch in t.split('')) {
+    if ('aeiou'.contains(ch)) {
+      last = null;
+      continue;
+    }
+    final f = fold[ch] ?? ch;
+    if (f.isEmpty || f == last) continue;
+    out.write(f);
+    last = f;
+  }
+  return out.toString();
+}
+
+/// Words that are never part of a merchant name.
+final _notPlace = RegExp(
+  r'^(?:bill|order|ride|top|up|membership|tickets?|groceries|grocery|'
+  r'dinner|lunch|breakfast|coffee|medicine|petrol|fuel|parking|credit|card|'
+  r'shoes|sofa|rent|haircut|airport|the|for|on|at|in|ed|d)$',
+);
+
 /// The place as said, or the merchant it most likely is: a place-only
 /// alias, then the closest of this person's own merchants or the built-in
-/// UAE list when the spelling is one or two letters off.
+/// UAE list, by spelling (one or two letters off) or by sound ("talibat",
+/// "edisalet", "choy rams"). Only one to three words of the place are
+/// compared, so "kareem ride" finds Careem and "etisalat bill" Etisalat.
 String? _snapMerchant(String? raw, List<String> known) {
   if (raw == null) return null;
   for (final e in _spokenAsPlace.entries) {
     if (e.value.contains(raw)) return e.key;
   }
-  final key = _letters(raw);
-  if (key.length < 5) return raw;
   // Already a known merchant: keep it.
   if (matchEntry(raw.toUpperCase()) != null) return raw;
+  final candidates = <String>{
+    ...known,
+    for (final e in merchantDictionary) e.name,
+    ..._spokenNames,
+  }.where((n) => _letters(n).length >= 3).toList();
+
+  var words = raw.split(' ').where((w) => w.isNotEmpty).toList();
+  // "at" run into the name: "atset al shem", "adset al shem" are
+  // "set al shem".
+  if (words.isNotEmpty &&
+      words.first.length > 4 &&
+      RegExp('^(?:at|ad|et)').hasMatch(words.first) &&
+      matchEntry(words.first.toUpperCase()) == null) {
+    final cut = [words.first.substring(2), ...words.skip(1)];
+    final again = _snapMerchant(cut.join(' '), known);
+    if (again != null && again != cut.join(' ')) return again;
+  }
   String? best;
   var bestScore = 1.0;
-  void consider(String name) {
-    final k = _letters(name);
-    if (k.length < 5 || (k.length - key.length).abs() > 2) return;
-    final d = _editDistanceAny(k, key);
-    final score = d / k.length;
-    if (d <= 2 && score <= 0.25 && score < bestScore) {
-      bestScore = score;
-      best = name;
+  for (var len = words.length < 3 ? words.length : 3; len >= 1; len--) {
+    // From the first word only: "blue moon store" is not "store".
+    for (var i = 0; i + len <= words.length && i < 1; i++) {
+      final part = words.sublist(i, i + len);
+      // The words after the name must be ones like "bill" or "ride".
+      if (!words.sublist(i + len).every(_notPlace.hasMatch)) continue;
+      if (part.every(_notPlace.hasMatch)) continue;
+      if (_notPlace.hasMatch(part.first) || _notPlace.hasMatch(part.last)) {
+        continue;
+      }
+      final window = part.join(' ');
+      final key = _letters(window);
+      if (key.length < 4) continue;
+      final sound = _soundKey(window);
+      for (final name in candidates) {
+        final k = _letters(name);
+        // By spelling.
+        if (k.length >= 5 && (k.length - key.length).abs() <= 2) {
+          final d = _editDistanceAny(k, key);
+          final score = d / k.length;
+          if (d <= 2 && score <= 0.25 && score < bestScore) {
+            bestScore = score;
+            best = name;
+          }
+        }
+        // By sound: same key, or one sound off for longer keys.
+        final ks = _soundKey(name);
+        if (ks.length < 3 || (ks.length - sound.length).abs() > 1) continue;
+        final d = _editDistanceAny(ks, sound);
+        final ok =
+            d == 0 ||
+            (d == 1 &&
+                ks.length >= 4 &&
+                sound.length >= 4 &&
+                ks[0] == sound[0]);
+        if (!ok) continue;
+        // And still spelt roughly alike: "operation" is not "uber eats".
+        final spelt =
+            _editDistanceAny(k, key) /
+            (k.length > key.length ? k.length : key.length);
+        if (spelt > (d == 0 ? 0.6 : 0.5)) continue;
+        final score = 0.1 + d * 0.2;
+        if (score < bestScore) {
+          bestScore = score;
+          best = name;
+        }
+      }
     }
-  }
-
-  for (final m in known) {
-    consider(m);
-  }
-  for (final e in merchantDictionary) {
-    consider(e.name);
   }
   return best ?? raw;
 }

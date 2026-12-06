@@ -1,0 +1,63 @@
+name: iOS voice model
+
+# On an iPhone simulator: builds the app with the on-device speech model
+# bundled, launches it, and checks the model reads recorded payment
+# sentences right (integration_test/voice_model_test.dart). Runs when voice
+# code or the model changes, and by hand.
+
+on:
+  pull_request:
+    paths:
+      - 'lib/features/voice/**'
+      - 'lib/core/engine/voice_entry.dart'
+      - 'assets/voice/**'
+      - 'tool/fetch_voice_model.sh'
+      - 'integration_test/voice_*'
+      - 'pubspec.yaml'
+      - 'ios/**'
+      - '.github/workflows/ios-voice-model.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-voice-model-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Model reads payments on the simulator
+        run: flutter test integration_test/voice_model_test.dart -d "${{ steps.sim.outputs.udid }}" --reporter expanded
+
+      - name: App still launches with the model bundled
+        run: flutter test integration_test/smoke_test.dart -d "${{ steps.sim.outputs.udid }}"

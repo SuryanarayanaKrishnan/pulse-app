@@ -1,0 +1,50 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/engine/voice_entry.dart';
+
+String k(String s) => s.toLowerCase().replaceAll(RegExp(r"[^a-z0-9]"), '');
+
+void main() {
+  test('score', () {
+    final rows = File('/tmp/asrwork/sentences.tsv').readAsLinesSync().skip(1)
+        .map((l) => l.split('\t')).toList();
+    final exp = {for (final r in rows) r[0]: r};
+    final merchants = rows.map((r) => r[3]).toList();
+    final out = <String, dynamic>{};
+    for (final f in Directory('/tmp/asrwork').listSync()) {
+      final n = f.uri.pathSegments.last;
+      if (!n.startsWith('hyp_') || !n.endsWith('.json')) continue;
+      final j = jsonDecode(File(f.path).readAsStringSync());
+      final hyp = (j['hyp'] as Map).cast<String, String>();
+      final res = <String, dynamic>{};
+      for (final mode in ['plain', 'hints']) {
+        var amt = 0, mer = 0, spl = 0, all = 0;
+        final fails = <String>[];
+        hyp.forEach((clip, text) {
+          final e = exp[clip.split('_').first]!;
+          final d = parseVoiceEntry(text,
+              knownPeople: const ['KP', 'Ali', 'Rahul', 'Sara'],
+              knownMerchants: mode == 'hints' ? merchants : const []);
+          final okA = d.amount == double.parse(e[2]) && d.currency == 'AED';
+          final m = k(d.merchant ?? '');
+          final okM = m.isNotEmpty && (m.contains(k(e[3])) || k(e[3]).contains(m));
+          final want = e.length > 4 && e[4].isNotEmpty
+              ? (e[4].split(',').map(k).toList()..sort()).join(',') : '';
+          final got = (d.paidBy != null ? [d.paidBy!, ...d.splitWith] : d.splitWith)
+              .map(k).toSet().toList()..sort();
+          final okS = got.join(',') == want;
+          if (okA) amt++;
+          if (okM) mer++;
+          if (okS) spl++;
+          if (okA && okM && okS) { all++; } else if (mode == 'hints') {
+            fails.add('$clip | $text | ${d.amount} ${d.merchant} ${got.join(',')}');
+          }
+        });
+        res[mode] = {'n': hyp.length, 'amount': amt, 'merchant': mer, 'split': spl, 'all': all, 'fails': fails};
+      }
+      out[j['model']] = res;
+    }
+    File('/tmp/asrwork/parse_scores.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(out));
+  });
+}

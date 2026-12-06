@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import 'offline_voice_recognizer.dart';
+
 /// What the microphone heard so far. [isFinal] once the person stopped.
 /// [alternatives] are the recogniser's other readings, best first, tried when
 /// the best one has no amount.
@@ -255,13 +257,16 @@ class FakeVoiceRecognizer implements VoiceRecognizer {
   }
 }
 
-/// iPhone: Pulse's own bridge to Apple Speech (hints reach the recogniser,
-/// Apple's full model first). Android: the system recogniser.
-final voiceRecognizerProvider = Provider<VoiceRecognizer>(
-  (ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+/// Pulse's own on-device model on both phones (offline, hints as
+/// hotwords). If a build has no model, the phone's recogniser: Apple Speech
+/// through Pulse's bridge on iPhone, the system one on Android.
+final voiceRecognizerProvider = Provider<VoiceRecognizer>((ref) {
+  final phone = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
       ? AppleVoiceRecognizer()
-      : SystemVoiceRecognizer(),
-);
+      : SystemVoiceRecognizer();
+  if (kIsWeb) return phone;
+  return OfflineVoiceRecognizer(fallback: phone);
+});
 
 /// Apple Speech through `ios/Runner/ShortcutCapture.swift` (SpeechPlugin):
 /// merchant and people hints go in as contextual strings, Apple's full model

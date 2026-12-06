@@ -79,6 +79,15 @@ jobs:
           if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
           xcodebuild -version
 
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
       - run: flutter pub get
 
       - name: Build (no code signing)

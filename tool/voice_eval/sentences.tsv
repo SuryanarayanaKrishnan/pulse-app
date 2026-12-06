@@ -1,0 +1,41 @@
+id	text	amount	merchant	split
+s01	50 AED in Carrefour	50	carrefour	
+s02	100 AED at Vox split with KP equally	100	vox	kp
+s03	35 dirhams at Starbucks	35	starbucks	
+s04	Paid 120 AED for groceries at Lulu	120	lulu	
+s05	Talabat order 64 dirhams	64	talabat	
+s06	Careem ride 27 AED	27	careem	
+s07	Filled petrol at ADNOC for 150 AED	150	adnoc	
+s08	Spent 230 AED on Noon	230	noon	
+s09	Amazon 89 dirhams yesterday	89	amazon	
+s10	Dinner at Zuma 640 AED split with Rahul and Sara	640	zuma	rahul,sara
+s11	Spinneys 78 AED	78	spinneys	
+s12	Choithrams 42 dirhams	42	choithrams	
+s13	Waitrose 156 AED	156	waitrose	
+s14	IKEA 1200 AED for a sofa	1200	ikea	
+s15	Deliveroo 58 dirhams split with Ali	58	deliveroo	ali
+s16	Salik top up 100 AED	100	salik	
+s17	DEWA bill 480 AED	480	dewa	
+s18	Etisalat bill 299 dirhams	299	etisalat	
+s19	Coffee at Tim Hortons 18 AED	18	tim hortons	
+s20	Lunch at Shake Shack 75 AED	75	shake shack	
+s21	Uber to the airport 95 dirhams	95	uber	
+s22	Ali paid 200 AED for dinner at Ravi	200	ravi	ali
+s23	Gym membership 350 AED	350	gym	
+s24	Bought shoes at Centrepoint for 199 AED	199	centrepoint	
+s25	McDonald's 32 AED	32	mcdonald's	
+s26	Netflix 56 AED	56	netflix	
+s27	Cinema tickets at Reel Cinemas 110 AED split with KP	110	reel cinemas	kp
+s28	Medicine at Aster pharmacy 64 AED	64	aster	
+s29	Haircut 60 dirhams	60	haircut	
+s30	Emirates NBD credit card bill 2500 AED	2500	emirates nbd	
+s31	Groceries at Union Coop 210 AED	210	union coop	
+s32	Paid 45 AED at Nando's	45	nando's	
+s33	Dubai Mall parking 20 dirhams	20	parking	
+s34	Fifteen AED tea at Karak House	15	karak house	
+s35	Two hundred and fifty AED at Sharaf DG	250	sharaf dg	
+s36	Rent 6500 AED	6500	rent	
+s37	100 at Set Al Sham	100	set al sham	
+s38	40 at Operation Falafel	40	operation falafel	
+s39	85 AED at Allo Beirut split with KP	85	allo beirut	kp
+s40	30 dirhams at Al Safadi	30	al safadi	
