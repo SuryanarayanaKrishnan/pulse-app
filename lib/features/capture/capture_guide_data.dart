@@ -128,35 +128,6 @@ const guideLooksDifferent =
 
 /// The automation editor as current iOS shows it: an Automation card, a When
 /// card, and a Do card whose action is a collapsed row until tapped.
-MockSpec _editor({
-  String action = 'Record Payment',
-  String when = 'When I tap any of your Wallet passes or payment cards',
-  bool openAction = false,
-  List<MockRow> fields = const [],
-  bool hiRun = false,
-  bool hiAction = false,
-  bool hiDone = false,
-}) => MockSpec(
-  editor: true,
-  highlightDone: hiDone,
-  sections: [
-    MockSection(null, [
-      MockRow('Automation', menu: 'Run Immediately', highlight: hiRun),
-      const MockRow('Notify When Run', toggle: false),
-    ]),
-    MockSection('When', [MockRow(when, chevron: true)]),
-    MockSection('Do', [
-      MockRow(
-        action,
-        big: !openAction,
-        chevron: !openAction,
-        highlight: hiAction,
-      ),
-      ...fields,
-    ]),
-  ],
-);
-
 MockSpec _search(String action) => MockSpec(
   title: 'Add Action',
   search: action,
