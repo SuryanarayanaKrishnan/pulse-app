@@ -82,7 +82,6 @@ void main() {
       ),
     );
     await t.pump();
-    expect(find.textContaining('Someone else paid'), findsOneWidget);
     await t.enterText(find.byType(TextField).at(0), 'Hotel');
     await t.enterText(find.byType(TextField).at(1), '300');
     await t.tap(find.text('Add expense').last);

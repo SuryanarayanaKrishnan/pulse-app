@@ -153,6 +153,9 @@ void main() {
     await _settle(t);
     await t.enterText(find.byType(TextField).at(0), 'Dinner');
     await t.enterText(find.byType(TextField).at(1), '100');
+    // Who shares it is picked from everyone, no group to choose first.
+    await t.tap(find.byKey(const ValueKey('split-between-Sara')));
+    await t.pump();
     await t.tap(find.text('Add expense').last);
     await _settle(t);
     final groups = await t.runAsync(repo.splitGroups);
