@@ -18,6 +18,7 @@ Future<void> startSplitFromTransaction(
   WidgetRef ref,
   Transaction tx, {
   bool newPerson = false,
+  SplitGroup? group,
 }) async {
   var groups = ref.read(splitGroupsProvider).value ?? const <SplitGroup>[];
   if (groups.isEmpty) {
@@ -31,6 +32,7 @@ Future<void> startSplitFromTransaction(
     full: true,
     builder: (_) => AddSplitSheet(
       groups: groups,
+      initial: group,
       fromTransaction: tx,
       newPerson: newPerson,
     ),
