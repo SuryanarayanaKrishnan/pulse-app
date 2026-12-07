@@ -531,6 +531,23 @@ abstract final class AnalyticsSchema {
       },
     ),
 
+    // ---- Voice ----
+    EventSpec(
+      'voice_heard_by_own',
+      'Voice logging',
+      "A payment said out loud was heard by Pulse's own on-phone model.",
+    ),
+    EventSpec(
+      'voice_heard_by_backup',
+      'Voice logging',
+      "A payment said out loud was heard by the phone's own recogniser.",
+    ),
+    EventSpec(
+      'voice_heard_by_backup_after_load_failed',
+      'Voice logging',
+      "Pulse's model failed to load, so the phone's recogniser heard it.",
+    ),
+
     // ---- Splits ----
     EventSpec(
       'split_expense_added',

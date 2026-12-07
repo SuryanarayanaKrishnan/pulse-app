@@ -43,6 +43,11 @@ class AnalyticsEvent {
   // ---- Demo household (new installs). `from`: what was tapped to leave it,
   // a DemoAction key. ----
   static const demoStarted = AnalyticsEvent._('demo_started');
+
+  /// Which recogniser heard a payment said out loud: own, backup or
+  /// backup_after_load_failed.
+  static AnalyticsEvent voiceHeardBy(String engine) =>
+      AnalyticsEvent._('voice_heard_by_$engine');
   factory AnalyticsEvent.demoExitTapped(String from) =>
       AnalyticsEvent._('demo_exit_tapped', {'from': from});
   static const signupCompleted = AnalyticsEvent._('signup_completed');

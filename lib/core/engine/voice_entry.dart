@@ -497,6 +497,29 @@ VoiceDraft parseVoiceEntry(
       ' ',
     );
   }
+  // "50 at din tai fung with kp": a person you split with, or initials, after
+  // "with" is a split even without the word "split". "coffee with milk"
+  // is not: milk is not a person.
+  if (!hasSplit && paidByMatch == null) {
+    final w = RegExp(r'\bwith ((?:[a-z]+)(?:(?: and | |, ?)[a-z]+){0,5})$')
+        .firstMatch(rest.trim());
+    if (w != null) {
+      final names = _names(w[1]!);
+      bool person(String n) {
+        final k = _key(n);
+        if (k.isEmpty) return false;
+        final m = _matchPerson(n, knownPeople);
+        if (knownPeople.contains(m)) return true;
+        // Initials: "kp", "k p", "jd".
+        return k.length <= 3 && !RegExp('[aeiou]').hasMatch(k);
+      }
+
+      if (names.isNotEmpty && names.every(person)) {
+        splitWith = names;
+        rest = rest.replaceFirst(RegExp(r'\bwith [a-z ,]+$'), ' ');
+      }
+    }
+  }
   splitWith = [for (final n in splitWith) _matchPerson(n, knownPeople)];
   if (paidBy != null) paidBy = _matchPerson(paidBy, knownPeople);
   // One name once.
@@ -627,6 +650,38 @@ String? _voiceCategory(String words) {
       'meal',
       'eat',
       'eating',
+      'restaurant',
+      'cafe',
+      'bistro',
+      'grill',
+      'diner',
+      'sushi',
+      'falafel',
+      'biryani',
+      'din tai fung',
+      'pf changs',
+      'cheesecake factory',
+      'five guys',
+      'texas roadhouse',
+      'nandos',
+      'zuma',
+      'ravi',
+      'al safadi',
+      'allo beirut',
+      'operation falafel',
+      'set al sham',
+      'karak house',
+      'paul',
+      'salt',
+      'wingstop',
+      'jollibee',
+      'chilis',
+      'applebees',
+      'ihop',
+      'pizza express',
+      'la petite maison',
+      'coya',
+      'nobu',
     ],
     'groceries': ['grocery', 'vegetables', 'fruits', 'milk', 'bread'],
     'transport': ['cab', 'bus', 'tram', 'toll', 'diesel', 'rta'],
@@ -646,9 +701,12 @@ String? _voiceCategory(String words) {
     'rent': ['rent'],
   };
   final w = ' $words ';
+  final squashed = _letters(words);
   for (final e in map.entries) {
     for (final k in e.value) {
       if (w.contains(' $k ')) return e.key;
+      // A name run together or split apart ("dintai fung"): whole names only.
+      if (k.contains(' ') && squashed == _letters(k)) return e.key;
     }
   }
   return null;

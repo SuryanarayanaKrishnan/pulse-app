@@ -83,6 +83,11 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
   final VoiceRecognizer fallback;
   final Duration refresh;
 
+  /// Which recogniser the last listen used: 'own' (Pulse's model),
+  /// 'backup' (the phone's), or 'backup_after_load_failed'. Logged with
+  /// each saved payment so a report shows which one heard it.
+  static String lastEngine = 'none';
+
   /// Below this loudness a chunk counts as silence.
   static const _speechLevel = 0.008;
 
@@ -108,7 +113,11 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     _onHeard = onHeard;
     _onProblem = onProblem;
     final dir = await _modelDir();
-    if (dir == null) return _handOver(hints);
+    if (dir == null) {
+      lastEngine = 'backup';
+      return _handOver(hints);
+    }
+    lastEngine = 'own';
     // Load (or keep) the model while the microphone already records, so
     // the first words are never lost.
     final loading = _engine.prepare(dir, hints);
@@ -123,6 +132,7 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
       await loading;
     } on Object catch (e) {
       debugPrint('Voice model failed to load: $e');
+      lastEngine = 'backup_after_load_failed';
       await _mic.stop();
       _reset();
       return _handOver(hints);
@@ -199,6 +209,10 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
       _onProblem?.call(VoiceProblem.failed);
       return;
     }
+    debugPrint(
+      'Voice: own model, ${(_length / 16000).toStringAsFixed(1)} s of audio, '
+      'sound=$_anySound, heard "$text"',
+    );
     if (text.isEmpty) {
       _onProblem?.call(VoiceProblem.silence);
     } else {

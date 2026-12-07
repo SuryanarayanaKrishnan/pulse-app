@@ -18,6 +18,7 @@ import '../categories/category_picker.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../transactions/tx_detail_sheet.dart';
 import 'voice_logger.dart';
+import 'offline_voice_recognizer.dart';
 import 'voice_recognizer.dart';
 
 /// Opens voice logging over whatever is on screen: it starts listening at
@@ -173,6 +174,12 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       if (d.isSplit) {
         ref.read(analyticsProvider).track(AnalyticsEvent.splitExpenseAdded);
       }
+      // Shows in a bug report's activity log which recogniser heard it.
+      ref
+          .read(analyticsProvider)
+          .track(
+            AnalyticsEvent.voiceHeardBy(OfflineVoiceRecognizer.lastEngine),
+          );
       invalidateLedger(ref);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -271,6 +278,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       ),
       _Stage.saved => _Recorded(
         saved: _saved!,
+        heard: _draft?.transcript ?? '',
         onUndo: _undo,
         onCategory: _changeCategory,
         onAnother: () {
@@ -429,11 +437,15 @@ class _ListeningState extends State<_Listening>
 class _Recorded extends StatelessWidget {
   const _Recorded({
     required this.saved,
+    this.heard = '',
     required this.onUndo,
     required this.onCategory,
     required this.onAnother,
   });
   final VoiceSaved saved;
+
+  /// The words as heard, small under the result, so a mishear is visible.
+  final String heard;
   final VoidCallback onUndo;
   final VoidCallback onCategory;
   final VoidCallback onAnother;
@@ -482,6 +494,17 @@ class _Recorded extends StatelessWidget {
             key: const Key('voice_split'),
             textAlign: TextAlign.center,
             style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+          ),
+        ],
+        if (heard.trim().isNotEmpty) ...[
+          const SizedBox(height: Space.xs),
+          Text(
+            'Heard “${heard.trim().toLowerCase()}”',
+            key: const Key('voice_heard'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.bodySmall?.copyWith(color: c.textTertiary),
           ),
         ],
         const SizedBox(height: Space.md),
