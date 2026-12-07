@@ -68,18 +68,17 @@ void main() {
         final t = await resolveSplitTarget(
           f.repo,
           groups: await f.repo.splitGroups(),
-          group: g,
-          picked: {...e.participants},
-          paidBy: 'me',
-          newNames: const ['Sara'],
+          preferred: g,
+          people: const [SplitPick('Ali'), SplitPick('Sara')],
         );
+        final parts = ['me', t.idOf('ali'), t.idOf('sara')];
         expect(
           t.group.id,
           isNot(g.id),
           reason: 'Ali’s own group stays you and Ali',
         );
         expect(t.group.name, 'Ali & Sara');
-        expect(t.participants, hasLength(3));
+
         // The sheet moves the split: out of the old group, into the new one.
         await ledger(f).deleteSplitExpense(g.id, e.id);
         await f.repo.addSplitExpense(
@@ -87,9 +86,9 @@ void main() {
           SplitExpense(
             id: 'new1',
             title: e.title,
-            paidBy: t.paidBy,
+            paidBy: 'me',
             amount: 120,
-            participants: t.participants,
+            participants: parts,
             date: e.date,
             transactionId: dinner.id,
           ),
@@ -113,10 +112,8 @@ void main() {
         final t = await resolveSplitTarget(
           f.repo,
           groups: await f.repo.splitGroups(),
-          group: g,
-          picked: {'me'},
-          paidBy: 'me',
-          newNames: const ['Sara'],
+          preferred: g,
+          people: const [SplitPick('Sara')],
         );
         expect(t.group.members.map((m) => m.name), ['You', 'Sara']);
         await ledger(f).deleteSplitExpense(g.id, e.id);
@@ -126,7 +123,7 @@ void main() {
             dinner,
             SplitPerson(
               groupId: t.group.id,
-              memberId: t.participants.last,
+              memberId: t.idOf('sara'),
               name: 'Sara',
             ),
           ),
@@ -143,10 +140,8 @@ void main() {
         final again = await resolveSplitTarget(
           f.repo,
           groups: await f.repo.splitGroups(),
-          group: g,
-          picked: {'me'},
-          paidBy: 'me',
-          newNames: const ['sara '],
+          preferred: g,
+          people: const [SplitPick('sara ')],
         );
         expect(again.group.id, t.group.id);
         expect(await f.repo.splitGroups(), hasLength(2));
@@ -164,10 +159,12 @@ void main() {
         final t = await resolveSplitTarget(
           f.repo,
           groups: await f.repo.splitGroups(),
-          group: g,
-          picked: {...g.members.map((m) => m.id)},
-          paidBy: 'me',
-          newNames: const ['Sara'],
+          preferred: g,
+          people: const [
+            SplitPick('Ali'),
+            SplitPick('Omar'),
+            SplitPick('Sara'),
+          ],
         );
         expect(t.group.id, g.id);
         expect(t.group.members.map((m) => m.name), [
@@ -176,7 +173,104 @@ void main() {
           'Omar',
           'Sara',
         ]);
-        expect(t.participants, hasLength(4));
+        expect(t.ids.keys, unorderedEquals(['ali', 'omar', 'sara']));
+      });
+
+      test('split with people from different groups, no group picked: '
+          'Ali (own group) + Omar (in Trip) + someone new', () async {
+        final f = await Flow.open(now: dubai(2026, 12, 2, 9), payday: payday);
+        await addSplitPerson(f.repo, 'Ali');
+        await f.repo.createSplitGroup(
+          name: 'Trip',
+          members: const [
+            NewGroupMember(name: 'Omar'),
+            NewGroupMember(name: 'Zed'),
+          ],
+        );
+        final dinner = await f.spend(
+          'Dinner',
+          400,
+          'dining',
+          at: dubai(2026, 12, 2, 8),
+        );
+        final t = await resolveSplitTarget(
+          f.repo,
+          groups: await f.repo.splitGroups(),
+          people: const [
+            SplitPick('Ali'),
+            SplitPick('Omar'),
+            SplitPick('Sara'),
+          ],
+        );
+        expect(t.group.name, 'Ali, Omar & Sara');
+        // Uneven: I had the big plate.
+        final shares = sharesFrom(SplitMode.amounts, 400, {
+          '': '160',
+          'ali': '80',
+          'omar': '80',
+          'sara': '80',
+        });
+        expect(shares.problem, isNull);
+        await f.repo.addSplitExpense(
+          t.group.id,
+          SplitExpense(
+            id: 'new',
+            title: 'Dinner',
+            paidBy: 'me',
+            amount: 400,
+            participants: [
+              for (final k in ['', 'ali', 'omar', 'sara']) t.idOf(k),
+            ],
+            shares: {
+              for (final e in shares.shares!.entries) t.idOf(e.key): e.value,
+            },
+            date: dinner.date,
+            transactionId: dinner.id,
+          ),
+        );
+        f.refresh();
+        expect((await f.c.read(budgetProvider.future)).spent, 160.0);
+        final people = {
+          for (final (m, v) in peopleBalances(await f.repo.splitGroups()))
+            m.name: v,
+        };
+        expect(people, {'Ali': 80.0, 'Omar': 80.0, 'Sara': 80.0});
+
+        // The same three again lands in the same group, not a new one.
+        final again = await resolveSplitTarget(
+          f.repo,
+          groups: await f.repo.splitGroups(),
+          people: const [
+            SplitPick('sara'),
+            SplitPick('Ali'),
+            SplitPick('Omar'),
+          ],
+        );
+        expect(again.group.id, t.group.id);
+      });
+
+      test('by percent: 50/30/20 of 333.33 adds up to the fils', () async {
+        final r = sharesFrom(SplitMode.percent, 333.33, {
+          '': '50',
+          'a': '30',
+          'b': '20',
+        });
+        expect(r.problem, isNull);
+        final minor = [for (final v in r.shares!.values) (v * 100).round()];
+        expect(minor.reduce((a, b) => a + b), 33333);
+        expect(r.shares![''], closeTo(166.67, 0.011));
+        expect(
+          sharesFrom(SplitMode.percent, 100, {'': '50', 'a': '30'}).problem,
+          '20% still to share out.',
+        );
+        expect(
+          sharesFrom(SplitMode.amounts, 100, {'': '50', 'a': '30'}).problem,
+          'AED 20.00 still to share out.',
+        );
+        expect(
+          sharesFrom(SplitMode.amounts, 100, {'': '80', 'a': '30'}).problem,
+          'Shares are AED 10.00 more than the total.',
+        );
       });
 
       test('remove split: my payment counts in full again', () async {

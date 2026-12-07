@@ -154,4 +154,81 @@ void main() {
     });
     await shutDown(tester);
   });
+
+  testWidgets('split with several people from different groups, by amount, '
+      'then fix the shares', (tester) async {
+    final (app, _, _) = await open(tester);
+    await qaGuard(app, () async {
+      final repo = app.container.read(repositoryProvider);
+      await app.real(() => addSplitPerson(repo, 'Omar'));
+      invalidateLedgerIn(app.container);
+      await app.settle();
+      await app.go('/splits');
+      await tester.tap(find.byKey(const Key('splits-add-expense')));
+      await app.settle();
+      await tester.enterText(find.byKey(const Key('split-title')), 'Brunch');
+      await tester.enterText(find.byKey(const Key('split-amount')), '300');
+      await tester.tap(find.byKey(const ValueKey('split-between-Ali')));
+      await tester.tap(find.byKey(const ValueKey('split-between-Omar')));
+      await app.settle(2);
+      expect(find.text('AED 100.00 each'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('split-mode-amounts')));
+      await app.settle(2);
+      await tester.enterText(
+        find.byKey(const ValueKey('split-share-You')),
+        '150',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('split-share-Ali')),
+        '100',
+      );
+      await app.settle(2);
+      expect(find.text('AED 50.00 still to share out.'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('split-share-Omar')),
+        '50',
+      );
+      await app.settle(2);
+      expect(find.text('Adds up.'), findsOneWidget);
+      final save = find.byKey(const Key('split-save'));
+      await tester.tap(save);
+      await app.settle(8);
+      var all = await groups(app);
+      final brunchGroup = all.firstWhere((g) => g.name == 'Ali & Omar');
+      final e = brunchGroup.expenses.single;
+      expect(shareOf(e, 'me'), 150.0);
+      // Ali's dinner half (60) + brunch 100; Omar 50.
+      var people = {for (final (m, v) in peopleBalances(all)) m.name: v};
+      expect(people, {'Ali': 160.0, 'Omar': 50.0});
+
+      // Fix it later: by percent, 50/25/25.
+      await app.go('/group/${brunchGroup.id}');
+      await tester.tap(find.byKey(ValueKey('group-expense-${e.id}')));
+      await app.settle();
+      expect(find.text('Edit split'), findsOneWidget);
+      expect(find.text('150.00'), findsOneWidget, reason: 'shares come back');
+      await tester.tap(find.byKey(const ValueKey('split-mode-percent')));
+      await app.settle(2);
+      await tester.enterText(
+        find.byKey(const ValueKey('split-share-You')),
+        '50',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('split-share-Ali')),
+        '25',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('split-share-Omar')),
+        '25',
+      );
+      await app.settle(2);
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await app.settle(8);
+      all = await groups(app);
+      people = {for (final (m, v) in peopleBalances(all)) m.name: v};
+      expect(people, {'Ali': 135.0, 'Omar': 75.0});
+    });
+    await shutDown(tester);
+  });
 }

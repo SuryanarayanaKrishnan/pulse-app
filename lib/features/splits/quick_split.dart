@@ -174,117 +174,169 @@ Future<void> settleUpAndTell(
     );
 }
 
-/// Where a split ends up once new people are typed in: the group, who is in
-/// it and who paid, as ids of that group.
+/// Someone picked for a split, matched across groups by name (the same way
+/// [peopleBalances] and the People list do).
+class SplitPick {
+  const SplitPick(this.name, {this.phone});
+  final String name;
+  final String? phone;
+  String get key => personKey(name);
+}
+
+/// How people are matched across groups: by name, ignoring case and spaces.
+String personKey(String name) => name.trim().toLowerCase();
+
+/// Where a split ends up: the group, and each picked person's member id in
+/// it (`me` for you).
 class SplitTarget {
-  const SplitTarget(this.group, this.participants, this.paidBy);
+  const SplitTarget(this.group, this.ids);
   final SplitGroup group;
-  final List<String> participants;
-  final String paidBy;
+
+  /// [personKey] -> member id; you are under [meKey].
+  final Map<String, String> ids;
+  static const meKey = '';
+  String idOf(String key) => key == meKey ? 'me' : ids[key]!;
 }
 
 String _joinNames(List<String> names) => names.length <= 1
     ? names.join()
     : '${names.sublist(0, names.length - 1).join(', ')} & ${names.last}';
 
-/// Adds the people typed in [newNames] to a split in [group] between
-/// [picked] (member ids, `me` included when I am in it) paid by [paidBy].
+/// Finds (or makes) the group for a split between you and [people], picked
+/// from anyone you have split with or typed in new. No group to choose:
 ///
-/// Just you and one new person: their own two-person group (an existing one
-/// with that name is reused). Otherwise, in a real group (three or more
-/// people) they join it. A two-person group is one friend ("you and Ali"),
-/// so nobody new joins it: Ali plus someone new go to a new group
-/// "Ali & Sara".
+/// 1. A group of exactly these people is used ([preferred] first).
+/// 2. A real group ([preferred], three or more people) that holds at least
+///    one of them takes the rest in, so "Trip + Omar" stays in Trip.
+/// 3. One person: their own two-person group ("you and Ali").
+/// 4. Otherwise a new group named after them, "Ali & Sara".
 Future<SplitTarget> resolveSplitTarget(
   PulseRepository repo, {
   required List<SplitGroup> groups,
-  required SplitGroup group,
-  required Set<String> picked,
-  required String paidBy,
-  List<String> newNames = const [],
+  required List<SplitPick> people,
+  SplitGroup? preferred,
 }) async {
-  final picks = {...picked};
-  final fresh = <String>[];
-  for (final raw in newNames) {
-    final n = raw.trim();
-    if (n.isEmpty) continue;
-    final key = n.toLowerCase();
-    if (fresh.any((x) => x.toLowerCase() == key)) continue;
-    final there = group.members
-        .where((m) => m.id != 'me' && m.name.trim().toLowerCase() == key)
-        .firstOrNull;
-    if (there != null) {
-      picks.add(there.id); // already in this group: just pick them
-    } else {
-      fresh.add(n);
-    }
+  final picks = <String, SplitPick>{};
+  for (final p in people) {
+    if (p.name.trim().isEmpty) continue;
+    picks.putIfAbsent(p.key, () => SplitPick(p.name.trim(), phone: p.phone));
   }
-  List<String> ordered(SplitGroup g, Set<String> ids) => [
+  if (picks.isEmpty) throw ArgumentError('Pick someone to split with.');
+  Set<String> keysOf(SplitGroup g) => {
     for (final m in g.members)
-      if (ids.contains(m.id)) m.id,
-  ];
-  if (fresh.isEmpty) {
-    return SplitTarget(group, ordered(group, picks), paidBy);
-  }
+      if (m.id != 'me') personKey(m.name),
+  };
+  SplitTarget target(SplitGroup g) => SplitTarget(g, {
+    for (final m in g.members)
+      if (m.id != 'me' && picks.containsKey(personKey(m.name)))
+        personKey(m.name): m.id,
+  });
   Future<SplitGroup> reload(String id) async =>
       (await repo.splitGroups()).firstWhere((g) => g.id == id);
 
-  final keepOthers = [
-    for (final m in group.members)
-      if (m.id != 'me' && picks.contains(m.id)) m,
-  ];
-  final withMe = picks.contains('me');
-  if (keepOthers.isEmpty && fresh.length == 1) {
-    // Just you and one new person: their own two-person group.
-    final key = fresh.single.toLowerCase();
-    final known = [
-      for (final g in groups)
-        if (g.members.length == 2)
-          for (final m in g.members)
-            if (m.id != 'me' && m.name.trim().toLowerCase() == key)
-              SplitPerson(groupId: g.id, memberId: m.id, name: m.name),
-    ].firstOrNull;
-    final person = known ?? await addSplitPerson(repo, fresh.single);
-    final g = await reload(person.groupId);
-    return SplitTarget(
-      g,
-      ordered(g, {if (withMe) 'me', person.memberId}),
-      'me',
-    );
-  }
-  if (group.members.length != 2) {
-    for (final n in fresh) {
-      final m = await repo.addMember(group.id, name: n);
-      picks.add(m.id);
-    }
-    final g = await reload(group.id);
-    return SplitTarget(g, ordered(g, picks), paidBy);
+  final want = picks.keys.toSet();
+  bool exact(SplitGroup g) {
+    final k = keysOf(g);
+    return k.length == want.length && k.containsAll(want);
   }
 
-  final names = [for (final m in keepOthers) m.name, ...fresh];
+  if (preferred != null && exact(preferred)) return target(preferred);
+  final same = groups.where(exact).firstOrNull;
+  if (same != null) return target(same);
+
+  if (preferred != null && preferred.members.length > 2) {
+    final have = keysOf(preferred);
+    if (want.any(have.contains)) {
+      for (final k in want.where((k) => !have.contains(k))) {
+        await repo.addMember(
+          preferred.id,
+          name: picks[k]!.name,
+          phone: picks[k]!.phone,
+        );
+      }
+      return target(await reload(preferred.id));
+    }
+  }
+
+  if (picks.length == 1) {
+    final p = picks.values.single;
+    final made = await repo.createSplitGroup(
+      name: p.name,
+      emoji: '🙂',
+      members: [NewGroupMember(name: p.name, phone: p.phone)],
+    );
+    return target(made);
+  }
   final made = await repo.createSplitGroup(
-    name: _joinNames(names),
+    name: _joinNames([for (final p in picks.values) p.name]),
     emoji: '👥',
     members: [
-      for (final m in keepOthers) NewGroupMember(name: m.name, phone: m.phone),
-      for (final n in fresh) NewGroupMember(name: n),
+      for (final p in picks.values)
+        NewGroupMember(name: p.name, phone: p.phone),
     ],
   );
-  String idFor(String oldId) {
-    if (oldId == 'me') return 'me';
-    final name = group.member(oldId)?.name;
-    return made.members
-            .where((m) => m.id != 'me' && m.name == name)
-            .firstOrNull
-            ?.id ??
-        'me';
-  }
-
-  final ids = {
-    if (withMe) 'me',
-    for (final m in keepOthers) idFor(m.id),
-    for (final m in made.members)
-      if (fresh.contains(m.name)) m.id,
-  };
-  return SplitTarget(made, ordered(made, ids), idFor(paidBy));
+  return target(made);
 }
+
+/// How a split is shared out.
+enum SplitMode { equally, amounts, percent }
+
+/// Turns what was typed per person into amounts that add up to [total]
+/// exactly (fils): amounts as typed, or percentages of the total with any
+/// rounding fils on the last person. Null with a reason when they do not add
+/// up.
+({Map<String, double>? shares, String? problem}) sharesFrom(
+  SplitMode mode,
+  double total,
+  Map<String, String> typed,
+) {
+  if (mode == SplitMode.equally) return (shares: null, problem: null);
+  final vals = <String, double>{};
+  for (final e in typed.entries) {
+    final v = double.tryParse(e.value.trim().replaceAll(',', '')) ?? 0;
+    if (v < 0 || !v.isFinite) {
+      return (shares: null, problem: 'Shares cannot be below zero.');
+    }
+    vals[e.key] = v;
+  }
+  final totalMinor = (total * 100).round();
+  if (mode == SplitMode.amounts) {
+    final sum = vals.values.fold(0, (a, v) => a + (v * 100).round());
+    if (sum != totalMinor) {
+      final left = (totalMinor - sum) / 100;
+      return (
+        shares: null,
+        problem: left > 0
+            ? '${Money.aed(left)} still to share out.'
+            : 'Shares are ${Money.aed(-left)} more than the total.',
+      );
+    }
+    return (
+      shares: {for (final e in vals.entries) e.key: e.value},
+      problem: null,
+    );
+  }
+  final pct = vals.values.fold(0.0, (a, v) => a + v);
+  if ((pct - 100).abs() > 0.001) {
+    return (
+      shares: null,
+      problem: pct < 100
+          ? '${_pct(100 - pct)}% still to share out.'
+          : 'Percentages add up to ${_pct(pct)}%, not 100%.',
+    );
+  }
+  final out = <String, double>{};
+  var used = 0;
+  final keys = vals.keys.toList();
+  for (final (i, k) in keys.indexed) {
+    final minor = i == keys.length - 1
+        ? totalMinor - used
+        : (totalMinor * vals[k]! / 100).round();
+    used += minor;
+    out[k] = minor / 100;
+  }
+  return (shares: out, problem: null);
+}
+
+String _pct(double v) =>
+    v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);

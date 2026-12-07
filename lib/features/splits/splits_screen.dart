@@ -372,6 +372,9 @@ class AddSplitSheet extends ConsumerStatefulWidget {
     this.newPerson = false,
   });
   final List<SplitGroup> groups;
+
+  /// Opened from a group (or the group of the split being fixed): its people
+  /// are picked to start with.
   final SplitGroup? initial;
 
   /// Split a payment you already have: its merchant and amount are filled in
@@ -387,7 +390,17 @@ class AddSplitSheet extends ConsumerStatefulWidget {
   ConsumerState<AddSplitSheet> createState() => _AddSplitSheetState();
 }
 
+/// Someone on the "With" list.
+class _Person {
+  _Person(this.name, {this.phone});
+  final String name;
+  final String? phone;
+  String get key => personKey(name);
+}
+
 class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
+  static const _me = SplitTarget.meKey;
+
   late final _title = TextEditingController(
     text: widget.editing?.title ?? widget.fromTransaction?.merchant,
   );
@@ -398,17 +411,21 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   final _newName = TextEditingController();
   final _newNameFocus = FocusNode();
 
-  /// Who paid: 'me', or a member id when you are logging a bill a friend paid.
-  late String _paidBy = widget.editing?.paidBy ?? 'me';
-  late SplitGroup _group = widget.initial ?? widget.groups.first;
-  late Set<String> _with = widget.editing != null
-      ? {...widget.editing!.participants}
-      : widget.newPerson
-      ? {'me'}
-      : _group.members.map((m) => m.id).toSet();
+  /// Everyone you can split with: the group's people first, then everyone
+  /// you have split with before, then people typed in.
+  late final List<_Person> _people = _initialPeople();
 
-  /// People typed in who are not in the group yet.
-  final _newNames = <String>[];
+  /// Picked [personKey]s; you are [_me].
+  late final Set<String> _picked = _initialPicked();
+
+  /// Who paid, as a [personKey] ([_me] for you).
+  late String _paidBy = _keyOfMember(widget.editing?.paidBy) ?? _me;
+
+  late SplitMode _mode = widget.editing?.shares != null
+      ? SplitMode.amounts
+      : SplitMode.equally;
+  final _shareText = <String, TextEditingController>{};
+
   late bool _typing = widget.newPerson;
 
   bool get _editing => widget.editing != null;
@@ -418,25 +435,103 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
       widget.fromTransaction != null ||
       (widget.editing?.transactionId != null && widget.editing?.paidBy == 'me');
 
+  String? _keyOfMember(String? id) {
+    if (id == null || id == 'me') return null;
+    final m = widget.initial?.member(id);
+    return m == null ? null : personKey(m.name);
+  }
+
+  List<_Person> _initialPeople() {
+    final out = <_Person>[];
+    final seen = <String>{};
+    void add(String name, String? phone) {
+      final k = personKey(name);
+      if (k.isEmpty || !seen.add(k)) return;
+      out.add(_Person(name.trim(), phone: phone));
+    }
+
+    for (final m in widget.initial?.members ?? const <Member>[]) {
+      if (m.id != 'me') add(m.name, m.phone);
+    }
+    final everyone = {
+      for (final g in widget.groups)
+        for (final m in g.members)
+          if (m.id != 'me') personKey(m.name): m,
+    };
+    for (final p in splitPeople(widget.groups)) {
+      add(p.name, everyone[personKey(p.name)]?.phone);
+    }
+    return out;
+  }
+
+  Set<String> _initialPicked() {
+    final e = widget.editing;
+    if (e != null) {
+      return {
+        for (final id in e.participants)
+          if (id == 'me') _me else ?_keyOfMember(id),
+      };
+    }
+    if (widget.newPerson || widget.initial == null) return {_me};
+    return {
+      _me,
+      for (final m in widget.initial!.members)
+        if (m.id != 'me') personKey(m.name),
+    };
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.editing;
+    if (e?.shares != null) {
+      for (final en in e!.shares!.entries) {
+        final k = en.key == 'me' ? _me : _keyOfMember(en.key);
+        if (k != null) _ctl(k).text = en.value.toStringAsFixed(2);
+      }
+    }
+  }
+
+  TextEditingController _ctl(String key) =>
+      _shareText.putIfAbsent(key, TextEditingController.new);
+
   @override
   void dispose() {
     _title.dispose();
     _amount.dispose();
     _newName.dispose();
     _newNameFocus.dispose();
+    for (final c in _shareText.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   String? _error;
   bool _busy = false;
 
+  /// Picked, in list order, you first.
+  List<String> get _order => [
+    if (_picked.contains(_me)) _me,
+    for (final p in _people)
+      if (_picked.contains(p.key)) p.key,
+  ];
+
+  String _nameOf(String key) =>
+      key == _me ? 'You' : _people.firstWhere((p) => p.key == key).name;
+
+  void _toggle(String key) => setState(() {
+    if (!_picked.remove(key)) _picked.add(key);
+    if (!_picked.contains(_paidBy)) _paidBy = _me;
+  });
+
   void _addTyped() {
     final n = _newName.text.trim();
     if (n.isEmpty) return;
     setState(() {
-      if (!_newNames.any((x) => x.toLowerCase() == n.toLowerCase())) {
-        _newNames.add(n);
-      }
+      final k = personKey(n);
+      if (!_people.any((p) => p.key == k)) _people.add(_Person(n));
+      _picked.add(k);
       _newName.clear();
     });
   }
@@ -444,14 +539,20 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   Future<void> _save() async {
     _addTyped();
     final amt = double.tryParse(_amount.text.replaceAll(',', ''));
-    final others = _with.where((id) => id != 'me').length + _newNames.length;
-    final problem = _title.text.trim().isEmpty
+    final others = _picked.where((k) => k != _me).toList();
+    var problem = _title.text.trim().isEmpty
         ? 'Say what it was for.'
         : (amt == null || amt <= 0)
         ? 'Enter an amount above zero.'
-        : others == 0
+        : others.isEmpty
         ? 'Pick someone to split with, or add a name.'
         : null;
+    final order = _order;
+    final typed = {for (final k in order) k: _ctl(k).text};
+    final shared = problem == null
+        ? sharesFrom(_mode, amt!, typed)
+        : (shares: null, problem: null);
+    problem ??= shared.problem;
     if (problem != null) {
       setState(() => _error = problem);
       return;
@@ -466,20 +567,25 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
       final t = await resolveSplitTarget(
         repo,
         groups: groups,
-        group: _group,
-        picked: _with,
-        paidBy: _paidBy,
-        newNames: _newNames,
+        preferred: widget.initial,
+        people: [
+          for (final p in _people)
+            if (_picked.contains(p.key)) SplitPick(p.name, phone: p.phone),
+        ],
       );
       final old = widget.editing;
+      final paidBy = t.idOf(_paidBy);
       final expense = SplitExpense(
         id: old?.id ?? 'new${DateTime.now().microsecondsSinceEpoch}',
         title: _title.text.trim(),
-        paidBy: t.paidBy,
+        paidBy: paidBy,
         amount: amt!,
-        participants: t.participants,
+        participants: [for (final k in order) t.idOf(k)],
+        shares: shared.shares == null
+            ? null
+            : {for (final e in shared.shares!.entries) t.idOf(e.key): e.value},
         date: old?.date ?? widget.fromTransaction?.date ?? DateTime.now(),
-        transactionId: t.paidBy == 'me'
+        transactionId: paidBy == 'me'
             ? (old?.transactionId ?? widget.fromTransaction?.id)
             : null,
       );
@@ -492,7 +598,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
         if (t.group.id == from) {
           await ledger.updateSplitExpense(from, expense);
         } else {
-          // Moved to other people: out of the old group, into the new one.
+          // Now with other people: out of the old group, into the new one.
           await ledger.deleteSplitExpense(from, old.id);
           await repo.addSplitExpense(
             t.group.id,
@@ -502,6 +608,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
               paidBy: expense.paidBy,
               amount: expense.amount,
               participants: expense.participants,
+              shares: expense.shares,
               date: expense.date,
               transactionId: expense.transactionId,
             ),
@@ -562,173 +669,223 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     }
   }
 
+  /// What is left to share out, under the per-person fields.
+  String? _leftLine() {
+    if (_mode == SplitMode.equally) return null;
+    final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
+    final r = sharesFrom(_mode, total, {
+      for (final k in _order) k: _ctl(k).text,
+    });
+    return r.problem ?? 'Adds up.';
+  }
+
   @override
-  Widget build(BuildContext context) => SheetScaffold(
-    title: _editing ? 'Edit split' : 'Add expense',
-    subtitle: _editing
-        ? 'Change the amount or the people. Saved for everyone in it.'
-        : widget.fromTransaction != null
-        ? 'Your payment, split equally. Change the amount if needed.'
-        : _paidBy == 'me'
-        ? 'You paid. Split equally.'
-        : 'Someone else paid. Your share lands in your transactions.',
-    footer: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PrimaryButton(
-          key: const Key('split-save'),
-          label: _editing ? 'Save changes' : 'Add expense',
-          loading: _busy,
-          onPressed: _save,
-        ),
-        if (_editing) ...[
-          const SizedBox(height: Space.sm),
-          Center(
-            child: TextAction(
-              'Remove split',
-              key: const Key('split-remove'),
-              color: context.pc.negative,
-              onTap: _busy ? null : _remove,
+  Widget build(BuildContext context) {
+    final order = _order;
+    final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
+    final each = order.isEmpty ? 0.0 : total / order.length;
+    return SheetScaffold(
+      title: _editing ? 'Edit split' : 'Add expense',
+      subtitle: _editing
+          ? 'Change the amount, the people or the shares.'
+          : widget.fromTransaction != null
+          ? 'Your payment. Pick who shares it.'
+          : 'Pick who shares it. Equal unless you change it.',
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PrimaryButton(
+            key: const Key('split-save'),
+            label: _editing ? 'Save changes' : 'Add expense',
+            loading: _busy,
+            onPressed: _save,
+          ),
+          if (_editing) ...[
+            const SizedBox(height: Space.sm),
+            Center(
+              child: TextAction(
+                'Remove split',
+                key: const Key('split-remove'),
+                color: context.pc.negative,
+                onTap: _busy ? null : _remove,
+              ),
+            ),
+          ],
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const Key('split-title'),
+            controller: _title,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(hintText: 'What was it for?'),
+          ),
+          const SizedBox(height: Space.md),
+          TextField(
+            key: const Key('split-amount'),
+            controller: _amount,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              hintText: 'Amount',
+              prefixIcon: CurrencyPrefix('AED'),
+              prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
           ),
-        ],
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.groups.length > 1) ...[
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            children: [
-              for (final g in widget.groups)
-                Pill(
-                  g.name,
-                  key: ValueKey('split-group-${g.name}'),
-                  selected: g.id == _group.id,
-                  onTap: () => setState(() {
-                    if (g.id == _group.id) return;
-                    _group = g;
-                    _paidBy = 'me';
-                    _with = g.members.map((m) => m.id).toSet();
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: Space.lg),
-        ],
-        TextField(
-          key: const Key('split-title'),
-          controller: _title,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'What was it for?'),
-        ),
-        const SizedBox(height: Space.md),
-        TextField(
-          key: const Key('split-amount'),
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            hintText: 'Amount',
-            prefixIcon: CurrencyPrefix('AED'),
-            prefixIconConstraints: kCurrencyPrefixConstraints,
-          ),
-        ),
-        if (!_myPayment && _group.members.length > 1) ...[
           const SizedBox(height: Space.xl),
-          Text('Paid by', style: context.tt.bodySmall),
+          Text('Split with', style: context.tt.bodySmall),
           const SizedBox(height: Space.sm),
           Wrap(
-            key: const Key('paid-by'),
+            key: const Key('split-with'),
             spacing: Space.sm,
             runSpacing: Space.sm,
             children: [
-              for (final m in _group.members)
+              Pill(
+                'You',
+                key: const ValueKey('split-between-You'),
+                selected: _picked.contains(_me),
+                onTap: () => _toggle(_me),
+              ),
+              for (final p in _people)
                 Pill(
-                  m.id == 'me' ? 'You' : m.name,
-                  key: ValueKey('paid-by-${m.id == 'me' ? 'You' : m.name}'),
-                  selected: _paidBy == m.id,
-                  onTap: () => setState(() => _paidBy = m.id),
+                  p.name,
+                  key: ValueKey('split-between-${p.name}'),
+                  selected: _picked.contains(p.key),
+                  onTap: () => _toggle(p.key),
+                ),
+              if (!_typing)
+                Pill(
+                  'Someone new',
+                  key: const Key('split-add-person'),
+                  icon: Icons.add_rounded,
+                  selected: false,
+                  onTap: () {
+                    setState(() => _typing = true);
+                    _newNameFocus.requestFocus();
+                  },
                 ),
             ],
           ),
-        ],
-        const SizedBox(height: Space.xl),
-        Text('Split between', style: context.tt.bodySmall),
-        const SizedBox(height: Space.sm),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [
-            for (final m in _group.members)
-              Pill(
-                m.name,
-                key: ValueKey('split-between-${m.name}'),
-                selected: _with.contains(m.id),
-                onTap: () => setState(
-                  () => _with.contains(m.id)
-                      ? _with.remove(m.id)
-                      : _with.add(m.id),
+          if (_typing) ...[
+            const SizedBox(height: Space.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('split-new-name'),
+                    controller: _newName,
+                    focusNode: _newNameFocus,
+                    autofocus: widget.newPerson,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _addTyped(),
+                    decoration: const InputDecoration(hintText: 'Their name'),
+                  ),
                 ),
-              ),
-            for (final n in _newNames)
-              Pill(
-                n,
-                key: ValueKey('split-between-$n'),
-                selected: true,
-                icon: Icons.close_rounded,
-                onTap: () => setState(() => _newNames.remove(n)),
-              ),
-            if (!_typing)
-              Pill(
-                'Someone new',
-                key: const Key('split-add-person'),
-                icon: Icons.add_rounded,
-                selected: false,
-                onTap: () {
-                  setState(() => _typing = true);
-                  _newNameFocus.requestFocus();
-                },
-              ),
+                const SizedBox(width: Space.sm),
+                IconButton(
+                  key: const Key('split-new-name-add'),
+                  tooltip: 'Add',
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  onPressed: _addTyped,
+                ),
+              ],
+            ),
           ],
-        ),
-        if (_typing) ...[
-          const SizedBox(height: Space.sm),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('split-new-name'),
-                  controller: _newName,
-                  focusNode: _newNameFocus,
-                  autofocus: widget.newPerson,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _addTyped(),
-                  decoration: const InputDecoration(hintText: 'Their name'),
+          if (!_myPayment && order.length > 1) ...[
+            const SizedBox(height: Space.xl),
+            Text('Paid by', style: context.tt.bodySmall),
+            const SizedBox(height: Space.sm),
+            Wrap(
+              key: const Key('paid-by'),
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final k in order)
+                  Pill(
+                    _nameOf(k),
+                    key: ValueKey('paid-by-${_nameOf(k)}'),
+                    selected: _paidBy == k,
+                    onTap: () => setState(() => _paidBy = k),
+                  ),
+              ],
+            ),
+          ],
+          if (order.length > 1) ...[
+            const SizedBox(height: Space.xl),
+            Text('How', style: context.tt.bodySmall),
+            const SizedBox(height: Space.sm),
+            Wrap(
+              spacing: Space.sm,
+              children: [
+                for (final (m, label) in [
+                  (SplitMode.equally, 'Equally'),
+                  (SplitMode.amounts, 'By amount'),
+                  (SplitMode.percent, 'By %'),
+                ])
+                  Pill(
+                    label,
+                    key: ValueKey('split-mode-${m.name}'),
+                    selected: _mode == m,
+                    onTap: () => setState(() => _mode = m),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.sm),
+            if (_mode == SplitMode.equally)
+              Text(
+                '${Money.aed(each)} each',
+                key: const Key('split-each'),
+                style: context.tt.bodyMedium,
+              )
+            else ...[
+              for (final k in order)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.sm),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(_nameOf(k), style: context.tt.bodyLarge),
+                      ),
+                      SizedBox(
+                        width: 130,
+                        child: TextField(
+                          key: ValueKey('split-share-${_nameOf(k)}'),
+                          controller: _ctl(k),
+                          onChanged: (_) => setState(() {}),
+                          textAlign: TextAlign.end,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: _mode == SplitMode.percent ? '%' : '0.00',
+                            suffixText: _mode == SplitMode.percent ? '%' : null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: Space.sm),
-              IconButton(
-                key: const Key('split-new-name-add'),
-                tooltip: 'Add',
-                icon: const Icon(Icons.add_circle_outline_rounded),
-                onPressed: _addTyped,
+              Text(
+                _leftLine() ?? '',
+                key: const Key('split-left'),
+                style: context.tt.bodySmall,
               ),
             ],
-          ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: Space.md),
+            Text(
+              _error!,
+              key: const Key('expense-error'),
+              style: context.tt.bodySmall!.copyWith(color: context.pc.negative),
+            ),
+          ],
         ],
-        if (_error != null) ...[
-          const SizedBox(height: Space.md),
-          Text(
-            _error!,
-            key: const Key('expense-error'),
-            style: context.tt.bodySmall!.copyWith(color: context.pc.negative),
-          ),
-        ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
