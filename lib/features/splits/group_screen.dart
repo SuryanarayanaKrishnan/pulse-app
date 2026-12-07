@@ -209,10 +209,15 @@ class _Body extends ConsumerWidget {
           children: [
             for (final e in g.expenses)
               ListRow(
+                key: ValueKey('group-expense-${e.id}'),
                 title: e.title,
                 subtitle:
                     '${g.member(e.paidBy)?.name ?? 'Someone'} paid · ${DateFormat('d MMM').format(e.date)}',
                 trailing: _ExpenseEffect(e),
+                // Wrong amount, wrong people: one tap to fix it.
+                onTap: canEditSplits(ref)
+                    ? () => showEditSplit(context, ref, g, e)
+                    : null,
               ),
             for (final s in g.settlements)
               ListRow(

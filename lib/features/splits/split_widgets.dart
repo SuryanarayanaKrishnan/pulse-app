@@ -310,17 +310,26 @@ class _ContactPickerSheetState extends ConsumerState<ContactPickerSheet> {
     });
   }
 
-  int get _count => _selected.length + _manual.length;
+  /// Picked contacts, added names, and a name still being typed (Add takes
+  /// it too).
+  int get _count =>
+      _selected.length +
+      _manual.length +
+      (_manualName.text.trim().isEmpty ? 0 : 1);
 
   Future<void> _load() async {
     final src = ref.read(contactsSourceProvider);
     try {
-      final access = await src.requestAccess();
+      // A permission prompt or address book that never answers must not
+      // leave a spinner: adding by name below always works.
+      final access = await src.requestAccess().timeout(
+        const Duration(seconds: 20),
+      );
       if (access == ContactsAccess.denied) {
         if (mounted) setState(() => _access = access);
         return;
       }
-      final list = await src.load();
+      final list = await src.load().timeout(const Duration(seconds: 20));
       final existing = {
         for (final m in widget.group?.members ?? const <Member>[]) ?m.phone,
         ...widget.exclude,
@@ -337,6 +346,7 @@ class _ContactPickerSheetState extends ConsumerState<ContactPickerSheet> {
       final matched = await ref
           .read(repositoryProvider)
           .matchContacts(byHash.keys.toList())
+          .timeout(const Duration(seconds: 8))
           .catchError((_) => <String>{});
       if (!mounted) return;
       setState(() {
@@ -530,9 +540,7 @@ class _ContactPickerSheetState extends ConsumerState<ContactPickerSheet> {
                 ? 'Add people'
                 : 'Add $_count ${_count == 1 ? 'person' : 'people'}',
             loading: _busy,
-            onPressed: (_count == 0 && _manualName.text.trim().isEmpty)
-                ? null
-                : _add,
+            onPressed: _count == 0 ? null : _add,
           ),
         ],
       ),

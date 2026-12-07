@@ -202,6 +202,28 @@ Future<void> splitShareJourney({
   await b.svc.sync(g.id);
   await a.svc.sync(g.id);
   expect((await a.txs()).any((t) => t.id == splitShareTxId(coffee.id)), isTrue);
+  // Ali fixes the amount first (it was 30): Surya's share follows.
+  await (b.f.repo as SplitLedger).updateSplitExpense(
+    g.id,
+    SplitExpense(
+      id: coffee.id,
+      title: 'Coffee',
+      paidBy: 'me',
+      amount: 30,
+      participants: ['me', surya],
+      date: coffee.date,
+    ),
+  );
+  await b.svc.sync(g.id);
+  await a.svc.sync(g.id);
+  expect(
+    (await a.txs())
+        .where((t) => t.id == splitShareTxId(coffee.id))
+        .single
+        .amount,
+    15.0,
+    reason: 'a fixed split reaches the other phone, share and all',
+  );
   await (b.f.repo as SplitLedger).deleteSplitExpense(g.id, coffee.id);
   await b.svc.sync(g.id);
   await a.svc.sync(g.id);

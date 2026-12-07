@@ -306,6 +306,10 @@ abstract interface class SplitLedger {
   /// Removes the expense [expenseId] from [groupId].
   Future<void> deleteSplitExpense(String groupId, String expenseId);
 
+  /// Fixes a split: [expense] (same id) replaces what [groupId] has for it,
+  /// and my share of it in my transactions follows.
+  Future<SplitExpense> updateSplitExpense(String groupId, SplitExpense expense);
+
   /// Marks [txId] as money moving between you and a friend to settle a
   /// split (they paid you back, or you paid them): not income, not spending.
   /// [on] false puts it back as it was.
