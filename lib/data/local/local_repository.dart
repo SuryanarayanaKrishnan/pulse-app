@@ -678,8 +678,39 @@ class LocalPulseRepository
   }
 
   @override
-  Future<void> deleteSplitExpense(String groupId, String expenseId) =>
-      _splits.deleteExpense(groupId, expenseId);
+  Future<void> deleteSplitExpense(String groupId, String expenseId) async {
+    await _splits.deleteExpense(groupId, expenseId);
+    // My share of what a friend paid goes with it.
+    await (db.delete(
+      db.transactions,
+    )..where((t) => t.id.equals(splitShareTxId(expenseId)))).go();
+  }
+
+  @override
+  Future<SplitExpense> updateSplitExpense(
+    String groupId,
+    SplitExpense expense,
+  ) async {
+    if (!await _splits.updateExpense(groupId, expense)) {
+      throw ArgumentError('That split is no longer there.');
+    }
+    final shareId = splitShareTxId(expense.id);
+    final share = expense.paidBy == 'me' ? 0.0 : shareOf(expense, 'me');
+    if (share <= 0) {
+      // I paid it now, or I am no longer in it: no share of mine to log.
+      await (db.delete(
+        db.transactions,
+      )..where((t) => t.id.equals(shareId))).go();
+    } else {
+      // Written again from the fixed split (amount, title, who paid). A
+      // share I had deleted stays deleted.
+      await (db.delete(
+        db.transactions,
+      )..where((t) => t.id.equals(shareId) & t.deletedAt.isNull())).go();
+      await _recordOwedShares([await _splits.group(groupId)]);
+    }
+    return expense;
+  }
 
   /// Tag on a payment that settled a split; it is kept out of budgets.
   static const splitPaybackTag = 'split_payback';
@@ -2704,7 +2735,16 @@ class LocalPulseRepository
         final exists = await (db.select(
           db.transactions,
         )..where((t) => t.id.equals(id))).getSingleOrNull();
-        if (exists != null) continue;
+        if (exists != null) {
+          // The split was changed (here or on a friend's phone): my share
+          // follows. One I deleted stays deleted.
+          final minor = (share * 100).round();
+          if (exists.deletedAt == null && exists.amountMinor != minor) {
+            await (db.update(db.transactions)..where((t) => t.id.equals(id)))
+                .write(TransactionsCompanion(amountMinor: Value(minor)));
+          }
+          continue;
+        }
         final payer = g.member(e.paidBy)?.name ?? 'someone';
         final acct = await _cashAccount();
         final catId = await _categoryId(SpendCategory.other);

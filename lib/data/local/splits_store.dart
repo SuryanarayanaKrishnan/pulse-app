@@ -324,6 +324,34 @@ class LocalSplitsStore {
     db.splitSettlements,
   )..where((t) => t.id.equals(settlementId) & t.groupId.equals(groupId))).go();
 
+  /// Rewrites expense [e] (same id) in [groupId]: what it was for, the
+  /// amount, who paid and who is in it. Returns false when there is no such
+  /// expense.
+  Future<bool> updateExpense(String groupId, SplitExpense e) async {
+    final n =
+        await (db.update(
+          db.splitExpenses,
+        )..where((t) => t.id.equals(e.id) & t.groupId.equals(groupId))).write(
+          SplitExpensesCompanion(
+            title: Value(e.title),
+            paidBy: Value(e.paidBy),
+            amountMinor: Value(_minor(e.amount)),
+            participants: Value(jsonEncode(e.participants)),
+            shares: Value(
+              e.shares == null
+                  ? null
+                  : jsonEncode({
+                      for (final en in e.shares!.entries)
+                        en.key: _minor(en.value),
+                    }),
+            ),
+            date: Value(e.date),
+            transactionId: Value(e.transactionId),
+          ),
+        );
+    return n > 0;
+  }
+
   Future<void> deleteExpense(String groupId, String expenseId) => (db.delete(
     db.splitExpenses,
   )..where((t) => t.id.equals(expenseId) & t.groupId.equals(groupId))).go();

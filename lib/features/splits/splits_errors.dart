@@ -9,6 +9,7 @@ import '../../data/api/api_exception.dart';
 enum SplitsAction {
   createGroup('create_group', 'create the group'),
   addExpense('add_expense', 'add the expense'),
+  editExpense('edit_expense', 'change the split'),
   addPeople('add_people', 'add people'),
   settle('settle', 'mark it as paid'),
   confirm('confirm', 'confirm the payment');

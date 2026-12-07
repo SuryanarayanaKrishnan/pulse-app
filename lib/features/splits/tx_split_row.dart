@@ -16,8 +16,9 @@ import 'splits_screen.dart';
 Future<void> startSplitFromTransaction(
   BuildContext context,
   WidgetRef ref,
-  Transaction tx,
-) async {
+  Transaction tx, {
+  bool newPerson = false,
+}) async {
   var groups = ref.read(splitGroupsProvider).value ?? const <SplitGroup>[];
   if (groups.isEmpty) {
     final made = await showCreateGroupSheet(context);
@@ -28,7 +29,11 @@ Future<void> startSplitFromTransaction(
   await showPulseSheet<void>(
     context,
     full: true,
-    builder: (_) => AddSplitSheet(groups: groups, fromTransaction: tx),
+    builder: (_) => AddSplitSheet(
+      groups: groups,
+      fromTransaction: tx,
+      newPerson: newPerson,
+    ),
   );
 }
 
@@ -69,6 +74,11 @@ class TxSplitRow extends ConsumerWidget {
                   ? shareLine(e.amount, mine, who)
                   : 'Your share ${Money.aed(mine)} · others owe you ${Money.aed(e.amount - mine)}')
             : 'Your share ${Money.aed(mine)} · $payer paid',
+        // Split with the wrong person or the wrong amount: fix it here.
+        chevron: canEditSplits(ref),
+        onTap: canEditSplits(ref)
+            ? () => showEditSplit(context, ref, g, e)
+            : null,
       );
     }
     if (tx.isIncome || tx.excluded || tx.isOwnTransfer) {
@@ -99,7 +109,13 @@ class TxSplitRow extends ConsumerWidget {
             max: 3,
             newLabel: people.isEmpty ? 'Split this' : 'Someone else',
             onPick: (p) => p == null
-                ? startSplitFromTransaction(context, ref, tx)
+                ? startSplitFromTransaction(
+                    context,
+                    ref,
+                    tx,
+                    // "Someone else": straight to typing their name.
+                    newPerson: people.isNotEmpty,
+                  )
                 : quickSplitAndTell(context, ref, tx, p),
           ),
         ],
