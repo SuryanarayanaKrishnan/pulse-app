@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
 # Plays recorded payment sentences into the iPhone simulator's microphone
-# when the app asks for one (integration_test/voice_e2e_test.dart writes
-# tmp/pulse_play_<clip> in the app's container). The Mac's default output and
-# input are a BlackHole virtual cable, so what afplay plays is what the
-# simulator's microphone hears.
-# Usage: tool/voice_e2e_player.sh <udid> <bundle id> <seconds>
+# when the app's test asks for one: integration_test/voice_e2e_test.dart
+# prints "PULSE_PLAY <clip>" and this follows the test's log. The Mac's
+# default output and input are a BlackHole virtual cable, so what afplay
+# plays is what the simulator's microphone hears.
+# Usage: tool/voice_e2e_player.sh <test log> <seconds>
 set -uo pipefail
-UDID=$1; BUNDLE=$2; SECS=${3:-600}
+LOG=$1; SECS=${2:-1500}
 CLIPS="$(cd "$(dirname "$0")/.." && pwd)/test/voice/clips/e2e"
-end=$((SECONDS + SECS))
-while [ $SECONDS -lt $end ]; do
-  DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
-  if [ -n "$DATA" ]; then
-    for m in "$DATA"/tmp/pulse_play_*; do
-      [ -e "$m" ] || continue
-      clip=$(basename "$m" | sed 's/^pulse_play_//')
-      rm -f "$m"
+touch "$LOG"
+echo "player: following $LOG, clips in $CLIPS"
+timeout "$SECS" tail -n 0 -F "$LOG" 2>/dev/null | while IFS= read -r line; do
+  case "$line" in
+    *PULSE_PLAY\ *)
+      clip=$(echo "$line" | sed -E 's/.*PULSE_PLAY ([a-z0-9_]+).*/\1/')
       echo "PLAY $clip at $(date +%T)"
-      afplay "$CLIPS/$clip.wav" || echo "afplay failed for $clip"
-    done
-  fi
-  sleep 0.3
+      afplay "$CLIPS/$clip.wav" && echo "played $clip" || echo "afplay failed for $clip"
+      ;;
+  esac
 done

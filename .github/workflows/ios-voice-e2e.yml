@@ -51,7 +51,7 @@ jobs:
       - name: Virtual microphone (BlackHole) as the Mac's input and output
         run: |
           brew install --cask blackhole-2ch || true
-          brew install switchaudio-osx
+          brew install switchaudio-osx sox
           sudo killall coreaudiod || true
           sleep 5
           SwitchAudioSource -a
@@ -83,7 +83,14 @@ jobs:
           mkdir -p proof
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force proof/voice_e2e.mp4 &
           VID=$!
-          tool/voice_e2e_player.sh "$UDID" com.pulse.pulse 1500 > proof/player.log 2>&1 &
+          : > proof/test.log
+          tool/voice_e2e_player.sh proof/test.log 1500 > proof/player.log 2>&1 &
+          # Check the cable: what afplay plays must come back on the input.
+          sox -q -d -n trim 0 3 stat > proof/cable.txt 2>&1 &
+          SOX=$!
+          afplay test/voice/clips/e2e/carrefour.wav
+          wait $SOX || true
+          grep -E "RMS|Maximum amplitude" proof/cable.txt | sed 's/^/cable: /' || cat proof/cable.txt
           set +e
           flutter test integration_test/voice_e2e_test.dart -d "$UDID" \
             --dart-define=DEV_SKIP_ONBOARDING=true --reporter expanded 2>&1 | tee proof/test.log

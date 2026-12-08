@@ -1,9 +1,6 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pulse/main.dart' as app;
 
 /// The whole voice journey in the REAL app on an iPhone simulator, through
@@ -53,7 +50,6 @@ void main() {
       reason: 'home with the mic button',
     );
     await wait(t, const Duration(seconds: 2));
-    final tmp = (await t.runAsync(getTemporaryDirectory))!;
 
     Future<Map<String, String>> say(String clip) async {
       await t.tap(find.byKey(const Key('quick_voice')));
@@ -68,9 +64,8 @@ void main() {
       );
       // Give the model a moment to load, then ask the Mac to play the clip.
       await wait(t, const Duration(milliseconds: 1500));
-      await t.runAsync(
-        () => File('${tmp.path}/pulse_play_$clip').writeAsString(clip),
-      );
+      // ignore: avoid_print
+      print('PULSE_PLAY $clip');
       final done = await waitFor(
         t,
         find.byKey(const Key('voice_recorded')).hitTestable(),
