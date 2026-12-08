@@ -170,14 +170,12 @@ class OfferSheet extends ConsumerWidget {
         ],
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.all(Space.gutter),
+    // The standard sheet, so a long offer scrolls on a small phone.
+    return SheetScaffold(
+      title: '${o.card.issuer} ${o.card.name}',
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${o.card.issuer} ${o.card.name}', style: context.tt.titleLarge),
-          const SizedBox(height: Space.md),
           Text(o.text, style: context.tt.bodyLarge),
           const SizedBox(height: Space.md),
           line(

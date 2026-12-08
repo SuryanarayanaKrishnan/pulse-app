@@ -1,0 +1,104 @@
+name: iOS sheets on iPhone SE
+
+# Runs the real app on an iPhone SE simulator (the smallest screen we
+# support), opens real sheets, types with the iOS keyboard up and scrolls each
+# to its end (integration_test/sheet_scroll_test.dart), while recording the
+# simulator screen. The "before" leg runs the same journey on main's app code,
+# so the video shows what changed. Runs when sheet code changes, and by hand.
+
+on:
+  pull_request:
+    paths:
+      - 'lib/core/widgets/pulse_sheet.dart'
+      - 'integration_test/sheet_scroll_test.dart'
+      - '.github/workflows/ios-sheet-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write # the recordings go to the "proof-sheets" pre-release
+
+concurrency:
+  group: ios-sheet-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sheets:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    # "before" is main's code: it is expected to show the bug, so it never
+    # turns the PR red.
+    continue-on-error: ${{ matrix.variant == 'before' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [after, before]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use main's app code (before)
+        if: matrix.variant == 'before'
+        run: git checkout origin/main -- lib
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone SE with the on-screen keyboard
+        id: sim
+        run: |
+          # No hardware keyboard, so tapping a field raises the iOS keyboard.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          RUNTIME=$(xcrun simctl list runtimes available | grep -m1 -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -1)
+          TYPE=$(xcrun simctl list devicetypes | grep -m1 -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation' || true)
+          if [ -z "$TYPE" ]; then TYPE=$(xcrun simctl list devicetypes | grep -m1 -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-SE[^)]*'); fi
+          UDID=$(xcrun simctl create "Pulse SE" "$TYPE" "$RUNTIME")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          PLIST=~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/com.apple.Preferences.plist
+          plutil -replace AutomaticMinimizationEnabled -bool NO "$PLIST" 2>/dev/null || true
+          plutil -replace HardwareKeyboardLastSeen -bool NO "$PLIST" 2>/dev/null || true
+
+      - name: Run the sheet journey while recording
+        run: |
+          set -o pipefail
+          mkdir -p proof
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 --force proof/sheets-${{ matrix.variant }}.mp4 &
+          REC=$!
+          sleep 2
+          status=0
+          flutter test integration_test/sheet_scroll_test.dart -d "${{ steps.sim.outputs.udid }}" 2>&1 | tee proof/sheets-${{ matrix.variant }}.log || status=$?
+          kill -INT $REC || true
+          wait $REC || true
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot proof/last-frame-${{ matrix.variant }}.png || true
+          echo "---- proof lines ----"
+          grep "SHEET-PROOF" proof/sheets-${{ matrix.variant }}.log || true
+          exit $status
+
+      - name: Upload the recording to the proof-sheets pre-release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          V=${{ matrix.variant }}
+          [ -f proof/sheets-$V.mp4 ] && cp proof/sheets-$V.mp4 "sheets-$V-$SHA.mp4"
+          [ -f proof/sheets-$V.log ] && grep "SHEET-PROOF\|tests passed\|failed" proof/sheets-$V.log > "sheets-$V-$SHA.txt"
+          gh release view proof-sheets >/dev/null 2>&1 || \
+            gh release create proof-sheets --prerelease --title "Sheet proof recordings" \
+              --notes "iPhone SE simulator recordings of sheets scrolling with the keyboard up. Not an app build." --target "$GITHUB_SHA" || true
+          sleep 5
+          for f in "sheets-$V-$SHA.mp4" "sheets-$V-$SHA.txt"; do
+            [ -f "$f" ] && gh release upload proof-sheets "$f" --clobber
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sheets-${{ matrix.variant }}
+          path: proof/
