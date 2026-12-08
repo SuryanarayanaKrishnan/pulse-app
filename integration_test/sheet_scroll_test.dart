@@ -6,6 +6,7 @@ import 'package:pulse/core/router/router.dart' show rootNavigatorKey;
 import 'package:pulse/core/widgets/widgets.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/data/welcome_offers_providers.dart';
+import 'package:pulse/features/cards/quick_pick_sheet.dart';
 import 'package:pulse/features/cards/welcome_offers_section.dart';
 import 'package:pulse/features/discover/all_features_sheet.dart';
 import 'package:pulse/features/transactions/tx_detail_sheet.dart';
@@ -93,7 +94,23 @@ void main() {
     await _reachEnd(tester, 'Log a payment, last field');
     await _close(tester);
 
-    // 4. A welcome offer: long text, no fields.
+    // 4. Pick your cards: search at the top, a long list, Add at the bottom.
+    showQuickPickCards(root);
+    await _pause(tester, 1200);
+    await _type(
+      tester,
+      find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(EditableText),
+          )
+          .first,
+      'card',
+    );
+    await _reachEnd(tester, 'Pick your cards, searching');
+    await _close(tester);
+
+    // 5. A welcome offer: long text, no fields.
     final offers = await tester.runAsync(
       () => c.read(welcomeOffersProvider.future),
     );

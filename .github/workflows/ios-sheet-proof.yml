@@ -25,6 +25,9 @@ jobs:
   sheets:
     runs-on: macos-latest
     timeout-minutes: 45
+    # "before" is main's code: it is expected to show the bug, so it never
+    # turns the PR red.
+    continue-on-error: ${{ matrix.variant == 'before' }}
     strategy:
       fail-fast: false
       matrix:
