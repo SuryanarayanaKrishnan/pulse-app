@@ -205,7 +205,14 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
             step.body,
             style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
           ),
-          if (step.mock != null) ...[
+          if (step.shot != null) ...[
+            const SizedBox(height: Space.lg),
+            ClipRRect(
+              key: const Key('guide_shot'),
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(step.shot!, fit: BoxFit.fitWidth),
+            ),
+          ] else if (step.mock != null) ...[
             const SizedBox(height: Space.lg),
             IosMock(step.mock!),
           ],

@@ -112,10 +112,14 @@ class MockRow {
 }
 
 class GuideStep {
-  const GuideStep(this.title, this.body, {this.mock, this.action});
+  const GuideStep(this.title, this.body, {this.mock, this.action, this.shot});
   final String title;
   final String body;
   final MockSpec? mock;
+
+  /// A real iPhone screenshot of this step (assets/guide/), shown instead of
+  /// the drawn [mock]. Taken from a working setup on iOS 26.
+  final String? shot;
   final GuideAction? action;
 }
 
@@ -262,6 +266,7 @@ final _wallet = <GuideStep>[
         'Actions, type Record Payment and tap it. It shows as "Record payment '
         'Shortcut Input". Leave Shortcut Input as it is.',
     mock: _search('Record Payment'),
+    shot: 'assets/guide/wallet_record_payment.jpg',
   ),
   const GuideStep(
     'Give it the amount, shop and card',
@@ -279,6 +284,7 @@ final _wallet = <GuideStep>[
         MockRow('Card', chip: 'Card or Pass', highlight: true),
       ],
     ),
+    shot: 'assets/guide/wallet_map_fields.jpg',
   ),
   const GuideStep(
     'Check it says Run Immediately',
@@ -345,6 +351,7 @@ final _sms = <GuideStep>[
         'type Record Bank SMS and tap it. It shows as "Record bank text '
         'Shortcut Input".',
     mock: _search('Record Bank SMS'),
+    shot: 'assets/guide/sms_record_bank_text.jpg',
   ),
   const GuideStep(
     'Tap Shortcut Input, choose Content',
