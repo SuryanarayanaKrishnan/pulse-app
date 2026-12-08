@@ -237,10 +237,7 @@ class _StatementRow extends ConsumerWidget {
               onPressed: () => setStatementCard(context, ref, s.id),
               child: const Text('Set card'),
             )
-          : Text(
-              label,
-              style: context.tt.bodyMedium!.copyWith(color: color),
-            ),
+          : Text(label, style: context.tt.bodyMedium!.copyWith(color: color)),
       onTap: s.parse == ParseStatus.parsed
           ? () => showPulseSheet<void>(
               context,
@@ -694,8 +691,8 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   controller: _card6,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Card digits (HSBC only)',
-                    hintText: 'Last 6 digits of your HSBC card',
+                    labelText: 'HSBC digits (HSBC only)',
+                    hintText: 'Card: last 6. Account: middle 6 of the number',
                   ),
                 ),
                 const SizedBox(height: Space.sm),

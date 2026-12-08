@@ -1313,6 +1313,10 @@ List<ParsedStatement> parseStatements(
   String? institution,
   StatementKind? kind,
 }) {
+  if (kind != StatementKind.creditCard && isHsbcAccountText(text)) {
+    final h = parseHsbcAccount(text);
+    if (h != null) return [h];
+  }
   final k = kind ?? detectKind(text);
   if (k == StatementKind.bankAccount) {
     final sections = _accountSections(text);
@@ -1428,4 +1432,172 @@ ParsedStatement? _parseOne(
   // read (a card unused this month); anything else with no rows is not one.
   final readable = stmt.closingMinor != null || stmt.dueDate != null;
   return stmt.lines.isEmpty && !readable ? null : stmt;
+}
+
+/// HSBC UAE account statements: "Date Details Withdrawals Deposits Balance",
+/// dates as `08SEP2026`, a row's text over several lines and its amount and
+/// balance on the last one ("REF IBAD-12345 1,234.00 5,678.00"), rows after
+/// the first on a day undated, and a row that runs across a page break
+/// (footer, then "BALANCE BROUGHT FORWARD" with no amount, then the rest).
+/// Withdrawal or deposit is told by the balance, as the columns do not
+/// survive text extraction.
+final _hsbcTable = RegExp(
+  r'date\s+details\s+withdrawals\s+deposits\s+balance',
+  caseSensitive: false,
+);
+final _hsbcDate = RegExp(r'^(\d{2})([A-Za-z]{3})(\d{4})\b\s*(.*)$');
+final _hsbcEnd = RegExp(
+  r'^(.*?)\s*(\d{1,3}(?:,\d{3})*\.\d{2})\s+(\d{1,3}(?:,\d{3})*\.\d{2})(DR)?\s*$',
+);
+final _hsbcMoney = RegExp(r'^(\d{1,3}(?:,\d{3})*\.\d{2})(DR)?$');
+const _hsbcMonths = {
+  'JAN': 1,
+  'FEB': 2,
+  'MAR': 3,
+  'APR': 4,
+  'MAY': 5,
+  'JUN': 6,
+  'JUL': 7,
+  'AUG': 8,
+  'SEP': 9,
+  'OCT': 10,
+  'NOV': 11,
+  'DEC': 12,
+};
+
+bool isHsbcAccountText(String text) =>
+    _hsbcTable.hasMatch(text) &&
+    RegExp(r'balance brought forward', caseSensitive: false).hasMatch(text);
+
+ParsedStatement? parseHsbcAccount(String text) {
+  int minor(String s, String? dr) {
+    final v = (double.parse(s.replaceAll(',', '')) * 100).round();
+    return dr == null ? v : -v;
+  }
+
+  final stmt = ParsedStatement(StatementKind.bankAccount)
+    ..institution = 'hsbc'
+    ..parser = 'hsbc_account';
+  CalDate? day;
+  int? prev;
+  final desc = <String>[];
+  var inTable = false;
+  var skipping = false;
+  final boring = RegExp(
+    r'^(\(DR=Debit\)|International transactions|as determined by|'
+    r'HSBC (Account Statement|Bank Middle East)|©|any means|Limited U\.A\.E|'
+    r'This is a system generated|Page \d+ of \d+)',
+    caseSensitive: false,
+  );
+  for (final raw in text.split('\n')) {
+    final ln = raw.trim();
+    if (ln.isEmpty) continue;
+    if (_hsbcTable.hasMatch(ln)) {
+      inTable = true;
+      skipping = false;
+      continue;
+    }
+    final up = ln.toUpperCase();
+    if (up.startsWith('BALANCE BROUGHT FORWARD')) {
+      final m = _hsbcMoney.firstMatch(
+        ln.substring('BALANCE BROUGHT FORWARD'.length).trim(),
+      );
+      if (m != null) {
+        final v = minor(m[1]!, m[2]);
+        stmt.openingMinor ??= v;
+        prev ??= v;
+      }
+      inTable = true;
+      skipping = false;
+      continue;
+    }
+    // "08SEP2026 BALANCE BROUGHT FORWARD 1,234.00": the first row of all.
+    final dm = _hsbcDate.firstMatch(ln);
+    if (dm != null &&
+        dm[4]!.toUpperCase().startsWith('BALANCE BROUGHT FORWARD')) {
+      final m = _hsbcMoney.firstMatch(
+        dm[4]!.substring('BALANCE BROUGHT FORWARD'.length).trim(),
+      );
+      if (m != null) {
+        final v = minor(m[1]!, m[2]);
+        stmt.openingMinor ??= v;
+        prev ??= v;
+      }
+      inTable = true;
+      continue;
+    }
+    if (up.contains('BALANCE CARRIED FORWARD')) {
+      // The page ends here; a row may carry on after the next header.
+      skipping = true;
+      continue;
+    }
+    if (!inTable || skipping || boring.hasMatch(ln)) continue;
+    var rest = ln;
+    if (dm != null) {
+      final mon = _hsbcMonths[dm[2]!.toUpperCase()];
+      if (mon != null) {
+        day = CalDate(int.parse(dm[3]!), mon, int.parse(dm[1]!));
+        rest = dm[4]!;
+      }
+    }
+    if (day == null) continue;
+    final end = _hsbcEnd.firstMatch(rest);
+    if (end == null) {
+      if (rest.isNotEmpty) desc.add(rest);
+      continue;
+    }
+    if (end[1]!.isNotEmpty) desc.add(end[1]!);
+    final amount = minor(end[2]!, null);
+    final balance = minor(end[3]!, end[4]);
+    final Direction dir;
+    if (prev != null && prev - amount == balance) {
+      dir = Direction.debit;
+    } else if (prev != null && prev + amount == balance) {
+      dir = Direction.credit;
+    } else {
+      dir = Direction.debit;
+      stmt.warnings.add('direction guessed on ${day.toIso()}');
+    }
+    final text = _cleanDescription(
+      desc
+          .where((d) => !RegExp(r'^REF\b').hasMatch(d))
+          .join(' ')
+          // A full card number is never shown: "TO 4111 1111 1111 1234".
+          .replaceAllMapped(
+            RegExp(r'\bTO\s+\d{4}\s+\d{4}\s+\d{4}\s+(\d{4})\b'),
+            (m) => 'Card payment ••${m[1]}',
+          )
+          .replaceAll(RegExp(r'\bHIB-?(?=\s|$)'), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim(),
+    );
+    stmt.lines.add(
+      StatementLine(
+        postedOn: day,
+        description: text.isEmpty ? desc.join(' ') : text,
+        amountMinor: amount,
+        direction: dir,
+        balanceMinor: balance,
+      ),
+    );
+    desc.clear();
+    prev = balance;
+  }
+  if (stmt.lines.isEmpty) return null;
+  stmt.closingMinor = prev;
+  stmt.periodStart = stmt.lines.first.postedOn;
+  stmt.periodEnd = stmt.lines.last.postedOn;
+  final acct = RegExp(r'ACCOUNT NUMBER\s+\d{3}-(\d{6})-\d{3}').firstMatch(text);
+  if (acct != null) stmt.last4 = acct[1]!.substring(2);
+  final sd = RegExp(r'STATEMENT DATE\s+(\d{2})([A-Z]{3})(\d{4})')
+      .firstMatch(text);
+  if (sd != null && _hsbcMonths[sd[2]] != null) {
+    stmt.statementDate = CalDate(
+      int.parse(sd[3]!),
+      _hsbcMonths[sd[2]]!,
+      int.parse(sd[1]!),
+    );
+    stmt.periodEnd = stmt.statementDate;
+  }
+  return stmt;
 }

@@ -39,8 +39,12 @@ const _passwordHints = <String, String>{
       'The first 4 letters of your name in lowercase, then your birth day and '
       'month as ddmm. For example, Sara with a 5 March birthday is sara0503.',
   'hsbc':
-      'Your date of birth as ddmmyy followed by the last 6 digits of your '
-      'card number.',
+      'Your date of birth as ddmmyy followed by 6 digits: for a card '
+      'statement the last 6 of the card number, for an account statement the '
+      'middle 6 of the account number (001-123456-001 gives 123456).',
+  'adcb':
+      'Your ADCB Customer ID. If you do not know it, call ADCB on '
+      '600 56 2626.',
 };
 
 String statementPasswordHint(String? institution) =>

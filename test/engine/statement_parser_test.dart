@@ -331,4 +331,38 @@ void realLayoutTests() {
       expect(s.last4, '4321');
     });
   });
+
+  test(
+    'HSBC account: rows over lines and pages, direction from the balance',
+    () {
+      final text = File('test/fixtures/statements/layouts/hsbc_account.txt')
+          .readAsStringSync();
+      final all = parseStatements(text, institution: 'hsbc');
+      expect(all, hasLength(1));
+      final s = all.single;
+      expect(s.kind, StatementKind.bankAccount);
+      expect(s.last4, '7654');
+      expect(s.openingMinor, 400000);
+      expect(s.closingMinor, 20000);
+      expect(s.statementDate?.toIso(), '2026-10-08');
+      expect(reconcile(s).status, 'matched');
+      expect(
+        s.lines.map((l) => (l.postedOn.toIso(), l.direction, l.amountMinor)),
+        [
+          ('2026-09-28', Direction.debit, 250000),
+          ('2026-10-02', Direction.debit, 2500),
+          ('2026-10-02', Direction.debit, 125),
+          ('2026-10-05', Direction.debit, 40000),
+          ('2026-10-05', Direction.credit, 100000),
+          ('2026-10-05', Direction.debit, 7375),
+          // Ran across the page break.
+          ('2026-10-07', Direction.debit, 180000),
+        ],
+      );
+      final d = s.lines.map((l) => l.description).toList();
+      expect(d[3], 'Card payment ••1234');
+      expect(d.join(' '), isNot(contains('4111 1111')));
+      expect(d[4], contains('Own Account Transfer'));
+    },
+  );
 }
