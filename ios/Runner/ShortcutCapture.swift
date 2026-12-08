@@ -208,12 +208,14 @@ struct RecordPaymentIntent: AppIntent {
   static let openAppWhenRun: Bool = false
 
   static var parameterSummary: some ParameterSummary {
-    // Amount and shop sit in the sentence itself, so each is one tap to fill.
-    // iOS hands the whole Wallet transaction over as only its NAME (the shop),
-    // never the amount, so Amount must be mapped to Shortcut Input > Amount.
-    Summary("Record \(\.$amount) at \(\.$merchant)") {
+    // Laid out as on surya's working iPhone (8 Dec): "Record payment Shortcut
+    // Input" with Amount, Merchant and Card under the arrow. iOS hands the
+    // whole Wallet transaction over as only its NAME, so the three fields must
+    // be mapped to Shortcut Input > Amount / Merchant / Card or Pass.
+    Summary("Record payment \(\.$input)") {
+      \.$amount
+      \.$merchant
       \.$card
-      \.$input
     }
   }
 

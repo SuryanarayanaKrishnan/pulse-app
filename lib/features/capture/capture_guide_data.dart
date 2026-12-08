@@ -258,36 +258,25 @@ final _wallet = <GuideStep>[
   ),
   GuideStep(
     'Add Record Payment',
-    'You now see "Receive transactions as input". Below it, tap Search '
-        'Actions, type Record Payment and tap it. It shows as "Record Amount '
-        'at Merchant".',
+    'You now see "Receive transaction as input". Below it, tap Search '
+        'Actions, type Record Payment and tap it. It shows as "Record payment '
+        'Shortcut Input". Leave Shortcut Input as it is.',
     mock: _search('Record Payment'),
   ),
   const GuideStep(
-    'Give it the amount',
-    'iOS only passes the shop name on its own, so point Amount at the '
-        'payment once. Tap the light word Amount and choose Shortcut Input. '
-        'Then tap the blue Shortcut Input you just added and choose Amount.',
+    'Give it the amount, shop and card',
+    'iOS only passes the shop name on its own, so point each field at the '
+        'payment once. Tap the arrow next to Shortcut Input. Tap Amount, '
+        'choose Shortcut Input, then tap the blue Shortcut Input and choose '
+        'Amount. Do the same for Merchant (choose Merchant) and Card (choose '
+        'Card or Pass). Tap the tick at the top right.',
     mock: MockSpec(
       title: 'When I tap any of my Wallet…',
       rows: [
-        MockRow('Receive transactions as input'),
-        MockRow('Record', chip: 'Amount', highlight: true),
-        MockRow('at', value: 'Merchant'),
-      ],
-    ),
-  ),
-  const GuideStep(
-    'Give it the shop, then tap the tick',
-    'Tap the light word Merchant and choose Shortcut Input, then tap that '
-        'blue Shortcut Input and choose Merchant. It now reads "Record Amount '
-        'at Merchant" in blue. Tap the tick at the top right.',
-    mock: MockSpec(
-      title: 'When I tap any of my Wallet…',
-      rows: [
-        MockRow('Receive transactions as input'),
-        MockRow('Record', chip: 'Amount'),
-        MockRow('at', chip: 'Merchant', highlight: true),
+        MockRow('Record payment', chip: 'Shortcut Input'),
+        MockRow('Amount', chip: 'Amount', highlight: true),
+        MockRow('Merchant', chip: 'Merchant', highlight: true),
+        MockRow('Card', chip: 'Card or Pass', highlight: true),
       ],
     ),
   ),
