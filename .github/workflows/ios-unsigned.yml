@@ -7,6 +7,9 @@ name: iOS unsigned IPA (free sideload)
 #   - scheduled runs (Mon and Thu, 02:00 UTC) build only if app code changed since the
 #     last published IPA, and stop after 8 scheduled runs in a calendar month;
 #   - a version tag (v*) or a manual run always builds.
+# Every build first passes the release QA (ios-journeys.yml: every core journey
+# in the real app on an iPhone simulator, recorded). If any journey fails,
+# nothing is built and ios-latest stays on the last build that passed.
 # Each build is published to the rolling release `ios-latest` as Pulse-unsigned.ipa.
 # Guide: docs/SIDELOAD.md and docs/CD.md
 
@@ -54,9 +57,15 @@ jobs:
           fi
           echo "build=true" >> "$GITHUB_OUTPUT"
 
-  build:
+  qa:
+    name: Release QA (every journey)
     needs: gate
     if: needs.gate.outputs.build == 'true'
+    uses: ./.github/workflows/ios-journeys.yml
+
+  build:
+    needs: [gate, qa]
+    if: needs.gate.outputs.build == 'true' && needs.qa.result == 'success'
     runs-on: macos-15
     timeout-minutes: 30
     env:

@@ -1,0 +1,291 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pulse/app.dart';
+import 'package:pulse/data/models.dart';
+import 'package:pulse/data/providers.dart';
+
+/// Drives the REAL app on an iPhone simulator for the release QA suite.
+///
+/// The app never goes idle (animations, timers), so nothing here uses
+/// pumpAndSettle: every wait pumps frames in real time until what a person
+/// would look for is on screen.
+///
+/// Proof: the test asks the Mac for a screenshot or a video clip by dropping
+/// a marker file in the app's tmp folder; tool/qa_watch.sh (running on the
+/// Mac beside the test) sees it, records with `simctl io` and removes the
+/// marker. Without the watcher the markers are ignored after a short wait.
+class Qa {
+  Qa(this.t);
+  final WidgetTester t;
+
+  /// Framework errors (overflow, build, layout) seen while a journey ran.
+  final errors = <String>[];
+  FlutterExceptionHandler? _prevOnError;
+
+  /// Lines the summary prints for this journey.
+  final notes = <String>[];
+
+  late final Directory _markers;
+  var _shotN = 0;
+  String _journey = 'run';
+
+  Future<void> init() async {
+    final tmp = await getTemporaryDirectory();
+    _markers = Directory('${tmp.path}/qa')..createSync(recursive: true);
+    _prevOnError = FlutterError.onError;
+    FlutterError.onError = (d) {
+      final s = d.summary.toString();
+      // Image decoding hiccups and lost network fetches are not screen bugs.
+      if (s.contains('HTTP request failed') || s.contains('NetworkImage')) {
+        return;
+      }
+      errors.add('$s ${_where(d)}'.trim());
+      _prevOnError?.call(d);
+    };
+  }
+
+  void dispose() => FlutterError.onError = _prevOnError;
+
+  static String _where(FlutterErrorDetails d) =>
+      RegExp(r'(lib/[^\s:]+\.dart:\d+)').firstMatch(d.toString())?.group(1) ??
+      '';
+
+  // ---- time ---------------------------------------------------------------
+
+  /// Pumps frames for [d] of real time.
+  Future<void> wait([Duration d = const Duration(milliseconds: 600)]) async {
+    final end = DateTime.now().add(d);
+    do {
+      await t.pump(const Duration(milliseconds: 50));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    } while (DateTime.now().isBefore(end));
+  }
+
+  /// Waits until [f] finds something (hit-testable when [tappable]).
+  Future<bool> waitFor(
+    Finder f, {
+    Duration max = const Duration(seconds: 15),
+    bool tappable = false,
+  }) async {
+    final end = DateTime.now().add(max);
+    final g = tappable ? f.hitTestable() : f;
+    while (DateTime.now().isBefore(end)) {
+      await t.pump(const Duration(milliseconds: 50));
+      if (g.evaluate().isNotEmpty) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return g.evaluate().isNotEmpty;
+  }
+
+  /// Waits until [f] finds nothing.
+  Future<bool> waitGone(
+    Finder f, {
+    Duration max = const Duration(seconds: 15),
+  }) async {
+    final end = DateTime.now().add(max);
+    while (DateTime.now().isBefore(end)) {
+      await t.pump(const Duration(milliseconds: 50));
+      if (f.evaluate().isEmpty) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return f.evaluate().isEmpty;
+  }
+
+  /// Polls [test] (real async work allowed) until it is true.
+  Future<bool> until(
+    FutureOr<bool> Function() test, {
+    Duration max = const Duration(seconds: 15),
+  }) async {
+    final end = DateTime.now().add(max);
+    while (DateTime.now().isBefore(end)) {
+      if (await test()) return true;
+      await wait(const Duration(milliseconds: 300));
+    }
+    return await test();
+  }
+
+  // ---- looking ------------------------------------------------------------
+
+  /// Text on screen now, for failure messages.
+  List<String> get visibleText => <String>{
+    for (final w in t.widgetList<Text>(find.byType(Text)))
+      if (w.data != null && w.data!.trim().isNotEmpty) w.data!,
+    for (final w in t.widgetList<RichText>(find.byType(RichText)))
+      if (w.text.toPlainText().trim().isNotEmpty) w.text.toPlainText(),
+  }.toList();
+
+  String get screen {
+    final s = visibleText.join(' | ');
+    return s.length > 700 ? '${s.substring(0, 700)}…' : s;
+  }
+
+  /// Fails with what was on screen when [f] never showed up.
+  Future<void> see(
+    Finder f,
+    String what, {
+    Duration max = const Duration(seconds: 15),
+    bool tappable = false,
+  }) async {
+    if (!await waitFor(f, max: max, tappable: tappable)) {
+      throw TestFailure('$what was not on screen. Saw: $screen');
+    }
+  }
+
+  // ---- doing --------------------------------------------------------------
+
+  /// Taps what [f] finds (the first, scrolled into view), as a finger would.
+  Future<void> tap(
+    Finder f,
+    String what, {
+    Duration max = const Duration(seconds: 15),
+    Duration after = const Duration(milliseconds: 700),
+  }) async {
+    await see(f, what, max: max);
+    final target = f.first;
+    try {
+      await t.ensureVisible(target);
+      await wait(const Duration(milliseconds: 300));
+    } on Object {
+      // Not inside a scrollable: tap where it is.
+    }
+    if (target.hitTestable().evaluate().isEmpty) {
+      throw TestFailure(
+        '$what is on screen but cannot be tapped (covered or off screen). '
+        'Saw: $screen',
+      );
+    }
+    await t.tap(target.hitTestable().first, warnIfMissed: false);
+    await wait(after);
+  }
+
+  Future<void> tapKey(String key, {String? what, Duration? max}) => tap(
+    find.byKey(Key(key)),
+    what ?? '"$key"',
+    max: max ?? const Duration(seconds: 15),
+  );
+
+  Future<void> tapText(String text, {Duration? max}) =>
+      tap(find.text(text), '"$text"', max: max ?? const Duration(seconds: 15));
+
+  /// Types into a field, as the keyboard would.
+  Future<void> type(Finder field, String text, String what) async {
+    await see(field, what);
+    try {
+      await t.ensureVisible(field.first);
+    } on Object {
+      // already visible
+    }
+    await t.enterText(field.first, text);
+    await wait(const Duration(milliseconds: 500));
+  }
+
+  /// A text field by its grey hint.
+  Finder fieldWithHint(String hint) => find.byWidgetPredicate(
+    (w) => w is TextField && w.decoration?.hintText == hint,
+  );
+
+  /// Closes the keyboard (the Done key).
+  Future<void> hideKeyboard() async {
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await wait(const Duration(milliseconds: 500));
+  }
+
+  // ---- the app ------------------------------------------------------------
+
+  ProviderContainer get c =>
+      ProviderScope.containerOf(t.element(find.byType(PulseApp)));
+
+  /// Opens a screen the way a link or a tap does.
+  Future<void> go(String location) async {
+    final ctx = t.element(find.byType(Navigator).first);
+    GoRouter.of(ctx).go(location);
+    await wait(const Duration(milliseconds: 1500));
+  }
+
+  /// Closes sheets and dialogs and goes Home, between journeys.
+  Future<void> reset() async {
+    await hideKeyboard();
+    for (var i = 0; i < 6; i++) {
+      final nav = find.byType(Navigator);
+      if (nav.evaluate().isEmpty) break;
+      final state = t.state<NavigatorState>(nav.first);
+      if (!state.canPop()) break;
+      state.pop();
+      await wait(const Duration(milliseconds: 400));
+    }
+    await go('/home');
+  }
+
+  Future<List<Transaction>> ledger() async {
+    c.invalidate(transactionsProvider);
+    return c.read(repositoryProvider).transactions();
+  }
+
+  // ---- proof --------------------------------------------------------------
+
+  Future<void> _mark(String name) async {
+    final f = File('${_markers.path}/$name');
+    await f.writeAsString(name);
+    // The watcher removes the marker once the Mac has acted on it.
+    final end = DateTime.now().add(const Duration(seconds: 8));
+    while (f.existsSync() && DateTime.now().isBefore(end)) {
+      await t.pump(const Duration(milliseconds: 50));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (f.existsSync()) f.deleteSync();
+  }
+
+  /// A screenshot of the simulator, named after the journey and step.
+  Future<void> shot(String step) async {
+    await wait(const Duration(milliseconds: 400));
+    _shotN++;
+    final n = _shotN.toString().padLeft(2, '0');
+    await _mark('shot__${_journey}__${n}_$step');
+  }
+
+  Future<void> clipStart(String journey) async {
+    _journey = journey;
+    _shotN = 0;
+    await _mark('clipstart__$journey');
+    await wait(const Duration(milliseconds: 1200));
+  }
+
+  Future<void> clipStop() async {
+    await wait(const Duration(milliseconds: 800));
+    await _mark('clipstop__$_journey');
+  }
+
+  void note(String line) {
+    notes.add(line);
+    // ignore: avoid_print
+    print('QA_NOTE $_journey $line');
+  }
+
+  /// Framework errors since the last call, and clears them.
+  List<String> drainErrors() {
+    final r = errors.toSet().toList();
+    errors.clear();
+    return r;
+  }
+}
+
+/// True when a RenderBox is fully inside the screen.
+bool onScreen(WidgetTester t, Finder f) {
+  final e = f.evaluate();
+  if (e.isEmpty) return false;
+  final box = e.first.renderObject;
+  if (box is! RenderBox || !box.hasSize) return false;
+  final r = box.localToGlobal(Offset.zero) & box.size;
+  final view = t.view;
+  final screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
+  return screen.contains(r.topLeft) &&
+      screen.contains(r.bottomRight - const Offset(1, 1));
+}
