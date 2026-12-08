@@ -98,9 +98,9 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     final access = ref.watch(assistantAccessProvider);
     final chat = ref.watch(assistantChatProvider);
     ref.listen(assistantChatProvider, (_, _) => _toEnd());
-    final pad = MediaQuery.viewInsetsOf(context).bottom;
+    // The sheet frame already sits this above the keyboard.
     return Padding(
-      padding: EdgeInsets.only(bottom: pad),
+      padding: EdgeInsets.zero,
       child: Column(
         children: [
           Padding(

@@ -262,7 +262,6 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.pc;
     final body = switch (_stage) {
       _Stage.listening || _Stage.saving => _Listening(
         words: _words,
@@ -287,35 +286,13 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     };
     return Listener(
       onPointerDown: (_) => _hold(),
-      child: Container(
-        color: c.isDark ? c.surface : c.bg,
-        padding: EdgeInsets.fromLTRB(
-          Space.gutter,
-          Space.sm,
-          Space.gutter,
-          MediaQuery.viewPaddingOf(context).bottom + Space.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 5,
-                margin: const EdgeInsets.only(bottom: Space.lg),
-                decoration: BoxDecoration(
-                  color: c.border,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ),
-            AnimatedSwitcher(
-              duration: Motion.base,
-              switchInCurve: Motion.curve,
-              child: KeyedSubtree(key: ValueKey(_stage), child: body),
-            ),
-          ],
+      // The standard sheet: scrolls when the result card is taller than a
+      // small phone, and keeps clear of the home indicator.
+      child: SheetScaffold(
+        child: AnimatedSwitcher(
+          duration: Motion.base,
+          switchInCurve: Motion.curve,
+          child: KeyedSubtree(key: ValueKey(_stage), child: body),
         ),
       ),
     );
