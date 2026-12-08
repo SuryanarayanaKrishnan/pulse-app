@@ -1,6 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pulse/app.dart' show PulseApp;
+import 'package:pulse/core/engine/types.dart';
+import 'package:pulse/data/local/ingest_pipeline.dart';
+import 'package:pulse/data/providers.dart';
 import 'package:pulse/main.dart' as app;
 
 /// Journey proof on a real iPhone simulator (real main, real database, real
@@ -31,6 +36,32 @@ void main() {
     }
     mark('home text: ${texts(t).take(40).join(' | ')}');
     expect(row, findsOneWidget, reason: 'review row on Home');
+    await hold(t, 3);
+
+    // Two card payments arrive the way a bank text does, through the real
+    // capture pipeline. Captured payments wait for a look.
+    final c = ProviderScope.containerOf(t.element(find.byType(PulseApp)));
+    final pipe = c.read(ingestPipelineProvider)!;
+    final now = DateTime.now();
+    var n = 0;
+    for (final (merchant, aed) in [('Carrefour', 86.5), ('Noon', 149.0)]) {
+      final at = now.subtract(Duration(minutes: 20 - 5 * n));
+      await pipe.ingest(
+        IngestInput(
+          channel: TxnSource.sms,
+          externalId: 'journey:review:${n++}',
+          receivedAt: at,
+          fields: IngestFields(
+            amountMinor: (aed * 100).round(),
+            merchant: merchant,
+            last4: '4821',
+            postedAt: at,
+          ),
+        ),
+      );
+    }
+    invalidateLedgerIn(c);
+    await hold(t, 3);
     final label = texts(t).firstWhere(
       (s) => RegExp(r'^\d+ to review$').hasMatch(s) || s == 'Nothing to review',
     );

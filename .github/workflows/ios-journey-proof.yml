@@ -59,10 +59,20 @@ jobs:
             name=$(basename "$f" _test.dart)
             xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 --force "proof/$name.mp4" &
             rec=$!
+            mkdir -p "proof/$name-frames"
+            ( i=0; while true; do xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot "proof/$name-frames/$(printf %03d $i).png" >/dev/null 2>&1; i=$((i+1)); sleep 3; done ) &
+            shots=$!
             sleep 2
             flutter test "$f" -d "${{ steps.sim.outputs.udid }}" 2>&1 | tee "proof/$name.log" || status=1
             xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot "proof/$name-end.png" || true
+            kill $shots || true
             kill -INT $rec; wait $rec || true
+            # Small copies of the last frames (the journey itself) in the log, for reviewers who can't
+            # download artifacts.
+            for p in $(ls "proof/$name-frames"/*.png | tail -14); do
+              sips -Z 640 -s format jpeg -s formatOptions 45 "$p" --out "${p%.png}.jpg" >/dev/null
+              echo "FRAME $(basename "${p%.png}") $(base64 -i "${p%.png}.jpg" | tr -d '\n')"
+            done
             xcrun simctl uninstall "${{ steps.sim.outputs.udid }}" com.pulse.pulse 2>/dev/null || true
           done
           exit $status
