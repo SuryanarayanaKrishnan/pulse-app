@@ -370,8 +370,13 @@ class AddSplitSheet extends ConsumerStatefulWidget {
     this.fromTransaction,
     this.editing,
     this.newPerson = false,
+    this.someoneElsePaid = false,
   });
   final List<SplitGroup> groups;
+
+  /// Opened as "Someone else paid": the payer starts as the first of the
+  /// group's other people.
+  final bool someoneElsePaid;
 
   /// Opened from a group (or the group of the split being fixed): its people
   /// are picked to start with.
@@ -419,7 +424,11 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   late final Set<String> _picked = _initialPicked();
 
   /// Who paid, as a [personKey] ([_me] for you).
-  late String _paidBy = _keyOfMember(widget.editing?.paidBy) ?? _me;
+  late String _paidBy =
+      _keyOfMember(widget.editing?.paidBy) ??
+      (widget.someoneElsePaid
+          ? _order.where((k) => k != _me).firstOrNull ?? _me
+          : _me);
 
   late SplitMode _mode = widget.editing?.shares != null
       ? SplitMode.amounts
