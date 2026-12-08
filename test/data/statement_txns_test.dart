@@ -207,11 +207,21 @@ void main() {
     },
   );
 
-  test('a statement for an unknown account imports nothing', () async {
-    await db.delete(db.accounts).go();
-    await svc.upload(bytes: csv([carrefour]), filename: 'march.csv');
-    expect(await live(), isEmpty);
-  });
+  test(
+    'a statement for an unknown account lands on a card-not-set placeholder',
+    () async {
+      await db.delete(db.accounts).go();
+      await svc.upload(bytes: csv([carrefour]), filename: 'march.csv');
+      final rows = await live();
+      expect(rows, hasLength(1));
+      final acc = await (db.select(
+        db.accounts,
+      )..where((a) => a.id.equals(rows.single.accountId))).getSingle();
+      expect(acc.type, 'unconfirmed');
+      final st = (await svc.statements()).single;
+      expect(st.cardNotSet, isTrue);
+    },
+  );
 
   test(
     'lines the statement added are reported as missed, not matched',

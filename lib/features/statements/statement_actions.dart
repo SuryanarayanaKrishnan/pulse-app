@@ -9,10 +9,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../bugreport/launcher.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/statement_import.dart';
+import '../../core/engine/statement_mask.dart';
 import '../../core/network/cloud_access.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/providers.dart';
+import '../../data/local/statement_service.dart' show StatementUpload;
+import '../../data/local/statement_txns.dart' show StatementTxnResult;
+import '../transactions/paid_with.dart' show paidWithLabel, pickPaidWith;
 import 'statement_problem_sheet.dart';
 import 'statements_screen.dart' show PasswordSheet;
 
@@ -153,13 +157,15 @@ Future<bool> importStatementBytes(
   try {
     final svc = ref.read(localStatementServiceProvider);
     final bool duplicate;
+    StatementUpload? up;
     if (svc != null) {
-      duplicate = (await svc.upload(
+      up = await svc.upload(
         bytes: bytes,
         filename: filename,
         columns: columns,
         rows: rows,
-      )).duplicate;
+      );
+      duplicate = up.duplicate;
     } else {
       duplicate =
           (await ref
@@ -169,12 +175,37 @@ Future<bool> importStatementBytes(
     }
     ref.read(analyticsProvider).track(AnalyticsEvent.statementUploaded);
     ref.invalidate(statementsProvider);
+    invalidateLedger(ref);
     Haptics.success();
     if (context.mounted) {
-      _toast(
-        context,
-        duplicate ? 'That statement is already in Pulse.' : 'Read $filename.',
-      );
+      final lines = up?.lines;
+      final messenger = ScaffoldMessenger.of(context);
+      final statementId = up?.id;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const Key('statement_result'),
+            duration: const Duration(seconds: 8),
+            content: Text(
+              duplicate
+                  ? 'That statement is already in Pulse.'
+                  : statementResultText(lines),
+            ),
+            // Optional, never in the way: the payments are already in.
+            action:
+                !duplicate &&
+                    lines != null &&
+                    lines.onPlaceholder &&
+                    statementId != null
+                ? SnackBarAction(
+                    label: 'Set card',
+                    onPressed: () =>
+                        setStatementCard(context, ref, statementId),
+                  )
+                : null,
+          ),
+        );
     }
     return true;
   } on StatementImportException catch (e) {
@@ -209,6 +240,59 @@ Future<bool> importStatementBytes(
   }
 }
 
+/// "Added 23 payments" (and what was already there) after a statement read.
+String statementResultText(StatementTxnResult? r) {
+  if (r == null) return 'Statement read.';
+  if (r.total == 0) {
+    return 'Statement read. It had no payments in it.';
+  }
+  String n(int k) => k == 1 ? '1 payment' : '$k payments';
+  final parts = [
+    if (r.created > 0) 'Added ${n(r.created)}',
+    if (r.merged > 0)
+      '${n(r.merged)} already in Pulse, now checked against the bank',
+    if (r.created == 0 && r.merged == 0) '${n(r.skipped)} already in Pulse',
+  ];
+  final text = parts.join('. ');
+  return r.onPlaceholder
+      ? '$text. Set the card any time to count its cashback.'
+      : '$text.';
+}
+
+/// Optional: which card a statement is for. Its payments that Pulse could
+/// not place move onto the card chosen.
+Future<void> setStatementCard(
+  BuildContext context,
+  WidgetRef ref,
+  String statementId,
+) async {
+  if (!context.mounted) return;
+  final id = await pickPaidWith(context);
+  if (id == null || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final n = await ref
+        .read(repositoryProvider)
+        .setStatementCard(statementId, id);
+    ref.invalidate(statementsProvider);
+    invalidateLedger(ref);
+    ref.invalidate(myCardsProvider);
+    Haptics.success();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          '${n == 1 ? '1 payment' : '$n payments'} now on '
+          '${paidWithLabel(ref, id)}.',
+        ),
+      ),
+    );
+  } on Object {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Could not set the card. Try again.')),
+    );
+  }
+}
+
 /// Shows [e] with its next steps: the password prompt for a locked PDF, the
 /// column picker for an unknown table, "send us a sample" for an unknown bank.
 Future<void> showStatementProblem(
@@ -239,7 +323,23 @@ Future<void> showStatementProblem(
     case StatementProblemAction.chooseAnother:
       await uploadStatement(context, ref);
     case StatementProblemAction.sendSample:
-      await ref.read(bugReportLauncherProvider).launch('settings');
+      // The layout, not the statement: names, numbers and amounts are
+      // replaced on this phone before anything is sent.
+      final text = e.layoutText;
+      await ref
+          .read(bugReportLauncherProvider)
+          .launch(
+            'statement',
+            note:
+                'Statement not read${e.institution == null ? '' : ' (${e.institution})'}: '
+                '${e.message}',
+            attach: text == null || text.trim().isEmpty
+                ? const []
+                : [
+                    '--- statement layout (masked on the phone) ---',
+                    ...maskStatementText(text, maxLines: 120).split('\n'),
+                  ],
+          );
     case StatementProblemAction.mapColumns:
       final rows = e.rows;
       if (rows == null || bytes == null) return;

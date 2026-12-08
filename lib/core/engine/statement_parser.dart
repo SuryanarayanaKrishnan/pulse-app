@@ -19,11 +19,13 @@ class Money {
   final String? marker; // 'CR' | 'DR'
 }
 
+/// Two decimals is the norm; Mashreq NEO accounts print three ("25,000.000")
+/// and SIB's transaction history one ("4593.0").
 const amountRe =
-    r'-?\(?\d{1,3}(?:,\d{3})*(?:\.\d{2})\)?(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?'
-    r'|-?\(?\d+\.\d{2}\)?(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?';
+    r'-?\(?\d{1,3}(?:,\d{3})*(?:\.\d{2,3})\)?(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?'
+    r'|-?\(?\d+\.\d{1,3}\)?(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?';
 final _moneyToken = RegExp(
-  r'^(-)?(\()?([\d,]+\.\d{2})\)?(?:\s?(CR|DR))?$',
+  r'^(-)?(\()?(\d{1,3}(?:,\d{3})*\.\d{2,3}|\d+\.\d{1,3})\)?(?:\s?(CR|DR))?$',
   caseSensitive: false,
 );
 final _amountToken = RegExp('^(?:$amountRe)\$');
@@ -74,6 +76,34 @@ final _creditWords = RegExp(
   caseSensitive: false,
 );
 final _continuation = RegExp(r"^[A-Za-z0-9][A-Za-z0-9 .,&'*/\-#@()]{1,70}$");
+
+/// A line that is only a date: the row's text and amounts follow on later
+/// lines (Mashreq NEO account statements).
+final _dateOnly = RegExp('^(?:$lineDate)\$', caseSensitive: false);
+
+/// Bank reference numbers and payment ids inside a row's text
+/// ("033AACT26183A6RT", "T_9921b3a9...", an IBAN): noise for a merchant name.
+final _refToken = RegExp(r'^(?=[A-Za-z0-9_#]*\d)[A-Za-z0-9_#]{10,}$');
+
+String _cleanDescription(String d) {
+  final words = [
+    for (final w in d.split(RegExp(r'\s+')))
+      if (w.isNotEmpty && w != '/REF/' && !_refToken.hasMatch(w)) w,
+  ];
+  if (words.isEmpty) return d.trim();
+  return words
+      .join(' ')
+      // What is left of "A/C No: 0111..." and "With Transaction Ref#..."
+      // once the numbers are gone.
+      .replaceAll(RegExp(r'\bA/C No:?(?=\s|$)', caseSensitive: false), '')
+      .replaceAll(RegExp(r'\s+With Transaction$', caseSensitive: false), '')
+      .replaceAll(RegExp(r'\s{2,}'), ' ')
+      .replaceAll(RegExp(r'(?:\s+-)+\s+'), ' - ')
+      .replaceAll(RegExp(r'^[\s-]+'), '')
+      .replaceAll(RegExp(r'[\s,\-]+$'), '')
+      .trim();
+}
+
 final _noise = RegExp(
   r'\b(?:page\s+\d+|statement|total|balance|limit|minimum|payment due|due date|'
   r'date|description|amount|transaction|summary|reward|points|customer|please|'
@@ -86,6 +116,10 @@ final _cardNum = RegExp(
 );
 final _acctNum = RegExp(
   r'(?:account\s*(?:no\.?|number|#)|a/c\s*(?:no\.?)?)[:\s]*([\dXx*\-]{6,30})',
+  caseSensitive: false,
+);
+final _otherAccount = RegExp(
+  r'\b(?:from|to)\s+account\b',
   caseSensitive: false,
 );
 final _iban = RegExp(
@@ -267,12 +301,24 @@ class ParsedStatement {
   bool usedYearless = false;
 }
 
+/// A bank account's transaction table: "Debit Credit Balance" columns and an
+/// "OPENING BALANCE" line. A consolidated statement that also lists a credit
+/// card in its summary is still an account statement.
+final _accountTable = RegExp(r'debit\s+credit\s+balance', caseSensitive: false);
+final _openingLine = RegExp(
+  r'^\s*opening balance\b',
+  caseSensitive: false,
+  multiLine: true,
+);
+
 StatementKind detectKind(String text) =>
-    RegExp(
-      r'credit card statement|card number|minimum (?:payment|amount)|'
-      r'payment due date|credit limit|main card|\b\d{4,6}[ ]?x{4,}[ x]*\d{4}\b',
-      caseSensitive: false,
-    ).hasMatch(text)
+    _accountTable.hasMatch(text) && _openingLine.hasMatch(text)
+    ? StatementKind.bankAccount
+    : RegExp(
+        r'credit card statement|card number|minimum (?:payment|amount)|'
+        r'payment due date|credit limit|main card|\b\d{4,6}[ ]?x{4,}[ x]*\d{4}\b',
+        caseSensitive: false,
+      ).hasMatch(text)
     ? StatementKind.creditCard
     : StatementKind.bankAccount;
 
@@ -356,6 +402,15 @@ RegExp _labelRe(List<String> alts) => RegExp(
     balance = (bal.marker == 'DR' || bal.negative) ? -bal.minor : bal.minor;
     money = money.sublist(0, money.length - 1);
   }
+  // Separate Debit and Credit columns, the empty one printed as 0.00: the
+  // column that holds the amount says which way the money went.
+  Direction? columnDir;
+  if (kind == StatementKind.bankAccount &&
+      money.length == 2 &&
+      (money[0].minor == 0) != (money[1].minor == 0)) {
+    columnDir = money[0].minor != 0 ? Direction.debit : Direction.credit;
+    money = [money[0].minor != 0 ? money[0] : money[1]];
+  }
   int? foreignAmt;
   String? foreignCcy;
   final words = desc.split(' ');
@@ -398,6 +453,7 @@ RegExp _labelRe(List<String> alts) => RegExp(
       note = 'running balance does not match amount';
     }
   }
+  direction ??= columnDir;
   if (direction == null) {
     if (amt.marker == 'CR') {
       direction = Direction.credit;
@@ -422,7 +478,7 @@ RegExp _labelRe(List<String> alts) => RegExp(
   return (
     StatementLine(
       postedOn: posted,
-      description: desc.trim(),
+      description: _cleanDescription(desc),
       amountMinor: amt.minor,
       direction: direction,
       foreignAmountMinor: foreignAmt,
@@ -474,17 +530,33 @@ ParsedStatement parseStatementText(
   // "09/10 10/10 SHOP CITY CTRY", "USD/AED 3.81", "USD -1,140.00 -4,344.72").
   (CalDate, CalDate?, String)? pending;
   final fxRow = RegExp(r'^([A-Z]{3})\s+(-?[\d,]+\.\d{2})\s+(-?[\d,]+\.\d{2})$');
+  final bank = kind == StatementKind.bankAccount;
+  var pendingLines = 0;
+  var sawOpeningRow = false;
   for (final ln in lines) {
     final m = rowStart.firstMatch(ln);
+    // "03/07/2026" on its own: the row's text and amounts are on the lines
+    // after it.
+    if (m == null &&
+        layout.amountsOnLaterLine &&
+        _dateOnly.hasMatch(ln) &&
+        rowDate(ln) != null) {
+      pending = (rowDate(ln)!, null, '');
+      pendingLines = 0;
+      canContinue = false;
+      continue;
+    }
     if (m == null && pending != null && layout.amountsOnLaterLine) {
+      final boundary = _openingRow.hasMatch(ln) || _closingRow.hasMatch(ln);
       final (rest, toks, _) = _moneyTokens(ln);
-      if (toks.isNotEmpty && rest.isEmpty) {
+      final hasAmount = toks.any((t) => (parseMoney(t)?.minor ?? 0) != 0);
+      if (!boundary && hasAmount && (rest.isEmpty || bank)) {
         final p = pending;
         pending = null;
         final (line, note) = _rowToLine(
           p.$1,
           p.$2,
-          p.$3,
+          '${p.$3} $rest'.trim(),
           toks,
           null,
           kind,
@@ -493,18 +565,71 @@ ParsedStatement parseStatementText(
         );
         if (line != null) {
           stmt.lines.add(line);
-          canContinue = false;
+          canContinue = bank;
+          if (line.balanceMinor != null) prevBalance = line.balanceMinor;
         }
         if (note != null) stmt.warnings.add('$note: ${_clip(ln)}');
         continue;
       }
-      if (_continuation.hasMatch(ln) &&
-          !_noise.hasMatch(ln) &&
-          pending.$3.length < 120) {
-        pending = (pending.$1, pending.$2, '${pending.$3} $ln');
+      // Bank rows run over several lines of payee, reference and purpose
+      // ("IPP TRANSFER", the payee, "Goods or Services Bought", an id).
+      final more = bank
+          ? !boundary &&
+                toks.isEmpty &&
+                pendingLines < 8 &&
+                pending.$3.length < 240
+          : _continuation.hasMatch(ln) &&
+                !_noise.hasMatch(ln) &&
+                pending.$3.length < 120;
+      if (more) {
+        pending = (pending.$1, pending.$2, '${pending.$3} $ln'.trim());
+        pendingLines++;
         continue;
       }
       pending = null;
+    }
+    // Bank accounts: "OPENING BALANCE 0.000 0.000 32,252.720" and "Balance
+    // brought forward 3,290.770" without a date; the last amount is the
+    // balance. The first opening and the last closing are the statement's.
+    if (m == null && bank) {
+      final open = _openingRow.hasMatch(ln), close = _closingRow.hasMatch(ln);
+      if (open || close) {
+        final toks = _moneyTokens(ln).$2;
+        final v = toks.isEmpty ? null : parseMoney(toks.last);
+        if (v != null) {
+          final signed = (v.marker == 'DR' || v.negative) ? -v.minor : v.minor;
+          if (open) {
+            if (!sawOpeningRow &&
+                RegExp(r'^opening', caseSensitive: false).hasMatch(ln)) {
+              stmt.openingMinor = signed;
+              sawOpeningRow = true;
+            }
+            prevBalance = signed;
+          } else if (RegExp(r'^closing', caseSensitive: false).hasMatch(ln)) {
+            stmt.closingMinor = signed;
+          }
+        }
+        canContinue = false;
+        pending = null;
+        continue;
+      }
+      // "AL HILAL BANK, CARD PAYMENT 0.000 0.000 0.000": the rest of the
+      // row above, printed with empty amounts.
+      final (rest, toks, _) = _moneyTokens(ln);
+      if (canContinue &&
+          stmt.lines.isNotEmpty &&
+          toks.isNotEmpty &&
+          rest.isNotEmpty &&
+          toks.every((t) => (parseMoney(t)?.minor ?? 1) == 0) &&
+          !_noise.hasMatch(rest) &&
+          stmt.lines.last.description.length < 90) {
+        final prev = stmt.lines.last;
+        stmt.lines[stmt.lines.length - 1] = prev.withDescription(
+          _cleanDescription('${prev.description} $rest'),
+        );
+        canContinue = false;
+        continue;
+      }
     }
     if (m == null && pending != null) {
       final fx = fxRow.firstMatch(ln);
@@ -563,6 +688,7 @@ ParsedStatement parseStatementText(
         desc.length > 3 &&
         !extraNoise.any((p) => p.hasMatch(ln))) {
       pending = (d1, d2, desc);
+      pendingLines = 0;
       continue;
     }
     if (tokens.isEmpty || extraNoise.any((p) => p.hasMatch(ln))) continue;
@@ -652,6 +778,7 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
     r'cash ?back|rewards?|points|miles|loyalty',
     caseSensitive: false,
   );
+
   for (var li = 0; li < lines.length; li++) {
     final ln = lines[li];
     // A cashback box also has an "Opening balance 0.00 67.75" row (before and
@@ -673,7 +800,10 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
         final im = _iban.firstMatch(ln);
         if (im != null) {
           stmt.last4 = _last4(im[1]!.replaceAll(' ', ''));
-        } else if (_acctNum.firstMatch(ln) case final am?) {
+        } else if (_acctNum.firstMatch(ln) case final am?
+            when !_otherAccount.hasMatch(ln) && _moneyTokens(ln).$2.isEmpty) {
+          // Not a transfer row naming another account ("FROM ACCOUNT No:
+          // 0190... TO", "ACCOUNT No: 0191... 0.000 0.000 0.000").
           stmt.last4 = _last4(am[1]!);
         }
       }
@@ -878,10 +1008,12 @@ void _unlabelledSummary(List<String> lines, ParsedStatement stmt) {
       }
     }
   }
-  // A masked card number on its own line ("4111 XXXX XXXX 1234").
+  // A card number on its own line: masked ("4111 XXXX XXXX 1234",
+  // "510299XXXXXX1234") or, in SIB's transaction history, in full.
   if (stmt.last4 == null && stmt.kind == StatementKind.creditCard) {
     final mask = RegExp(
-      r'^(?:\d{4,6}[ ]?[Xx*]{4}[ ]?[Xx*]{4}|\d{4}[- ]\d{4}[- ]\d{4})[ -]?(\d{4})$',
+      r'^(?:\d{4,6}[ ]?[Xx*]{2,4}[ ]?[Xx*]{2,4}|\d{4}[- ]\d{4}[- ]\d{4}|\d{12})'
+      r'[ -]?(\d{4})$',
     );
     for (final ln in lines) {
       final mm = mask.firstMatch(ln);
@@ -1132,7 +1264,35 @@ final _accountLayouts = <String, Layout>{
   'enbd': const Layout(
     labels: Labels(opening: [r'opening balance', r'balance brought forward']),
   ),
+  'mashreq': _multiLineAccount,
 };
+
+/// Bank account rows that can start with a date alone and carry their
+/// amounts a few lines later, with Debit, Credit and Balance columns
+/// (Mashreq NEO). Also the fallback when a bank layout finds no rows.
+const _multiLineAccount = Layout(amountsOnLaterLine: true);
+
+/// Rows that read as payments, refunds or cashback are mostly positive and
+/// the rest mostly negative: this issuer prints purchases with a minus.
+final _cardCreditWords = RegExp(
+  r'payment[- ]received|card payment|\bbonus\b',
+  caseSensitive: false,
+);
+
+bool _purchasesLookNegative(ParsedStatement s) {
+  var creditPos = 0, creditNeg = 0, otherPos = 0, otherNeg = 0;
+  for (final l in s.lines) {
+    final credit =
+        _creditWords.hasMatch(l.description) ||
+        _cardCreditWords.hasMatch(l.description);
+    if (credit) {
+      l.rawNegative ? creditNeg++ : creditPos++;
+    } else {
+      l.rawNegative ? otherNeg++ : otherPos++;
+    }
+  }
+  return creditPos > creditNeg && otherNeg > otherPos;
+}
 
 bool _closes(ParsedStatement s) {
   final o = s.openingMinor, c = s.closingMinor;
@@ -1144,9 +1304,77 @@ bool _closes(ParsedStatement s) {
   return c == o + net;
 }
 
+/// A statement PDF can hold several accounts (Mashreq NEO's consolidated
+/// statement: the Saver, then the Current account), each with its own
+/// opening and closing balance. Each comes back as a statement of its own;
+/// a one-account statement comes back alone. Empty when nothing was read.
+List<ParsedStatement> parseStatements(
+  String text, {
+  String? institution,
+  StatementKind? kind,
+}) {
+  final k = kind ?? detectKind(text);
+  if (k == StatementKind.bankAccount) {
+    final sections = _accountSections(text);
+    if (sections.length > 1) {
+      final period = _period.firstMatch(text);
+      final out = <ParsedStatement>[];
+      for (final sec in sections) {
+        final p = _parseOne(sec, institution: institution, kind: k);
+        if (p == null) continue;
+        if (period != null && p.lines.isNotEmpty) {
+          final a = parseDate(period.namedGroup('a')!);
+          final b = parseDate(period.namedGroup('b')!);
+          if (a != null && b != null && a <= b) {
+            p.periodStart = a;
+            p.periodEnd = b;
+          }
+        }
+        out.add(p);
+      }
+      if (out.isNotEmpty) return out;
+    }
+  }
+  final one = _parseOne(text, institution: institution, kind: k);
+  return one == null ? const [] : [one];
+}
+
+/// Splits a bank statement at each undated "OPENING BALANCE" line. A
+/// section runs to the next one, so it carries its own account footer
+/// (IBAN) and not the cover page that lists every account.
+List<String> _accountSections(String text) {
+  final lines = text.split('\n');
+  final open = RegExp(r'^\s*opening balance\b', caseSensitive: false);
+  final starts = [
+    for (var i = 0; i < lines.length; i++)
+      if (open.hasMatch(lines[i]) && !_rowStart.hasMatch(lines[i].trim())) i,
+  ];
+  if (starts.length < 2) return [text];
+  return [
+    for (var j = 0; j < starts.length; j++)
+      lines
+          .sublist(
+            starts[j],
+            j + 1 < starts.length ? starts[j + 1] : lines.length,
+          )
+          .join('\n'),
+  ];
+}
+
 /// Parses statement text for [institution] (null = generic layout). Returns
 /// null when no transaction lines were found.
 ParsedStatement? parseStatement(
+  String text, {
+  String? institution,
+  StatementKind? kind,
+}) {
+  // A consolidated file holds several accounts: this gives the first one;
+  // [parseStatements] gives them all.
+  final all = parseStatements(text, institution: institution, kind: kind);
+  return all.isEmpty ? null : all.first;
+}
+
+ParsedStatement? _parseOne(
   String text, {
   String? institution,
   StatementKind? kind,
@@ -1156,6 +1384,12 @@ ParsedStatement? parseStatement(
       ? (_cardLayouts[institution] ?? _generic)
       : (_accountLayouts[institution] ?? const Layout());
   var stmt = parseStatementText(text, k, layout);
+  if (stmt.lines.isEmpty &&
+      k == StatementKind.bankAccount &&
+      !layout.amountsOnLaterLine) {
+    final retry = parseStatementText(text, k, _multiLineAccount);
+    if (retry.lines.isNotEmpty) stmt = retry;
+  }
   if (stmt.lines.isEmpty && k == StatementKind.creditCard) {
     // Real Mashreq and Sharjah Islamic cards print rows as "dd/mm dd/mm ...".
     final retry = parseStatementText(text, k, layout.asYearless());
@@ -1176,7 +1410,16 @@ ParsedStatement? parseStatement(
       k,
       (stmt.usedYearless ? layout.asYearless() : layout).withNegativeIsDebit(),
     );
-    if (flipped.lines.isNotEmpty && _closes(flipped)) stmt = flipped;
+    if (flipped.lines.isNotEmpty && _closes(flipped)) {
+      stmt = flipped;
+    } else if (stmt.openingMinor == null &&
+        stmt.closingMinor == null &&
+        flipped.lines.length == stmt.lines.length &&
+        _purchasesLookNegative(stmt)) {
+      // No balances to check against (SIB's transaction history): payments
+      // and cashback printed positive, purchases negative.
+      stmt = flipped;
+    }
   }
   stmt.institution = institution;
   stmt.parser =

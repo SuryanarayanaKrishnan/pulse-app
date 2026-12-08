@@ -212,11 +212,11 @@ class _CardMatchTile extends ConsumerWidget {
   }
 }
 
-class _StatementRow extends StatelessWidget {
+class _StatementRow extends ConsumerWidget {
   const _StatementRow(this.s);
   final Statement s;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final (label, color) = switch (s.state) {
       CloseState.matched => ('Matched', c.positive),
@@ -231,10 +231,16 @@ class _StatementRow extends StatelessWidget {
       leading: Dot(color),
       title: s.accountLabel,
       subtitle: '${_period(s)} · ${_via(s)}',
-      trailing: Text(
-        label,
-        style: context.tt.bodyMedium!.copyWith(color: color),
-      ),
+      trailing: s.cardNotSet && s.parse == ParseStatus.parsed
+          ? TextButton(
+              key: Key('statement_set_card_${s.id}'),
+              onPressed: () => setStatementCard(context, ref, s.id),
+              child: const Text('Set card'),
+            )
+          : Text(
+              label,
+              style: context.tt.bodyMedium!.copyWith(color: color),
+            ),
       onTap: s.parse == ParseStatus.parsed
           ? () => showPulseSheet<void>(
               context,

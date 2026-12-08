@@ -22,7 +22,11 @@ class BugReportSheet extends StatefulWidget {
     this.issue,
     this.onSent,
     this.now,
+    this.initialNote,
   });
+
+  /// Pre-filled description, editable.
+  final String? initialNote;
 
   final ui.Image? screenshot;
   final DeviceSnapshot device;
@@ -63,6 +67,7 @@ class _BugReportSheetState extends State<BugReportSheet> {
   @override
   void initState() {
     super.initState();
+    _note.text = widget.initialNote ?? '';
     _ann.addListener(() => setState(() {}));
     final s = widget.screenshot?.clone();
     _shot = s;

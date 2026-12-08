@@ -1,0 +1,34 @@
+Credit Card Transaction Statement
+كشف معاملات بطاقة الائتمان
+P.O. BOX 1234, DUBAI
+UAE
+Mr. EXAMPLE NAME
+DUBAI
+Card Number
+Card Type
+Date Range
+Page Number
+-EXAMPLE CARD
+_
+510299XXXXXX9876
+1-2
+نوع البطاقة
+رقم الصفحة
+رقم البطاقة
+الفترة
+Transaction Date Posting Date Transaction Description Currency Transaction Amount Equivalent Amount AED
+القيمة بالدرهم مبلغ المعاملة العملة تفاصيل المعاملة تاريخ القيد تاريخ المعاملة
+ 28 Oct 2026 28 Oct 2026 Tabby FZ LLC EXAMPLESHOP AED -120.50 -120.50
+ 26 Oct 2026 26 Oct 2026 Credit Card Payment AED 1500.0 1500.0
+ 25 Oct 2026 25 Oct 2026 EXAMPLEMART AED -230.25 -230.25
+ 25 Oct 2026 25 Oct 2026 CASHBACK CREDIT AED 150.0 150.0
+ 14 Oct 2026 14 Oct 2026 MURABAHA PROFIT AED -12.5 -12.5
+ 09 Oct 2026 09 Oct 2026 EXAMPLE COLLEGE ONLINE USD -100.00 -367.30
+ 03 Oct 2026 03 Oct 2026 Example Coffee AED -25.0 -25.0
+ 29 Sep 2026 29 Sep 2026 PAYMENT-RECEIVED, THANK YOU AED 800.0 800.0
+.This is a system generated statement and does not require a signature.
+Transaction Date Posting Date Transaction Description Currency Transaction Amount Equivalent Amount AED
+القيمة بالدرهم مبلغ المعاملة العملة تفاصيل المعاملة تاريخ القيد تاريخ المعاملة
+ 24 Sep 2026 24 Sep 2026 TABBY DXB AED -60.00 -60.00
+ 15 Sep 2026 15 Sep 2026 Balance Migration - Retail POS AED -400.00 -400.00
+.This is a system generated statement and does not require a signature.

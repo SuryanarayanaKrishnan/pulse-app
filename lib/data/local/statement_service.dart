@@ -143,9 +143,12 @@ class PrivateLockedFileStore implements LockedFileStore {
 // ---- service ------------------------------------------------------------------
 
 class StatementUpload {
-  const StatementUpload(this.id, {this.duplicate = false});
+  const StatementUpload(this.id, {this.duplicate = false, this.lines});
   final String id;
   final bool duplicate;
+
+  /// What became of the statement's payments; null when none were read.
+  final StatementTxnResult? lines;
 }
 
 /// Reads statement PDFs on this device: unlocks them with the saved
@@ -320,10 +323,10 @@ class LocalStatementService {
           ),
         );
     if (parsed != null) {
-      await _store(id, parsed, parsed.institution ?? institution);
-      return StatementUpload(id);
+      final r = await _store(id, parsed, parsed.institution ?? institution);
+      return StatementUpload(id, lines: r);
     }
-    final problem = await _process(id, bytes, institution);
+    final (problem, lines) = await _process(id, bytes, institution);
     if (problem != null) {
       if (problem.problem != StatementProblem.passwordNeeded &&
           problem.problem != StatementProblem.wrongPassword) {
@@ -333,7 +336,7 @@ class LocalStatementService {
       }
       throw problem.copyWith(statementId: id, filename: filename);
     }
-    return StatementUpload(id);
+    return StatementUpload(id, lines: lines);
   }
 
   ParsedStatement _readNonPdf(
@@ -403,7 +406,10 @@ class LocalStatementService {
         try {
           return fromRows(parseCsv(text));
         } on StatementImportException {
-          throw StatementImportException.unsupported(institution: inst);
+          throw StatementImportException.unsupported(
+            institution: inst,
+            text: text,
+          );
         }
       default:
         throw StatementImportException.wrongFormat(format);
@@ -440,9 +446,9 @@ class LocalStatementService {
     return opened;
   }
 
-  /// Reads a stored PDF. Returns why it could not be read, or null when its
-  /// lines were stored.
-  Future<StatementImportException?> _process(
+  /// Reads a stored PDF. Returns why it could not be read (null when its
+  /// lines were stored) and what became of its payments.
+  Future<(StatementImportException?, StatementTxnResult?)> _process(
     String id,
     Uint8List bytes,
     String? institution,
@@ -454,9 +460,11 @@ class LocalStatementService {
             parseError: Value(error),
           ),
         );
-    Future<StatementImportException> fail(StatementImportException e) async {
+    Future<(StatementImportException, Null)> fail(
+      StatementImportException e,
+    ) async {
       await setStatus('failed', error: '${e.message} ${e.nextStep}'.trim());
-      return e;
+      return (e, null);
     }
 
     final candidates = await _candidates(institution);
@@ -465,19 +473,22 @@ class LocalStatementService {
       case PdfReadStatus.needsPassword:
         await _locked.put(id, bytes);
         await setStatus('needs_password');
-        return candidates.isEmpty
-            ? StatementImportException(
-                StatementProblem.passwordNeeded,
-                'This statement is locked with a password.',
-                nextStep: 'Enter it once. It stays on this phone and Pulse reads the statement again.',
-                institution: institution,
-              )
-            : StatementImportException(
-                StatementProblem.wrongPassword,
-                'The saved password did not open this statement.',
-                nextStep: 'Check it and enter it again.',
-                institution: institution,
-              );
+        return (
+          candidates.isEmpty
+              ? StatementImportException(
+                  StatementProblem.passwordNeeded,
+                  'This statement is locked with a password.',
+                  nextStep: 'Enter it once. It stays on this phone and Pulse reads the statement again.',
+                  institution: institution,
+                )
+              : StatementImportException(
+                  StatementProblem.wrongPassword,
+                  'The saved password did not open this statement.',
+                  nextStep: 'Check it and enter it again.',
+                  institution: institution,
+                ),
+          null,
+        );
       case PdfReadStatus.failed:
         await _locked.remove(id);
         return fail(StatementImportException.damaged);
@@ -487,16 +498,66 @@ class LocalStatementService {
     await _locked.remove(id);
     if (looksScanned(read.text)) return fail(StatementImportException.scanned);
     final inst = institution ?? _detect(read.text);
-    final parsed = parseStatement(read.text, institution: inst);
-    if (parsed == null) {
-      return fail(StatementImportException.unsupported(institution: inst));
+    final all = parseStatements(read.text, institution: inst);
+    if (all.isEmpty) {
+      return fail(
+        StatementImportException.unsupported(
+          institution: inst,
+          text: read.text,
+        ),
+      );
     }
-    await _store(id, parsed, inst);
-    return null;
+    return (null, await _storeAll(id, all, inst));
   }
 
-  /// Writes a parsed statement's lines and summary.
-  Future<void> _store(String id, ParsedStatement parsed, String? inst) async {
+  /// Stores every account a statement file holds. The first is [id]; each
+  /// further account (a consolidated statement's second account) gets a
+  /// statement of its own, tied to the same file.
+  Future<StatementTxnResult?> _storeAll(
+    String id,
+    List<ParsedStatement> all,
+    String? inst,
+  ) async {
+    final results = [await _store(id, all.first, inst)];
+    if (all.length > 1) {
+      final row = await (db.select(
+        db.statements,
+      )..where((t) => t.id.equals(id))).getSingle();
+      for (var i = 1; i < all.length; i++) {
+        final extra = newId();
+        await db
+            .into(db.statements)
+            .insert(
+              StatementsCompanion.insert(
+                id: extra,
+                institution: Value(inst),
+                originalFilename: Value(row.originalFilename),
+                // Not the file's own hash: that one finds the first account.
+                fileSha256: Value('${row.fileSha256}#$i'),
+                source: Value(row.source),
+              ),
+            );
+        results.add(await _store(extra, all[i], inst));
+      }
+    }
+    final got = [for (final r in results) ?r];
+    if (got.isEmpty) return null;
+    return StatementTxnResult(
+      created: got.fold(0, (a, r) => a + r.created),
+      merged: got.fold(0, (a, r) => a + r.merged),
+      skipped: got.fold(0, (a, r) => a + r.skipped),
+      accountId: got.first.accountId,
+      onPlaceholder: got.any((r) => r.onPlaceholder),
+    );
+  }
+
+  /// Writes a parsed statement's lines and summary, and turns its lines into
+  /// payments (on the card when Pulse can tell it, else a placeholder).
+  Future<StatementTxnResult?> _store(
+    String id,
+    ParsedStatement parsed,
+    String? inst,
+  ) async {
     final recon = reconcile(parsed);
     await db.transaction(() async {
       await (db.delete(
@@ -552,7 +613,7 @@ class LocalStatementService {
     final p = pipeline;
     if (p != null) {
       try {
-        await importStatementTransactions(
+        return await importStatementTransactions(
           db,
           p,
           statementId: id,
@@ -564,6 +625,7 @@ class LocalStatementService {
         debugPrint('Statement lines not imported: $e');
       }
     }
+    return null;
   }
 
   Future<void> _fillCardFromStatement(
@@ -935,15 +997,27 @@ class LocalStatementService {
               ..where((t) => t.deletedAt.isNull())
               ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
             .get();
-    return [for (final r in rows) _toModel(r)];
+    final placeholders = {
+      for (final a in await (db.select(
+        db.accounts,
+      )..where((a) => a.type.equals(IngestPipeline.unconfirmedType))).get())
+        a.id,
+    };
+    return [
+      for (final r in rows)
+        _toModel(r, cardNotSet: placeholders.contains(r.accountId)),
+    ];
   }
 
-  Statement _toModel(StatementRow r) {
+  Statement _toModel(StatementRow r, {bool cardNotSet = false}) {
     final s = r.summary == null
         ? const <String, dynamic>{}
         : jsonDecode(r.summary!) as Map<String, dynamic>;
     final last4 = s['last4'] as String?;
-    final name = institutionName(r.institution);
+    // Some banks print their name only in the logo: then "Card ····1234".
+    final name = r.institution != null
+        ? institutionName(r.institution)
+        : (r.kind == 'credit_card' ? 'Card' : 'Account');
     return Statement(
       id: r.id,
       institution: r.institution,
@@ -957,6 +1031,7 @@ class LocalStatementService {
       source: r.source,
       filename: r.originalFilename,
       parseError: r.parseError,
+      cardNotSet: cardNotSet,
     );
   }
 

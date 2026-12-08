@@ -20,7 +20,7 @@ const institutions = <String, String>{
 };
 
 String institutionName(String? key) =>
-    key == null ? 'Unknown bank' : (institutions[key] ?? key);
+    key == null ? 'Statement' : (institutions[key] ?? key);
 
 /// How a bank builds the PDF password, shown while the user enters it. Only
 /// banks whose statement email spells it out are listed; the rest get the
@@ -108,9 +108,14 @@ class Statement {
     this.parseError,
     this.fileSha256,
     this.summary = const {},
+    this.cardNotSet = false,
   });
 
   final String id;
+
+  /// Pulse could not tell which card this is for: its payments are in, on a
+  /// placeholder, and the person can set the card whenever they like.
+  final bool cardNotSet;
 
   /// What the parser read off the statement (last4, limit, dates), when known.
   final Map<String, Object?> summary;
@@ -167,6 +172,7 @@ class Statement {
         filename: filename,
         parseError: parseError,
         summary: summary,
+        cardNotSet: cardNotSet,
       );
 }
 

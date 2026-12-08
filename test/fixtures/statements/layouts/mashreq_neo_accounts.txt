@@ -1,0 +1,151 @@
+JANE SAMPLE
+Example Trading LLC
+OTHERS
+P.O.Box DUBAI,
+DUBAI
+Customer Number
+Issue Date
+000111222
+01/08/2026
+Consolidated Relationship Statement TO±©¥ا بâZP¥ا vc¢ 
+Statement Period 01/07/2026 to 31/07/2026
+. .
+.
+Mashreq NEO is part of Mashreqbank PSC a Bank that is regulated by the Central Bank 
+of the United Arab Emirates.
+ ا¥©TPGة ا¥©V¢Wي
+e - statement
+Current Account Summary ريâM¥ا بâZP¥ا dS¦¨ 
+Account Type Account Number Currency Foreign Currency
+Balance AED Balance Monthly Average
+Balance Overdraft Limit Interest
+Rate
+Available
+Balance
+بâZP¥ا ع± ¬بâZP¥ا§ zر©¦¶ q ¶´D-Lëا
+Neo Current
+Account 019000002222 AED 0.000 15,000.000 9,000.000 0.000 0.00% 15,000.000
+IBAN: AE120330000019000002222
+Savings Account Summary V´w±G¥ا بâZO dS¦¨ 
+Account Type Account Number Currency Foreign Currency
+Balance AED Balance Monthly Average
+Balance Interest Rate
+بâZP¥ا ع± ¬بâZP¥ا§ zر©¦¶ q ¶´D-Lëا
+Neo Plus Saver - Salary 019000001111 AED 0.000 7,000.000 11,000.000 6.25%
+IBAN: AE340330000019000001111
+Page 1 of 6
+JANE SAMPLE
+Example Trading LLC
+OTHERS
+P.O.Box DUBAI,
+DUBAI
+e - statement
+Statement for Period 01/07/2026 to 31/07/2026
+Date Transaction Reference no Debit Credit Balance
+Q³رâG¥ا̈¦¶ âr©¥ا pLV©¥ا§ zر¶ -³T¨ د±́z
+OPENING BALANCE 0.000 0.000 20,000.000
+02/07/2026 Account to Account Transfer 033AACT26183A1AA 10,000.000 0.000 10,000.000
+FROM ACCOUNT No:019000001111 TO
+ACCOUNT No: 019000002222 0.000 0.000 0.000
+25/07/2026 Account to Account Transfer 033AACT26206B2BB 0.000 2,000.000 12,000.000
+FROM ACCOUNT No:019000002222 TO
+ACCOUNT No: 019000001111 0.000 0.000 0.000
+31/07/2026 Account to Account Transfer 033AACT26212C3CC 5,000.000 0.000 7,000.000
+FROM ACCOUNT No:019000001111 TO
+ACCOUNT No: 019000002222 0.000 0.000 0.000
+CLOSING BALANCE 0.000 0.000 7,000.000
+Customer Number 000111222
+Savings Account Statement
+Account No 019000001111 AED
+IBAN AE340330000019000001111
+¤´©r¥ا§ zر 
+. .
+.
+Mashreq NEO is part of Mashreqbank PSC a Bank that is regulated by the Central 
+Bank of the United Arab Emirates.
+Page 2 of 6
+JANE SAMPLE
+Example Trading LLC
+OTHERS
+P.O.Box DUBAI,
+DUBAI
+e - statement
+Statement for Period 01/07/2026 to 31/07/2026
+Date Transaction Reference no Debit Credit Balance
+Q³رâG¥ا̈¦¶ âr©¥ا pLV©¥ا§ zر¶ -³T¨ د±́z
+OPENING BALANCE 0.000 0.000 1,000.000
+02/07/2026 Account to Account Transfer 033AACT26183A1AA 0.000 10,000.000 11,000.000
+FROM ACCOUNT No:019000001111 TO
+ACCOUNT No: 019000002222 0.000 0.000 0.000
+02/07/2026 IPP TRANSFER 019030000001 033IPPD261831AAA 5,000.000 0.000 6,000.000
+03/07/2026
+IPP TRANSFER
+019030000001AE000260001000000000001 -
+EXAMPLE AUCTIONS LLC - /REF/
+Goods or Services Bought -
+T_0000aaaa1111bbbb2222cccc3333dddd
+033IPPD261840BBB 500.000 0.000 5,500.000
+25/07/2026 Salary Received 033WPSP262060001 0.000 12,000.000 17,500.000
+25/07/2026
+IPP TRANSFER
+019030000001400000XXXXXX0001 -
+Jane - /REF/ Credit card payment -
+T_1111aaaa2222bbbb3333cccc4444dddd
+033IPPD2620617AA 3,000.000 0.000 14,500.000
+25/07/2026 Online Local Fund Transfer, Jane Sampl,
+A/C No: 000000000001 033DCRD262060001 800.000 0.000 13,700.000
+AL HILAL BANK, CARD PAYMENT 0.000 0.000 0.000
+25/07/2026 Account to Account Transfer 033AACT26206B2BB 2,000.000 0.000 11,700.000
+FROM ACCOUNT No:019000002222 TO
+ACCOUNT No: 019000001111 0.000 0.000 0.000
+27/07/2026
+QuickRemit 010000000001 to A/C
+40000000001 - Jane sample With
+Transaction Ref#MQNI00000000001
+006FSBI262080001 1,234.500 0.000 10,465.500
+Balance carried forward 10,465.500
+Customer Number 000111222
+Current Account Statement
+Account No 019000002222 AED
+IBAN AE120330000019000002222
+ C´âن ا¥âZPب ا¥âMري
+. .
+.
+Mashreq NEO is part of Mashreqbank PSC a Bank that is regulated by the Central 
+Bank of the United Arab Emirates.
+Page 3 of 6
+JANE SAMPLE
+Example Trading LLC
+OTHERS
+P.O.Box DUBAI,
+DUBAI
+e - statement
+Statement for Period 01/07/2026 to 31/07/2026
+Date Transaction Reference no Debit Credit Balance
+Q³رâG¥ا̈¦¶ âr©¥ا pLV©¥ا§ zر¶ -³T¨ د±́z
+Balance brought forward 10,465.500
+31/07/2026 Account to Account Transfer 033AACT26212C4DD 465.500 0.000 10,000.000
+FROM ACCOUNT No:019000002222 TO
+ACCOUNT No: 019000003333 0.000 0.000 0.000
+31/07/2026 Account to Account Transfer 033AACT26212C3CC 0.000 5,000.000 15,000.000
+FROM ACCOUNT No:019000001111 TO
+ACCOUNT No: 019000002222 0.000 0.000 0.000
+CLOSING BALANCE 0.000 0.000 15,000.000
+Customer Number 000111222
+Current Account Statement
+Account No 019000002222 AED
+IBAN AE120330000019000002222
+. .
+.
+Page 4 of 6
+How to read/interpret your bank statement?
+Mashreqbank PSC bank statements contain the following information.
+Statement Period: This is the first and last date of the period for which transactions are shown in the
+statement. These dates are displayed in DD/MM/YYYY format.
+Opening Balance: This is the amount you had in your account at the beginning of the statement period.
+Closing Balance: This is the amount in your account at the end of the statement period.
+You should verify the items and balances shown on this statement of account and report any 
+discrepancies to the bank in writing within 30 days of the statement date, otherwise the content will be 
+assumed to be accurate.
+Page 5 of 6
+Page 6 of 6
