@@ -8,10 +8,8 @@ import '../../core/env/env.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
-import '../../data/providers.dart';
 import '../auth/session.dart';
 import '../capture/capture_setup_sheet.dart';
-import '../settings/salary_sheet.dart';
 import '../statements/statement_actions.dart';
 import 'setup_steps.dart';
 
@@ -265,12 +263,15 @@ Future<void> openSetupStep(
         await showCaptureSetupSheet(context);
       }
     case SetupStep.salary:
-      final current = await ref.read(manualSalaryProvider.future);
-      if (!context.mounted) return;
-      await showPulseSheet<void>(
-        context,
-        builder: (_) => SalarySheet(current: current),
-      );
+      final saved = await context.push<bool>(Routes.setupMoney);
+      // Straight on to the budget, built from that salary.
+      if (saved == true && context.mounted) {
+        ref.invalidate(setupProgressProvider);
+        final p = await ref.read(setupProgressProvider.future);
+        if (context.mounted && p.stateOf(SetupStep.budget) == SetupState.todo) {
+          await context.push<void>(Routes.budgetSetup);
+        }
+      }
     case SetupStep.budget:
       await context.push<void>(Routes.budgetSetup);
     case SetupStep.cards:
@@ -292,10 +293,11 @@ class _HistorySheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     return SheetScaffold(
-      title: 'Fill past months',
+      title: 'Fill past months?',
       subtitle:
-          'Optional. ${Env.appName} reads it on this phone and shows your '
-          'last months straight away.',
+          'A statement brings in your last month as history, so your '
+          'spending and budget have something to go on. Or start fresh '
+          'from today.',
       child: RowGroup(
         padding: EdgeInsets.zero,
         indent: ListRow.leadingInset,
@@ -303,8 +305,8 @@ class _HistorySheet extends ConsumerWidget {
           ListRow(
             key: const Key('setup-statement'),
             leading: IconWell(Icons.upload_file_rounded, color: c.calm),
-            title: 'Add a card statement',
-            subtitle: 'PDF, CSV or Excel from your bank.',
+            title: 'Fill from a card statement',
+            subtitle: 'PDF, CSV or Excel. Read on this phone.',
             chevron: true,
             onTap: () async {
               final ok = await uploadStatement(context, ref);
@@ -320,6 +322,17 @@ class _HistorySheet extends ConsumerWidget {
             onTap: () async {
               final ok = await connectGmail(context, ref);
               if (ok && context.mounted) Navigator.of(context).maybePop();
+            },
+          ),
+          ListRow(
+            key: const Key('setup-start-fresh'),
+            leading: IconWell(Icons.today_rounded, color: c.calm),
+            title: 'Start fresh from today',
+            subtitle: 'No history. New payments appear as they happen.',
+            chevron: true,
+            onTap: () async {
+              await skipSetupStep(ref, SetupStep.history);
+              if (context.mounted) Navigator.of(context).maybePop();
             },
           ),
         ],

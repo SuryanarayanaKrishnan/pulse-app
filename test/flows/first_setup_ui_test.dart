@@ -68,11 +68,89 @@ void main() {
       await qaGuard(app, () async {
         expect(find.text('Set up Pulse'), findsOneWidget);
         expect(count(), '0 of 7 done');
-        expect(find.text('Start: Log a payment by voice'), findsOneWidget);
+        // Money first (surya, 2026-12-08): a fresh install showed AED 0 to
+        // spend because nothing knew the salary, payday or bank balance.
+        expect(find.text('Start: Your salary and payday'), findsOneWidget);
 
-        // 1. Voice: try it for real, it is saved, the step is done.
+        // 1. Salary, the day it last came in (25 Nov), money in the bank now.
         await tapKey(app, 'setup-next');
-        expect(find.text('Log a payment by voice'), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const Key('setup-money-salary')),
+          '15000',
+        );
+        await tester.enterText(
+          find.byKey(const Key('setup-money-balance')),
+          '6000',
+        );
+        await app.settle(2);
+        final day25 = find.descendant(
+          of: find.byKey(const Key('setup-money-calendar')),
+          matching: find.text('25'),
+        );
+        // The calendar opens on December; last month is one tap back.
+        await tester.tap(find.byTooltip('Previous month'));
+        await app.settle(4);
+        await tester.tap(day25.last);
+        await app.settle(2);
+        expect(
+          find.textContaining('Your month runs 25 Nov to 24 Dec'),
+          findsOneWidget,
+        );
+        await tapKey(app, 'setup-money-save', settle: 10);
+
+        // 2. Straight into Build my budget, already filled with the salary.
+        final income = tester.widget<TextField>(
+          find.byKey(const Key('setup_income')),
+        );
+        expect(
+          income.controller!.text,
+          '15000',
+          reason: 'the salary is never typed twice',
+        );
+        await tapKey(app, 'setup_apply', settle: 10);
+        expect(count(), '2 of 7 done');
+        final cycle = await app.container.read(payCycleProvider.future);
+        expect(cycle.payday, 25, reason: 'the month starts on the last payday');
+        final plan = await app.container.read(currentFlexPlanProvider.future);
+        expect(plan.plannedMinor, greaterThan(0));
+        final safe = await app.container.read(safeToSpendProvider.future);
+        expect(
+          safe.available,
+          greaterThan(0),
+          reason: 'day one has money to spend, not AED 0',
+        );
+        expect(safe.cash, 6000, reason: 'the bank balance typed in');
+
+        // 3. Apple Pay taps: the existing step-by-step guide opens.
+        expect(find.text('Start: Apple Pay taps'), findsOneWidget);
+        await tapKey(app, 'setup-next');
+        expect(
+          find.byKey(const Key('guide_step_count')),
+          findsOneWidget,
+          reason: 'the capture guide is on screen',
+        );
+        await tapKey(app, 'guide_close', settle: 6);
+        // Not finished there, so it is still next; skip it for now.
+        expect(find.text('Start: Apple Pay taps'), findsOneWidget);
+        await tapKey(app, 'setup-skip');
+        expect(find.text('Start: Bank texts'), findsOneWidget);
+
+        // 4. Bank texts: the guide's last step records it as finished.
+        await app.real(
+          () => app.container
+              .read(kvStoreProvider)
+              .write(
+                guideDoneKey(CaptureSource.bankSms),
+                '2026-12-07T15:00:00Z',
+              ),
+        );
+        app.container.invalidate(setupProgressProvider);
+        await app.settle(6);
+        expect(count(), '3 of 7 done');
+
+        // 5. Voice: try it for real, it is saved, the step is done.
+        expect(find.text('Start: Log a payment by voice'), findsOneWidget);
+        await tapKey(app, 'setup-next');
         expect(
           find.byKey(const Key('setup-voice-action-button')),
           findsNothing,
@@ -90,64 +168,14 @@ void main() {
           () => app.container.read(repositoryProvider).transactions(),
         );
         expect(
-          [for (final t in txs) '${t.merchant}|${t.amount}'],
+          [
+            for (final t in txs)
+              if (t.merchant == 'Carrefour') '${t.merchant}|${t.amount}',
+          ],
           ['Carrefour|50.0'],
         );
         await tapKey(app, 'setup-voice-done');
-        expect(count(), '1 of 7 done');
-
-        // 2. Apple Pay taps: the existing step-by-step guide opens.
-        expect(find.text('Start: Apple Pay taps'), findsOneWidget);
-        await tapKey(app, 'setup-next');
-        expect(
-          find.byKey(const Key('guide_step_count')),
-          findsOneWidget,
-          reason: 'the capture guide is on screen',
-        );
-        await tapKey(app, 'guide_close', settle: 6);
-        // Not finished there, so it is still next; skip it for now.
-        expect(find.text('Start: Apple Pay taps'), findsOneWidget);
-        await tapKey(app, 'setup-skip');
-        expect(find.text('Start: Bank texts'), findsOneWidget);
-
-        // 3. Bank texts: the guide's last step records it as finished.
-        await app.real(
-          () => app.container
-              .read(kvStoreProvider)
-              .write(
-                guideDoneKey(CaptureSource.bankSms),
-                '2026-12-07T15:00:00Z',
-              ),
-        );
-        app.container.invalidate(setupProgressProvider);
-        await app.settle(6);
-        expect(count(), '2 of 7 done');
-
-        // 4. Salary and payday.
-        expect(find.text('Start: Your salary and payday'), findsOneWidget);
-        await tapKey(app, 'setup-next');
-        await tester.enterText(find.byKey(const Key('salary_amount')), '15000');
-        await tester.enterText(find.byKey(const Key('salary_day')), '25');
-        await app.settle(2);
-        await tester.tap(find.text('Save'));
-        await app.settle(8);
-        expect(count(), '3 of 7 done');
-
-        // 5. Budget: Build my budget, already filled with the salary.
-        expect(find.text('Start: Your budget and categories'), findsOneWidget);
-        await tapKey(app, 'setup-next');
-        final income = tester.widget<TextField>(
-          find.byKey(const Key('setup_income')),
-        );
-        expect(
-          income.controller!.text,
-          '15000',
-          reason: 'the salary is never typed twice',
-        );
-        await tapKey(app, 'setup_apply');
         expect(count(), '4 of 7 done');
-        final plan = await app.container.read(currentFlexPlanProvider.future);
-        expect(plan.plannedMinor, greaterThan(0));
 
         // 6. Cards: tap two, add them in one go.
         expect(find.text('Start: Your cards'), findsOneWidget);
@@ -169,9 +197,11 @@ void main() {
         final cards = await app.container.read(myCardsProvider.future);
         expect(cards, hasLength(2));
 
-        // 7. Past months is optional: skip it.
+        // 7. Past months: a statement, Gmail, or start fresh.
         expect(find.text('Start: Fill past months'), findsOneWidget);
-        await tapKey(app, 'setup-skip');
+        await tapKey(app, 'setup-next');
+        expect(find.byKey(const Key('setup-statement')), findsOneWidget);
+        await tapKey(app, 'setup-start-fresh');
         expect(find.byKey(const Key('setup-next')), findsNothing);
         expect(
           session.connected,
@@ -198,12 +228,12 @@ void main() {
     (tester) async {
       final (app, session) = await open(tester);
       await qaGuard(app, () async {
-        await tapKey(app, 'setup-skip'); // voice
+        await tapKey(app, 'setup-skip'); // salary
         await tapKey(app, 'setup-later', settle: 10);
         expect(session.connected, isTrue);
         expect(find.byKey(const Key('home-setup-card')), findsOneWidget);
-        expect(find.text('Next: Apple Pay taps'), findsOneWidget);
-      expect(find.text('Finish setting up · 0 of 7 done'), findsOneWidget);
+        expect(find.text('Next: Your budget and categories'), findsOneWidget);
+        expect(find.text('Finish setting up · 0 of 7 done'), findsOneWidget);
         expect(
           find.text('Let us set up your money'),
           findsNothing,
@@ -213,7 +243,7 @@ void main() {
         // The card opens the list where it was left.
         await tapKey(app, 'home-setup-card');
         expect(find.text('Set up Pulse'), findsOneWidget);
-        expect(find.text('Start: Apple Pay taps'), findsOneWidget);
+        expect(find.text('Start: Your budget and categories'), findsOneWidget);
         expect(find.text('Skipped. Tap to do it now.'), findsOneWidget);
         expect(app.errors.drain(), isEmpty);
       });
@@ -249,7 +279,10 @@ void main() {
       setupStateOf(SetupStep.cards, done: {}, skipped: {}),
       SetupState.todo,
     );
-    expect(setupStepsFor(iphone: true).first, SetupStep.voice);
+    expect(setupStepsFor(iphone: true).take(2), [
+      SetupStep.salary,
+      SetupStep.budget,
+    ]);
     expect(setupStepsFor(iphone: false), isNot(contains(SetupStep.walletTaps)));
   });
 }

@@ -13,8 +13,12 @@ import '../capture/capture_guide_screen.dart' show guideDoneKey;
 /// card), not when a screen was visited, so the list is always true and
 /// picks up where the person left off, even after a reinstall.
 enum SetupStep {
-  /// Say a payment out loud once, so the fastest way to log is known.
-  voice,
+  /// Salary, the day it last came in and the money in the bank now: what
+  /// "left to spend" and the budget month count from (surya, 2026-12-08).
+  salary,
+
+  /// Build my budget: categories with an amount each, from the salary.
+  budget,
 
   /// iPhone: the Wallet automation that logs every tap-to-pay.
   walletTaps,
@@ -22,11 +26,8 @@ enum SetupStep {
   /// iPhone: the Message automation. Android: SMS and notification access.
   bankTexts,
 
-  /// Monthly salary and payday: what "safe to spend" and the month count from.
-  salary,
-
-  /// Build my budget: categories with an amount each.
-  budget,
+  /// Say a payment out loud once, so the fastest way to log is known.
+  voice,
 
   /// The cards the person holds, for "which card" and cashback caps.
   cards,
@@ -50,10 +51,10 @@ extension SetupStepText on SetupStep {
     SetupStep.voice => 'Say "50 at Carrefour" and it is saved. 30 seconds.',
     SetupStep.walletTaps => 'Every tap-to-pay logs itself. About 1 minute.',
     SetupStep.bankTexts => 'Every bank alert logs itself. About 1 minute.',
-    SetupStep.salary => 'So Pulse knows what is safe to spend. 20 seconds.',
+    SetupStep.salary => 'So left to spend is right from today. 30 seconds.',
     SetupStep.budget => 'A full month drafted from your salary. 1 minute.',
     SetupStep.cards => 'Tap the cards you hold. Pulse picks the best one.',
-    SetupStep.history => 'A statement or Gmail. Optional.',
+    SetupStep.history => 'From a statement, or start fresh.',
   };
 
   String get skipKey => name;
@@ -106,11 +107,11 @@ const setupVoiceKey = 'setup.voice_done';
 /// The steps for this phone. iPhone has two capture automations; Android has
 /// one permission sheet that covers texts and wallet notifications.
 List<SetupStep> setupStepsFor({required bool iphone}) => [
-  SetupStep.voice,
-  if (iphone) SetupStep.walletTaps,
-  SetupStep.bankTexts,
   SetupStep.salary,
   SetupStep.budget,
+  if (iphone) SetupStep.walletTaps,
+  SetupStep.bankTexts,
+  SetupStep.voice,
   SetupStep.cards,
   SetupStep.history,
 ];

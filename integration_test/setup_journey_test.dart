@@ -74,35 +74,46 @@ void main() {
     await wait(3);
     expect(find.text('Set up Pulse'), findsOneWidget);
 
-    // 1. Voice.
+    // 1. Salary, money in the bank now, and the day it last came in.
+    await tap(key('setup-next'), 2);
+    await tester.enterText(key('setup-money-salary'), '15000');
+    await wait(0.8);
+    await tester.enterText(key('setup-money-balance'), '6000');
+    await wait(0.8);
+    await tester.ensureVisible(key('setup-money-calendar'));
+    await wait(0.8);
+    await tap(find.byTooltip('Previous month'), 1.2);
+    await tap(
+      find
+          .descendant(
+            of: key('setup-money-calendar'),
+            matching: find.text('25'),
+          )
+          .last,
+      2,
+    );
+    await tap(key('setup-money-save'), 3);
+
+    // 2. Build my budget opens by itself, with the salary filled in.
+    await tap(key('setup_apply'), 3);
+
+    // 3. Apple Pay taps: the step-by-step guide, shown then skipped here.
+    await tap(key('setup-next'), 2.5);
+    await tap(key('guide_close'));
+    await tap(key('setup-skip'));
+
+    // 4. Bank texts: the same, for the Message automation.
+    await tap(key('setup-next'), 2.5);
+    await tap(key('guide_close'));
+    await tap(key('setup-skip'));
+
+    // 5. Voice.
     await tap(key('setup-next'));
     await tap(key('setup-voice-try'), 1.5);
     mic.say('50 at carrefour');
     await wait(4.5);
     expect(find.text('Voice logging works'), findsOneWidget);
     await tap(key('setup-voice-done'));
-
-    // 2. Apple Pay taps: the step-by-step guide, shown then skipped here.
-    await tap(key('setup-next'), 2.5);
-    await tap(key('guide_close'));
-    await tap(key('setup-skip'));
-
-    // 3. Bank texts: the same, for the Message automation.
-    await tap(key('setup-next'), 2.5);
-    await tap(key('guide_close'));
-    await tap(key('setup-skip'));
-
-    // 4. Salary and payday.
-    await tap(key('setup-next'));
-    await tester.enterText(key('salary_amount'), '15000');
-    await wait(0.8);
-    await tester.enterText(key('salary_day'), '25');
-    await wait(0.8);
-    await tap(find.text('Save'), 2);
-
-    // 5. Budget, filled from the salary.
-    await tap(key('setup-next'), 2.5);
-    await tap(key('setup_apply'), 2.5);
 
     // 6. Cards.
     await tap(key('setup-next'), 2.5);
@@ -116,11 +127,9 @@ void main() {
     await tap(tiles.at(1), 0.8);
     await tap(key('setup-cards-next'), 2.5);
 
-    // 7. Past months: optional, shown then skipped.
-    await tap(key('setup-next'), 2);
-    await tester.tapAt(const Offset(20, 120));
-    await wait(1.5);
-    await tap(key('setup-skip'), 2);
+    // 7. Past months: statement, Gmail, or start fresh.
+    await tap(key('setup-next'), 2.5);
+    await tap(key('setup-start-fresh'), 2);
 
     await tap(key('setup-finish'), 4);
     expect(session.connected, isTrue);

@@ -182,9 +182,9 @@ void main() {
     testWidgets('one list of the basics; Later goes home', (tester) async {
       final session = await toSetup(tester);
       expect(find.text('Set up Pulse'), findsOneWidget);
-      expect(find.text('Start: Log a payment by voice'), findsOneWidget);
+      expect(find.text('Start: Your salary and payday'), findsOneWidget);
       for (final s in [
-        'Your salary and payday',
+        'Log a payment by voice',
         'Your budget and categories',
         'Your cards',
         'Fill past months',
@@ -231,7 +231,8 @@ void main() {
           await tester.tap(find.byKey(const Key('setup-next')));
           await settle(tester);
           expect(tester.takeException(), isNull);
-          expect(find.byKey(const Key('setup-voice-try')), findsOneWidget);
+          expect(find.text('Your salary and payday'), findsOneWidget);
+          expect(find.text('1. Your monthly salary'), findsOneWidget);
         },
       );
     }
