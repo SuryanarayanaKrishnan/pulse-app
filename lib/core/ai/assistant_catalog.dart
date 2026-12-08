@@ -590,9 +590,17 @@ final List<AssistantTool> assistantTools = [
     'Set a monthly budget for a category.',
     ['category', 'monthly'],
     (a, e) async {
-      final c = await _category(e, a.str('category'));
+      final name = a.str('category');
       final m = a.number('monthly');
       if (m < 0) throw ToolError('monthly must not be negative');
+      // A category proposed earlier in the same turn exists once applied.
+      if (_pending(e, name)) {
+        return ChangeResult(
+          'Set the $name budget to ${m.toStringAsFixed(0)} AED a month',
+          () async => e.repo.setBudget(await _category(e, name), m),
+        );
+      }
+      final c = await _category(e, name);
       return ChangeResult(
         'Set the ${c.label} budget to ${m.toStringAsFixed(0)} AED a month',
         () => e.repo.setBudget(c, m),

@@ -1,0 +1,200 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/core/ai/ai_memory.dart';
+import 'package:pulse/core/ai/assistant_tools.dart';
+import 'package:pulse/core/ai/local_model.dart';
+import 'package:pulse/core/ai/sms_fallback.dart';
+import 'package:pulse/core/engine/sms_parser.dart';
+import 'package:pulse/data/mock_repository.dart';
+
+import 'assistant_test.dart' show FakeServices;
+
+/// Tester report 2026-12-07 (fifth try): on the phone Ask Pulse answered
+/// "hi" and nothing else; every real question ended with "I could not
+/// finish that" and only "Thinking" showed. Everyday asks are now answered
+/// by rules from the real numbers, with visible steps, and the model is
+/// never asked for them. FakeLocalModel() with no answers throws if asked.
+void main() {
+  late MockPulseRepository repo;
+  late List<String> opened;
+  late List<String> steps;
+
+  Assistant build() => Assistant(
+    model: FakeLocalModel(),
+    env: AssistantEnv(
+      repo: repo,
+      learned: LearnedTemplateStore(MemoryKvStore()),
+      registry: ParserRegistry(fallback: GenericParser()),
+      navigate: opened.add,
+      services: FakeServices(),
+      memory: AiMemory(MemoryKvStore()),
+    ),
+  );
+
+  setUp(() {
+    repo = MockPulseRepository(latency: Duration.zero);
+    opened = [];
+    steps = [];
+  });
+
+  Future<AssistantTurn> ask(String q) async {
+    final turn = await build().ask(q, onStep: steps.add);
+    // ignore: avoid_print
+    print(
+      "Q: $q\nA: ${turn.say}${turn.proposals.map((p) => "\n  -> ${p.summary}").join()}\n  steps: $steps",
+    );
+    expect(turn.say, isNot(contains('could not finish')), reason: q);
+    expect(turn.say, isNot(contains('not sure how')), reason: q);
+    expect(turn.say, isNot(contains('could not run')), reason: q);
+    return turn;
+  }
+
+  const questions = <String, List<String>>{
+    'How much did I spend on food this month?': ['You spent AED', 'Groceries'],
+    'how much did i spend at talabat': ['Talabat', 'payment'],
+    'What did I spend this week?': ['You spent AED', 'last 7 days'],
+    'what did I spend today': ['You spent AED', 'today'],
+    'How much can I spend today?': ['payday'],
+    'how is my budget doing': ['This month you have spent', 'days left'],
+    'which card should I use at carrefour': ['Use ', '% back'],
+    'best card for travel': ['Use ', 'travel'],
+    'when are my cards due': ['••4821'],
+    'show my last payments': ['Your last', 'Talabat'],
+    'what is my net worth': ['net worth is AED'],
+    'which subscriptions should I look at': ['ubscriptions'],
+  };
+
+  for (final e in questions.entries) {
+    test('answers "${e.key}" from the numbers, with a step shown', () async {
+      final turn = await ask(e.key);
+      for (final want in e.value) {
+        expect(turn.say, contains(want), reason: '${e.key} -> ${turn.say}');
+      }
+      expect(turn.proposals, isEmpty);
+      expect(steps, isNotEmpty, reason: 'no progress step for ${e.key}');
+    });
+  }
+
+  test('open Budget opens it', () async {
+    final turn = await ask('open budget');
+    expect(opened, ['budget']);
+    expect(turn.say, contains('Budget'));
+  });
+
+  test('show me the cards screen opens Cards', () async {
+    await ask('show me the cards screen');
+    expect(opened, ['cards']);
+  });
+
+  test('add 50 at Carrefour proposes the payment, nothing saved yet', () async {
+    final before = (await repo.transactions()).length;
+    final turn = await ask('add 50 at Carrefour');
+    expect(turn.proposals, hasLength(1));
+    expect(turn.proposals.single.summary, contains('50.00'));
+    expect(turn.proposals.single.summary, contains('Carrefour'));
+    expect((await repo.transactions()).length, before);
+    await build().apply(turn.proposals);
+    expect((await repo.transactions()).length, before + 1);
+  });
+
+  test('I spent 30 on coffee proposes a payment', () async {
+    final turn = await ask('I spent 30 on coffee');
+    expect(turn.proposals.single.summary, contains('30.00'));
+  });
+
+  test(
+    'move my last Starbucks payment to Groceries proposes the move',
+    () async {
+      final turn = await ask('move my last Starbucks payment to groceries');
+      expect(turn.proposals.single.summary, contains('Starbucks'));
+      expect(turn.proposals.single.summary, contains('Groceries'));
+    },
+  );
+
+  test('set my groceries budget to 1,500 proposes it', () async {
+    final turn = await ask('set my groceries budget to 1,500');
+    expect(turn.proposals.single.summary, contains('Groceries'));
+    expect(turn.proposals.single.summary, contains('1500'));
+  });
+
+  test(
+    'add a Pets category and set its budget to 300: two changes that apply',
+    () async {
+      final turn = await ask('Add a Pets category and set its budget to 300');
+      expect(turn.proposals, hasLength(2));
+      expect(await build().apply(turn.proposals), 2);
+      expect((await repo.categories()).any((c) => c.label == 'Pets'), isTrue);
+    },
+  );
+
+  test('remember that I get paid on the 25th', () async {
+    final turn = await ask('remember that I get paid on the 25th');
+    expect(turn.proposals, hasLength(1));
+  });
+
+  test('a change to subscriptions is not answered with the list', () async {
+    for (final q in [
+      'netflix is not a subscription',
+      'cancel my spotify subscription',
+    ]) {
+      final m = FakeLocalModel(['{"say":"Sure."}']);
+      final a = Assistant(
+        model: m,
+        env: AssistantEnv(
+          repo: repo,
+          learned: LearnedTemplateStore(MemoryKvStore()),
+          registry: ParserRegistry(fallback: GenericParser()),
+          navigate: opened.add,
+          services: FakeServices(),
+          memory: AiMemory(MemoryKvStore()),
+        ),
+      );
+      await a.ask(q);
+      expect(m.prompts, hasLength(1), reason: q);
+    }
+  });
+
+  test('something rules do not know goes to the model', () async {
+    final m = FakeLocalModel(['{"say":"Sure."}']);
+    final a = Assistant(
+      model: m,
+      env: AssistantEnv(
+        repo: repo,
+        learned: LearnedTemplateStore(MemoryKvStore()),
+        registry: ParserRegistry(fallback: GenericParser()),
+        navigate: opened.add,
+        services: FakeServices(),
+        memory: AiMemory(MemoryKvStore()),
+      ),
+    );
+    final turn = await a.ask(
+      'explain how cashback caps work',
+      onStep: steps.add,
+    );
+    expect(turn.say, 'Sure.');
+    expect(m.prompts, hasLength(1));
+    expect(steps, contains('Thinking on this phone'));
+  });
+
+  test('a model that keeps calling the same tool gets an answer from what it found', () async {
+    final m = FakeLocalModel([
+      '{"tool":"list_categories","args":{}}',
+      '{"tool":"list_categories","args":{}}',
+    ]);
+    final a = Assistant(
+      model: m,
+      env: AssistantEnv(
+        repo: repo,
+        learned: LearnedTemplateStore(MemoryKvStore()),
+        registry: ParserRegistry(fallback: GenericParser()),
+        navigate: opened.add,
+        services: FakeServices(),
+        memory: AiMemory(MemoryKvStore()),
+      ),
+    );
+    final turn = await a.ask('tell me about my columns', onStep: steps.add);
+    expect(turn.say, startsWith('Here is what I found'));
+    expect(turn.say, contains('Groceries'));
+    expect(steps, contains('Checking your categories'));
+  });
+}

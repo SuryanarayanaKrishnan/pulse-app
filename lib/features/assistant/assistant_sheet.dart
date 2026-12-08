@@ -301,9 +301,25 @@ class _Chat extends StatelessWidget {
         if (chat.busy)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.sm),
-            child: Text(
-              'Thinking on this phone…',
-              style: tt.bodySmall?.copyWith(color: c.textSecondary),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    '${chat.step ?? 'Thinking on this phone'}…',
+                    key: const Key('assistant_step'),
+                    style: tt.bodySmall?.copyWith(color: c.textSecondary),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
