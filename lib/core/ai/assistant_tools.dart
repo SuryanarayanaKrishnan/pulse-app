@@ -20,6 +20,7 @@ import '../../data/repository.dart';
 import '../engine/sms_parser.dart';
 import 'ai_memory.dart';
 import 'assistant_catalog.dart';
+import 'assistant_quick.dart';
 import 'assistant_services.dart';
 import 'local_model.dart';
 import 'sms_fallback.dart';
@@ -496,15 +497,34 @@ class Assistant {
   final int maxSteps;
   final int maxProposals;
 
-  Future<AssistantTurn> ask(String userText) async {
+  Future<AssistantTurn> ask(
+    String userText, {
+    AssistantStep? onStep,
+    DateTime? now,
+  }) async {
+    final step = onStep ?? (_) {};
     final scratch = <String>[];
     final proposals = <ProposedChange>[];
     env.pendingCategories.clear();
     final quick = smallTalkReply(userText);
     if (quick != null) return AssistantTurn(quick, proposals);
+    // Everyday asks are answered by rules first, like bank texts.
+    try {
+      final r = await quickAnswer(userText, env, onStep: step, now: now);
+      if (r != null) return r;
+    } on Object catch (e) {
+      assert(() {
+        // ignore: avoid_print
+        print('assistant quick answer failed: $e');
+        return true;
+      }());
+    }
     final remembered = await env.memory.promptBlock();
     final tools = toolsFor(userText);
-    for (var step = 0; step < maxSteps; step++) {
+    String? lastRead;
+    final calls = <String>{};
+    for (var i = 0; i < maxSteps; i++) {
+      step('Thinking on this phone');
       final String reply;
       try {
         reply = await model.generate(
@@ -513,7 +533,10 @@ class Assistant {
         );
       } on Object {
         return AssistantTurn(
-          'The assistant could not run on this phone.',
+          proposals.isNotEmpty
+              ? _done(proposals)
+              : 'The on-device AI could not run just now. Try again, or try '
+                    '"how much did I spend on food" or "open Budget".',
           proposals,
         );
       }
@@ -524,14 +547,12 @@ class Assistant {
         return AssistantTurn(
           proposals.isNotEmpty
               ? _done(proposals)
-              : plain ??
-                    'I did not catch that. Try "how much did I spend on '
-                        'food" or "open Budget".',
+              : plain ?? _found(lastRead) ?? _notSure,
           proposals,
         );
       }
       final say = j['say'];
-      if (say is String) {
+      if (say is String && say.trim().isNotEmpty) {
         return AssistantTurn(
           say.length > 400 ? say.substring(0, 400) : say,
           proposals,
@@ -543,6 +564,11 @@ class Assistant {
         scratch.add('error: unknown tool or bad args');
         continue;
       }
+      // A small model often calls the same tool again instead of answering:
+      // answer from what it already found.
+      final key = '${spec.name}${jsonEncode(args ?? const {})}';
+      if (!calls.add(key)) break;
+      step(stepFor(spec.name));
       try {
         final r = await spec.run(
           Args({...?(args as Map?)?.cast<String, Object?>()}),
@@ -551,6 +577,10 @@ class Assistant {
         switch (r) {
           case ReadResult(:final text):
             scratch.add('${spec.name} -> $text');
+            if (spec.name != 'open_screen') lastRead = text;
+            if (spec.name == 'open_screen') {
+              return AssistantTurn('Opened it.', proposals);
+            }
           case ChangeResult(:final summary, :final apply):
             proposals.add(ProposedChange(spec.name, summary, apply));
             scratch.add('${spec.name} -> proposed');
@@ -568,9 +598,23 @@ class Assistant {
       if (proposals.length >= maxProposals) break;
     }
     return AssistantTurn(
-      proposals.isEmpty ? 'I could not finish that.' : _done(proposals),
+      proposals.isNotEmpty ? _done(proposals) : _found(lastRead) ?? _notSure,
       proposals,
     );
+  }
+
+  static const _notSure =
+      'I am not sure how to do that yet. Try "how much did I spend on food", '
+      '"what can I spend today", "add 50 at Carrefour" or "open Budget".';
+
+  /// What a look-up found, shown as is when the model did not sum it up.
+  String? _found(String? read) {
+    if (read == null || read.trim().isEmpty) return null;
+    final t = read
+        .replaceAll(RegExp(r'\{id:[^,}]*,\s*'), '{')
+        .replaceAll(RegExp(r'[{}"]'), '')
+        .replaceAll('; ', '\n');
+    return 'Here is what I found:\n${t.length > 600 ? '${t.substring(0, 600)}…' : t}';
   }
 
   String _done(List<ProposedChange> p) => p.length == 1

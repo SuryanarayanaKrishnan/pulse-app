@@ -221,9 +221,13 @@ class AssistantChat {
     this.lines = const [],
     this.busy = false,
     this.pending = const [],
+    this.step,
   });
   final List<ChatLine> lines;
   final bool busy;
+
+  /// What it is doing right now ("Looking at your payments"), while busy.
+  final String? step;
 
   /// Changes proposed and not yet confirmed or dropped.
   final List<ProposedChange> pending;
@@ -258,7 +262,18 @@ class AssistantChatController extends Notifier<AssistantChat> {
     );
     AssistantTurn turn;
     try {
-      turn = await _assistant().ask(t);
+      turn = await _assistant().ask(
+        t,
+        onStep: (s) {
+          if (!ref.mounted || !state.busy) return;
+          state = AssistantChat(
+            lines: state.lines,
+            busy: true,
+            pending: state.pending,
+            step: s,
+          );
+        },
+      );
     } on Object catch (e) {
       debugPrint('assistant failed: $e');
       turn = const AssistantTurn('Something went wrong. Try again.', []);
