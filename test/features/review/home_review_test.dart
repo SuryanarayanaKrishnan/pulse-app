@@ -83,10 +83,10 @@ void main() {
     expect(find.text('${n - 1} to review'), findsOneWidget);
   });
 
-  testWidgets('Home is quiet about an empty inbox', (t) async {
+  testWidgets('Home keeps the review row, calm, when nothing waits', (t) async {
     await pumpHome(t, allReviewed: true);
-    expect(find.text('Inbox zero'), findsOneWidget);
-    expect(find.textContaining('to review'), findsNothing);
+    expect(find.text('Nothing to review'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d+ to review')), findsNothing);
   });
 
   testWidgets(

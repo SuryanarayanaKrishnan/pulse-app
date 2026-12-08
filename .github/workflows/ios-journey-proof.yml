@@ -1,0 +1,75 @@
+name: iOS journey proof
+
+# Runs each journey in integration_test/journeys on an iPhone simulator with
+# the real app and records the screen, so a fix comes with a video of it
+# working. Runs when a branch changes a journey, or by hand.
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['integration_test/journeys/**', '.github/workflows/ios-journey-proof.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-journey-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journeys:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-7]( Pro)? \(" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          [ -z "$UDID" ] && UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Run each journey, recording the screen
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p proof
+          status=0
+          for f in integration_test/journeys/*_test.dart; do
+            name=$(basename "$f" _test.dart)
+            xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec=h264 --force "proof/$name.mp4" &
+            rec=$!
+            sleep 2
+            flutter test "$f" -d "${{ steps.sim.outputs.udid }}" 2>&1 | tee "proof/$name.log" || status=1
+            xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot "proof/$name-end.png" || true
+            kill -INT $rec; wait $rec || true
+            xcrun simctl uninstall "${{ steps.sim.outputs.udid }}" com.pulse.pulse 2>/dev/null || true
+          done
+          exit $status
+
+      - name: Upload the recordings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-proof
+          path: proof/
