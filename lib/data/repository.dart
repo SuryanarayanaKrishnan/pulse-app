@@ -65,6 +65,10 @@ abstract class PulseRepository {
   /// place move onto it. Returns how many moved.
   Future<int> setStatementCard(String statementId, String accountId);
 
+  /// "Start fresh": takes out the payments a statement added (for every
+  /// account in its file); the statement stays. Returns how many.
+  Future<int> removeStatementPayments(String statementId);
+
   /// Saves (or clears, when empty) your note on a payment.
   Future<void> setTransactionNote(String txId, String? note);
 
@@ -389,6 +393,10 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<int> setStatementCard(String statementId, String accountId) =>
       _unsupported('Setting the card');
+
+  @override
+  Future<int> removeStatementPayments(String statementId) =>
+      _unsupported('Starting fresh');
 
   @override
   Future<void> deleteTransaction(String txId) =>

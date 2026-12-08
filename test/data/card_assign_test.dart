@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart' show pdfrxInitialize;
@@ -187,4 +187,52 @@ void main() {
       expect(await live(), hasLength(13));
     },
   );
+
+  test(
+    'start fresh: the payments a first statement added go, it stays',
+    () async {
+      // One payment was already captured by SMS: it is kept either way.
+      await pipeline.ingest(
+        IngestInput(
+          channel: TxnSource.sms,
+          externalId: 'sms-netflix',
+          receivedAt: DateTime.utc(2026, 3, 9, 10),
+          fields: IngestFields(
+            amountMinor: 5500,
+            merchant: 'NETFLIX',
+            last4: '5678',
+            direction: 'debit',
+            postedAt: DateTime.utc(2026, 3, 9, 10),
+          ),
+        ),
+      );
+      final up = await svc.upload(bytes: csv(rows), filename: 'march.csv');
+      expect(up.lines?.created, 2);
+      expect(up.lines?.merged, 1);
+      final n = await removeStatementPayments(db, statementId: up.id);
+      expect(n, 2);
+      final left = await live();
+      expect(left, hasLength(1));
+      expect(left.single.source, 'sms');
+      expect(await svc.statements(), hasLength(1));
+    },
+  );
+
+  test('start fresh on a two-account file takes out both accounts', () async {
+    final bytes = File('test/fixtures/statements/mashreq_neo_synthetic.pdf')
+        .readAsBytesSync();
+    final up = await svc.upload(bytes: bytes, filename: 'neo.pdf');
+    expect(await live(), hasLength(13));
+    expect(await removeStatementPayments(db, statementId: up.id), 13);
+    expect(await live(), isEmpty);
+    expect(await svc.statements(), hasLength(2));
+    // Placeholders with nothing left are gone too.
+    final holders = await (db.select(
+      db.accounts,
+    )..where((a) => a.type.equals('unconfirmed') & a.deletedAt.isNull())).get();
+    expect(holders, isEmpty);
+    // The same file again brings nothing back.
+    await svc.upload(bytes: bytes, filename: 'neo.pdf');
+    expect(await live(), isEmpty);
+  });
 }

@@ -832,6 +832,9 @@ class MockPulseRepository
   Future<int> setStatementCard(String statementId, String accountId) async => 0;
 
   @override
+  Future<int> removeStatementPayments(String statementId) async => 0;
+
+  @override
   Future<void> setTransactionNote(String txId, String? note) async {
     final n = note?.trim();
     _tx = [

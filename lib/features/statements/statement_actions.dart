@@ -193,11 +193,18 @@ Future<bool> importStatementBytes(
                   : statementResultText(lines),
             ),
             // Optional, never in the way: the payments are already in.
-            action:
-                !duplicate &&
-                    lines != null &&
-                    lines.onPlaceholder &&
-                    statementId != null
+            // A first statement matches nothing, so it fills the past; one
+            // tap keeps only the statement for anyone starting fresh. The
+            // card can be set on the statement's row any time.
+            action: duplicate || lines == null || statementId == null
+                ? null
+                : lines.created > 0 && lines.merged == 0
+                ? SnackBarAction(
+                    key: const Key('statement_start_fresh'),
+                    label: 'Start fresh',
+                    onPressed: () => startFresh(context, ref, statementId),
+                  )
+                : lines.onPlaceholder
                 ? SnackBarAction(
                     label: 'Set card',
                     onPressed: () =>
@@ -240,6 +247,33 @@ Future<bool> importStatementBytes(
   }
 }
 
+/// Takes out the payments a statement added; the statement stays.
+Future<void> startFresh(
+  BuildContext context,
+  WidgetRef ref,
+  String statementId,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final n = await ref
+      .read(repositoryProvider)
+      .removeStatementPayments(statementId);
+  ref.invalidate(statementsProvider);
+  invalidateLedger(ref);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        key: const Key('statement_fresh_done'),
+        content: Text(
+          n == 0
+              ? 'Nothing to take out.'
+              : 'Took out ${n == 1 ? '1 past payment' : '$n past payments'}. '
+                    'The statement stays for its balances.',
+        ),
+      ),
+    );
+}
+
 /// "Added 23 payments" (and what was already there) after a statement read.
 String statementResultText(StatementTxnResult? r) {
   if (r == null) return 'Statement read.';
@@ -248,7 +282,10 @@ String statementResultText(StatementTxnResult? r) {
   }
   String n(int k) => k == 1 ? '1 payment' : '$k payments';
   final parts = [
-    if (r.created > 0) 'Added ${n(r.created)}',
+    if (r.created > 0)
+      r.merged == 0
+          ? 'Added ${n(r.created)} from the statement'
+          : 'Added ${n(r.created)}',
     if (r.merged > 0)
       '${n(r.merged)} already in Pulse, now checked against the bank',
     if (r.created == 0 && r.merged == 0) '${n(r.skipped)} already in Pulse',

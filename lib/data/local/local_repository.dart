@@ -53,6 +53,7 @@ import 'ingest_pipeline.dart';
 import 'splits_store.dart';
 import '../digit_suggestion.dart';
 import 'card_assign.dart';
+import 'card_assign.dart' as assign show removeStatementPayments;
 import 'statement_service.dart';
 import '../../core/utils/app_clock.dart';
 
@@ -697,6 +698,10 @@ class LocalPulseRepository
       clock: _clock,
     );
   }
+
+  @override
+  Future<int> removeStatementPayments(String statementId) => assign
+      .removeStatementPayments(db, statementId: statementId, clock: _clock);
 
   @override
   Future<void> setTransactionNote(String txId, String? note) async {
