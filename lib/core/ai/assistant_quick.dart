@@ -368,7 +368,12 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
-  if (RegExp(r'\bsubscriptions?\b').hasMatch(t)) {
+  // Only a question about them: "netflix is not a subscription" or "cancel
+  // spotify" is a change, and goes to the model with its tools.
+  if (RegExp(r'\bsubscriptions?\b').hasMatch(t) &&
+      !RegExp(
+        r"\b(not|isn'?t|stop|cancel|ignore|pause|remove|delete|rename|mark|is a)\b",
+      ).hasMatch(t)) {
     q.step('Looking at your subscriptions');
     final r = await q.propose('list_subscriptions', const {});
     final text = (r?.say ?? '')

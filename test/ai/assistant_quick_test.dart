@@ -132,6 +132,28 @@ void main() {
     expect(turn.proposals, hasLength(1));
   });
 
+  test('a change to subscriptions is not answered with the list', () async {
+    for (final q in [
+      'netflix is not a subscription',
+      'cancel my spotify subscription',
+    ]) {
+      final m = FakeLocalModel(['{"say":"Sure."}']);
+      final a = Assistant(
+        model: m,
+        env: AssistantEnv(
+          repo: repo,
+          learned: LearnedTemplateStore(MemoryKvStore()),
+          registry: ParserRegistry(fallback: GenericParser()),
+          navigate: opened.add,
+          services: FakeServices(),
+          memory: AiMemory(MemoryKvStore()),
+        ),
+      );
+      await a.ask(q);
+      expect(m.prompts, hasLength(1), reason: q);
+    }
+  });
+
   test('something rules do not know goes to the model', () async {
     final m = FakeLocalModel(['{"say":"Sure."}']);
     final a = Assistant(
