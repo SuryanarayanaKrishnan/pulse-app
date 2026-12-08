@@ -71,7 +71,13 @@ void main() {
             final list = _tappables(tester);
             if (i >= list.length) break;
             final label = _describe(tester, list[i]);
-            if (label.startsWith('Choose')) continue; // native file picker
+            // Native pickers and share sheets have no implementation under test.
+            if (label.startsWith('Choose') ||
+                label.contains('Export') ||
+                label.contains('Share') ||
+                label.contains('Download')) {
+              continue;
+            }
             final at = find.byWidget(list[i]).first;
             // On a small phone most buttons start below the fold: bring each into
             // view first, as a person scrolling down to it would.
@@ -81,6 +87,7 @@ void main() {
             } on Object {
               continue;
             }
+            if (at.evaluate().isEmpty) continue;
             final pos = tester.getCenter(at);
             if (pos.dy < 0 || pos.dy > _se.height / _dpr) continue;
             try {

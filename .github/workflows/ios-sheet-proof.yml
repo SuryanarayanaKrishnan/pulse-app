@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # the recordings go to the "proof-sheets" pre-release
 
 concurrency:
   group: ios-sheet-proof-${{ github.ref }}
@@ -76,6 +76,23 @@ jobs:
           echo "---- proof lines ----"
           grep "SHEET-PROOF" proof/sheets-${{ matrix.variant }}.log || true
           exit $status
+
+      - name: Upload the recording to the proof-sheets pre-release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          V=${{ matrix.variant }}
+          [ -f proof/sheets-$V.mp4 ] && cp proof/sheets-$V.mp4 "sheets-$V-$SHA.mp4"
+          [ -f proof/sheets-$V.log ] && grep "SHEET-PROOF\|tests passed\|failed" proof/sheets-$V.log > "sheets-$V-$SHA.txt"
+          gh release view proof-sheets >/dev/null 2>&1 || \
+            gh release create proof-sheets --prerelease --title "Sheet proof recordings" \
+              --notes "iPhone SE simulator recordings of sheets scrolling with the keyboard up. Not an app build." --target "$GITHUB_SHA" || true
+          sleep 5
+          for f in "sheets-$V-$SHA.mp4" "sheets-$V-$SHA.txt"; do
+            [ -f "$f" ] && gh release upload proof-sheets "$f" --clobber
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()
