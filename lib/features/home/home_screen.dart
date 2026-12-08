@@ -12,6 +12,8 @@ import 'dashboard/dashboard_editor.dart';
 import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
 import 'home_extras.dart';
+import '../onboarding/setup_screen.dart' show SetupHomeCard;
+import '../onboarding/setup_steps.dart' show setupProgressProvider;
 import '../coach/coach.dart';
 
 /// Home answers one question: how much can I safely spend today?
@@ -33,6 +35,10 @@ class HomeScreen extends ConsumerWidget {
         accounts.isEmpty &&
         cards.isEmpty &&
         txs.isEmpty;
+    // Until the basics are done, Home leads with the setup card instead of
+    // the generic "add an account" empty state.
+    final setupLeft =
+        !(ref.watch(setupProgressProvider).value?.complete ?? true);
     final dashState = ref.watch(dashboardProvider);
     final dash = ref.read(dashboardProvider.notifier);
     final editing = dashState.editing && !empty;
@@ -82,8 +88,10 @@ class HomeScreen extends ConsumerWidget {
                       : null,
                 ),
                 const CalmOfferHost(),
-                if (empty)
+                if (empty && !setupLeft)
                   const _GetStarted()
+                else if (empty)
+                  const SetupHomeCard()
                 else ...[
                   if (editing)
                     const DashboardEditor()

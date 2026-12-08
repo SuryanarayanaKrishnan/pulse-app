@@ -57,7 +57,7 @@ void main() {
           findsOneWidget,
           reason: 'the way out is always on screen',
         );
-        expect(find.textContaining('Which cards do you hold'), findsNothing);
+        expect(find.text('Set up Pulse'), findsNothing);
         expect(find.textContaining('Sign in'), findsNothing);
 
         await app.go('/budget-setup');
@@ -73,9 +73,16 @@ void main() {
         expect(DemoGate.db, isNull);
         expect(find.byKey(const Key('demo_start')), findsNothing);
         expect(
+          find.text('Set up Pulse'),
+          findsOneWidget,
+          reason: 'setup always comes first on the person\'s own money',
+        );
+        await tester.tap(find.byKey(const Key('setup-later')));
+        await app.settle(10);
+        expect(
           find.byKey(const Key('setup_income')),
           findsOneWidget,
-          reason: 'after making it theirs, the tapped feature opens',
+          reason: 'after setup, the tapped feature opens',
         );
         expect(app.errors.drain(), isEmpty);
       });
@@ -106,9 +113,9 @@ void main() {
         await tester.tap(find.byKey(const Key('sign_in_not_now')));
         await app.settle(10);
         expect(
-          find.text('Which cards do you hold?'),
+          find.text('Set up Pulse'),
           findsOneWidget,
-          reason: 'without a feature, the usual setup starts with cards',
+          reason: 'after sign-in comes the setup list',
         );
         expect(app.errors.drain(), isEmpty);
       });

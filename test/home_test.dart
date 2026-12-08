@@ -24,7 +24,13 @@ Future<void> _pump(WidgetTester tester, {String? location}) async {
           MockPulseRepository(latency: Duration.zero),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
-        kvStoreProvider.overrideWithValue(MemoryKvStore()),
+        // A set-up person: every setup step handled, so Home shows its
+        // everyday cards (setup has its own test in test/flows).
+        kvStoreProvider.overrideWithValue(
+          MemoryKvStore()
+            ..data['setup.skipped'] =
+                'voice,walletTaps,bankTexts,salary,budget,cards,history',
+        ),
         subRadarProvider.overrideWith((ref) async => const SubRadar([])),
         sessionProvider.overrideWith(
           (ref) => SessionController(

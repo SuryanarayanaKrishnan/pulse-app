@@ -409,6 +409,7 @@ const _noAssistantOn = [
   Routes.onboarding,
   Routes.signIn,
   Routes.connect,
+  Routes.setup,
   Routes.tour,
   Routes.restore,
   Routes.applePaySetup,

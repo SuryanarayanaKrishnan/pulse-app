@@ -176,11 +176,13 @@ void main() {
     if (find.text('No thanks').evaluate().isNotEmpty)
       await tapText('No thanks');
 
-    // Intro -> Start fresh -> three setup steps, each skipped -> home. No sign-in without a backend.
+    // Intro -> Start fresh -> the setup list, every step skipped -> home. No sign-in without a backend.
     await tapText('Start fresh with Pulse');
-    await tapText('Next'); // cards
-    await tapText('Skip for now'); // capture
-    await tapText('Finish'); // statement
+    expect(find.text('Set up Pulse'), findsOneWidget);
+    while (find.text('Skip this step').evaluate().isNotEmpty) {
+      await tapText('Skip this step');
+    }
+    await tapText('Go to Home');
     expect(find.text('Home'), findsWidgets);
 
     // Add two cards through the quick picker: tick both, one button, no per-card popup.
