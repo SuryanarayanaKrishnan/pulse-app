@@ -154,6 +154,34 @@ void main() {
     }
   });
 
+  test('why is my spending so high: answered from the numbers', () async {
+    final turn = await ask('Why is my spending so high this month?');
+    expect(turn.say, contains('This month you have spent'));
+    expect(turn.say, contains('Most went to'));
+    expect(turn.proposals, isEmpty);
+  });
+
+  test('a question never comes back as a change to confirm', () async {
+    final m = FakeLocalModel([
+      '{"tool":"set_budget","args":{"category":"groceries","amount":100}}',
+      '{"say":"Groceries is your biggest category."}',
+    ]);
+    final a = Assistant(
+      model: m,
+      env: AssistantEnv(
+        repo: repo,
+        learned: LearnedTemplateStore(MemoryKvStore()),
+        registry: ParserRegistry(fallback: GenericParser()),
+        navigate: opened.add,
+        services: FakeServices(),
+        memory: AiMemory(MemoryKvStore()),
+      ),
+    );
+    final turn = await a.ask('should I lower my groceries budget?');
+    expect(turn.proposals, isEmpty);
+    expect(turn.say, 'Groceries is your biggest category.');
+  });
+
   test('something rules do not know goes to the model', () async {
     final m = FakeLocalModel(['{"say":"Sure."}']);
     final a = Assistant(

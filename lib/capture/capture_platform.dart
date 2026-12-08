@@ -333,6 +333,12 @@ class AppleInboxCapturePlatform extends UnsupportedCapturePlatform {
                   'direction',
                 ])
                   if (m[k] != null && '${m[k]}'.isNotEmpty) k: '${m[k]}',
+                // Merchant not mapped: the transaction's name is the shop.
+                if ('${m['merchant'] ?? ''}'.isEmpty &&
+                    '${m['raw'] ?? ''}'.trim().isNotEmpty &&
+                    !'${m['raw']}'.contains('\n') &&
+                    !RegExp(r'\d').hasMatch('${m['raw']}'))
+                  'merchant': '${m['raw']}'.trim(),
               },
             ),
           ) ??

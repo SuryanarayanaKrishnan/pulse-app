@@ -259,20 +259,35 @@ final _wallet = <GuideStep>[
   GuideStep(
     'Add Record Payment',
     'You now see "Receive transactions as input". Below it, tap Search '
-        'Actions, type Record Payment and tap it. It shows as "Record payment '
-        'Shortcut Input". Leave Shortcut Input as it is.',
+        'Actions, type Record Payment and tap it. It shows as "Record Amount '
+        'at Merchant".',
     mock: _search('Record Payment'),
   ),
   const GuideStep(
-    'Check it, then tap the tick',
-    'The action must say Shortcut Input in blue. If it shows a light word '
-        'Payment instead, tap it and choose Shortcut Input. Tap the tick at '
-        'the top right.',
+    'Give it the amount',
+    'iOS only passes the shop name on its own, so point Amount at the '
+        'payment once. Tap the light word Amount and choose Shortcut Input. '
+        'Then tap the blue Shortcut Input you just added and choose Amount.',
     mock: MockSpec(
       title: 'When I tap any of my Wallet…',
       rows: [
         MockRow('Receive transactions as input'),
-        MockRow('Record payment', chip: 'Shortcut Input', highlight: true),
+        MockRow('Record', chip: 'Amount', highlight: true),
+        MockRow('at', value: 'Merchant'),
+      ],
+    ),
+  ),
+  const GuideStep(
+    'Give it the shop, then tap the tick',
+    'Tap the light word Merchant and choose Shortcut Input, then tap that '
+        'blue Shortcut Input and choose Merchant. It now reads "Record Amount '
+        'at Merchant" in blue. Tap the tick at the top right.',
+    mock: MockSpec(
+      title: 'When I tap any of my Wallet…',
+      rows: [
+        MockRow('Receive transactions as input'),
+        MockRow('Record', chip: 'Amount'),
+        MockRow('at', chip: 'Merchant', highlight: true),
       ],
     ),
   ),

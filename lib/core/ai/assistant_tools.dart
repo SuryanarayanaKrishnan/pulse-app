@@ -520,6 +520,7 @@ class Assistant {
       }());
     }
     final remembered = await env.memory.promptBlock();
+    final asking = isQuestion(userText);
     final tools = toolsFor(userText);
     String? lastRead;
     final calls = <String>{};
@@ -581,6 +582,11 @@ class Assistant {
             if (spec.name == 'open_screen') {
               return AssistantTurn('Opened it.', proposals);
             }
+          case ChangeResult() when asking:
+            // They asked a question: answer it, change nothing.
+            scratch.add(
+              '${spec.name} -> not done: answer the question with say',
+            );
           case ChangeResult(:final summary, :final apply):
             proposals.add(ProposedChange(spec.name, summary, apply));
             scratch.add('${spec.name} -> proposed');

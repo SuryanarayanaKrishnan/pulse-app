@@ -423,10 +423,10 @@ String emptyRunHint(CaptureSource s) => s == CaptureSource.bankSms
           'Shortcut Input, then tap it again and choose Content. If there is '
           'no blue word, delete the action and add it with Search Actions '
           'instead of the app list.'
-    : 'The automation ran, but iOS passed ${Env.appName} no payment. Open the '
-          'automation, tap the light blue word Payment in Record Payment and '
-          'choose Shortcut Input. If there is no Payment word, delete the '
-          'action and add it with Add Action instead of the app list.';
+    : 'The automation ran, but iOS passed ${Env.appName} only the shop name, '
+          'not the amount. Open the automation. In Record Payment tap Amount, '
+          'choose Shortcut Input, then tap the blue Shortcut Input and choose '
+          'Amount. Do the same for Merchant (choose Merchant). Tap the tick.';
 
 /// What the one-link "Test it" panel says. Every failure names the one thing
 /// to do next.

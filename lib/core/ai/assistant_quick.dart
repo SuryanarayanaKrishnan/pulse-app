@@ -474,6 +474,40 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
+  // "Why is my spending so high?", "where is my money going": the biggest
+  // categories this month against their budgets, and the biggest payment.
+  if (RegExp(
+    r"\b(why|where)\b.*\b(spend|spent|spending|money|expenses?)\b|\b(biggest|largest|top) (expenses?|spends?|payments?|categories)\b|where (is|does) my money go",
+  ).hasMatch(t)) {
+    q.step('Looking at where your money went');
+    final o = await env.repo.budgetOverview();
+    final top = [
+      for (final l in o.lines)
+        if (l.spent > 0) l,
+    ]..sort((a, b) => b.spent.compareTo(a.spent));
+    final txs =
+        (await q.recent(
+            q.now.subtract(Duration(days: o.daysInMonth - o.daysLeft)),
+          )).where(q.spend).toList()
+          ..sort((a, b) => b.spendAmount.compareTo(a.spendAmount));
+    if (top.isEmpty && txs.isEmpty) {
+      return const AssistantTurn('No payments this month yet.', []);
+    }
+    String cat(BudgetLine l) =>
+        '${l.category.label} ${_money(l.spent)}'
+        '${l.planned > 0 ? (l.spent > l.planned ? ' (over its ${_money(l.planned)} budget)' : ' of ${_money(l.planned)}') : ''}';
+    return AssistantTurn(
+      [
+        'This month you have spent ${_money(o.spent)}'
+            '${o.planned > 0 ? ' of ${_money(o.planned)}' : ''}.',
+        if (top.isNotEmpty) 'Most went to ${top.take(3).map(cat).join(', ')}.',
+        if (txs.isNotEmpty)
+          'Biggest payment: ${txs.first.merchant} ${_money(txs.first.spendAmount)} on ${_date(txs.first.date)}.',
+      ].join(' '),
+      const [],
+    );
+  }
+
   final spendAsk =
       RegExp(r'\b(spend|spent|spending|expenses?|cost me)\b').hasMatch(t) &&
       RegExp(r'^(how much|what|whats|show|total|my)\b|\bhow much\b')
@@ -504,7 +538,7 @@ Future<AssistantTurn?> quickAnswer(
     if (target == null || target.isEmpty) {
       final total = txs.fold<double>(0, (s, x) => s + x.spendAmount);
       return AssistantTurn(
-        'You spent ${_money(total)} ${per.label} across ${txs.length} payments.',
+        'You spent ${_money(total)} ${per.label} across ${txs.length} payment${txs.length == 1 ? '' : 's'}.',
         const [],
       );
     }
@@ -596,4 +630,19 @@ String stepFor(String tool) {
   if (tool.contains('memory') || tool == 'remember' || tool == 'forget')
     return 'Checking what I remember';
   return 'Working on it';
+}
+
+/// True when [text] asks something rather than tells Pulse to change
+/// something: a question must never come back as a change to confirm.
+bool isQuestion(String text) {
+  final t = _norm(text);
+  if (RegExp(
+    r'^(please |can you |could you )?(add|set|move|change|create|make|delete|remove|rename|mark|cancel|stop|ignore|pause|log|record|remember|split)\b',
+  ).hasMatch(t)) {
+    return false;
+  }
+  return t.endsWith('?') ||
+      RegExp(
+        r'^(why|what|whats|how|hows|which|when|where|who|is|are|am|do|does|did|was|were|should|will|tell me|explain)\b',
+      ).hasMatch(t);
 }

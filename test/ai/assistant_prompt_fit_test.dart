@@ -157,7 +157,7 @@ void main() {
     'a plain-words answer from the model is shown, not a dead end',
     () async {
       final m = FakeLocalModel(['You spent the most on groceries this month.']);
-      final turn = await build(m).ask('where does my money go');
+      final turn = await build(m).ask('explain my money habits');
       expect(turn.say, 'You spent the most on groceries this month.');
     },
   );
@@ -166,7 +166,7 @@ void main() {
     'junk from the model gets a helpful line, never "did not understand"',
     () async {
       final m = FakeLocalModel(['{{{ ]]] 1 2 3']);
-      final turn = await build(m).ask('where does my money go');
+      final turn = await build(m).ask('explain my money habits');
       expect(turn.say, isNot(contains('did not understand')));
       expect(turn.say, contains('Try'));
     },

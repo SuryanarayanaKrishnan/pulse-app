@@ -208,10 +208,12 @@ struct RecordPaymentIntent: AppIntent {
   static let openAppWhenRun: Bool = false
 
   static var parameterSummary: some ParameterSummary {
-    Summary("Record payment \(\.$input)") {
-      \.$amount
-      \.$merchant
+    // Amount and shop sit in the sentence itself, so each is one tap to fill.
+    // iOS hands the whole Wallet transaction over as only its NAME (the shop),
+    // never the amount, so Amount must be mapped to Shortcut Input > Amount.
+    Summary("Record \(\.$amount) at \(\.$merchant)") {
       \.$card
+      \.$input
     }
   }
 
@@ -235,6 +237,15 @@ struct RecordPaymentIntent: AppIntent {
   func perform() async throws -> some IntentResult {
     let raw = (input ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     let amt = (amount ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    // Only the transaction's name came (the shop): iOS turned the whole
+    // transaction into its name, the amount is lost. Kept as a marker so Home
+    // shows how to map Amount; the name is never a payment on its own.
+    if amt.isEmpty && !raw.isEmpty && raw.rangeOfCharacter(from: .decimalDigits) == nil {
+      try ShortcutInbox.append(
+        amount: "", merchant: "", card: nil, raw: nil,
+        diag: "payment_name_only;amount_\(amount == nil ? "unset" : "empty")")
+      return .result()
+    }
     if raw.isEmpty && amt.isEmpty {
       let what = input == nil ? "payment_unset" : "payment_empty"
       try ShortcutInbox.append(

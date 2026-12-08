@@ -67,6 +67,7 @@ void main() {
       final before = chat().lines.length;
       await tester.enterText(find.byKey(const Key('assistant_input')), q);
       await _pause(tester, 1);
+      await tester.ensureVisible(find.byKey(const Key('assistant_send')));
       await tester.tap(find.byKey(const Key('assistant_send')));
       final steps = <String>[];
       final sw = Stopwatch()..start();
@@ -90,6 +91,12 @@ void main() {
           await _pause(tester, 2);
           answer = '$answer || after Do it: ${chat().lines.last.text}';
         }
+      }
+      if (!confirm && chat().pending.isNotEmpty) {
+        // A question must never come back as a change to confirm.
+        failures.add('"$q" proposed a change: $answer');
+        await tester.tap(find.byKey(const Key('assistant_cancel')));
+        await _pause(tester, 1);
       }
       // ignore: avoid_print
       print(
@@ -124,8 +131,9 @@ void main() {
     // Actions: proposed first, then "Do it".
     await ask('Add 25 at Starbucks', confirm: true);
     await ask('Set groceries budget to 1500', confirm: true);
-    // Something the rules do not cover: the real model works on it, with steps.
+    // A question rules answer, then one only the real model can take, with steps.
     await ask('Why is my spending so high this month?');
+    await ask('Should I lower my dining budget?');
     // Navigation: the sheet closes and the screen opens.
     await ask('Open budget');
     await _pause(tester, 3);
@@ -137,7 +145,7 @@ void main() {
 
     expect(failures, isEmpty, reason: failures.join('\n'));
     // ignore: avoid_print
-    print('PROOF all 16 asks answered');
+    print('PROOF all 17 asks answered');
   });
 }
 
