@@ -142,7 +142,8 @@ void main() {
           final tile = find.byWidgetPredicate(
             (w) =>
                 w.key is ValueKey<String> &&
-                (w.key! as ValueKey<String>).value.startsWith('setup-card-'),
+                (w.key! as ValueKey<String>).value.startsWith('setup-card-') &&
+                (w.key! as ValueKey<String>).value != 'setup-card-search',
           );
           await qa.tap(tile, 'an Emirates NBD card tile');
           addedCard = true;
@@ -429,20 +430,33 @@ void main() {
     // ---- 6. Statement PDF upload ------------------------------------------
     await journey('statement', () async {
       final repo = qa.c.read(repositoryProvider);
-      final n0 = (await repo.statements()).length;
-      final tx0 = (await qa.ledger()).length;
+      Future<void> upload(String expectToast) async {
+        await qa.go('/statements');
+        await qa.tapText('Add a statement');
+        await qa.see(
+          find.textContaining(expectToast),
+          'the "$expectToast" note',
+        );
+        await qa.shot('uploaded');
+        if (find.byKey(const Key('problem_message')).evaluate().isNotEmpty) {
+          throw TestFailure('The statement could not be read: ${qa.screen}');
+        }
+      }
+
       await qa.go('/statements');
       await qa.shot('statements');
-      await qa.tapText('Add a statement');
-      await qa.wait(const Duration(seconds: 4));
-      await qa.shot('after-upload');
-      expect(find.byKey(const Key('problem_message')), findsNothing);
-      final st = await repo.statements();
-      expect(st, isNotEmpty);
-      // The same file again (setup read it already): one statement, nothing doubled.
+      if ((await repo.statements()).isEmpty) {
+        // Setup did not read it: read it here.
+        await upload('Read ');
+      }
+      final n0 = (await repo.statements()).length;
+      final tx0 = (await qa.ledger()).length;
+      expect(n0, greaterThan(0), reason: 'no statement kept after reading it');
+      // The same file again: it is recognised, nothing is doubled.
+      await upload('already in Pulse');
       expect(
-        st.length,
-        n0 == 0 ? 1 : n0,
+        (await repo.statements()).length,
+        n0,
         reason: 'the same statement was kept twice',
       );
       expect(
@@ -450,10 +464,8 @@ void main() {
         tx0,
         reason: 'reading the same statement again added payments',
       );
-      await qa.see(
-        find.textContaining('already in Pulse'),
-        'the "already in Pulse" note',
-      );
+      await qa.wait(const Duration(seconds: 2));
+      await qa.shot('statements-after');
     });
 
     // ---- 7. Gmail fill (made-up mailbox; the app's own reader) ------------
@@ -461,7 +473,7 @@ void main() {
       final before = await qa.ledger();
       final now = DateTime.now();
       final mail = _QaGmail()
-        ..add('g1', now.subtract(const Duration(days: 2)), 120, 'NOON.COM')
+        ..add('g1', now.subtract(const Duration(minutes: 20)), 120, 'NOON.COM')
         ..add('g2', now.subtract(const Duration(days: 3)), 64.25, 'ENOC')
         ..add('g3', now.subtract(const Duration(days: 40)), 210, 'IKEA');
       final svc = GmailFillService(
@@ -575,6 +587,12 @@ void main() {
       final sham = added.where((x) => x.merchant == 'Set Al Sham');
       expect(sham, hasLength(1), reason: '100 at Set Al Sham: $added');
       expect(sham.single.amount, 100, reason: 'heard as ${sham.single.amount}');
+      expect(
+        sham.single.category.id,
+        'dining',
+        reason:
+            'Set Al Sham was Dining before; voice filed it under ${sham.single.category.id}',
+      );
       await qa.go('/activity');
       await qa.shot('activity-after-voice');
     });
@@ -691,6 +709,8 @@ void main() {
       );
       await qa.tapKey('split-save', what: 'Save');
       await qa.wait(const Duration(seconds: 2));
+      // Back in the payment list, ready for another: close it.
+      await qa.closeSheets();
       await qa.tapKey('group-add-expense', what: 'Add in the group');
       await qa.tapKey('group-add-new', what: '"Someone else paid"');
       await qa.type(find.byKey(const Key('split-title')), 'Taxi', 'title');
@@ -720,8 +740,21 @@ void main() {
       await qa.go('/budget');
       await qa.shot('budget');
       final build = find.byKey(const Key('budget_build'));
-      if (await qa.waitFor(build, max: const Duration(seconds: 4))) {
-        await qa.tap(build, 'Build my budget');
+      var door = build;
+      if (!await qa.waitFor(build, max: const Duration(seconds: 4))) {
+        // With spending already in, the door is lower down the Budget tab.
+        door = find.text('Build my budget');
+        if (!await qa.scrollTo(door)) {
+          final more = find.byKey(const Key('manage_more'));
+          if (await qa.scrollTo(more)) await qa.tap(more, 'More');
+          await qa.scrollTo(door);
+        }
+        qa.note(
+          'Build my budget is not in reach on Budget once there is spending; found it by scrolling',
+        );
+      }
+      if (door.evaluate().isNotEmpty) {
+        await qa.tap(door, 'Build my budget');
         await qa.type(find.byKey(const Key('setup_income')), '12000', 'income');
         await qa.hideKeyboard();
         await qa.shot('setup');

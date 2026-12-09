@@ -43,7 +43,10 @@ final deviceProfileProvider = FutureProvider<DeviceProfile>((ref) async {
       final i = await info.iosInfo;
       return DeviceProfile(
         ramMb: i.physicalRamSize,
-        is64Bit: i.isPhysicalDevice,
+        // Every iPhone that runs this app (iOS 16+) is 64-bit. This read
+        // isPhysicalDevice before, so the simulator, where the release QA
+        // runs the real model, was told it was too small for the AI.
+        is64Bit: true,
       );
     }
   } on Object catch (e) {

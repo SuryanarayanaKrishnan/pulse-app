@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -192,11 +193,40 @@ class Qa {
     (w) => w is TextField && w.decoration?.hintText == hint,
   );
 
-  /// Closes the keyboard (the Done key).
+  /// Closes the keyboard, as tapping away from a field does.
   Future<void> hideKeyboard() async {
-    await t.testTextInput.receiveAction(TextInputAction.done);
     FocusManager.instance.primaryFocus?.unfocus();
-    await wait(const Duration(milliseconds: 500));
+    await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    await wait(const Duration(milliseconds: 600));
+  }
+
+  /// Scrolls the screen's main list until [f] is built and visible.
+  Future<bool> scrollTo(Finder f) async {
+    for (var i = 0; i < 12; i++) {
+      if (f.hitTestable().evaluate().isNotEmpty) return true;
+      final s = find.byType(Scrollable);
+      if (s.evaluate().isEmpty) return false;
+      await t.drag(s.first, const Offset(0, -300), warnIfMissed: false);
+      await wait(const Duration(milliseconds: 400));
+    }
+    return f.hitTestable().evaluate().isNotEmpty;
+  }
+
+  /// Closes open sheets (as a swipe down does), keeping the screen below.
+  Future<void> closeSheets() async {
+    for (var i = 0; i < 4; i++) {
+      if (find.byType(BottomSheet).evaluate().isEmpty) return;
+      final nav = t.state<NavigatorState>(
+        find
+            .ancestor(
+              of: find.byType(BottomSheet).last,
+              matching: find.byType(Navigator),
+            )
+            .first,
+      );
+      nav.pop();
+      await wait(const Duration(milliseconds: 600));
+    }
   }
 
   // ---- the app ------------------------------------------------------------
