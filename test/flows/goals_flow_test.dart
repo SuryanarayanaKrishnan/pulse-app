@@ -17,24 +17,31 @@ void main() {
     (25, const CalDate(2026, 11, 28), 0.0), // same cycle as 2 Dec: done
     (25, const CalDate(2026, 11, 20), 2000.0), // the cycle before: reserve
   ]) {
-    test('payday $payday, contributed ${on.toIso()}: reserves AED $expectReserved on 2 Dec', () async {
-      final f = await Flow.open(now: dubai(2026, 12, 2, 9), payday: payday);
-      await f.repo.addBankAccount(
-        bank: 'Mashreq', name: 'Neo', kind: BankAccountKind.current, balance: 20000);
-      final goals = f.c.read(goalServiceProvider);
-      await goals.save(
-        GoalRecord(
-          id: 'g1',
-          name: 'Holiday',
-          kind: GoalKind.save,
-          targetMinor: 10000000,
-          monthlyMinor: 200000,
-          createdAt: dubai(2026, 10, 1),
-        ),
-      );
-      await goals.contribute('g1', 200000, on: on);
-      final safe = await f.repo.safeToSpend();
-      expect(safe.goals, expectReserved);
-    });
+    test(
+      'payday $payday, contributed ${on.toIso()}: reserves AED $expectReserved on 2 Dec',
+      () async {
+        final f = await Flow.open(now: dubai(2026, 12, 2, 9), payday: payday);
+        await f.repo.addBankAccount(
+          bank: 'Mashreq',
+          name: 'Neo',
+          kind: BankAccountKind.current,
+          balance: 20000,
+        );
+        final goals = f.c.read(goalServiceProvider);
+        await goals.save(
+          GoalRecord(
+            id: 'g1',
+            name: 'Holiday',
+            kind: GoalKind.save,
+            targetMinor: 10000000,
+            monthlyMinor: 200000,
+            createdAt: dubai(2026, 10, 1),
+          ),
+        );
+        await goals.contribute('g1', 200000, on: on);
+        final safe = await f.repo.safeToSpend();
+        expect(safe.goals, expectReserved);
+      },
+    );
   }
 }

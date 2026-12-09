@@ -90,10 +90,7 @@ double earnedOn(CreditCard card, Iterable<Transaction> txs) {
 }
 
 bool _counts(Transaction t) =>
-    t.currency == 'AED' &&
-    !t.isIncome &&
-    !t.excluded &&
-    !t.category.isTransfer;
+    t.currency == 'AED' && !t.isIncome && !t.excluded && !t.category.isTransfer;
 
 /// Every card's standing for the month of [now], sorted by [sort].
 List<CardStanding> cardStandings(

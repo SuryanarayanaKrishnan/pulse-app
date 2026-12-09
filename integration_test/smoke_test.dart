@@ -32,7 +32,10 @@ void main() {
     ];
     expect(texts, isNotEmpty, reason: 'nothing readable on the first screen');
     expect(
-      texts.any((t) => t.contains('Something went wrong') || t.contains('failed to open')),
+      texts.any(
+        (t) =>
+            t.contains('Something went wrong') || t.contains('failed to open'),
+      ),
       isFalse,
       reason: 'error screen on launch: $texts',
     );

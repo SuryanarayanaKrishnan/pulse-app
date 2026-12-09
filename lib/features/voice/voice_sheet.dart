@@ -18,7 +18,8 @@ import '../categories/category_picker.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../transactions/tx_detail_sheet.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
-import '../onboarding/setup_steps.dart' show markVoiceUsed, setupProgressProvider;
+import '../onboarding/setup_steps.dart'
+    show markVoiceUsed, setupProgressProvider;
 import 'voice_logger.dart';
 import 'voice_recognizer.dart';
 

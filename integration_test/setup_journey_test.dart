@@ -152,16 +152,22 @@ void main() {
     expect(find.text('Safe to spend today'), findsOneWidget);
     // First Home visit: Home's short walkthrough runs once (Add and Ask hide
     // under its dim layer). Step through it as a person would.
-    await wait(1.5);
     var steps = 0;
-    while (find.byKey(const Key('coach_next')).evaluate().isNotEmpty &&
-        steps++ < 10) {
+    for (var quiet = 0; quiet < 4 && steps < 10;) {
+      await wait(0.6);
+      if (find.byKey(const Key('coach_next')).evaluate().isEmpty) {
+        quiet++;
+        continue;
+      }
+      quiet = 0;
+      steps++;
       await tap(find.byKey(const Key('coach_next')), 1.2);
     }
     debugPrint('JOURNEY home_walkthrough_steps=$steps');
     // A new person can log cash straight away: Add, Ask and the mic show.
-    expect(find.byKey(const Key('quick_add')), findsOneWidget);
-    expect(find.byKey(const Key('quick_voice')), findsOneWidget);
+    // On screen and tappable, not just built (they slide away when hidden).
+    expect(find.byKey(const Key('quick_add')).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('quick_voice')).hitTestable(), findsOneWidget);
     await wait(3);
   });
 }

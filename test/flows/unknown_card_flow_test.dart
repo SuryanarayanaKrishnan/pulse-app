@@ -52,23 +52,26 @@ void main() {
         ),
       );
 
-  test('an account debit with unknown digits shows, but is no card and no balance', () async {
-    final before = await repo.safeToSpend();
-    final o = await sms(
-      'Your A/C XXX5678 has been debited with AED 250.00 at DEWA on 02/12/2026.',
-      'ENBD',
-      'acct1',
-    );
-    expect(o.status, IngestStatus.stored);
-    expect(await repo.transactions(), hasLength(1));
-    expect(await repo.myCards(), isEmpty);
-    expect(await repo.bankAccounts(), isEmpty);
-    final after = await repo.safeToSpend();
-    expect(after.cardDues, before.cardDues);
-    final acct = (await db.select(db.accounts).get()).single;
-    expect(acct.type, IngestPipeline.unconfirmedType);
-    expect(acct.name, 'Account ending 5678');
-  });
+  test(
+    'an account debit with unknown digits shows, but is no card and no balance',
+    () async {
+      final before = await repo.safeToSpend();
+      final o = await sms(
+        'Your A/C XXX5678 has been debited with AED 250.00 at DEWA on 02/12/2026.',
+        'ENBD',
+        'acct1',
+      );
+      expect(o.status, IngestStatus.stored);
+      expect(await repo.transactions(), hasLength(1));
+      expect(await repo.myCards(), isEmpty);
+      expect(await repo.bankAccounts(), isEmpty);
+      final after = await repo.safeToSpend();
+      expect(after.cardDues, before.cardDues);
+      final acct = (await db.select(db.accounts).get()).single;
+      expect(acct.type, IngestPipeline.unconfirmedType);
+      expect(acct.name, 'Account ending 5678');
+    },
+  );
 
   test('a card alert with unknown digits moves onto the card once added', () async {
     await sms(

@@ -2,6 +2,7 @@ import 'share/split_share_providers.dart';
 import 'core/ai/ai_review_providers.dart';
 import 'core/router/modal_tracker.dart';
 import 'features/assistant/assistant_sheet.dart';
+import 'features/coach/coach.dart' show coachOpen;
 import 'data/welcome_offers_providers.dart';
 import 'data/recurring_providers.dart'
     show rescheduleSubscriptionRemindersProvider;
@@ -103,6 +104,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     );
     _router.routeInformationProvider.addListener(_onRoute);
     _router.routerDelegate.addListener(_onDelegate);
+    coachOpen.addListener(_onCoach);
     final session = ref.read(sessionProvider);
     // Only a person who started on the demo is asked here; everyone else
     // was asked after the tour.
@@ -176,6 +178,14 @@ class _PulseAppState extends ConsumerState<PulseApp>
     if (path == _fabPath) return;
     _fabPath = path;
     if (_fabHidden.value) _fabHidden.value = false;
+  }
+
+  /// A walkthrough scrolls the page to show each part, which reads as
+  /// "scrolled down" and slid Add, Ask and the mic away. When it ends they
+  /// come back: the first Home after setup showed none (setup video,
+  /// 2026-12-09).
+  void _onCoach() {
+    if (coachOpen.value == 0 && _fabHidden.value) _fabHidden.value = false;
   }
 
   @override
@@ -318,6 +328,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     WidgetsBinding.instance.removeObserver(this);
     _router.routeInformationProvider.removeListener(_onRoute);
     _router.routerDelegate.removeListener(_onDelegate);
+    coachOpen.removeListener(_onCoach);
     _session?.removeListener(_onSession);
     _router.dispose();
     _fabHidden.dispose();
