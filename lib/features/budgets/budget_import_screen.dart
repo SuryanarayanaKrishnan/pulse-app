@@ -398,7 +398,8 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
     final months = a.historyMonths;
     final bits = [
       '${_mappings.length} ${_mappings.length == 1 ? 'line' : 'lines'}',
-      if (a.transactions.isNotEmpty) '${a.transactions.length} payments',
+      if (a.transactions.isNotEmpty)
+        '${a.transactions.length} ${a.transactions.length == 1 ? 'payment' : 'payments'}',
       if (months > 0) '$months ${months == 1 ? 'month' : 'months'} of history',
     ];
     return ListView(
@@ -498,7 +499,8 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
         l.group[0].toUpperCase() + l.group.substring(1).toLowerCase(),
       if (amounts.isNotEmpty)
         '${Money.aed(amounts.last / 100, decimals: false)} a month',
-      if (l.txCount > 0) '${l.txCount} payments',
+      if (l.txCount > 0)
+        '${l.txCount} ${l.txCount == 1 ? 'payment' : 'payments'}',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }

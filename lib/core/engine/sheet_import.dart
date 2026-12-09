@@ -1104,7 +1104,10 @@ _Ledger? _readLedger(List<List<String>> rows) {
   }
   if (txs.isEmpty) return null;
   return _Ledger(txs, [
-    if (skipped > 0) '$skipped rows had no date or amount and were left out.',
+    if (skipped > 0)
+      skipped == 1
+          ? '1 row had no date or amount and was left out.'
+          : '$skipped rows had no date or amount and were left out.',
   ]);
 }
 
