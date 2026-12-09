@@ -75,6 +75,20 @@ void main() {
     });
   }
 
+  test('who owes me money: the Splits balances, never the model', () async {
+    // Release QA 2026-12-09: the model gave up on this after 39 seconds.
+    final turn = await ask('who owes me money');
+    expect(turn.say, anyOf(contains('owes you AED'), contains('settled')));
+    expect(turn.proposals, isEmpty);
+    expect(steps, contains('Looking at your splits'));
+  });
+
+  test('what do I owe on my cards is still about card dues', () async {
+    final turn = await ask('what do i owe on my cards');
+    expect(turn.say, isNot(contains('settled')));
+    expect(turn.say, isNot(contains('owes you')));
+  });
+
   test('open Budget opens it', () async {
     final turn = await ask('open budget');
     expect(opened, ['budget']);

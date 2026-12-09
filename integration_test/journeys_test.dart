@@ -148,7 +148,8 @@ void main() {
           await qa.tap(tile, 'an Emirates NBD card tile');
           addedCard = true;
           await qa.shot('picked-card');
-          await qa.tapKey('setup-cards-next');
+          await qa.answerPrompts();
+          // The loop takes the cards step's "Next" if it is still there.
           continue;
         }
         if (find.byKey(const Key('setup-cards-next')).evaluate().isNotEmpty) {
@@ -299,8 +300,9 @@ void main() {
       final hasCardChoice = await qa.scrollTo(paidWith);
       if (hasCardChoice) {
         await qa.tap(paidWith, 'Paid with');
-        final mashreq = (await qa.c.read(repositoryProvider).myCards())
-            .where((k) => k.last4 == '4321');
+        final mashreq = (await qa.c.read(repositoryProvider).myCards()).where(
+          (k) => k.last4 == '4321',
+        );
         if (mashreq.isNotEmpty) {
           await qa.tapKey(
             'paid_with_${mashreq.first.id}',
