@@ -318,4 +318,44 @@ void main() {
       expect(tx.confidence, lessThan(0.5));
     },
   );
+
+  // Release QA 9 Dec: with an Emirates NBD card held, the Apple Pay item
+  // "AED 120 at NOON.COM, card Emirates NBD" was filed as Credit Card
+  // Payments and left out of spending. It is a purchase.
+  test(
+    'an Apple Pay purchase naming the card it was paid with is spending',
+    () async {
+      await db
+          .into(db.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              id: newId(),
+              type: 'credit_card',
+              name: 'Emirates NBD Visa',
+              institution: const Value('Emirates NBD'),
+            ),
+          );
+      final o = await pipeline.ingest(
+        IngestInput(
+          channel: TxnSource.appleShortcut,
+          externalId: 'ap1',
+          receivedAt: now,
+          rawText: 'Apple Pay NOON.COM AED 120.00 Emirates NBD',
+          fields: IngestFields(
+            amountMinor: 12000,
+            merchant: 'NOON.COM',
+            currency: 'AED',
+            direction: 'debit',
+            postedAt: now,
+          ),
+        ),
+      );
+      expect(o.status, IngestStatus.stored);
+      expect(o.reason, isNot('own_transfer'));
+      final t = (await live()).single;
+      expect(t.excludeFromBudget, isFalse);
+      expect(t.categoryId, isNot('cc_payment'));
+      expect(tagsOf(t), isNot(contains(ownTransferTag)));
+    },
+  );
 }
