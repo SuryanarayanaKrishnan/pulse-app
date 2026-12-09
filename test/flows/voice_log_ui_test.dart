@@ -132,9 +132,10 @@ void main() {
         await app.settle(6);
         mic.say('40 at zxq trading');
         await app.settle(8);
+        // The clock stands still in tests, so order by time is not fixed.
         expect(
-          (await ledger(app)).first,
-          'Zxq Trading|40.0|shopping',
+          await ledger(app),
+          contains('Zxq Trading|40.0|shopping'),
           reason: 'filed where it went last time',
         );
         await tester.pump(const Duration(seconds: 4));
@@ -144,7 +145,7 @@ void main() {
         await app.settle(6);
         mic.say('ONE HUNDRED AED ADVANCE SPLIT WITH KP EQUALLY');
         await app.settle(8);
-        expect((await ledger(app)).first, 'VOX Cinemas|100.0|entertainment');
+        expect(await ledger(app), contains('VOX Cinemas|100.0|entertainment'));
         expect(find.textContaining('KP owes you AED 50.00'), findsOneWidget);
         await tester.pump(const Duration(seconds: 4));
         await app.settle(4);
@@ -157,7 +158,8 @@ void main() {
           alternatives: const ['ONE HUNDRED AND SAD AL'],
         );
         await app.settle(8);
-        expect((await ledger(app)).first, 'Set Al Sham|100.0|dining');
+        expect(await ledger(app), contains('Set Al Sham|100.0|dining'));
+        expect(await ledger(app), hasLength(4));
       });
       await shutDown(tester);
     },
