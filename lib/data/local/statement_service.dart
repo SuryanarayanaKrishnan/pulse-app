@@ -1032,6 +1032,8 @@ class LocalStatementService {
       filename: r.originalFilename,
       parseError: r.parseError,
       cardNotSet: cardNotSet,
+      isCard: r.kind != 'bank_account',
+      last4: last4,
     );
   }
 

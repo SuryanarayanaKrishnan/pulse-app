@@ -113,6 +113,8 @@ class Statement {
     this.fileSha256,
     this.summary = const {},
     this.cardNotSet = false,
+    this.isCard = true,
+    this.last4,
   });
 
   final String id;
@@ -120,6 +122,12 @@ class Statement {
   /// Pulse could not tell which card this is for: its payments are in, on a
   /// placeholder, and the person can set the card whenever they like.
   final bool cardNotSet;
+
+  /// A credit card statement (else a bank account's).
+  final bool isCard;
+
+  /// Last four digits printed on the statement, when read.
+  final String? last4;
 
   /// What the parser read off the statement (last4, limit, dates), when known.
   final Map<String, Object?> summary;
@@ -177,6 +185,8 @@ class Statement {
         parseError: parseError,
         summary: summary,
         cardNotSet: cardNotSet,
+        isCard: isCard,
+        last4: last4,
       );
 }
 

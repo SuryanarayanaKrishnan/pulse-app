@@ -111,8 +111,12 @@ void main() {
         () => svc.upload(bytes: bytes, filename: 'dec.csv'),
       );
       expect(up.lines?.onPlaceholder, isTrue);
-      app.container.invalidate(statementsProvider);
+      // On Statements, Home's "Add this card?" stays quiet: it only opens
+      // by itself while Home is in front.
       await app.go('/statements');
+      app.container.invalidate(statementsProvider);
+      await app.settle();
+      expect(find.text('Add this card?'), findsNothing);
       final setCard = find.byKey(Key('statement_set_card_${up.id}'));
       await tester.ensureVisible(setCard);
       await tester.tap(setCard);
