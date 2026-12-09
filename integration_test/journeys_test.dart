@@ -279,22 +279,21 @@ void main() {
       );
       await qa.hideKeyboard();
       // Paid with: optional, the cards in the wallet.
-      final paidWith = find.byWidgetPredicate(
-        (w) =>
-            (w is Text &&
-                (w.data ?? '').toLowerCase().startsWith('paid with')) ||
-            (w.key is ValueKey<String> &&
-                (w.key! as ValueKey<String>).value.startsWith('manual_card')),
-      );
-      final hasCardChoice = paidWith.evaluate().isNotEmpty;
+      final paidWith = find.byKey(const Key('manual_paid_with'));
+      final hasCardChoice = await qa.scrollTo(paidWith);
       if (hasCardChoice) {
-        final mashreq = find.descendant(
-          of: find.byType(BottomSheet),
-          matching: find.textContaining('Mashreq'),
-        );
-        if (mashreq.evaluate().isNotEmpty) {
-          await qa.tap(mashreq, 'the Mashreq card under Paid with');
+        await qa.tap(paidWith, 'Paid with');
+        final mashreq = (await qa.c.read(repositoryProvider).myCards())
+            .where((k) => k.last4 == '4321');
+        if (mashreq.isNotEmpty) {
+          await qa.tapKey(
+            'paid_with_${mashreq.first.id}',
+            what: 'the Mashreq card under Paid with',
+          );
+        } else {
+          await qa.tapText('Mashreq');
         }
+        await qa.wait(const Duration(seconds: 1));
       }
       await qa.shot('filled');
       await qa.tap(
@@ -425,6 +424,16 @@ void main() {
           await qa.tap(ok, 'OK on a review item');
         }
       }
+      // "Looks right (all)" only accepts what has a best guess. A possible
+      // transfer needs the person's call: answer each one, as a person would.
+      var calls = 0;
+      while (calls++ < 10) {
+        final yes = find.text('Yes, a transfer').hitTestable();
+        if (yes.evaluate().isEmpty) break;
+        await qa.tap(yes, 'Yes, a transfer');
+        await qa.wait(const Duration(seconds: 1));
+      }
+      if (calls > 1) qa.note('answered ${calls - 1} transfer question(s)');
       await qa.shot('reviewed');
       await qa.go('/home');
       await qa.wait(const Duration(seconds: 2));
