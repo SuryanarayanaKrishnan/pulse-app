@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart'
+    show ScaffoldMessenger, SnackBar, SnackBarAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app.dart';
+import 'package:pulse/features/assistant/assistant_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/analytics/analytics.dart';
@@ -179,6 +182,30 @@ void main() {
       return session;
     }
 
+    testWidgets('a statement note never covers the next step', (tester) async {
+      await toSetup(tester);
+      await settle(tester);
+      final next = find.byKey(const Key('setup-next'));
+      expect(next, findsOneWidget);
+      // What reading a statement shows: a note with "Start fresh" on it.
+      ScaffoldMessenger.of(tester.element(next)).showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 8),
+          content: const Text('Added 7 payments from the statement.'),
+          action: SnackBarAction(label: 'Start fresh', onPressed: () {}),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Start fresh'), findsOneWidget);
+      expect(
+        next.hitTestable(),
+        findsOneWidget,
+        reason: 'the note sits on top of the next step',
+      );
+      expect(find.byKey(const Key('setup-skip')).hitTestable(), findsOneWidget);
+    });
+
     testWidgets('one list of the basics; Later goes home', (tester) async {
       final session = await toSetup(tester);
       expect(find.text('Set up Pulse'), findsOneWidget);
@@ -197,6 +224,13 @@ void main() {
       await settle(tester);
       expect(session.connected, isTrue);
       expect(find.text('Safe to spend today'), findsOneWidget);
+      // Setup ends by redirect: Add and Ask must still learn they are Home
+      // (they only show on the five tabs).
+      expect(
+        tester.widget<AssistantButton>(find.byType(AssistantButton)).location,
+        '/home',
+        reason: 'Add and Ask still think setup is on screen',
+      );
     });
 
     testWidgets('the card step shows every card with its name', (tester) async {

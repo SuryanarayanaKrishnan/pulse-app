@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
@@ -37,6 +38,13 @@ import 'features/onboarding/start_choice.dart';
 import 'features/voice/voice_launch.dart';
 
 var _started = false;
+
+/// Extra provider overrides for the on-simulator release QA suite
+/// (integration_test/journeys_test.dart): it feeds recorded speech in place
+/// of the microphone and a known file in place of the file picker. Always
+/// empty in the app.
+@visibleForTesting
+List<Override> qaOverrides = const [];
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -205,6 +213,7 @@ Future<void> main() async {
           databaseHolderProvider.overrideWith(
             () => DatabaseHolder(demoDb ?? (sample ? null : db), db),
           ),
+        ...qaOverrides,
       ],
       child: const PulseApp(),
     ),

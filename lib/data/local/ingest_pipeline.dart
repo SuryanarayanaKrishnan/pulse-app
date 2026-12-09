@@ -1121,6 +1121,15 @@ class IngestPipeline {
     final direction = p.direction;
     final channel = input.channel;
 
+    // A real card that now has the digits (a statement filled them in) takes
+    // over the "Card ending 1234" placeholder an earlier text made, so that
+    // text's payment is found below. Otherwise a Gmail email for a payment a
+    // tap and a text already logged was added again (release QA,
+    // 2026-12-09).
+    if (!isAutoCard(account) && !isUnknownCard(account)) {
+      await absorbAutoCards();
+    }
+
     // Is it a purchase we already know?
     final window = postedAt.subtract(const Duration(days: 4));
     final windowEnd = postedAt.add(const Duration(days: 4));

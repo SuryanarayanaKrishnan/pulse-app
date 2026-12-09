@@ -187,6 +187,8 @@ Future<bool> importStatementBytes(
           SnackBar(
             key: const Key('statement_result'),
             duration: const Duration(seconds: 8),
+            // An action would keep it up for good: let it go after 8 s.
+            persist: false,
             content: Text(
               duplicate
                   ? 'That statement is already in Pulse.'

@@ -58,6 +58,9 @@ Future<void> showMoveMoney(
   messenger?.hideCurrentSnackBar();
   messenger?.showSnackBar(
     SnackBar(
+      // An action would keep it up for good (and queue every later
+      // note behind it): let it go like any other.
+      persist: false,
       content: Text('Moved ${aedMinor(move.amountMinor)}'),
       action: SnackBarAction(
         label: 'Undo',

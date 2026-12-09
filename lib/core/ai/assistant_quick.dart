@@ -14,6 +14,7 @@
 library;
 
 import '../../data/models.dart';
+import '../../data/splits_util.dart' show peopleBalances;
 import '../engine/voice_entry.dart';
 import 'assistant_catalog.dart';
 import 'assistant_tools.dart';
@@ -392,6 +393,35 @@ Future<AssistantTurn?> quickAnswer(
       text.isEmpty || text.startsWith('no ')
           ? 'I have not found any subscriptions yet.'
           : 'Your subscriptions: $text',
+      const [],
+    );
+  }
+
+  // "Who owes me money?" / "what do I owe Ali?": the Splits balances.
+  if (RegExp(
+    r"\bowes? (me|you)\b|\bwho do i owe\b|\bi owe (?!on\b|my\b|for\b|in\b|this\b|the\b)[a-z]+|\bsplit balances?\b|\bsettle up\b",
+  ).hasMatch(t)) {
+    q.step('Looking at your splits');
+    final people = peopleBalances(await env.repo.splitGroups());
+    if (people.isEmpty) {
+      return const AssistantTurn(
+        'Nobody owes you anything, and you owe nobody. All settled.',
+        [],
+      );
+    }
+    final owe = [
+      for (final (m, v) in people)
+        if (v > 0.005) '${m.name} owes you ${_money(v)}',
+    ];
+    final mine = [
+      for (final (m, v) in people)
+        if (v < -0.005) 'you owe ${m.name} ${_money(-v)}',
+    ];
+    final lines = [...owe, ...mine];
+    final first = lines.first;
+    return AssistantTurn(
+      '${first[0].toUpperCase()}${first.substring(1)}'
+      '${lines.length > 1 ? '; ${lines.skip(1).join('; ')}' : ''}.',
       const [],
     );
   }

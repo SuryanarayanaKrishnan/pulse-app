@@ -94,6 +94,9 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
+            // An action would keep it up for good (and queue every later
+            // note behind it): let it go like any other.
+            persist: false,
             content: Text('Accepted ${ids.length}'),
             action: SnackBarAction(
               label: 'Undo',

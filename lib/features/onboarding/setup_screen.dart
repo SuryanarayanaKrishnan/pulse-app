@@ -45,7 +45,53 @@ class SetupScreen extends ConsumerWidget {
     final next = progress?.next;
     final firstRun = !ref.watch(sessionProvider).connected;
     return Scaffold(
+      // The button bar is the Scaffold's own, so a note (a statement just
+      // read, with "Start fresh") floats above it instead of covering the
+      // next step (release QA, 2026-12-09).
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.sm,
+            Space.gutter,
+            Space.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (progress == null)
+                const SizedBox(height: 52)
+              else if (next != null) ...[
+                PrimaryButton(
+                  key: const Key('setup-next'),
+                  label: 'Start: ${next.step.title}',
+                  onPressed: () => openSetupStep(context, ref, next.step),
+                ),
+                const SizedBox(height: Space.sm),
+                TextAction(
+                  'Skip this step',
+                  key: const Key('setup-skip'),
+                  color: c.textSecondary,
+                  onTap: () {
+                    Haptics.tap();
+                    skipSetupStep(ref, next.step);
+                  },
+                ),
+              ] else
+                PrimaryButton(
+                  key: const Key('setup-finish'),
+                  label: progress.doneCount == progress.total
+                      ? 'All set. Go to Home'
+                      : 'Go to Home',
+                  onPressed: () => _finish(context, ref),
+                ),
+            ],
+          ),
+        ),
+      ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Align(
@@ -97,45 +143,6 @@ class SetupScreen extends ConsumerWidget {
                             isNext: progress.items[i].step == next?.step,
                           ),
                       ],
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.gutter,
-                Space.sm,
-                Space.gutter,
-                Space.md,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (progress == null)
-                    const SizedBox(height: 52)
-                  else if (next != null) ...[
-                    PrimaryButton(
-                      key: const Key('setup-next'),
-                      label: 'Start: ${next.step.title}',
-                      onPressed: () => openSetupStep(context, ref, next.step),
-                    ),
-                    const SizedBox(height: Space.sm),
-                    TextAction(
-                      'Skip this step',
-                      key: const Key('setup-skip'),
-                      color: c.textSecondary,
-                      onTap: () {
-                        Haptics.tap();
-                        skipSetupStep(ref, next.step);
-                      },
-                    ),
-                  ] else
-                    PrimaryButton(
-                      key: const Key('setup-finish'),
-                      label: progress.doneCount == progress.total
-                          ? 'All set. Go to Home'
-                          : 'Go to Home',
-                      onPressed: () => _finish(context, ref),
                     ),
                 ],
               ),

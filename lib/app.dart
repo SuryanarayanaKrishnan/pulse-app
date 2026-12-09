@@ -58,6 +58,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    // A sheet's own list (Ask Pulse's chat) is not the page.
+    if (_modals.open.value > 0) return false;
     if (n is ScrollUpdateNotification) {
       final d = n.scrollDelta ?? 0;
       if (d > 3 && !_fabHidden.value) _fabHidden.value = true;
@@ -105,6 +107,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _router.routeInformationProvider.addListener(_onRoute);
     _router.routerDelegate.addListener(_onDelegate);
     coachOpen.addListener(_onCoach);
+    _modals.open.addListener(_onModals);
     final session = ref.read(sessionProvider);
     // Only a person who started on the demo is asked here; everyone else
     // was asked after the tour.
@@ -166,8 +169,21 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   void _onDelegate() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _shown.value = _shownPath;
+      if (!mounted) return;
+      final path = _shownPath;
+      if (path == _shown.value) return;
+      _shown.value = path;
+      // A redirect is a new screen too: setup's own scrolling must not leave
+      // the buttons slid away on the Home it ends at.
+      if (_fabHidden.value) _fabHidden.value = false;
     });
+  }
+
+  /// A closed sheet hands the screen back with Add and Ask showing: a chat or
+  /// list scrolling inside the sheet must not leave them slid away (Ask
+  /// Pulse, release QA run 7, 2026-12-09).
+  void _onModals() {
+    if (_modals.open.value == 0 && _fabHidden.value) _fabHidden.value = false;
   }
 
   /// A new screen starts with Add and Ask showing. "Slid away while scrolling
@@ -329,6 +345,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _router.routeInformationProvider.removeListener(_onRoute);
     _router.routerDelegate.removeListener(_onDelegate);
     coachOpen.removeListener(_onCoach);
+    _modals.open.removeListener(_onModals);
     _session?.removeListener(_onSession);
     _router.dispose();
     _fabHidden.dispose();
