@@ -10,6 +10,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'spending_calendar.dart';
+import 'paid_with.dart';
 import 'tx_detail_sheet.dart';
 import 'tx_tile.dart';
 
@@ -33,6 +34,42 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   late String? _catId = widget.initialCategory;
   bool _manualOnly = false;
   late bool _calendar = widget.calendar;
+
+  /// Picking several payments to set their card at once. Null when not
+  /// picking.
+  Set<String>? _picked;
+
+  void _togglePick(String id) => setState(() {
+    final p = _picked ??= <String>{};
+    if (!p.remove(id)) p.add(id);
+  });
+
+  Future<void> _setCardForPicked(List<Transaction> all) async {
+    final ids = _picked?.toList() ?? const <String>[];
+    if (ids.isEmpty) return;
+    final id = await pickPaidWith(context, count: ids.length);
+    if (id == null || !mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final n = await ref.read(repositoryProvider).setPaymentsCard(ids, id);
+      invalidateLedger(ref);
+      ref.invalidate(myCardsProvider);
+      Haptics.success();
+      if (mounted) setState(() => _picked = null);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${n == 1 ? '1 payment' : '$n payments'} now on '
+            '${paidWithLabel(ref, id)}',
+          ),
+        ),
+      );
+    } on Object {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Could not change the card. Try again.')),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -64,12 +101,49 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Activity'),
+        title: Text(
+          _picked == null
+              ? 'Activity'
+              : (_picked!.isEmpty ? 'Pick payments' : '${_picked!.length} picked'),
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => context.popOrHome(),
+          onPressed: () => _picked != null
+              ? setState(() => _picked = null)
+              : context.popOrHome(),
         ),
+        actions: [
+          if (!_calendar)
+            TextButton(
+              key: const Key('activity_pick_toggle'),
+              onPressed: () => setState(
+                () => _picked = _picked == null ? <String>{} : null,
+              ),
+              child: Text(_picked == null ? 'Select' : 'Cancel'),
+            ),
+        ],
       ),
+      bottomNavigationBar: _picked == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  Space.sm,
+                  Space.gutter,
+                  Space.sm,
+                ),
+                child: PrimaryButton(
+                  key: const Key('activity_set_card'),
+                  label: _picked!.isEmpty
+                      ? 'Pick payments to set their card'
+                      : 'Set card for ${_picked!.length}',
+                  onPressed: _picked!.isEmpty
+                      ? null
+                      : () => _setCardForPicked(all),
+                ),
+              ),
+            ),
       body: Column(
         children: [
           Padding(
@@ -185,10 +259,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                           for (final t in e.value)
                             TxTile(
                               t,
-                              onTap: () => showPulseSheet<void>(
-                                context,
-                                builder: (_) => TxDetailSheet(tx: t),
-                              ),
+                              selected: _picked?.contains(t.id),
+                              onLongPress: () => _togglePick(t.id),
+                              onTap: _picked != null
+                                  ? () => _togglePick(t.id)
+                                  : () => showPulseSheet<void>(
+                                      context,
+                                      builder: (_) => TxDetailSheet(tx: t),
+                                    ),
                             ),
                         ],
                       ),

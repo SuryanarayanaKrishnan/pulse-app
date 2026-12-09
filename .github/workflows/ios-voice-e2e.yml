@@ -1,0 +1,88 @@
+name: iOS voice journey
+
+# The whole voice journey in the real app on an iPhone simulator: recorded
+# sentences stream in where the microphone's sound goes, the app hears them
+# with its own model and saves the payments. (A virtual audio cable on
+# GitHub's Macs gave only silence, 8 Dec.) Records a video of the screen and keeps it on
+# the branch audit/voice-e2e (artifacts cannot be fetched from the cloud
+# sessions).
+
+on:
+  pull_request:
+    paths:
+      - 'lib/features/voice/**'
+      - 'lib/core/engine/voice_entry.dart'
+      - 'integration_test/voice_e2e_test.dart'
+      - 'test/voice/clips/e2e/**'
+      - '.github/workflows/ios-voice-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-voice-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journey:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl privacy "$UDID" grant microphone com.pulse.pulse || true
+
+      - name: Say payments into the real app (video recorded)
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          mkdir -p proof
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force proof/voice_e2e.mp4 &
+          VID=$!
+          set +e
+          # Recorded sentences stream in where the microphone's sound would
+          # (GitHub's Macs have no sound input to play them into).
+          flutter test integration_test/voice_e2e_test.dart -d "$UDID" \
+            --dart-define=DEV_SKIP_ONBOARDING=true \
+            --dart-define=VOICE_E2E_CLIPS="$PWD/test/voice/clips/e2e" \
+            --reporter expanded 2>&1 | tee proof/test.log
+          RC=${PIPESTATUS[0]}
+          kill -INT $VID; sleep 5
+          grep -E "PROOF|Voice" proof/test.log || true
+          exit $RC
+
+      - name: Keep the video on branch audit/voice-e2e
+        if: always()
+        run: |
+          [ -f proof/voice_e2e.mp4 ] || exit 0
+          D=$(mktemp -d)
+          cp proof/* "$D/"
+          cd "$D"
+          git init -q && git checkout -q -b audit/voice-e2e
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          echo "Run ${{ github.run_id }} on ${{ github.sha }}" > README.md
+          git add -A && git commit -q -m "Voice journey video, run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" audit/voice-e2e

@@ -52,6 +52,8 @@ import 'fx_rows.dart';
 import 'ingest_pipeline.dart';
 import 'splits_store.dart';
 import '../digit_suggestion.dart';
+import 'card_assign.dart';
+import 'card_assign.dart' as assign show removeStatementPayments;
 import 'statement_service.dart';
 import '../../core/utils/app_clock.dart';
 
@@ -634,8 +636,9 @@ class LocalPulseRepository
     required SpendCategory category,
     DateTime? date,
     String? note,
+    String? accountId,
   }) async {
-    final acct = await _cashAccount();
+    final acct = await _payAccount(accountId);
     final catId = await _categoryId(category);
     final id = newId();
     final name = merchant.trim();
@@ -661,6 +664,44 @@ class LocalPulseRepository
         );
     return _txById(id);
   }
+
+  /// The card or account a payment was made with; cash when none is given
+  /// or the one given is gone.
+  Future<AccountRow> _payAccount(String? accountId) async {
+    if (accountId == null || accountId == cashAccountKey) return _cashAccount();
+    return await (db.select(db.accounts)
+              ..where((a) => a.id.equals(accountId) & a.deletedAt.isNull()))
+            .getSingleOrNull() ??
+        await _cashAccount();
+  }
+
+  @override
+  Future<int> setPaymentsCard(List<String> txIds, String accountId) async {
+    final target = await _payAccount(accountId);
+    return movePaymentsToAccount(
+      db,
+      pipeline,
+      txIds: txIds,
+      accountId: target.id,
+      clock: _clock,
+    );
+  }
+
+  @override
+  Future<int> setStatementCard(String statementId, String accountId) async {
+    final target = await _payAccount(accountId);
+    return setStatementAccount(
+      db,
+      pipeline,
+      statementId: statementId,
+      accountId: target.id,
+      clock: _clock,
+    );
+  }
+
+  @override
+  Future<int> removeStatementPayments(String statementId) => assign
+      .removeStatementPayments(db, statementId: statementId, clock: _clock);
 
   @override
   Future<void> setTransactionNote(String txId, String? note) async {
@@ -895,17 +936,23 @@ class LocalPulseRepository
     final acct = await _cashAccount();
     String key(CalDate d, int minor, String name, String cat) =>
         '${d.year}-${d.month}-${d.day}|$minor|${name.toLowerCase()}|$cat';
-    final existing = <String>{
-      for (final r in await (db.select(
-        db.transactions,
-      )..where((t) => t.sources.equals('["import"]'))).get())
-        key(
-          toDubaiDate(r.postedAt),
-          r.amountMinor,
-          r.merchantRaw ?? '',
-          r.categoryId ?? '',
-        ),
-    };
+    // How many of each payment an earlier import already brought in. Two
+    // parkings of AED 4 on one day are two payments: the sheet's Nth copy is
+    // skipped only when an earlier import already holds N, so importing the
+    // same sheet twice adds nothing and real repeats are all kept.
+    final existing = <String, int>{};
+    for (final r in await (db.select(
+      db.transactions,
+    )..where((t) => t.sources.equals('["import"]'))).get()) {
+      final k = key(
+        toDubaiDate(r.postedAt),
+        r.amountMinor,
+        r.merchantRaw ?? '',
+        r.categoryId ?? '',
+      );
+      existing[k] = (existing[k] ?? 0) + 1;
+    }
+    final seen = <String, int>{};
     // Payments Pulse already has from banks (texts, emails, taps, statements)
     // or that were typed in: a sheet row for the same payment is not added
     // again. Each existing payment answers for one sheet row.
@@ -967,7 +1014,8 @@ class LocalPulseRepository
           name,
           catId,
         );
-        if (!existing.add(k)) continue;
+        final nth = seen[k] = (seen[k] ?? 0) + 1;
+        if (nth <= (existing[k] ?? 0)) continue;
         await db
             .into(db.transactions)
             .insert(

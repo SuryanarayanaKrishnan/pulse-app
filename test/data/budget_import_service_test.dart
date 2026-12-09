@@ -15,8 +15,10 @@ import 'package:pulse/data/local/local_repository.dart';
 
 String fx(String n) => File('test/fixtures/sheets/$n').readAsStringSync();
 
-Future<(LocalPulseRepository, BudgetImportService, BudgetPlanService)>
-_setup({DateTime? today, int? paydayDay}) async {
+Future<(LocalPulseRepository, BudgetImportService, BudgetPlanService)> _setup({
+  DateTime? today,
+  int? paydayDay,
+}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = PulseDatabase(NativeDatabase.memory());
   addTearDown(db.close);
@@ -64,7 +66,10 @@ void main() {
 
     final r1 = await svc.apply(a, maps);
     expect(r1.limitsSet, greaterThan(0));
-    expect(r1.transactionsAdded, 4);
+    // 4 ledger payments, plus the months of Rent (Aug-Oct) and Overall fun
+    // (Aug, Sep) that the sheet tracked on the Budget tab only. Items in the
+    // ledger are not added a second time from their Actual rows.
+    expect(r1.transactionsAdded, 9);
 
     // The car loan stepped up in August: one limit before, a new one from August.
     final rent = await plan.view(DateTime(2026, 10, 1));
@@ -77,7 +82,13 @@ void main() {
 
     // History landed in the ledger, dated as in the sheet.
     final txs = await repo.transactions();
-    expect(txs, hasLength(4));
+    expect(txs, hasLength(9));
+    expect(txs.where((t) => t.category.id == 'groceries'), hasLength(1));
+    expect(txs.where((t) => t.category.id == 'rent').map((t) => t.amount), [
+      2000,
+      2000,
+      2000,
+    ]);
     final g = txs.firstWhere((t) => t.category.id == 'groceries');
     expect(g.date.month, 8);
     expect(g.amount, 1234.5);
@@ -85,7 +96,7 @@ void main() {
 
     final r2 = await svc.apply(a, maps);
     expect(r2.transactionsAdded, 0);
-    expect(await repo.transactions(), hasLength(4));
+    expect(await repo.transactions(), hasLength(9));
   });
 
   test(
@@ -141,15 +152,18 @@ void main() {
     expect(v.row('rent')!.plannedMinor, s.line('rent')!.amountMinor);
   });
 
-  test('with a payday, a suggestion lands in the budget month you are in now', () async {
-    // 2 Dec with payday 25: the current budget month is November's.
-    final (_, svc, plan) = await _setup(
-      today: DateTime(2026, 12, 2),
-      paydayDay: 25,
-    );
-    final s = suggestBudget(const SuggestInput(incomeMinor: 1500000));
-    await svc.applySuggestion(s);
-    final v = await plan.view(await plan.currentMonth());
-    expect(v.row('rent')!.plannedMinor, s.line('rent')!.amountMinor);
-  });
+  test(
+    'with a payday, a suggestion lands in the budget month you are in now',
+    () async {
+      // 2 Dec with payday 25: the current budget month is November's.
+      final (_, svc, plan) = await _setup(
+        today: DateTime(2026, 12, 2),
+        paydayDay: 25,
+      );
+      final s = suggestBudget(const SuggestInput(incomeMinor: 1500000));
+      await svc.applySuggestion(s);
+      final v = await plan.view(await plan.currentMonth());
+      expect(v.row('rent')!.plannedMinor, s.line('rent')!.amountMinor);
+    },
+  );
 }

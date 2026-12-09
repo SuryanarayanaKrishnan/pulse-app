@@ -70,7 +70,7 @@ Future<VoiceSaved> saveVoiceDraft(
       amount: amount,
       category: category,
       date: date,
-      note: null,
+      note: _said(d),
     );
     return VoiceSaved(
       txId: tx.id,
@@ -94,6 +94,7 @@ Future<VoiceSaved> saveVoiceDraft(
       amount: amount,
       category: category,
       date: date,
+      note: _said(d),
     );
     final saved = await repo.addSplitExpense(
       groupId,
@@ -225,4 +226,12 @@ Future<(String, Map<String, String>)> _groupFor(
         if (m.id != 'me') m.name.trim().toLowerCase(): m.id,
     },
   );
+}
+
+/// The words as heard, kept on the payment so a mishear can be seen later.
+String? _said(VoiceDraft d) {
+  final t = d.transcript.trim();
+  if (t.isEmpty) return null;
+  final low = t.toLowerCase();
+  return 'Said: “${low[0].toUpperCase()}${low.substring(1)}”';
 }

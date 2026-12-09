@@ -802,6 +802,47 @@ class IngestPipeline {
     return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
   }
 
+  /// Where a statement's payments go when Pulse cannot tell which of the
+  /// person's cards or accounts it is for: the placeholder with the
+  /// statement's digits (made if needed), else the shared "Card not known".
+  /// The payments show at once; adding the card, or setting it on any one
+  /// payment, moves them onto it ([absorbAutoCards]).
+  Future<AccountRow> statementPlaceholder({
+    String? institution,
+    String? last4,
+    bool isAccount = false,
+  }) async {
+    if (last4 != null) {
+      final autos = (await (db.select(
+        db.accounts,
+      )..where((a) => a.deletedAt.isNull())).get()).where(isAutoCard);
+      final same = autos.where((a) {
+        if (a.last4 != last4) return false;
+        final x = a.institution;
+        return x == null ||
+            institution == null ||
+            _bankKey(x) == _bankKey(institution);
+      }).toList();
+      if (same.isNotEmpty) return same.first;
+      final id = newId();
+      await db
+          .into(db.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              id: id,
+              type: unconfirmedType,
+              name: '${isAccount ? 'Account' : 'Card'} ending $last4',
+              institution: Value(institution),
+              last4: Value(last4),
+            ),
+          );
+      return (db.select(
+        db.accounts,
+      )..where((a) => a.id.equals(id))).getSingle();
+    }
+    return (await _unknownCard(create: true))!;
+  }
+
   Future<AccountRow?> _unknownCard({bool create = false}) async {
     final rows =
         await (db.select(db.accounts)..where(

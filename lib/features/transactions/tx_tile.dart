@@ -17,16 +17,31 @@ import '../../data/models.dart';
 
 /// One transaction row: category glyph, merchant, category and source.
 class TxTile extends ConsumerWidget {
-  const TxTile(this.tx, {super.key, this.onTap});
+  const TxTile(
+    this.tx, {
+    super.key,
+    this.onTap,
+    this.onLongPress,
+    this.selected,
+  });
   final Transaction tx;
   final VoidCallback? onTap;
+
+  /// Starts picking several payments (Activity).
+  final VoidCallback? onLongPress;
+
+  /// Null outside picking; true/false shows a tick in place of the icon.
+  final bool? selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
-    final row = _row(context, c);
+    final plain = _row(context, c);
+    final row = onLongPress == null
+        ? plain
+        : GestureDetector(onLongPress: onLongPress, child: plain);
     final sa = superAppFor(tx.merchant);
-    final chips = tx.guess && !tx.reviewed && sa != null
+    final chips = selected == null && tx.guess && !tx.reviewed && sa != null
         ? chipsFor(
             tx.merchant,
             ranked: [
@@ -94,7 +109,15 @@ class TxTile extends ConsumerWidget {
 
   Widget _row(BuildContext context, PulseColors c) {
     return ListRow(
-      leading: CategoryIcon.well(tx.category),
+      leading: switch (selected) {
+        null => CategoryIcon.well(tx.category),
+        final on => Icon(
+          on ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+          key: Key('tx_select_${tx.id}'),
+          size: 28,
+          color: on ? c.accent : c.textTertiary,
+        ),
+      },
       title: tx.merchant,
       titleStyle: context.tt.bodyLarge!.copyWith(
         color: tx.excluded ? c.textTertiary : null,
@@ -107,6 +130,7 @@ class TxTile extends ConsumerWidget {
           'Your share ${Money.aed(tx.amount - tx.othersShare)}'
         else
           tx.source.label,
+        if (selected != null) tx.accountLabel,
         if (tx.pendingHold)
           'Hold, waiting for the final charge'
         else if (tx.excluded)
