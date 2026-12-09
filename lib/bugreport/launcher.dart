@@ -50,8 +50,14 @@ class BugReportLauncher {
     }
   }
 
-  /// [source] is `shake` or `settings` (analytics only).
-  Future<void> launch(String source) async {
+  /// [source] is `shake` or `settings` (analytics only). [attach] lines go
+  /// after the activity log (e.g. a masked statement layout) and [note]
+  /// pre-fills what went wrong; the person sees both before sending.
+  Future<void> launch(
+    String source, {
+    List<String> attach = const [],
+    String? note,
+  }) async {
     if (_open) return;
     _open = true;
     ui.Image? shot;
@@ -75,7 +81,11 @@ class BugReportLauncher {
         builder: (_) => BugReportSheet(
           screenshot: shot,
           device: device,
-          logLines: log.lines(BugReport.maxLogLines),
+          logLines: [
+            ...log.lines(BugReport.maxLogLines - attach.length),
+            ...attach,
+          ],
+          initialNote: note,
           local: _ref.read(localShareTransportProvider),
           issue: _ref.read(issueTransportProvider),
           onSent: (m) => _ref

@@ -21,6 +21,7 @@ import '../../capture/providers.dart' show kvStoreProvider;
 import '../onboarding/setup_steps.dart'
     show markVoiceUsed, setupProgressProvider;
 import 'voice_logger.dart';
+import 'offline_voice_recognizer.dart';
 import 'voice_recognizer.dart';
 
 /// Opens voice logging over whatever is on screen: it starts listening at
@@ -66,6 +67,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
   late final VoiceRecognizer _mic;
   List<String> _people = const [];
   List<String> _merchants = const [];
+  Map<String, String> _pastCategory = const {};
 
   @override
   void initState() {
@@ -105,6 +107,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     try {
       final txs = await ref.read(repositoryProvider).transactions();
       _merchants = frequentMerchants([for (final t in txs) t.merchant]);
+      _pastCategory = voicePastCategories([
+        for (final t in txs) (t.merchant, t.category.id, t.date),
+      ]);
     } on Object {
       // The built-in UAE merchants still go in as hints.
     }
@@ -138,19 +143,17 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       t,
       knownPeople: _people,
       knownMerchants: _merchants,
-      rememberedCategory: (m) => memory.lookup(m)?.category,
+      // What they chose for this place, else what it was filed under last.
+      rememberedCategory: (m) =>
+          memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
     );
     var d = read(h.text);
-    // The best reading had no amount; another reading may ("fifty" heard as
-    // "fifteen" is not fixable, but "AED fifty" heard as "a fifty" is).
-    if (d.amount == null) {
-      for (final alt in h.alternatives) {
-        final a = read(alt);
-        if (a.amount != null) {
-          d = a;
-          break;
-        }
-      }
+    // The recogniser may read the sentence more than one way; keep the
+    // reading that makes the most whole payment (an amount, then what it
+    // was for, then where). Ties keep the first.
+    for (final alt in h.alternatives) {
+      final a = read(alt);
+      if (voiceDraftScore(a) > voiceDraftScore(d)) d = a;
     }
     _draft = d;
     if (d.ready) {
@@ -176,6 +179,12 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       if (d.isSplit) {
         ref.read(analyticsProvider).track(AnalyticsEvent.splitExpenseAdded);
       }
+      // Shows in a bug report's activity log which recogniser heard it.
+      ref
+          .read(analyticsProvider)
+          .track(
+            AnalyticsEvent.voiceHeardBy(OfflineVoiceRecognizer.lastEngine),
+          );
       invalidateLedger(ref);
       // The voice step of setup is done the first time a payment is saved.
       await markVoiceUsed(ref.read(kvStoreProvider));
@@ -277,6 +286,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       ),
       _Stage.saved => _Recorded(
         saved: _saved!,
+        heard: _draft?.transcript ?? '',
         onUndo: _undo,
         onCategory: _changeCategory,
         onAnother: () {
@@ -435,11 +445,15 @@ class _ListeningState extends State<_Listening>
 class _Recorded extends StatelessWidget {
   const _Recorded({
     required this.saved,
+    this.heard = '',
     required this.onUndo,
     required this.onCategory,
     required this.onAnother,
   });
   final VoiceSaved saved;
+
+  /// The words as heard, small under the result, so a mishear is visible.
+  final String heard;
   final VoidCallback onUndo;
   final VoidCallback onCategory;
   final VoidCallback onAnother;
@@ -488,6 +502,17 @@ class _Recorded extends StatelessWidget {
             key: const Key('voice_split'),
             textAlign: TextAlign.center,
             style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+          ),
+        ],
+        if (heard.trim().isNotEmpty) ...[
+          const SizedBox(height: Space.xs),
+          Text(
+            'Heard “${heard.trim().toLowerCase()}”',
+            key: const Key('voice_heard'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.bodySmall?.copyWith(color: c.textTertiary),
           ),
         ],
         const SizedBox(height: Space.md),
@@ -642,4 +667,25 @@ class _Problem extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Letters and digits of a merchant name, lower case: "Set Al Sham" and
+/// "SET AL-SHAM" share one key.
+String voiceMerchantKey(String m) =>
+    m.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+
+/// The category each merchant was last filed under in [history]
+/// (merchant, category id, date), leaving out "other" and income.
+Map<String, String> voicePastCategories(
+  Iterable<(String, String, DateTime)> history,
+) {
+  final latest = <String, (String, DateTime)>{};
+  for (final (merchant, category, date) in history) {
+    if (category == 'other' || category == 'salary') continue;
+    final k = voiceMerchantKey(merchant);
+    if (k.isEmpty) continue;
+    final seen = latest[k];
+    if (seen == null || date.isAfter(seen.$2)) latest[k] = (category, date);
+  }
+  return {for (final e in latest.entries) e.key: e.value.$1};
 }

@@ -782,6 +782,7 @@ class MockPulseRepository
     required SpendCategory category,
     DateTime? date,
     String? note,
+    String? accountId,
   }) async {
     final tx = applyRules(
       Transaction(
@@ -792,8 +793,8 @@ class MockPulseRepository
         date: date ?? DateTime.now(),
         source: TxSource.manual,
         note: note?.trim().isEmpty ?? true ? null : note!.trim(),
-        cardId: 'cash',
-        accountLabel: 'Cash',
+        cardId: _payLabel(accountId).$1,
+        accountLabel: _payLabel(accountId).$2,
         isIncome: category.isIncome,
       ),
       _rules,
@@ -801,6 +802,37 @@ class MockPulseRepository
     _tx = [tx, ..._tx];
     return _d(tx);
   }
+
+  (String, String) _payLabel(String? accountId) {
+    final card = _owned.where((c) => c.id == accountId).firstOrNull;
+    return card == null
+        ? (cashAccountKey, 'Cash')
+        : (card.id, '${card.issuer} ${card.name} ••${card.last4}');
+  }
+
+  @override
+  Future<int> setPaymentsCard(List<String> txIds, String accountId) async {
+    final (id, label) = _payLabel(accountId);
+    final ids = txIds.toSet();
+    var n = 0;
+    _tx = [
+      for (final t in _tx)
+        if (ids.contains(t.id))
+          (() {
+            n++;
+            return t.copyWith(cardId: id, accountLabel: label);
+          })()
+        else
+          t,
+    ];
+    return n;
+  }
+
+  @override
+  Future<int> setStatementCard(String statementId, String accountId) async => 0;
+
+  @override
+  Future<int> removeStatementPayments(String statementId) async => 0;
 
   @override
   Future<void> setTransactionNote(String txId, String? note) async {

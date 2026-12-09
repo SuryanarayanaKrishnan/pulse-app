@@ -180,8 +180,13 @@ void main() {
       await tester.tap(find.byKey(const Key('map_positive')));
       await tester.pump();
       await tester.tap(find.text('Read the statement'));
-      await until(tester, find.text('Read x.csv.'));
-      expect(find.text('Read x.csv.'), findsOneWidget);
+      final result = find.byKey(const Key('statement_result'));
+      await until(tester, result);
+      // No capture pipeline in this harness: the lines are read, not booked.
+      expect(
+        find.descendant(of: result, matching: find.text('Statement read.')),
+        findsOneWidget,
+      );
       expect(await db.select(db.statementLines).get(), hasLength(3));
     });
   });

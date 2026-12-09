@@ -16,6 +16,8 @@ import 'home_extras.dart';
 import '../onboarding/setup_screen.dart' show SetupHomeCard;
 import '../onboarding/setup_steps.dart' show setupProgressProvider;
 import '../coach/coach.dart';
+import '../statements/found_card_prompt.dart';
+import '../statements/locked_prompt.dart';
 
 /// Home answers one question: how much can I safely spend today?
 class HomeScreen extends ConsumerWidget {
@@ -89,6 +91,8 @@ class HomeScreen extends ConsumerWidget {
                       : null,
                 ),
                 const CalmOfferHost(),
+                const LockedStatementPrompt(),
+                const FoundCardPrompt(),
                 if (empty && !setupLeft)
                   const _GetStarted()
                 else if (empty)
