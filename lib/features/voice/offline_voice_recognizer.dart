@@ -73,15 +73,26 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     Future<String?> Function()? modelDir,
     required this.fallback,
     this.refresh = const Duration(milliseconds: 700),
-  }) : _mic = mic ?? MicPcmSource(),
+  }) : _mic = mic ?? debugMic ?? MicPcmSource(),
        _engine = engine ?? OfflineAsrEngine.shared,
        _modelDir = modelDir ?? VoiceModel.ensureOnDevice;
+
+  /// Set only by the simulator journey test (integration_test/
+  /// voice_e2e_test.dart) before the app starts: recorded sentences stream in
+  /// where the microphone's would. Never set in the app.
+  @visibleForTesting
+  static PcmSource? debugMic;
 
   final PcmSource _mic;
   final OfflineAsrEngine _engine;
   final Future<String?> Function() _modelDir;
   final VoiceRecognizer fallback;
   final Duration refresh;
+
+  /// Which recogniser the last listen used: 'own' (Pulse's model),
+  /// 'backup' (the phone's), or 'backup_after_load_failed'. Logged with
+  /// each saved payment so a report shows which one heard it.
+  static String lastEngine = 'none';
 
   /// Below this loudness a chunk counts as silence.
   static const _speechLevel = 0.008;
@@ -108,7 +119,11 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     _onHeard = onHeard;
     _onProblem = onProblem;
     final dir = await _modelDir();
-    if (dir == null) return _handOver(hints);
+    if (dir == null) {
+      lastEngine = 'backup';
+      return _handOver(hints);
+    }
+    lastEngine = 'own';
     // Load (or keep) the model while the microphone already records, so
     // the first words are never lost.
     final loading = _engine.prepare(dir, hints);
@@ -123,6 +138,7 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
       await loading;
     } on Object catch (e) {
       debugPrint('Voice model failed to load: $e');
+      lastEngine = 'backup_after_load_failed';
       await _mic.stop();
       _reset();
       return _handOver(hints);
@@ -191,18 +207,37 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     await _mic.stop();
     await _reading;
     String text;
+    var others = <String>[];
     try {
       // Never a word out of pure silence (the model can dream one up).
-      text = !_anySound ? '' : await _engine.decode(_all());
+      final read = !_anySound ? [''] : await _engine.decodeAll(_all());
+      text = read.first;
+      others = [
+        for (final t in read.skip(1))
+          if (t.isNotEmpty && t != text) t,
+      ];
     } on Object catch (e) {
       debugPrint('Voice final read failed: $e');
       _onProblem?.call(VoiceProblem.failed);
       return;
     }
-    if (text.isEmpty) {
+    debugPrint(
+      'Voice: own model, ${(_length / 16000).toStringAsFixed(1)} s of audio, '
+      'sound=$_anySound, heard "$text"'
+      '${others.isEmpty ? '' : ', also read ${others.map((o) => '"$o"').join(', ')}'}',
+    );
+    if (text.isEmpty && others.isEmpty) {
       _onProblem?.call(VoiceProblem.silence);
+    } else if (text.isEmpty) {
+      _onHeard?.call(
+        Heard(
+          others.first,
+          isFinal: true,
+          alternatives: others.skip(1).toList(),
+        ),
+      );
     } else {
-      _onHeard?.call(Heard(text, isFinal: true));
+      _onHeard?.call(Heard(text, isFinal: true, alternatives: others));
     }
   }
 

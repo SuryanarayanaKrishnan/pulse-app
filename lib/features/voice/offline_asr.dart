@@ -1,11 +1,16 @@
 import 'dart:async';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+
+import 'package:ffi/ffi.dart' show StringUtf8Pointer, Utf8, malloc;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
+
+import '../../core/engine/voice_entry.dart' show voiceSecondPassHints;
 
 /// Pulse's own speech model: a small English recogniser (Zipformer trained
 /// on GigaSpeech, int8, about 73 MB) that runs on the phone with no network
@@ -14,7 +19,11 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 /// quiet and noisy) it got the most payments right and was the fastest.
 ///
 /// Names people split with and merchants they use go in as "hotwords", so
-/// the recogniser leans towards spelling them right.
+/// the recogniser leans towards spelling them right. The finished sentence
+/// is read three ways (those hints; a wider UAE list leaned on more gently;
+/// no hints) and the app keeps the reading that makes a whole payment: on
+/// a voice never used for tuning that took payments right from 83% to 88%
+/// (9 Dec 2026, test/voice/phrase_audio_eval_test.dart).
 class VoiceModel {
   VoiceModel._();
 
@@ -65,8 +74,9 @@ class VoiceModel {
 }
 
 /// The words a hint list gives the recogniser: capitals (the model's
-/// alphabet), letters, spaces and apostrophes only, no repeats, at most 100.
-List<String> hotwordsFor(List<String> hints) {
+/// alphabet), letters, spaces and apostrophes only, no repeats, at most
+/// [max].
+List<String> hotwordsFor(List<String> hints, {int max = 100}) {
   final seen = <String>{};
   final out = <String>[];
   for (final h in hints) {
@@ -78,7 +88,7 @@ List<String> hotwordsFor(List<String> hints) {
         .trim();
     if (w.length < 2 || !seen.add(w)) continue;
     out.add(w);
-    if (out.length >= 100) break;
+    if (out.length >= max) break;
   }
   return out;
 }
@@ -135,15 +145,61 @@ class OfflineAsrEngine {
         });
   }
 
-  /// The words in [samples] (16 kHz mono, -1..1).
-  Future<String> decode(Float32List samples) async {
+  /// The words in [samples] (16 kHz mono, -1..1), read with the hints.
+  Future<String> decode(Float32List samples) async =>
+      (await _decode(samples, all: false)).first;
+
+  /// [samples] read three ways: with the hints, with a wider list leaned on
+  /// more gently, and with none. The first is what [decode] gives.
+  Future<List<String>> decodeAll(Float32List samples) =>
+      _decode(samples, all: true);
+
+  Future<List<String>> _decode(Float32List samples, {required bool all}) async {
     if (_loading == null) throw StateError('Voice model not prepared');
     await _loading;
-    final text = await _ask([
+    final texts = await _ask([
       'decode',
       TransferableTypedData.fromList([samples]),
+      all,
     ]);
-    return '$text'.trim();
+    return [for (final t in texts! as List) '$t'.trim()];
+  }
+}
+
+/// `SherpaOnnxCreateOfflineStreamWithHotwords`: a stream with its own
+/// hotwords ("A B/C D", optional " :score" each). The Dart package has no
+/// wrapper for it yet.
+typedef _WithHotwordsC = Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>);
+
+class _Streams {
+  _Streams(String? libDir) {
+    final DynamicLibrary lib;
+    if (Platform.isIOS || Platform.isMacOS) {
+      lib = DynamicLibrary.process();
+    } else {
+      lib = DynamicLibrary.open(
+        libDir == null
+            ? 'libsherpa-onnx-c-api.so'
+            : '$libDir/libsherpa-onnx-c-api.so',
+      );
+    }
+    _create = lib.lookupFunction<_WithHotwordsC, _WithHotwordsC>(
+      'SherpaOnnxCreateOfflineStreamWithHotwords',
+    );
+  }
+
+  late final _WithHotwordsC _create;
+
+  sherpa.OfflineStream make(sherpa.OfflineRecognizer r, String hotwords) {
+    if (hotwords.isEmpty) return r.createStream();
+    final s = hotwords.toNativeUtf8();
+    try {
+      final p = _create(r.ptr.cast(), s);
+      if (p == nullptr) return r.createStream();
+      return sherpa.OfflineStream(ptr: p.cast());
+    } finally {
+      malloc.free(s);
+    }
   }
 }
 
@@ -151,6 +207,9 @@ void _workerMain(SendPort ready) {
   final inbox = ReceivePort();
   ready.send(inbox.sendPort);
   sherpa.OfflineRecognizer? rec;
+  _Streams? streams;
+  String? loadedDir;
+  var hotFirst = '', hotSecond = '';
   var bound = false;
   inbox.listen((raw) {
     final m = raw as List;
@@ -163,38 +222,43 @@ void _workerMain(SendPort ready) {
           final lib = m[4] as String?;
           if (!bound) {
             sherpa.initBindings(lib);
+            streams = _Streams(lib);
             bound = true;
           }
-          rec?.free();
-          rec = null;
-          var hotFile = '';
-          if (hot.isNotEmpty) {
-            final f = File(
-              '${Directory.systemTemp.path}/pulse_hotwords_'
-              '${pid}_${identityHashCode(inbox)}.txt',
-            );
-            f.writeAsStringSync('$hot\n');
-            hotFile = f.path;
-          }
-          rec = sherpa.OfflineRecognizer(
-            sherpa.OfflineRecognizerConfig(
-              model: sherpa.OfflineModelConfig(
-                transducer: sherpa.OfflineTransducerModelConfig(
-                  encoder: '$dir/${VoiceModel.encoder}',
-                  decoder: '$dir/${VoiceModel.decoder}',
-                  joiner: '$dir/${VoiceModel.joiner}',
+          // Hints change per listen; the model loads once per folder.
+          final words = hot.isEmpty ? <String>[] : hot.split('\n');
+          hotFirst = words.join('/');
+          hotSecond = [
+            for (final w in hotwordsFor([
+              ...words,
+              ...voiceSecondPassHints,
+            ], max: 150))
+              '$w :2.0',
+          ].join('/');
+          if (rec == null || loadedDir != dir) {
+            rec?.free();
+            rec = null;
+            rec = sherpa.OfflineRecognizer(
+              sherpa.OfflineRecognizerConfig(
+                model: sherpa.OfflineModelConfig(
+                  transducer: sherpa.OfflineTransducerModelConfig(
+                    encoder: '$dir/${VoiceModel.encoder}',
+                    decoder: '$dir/${VoiceModel.decoder}',
+                    joiner: '$dir/${VoiceModel.joiner}',
+                  ),
+                  tokens: '$dir/${VoiceModel.tokens}',
+                  numThreads: 2,
+                  debug: false,
+                  modelingUnit: 'bpe',
+                  bpeVocab: '$dir/${VoiceModel.bpeVocab}',
                 ),
-                tokens: '$dir/${VoiceModel.tokens}',
-                numThreads: 2,
-                debug: false,
-                modelingUnit: 'bpe',
-                bpeVocab: '$dir/${VoiceModel.bpeVocab}',
+                decodingMethod: 'modified_beam_search',
+                // Hotwords go on each stream (see _Streams).
+                hotwordsScore: 3.0,
               ),
-              decodingMethod: 'modified_beam_search',
-              hotwordsFile: hotFile,
-              hotwordsScore: 3.0,
-            ),
-          );
+            );
+            loadedDir = dir;
+          }
           reply.send(true);
         case 'decode':
           final r = rec;
@@ -205,12 +269,19 @@ void _workerMain(SendPort ready) {
           final samples = (m[2] as TransferableTypedData)
               .materialize()
               .asFloat32List();
-          final stream = r.createStream();
-          stream.acceptWaveform(samples: samples, sampleRate: 16000);
-          r.decode(stream);
-          final text = r.getResult(stream).text;
-          stream.free();
-          reply.send(text);
+          final all = m[3] as bool;
+          final out = <String>[];
+          for (final h in [
+            hotFirst,
+            if (all) ...[hotSecond, ''],
+          ]) {
+            final stream = streams!.make(r, h);
+            stream.acceptWaveform(samples: samples, sampleRate: 16000);
+            r.decode(stream);
+            out.add(r.getResult(stream).text);
+            stream.free();
+          }
+          reply.send(out);
       }
     } on Object catch (e) {
       reply.send(['error', '$e']);

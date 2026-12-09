@@ -92,6 +92,15 @@ void main() {
       return (right: right, wrong: wrong, heard: heard);
     }
 
+    test('reads a sentence three ways, the hinted reading first', () async {
+      final hints = voiceHints(people: _people);
+      await engine.prepare(model.absolute.path, hints);
+      final clip = readWav(File('test/voice/clips/${rows.first[0]}'));
+      final all = await engine.decodeAll(clip);
+      expect(all, hasLength(3));
+      expect(all.first, await engine.decode(clip));
+    });
+
     test('first use: built-in UAE merchant hints only', () async {
       final r = await run(const []);
       // ignore: avoid_print
