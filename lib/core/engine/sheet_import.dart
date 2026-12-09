@@ -672,7 +672,9 @@ bool _isIncomeText(String s) => RegExp(
 ).hasMatch(s);
 
 final _totalRow = RegExp(
-  r'^(grand\s+)?(total|sub\s?total|net|balance|surplus|deficit|difference|remaining|left)\b',
+  r'^(grand\s+)?(total|sub\s?total|net|balance|surplus|deficit|difference|remaining|left)\b'
+  // A sum row named after its group: "GROUP TOTAL", "Fixed subtotal".
+  r'|\b(sub\s?)?totals?\s*$',
   caseSensitive: false,
 );
 
@@ -687,7 +689,16 @@ SheetAnalysis analyzeSheets(
   // Read ledgers first: their payments take precedence over a grid's Actual
   // rows, which are usually just the ledger summed.
   final results = <String, (SheetKind, Object?)>{};
+  final notes = <String>[];
   sheets.forEach((name, rows) {
+    if (_isDebtLog(rows)) {
+      // Say so only where it would otherwise have been read as payments.
+      if (_readLedger(rows) != null)
+        notes.add(
+          'Left out the "$name" tab: it lists who owes whom, not your spending.',
+        );
+      return;
+    }
     final ledger = _readLedger(rows);
     if (ledger != null) {
       results[name] = (SheetKind.ledger, ledger);
@@ -701,8 +712,57 @@ SheetAnalysis analyzeSheets(
     final flat = _readFlat(rows);
     if (flat != null) results[name] = (SheetKind.flatList, flat);
   });
+  // A workbook with a real budget grid or ledger keeps its other tabs for
+  // other things (investments, balances). A tab read only as a "name and
+  // amount" list there is not a budget: it turned holdings into limits.
+  if (results.values.any((r) => r.$1 != SheetKind.flatList)) {
+    results.removeWhere((name, r) {
+      if (r.$1 != SheetKind.flatList) return false;
+      notes.add('Left out the "$name" tab: it does not look like a budget.');
+      return true;
+    });
+  }
+  // A grid that marks its rows Budget / Actual is the budget. Another grid
+  // without that column (manual adjustments, a dashboard) would overwrite its
+  // amounts, so it is left out.
+  if (results.values.any(
+    (r) => r.$1 == SheetKind.monthlyGrid && (r.$2 as _Grid).typed,
+  )) {
+    results.removeWhere((name, r) {
+      if (r.$1 != SheetKind.monthlyGrid || (r.$2 as _Grid).typed) return false;
+      notes.add(
+        'Left out the "$name" tab: the budget comes from the tab with Budget and Actual rows.',
+      );
+      return true;
+    });
+  }
+  out.warnings.addAll(notes);
   final hasLedger = results.values.any((r) => r.$1 == SheetKind.ledger);
-  results.forEach((name, r) {
+  // Is the ledger filed under the grid's own items (Rent, Groceries...)? Then
+  // an item it never mentions was tracked on the grid alone, and the grid's
+  // Actual months are its history. A ledger of shop names (Lulu, Carrefour)
+  // would count the same money twice, so then the ledger alone is history.
+  final gridKeys = <String>{
+    for (final r in results.values)
+      if (r.$1 == SheetKind.monthlyGrid)
+        for (final it in (r.$2 as _Grid).items) _key(it.label),
+  };
+  final ledgerTxs = [
+    for (final r in results.values)
+      if (r.$1 == SheetKind.ledger) ...(r.$2 as _Ledger).txs,
+  ];
+  final ledgerUsesGridItems =
+      ledgerTxs.isNotEmpty &&
+      ledgerTxs.where((t) => gridKeys.contains(_key(t.label))).length >=
+          ledgerTxs.length * 0.8;
+  // Ledgers first, so a grid knows which items the ledger already covers.
+  final ordered = results.entries.toList()
+    ..sort(
+      (a, b) =>
+          (a.value.$1 == SheetKind.ledger ? 0 : 1) -
+          (b.value.$1 == SheetKind.ledger ? 0 : 1),
+    );
+  for (final MapEntry(key: name, value: r) in ordered) {
     out.kinds.add(r.$1);
     out.sheetsRead.add(name);
     switch (r.$1) {
@@ -727,7 +787,11 @@ SheetAnalysis analyzeSheets(
           if (l.group.isEmpty) l.group = it.group;
           l.isIncome = l.isIncome || it.isIncome;
           it.budget.forEach((k, v) => l.budget[k] = v);
-          if (!hasLedger) it.actual.forEach((k, v) => l.actual[k] = v);
+          // The ledger's payments are the history. An item the ledger never
+          // mentions (its Actual typed straight into the grid) keeps the
+          // grid's monthly totals, or that spending was lost.
+          if (!hasLedger || (ledgerUsesGridItems && l.txCount == 0))
+            it.actual.forEach((k, v) => l.actual[k] = v);
         }
       case SheetKind.flatList:
         final now = DateTime.now();
@@ -741,7 +805,7 @@ SheetAnalysis analyzeSheets(
       case SheetKind.unknown:
         break;
     }
-  });
+  }
   if (out.isEmpty) {
     out.warnings.add(
       'We could not find a budget or a list of payments in that file.',
@@ -768,8 +832,21 @@ class _GridItem {
 }
 
 class _Grid {
-  _Grid(this.items);
+  _Grid(this.items, {required this.typed});
   final List<_GridItem> items;
+
+  /// Rows are marked Budget / Actual.
+  final bool typed;
+}
+
+/// A month header cell that is a date, as Google Sheets and Excel export
+/// `=DATE(year, m, 1)` headers formatted to show "Jan": an Excel serial
+/// number. Null for anything else.
+(int, int)? _monthOfSerial(String s) {
+  final v = double.tryParse(s.trim());
+  if (v == null || v != v.floorToDouble()) return null;
+  final d = parseDateCell(s);
+  return d == null ? null : (d.year, d.month);
 }
 
 bool _isBudgetWord(String s) => RegExp(
@@ -783,17 +860,30 @@ bool _isActualWord(String s) => RegExp(
 
 _Grid? _readGrid(List<List<String>> rows, int fallbackYear) {
   // Header: the first of the top rows with three or more month names.
+  // A header is "Jan", "February"..., or real dates (what an exported
+  // Google Sheet holds when its headers are =DATE(...) shown as "Jan").
   int? hdr;
   final monthCols = <int, int>{};
+  final yearOfCol = <int, int>{};
   for (var r = 0; r < rows.length && r < 12; r++) {
     final found = <int, int>{};
+    final years = <int, int>{};
     for (var c = 0; c < rows[r].length; c++) {
       final m = _monthOfName(rows[r][c]);
-      if (m != null) found[c] = m;
+      if (m != null) {
+        found[c] = m;
+        continue;
+      }
+      final d = _monthOfSerial(rows[r][c]);
+      if (d != null) {
+        found[c] = d.$2;
+        years[c] = d.$1;
+      }
     }
-    if (found.length >= 3) {
+    if (found.values.toSet().length >= 3) {
       hdr = r;
       monthCols.addAll(found);
+      yearOfCol.addAll(years);
       break;
     }
   }
@@ -801,7 +891,8 @@ _Grid? _readGrid(List<List<String>> rows, int fallbackYear) {
   var year = fallbackYear;
   for (var r = 0; r <= hdr; r++) {
     for (final cell in rows[r]) {
-      final m = RegExp(r'^\s*(20\d\d)\s*$').firstMatch(cell);
+      // "2026", or "2026.0" when the year cell is a number in a workbook.
+      final m = RegExp(r'^\s*(20\d\d)(\.0+)?\s*$').firstMatch(cell);
       if (m != null) year = int.parse(m[1]!);
     }
   }
@@ -874,7 +965,8 @@ _Grid? _readGrid(List<List<String>> rows, int fallbackYear) {
     monthCols.forEach((c, m) {
       final v = parseAmountMinor(cell(row, c));
       if (v == null) return;
-      (isActual ? item.actual : item.budget)[monthKey(year, m)] = v.abs();
+      final key = monthKey(yearOfCol[c] ?? year, m);
+      (isActual ? item.actual : item.budget)[key] = v.abs();
     });
   }
   final used = items.values
@@ -884,7 +976,7 @@ _Grid? _readGrid(List<List<String>> rows, int fallbackYear) {
             i.actual.values.any((v) => v > 0),
       )
       .toList();
-  return used.isEmpty ? null : _Grid(used);
+  return used.isEmpty ? null : _Grid(used, typed: typeCol != null);
 }
 
 // ---- Ledger -------------------------------------------------------------------------
@@ -893,6 +985,20 @@ class _Ledger {
   _Ledger(this.txs, this.warnings);
   final List<SheetTx> txs;
   final List<String> warnings;
+}
+
+/// A tab that tracks who owes whom (a Person or Settled column): splits,
+/// not spending. Reading it as payments counted the same money twice.
+bool _isDebtLog(List<List<String>> rows) {
+  for (var r = 0; r < rows.length && r < 8; r++) {
+    final h = [for (final c in rows[r]) c.trim().toLowerCase()];
+    final dated = h.any((x) => _has(x, ['date', 'when', 'day']));
+    final owes = h.any(
+      (x) => _has(x, ['person', 'owes', 'owed', 'settled', 'who', 'friend']),
+    );
+    if (dated && owes) return true;
+  }
+  return false;
 }
 
 bool _has(String h, List<String> words) =>
@@ -998,7 +1104,10 @@ _Ledger? _readLedger(List<List<String>> rows) {
   }
   if (txs.isEmpty) return null;
   return _Ledger(txs, [
-    if (skipped > 0) '$skipped rows had no date or amount and were left out.',
+    if (skipped > 0)
+      skipped == 1
+          ? '1 row had no date or amount and was left out.'
+          : '$skipped rows had no date or amount and were left out.',
   ]);
 }
 

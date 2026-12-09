@@ -119,7 +119,7 @@ void main() {
       expect(g.note, 'weekly shop');
     });
     test('rows with no amount are reported, not dropped silently', () {
-      expect(a.warnings.single, contains('1 rows'));
+      expect(a.warnings.single, contains('1 row had no date'));
     });
     test('salary row is income', () {
       expect(
