@@ -101,10 +101,18 @@ void main() {
         expect(row, findsOneWidget, reason: 'Home: ${app.visibleText}');
         expect(find.text('${n.length} to review'), findsOneWidget);
 
-        // It sits near the top: visible without scrolling on an iPhone.
+        // It sits near the top, clear of the floating Ask/Add buttons:
+        // visible without scrolling on an iPhone.
         final viewH =
             tester.view.physicalSize.height / tester.view.devicePixelRatio;
-        expect(tester.getTopLeft(row).dy, lessThan(viewH * 0.75));
+        expect(tester.getBottomLeft(row).dy, lessThan(viewH * 0.6));
+        // Above Today, so a busy Today card never pushes it down.
+        expect(
+          tester.getTopLeft(row).dy,
+          lessThan(
+            tester.getTopLeft(find.byKey(const Key('auto_capture_card'))).dy,
+          ),
+        );
 
         await tester.tap(row);
         await app.settle(8);

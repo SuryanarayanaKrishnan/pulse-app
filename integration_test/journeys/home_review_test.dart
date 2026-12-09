@@ -69,9 +69,12 @@ void main() {
     final captureCard = find.byKey(const Key('auto_capture_card'));
     mark('capture setup card on Home: ${captureCard.evaluate().isNotEmpty}');
     await hold(t, 4);
-    await t.ensureVisible(row);
-    await t.pump(const Duration(milliseconds: 500));
-    await t.tap(row, warnIfMissed: false);
+    // The row is on screen without scrolling, above the floating buttons.
+    final size = t.view.physicalSize / t.view.devicePixelRatio;
+    final bottom = t.getBottomLeft(row).dy;
+    mark('row bottom at ${bottom.round()} of ${size.height.round()} points');
+    expect(bottom, lessThan(size.height * 0.6));
+    await t.tap(row);
     await hold(t, 4);
     mark('after tap: ${texts(t).take(20).join(' | ')}');
     expect(row, findsNothing, reason: 'review list opened');

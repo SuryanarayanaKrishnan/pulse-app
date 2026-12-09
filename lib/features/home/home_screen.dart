@@ -94,18 +94,20 @@ class HomeScreen extends ConsumerWidget {
                       // The calm part of Home: which card to use and the one
                       // insight worth knowing, right under the lead widget.
                       if (i == 0) ...[
-                        TodaySlot(skip: {for (final w in widgets) w.kind}),
                         // Review always has its own row on Home, with its
-                        // count. It used to queue inside Today and vanished
-                        // whenever capture setup or a bill took the slot.
+                        // count, right under the lead number. It used to
+                        // queue inside Today and vanished whenever capture
+                        // setup or a bill took the slot; under Today it sat
+                        // behind the floating Ask/Add buttons on an iPhone.
                         if (!widgets.any((w) => w.kind == DashKind.review))
                           const ReviewTile(),
+                        TodaySlot(skip: {for (final w in widgets) w.kind}),
                         const WhichCardRow(),
                       ],
                     ],
                     if (widgets.isEmpty) ...[
-                      const TodaySlot(),
                       const ReviewTile(),
+                      const TodaySlot(),
                       const WhichCardRow(),
                     ],
                     Padding(
