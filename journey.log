@@ -1,0 +1,11 @@
+
+The following plugins do not support Swift Package Manager for ios:
+  - flutter_edge_ai_mediapipe
+This will become an error in a future version of Flutter. Please contact the plugin maintainers to request Swift Package Manager adoption.
+Running Xcode build...                                          
+Xcode build done.                                           113.6s
+::group::✅ Passing tests
+✅ statement upload, then set the card: per payment, in bulk, for a statement
+::endgroup::
+
+🎉 1 test passed.
