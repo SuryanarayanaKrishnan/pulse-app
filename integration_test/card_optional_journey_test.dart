@@ -27,7 +27,10 @@ import 'package:pulse/features/tour/tour_progress.dart';
 /// and numbers, test/fixtures/statements/mashreq_neo_synthetic.pdf) is handed
 /// to the same import the picker feeds.
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // Draw every frame, as the real app does: without this the simulator
+  // keeps the launch screen up and the recording shows nothing.
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('statement upload, then set the card: per payment, in bulk, '
       'for a statement', (tester) async {
