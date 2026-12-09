@@ -103,7 +103,7 @@ jobs:
           brew tap wix/brew >/dev/null
           brew trust wix/brew >/dev/null 2>&1 || true
           brew install wix/brew/applesimutils >/dev/null
-          applesimutils --byId "${{ steps.sim.outputs.udid }}" --bundle com.pulse.pulse --setPermissions "notifications=YES"
+          applesimutils --byId "${{ steps.sim.outputs.udid }}" --bundle com.pulse.pulse --setPermissions "notifications=YES" || echo "::warning::could not pre-allow notifications"
           xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
 
       - name: Run every journey (recorded)
