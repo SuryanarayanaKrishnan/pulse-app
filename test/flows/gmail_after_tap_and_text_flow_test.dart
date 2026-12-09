@@ -15,6 +15,9 @@ import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/local/gmail_fill.dart';
 import 'package:pulse/data/local/ingest_pipeline.dart';
 import 'package:pulse/data/local/local_repository.dart';
+import 'package:pulse/data/local/statement_service.dart';
+import 'package:pulse/data/statement_password_store.dart';
+import 'package:pdfrx/pdfrx.dart' show pdfrxInitialize;
 import 'package:pulse/data/statements.dart';
 
 import 'gmail_fill_flow_test.dart' show FakeGmail;
@@ -22,7 +25,9 @@ import 'gmail_fill_flow_test.dart' show FakeGmail;
 /// Release QA, 2026-12-09: a new person picks their Emirates NBD card in
 /// setup (no last four digits yet). An Apple Pay tap at noon is logged, the
 /// bank text for it merges in. Then Gmail is connected and reads the bank's
-/// email for the same payment: it must confirm the payment, not add it again.
+/// email for the same payment: it must confirm the payment, not add it again,
+/// also after a statement filled in the card's digits (the text had gone to a
+/// "Card ending 1234" placeholder).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('pulse/shortcut_inbox');
@@ -101,6 +106,16 @@ void main() {
       });
     await service.drain();
     expect(await repo.transactions(), hasLength(1), reason: 'tap + text');
+    // Then a card statement for an earlier month (release QA order).
+    await LocalStatementService(
+      db: db,
+      passwords: MemoryStatementPasswordStore(),
+      extractor: const PdfrxTextExtractor(initialize: pdfrxInitialize),
+    ).upload(
+      bytes: File('test/fixtures/statements/synthetic_card_open.pdf')
+          .readAsBytesSync(),
+      filename: 's.pdf',
+    );
 
     final at = now.add(const Duration(minutes: 10));
     final gmail = FakeGmail()

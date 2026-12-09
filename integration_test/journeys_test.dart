@@ -152,8 +152,12 @@ void main() {
           // The loop takes the cards step's "Next" if it is still there.
           continue;
         }
-        if (find.byKey(const Key('setup-cards-next')).evaluate().isNotEmpty) {
-          await qa.tapKey('setup-cards-next');
+        // A question first (the card-due reminder after saving cards):
+        // answering it can close the screen under it.
+        if (await qa.answerPrompts()) continue;
+        final cardsNext = find.byKey(const Key('setup-cards-next'));
+        if (cardsNext.hitTestable().evaluate().isNotEmpty) {
+          await qa.tap(cardsNext, 'Add the picked card');
           continue;
         }
         if (find.byKey(const Key('setup-capture-next')).evaluate().isNotEmpty) {
