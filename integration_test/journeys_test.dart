@@ -561,6 +561,15 @@ void main() {
         hasLength(1),
         reason: 'IKEA email missed',
       );
+      if (added.any((x) => x.amount == 120)) {
+        final cards = await qa.c.read(repositoryProvider).myCards();
+        final noon = (await qa.ledger()).where((x) => x.amount == 120);
+        qa.note(
+          'NOON rows: ${noon.map((x) => '${x.merchant} card=${x.cardId} '
+              'at=${x.date.toIso8601String()} src=${x.source}').join(' | ')}; '
+          'cards: ${cards.map((k) => '${k.id} ${k.name} ••${k.last4}').join(', ')}',
+        );
+      }
       expect(
         added.where((x) => x.amount == 120),
         isEmpty,
