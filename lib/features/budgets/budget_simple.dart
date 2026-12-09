@@ -83,16 +83,29 @@ class BudgetSummaryCard extends StatelessWidget {
           : '${Money.aed(o.spent, decimals: false)} spent of ${Money.aed(o.planned, decimals: false)} · $days',
       footer: noBudget
           ? Padding(
+              // Spending but no budget: building one is the first thing to
+              // do, so both ways in sit right under the number.
               padding: const EdgeInsets.only(top: Space.md),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: PrimaryButton(
-                  key: const Key('budget_set_one'),
-                  label: 'Set a budget',
-                  icon: Icons.auto_awesome_outlined,
-                  expand: false,
-                  onPressed: () => context.push(Routes.budgetSetup),
-                ),
+              child: Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  PrimaryButton(
+                    key: const Key('budget_set_one'),
+                    label: 'Build my budget',
+                    icon: Icons.auto_awesome_outlined,
+                    expand: false,
+                    onPressed: () => context.push(Routes.budgetSetup),
+                  ),
+                  PrimaryButton(
+                    key: const Key('budget_import_top'),
+                    label: 'Import my sheet',
+                    icon: Icons.upload_file_outlined,
+                    secondary: true,
+                    expand: false,
+                    onPressed: () => context.push(Routes.budgetImport),
+                  ),
+                ],
               ),
             )
           : Column(

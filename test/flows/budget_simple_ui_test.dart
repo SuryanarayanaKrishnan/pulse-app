@@ -13,6 +13,47 @@ import 'flow_harness.dart' show dubai;
 /// category, bills as Paid or Due, and spending with no budget called out so
 /// the total adds up. Flex groups and charts are one tap away.
 void main() {
+  testWidgets('Spending but no budget: Build my budget is the first thing', (
+    tester,
+  ) async {
+    final prev = AppClock.source;
+    AppClock.source = () => dubai(2026, 12, 10, 9);
+    addTearDown(() => AppClock.source = prev);
+    final app = await launchApp(
+      tester,
+      data: QaData.empty,
+      location: '/budget',
+    );
+    await qaGuard(app, () async {
+      final repo = app.container.read(repositoryProvider);
+      await app.real(
+        () => repo.addManualTransaction(
+          merchant: 'Carrefour',
+          amount: 250,
+          category: SpendCategory.groceries,
+          date: dubai(2026, 12, 9, 12),
+        ),
+      );
+      app.container
+        ..invalidate(budgetProvider)
+        ..invalidate(budgetPlanProvider)
+        ..invalidate(transactionsProvider);
+      await app.settle(8);
+      final build = find.byKey(const Key('budget_set_one'));
+      expect(build, findsOneWidget);
+      expect(find.byKey(const Key('budget_import_top')), findsOneWidget);
+      // On the first screen, without scrolling, and above the spending list.
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      expect(tester.getBottomLeft(build).dy, lessThan(screen.height * 0.6));
+      expect(
+        tester.getTopLeft(build).dy,
+        lessThan(tester.getTopLeft(find.byKey(const Key('line_groceries'))).dy),
+      );
+      expect(app.errors.drain(), isEmpty);
+    });
+    await shutDown(tester);
+  });
+
   for (final payday in [1, 25]) {
     testWidgets('Budget at a glance, payday $payday', (tester) async {
       final prev = AppClock.source;
