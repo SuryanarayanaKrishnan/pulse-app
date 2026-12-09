@@ -95,14 +95,19 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 
       # iOS asks "Allow notifications?" in a system alert the test cannot tap
-      # (it is not part of the app). Pre-answer Allow, as most people do.
-      - name: Tool to pre-answer system permission alerts
+      # (it is not part of the app). Pre-answer Allow, as most people do,
+      # BEFORE the app runs: changing it later restarts the simulator's
+      # home screen and kills the app under test (run 48212058088 hung).
+      - name: Pre-answer the notifications alert
         run: |
           brew tap wix/brew >/dev/null
-          brew install applesimutils >/dev/null || brew install wix/brew/applesimutils
-          applesimutils --version || true
+          brew trust wix/brew >/dev/null 2>&1 || true
+          brew install wix/brew/applesimutils >/dev/null
+          applesimutils --byId "${{ steps.sim.outputs.udid }}" --bundle com.pulse.pulse --setPermissions "notifications=YES"
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
 
       - name: Run every journey (recorded)
+        timeout-minutes: 95
         env:
           ONLY: ${{ inputs.only }}
         run: |
