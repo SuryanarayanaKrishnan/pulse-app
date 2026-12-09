@@ -147,7 +147,8 @@ void main() {
       }
       final done = await waitFor(
         t,
-        find.byKey(const Key('voice_recorded')).hitTestable(),
+        // Not hitTestable: the centre of a taller split result is a gap.
+        find.byKey(const Key('voice_recorded')),
         const Duration(seconds: 40),
       );
       final shown = {
