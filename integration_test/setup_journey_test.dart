@@ -80,7 +80,19 @@ void main() {
     await wait(0.8);
     await tester.enterText(key('setup-money-balance'), '6000');
     await wait(0.8);
-    await tester.ensureVisible(key('setup-money-calendar'));
+    // The calendar sits below the fold: scroll down to it like a person.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await wait(0.6);
+    await tester.scrollUntilVisible(
+      key('setup-money-calendar'),
+      250,
+      scrollable: find
+          .ancestor(
+            of: key('setup-money-salary'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await wait(0.8);
     await tap(find.byTooltip('Previous month'), 1.2);
     await tap(
