@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show ScaffoldMessenger, SnackBar, SnackBarAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app.dart';
@@ -197,6 +198,37 @@ void main() {
       await settle(tester);
       expect(session.connected, isTrue);
       expect(find.text('Safe to spend today'), findsOneWidget);
+    });
+
+    testWidgets('a statement note never covers the last step\'s button', (
+      tester,
+    ) async {
+      final session = await toSetup(tester);
+      await tester.tap(find.byKey(const Key('setup-cards-next')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('setup-capture-next')));
+      await settle(tester);
+      // What reading a statement shows: a note with "Start fresh" on it.
+      ScaffoldMessenger.of(
+        tester.element(find.byKey(const Key('setup-finish'))),
+      ).showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 8),
+          content: const Text('Added 7 payments from the statement.'),
+          action: SnackBarAction(label: 'Start fresh', onPressed: () {}),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Start fresh'), findsOneWidget);
+      expect(
+        find.byKey(const Key('setup-finish')).hitTestable(),
+        findsOneWidget,
+        reason: 'the note sits on top of "See my month"',
+      );
+      await tester.tap(find.byKey(const Key('setup-finish')));
+      await settle(tester);
+      expect(session.connected, isTrue);
     });
 
     testWidgets('every card tile shows its name', (tester) async {

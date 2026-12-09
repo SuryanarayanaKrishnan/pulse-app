@@ -135,13 +135,16 @@ class Qa {
     String session;
     try {
       final s = c.read(sessionProvider);
-      session = 'demo=${s.demo} mustSignIn=${s.mustSignIn} '
+      session =
+          'demo=${s.demo} mustSignIn=${s.mustSignIn} '
           'onboarded=${s.onboarded} connected=${s.connected}';
     } on Object catch (e) {
       session = 'session? $e';
     }
     final route = GoRouter.of(t.element(find.byType(Navigator).first))
-        .routeInformationProvider.value.uri;
+        .routeInformationProvider
+        .value
+        .uri;
     return '[buttons: inTree=${quick.evaluate().isNotEmpty} '
         'ignoring=$ignored modals=${ModalTracker.last?.open.value} '
         'coach=${coachOpen.value} insets=${t.view.viewInsets.bottom} '
@@ -161,7 +164,9 @@ class Qa {
     bool tappable = false,
   }) async {
     if (!await waitFor(f, max: max, tappable: tappable)) {
-      final why = what.contains('Add') || what.contains('Ask') ||
+      final why =
+          what.contains('Add') ||
+              what.contains('Ask') ||
               what.contains('quick_add')
           ? ' $buttons'
           : '';
@@ -187,7 +192,13 @@ class Qa {
     } on Object {
       // Not inside a scrollable: tap where it is.
     }
-    if (target.hitTestable().evaluate().isEmpty) {
+    // A person waits a moment for a passing note or animation to clear.
+    if (target.hitTestable().evaluate().isEmpty &&
+        !await waitFor(
+          target,
+          max: const Duration(seconds: 3),
+          tappable: true,
+        )) {
       throw TestFailure(
         '$what is on screen but cannot be tapped (covered or off screen). '
         '$buttons Saw: $screen',

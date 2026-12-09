@@ -122,8 +122,23 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
   Widget build(BuildContext context) {
     final c = context.pc;
     final index = _Step.values.indexOf(_step);
+    final page = switch (_step) {
+      _Step.cards => _cardsPage(context),
+      _Step.capture => _capturePage(context),
+      _Step.statement => _statementPage(context),
+    };
     return Scaffold(
+      // The step's button sits in the bottom bar, so a note ("Added 7
+      // payments · Start fresh") floats above it instead of covering it
+      // (release QA, 2026-12-09). Lifted with the keyboard like the body.
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SafeArea(top: false, child: page.footer),
+      ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Padding(
@@ -161,14 +176,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
             Expanded(
               child: AnimatedSwitcher(
                 duration: Motion.base,
-                child: KeyedSubtree(
-                  key: ValueKey(_step),
-                  child: switch (_step) {
-                    _Step.cards => _cardsPage(context),
-                    _Step.capture => _capturePage(context),
-                    _Step.statement => _statementPage(context),
-                  },
-                ),
+                child: KeyedSubtree(key: ValueKey(_step), child: page.body),
               ),
             ),
           ],
@@ -179,7 +187,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   // ---- Page frame ---------------------------------------------------------
 
-  Widget _frame(
+  _Page _frame(
     BuildContext context, {
     required String title,
     required String subtitle,
@@ -207,41 +215,37 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
         ],
       ),
     );
-    return Column(
-      children: [
-        Expanded(
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(child: head),
-              ...slivers,
-            ],
-          ),
+    return (
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(child: head),
+          ...slivers,
+        ],
+      ),
+      footer: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.gutter,
+          Space.sm,
+          Space.gutter,
+          Space.md,
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.gutter,
-            Space.sm,
-            Space.gutter,
-            Space.md,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              primary,
-              if (skipLabel != null) ...[
-                const SizedBox(height: Space.sm),
-                TextAction(skipLabel, color: c.textSecondary, onTap: _next),
-              ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            primary,
+            if (skipLabel != null) ...[
+              const SizedBox(height: Space.sm),
+              TextAction(skipLabel, color: c.textSecondary, onTap: _next),
             ],
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
   // ---- 1. Cards -----------------------------------------------------------
 
-  Widget _cardsPage(BuildContext context) {
+  _Page _cardsPage(BuildContext context) {
     final c = context.pc;
     final catalog = ref.watch(catalogProvider).value ?? const <CreditCard>[];
     final held = {
@@ -326,7 +330,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   // ---- 2. Capture ---------------------------------------------------------
 
-  Widget _capturePage(BuildContext context) {
+  _Page _capturePage(BuildContext context) {
     final c = context.pc;
     final captured = _connected.any(
       (t) => const {
@@ -452,7 +456,7 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
 
   // ---- 3. Statement -------------------------------------------------------
 
-  Widget _statementPage(BuildContext context) {
+  _Page _statementPage(BuildContext context) {
     final c = context.pc;
     final done = _connected.contains('statement_upload');
     return _frame(
@@ -570,3 +574,6 @@ Widget _listSliver(List<Widget> children) => SliverPadding(
   padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
   sliver: SliverList(delegate: SliverChildListDelegate(children)),
 );
+
+/// A setup step: what scrolls, and the button bar under it.
+typedef _Page = ({Widget body, Widget footer});
