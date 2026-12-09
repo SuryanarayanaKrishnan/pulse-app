@@ -502,7 +502,7 @@ void main() {
     testWidgets('Budget: no toggle without a household', (tester) async {
       await pumpApp(tester, Rig(), '/budget');
       expect(find.byKey(const Key('scope_toggle')), findsNothing);
-      expect(find.text('Flexible left'), findsOneWidget);
+      expect(find.text('Left to spend'), findsOneWidget);
     });
 
     testWidgets('Budget: Joint shows limits, who spent it and goals', (

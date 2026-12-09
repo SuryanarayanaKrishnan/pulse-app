@@ -895,17 +895,23 @@ class LocalPulseRepository
     final acct = await _cashAccount();
     String key(CalDate d, int minor, String name, String cat) =>
         '${d.year}-${d.month}-${d.day}|$minor|${name.toLowerCase()}|$cat';
-    final existing = <String>{
-      for (final r in await (db.select(
-        db.transactions,
-      )..where((t) => t.sources.equals('["import"]'))).get())
-        key(
-          toDubaiDate(r.postedAt),
-          r.amountMinor,
-          r.merchantRaw ?? '',
-          r.categoryId ?? '',
-        ),
-    };
+    // How many of each payment an earlier import already brought in. Two
+    // parkings of AED 4 on one day are two payments: the sheet's Nth copy is
+    // skipped only when an earlier import already holds N, so importing the
+    // same sheet twice adds nothing and real repeats are all kept.
+    final existing = <String, int>{};
+    for (final r in await (db.select(
+      db.transactions,
+    )..where((t) => t.sources.equals('["import"]'))).get()) {
+      final k = key(
+        toDubaiDate(r.postedAt),
+        r.amountMinor,
+        r.merchantRaw ?? '',
+        r.categoryId ?? '',
+      );
+      existing[k] = (existing[k] ?? 0) + 1;
+    }
+    final seen = <String, int>{};
     // Payments Pulse already has from banks (texts, emails, taps, statements)
     // or that were typed in: a sheet row for the same payment is not added
     // again. Each existing payment answers for one sheet row.
@@ -967,7 +973,8 @@ class LocalPulseRepository
           name,
           catId,
         );
-        if (!existing.add(k)) continue;
+        final nth = seen[k] = (seen[k] ?? 0) + 1;
+        if (nth <= (existing[k] ?? 0)) continue;
         await db
             .into(db.transactions)
             .insert(

@@ -115,12 +115,10 @@ void main() {
       await scrollTo(find.byKey(const Key('flex_hero')), alignment: 0.05);
       await shot('budget-flex-flexible');
 
-      await tester.tap(find.textContaining('Fixed '));
-      await tester.pump(const Duration(milliseconds: 500));
+      await scrollTo(find.byKey(const Key('group_fixed')), alignment: 0.05);
       await shot('budget-flex-fixed');
 
-      await tester.tap(find.textContaining('Non-monthly '));
-      await tester.pump(const Duration(milliseconds: 500));
+      await scrollTo(find.byKey(const Key('group_nonmonthly')), alignment: 0.05);
       await shot('budget-flex-nonmonthly');
 
       await tester.tap(find.byKey(const Key('plan_travel')));

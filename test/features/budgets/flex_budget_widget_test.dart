@@ -104,20 +104,58 @@ Future<void> reveal(
 void main() {
   group('flex budget', () {
     testWidgets(
-      'opens in flex mode: one number, three groups, bills at their set amounts',
+      'opens grouped: one number, every group stacked in plain words, bills at their set amounts',
       (tester) async {
         await pumpBudget(tester, Rec());
         expect(find.byKey(const Key('flex_hero')), findsOneWidget);
-        expect(find.text('Flexible left'), findsOneWidget);
+        expect(find.text('Left to spend'), findsOneWidget);
         expect(find.text('Spent this month'), findsNothing);
-        expect(find.textContaining('Fixed 2'), findsOneWidget);
-        expect(find.textContaining('Flexible 7'), findsOneWidget);
-        expect(find.textContaining('Non-monthly 2'), findsOneWidget);
-        // Flexible is showing; the pool is described.
-        expect(find.byKey(const Key('rows_flexible')), findsOneWidget);
-        await reveal(tester, find.textContaining('Fixed 2'));
-        await tester.tap(find.textContaining('Fixed 2'));
-        await settle(tester);
+        // No tabs to switch: all three groups are on the page, in order.
+        expect(find.byKey(const Key('budget_group')), findsNothing);
+        final everyday = find.byKey(const Key('group_flexible'));
+        final bills = find.byKey(const Key('group_fixed'));
+        final saving = find.byKey(const Key('group_nonmonthly'));
+        expect(everyday, findsOneWidget);
+        expect(
+          find.descendant(of: everyday, matching: find.text('Everyday')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('left', skipOffstage: false), findsWidgets);
+        await reveal(tester, bills);
+        expect(
+          find.descendant(of: bills, matching: find.text('Bills')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getTopLeft(everyday).dy,
+          lessThan(tester.getTopLeft(bills).dy),
+        );
+        await reveal(tester, saving);
+        expect(
+          find.descendant(of: saving, matching: find.text('Saving up')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getTopLeft(bills).dy,
+          lessThan(tester.getTopLeft(saving).dy),
+        );
+        // Each group says where it stands in one line.
+        expect(
+          find.byKey(const Key('group_summary_fixed'), skipOffstage: false),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('group_summary_flexible'), skipOffstage: false),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const Key('group_summary_nonmonthly'),
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+        );
+        await reveal(tester, find.byKey(const Key('plan_rent')));
         expect(find.byKey(const Key('rows_fixed')), findsOneWidget);
         expect(find.byKey(const Key('plan_rent')), findsOneWidget);
         expect(find.textContaining('paid'), findsWidgets);
@@ -125,13 +163,12 @@ void main() {
     );
 
     testWidgets(
-      'Non-monthly shows sinking funds with the cycle glyph and what has been carried in',
+      'Saving up shows sinking funds with the cycle glyph and what has been carried in',
       (tester) async {
         await pumpBudget(tester, Rec());
-        await reveal(tester, find.textContaining('Non-monthly 2'));
-        await tester.tap(find.textContaining('Non-monthly 2'));
-        await settle(tester);
+        await reveal(tester, find.byKey(const Key('rows_nonmonthly')));
         expect(find.byKey(const Key('rows_nonmonthly')), findsOneWidget);
+        await reveal(tester, find.byKey(const Key('carry_travel')));
         expect(find.byKey(const Key('cycle_travel')), findsOneWidget);
         expect(find.byKey(const Key('carry_travel')), findsOneWidget);
         expect(find.textContaining('carried'), findsWidgets);
@@ -168,7 +205,7 @@ void main() {
         expect(find.byKey(const Key('flex_hero')), findsNothing);
         final flexBtn = find.descendant(
           of: find.byKey(const Key('budget_mode')),
-          matching: find.text('Flex'),
+          matching: find.text('Grouped'),
         );
         await reveal(tester, flexBtn);
         await tester.tap(flexBtn);
@@ -217,7 +254,7 @@ void main() {
         expect(find.text('Moved this month'), findsOneWidget);
         expect(find.byKey(const Key('moves_list')), findsOneWidget);
         // Dining got 300.50 more to plan; the pool's headline is unchanged.
-        expect(find.text('Flexible left'), findsOneWidget);
+        expect(find.text('Left to spend'), findsOneWidget);
         expect(find.textContaining(' moved'), findsWidgets);
         expect(pool(), before);
 
@@ -274,7 +311,7 @@ void main() {
     );
 
     testWidgets(
-      'the category sheet turns a category Non-monthly with a yearly cost',
+      'the category sheet turns a category into Saving up with a yearly cost',
       (tester) async {
         await pumpBudget(tester, Rec());
         await reveal(tester, find.byKey(const Key('plan_shopping')));
@@ -283,7 +320,7 @@ void main() {
         await tester.tap(
           find.descendant(
             of: find.byKey(const Key('plan_group')),
-            matching: find.text('Non-monthly'),
+            matching: find.text('Saving up'),
           ),
         );
         await tester.pump();
@@ -293,10 +330,14 @@ void main() {
         expect(find.textContaining('AED 100 a month'), findsOneWidget);
         await tester.tap(find.byKey(const Key('plan_save')));
         await settle(tester);
-        await reveal(tester, find.textContaining('Non-monthly 3'));
-        await tester.tap(find.textContaining('Non-monthly 3'));
-        await settle(tester);
-        expect(find.byKey(const Key('plan_shopping')), findsOneWidget);
+        await reveal(tester, find.byKey(const Key('cycle_shopping')));
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('rows_nonmonthly')),
+            matching: find.byKey(const Key('plan_shopping')),
+          ),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('cycle_shopping')), findsOneWidget);
       },
     );

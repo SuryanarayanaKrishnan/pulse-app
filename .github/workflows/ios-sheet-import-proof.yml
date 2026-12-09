@@ -1,0 +1,107 @@
+name: iOS sheet import proof
+
+# Runs the real app on an iPhone simulator and imports a budget from a Google
+# Sheets link (integration_test/sheet_import_test.dart): a private link goes to
+# Google for real; a shared one returns a synthetic workbook shaped like a
+# real Google export. Records the screen, takes a screenshot every 2 seconds,
+# and prints the screenshot at each step as a base64 JPEG ("FRAME" lines) so
+# the proof can be read from the job log. The video goes to the
+# "proof-sheet-import" pre-release. Runs when the import code changes.
+
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'lib/core/engine/sheet_import.dart'
+      - 'lib/features/budgets/budget_import_screen.dart'
+      - 'lib/features/budgets/flex_budget_section.dart'
+      - 'integration_test/sheet_import_test.dart'
+      - '.github/workflows/ios-sheet-import-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write # the recording goes to the "proof-sheet-import" pre-release
+
+concurrency:
+  group: ios-sheet-import-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journey:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes available | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | tail -1)
+          TYPE=$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[5-7][^)]*' | grep -v Plus | grep -v Pro | head -1)
+          [ -z "$TYPE" ] && TYPE=$(xcrun simctl list devicetypes | grep -m1 -o 'com.apple.CoreSimulator.SimDeviceType.iPhone[^)]*')
+          UDID=$(xcrun simctl create "Pulse import" "$TYPE" "$RUNTIME")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" || true
+
+      - name: Run the import journey while recording
+        run: |
+          set -o pipefail
+          UDID=${{ steps.sim.outputs.udid }}
+          mkdir -p proof/shots
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force proof/sheet-import.mp4 &
+          REC=$!
+          ( while true; do
+              T=$(python3 -c 'import time;print(int(time.time()*1000))')
+              xcrun simctl io "$UDID" screenshot --type=jpeg "proof/shots/$T.jpg" >/dev/null 2>&1
+              sleep 2
+            done ) &
+          SHOTS=$!
+          status=0
+          flutter test integration_test/sheet_import_test.dart -d "$UDID" 2>&1 | tee proof/sheet-import.log || status=$?
+          sleep 3
+          kill $SHOTS || true
+          kill -INT $REC || true
+          wait $REC || true
+          echo "---- proof lines ----"
+          grep "SHEET-IMPORT-PROOF" proof/sheet-import.log || true
+          echo "---- frames ----"
+          # For each step, the first screenshot taken 1.5 s or more after it.
+          grep -o "SHEET-IMPORT-PROOF [0-9]* .*" proof/sheet-import.log | while read -r _ MS WHAT; do
+            NAME=$(echo "$WHAT" | cut -c1-30 | tr -c 'A-Za-z0-9' '_')
+            PICK=$(ls proof/shots | sed 's/.jpg//' | sort -n | awk -v t=$((MS + 1500)) '$1 >= t {print; exit}')
+            [ -z "$PICK" ] && continue
+            sips -Z 640 -s formatOptions 45 "proof/shots/$PICK.jpg" --out "proof/f_$NAME.jpg" >/dev/null 2>&1 || continue
+            echo "FRAME $NAME $(base64 -i "proof/f_$NAME.jpg" | tr -d '\n')"
+          done
+          exit $status
+
+      - name: Upload the recording to the proof-sheet-import pre-release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          [ -f proof/sheet-import.mp4 ] && cp proof/sheet-import.mp4 "sheet-import-$SHA.mp4"
+          [ -f proof/sheet-import.log ] && grep "SHEET-IMPORT-PROOF\|tests passed\|failed\|Expected\|Actual" proof/sheet-import.log > "sheet-import-$SHA.txt"
+          gh release view proof-sheet-import >/dev/null 2>&1 || \
+            gh release create proof-sheet-import --prerelease --title "Sheet import proof recordings" \
+              --notes "iPhone simulator recordings of importing a budget from a Google Sheets link. Not an app build." --target "$GITHUB_SHA" || true
+          sleep 5
+          for f in "sheet-import-$SHA.mp4" "sheet-import-$SHA.txt"; do
+            [ -f "$f" ] && gh release upload proof-sheet-import "$f" --clobber
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sheet-import-proof
+          path: proof/
