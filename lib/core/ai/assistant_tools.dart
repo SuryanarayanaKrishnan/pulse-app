@@ -626,7 +626,45 @@ class Assistant {
         .replaceAll(RegExp(r'\{id:[^,}]*,\s*'), '{')
         .replaceAll(RegExp(r'[{}"]'), '')
         .replaceAll('; ', '\n');
-    return 'Here is what I found:\n${t.length > 600 ? '${t.substring(0, 600)}…' : t}';
+    // "merchant:Carrefour, amount:214.50, category:Groceries, date:2026-12-09"
+    // reads as "9 Dec  Carrefour  AED 214.50  Groceries".
+    final lines = [
+      for (final l in t.split('\n'))
+        if (l.trim().isNotEmpty) _plainLine(l.trim()),
+    ];
+    final body = lines.join('\n');
+    return 'Here is what I found:\n${body.length > 600 ? '${body.substring(0, 600)}…' : body}';
+  }
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String _plainLine(String l) {
+    final f = <String, String>{};
+    for (final m in RegExp(r'(\w+):\s*([^,]+)').allMatches(l)) {
+      f[m[1]!] = m[2]!.trim();
+    }
+    if (!f.containsKey('amount')) return l;
+    final d = DateTime.tryParse(f['date'] ?? '');
+    final amount = double.tryParse(f['amount']!);
+    return [
+      if (d != null) '${d.day} ${_months[d.month - 1]}',
+      if (f['merchant'] != null) f['merchant']!,
+      amount == null ? f['amount']! : 'AED ${amount.toStringAsFixed(2)}',
+      if (f['category'] != null) f['category']!,
+    ].join('  ');
   }
 
   String _done(List<ProposedChange> p) => p.length == 1

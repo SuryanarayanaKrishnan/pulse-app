@@ -80,7 +80,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
 
   void _send() {
     final t = _text.text;
-    if (t.trim().isEmpty) return;
+    if (t.trim().isEmpty || ref.read(assistantChatProvider).busy) return;
     HapticFeedback.selectionClick();
     _text.clear();
     ref.read(assistantChatProvider.notifier).send(t);
@@ -187,7 +187,10 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                     child: TextField(
                       key: const Key('assistant_input'),
                       controller: _text,
-                      enabled: !chat.busy,
+                      // Read-only, not disabled, while it works: disabling
+                      // drops the keyboard, so the next question needed an
+                      // extra tap (and broke typing in the simulator run).
+                      readOnly: chat.busy,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
                       decoration: const InputDecoration(

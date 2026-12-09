@@ -232,4 +232,30 @@ void main() {
     expect(turn.say, contains('Groceries'));
     expect(steps, contains('Checking your categories'));
   });
+
+  // Simulator run 3: the model's last look-up was shown as raw
+  // "merchant:Carrefour, amount:214.50, ..." lines.
+  test('payments the model found read as date, shop and amount', () async {
+    final m = FakeLocalModel([
+      '{"tool":"search_transactions","args":{"category":"groceries"}}',
+      '{"tool":"search_transactions","args":{"category":"groceries"}}',
+    ]);
+    final a = Assistant(
+      model: m,
+      env: AssistantEnv(
+        repo: repo,
+        learned: LearnedTemplateStore(MemoryKvStore()),
+        registry: ParserRegistry(fallback: GenericParser()),
+        navigate: opened.add,
+        services: FakeServices(),
+        memory: AiMemory(MemoryKvStore()),
+      ),
+    );
+    final turn = await a.ask('is groceries my biggest category?');
+    // ignore: avoid_print
+    print(turn.say);
+    expect(turn.say, isNot(contains('merchant:')));
+    expect(turn.say, isNot(contains('amount:')));
+    expect(turn.say, contains('AED'));
+  });
 }

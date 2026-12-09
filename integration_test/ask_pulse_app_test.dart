@@ -65,11 +65,17 @@ void main() {
     /// Types [q], waits for the answer, and records the steps shown on the way.
     Future<String> ask(String q, {bool confirm = false}) async {
       final before = chat().lines.length;
+      await tester.tap(find.byKey(const Key('assistant_input')));
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.enterText(find.byKey(const Key('assistant_input')), q);
       await _pause(tester, 1);
       await tester.ensureVisible(find.byKey(const Key('assistant_send')));
       await tester.tap(find.byKey(const Key('assistant_send')));
       final steps = <String>[];
+      await tester.pump(const Duration(milliseconds: 500));
+      if (chat().lines.length == before) {
+        failures.add('"$q" was typed but never sent');
+      }
       final sw = Stopwatch()..start();
       while (sw.elapsed.inSeconds < 120) {
         await tester.pump(const Duration(milliseconds: 250));
