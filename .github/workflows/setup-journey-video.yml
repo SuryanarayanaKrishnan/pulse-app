@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # pushes the video to the audit/setup-journey branch
 
 concurrency:
   group: setup-journey-video-${{ github.ref }}
@@ -65,3 +65,17 @@ jobs:
           name: setup-journey-video
           path: out/
           if-no-files-found: warn
+
+      # Artifact downloads are blocked where the video is reviewed, so the
+      # video also goes to its own branch (replaced on every run).
+      - name: Push the video to audit/setup-journey
+        if: always() && hashFiles('out/setup-journey.mp4') != ''
+        run: |
+          mkdir -p /tmp/proof && cp out/setup-journey.mp4 /tmp/proof/
+          cd /tmp/proof
+          git init -q -b audit/setup-journey
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          echo "Setup journey video from ${GITHUB_SHA} (${{ job.status }})" > README.md
+          git add . && git commit -q -m "Setup journey video ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:audit/setup-journey
