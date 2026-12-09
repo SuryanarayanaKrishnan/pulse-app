@@ -90,7 +90,7 @@ void main() {
         // The calendar opens on December; last month is one tap back.
         await tester.tap(find.byTooltip('Previous month'));
         await app.settle(4);
-        await tester.tap(day25.last);
+        await tester.tap(day25.hitTestable().first);
         await app.settle(2);
         expect(
           find.textContaining('Your month runs 25 Nov to 24 Dec'),
@@ -193,6 +193,12 @@ void main() {
         await tester.pump();
         expect(find.text('Add 2 cards'), findsOneWidget);
         await tapKey(app, 'setup-cards-next', settle: 10);
+        // Cards have due dates: a plain question first, never a bare OS prompt.
+        expect(
+          find.text('Remind you before card bills are due?'),
+          findsOneWidget,
+        );
+        await tapKey(app, 'reminders-no', settle: 8);
         expect(count(), '5 of 7 done');
         final cards = await app.container.read(myCardsProvider.future);
         expect(cards, hasLength(2));

@@ -95,13 +95,15 @@ void main() {
     );
     await wait(0.8);
     await tap(find.byTooltip('Previous month'), 1.2);
+    // The month that slid away stays built beside it: tap the 25 on screen.
     await tap(
       find
           .descendant(
             of: key('setup-money-calendar'),
             matching: find.text('25'),
           )
-          .last,
+          .hitTestable()
+          .first,
       2,
     );
     await tap(key('setup-money-save'), 3);
@@ -138,6 +140,8 @@ void main() {
     await tap(tiles.first, 0.8);
     await tap(tiles.at(1), 0.8);
     await tap(key('setup-cards-next'), 2.5);
+    // The plain bill-reminder question; the phone's prompt only after Yes.
+    await tap(key('reminders-no'), 2);
 
     // 7. Past months: statement, Gmail, or start fresh.
     await tap(key('setup-next'), 2.5);

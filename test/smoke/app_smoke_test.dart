@@ -202,6 +202,9 @@ void main() {
     }
     await tapText('Add 2 cards');
     await settle();
+    // First cards: the bill-reminder question, once.
+    await tapText('Not now');
+    await settle();
     final cards = await tester.runAsync(() => db.select(db.accounts).get());
     expect(cards!.length, 2);
     // Quick-add skips the digits; give the cards some so simulated alerts can match them.

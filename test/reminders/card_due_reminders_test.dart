@@ -178,14 +178,18 @@ void main() {
     expect((await svc.reschedule()).any((r) => r.accountId == 'tabby'), isTrue);
   });
 
-  test('asks for notification permission once', () async {
+  test('never pops the phone\'s permission prompt by itself', () async {
+    // QA run 2 (2026-12-09): iOS asked out of nowhere right after setup.
+    // The plain in-app question (reminder_lead_in.dart) asks instead.
     var asked = 0;
     final r = _Asking(() => asked++);
     final s = CardDueReminderService(db: db, reminders: r, clock: () => now);
     await recordDueNotice(db, tabbyEmail, DateTime(2026, 11, 24));
+    final plan = await s.reschedule();
     await s.reschedule();
-    await s.reschedule();
-    expect(asked, 1);
+    expect(asked, 0);
+    expect(r.scheduled, isNotEmpty, reason: 'still scheduled, shown once allowed');
+    expect(plan, isNotEmpty);
   });
 }
 

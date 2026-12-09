@@ -243,7 +243,8 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                     lastDate: DateTime(today.year, today.month, today.day),
                     // A day picked on a calendar is already a calendar day.
                     onDateChanged: (d) => setState(
-                      () => _lastPaid = CalDate(d.year, d.month, d.day), // local
+                      () =>
+                          _lastPaid = CalDate(d.year, d.month, d.day), // local
                     ),
                   ),
                 ],

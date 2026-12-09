@@ -8,6 +8,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../cards/quick_pick_sheet.dart' show addCatalogCards;
+import 'reminder_lead_in.dart';
 
 /// Setup's card step: every card drawn like the real one, tap the ones you
 /// hold, add them in one go. Last digits and limits can wait.
@@ -33,6 +34,9 @@ class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.onboardingStepCompleted('setup_cards'));
+      if (!mounted) return;
+      // Cards have due dates: the moment to offer bill reminders.
+      await askForBillRemindersOnce(context, ref);
       if (mounted) context.pop(true);
     } on Object {
       if (!mounted) return;
