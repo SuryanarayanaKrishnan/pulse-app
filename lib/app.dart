@@ -13,6 +13,7 @@ import 'features/privacy/lock_gate.dart';
 import 'core/learning/learning_controller.dart';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,6 +64,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    // A sheet's own list (Ask Pulse's chat) is not the page.
+    if (_modals.open.value > 0) return false;
     if (n is ScrollUpdateNotification) {
       final d = n.scrollDelta ?? 0;
       if (d > 3 && !_fabHidden.value) _fabHidden.value = true;
@@ -107,7 +110,11 @@ class _PulseAppState extends ConsumerState<PulseApp>
       initialLocation: widget.initialLocation,
       modalObserver: _modals,
     );
-    _router.routeInformationProvider.addListener(_onRoute);
+    // The delegate, not the information provider: a redirect (setup ending
+    // at Home) updates the provider without telling its listeners, so Add
+    // and Ask never learned the screen had changed (release QA, 2026-12-09).
+    _router.routerDelegate.addListener(_onRoute);
+    _modals.open.addListener(_onModals);
     final session = ref.read(sessionProvider);
     // Only a person who started on the demo is asked here; everyone else
     // was asked after the tour.
@@ -149,18 +156,41 @@ class _PulseAppState extends ConsumerState<PulseApp>
   bool _usageAsked = false;
   SessionController? _session;
 
-  String get _shownPath => _router.routeInformationProvider.value.uri.path;
+  String get _shownPath =>
+      _router.routerDelegate.currentConfiguration.uri.path;
 
-  String? _fabPath;
+  /// A closed sheet hands the screen back with Add and Ask showing: a chat or
+  /// list scrolling inside the sheet must not leave them slid away.
+  void _onModals() {
+    if (_modals.open.value == 0 && _fabHidden.value) _fabHidden.value = false;
+  }
+
+  /// The path on screen, told after the frame: the delegate can change
+  /// while a frame is being built, when nothing may rebuild.
+  final _path = ValueNotifier<String>('');
 
   /// A new screen starts with Add and Ask showing. "Slid away while scrolling
   /// down" belongs to the page that was scrolled: carried over to a tab too
   /// short to scroll, the buttons never came back.
   void _onRoute() {
-    final path = _router.routeInformationProvider.value.uri.path;
-    if (path == _fabPath) return;
-    _fabPath = path;
-    if (_fabHidden.value) _fabHidden.value = false;
+    void apply() {
+      if (!mounted) return;
+      final path = _shownPath;
+      if (path == _path.value) return;
+      _path.value = path;
+      if (_fabHidden.value) _fabHidden.value = false;
+    }
+
+    // Straight away when it can be; after the frame when the change came
+    // while one was being built (nothing may rebuild then).
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => apply())
+        ..ensureVisualUpdate();
+    } else {
+      apply();
+    }
   }
 
   @override
@@ -301,7 +331,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueSub?.cancel();
     _dueNoticeSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    _router.routeInformationProvider.removeListener(_onRoute);
+    _router.routerDelegate.removeListener(_onRoute);
+    _modals.open.removeListener(_onModals);
+    _path.dispose();
     _session?.removeListener(_onSession);
     _router.dispose();
     _fabHidden.dispose();
@@ -349,7 +381,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
                         child: ListenableBuilder(
                           listenable: Listenable.merge([
                             ref.read(sessionProvider),
-                            _router.routeInformationProvider,
+                            _path,
                           ]),
                           builder: (context, _) {
                             final path = _shownPath;
@@ -376,7 +408,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
                     ListenableBuilder(
                       listenable: Listenable.merge([
                         ref.read(sessionProvider),
-                        _router.routeInformationProvider,
+                        _path,
                       ]),
                       builder: (context, _) {
                         final path = _shownPath;

@@ -438,7 +438,11 @@ void main() {
       await qa.go('/home');
       await qa.wait(const Duration(seconds: 2));
       await qa.shot('home-after');
-      if (find.textContaining('to review').evaluate().isNotEmpty) {
+      // "Nothing to review" is the goal; "2 to review" is not.
+      if (find
+          .textContaining(RegExp(r'^\d+ to review'))
+          .evaluate()
+          .isNotEmpty) {
         throw TestFailure(
           'Home still says something is to review after reviewing all',
         );

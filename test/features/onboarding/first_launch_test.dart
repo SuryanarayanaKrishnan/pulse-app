@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show ScaffoldMessenger, SnackBar, SnackBarAction;
+import 'package:material_ui/material_ui.dart'
+    show ScaffoldMessenger, SnackBar, SnackBarAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app.dart';
+import 'package:pulse/features/assistant/assistant_sheet.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/theme/theme.dart';
@@ -198,6 +200,13 @@ void main() {
       await settle(tester);
       expect(session.connected, isTrue);
       expect(find.text('Safe to spend today'), findsOneWidget);
+      // Setup ends by redirect: Add and Ask must still learn they are Home
+      // (they only show on the five tabs).
+      expect(
+        tester.widget<AssistantButton>(find.byType(AssistantButton)).location,
+        '/home',
+        reason: 'Add and Ask still think setup is on screen',
+      );
     });
 
     testWidgets('a statement note never covers the last step\'s button', (

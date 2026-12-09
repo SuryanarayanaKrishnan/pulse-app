@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pulse/core/router/router.dart' show rootNavigatorKey;
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/household/household_screen.dart';
@@ -154,6 +157,42 @@ void main() {
       final bar = tester.getRect(find.text('Wealth'));
       final add = tester.getRect(find.byKey(const Key('quick_add')));
       expect(add.bottom, lessThan(bar.top));
+    });
+    await shutDown(tester);
+  });
+
+  testWidgets('Add and Ask come back when a sheet that scrolled closes', (
+    tester,
+  ) async {
+    // Release QA, 2026-12-09: Ask Pulse's chat scrolling down slid them away
+    // for good; Home was at the top, so nothing brought them back.
+    final app = await launchApp(tester, data: QaData.empty, location: '/home');
+    await qaGuard(app, () async {
+      expect(find.byKey(const Key('quick_add')).hitTestable(), findsOneWidget);
+      unawaited(
+        showModalBottomSheet<void>(
+          context: rootNavigatorKey.currentContext!,
+          builder: (_) => ListView(
+            key: const Key('long-sheet'),
+            children: [
+              for (var i = 0; i < 60; i++) ListTile(title: Text('Row $i')),
+            ],
+          ),
+        ),
+      );
+      await app.settle(4);
+      await tester.drag(
+        find.byKey(const Key('long-sheet')),
+        const Offset(0, -300),
+      );
+      await app.settle(4);
+      rootNavigatorKey.currentState!.pop();
+      await app.settle(6);
+      expect(
+        find.byKey(const Key('quick_add')).hitTestable(),
+        findsOneWidget,
+        reason: 'Add stayed slid away after the sheet closed',
+      );
     });
     await shutDown(tester);
   });
