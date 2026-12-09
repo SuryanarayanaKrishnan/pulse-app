@@ -186,8 +186,11 @@ OwnTransferVerdict? classifyOwnTransfer({
         counterpartyId: card?.id,
       );
     }
-    // 2. The merchant is one of the user's own cards: paying Tabby.
-    final card = _cardNamed(others, up);
+    // 2. The merchant is one of the user's own cards: paying Tabby. Only the
+    // merchant counts: the rest of the text often names the card that PAID
+    // ("Apple Pay NOON.COM AED 120 Emirates NBD"), which is a purchase.
+    final m = _norm(merchant ?? '');
+    final card = m.isEmpty ? null : _cardNamed(others, m);
     if (card != null && card.isCard) {
       return OwnTransferVerdict(
         OwnTransferKind.cardBill,

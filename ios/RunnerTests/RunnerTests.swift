@@ -32,6 +32,33 @@ struct CaptureIntentTests {
     print("PROOF wallet_text_stored raw=\(items.first?["raw"] ?? "nil")")
   }
 
+  // What iOS really passes when Shortcut Input (a Wallet transaction) goes
+  // into a text field: only its name. Must leave the "map Amount" marker.
+  @available(iOS 16.0, *)
+  @Test func walletNameOnlyLeavesMarker() async throws {
+    var intent = RecordPaymentIntent()
+    intent.input = "Carrefour"
+    _ = try await intent.perform()
+    let item = try #require(ShortcutInbox.peek().first)
+    #expect(item["amount"] as? String == "")
+    #expect(item["diag"] as? String == "payment_name_only;amount_unset")
+    print("PROOF wallet_name_only diag=\(item["diag"] ?? "nil")")
+  }
+
+  // Fields mapped the way the guide now says, with the name in Payment too.
+  @available(iOS 16.0, *)
+  @Test func walletFieldsWithNameAreStored() async throws {
+    var intent = RecordPaymentIntent()
+    intent.input = "Carrefour"
+    intent.amount = "AED 25.00"
+    intent.merchant = "Carrefour"
+    _ = try await intent.perform()
+    let item = try #require(ShortcutInbox.peek().first)
+    #expect(item["amount"] as? String == "AED 25.00")
+    #expect(item["diag"] == nil)
+    print("PROOF wallet_fields_with_name amount=\(item["amount"] ?? "nil")")
+  }
+
   @available(iOS 16.0, *)
   @Test func walletMappedFieldsAreStored() async throws {
     var intent = RecordPaymentIntent()

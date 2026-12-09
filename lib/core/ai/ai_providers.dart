@@ -43,7 +43,10 @@ final deviceProfileProvider = FutureProvider<DeviceProfile>((ref) async {
       final i = await info.iosInfo;
       return DeviceProfile(
         ramMb: i.physicalRamSize,
-        is64Bit: i.isPhysicalDevice,
+        // Every iPhone that runs Pulse (iOS 16+) is 64-bit, and so is the
+        // simulator on a Mac. Tying this to isPhysicalDevice made the
+        // simulator "too weak", so the real app could never be proven there.
+        is64Bit: true,
       );
     }
   } on Object catch (e) {
