@@ -14,8 +14,59 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
 import 'share_group.dart';
+import 'split_from_transaction_sheet.dart';
 import 'split_widgets.dart';
 import 'splits_screen.dart';
+
+/// Add to a group, two ways: one of my own payments (already on the
+/// ledger, amount and merchant filled in), or an expense typed in (someone
+/// else paid, or cash).
+Future<void> addToGroup(BuildContext context, WidgetRef ref, SplitGroup g) =>
+    showPulseSheet<void>(
+      context,
+      builder: (sheet) => SheetScaffold(
+        title: 'Add to ${g.name}',
+        child: RowGroup(
+          padding: EdgeInsets.zero,
+          indent: ListRow.leadingInset,
+          children: [
+            ListRow(
+              key: const Key('group-add-from-payments'),
+              leading: IconWell(
+                Icons.receipt_long_outlined,
+                color: sheet.pc.accent,
+              ),
+              title: 'One of my payments',
+              subtitle: 'Pick it from your transactions',
+              chevron: true,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                showSplitFromTransaction(context, group: g);
+              },
+            ),
+            ListRow(
+              key: const Key('group-add-new'),
+              leading: IconWell(Icons.edit_outlined, color: sheet.pc.accent),
+              title: 'Someone else paid',
+              subtitle: 'Or cash: type the amount',
+              chevron: true,
+              onTap: () {
+                Navigator.of(sheet).pop();
+                showPulseSheet<void>(
+                  context,
+                  full: true,
+                  builder: (_) => AddSplitSheet(
+                    groups: ref.read(splitGroupsProvider).value ?? [g],
+                    initial: g,
+                    someoneElsePaid: true,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
 
 /// One group: your balance, who owes whom (with Aani status), expenses.
 class GroupScreen extends ConsumerWidget {
@@ -38,12 +89,7 @@ class GroupScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Add expense',
               icon: const Icon(Icons.add_rounded),
-              onPressed: () => showPulseSheet<void>(
-                context,
-                full: true,
-                builder: (_) =>
-                    AddSplitSheet(groups: groups.value!, initial: g),
-              ),
+              onPressed: () => addToGroup(context, ref, g),
             ),
         ],
       ),
@@ -156,14 +202,7 @@ class _Body extends ConsumerWidget {
             key: const Key('group-add-expense'),
             label: 'Add expense',
             icon: Icons.add_rounded,
-            onPressed: () => showPulseSheet<void>(
-              context,
-              full: true,
-              builder: (_) => AddSplitSheet(
-                groups: ref.read(splitGroupsProvider).value ?? [g],
-                initial: g,
-              ),
-            ),
+            onPressed: () => addToGroup(context, ref, g),
           ),
         ),
         SyncGroupOnOpen(g.id),

@@ -1,0 +1,75 @@
+name: iOS Ask Pulse (real app)
+
+# Ask Pulse in the REAL app on an iPhone simulator with the REAL on-device
+# model (integration_test/ask_pulse_app_test.dart), with the screen recorded.
+# The recording and the question/answer log are uploaded to the
+# "proof-ask-pulse" pre-release so they can be watched without Actions
+# artifacts. Runs when Ask Pulse changes, and by hand.
+
+on:
+  pull_request:
+    paths:
+      - 'lib/core/ai/**'
+      - 'lib/features/assistant/**'
+      - 'integration_test/ask_pulse_app_test.dart'
+      - '.github/workflows/ios-ask-pulse.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ask-pulse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ask:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Ask Pulse in the real app, screen recorded
+        run: |
+          set -o pipefail
+          UDID="${{ steps.sim.outputs.udid }}"
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force ask-pulse.mp4 &
+          REC=$!
+          sleep 2
+          status=0
+          flutter test integration_test/ask_pulse_app_test.dart -d "$UDID" 2>&1 | tee ask.log || status=$?
+          kill -INT $REC || true
+          wait $REC || true
+          grep -E "PROOF|Expected|Actual|Reason|never found" ask.log > ask-pulse-proof.txt || true
+          echo "---- proof lines ----"; cat ask-pulse-proof.txt
+          exit $status
+
+      - name: Upload the recording and log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          [ -f ask-pulse.mp4 ] && cp ask-pulse.mp4 "ask-pulse-$SHA.mp4"
+          [ -f ask-pulse-proof.txt ] && cp ask-pulse-proof.txt "ask-pulse-$SHA.txt"
+          gh release view proof-ask-pulse >/dev/null 2>&1 || \
+            gh release create proof-ask-pulse --prerelease --title "Ask Pulse proof recordings" \
+              --notes "Simulator recordings of Ask Pulse in the real app with the real model. Not an app build." --target "$GITHUB_SHA"
+          for f in "ask-pulse-$SHA.mp4" "ask-pulse-$SHA.txt"; do
+            [ -f "$f" ] && gh release upload proof-ask-pulse "$f" --clobber
+          done

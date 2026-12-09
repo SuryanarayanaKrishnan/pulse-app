@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
+import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/voice/voice_recognizer.dart';
 
@@ -112,4 +113,55 @@ void main() {
     });
     await shutDown(tester);
   });
+
+  testWidgets(
+    'a place goes where it was filed before; "advance" is Vox (QA, 9 Dec)',
+    (tester) async {
+      final (app, mic) = await open(tester);
+      await qaGuard(app, () async {
+        final repo = app.container.read(repositoryProvider);
+        await app.real(
+          () => repo.addManualTransaction(
+            merchant: 'Zxq Trading',
+            amount: 20,
+            category: SpendCategory.shopping,
+            date: dubai(2026, 12, 1, 12),
+          ),
+        );
+        await tester.tap(find.byKey(const Key('quick_voice')));
+        await app.settle(6);
+        mic.say('40 at zxq trading');
+        await app.settle(8);
+        // The clock stands still in tests, so order by time is not fixed.
+        expect(
+          await ledger(app),
+          contains('Zxq Trading|40.0|shopping'),
+          reason: 'filed where it went last time',
+        );
+        await tester.pump(const Duration(seconds: 4));
+        await app.settle(4);
+
+        await tester.tap(find.byKey(const Key('quick_voice')));
+        await app.settle(6);
+        mic.say('ONE HUNDRED AED ADVANCE SPLIT WITH KP EQUALLY');
+        await app.settle(8);
+        expect(await ledger(app), contains('VOX Cinemas|100.0|entertainment'));
+        expect(find.textContaining('KP owes you AED 50.00'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 4));
+        await app.settle(4);
+
+        // Read two ways: the reading that makes a whole payment wins.
+        await tester.tap(find.byKey(const Key('quick_voice')));
+        await app.settle(6);
+        mic.say(
+          'ONE HUNDRED AD SET AL SHAM AND',
+          alternatives: const ['ONE HUNDRED AND SAD AL'],
+        );
+        await app.settle(8);
+        expect(await ledger(app), contains('Set Al Sham|100.0|dining'));
+        expect(await ledger(app), hasLength(4));
+      });
+      await shutDown(tester);
+    },
+  );
 }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
@@ -231,4 +233,75 @@ void main() {
     });
     await shutDown(tester);
   });
+
+  testWidgets('inside a group, Add offers my payments and someone else paid', (
+    tester,
+  ) async {
+    final (app, _, g) = await open(tester);
+    await qaGuard(app, () async {
+      final repo = app.container.read(repositoryProvider);
+      final taxi = await app.real(
+        () => repo.addManualTransaction(
+          merchant: 'Careem',
+          amount: 48,
+          category: SpendCategory.transport,
+          date: dubai(2026, 12, 5, 8),
+        ),
+      );
+      invalidateLedgerIn(app.container);
+      await app.settle();
+      await app.go('/group/${g.id}');
+      await tester.tap(find.byKey(const Key('group-add-expense')));
+      await app.settle();
+      expect(find.text('One of my payments'), findsOneWidget);
+      expect(find.text('Someone else paid'), findsOneWidget);
+      await shot(tester, 'group-add-choice');
+
+      // My payment: picked from the list, newest first, amount filled in.
+      await tester.tap(find.byKey(const Key('group-add-from-payments')));
+      await app.settle();
+      expect(find.byKey(ValueKey('split-tx-${taxi.id}')), findsOneWidget);
+      await shot(tester, 'group-pick-payment');
+      await tester.tap(find.byKey(ValueKey('split-tx-${taxi.id}')));
+      await app.settle();
+      expect(find.text('48.00'), findsOneWidget);
+      await shot(tester, 'group-payment-split');
+      await tester.tap(find.byKey(const Key('split-save')));
+      await app.settle(8);
+      var group = (await groups(app)).single;
+      final e = group.expenses.firstWhere((x) => x.title == 'Careem');
+      expect(e.transactionId, taxi.id);
+      expect(e.paidBy, 'me');
+
+      // Someone else paid: Ali is the payer to start with.
+      Navigator.of(tester.element(find.byType(ListView).last)).maybePop();
+      await app.settle(4);
+      await app.go('/group/${g.id}');
+      await tester.tap(find.byKey(const Key('group-add-expense')));
+      await app.settle();
+      await tester.tap(find.byKey(const Key('group-add-new')));
+      await app.settle();
+      await tester.enterText(find.byKey(const Key('split-title')), 'Groceries');
+      await tester.enterText(find.byKey(const Key('split-amount')), '90');
+      await app.settle(2);
+      await shot(tester, 'group-someone-else-paid');
+      await tester.tap(find.byKey(const Key('split-save')));
+      await app.settle(8);
+      group = (await groups(app)).single;
+      final gro = group.expenses.firstWhere((x) => x.title == 'Groceries');
+      expect(group.member(gro.paidBy)!.name, 'Ali');
+      expect(shareOf(gro, 'me'), 45.0);
+    });
+    await shutDown(tester);
+  });
+}
+
+/// Screenshots for review, only when SHOTS is set.
+Future<void> shot(WidgetTester tester, String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir == null) return;
+  await expectLater(
+    find.byType(MaterialApp).first,
+    matchesGoldenFile('$dir/$name.png'),
+  );
 }

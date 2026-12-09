@@ -76,7 +76,7 @@ void main() {
   testWidgets('Budget shows the over-budget section when something is over', (
     t,
   ) async {
-    await _pump(t, '/budget', _report());
+    await _pump(t, '/budget-plan', _report());
     await t.scrollUntilVisible(
       find.byKey(const Key('overrun_section')),
       300,
@@ -89,7 +89,7 @@ void main() {
   testWidgets('Budget has no over-budget section when nothing is over', (
     t,
   ) async {
-    await _pump(t, '/budget', OverrunReport.empty);
+    await _pump(t, '/budget-plan', OverrunReport.empty);
     expect(find.byKey(const Key('overrun_section')), findsNothing);
   });
 

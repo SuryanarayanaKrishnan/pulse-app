@@ -26,7 +26,8 @@ void main() {
     expect(statementPasswordHint('fab'), contains('last 4 digits'));
     expect(statementPasswordHint('mashreq'), contains('ddmmyyyy'));
     expect(statementPasswordHint('sib'), contains('ddmmyy'));
-    expect(statementPasswordHint('adcb'), contains('statement email'));
+    expect(statementPasswordHint('adcb'), contains('Customer ID'));
+    expect(statementPasswordHint('rakbank'), contains('statement email'));
     expect(statementPasswordHint(null), contains('statement email'));
   });
 }

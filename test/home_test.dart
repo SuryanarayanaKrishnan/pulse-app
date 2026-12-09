@@ -99,6 +99,9 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
+    // The fixed Review row sits above it now: lift it clear of the tab bar.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Which card should I use?'));
     await tester.pumpAndSettle();
     expect(find.text('Live rates, after this month\'s caps'), findsOneWidget);
@@ -111,11 +114,17 @@ void main() {
     tester,
   ) async {
     await _pump(tester, location: '/budget');
+    expect(find.byKey(const Key('budget_summary')), findsOneWidget);
     expect(
-      find.textContaining(RegExp('On track|Nearing limit|Over')),
-      findsWidgets,
+      find.textContaining(RegExp('Left to spend|Over budget by')),
+      findsOneWidget,
     );
+    // The automatic share and every chart live one tap away.
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, location: '/budget-plan');
     expect(find.textContaining('automatic'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, location: '/budget');
     // The cash-flow forecast is one labelled chip away.
     final chip = find.byKey(const Key('chart-chip-forecast'));
     await tester.dragUntilVisible(

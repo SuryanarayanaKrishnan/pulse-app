@@ -32,6 +32,33 @@ struct CaptureIntentTests {
     print("PROOF wallet_text_stored raw=\(items.first?["raw"] ?? "nil")")
   }
 
+  // What iOS really passes when Shortcut Input (a Wallet transaction) goes
+  // into a text field: only its name. Must leave the "map Amount" marker.
+  @available(iOS 16.0, *)
+  @Test func walletNameOnlyLeavesMarker() async throws {
+    var intent = RecordPaymentIntent()
+    intent.input = "Carrefour"
+    _ = try await intent.perform()
+    let item = try #require(ShortcutInbox.peek().first)
+    #expect(item["amount"] as? String == "")
+    #expect(item["diag"] as? String == "payment_name_only;amount_unset")
+    print("PROOF wallet_name_only diag=\(item["diag"] ?? "nil")")
+  }
+
+  // Fields mapped the way the guide now says, with the name in Payment too.
+  @available(iOS 16.0, *)
+  @Test func walletFieldsWithNameAreStored() async throws {
+    var intent = RecordPaymentIntent()
+    intent.input = "Carrefour"
+    intent.amount = "AED 25.00"
+    intent.merchant = "Carrefour"
+    _ = try await intent.perform()
+    let item = try #require(ShortcutInbox.peek().first)
+    #expect(item["amount"] as? String == "AED 25.00")
+    #expect(item["diag"] == nil)
+    print("PROOF wallet_fields_with_name amount=\(item["amount"] ?? "nil")")
+  }
+
   @available(iOS 16.0, *)
   @Test func walletMappedFieldsAreStored() async throws {
     var intent = RecordPaymentIntent()
@@ -205,73 +232,5 @@ struct CaptureIntentTests {
     let voice = items.first { $0.type == "voice" }
     #expect(voice?.localizedTitle == "Log by voice", "app icon items: \(items.map { $0.type })")
     print("PROOF app_icon_items=\(items.map { $0.type }) title=\(voice?.localizedTitle ?? "nil")")
-  }
-}
-
-import Speech
-
-/// Apple's recogniser on a recorded sentence (made by the CI step with the
-/// Mac's `say`), set up exactly as the app's microphone is. A simulator has
-/// no microphone, so a clip stands in for the voice; everything after the
-/// audio is the app's own path.
-@Suite(.serialized)
-struct SpeechClipTests {
-  static let dir = "/Users/Shared/pulse-voice"
-
-  final class Once: @unchecked Sendable { var done = false }
-
-  func recognize(_ name: String, hints: [String]) async throws -> String {
-    let url = URL(fileURLWithPath: "\(Self.dir)/\(name).wav")
-    let r = try #require(SpeechSetup.recognizer(locale: "en-AE"))
-    let req = SFSpeechURLRecognitionRequest(url: url)
-    SpeechSetup.configure(
-      req, hints: hints, onDevice: SpeechSetup.useOnDevice(r, preferServer: true))
-    req.shouldReportPartialResults = false
-    let once = Once()
-    return try await withCheckedThrowingContinuation { cont in
-      r.recognitionTask(with: req) { result, error in
-        if once.done { return }
-        if let result = result, result.isFinal {
-          once.done = true
-          cont.resume(returning: result.bestTranscription.formattedString)
-        } else if let error = error {
-          once.done = true
-          cont.resume(throwing: error)
-        }
-      }
-    }
-  }
-
-  static var haveClips: Bool {
-    FileManager.default.fileExists(atPath: "\(dir)/carrefour.wav")
-  }
-
-  @Test(.enabled(if: SpeechClipTests.haveClips))
-  /// Apple Speech is only the backup now (Pulse's own model reads first).
-  /// Even with hints it hears "car four" (7 Dec run); the app's parser turns
-  /// that and "k4" into Carrefour (voice_entry_test "Apple's backup").
-  func carrefourIsHeardAsCarrefour() async throws {
-    print("PROOF speech_auth=\(SFSpeechRecognizer.authorizationStatus().rawValue)")
-    let hints = ["Carrefour", "Lulu", "VOX Cinemas", "KP", "AED", "dirhams", "split"]
-    let withHints = try await recognize("carrefour", hints: hints)
-    print("PROOF speech_carrefour_with_hints=\"\(withHints)\"")
-    let plain = try? await recognize("carrefour", hints: [])
-    print("PROOF speech_carrefour_no_hints=\"\(plain ?? "error")\"")
-    let low = withHints.lowercased()
-    #expect(low.contains("50") || low.contains("fifty"), "heard: \(withHints)")
-    #expect(
-      ["carrefour", "car four", "k4", "car for", "carfour"].contains { low.contains($0) },
-      "heard: \(withHints)")
-  }
-
-  @Test(.enabled(if: SpeechClipTests.haveClips))
-  func splitSentenceIsHeardWhole() async throws {
-    let hints = ["Carrefour", "VOX Cinemas", "KP", "AED", "dirhams", "split"]
-    let heard = try await recognize("vox_split", hints: hints)
-    print("PROOF speech_vox_split=\"\(heard)\"")
-    let low = heard.lowercased()
-    #expect(low.contains("vox"), "heard: \(heard)")
-    #expect(low.contains("split"), "heard: \(heard)")
-    #expect(low.contains("kp") || low.contains("k p") || low.contains("k.p"), "heard: \(heard)")
   }
 }

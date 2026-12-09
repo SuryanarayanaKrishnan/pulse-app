@@ -24,8 +24,7 @@ enum BudgetChart {
   trend('trend', 'Month trend', 'Over time'),
   pace('pace', 'Pace through the month', 'Pace'),
   flow('flow', 'Where the money flows', 'Money flow'),
-  forecast('forecast', 'Cash-flow forecast', 'Forecast'),
-  flexFixed('flex', 'Flex vs fixed', 'Flex vs fixed');
+  forecast('forecast', 'Cash-flow forecast', 'Forecast');
 
   const BudgetChart(this.key, this.title, this.short);
   final String key;
@@ -36,7 +35,6 @@ enum BudgetChart {
   double get height => switch (this) {
     category => 290,
     trend => 330,
-    flexFixed => 250,
     flow => 400,
     forecast => 350,
     pace => 330,
@@ -85,13 +83,8 @@ class BudgetChartPager extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(budgetPlanProvider).value;
-    final charts = [
-      for (final ch in BudgetChart.values)
-        if (ch != BudgetChart.flexFixed ||
-            (plan != null && plan.rows.isNotEmpty))
-          ch,
-    ];
+    // Flex vs fixed lives on Plan details with the rest of the flex view.
+    const charts = BudgetChart.values;
     final key = ref.watch(budgetChartPageProvider).key;
     final current = charts.firstWhere(
       (ch) => ch.key == key,
@@ -100,7 +93,6 @@ class BudgetChartPager extends ConsumerWidget {
     final body = switch (current) {
       BudgetChart.category => _CategoryDonut(o),
       BudgetChart.trend => const CategoryTrendSection(showHeader: false),
-      BudgetChart.flexFixed => const _FlexVsFixed(),
       BudgetChart.flow => const CashflowSankeySection(showHeader: false),
       BudgetChart.forecast => const CashflowSection(showHeader: false),
       BudgetChart.pace => _SpendPace(o),
@@ -445,8 +437,8 @@ class _SpendPace extends ConsumerWidget {
 
 /// How the plan splits between fixed bills, flexible spending and the
 /// non-monthly set-asides: spent against planned, per group.
-class _FlexVsFixed extends ConsumerWidget {
-  const _FlexVsFixed();
+class FlexVsFixedChart extends ConsumerWidget {
+  const FlexVsFixedChart({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

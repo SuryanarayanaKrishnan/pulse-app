@@ -12,12 +12,16 @@ import 'tx_split_row.dart';
 
 /// "Split from a transaction": your recent payments in one list, one tap on
 /// Split and the amount and merchant are already filled in.
-Future<void> showSplitFromTransaction(BuildContext context) =>
-    showPulseSheet<void>(
-      context,
-      full: true,
-      builder: (_) => const SplitFromTransactionSheet(),
-    );
+///
+/// With [group] (opened inside a group) the split goes to that group's people.
+Future<void> showSplitFromTransaction(
+  BuildContext context, {
+  SplitGroup? group,
+}) => showPulseSheet<void>(
+  context,
+  full: true,
+  builder: (_) => SplitFromTransactionSheet(group: group),
+);
 
 /// Payments worth splitting: spending that is not excluded, a transfer, or
 /// already in a split. Newest first.
@@ -42,7 +46,8 @@ List<Transaction> splittable(
 }
 
 class SplitFromTransactionSheet extends ConsumerStatefulWidget {
-  const SplitFromTransactionSheet({super.key});
+  const SplitFromTransactionSheet({super.key, this.group});
+  final SplitGroup? group;
   @override
   ConsumerState<SplitFromTransactionSheet> createState() => _State();
 }
@@ -56,7 +61,9 @@ class _State extends ConsumerState<SplitFromTransactionSheet> {
     final groups = ref.watch(splitGroupsProvider).value ?? const [];
     final rows = splittable(all, groups, query: _q);
     return SheetScaffold(
-      title: 'Split from a transaction',
+      title: widget.group == null
+          ? 'Split from a transaction'
+          : 'Split a payment with ${widget.group!.name}',
       subtitle: 'Pick a payment. Its amount and merchant are filled in.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,5 +115,5 @@ class _State extends ConsumerState<SplitFromTransactionSheet> {
   /// The split sheet opens on top, so after saving you are back in this list
   /// with that payment gone, ready for the next one.
   Future<void> _split(Transaction t) =>
-      startSplitFromTransaction(context, ref, t);
+      startSplitFromTransaction(context, ref, t, group: widget.group);
 }

@@ -109,6 +109,16 @@ class _FlexState extends ConsumerState<FlexBudgetSection> {
             },
           ),
         ),
+        if (!flex)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+            child: Text(
+              'Each category has its own amount. Your categories and what is '
+              'left in each are on the Budget tab.',
+              key: const Key('category_mode_note'),
+              style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
+            ),
+          ),
         if (flex) ...[
           _FlexHero(
             plan,

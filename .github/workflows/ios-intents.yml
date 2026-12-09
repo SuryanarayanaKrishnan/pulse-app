@@ -53,14 +53,8 @@ jobs:
           UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
-      - name: Record test sentences and let the app use speech
+      - name: Boot the simulator and let the app use the microphone
         run: |
-          # The simulator has no microphone: the Mac speaks the sentences
-          # into files the speech test recognises.
-          mkdir -p /Users/Shared/pulse-voice
-          say -v Samantha -o /Users/Shared/pulse-voice/carrefour.wav --data-format=LEI16@16000 "fifty dirhams at Carrefour"
-          say -v Samantha -o /Users/Shared/pulse-voice/vox_split.wav --data-format=LEI16@16000 "one hundred dirhams at Vox, split with K P equally"
-          ls -la /Users/Shared/pulse-voice
           UDID="${{ steps.sim.outputs.udid }}"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b

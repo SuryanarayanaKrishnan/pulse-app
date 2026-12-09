@@ -20,7 +20,7 @@ const institutions = <String, String>{
 };
 
 String institutionName(String? key) =>
-    key == null ? 'Unknown bank' : (institutions[key] ?? key);
+    key == null ? 'Statement' : (institutions[key] ?? key);
 
 /// How a bank builds the PDF password, shown while the user enters it. Only
 /// banks whose statement email spells it out are listed; the rest get the
@@ -39,8 +39,12 @@ const _passwordHints = <String, String>{
       'The first 4 letters of your name in lowercase, then your birth day and '
       'month as ddmm. For example, Sara with a 5 March birthday is sara0503.',
   'hsbc':
-      'Your date of birth as ddmmyy followed by the last 6 digits of your '
-      'card number.',
+      'Your date of birth as ddmmyy followed by 6 digits: for a card '
+      'statement the last 6 of the card number, for an account statement the '
+      'middle 6 of the account number (001-123456-001 gives 123456).',
+  'adcb':
+      'Your ADCB Customer ID. If you do not know it, call ADCB on '
+      '600 56 2626.',
 };
 
 String statementPasswordHint(String? institution) =>
@@ -108,9 +112,22 @@ class Statement {
     this.parseError,
     this.fileSha256,
     this.summary = const {},
+    this.cardNotSet = false,
+    this.isCard = true,
+    this.last4,
   });
 
   final String id;
+
+  /// Pulse could not tell which card this is for: its payments are in, on a
+  /// placeholder, and the person can set the card whenever they like.
+  final bool cardNotSet;
+
+  /// A credit card statement (else a bank account's).
+  final bool isCard;
+
+  /// Last four digits printed on the statement, when read.
+  final String? last4;
 
   /// What the parser read off the statement (last4, limit, dates), when known.
   final Map<String, Object?> summary;
@@ -167,6 +184,9 @@ class Statement {
         filename: filename,
         parseError: parseError,
         summary: summary,
+        cardNotSet: cardNotSet,
+        isCard: isCard,
+        last4: last4,
       );
 }
 

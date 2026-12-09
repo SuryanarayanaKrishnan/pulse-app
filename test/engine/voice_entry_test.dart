@@ -202,14 +202,13 @@ void main() {
     expect(p('zero at lulu').ready, isFalse);
   });
 
-  test('a name that sounds like a word is not a split without split words', () {
-    final d = p('100 at vox with kp');
-    expect(
-      d.isSplit,
-      isFalse,
-      reason: 'going with someone is not splitting; only split words or "paid" split',
-    );
-  });
+  test(
+    '"with KP" at the end is a split (surya, 7 Dec), "with milk" is not',
+    () {
+      expect(p('100 at vox with kp').splitWith, ['KP']);
+      expect(p('15 for coffee with milk').isSplit, isFalse);
+    },
+  );
 
   group('what the recogniser gets wrong', () {
     test('"k4" and friends are Carrefour (surya, 6 Dec)', () {
@@ -264,6 +263,34 @@ void main() {
       expect(p('28 AED at Lulu').amount, 28);
       expect(p('38 carrefour').amount, 38);
       expect(p('128 dirhams at Lulu').amount, 128);
+    });
+
+    test('"50 at din tai fung with kp" (surya, 7 Dec): split, dining', () {
+      for (final heard in [
+        '50 at din tai fung with kp',
+        'FIFTY AT DINTAI FUNG WITH KP',
+        'FIFTY AT DIN TAI FUNG WITH K P',
+      ]) {
+        final d = parseVoiceEntry(heard, knownPeople: const ['KP']);
+        expect(d.amount, 50, reason: heard);
+        expect(d.splitWith, ['KP'], reason: heard);
+        expect(d.myShare, 25, reason: heard);
+        expect(
+          d.merchant!.toLowerCase().replaceAll(' ', ''),
+          'dintaifung',
+          reason: heard,
+        );
+        expect(d.categoryId, 'dining', reason: heard);
+      }
+      // With a friend by name, too.
+      final ali = parseVoiceEntry(
+        '80 at zuma with ali and sara',
+        knownPeople: const ['Ali', 'Sara'],
+      );
+      expect(ali.splitWith, ['Ali', 'Sara']);
+      // Not a person: no split.
+      final milk = p('15 for coffee with milk');
+      expect(milk.splitWith, isEmpty);
     });
 
     test('names that sound alike snap to the merchant', () {

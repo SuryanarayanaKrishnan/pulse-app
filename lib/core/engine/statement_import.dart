@@ -115,8 +115,13 @@ class StatementImportException implements Exception {
     this.statementId,
     this.institution,
     this.filename,
+    this.layoutText,
   });
   final StatementProblem problem;
+
+  /// The statement's text as read, for a masked "send us a sample" report.
+  /// Never shown and never sent as is.
+  final String? layoutText;
   final String message;
   final String nextStep;
   final List<List<String>>? rows;
@@ -142,6 +147,7 @@ class StatementImportException implements Exception {
         statementId: statementId ?? this.statementId,
         institution: institution,
         filename: filename ?? this.filename,
+        layoutText: layoutText,
       );
 
   @override
@@ -201,18 +207,21 @@ class StatementImportException implements Exception {
         'first so it downloads to this phone, then choose it again.',
   );
 
-  static StatementImportException unsupported({String? institution}) =>
-      StatementImportException(
-        StatementProblem.unsupportedBank,
-        institution == null
-            ? 'Pulse does not recognise this bank or layout yet.'
-            : 'Pulse found the bank but not the transaction rows in this '
-                  'layout.',
-        nextStep:
-            'Send us a sample (with the numbers blanked out if you like) and '
-            'we will add it. A CSV from the same bank works today.',
-        institution: institution,
-      );
+  static StatementImportException unsupported({
+    String? institution,
+    String? text,
+  }) => StatementImportException(
+    StatementProblem.unsupportedBank,
+    institution == null
+        ? 'Pulse does not recognise this bank or layout yet.'
+        : 'Pulse found the bank but not the transaction rows in this '
+              'layout.',
+    nextStep:
+        'Send us a sample (with the numbers blanked out if you like) and '
+        'we will add it. A CSV from the same bank works today.',
+    institution: institution,
+    layoutText: text,
+  );
 }
 
 // ---- tables (CSV, Excel) ----------------------------------------------------
@@ -331,6 +340,18 @@ StatementColumns? detectColumns(List<List<String>> rows) {
 
 final _suffixDrCr = RegExp(r'\s*(cr|dr)\.?$', caseSensitive: false);
 
+/// The account or card a CSV's header lines name ("Account Number,XXXX1234",
+/// "Card No: 4111 XXXX XXXX 1234", an IBAN): its last 4 digits.
+String? _tableLast4(String pre) {
+  final m = RegExp(
+    r'(?:account|card|iban|a/c)[^\n\d]{0,20}?([0-9Xx* -]{4,34}\d{4})\b',
+    caseSensitive: false,
+  ).firstMatch(pre);
+  if (m == null) return null;
+  final digits = m[1]!.replaceAll(RegExp(r'\D'), '');
+  return digits.length >= 4 ? digits.substring(digits.length - 4) : null;
+}
+
 /// Reads [rows] with [columns]. Returns null when no transaction row parsed.
 ParsedStatement? parseStatementTable(
   List<List<String>> rows,
@@ -369,7 +390,9 @@ ParsedStatement? parseStatementTable(
   }
   final positiveIsDebit = columns.positiveIsDebit ?? !anyNegative;
 
-  final stmt = ParsedStatement(kind)..institution = institution;
+  final stmt = ParsedStatement(kind)
+    ..institution = institution
+    ..last4 = _tableLast4(pre.toString());
   final signed = <int>[]; // +credit / -debit, in file order
   final balances = <int?>[];
   var skipped = 0;
