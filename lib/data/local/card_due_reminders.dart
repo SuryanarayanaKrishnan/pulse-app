@@ -13,7 +13,6 @@ import '../../core/utils/app_clock.dart';
 /// Safe to call often (app open, after a statement, after a payment was
 /// captured): each call cancels the old reminders and schedules the current
 /// ones, so a bill paid in the meantime simply loses its reminders.
-const _askedKey = 'card_dues.permission_asked';
 
 class CardDueReminderService {
   CardDueReminderService({
@@ -36,7 +35,6 @@ class CardDueReminderService {
         }
       }
       final plan = planDueReminders(loaded.cards, _clock());
-      if (plan.isNotEmpty) await _askPermissionOnce();
       for (final r in plan) {
         await reminders.schedule(
           id: r.notificationId,
@@ -51,13 +49,6 @@ class CardDueReminderService {
       debugPrint('Card due reminders not planned: $e');
       return const [];
     }
-  }
-
-  /// Asked once, the first time there is something to remind about.
-  Future<void> _askPermissionOnce() async {
-    if (await db.setting(_askedKey) != null) return;
-    await db.putSetting(_askedKey, '1');
-    await reminders.requestPermission();
   }
 
   /// Removes a plan and its pending reminders.
@@ -82,7 +73,6 @@ class CardDueReminderService {
       }
     }
     final ahead = planInstalmentReminders(plans, _clock());
-    if (ahead.isNotEmpty) await _askPermissionOnce();
     for (final r in ahead) {
       await reminders.schedule(
         id: r.notificationId,

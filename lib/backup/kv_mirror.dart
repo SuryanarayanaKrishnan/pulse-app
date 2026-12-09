@@ -27,6 +27,8 @@ const mirroredKvKeys = <String>[
   'dismissed_digits',
   'mood_preference',
   'appearance',
+  'setup.skipped',
+  'setup.voice_done',
 ];
 
 const _prefix = 'kv.';

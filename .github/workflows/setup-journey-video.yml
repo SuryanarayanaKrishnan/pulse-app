@@ -1,0 +1,81 @@
+name: Setup journey video
+
+# Walks the first-run setup on an iPhone simulator and records the screen, so
+# the journey is checked by eye before a build goes out. Runs when setup
+# changes in a pull request, or by hand. The video is the run's artifact.
+
+on:
+  pull_request:
+    paths:
+      - 'lib/features/onboarding/**'
+      - 'integration_test/setup_journey_test.dart'
+      - '.github/workflows/setup-journey-video.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write  # pushes the video to the audit/setup-journey branch
+
+concurrency:
+  group: setup-journey-video-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Build the test app first, so the recording is only the journey
+        run: flutter build ios --simulator --debug --target integration_test/setup_journey_test.dart
+
+      - name: Walk setup while recording
+        run: |
+          mkdir -p out
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" recordVideo --codec h264 --force out/setup-journey.mp4 &
+          REC=$!
+          sleep 2
+          set +e
+          flutter test integration_test/setup_journey_test.dart -d "${{ steps.sim.outputs.udid }}"
+          STATUS=$?
+          set -e
+          kill -INT $REC
+          wait $REC || true
+          ls -la out
+          exit $STATUS
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: setup-journey-video
+          path: out/
+          if-no-files-found: warn
+
+      # Artifact downloads are blocked where the video is reviewed, so the
+      # video also goes to its own branch (replaced on every run).
+      - name: Push the video to audit/setup-journey
+        if: always() && hashFiles('out/setup-journey.mp4') != ''
+        run: |
+          mkdir -p /tmp/proof && cp out/setup-journey.mp4 /tmp/proof/
+          cd /tmp/proof
+          git init -q -b audit/setup-journey
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          echo "Setup journey video from ${GITHUB_SHA} (${{ job.status }})" > README.md
+          git add . && git commit -q -m "Setup journey video ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:audit/setup-journey

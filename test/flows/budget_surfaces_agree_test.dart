@@ -26,22 +26,24 @@ void main() {
       await (f.db.update(f.db.transactions)..where((t) => t.id.equals(gym.id)))
           .write(const TransactionsCompanion(excludeFromBudget: Value(true)));
       // 50 USD on the card: counted at the day's rate, not as AED 50.
-      await f.db.into(f.db.transactions).insert(
-        TransactionsCompanion.insert(
-          id: 'usd-1',
-          accountId: first.cardId,
-          amountMinor: 5000,
-          currency: const Value('USD'),
-          direction: 'debit',
-          categoryId: const Value('groceries'),
-          merchantRaw: const Value('Amazon US'),
-          merchantNormalized: const Value('Amazon US'),
-          postedAt: at,
-          source: 'manual',
-          sources: const Value('["manual"]'),
-          reviewed: const Value(true),
-        ),
-      );
+      await f.db
+          .into(f.db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              id: 'usd-1',
+              accountId: first.cardId,
+              amountMinor: 5000,
+              currency: const Value('USD'),
+              direction: 'debit',
+              categoryId: const Value('groceries'),
+              merchantRaw: const Value('Amazon US'),
+              merchantNormalized: const Value('Amazon US'),
+              postedAt: at,
+              source: 'manual',
+              sources: const Value('["manual"]'),
+              reviewed: const Value(true),
+            ),
+          );
       // Split the dinner two ways: only my 60 is my spending.
       final g = await f.repo.createSplitGroup(
         name: 'Dinner club',

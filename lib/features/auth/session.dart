@@ -109,9 +109,9 @@ class SessionController extends ChangeNotifier {
   /// back to (the DEMO_DATA preview) or skips first-run steps (dev builds).
   static bool get demoOnFirstRun => !Env.demoData && !Env.devSkipOnboarding;
 
-  /// Leaves the demo for the person's own money. [next] is the screen of the
-  /// feature they tapped, opened straight after sign-in; with no feature the
-  /// usual setup (cards, then payments) follows.
+  /// Leaves the demo for the person's own money. Setup comes next; [next] is
+  /// the screen of the feature they tapped, opened when setup is finished or
+  /// put off with Later.
   void leaveDemo({String? next}) {
     if (!demo) return;
     demo = false;
@@ -119,11 +119,9 @@ class SessionController extends ChangeNotifier {
     onboarded = true;
     _remember(_kOnboarded, true);
     _store?.write(_kDemo, '0').catchError((Object _) {});
-    if (next != null) {
-      _next = next;
-      connected = true;
-      _remember(_kConnected, true);
-    }
+    // Setup always comes first (surya, 2026-12-07: "the first thing a budget
+    // app should do is make me set up"). The tapped feature opens after it.
+    if (next != null) _next = next;
     notifyListeners();
   }
 

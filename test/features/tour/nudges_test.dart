@@ -33,8 +33,9 @@ void main() {
     final c = await _make(kv);
     final n = c.read(nudgeProvider.notifier);
     final first = n.current();
-    expect(first?.id, 'salary');
-    expect(n.current()?.id, 'salary');
+    // Salary is a setup step now, so the first nudge is statements.
+    expect(first?.id, 'statements');
+    expect(n.current()?.id, 'statements');
   });
 
   test('after one is seen the next waits for the gap', () async {
@@ -42,7 +43,7 @@ void main() {
     var c = await _make(kv);
     final n = c.read(nudgeProvider.notifier);
     n.current();
-    await n.markSeen('salary');
+    await n.markSeen('statements');
     // Same open: nothing new is chosen right away.
     expect(n.current(), isNull);
     // A new open soon after: still resting (rate limit).
@@ -55,11 +56,11 @@ void main() {
     () async {
       final kv = MemoryKvStore()
         ..data['tour.seen'] = '1'
-        ..data['nudge.seen.salary'] = '1'
+        ..data['nudge.seen.statements'] = '1'
         ..data['nudge.last'] = '0';
       final c = await _make(kv);
       final n = c.read(nudgeProvider.notifier);
-      expect(n.current()?.id, 'statements');
+      expect(n.current()?.id, 'review');
       await n.resetAll();
       expect(c.read(nudgeProvider).seen, isEmpty);
     },

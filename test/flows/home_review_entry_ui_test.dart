@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:pulse/capture/providers.dart' show iosCaptureProvider;
+import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/capture/providers.dart'
+    show iosCaptureProvider, kvStoreProvider;
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/providers.dart';
@@ -33,7 +35,16 @@ void main() {
     data: QaData.empty,
     // An iPhone with automatic capture not set up yet: Today's one slot shows
     // "Turn on auto-capture", as it did on surya's phone.
-    overrides: [iosCaptureProvider.overrideWithValue(true)],
+    // Setup was skipped (the first-run list has its own test), so Today
+    // falls through to "Turn on auto-capture".
+    overrides: [
+      iosCaptureProvider.overrideWithValue(true),
+      kvStoreProvider.overrideWithValue(
+        MemoryKvStore()
+          ..data['setup.skipped'] =
+              'voice,walletTaps,bankTexts,salary,budget,cards,history',
+      ),
+    ],
     seed: (db) async {
       await db
           .into(db.accounts)
