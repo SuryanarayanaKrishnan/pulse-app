@@ -31,6 +31,7 @@ Future<void> _pump(
   double textScale = 1,
   Brightness brightness = Brightness.light,
   bool reduceMotion = false,
+  String location = '/budget',
 }) async {
   PulseTheme.useGoogleFonts = false;
   tester.view.physicalSize = size * dpr;
@@ -59,7 +60,7 @@ Future<void> _pump(
           ),
         ),
       ],
-      child: const PulseApp(initialLocation: '/budget-charts'),
+      child: PulseApp(initialLocation: location),
     ),
   );
   for (var i = 0; i < 25; i++) {
@@ -106,22 +107,26 @@ Future<void> _pick(WidgetTester tester, String key) async {
 }
 
 void main() {
-  testWidgets('Charts page: a named chip per view, where it went below', (
-    tester,
-  ) async {
-    await _pump(tester);
-    final pager = tester.getTopLeft(find.byKey(const Key('chart_pager')));
-    final where = tester.getTopLeft(find.byKey(const Key('where_it_went')));
-    expect(pager.dy, lessThan(where.dy));
-    expect(_title(tester), 'Spend by category');
-    expect(find.byKey(const Key('category_donut')), findsOneWidget);
-    for (final c in BudgetChart.values) {
-      expect(find.byKey(Key('chart-chip-${c.key}')), findsOneWidget);
-    }
-    // No swiping and no dots.
-    expect(find.byKey(const Key('chart_pages')), findsNothing);
-    expect(find.byKey(const Key('more_charts')), findsNothing);
-  });
+  testWidgets(
+    'charts sit on the tab under the summary, a named chip per view',
+    (tester) async {
+      await _pump(tester);
+      final summary = tester.getTopLeft(
+        find.byKey(const Key('budget_summary')),
+      );
+      final pager = tester.getTopLeft(find.byKey(const Key('chart_pager')));
+      expect(summary.dy, lessThan(pager.dy));
+      expect(find.byKey(const Key('chart-chip-flex')), findsNothing);
+      expect(_title(tester), 'Spend by category');
+      expect(find.byKey(const Key('category_donut')), findsOneWidget);
+      for (final c in BudgetChart.values) {
+        expect(find.byKey(Key('chart-chip-${c.key}')), findsOneWidget);
+      }
+      // No swiping and no dots.
+      expect(find.byKey(const Key('chart_pages')), findsNothing);
+      expect(find.byKey(const Key('more_charts')), findsNothing);
+    },
+  );
 
   testWidgets('a chip switches the chart in place and is remembered', (
     tester,
@@ -181,10 +186,23 @@ void main() {
     expect(find.byKey(const Key('pace_chart')), findsNothing);
   });
 
-  testWidgets('flex vs fixed shows the three groups', (tester) async {
+  testWidgets('an old "flex" pick falls back to spend by category', (
+    tester,
+  ) async {
     await _pump(tester, kv: _kv({budgetChartPageKey: 'flex'}));
-    expect(_title(tester), 'Flex vs fixed');
-    expect(find.byKey(const Key('flex_vs_fixed')), findsOneWidget);
+    expect(_title(tester), 'Spend by category');
+    expect(find.byKey(const Key('flex_vs_fixed')), findsNothing);
+  });
+
+  testWidgets('flex vs fixed shows the three groups on Plan details', (
+    tester,
+  ) async {
+    await _pump(tester, location: '/budget-plan');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('flex_vs_fixed')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Fixed'), findsWidgets);
     expect(find.text('Flexible'), findsWidgets);
   });

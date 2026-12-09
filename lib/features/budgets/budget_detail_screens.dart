@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
@@ -7,7 +6,6 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
-import '../../data/providers.dart';
 import 'budget_chart_pager.dart';
 import 'flex_budget_section.dart';
 import 'overrun_section.dart';
@@ -52,33 +50,14 @@ class BudgetPlanScreen extends StatelessWidget {
   Widget build(BuildContext context) => const _DetailPage(
     title: 'Plan details',
     subtitle: 'Groups, rollover and moving money',
-    children: [FlexBudgetSection(), OverrunSection()],
+    children: [
+      FlexBudgetSection(),
+      SectionHeader('Spent by group'),
+      SizedBox(height: Space.md),
+      FlexVsFixedChart(),
+      OverrunSection(),
+    ],
   );
-}
-
-/// Every chart, plus where the money went by merchant, card and account.
-class BudgetChartsScreen extends ConsumerWidget {
-  const BudgetChartsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final b = ref.watch(budgetProvider);
-    return _DetailPage(
-      title: 'Charts',
-      subtitle: 'Trend, flow, forecast and pace',
-      children: [
-        AsyncView<BudgetOverview>(
-          value: b,
-          onRetry: () => ref.invalidate(budgetProvider),
-          loading: const SkeletonList(rows: 3, height: 96),
-          builder: (o) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [BudgetChartPager(o), WhereItWent(o)],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 enum _By { merchants, cards, accounts }

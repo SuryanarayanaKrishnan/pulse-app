@@ -130,7 +130,6 @@ void main() {
       await settle();
       await shot('budget');
       await drill('budget_more_plan', 'budget-plan');
-      await drill('budget_more_charts', 'budget-charts');
     }, skip: _dir == null);
   }
 }

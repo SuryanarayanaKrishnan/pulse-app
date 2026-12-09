@@ -83,7 +83,6 @@ abstract class Routes {
   static const budgetSetup = '/budget-setup';
   static const budgetImport = '/budget-import';
   static const budgetPlan = '/budget-plan';
-  static const budgetCharts = '/budget-charts';
   static const automations = '/automations';
   static const statements = '/statements';
   static const family = '/family';
@@ -411,11 +410,6 @@ GoRouter buildRouter({
         path: Routes.budgetPlan,
         name: 'budget-plan',
         builder: (c, s) => const BudgetPlanScreen(),
-      ),
-      GoRoute(
-        path: Routes.budgetCharts,
-        name: 'budget-charts',
-        builder: (c, s) => const BudgetChartsScreen(),
       ),
       GoRoute(
         path: Routes.categories,

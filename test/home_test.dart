@@ -124,7 +124,7 @@ void main() {
     await _pump(tester, location: '/budget-plan');
     expect(find.textContaining('automatic'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-    await _pump(tester, location: '/budget-charts');
+    await _pump(tester, location: '/budget');
     // The cash-flow forecast is one labelled chip away.
     final chip = find.byKey(const Key('chart-chip-forecast'));
     await tester.dragUntilVisible(

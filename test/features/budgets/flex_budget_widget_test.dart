@@ -307,7 +307,7 @@ void main() {
     testWidgets(
       'draws income into categories and what is left; tap a flow to see its payments; tap again to clear',
       (tester) async {
-        await pumpBudget(tester, Rec(), location: '/budget-charts');
+        await pumpBudget(tester, Rec(), location: '/budget');
         await openChart(tester, 'flow');
         await reveal(
           tester,
@@ -330,7 +330,7 @@ void main() {
     testWidgets(
       'the month picker steps back, never past this month, and an empty month says so',
       (tester) async {
-        await pumpBudget(tester, Rec(), location: '/budget-charts');
+        await pumpBudget(tester, Rec(), location: '/budget');
         await openChart(tester, 'flow');
         await reveal(
           tester,

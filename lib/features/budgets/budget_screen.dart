@@ -15,6 +15,8 @@ import '../discover/feature_shortcuts.dart';
 import '../household/joint_views.dart';
 import '../../core/household/household_engine.dart' show NwScope;
 import '../../household/household_providers.dart';
+import 'budget_chart_pager.dart';
+import 'budget_detail_screens.dart' show WhereItWent;
 import 'budget_simple.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
@@ -119,7 +121,9 @@ class _Body extends ConsumerWidget {
           child: FeatureShortcuts(ids: ['activity', 'recurring']),
         ),
         CoachTarget(id: 'hero', child: BudgetSummaryCard(o)),
+        BudgetChartPager(o),
         CoachTarget(id: 'categories', child: BudgetCategoryList(o)),
+        WhereItWent(o),
         const SectionHeader('More detail'),
         CoachTarget(
           id: 'manage',
@@ -131,15 +135,8 @@ class _Body extends ConsumerWidget {
                 key: const Key('budget_more_plan'),
                 icon: Icons.tune_rounded,
                 label: 'Plan details',
-                caption: 'Groups, rollover, move money',
+                caption: 'Flex groups, rollover, move money',
                 onTap: () => context.push(Routes.budgetPlan),
-              ),
-              SummaryTile.link(
-                key: const Key('budget_more_charts'),
-                icon: Icons.insert_chart_outlined_rounded,
-                label: 'Charts',
-                caption: 'Trend, flow, where it went',
-                onTap: () => context.push(Routes.budgetCharts),
               ),
               SummaryTile.link(
                 key: const Key('manage_recurring'),
