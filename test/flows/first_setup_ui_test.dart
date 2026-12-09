@@ -217,6 +217,12 @@ void main() {
           reason: 'every step is done or skipped',
         );
         expect(find.text('Safe to spend today'), findsOneWidget);
+        expect(
+          find.byKey(const Key('quick_add')),
+          findsOneWidget,
+          reason: 'Add, Ask and the mic are on the first Home after setup',
+        );
+        expect(find.byKey(const Key('quick_voice')), findsOneWidget);
         expect(app.errors.drain(), isEmpty);
       });
       await shutDown(tester);

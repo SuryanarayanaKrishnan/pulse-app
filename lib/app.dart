@@ -102,6 +102,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
       modalObserver: _modals,
     );
     _router.routeInformationProvider.addListener(_onRoute);
+    _router.routerDelegate.addListener(_onDelegate);
     final session = ref.read(sessionProvider);
     // Only a person who started on the demo is asked here; everyone else
     // was asked after the tour.
@@ -143,9 +144,29 @@ class _PulseAppState extends ConsumerState<PulseApp>
   bool _usageAsked = false;
   SessionController? _session;
 
-  String get _shownPath => _router.routeInformationProvider.value.uri.path;
+  /// The address on screen. Read from the delegate: after a redirect the
+  /// information provider still holds the old address until the next frame.
+  String get _shownPath {
+    final config = _router.routerDelegate.currentConfiguration;
+    return config.isEmpty
+        ? _router.routeInformationProvider.value.uri.path
+        : config.uri.path;
+  }
 
   String? _fabPath;
+
+  /// Changes whenever the address on screen does, including a redirect
+  /// (setup finished: /connect becomes /home). The information provider is
+  /// not told about a redirect, so Add, Ask and the mic stayed hidden on the
+  /// first Home after setup (QA run 1, 2026-12-09). The delegate is, but it
+  /// can tell us mid-build, so the change is passed on after the frame.
+  final _shown = ValueNotifier<String>('');
+
+  void _onDelegate() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _shown.value = _shownPath;
+    });
+  }
 
   /// A new screen starts with Add and Ask showing. "Slid away while scrolling
   /// down" belongs to the page that was scrolled: carried over to a tab too
@@ -296,9 +317,11 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueNoticeSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router.routeInformationProvider.removeListener(_onRoute);
+    _router.routerDelegate.removeListener(_onDelegate);
     _session?.removeListener(_onSession);
     _router.dispose();
     _fabHidden.dispose();
+    _shown.dispose();
     super.dispose();
   }
 
@@ -344,6 +367,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
                           listenable: Listenable.merge([
                             ref.read(sessionProvider),
                             _router.routeInformationProvider,
+                            _shown,
                           ]),
                           builder: (context, _) {
                             final path = _shownPath;
@@ -371,6 +395,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
                       listenable: Listenable.merge([
                         ref.read(sessionProvider),
                         _router.routeInformationProvider,
+                        _shown,
                       ]),
                       builder: (context, _) {
                         final path = _shownPath;
