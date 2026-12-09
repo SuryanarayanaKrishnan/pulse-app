@@ -198,7 +198,14 @@ class Qa {
           target,
           max: const Duration(seconds: 3),
           tappable: true,
-        )) {
+        ) &&
+        // A question that popped up meanwhile: answer it and look again.
+        !(await answerPrompts() &&
+            await waitFor(
+              target,
+              max: const Duration(seconds: 3),
+              tappable: true,
+            ))) {
       throw TestFailure(
         '$what is on screen but cannot be tapped (covered or off screen). '
         '$buttons Saw: $screen',
@@ -286,6 +293,17 @@ class Qa {
   /// a cautious person would ("Help improve Pulse?" -> No thanks). Returns
   /// true when it answered one.
   Future<bool> answerPrompts() async {
+    // A question Pulse asks on its own, and the answer a tester gives.
+    final reminders = find.textContaining('Remind you before card bills');
+    if (reminders.hitTestable().evaluate().isNotEmpty) {
+      final b = find.text('Not now').hitTestable();
+      if (b.evaluate().isNotEmpty) {
+        note('answered prompt: card due reminders, Not now');
+        await t.tap(b.last, warnIfMissed: false);
+        await wait(const Duration(milliseconds: 800));
+        return true;
+      }
+    }
     for (final label in const ['No thanks']) {
       final b = find.text(label).hitTestable();
       if (b.evaluate().isNotEmpty) {
@@ -310,6 +328,14 @@ class Qa {
       if (!root.canPop()) break;
       root.pop();
       await wait(const Duration(milliseconds: 500));
+    }
+    // Setup left half-done (a journey failed in it): leave it for later, as
+    // a person can, so the other journeys still start from Home.
+    final later = find.byKey(const Key('setup-later')).hitTestable();
+    if (later.evaluate().isNotEmpty) {
+      note('left setup with Later');
+      await t.tap(later.first, warnIfMissed: false);
+      await wait(const Duration(seconds: 2));
     }
     await go('/home');
   }
