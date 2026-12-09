@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-statement-journey-${{ github.ref }}
@@ -82,3 +82,19 @@ jobs:
           name: statement-card-journey
           path: proof/
           retention-days: 14
+
+      # Cloud sessions cannot download Actions artifacts: the proof also goes
+      # to branch audit/statement-card-journey (force-pushed each run).
+      - name: Keep the proof on branch audit/statement-card-journey
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository || always() && github.event_name == 'workflow_dispatch'
+        run: |
+          [ -d proof ] || exit 0
+          D=$(mktemp -d)
+          cp -R proof/. "$D/"
+          cd "$D"
+          git init -q && git checkout -q -b audit/statement-card-journey
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          printf 'Statement + card journey proof for %s (run %s)\n' "${{ github.sha }}" "${{ github.run_id }}" > README.md
+          git add -A && git commit -q -m "Journey proof: run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" audit/statement-card-journey
+
