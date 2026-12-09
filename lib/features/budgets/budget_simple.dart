@@ -1,0 +1,513 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/engine/flex_budget.dart' show BudgetGroup, monthKeyFor;
+import '../../core/router/router.dart';
+import '../../core/theme/theme.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/models.dart';
+import '../../data/providers.dart';
+import '../why/why_sheet.dart';
+import 'flex_budget_section.dart' show openMoveMoney;
+
+/// How one budget line is doing. Plain words, three states, so the tab can
+/// say "2 over, 1 close, 6 on track" and nothing more complicated.
+enum LineStatus {
+  over('Over'),
+  close('Close'),
+  onTrack('On track');
+
+  const LineStatus(this.label);
+  final String label;
+
+  /// Same thresholds as [PulseColors.forProgress]: close from 85%.
+  static LineStatus of(BudgetLine l) =>
+      l.progress > 1 ? over : (l.progress >= 0.85 ? close : onTrack);
+}
+
+/// How far off its set amount a bill may land and still count as paid.
+double billSlack(double planned) => (planned * 0.02).clamp(5.0, 50.0);
+
+/// A bill is never "close": it is paid, due, or more than it should be.
+LineStatus billStatus(BudgetLine l) =>
+    l.spent > l.planned + billSlack(l.planned)
+    ? LineStatus.over
+    : LineStatus.onTrack;
+
+/// The one-line verdict under the big number. Pace-aware: half the budget
+/// gone a quarter of the way in reads as "spending fast", not "on track".
+({String text, Color color}) budgetVerdict(
+  BuildContext context,
+  BudgetOverview o,
+) {
+  final c = context.pc;
+  if (o.planned == 0)
+    return (text: 'No budget set yet', color: c.textSecondary);
+  if (o.remaining < 0) return (text: 'Over budget', color: c.negative);
+  if (o.progress >= 0.85)
+    return (text: 'Close to your limit', color: c.warning);
+  final dim = o.daysInMonth <= 0 ? 30 : o.daysInMonth;
+  final gone = ((dim - o.daysLeft) / dim).clamp(0.0, 1.0);
+  if (o.progress > gone + 0.15) {
+    return (text: 'Spending a little fast', color: c.warning);
+  }
+  return (text: 'On track', color: c.positive);
+}
+
+/// The top of Budget: what is left (or over), how much was spent of how much,
+/// and what that means per day. Tap the number to see every payment in it.
+class BudgetSummaryCard extends StatelessWidget {
+  const BudgetSummaryCard(this.o, {super.key});
+  final BudgetOverview o;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final noBudget = o.planned == 0;
+    final over = !noBudget && o.remaining < 0;
+    final v = budgetVerdict(context, o);
+    final days = '${o.daysLeft} ${o.daysLeft == 1 ? 'day' : 'days'} left';
+    return HeroNumber(
+      key: const Key('budget_summary'),
+      label: noBudget
+          ? 'Spent this month'
+          : (over ? 'Over budget by' : 'Left to spend'),
+      value: noBudget ? o.spent : o.remaining.abs(),
+      color: over ? c.negative : null,
+      onTap: () => showWhySpent(context, o.spent),
+      caption: noBudget
+          ? days
+          : '${Money.aed(o.spent, decimals: false)} spent of ${Money.aed(o.planned, decimals: false)} · $days',
+      footer: noBudget
+          ? Padding(
+              // Spending but no budget: building one is the first thing to
+              // do, so both ways in sit right under the number.
+              padding: const EdgeInsets.only(top: Space.md),
+              child: Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  PrimaryButton(
+                    key: const Key('budget_set_one'),
+                    label: 'Build my budget',
+                    icon: Icons.auto_awesome_outlined,
+                    expand: false,
+                    onPressed: () => context.push(Routes.budgetSetup),
+                  ),
+                  PrimaryButton(
+                    key: const Key('budget_import_top'),
+                    label: 'Import my sheet',
+                    icon: Icons.upload_file_outlined,
+                    secondary: true,
+                    expand: false,
+                    onPressed: () => context.push(Routes.budgetImport),
+                  ),
+                ],
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: Space.sm),
+                Meter(value: o.progress, color: v.color, height: 8),
+                // Over: the label already says so; no second "Over budget".
+                if (!over) const SizedBox(height: Space.md),
+                if (!over)
+                  Row(
+                    children: [
+                      Dot(v.color),
+                      const SizedBox(width: Space.sm),
+                      Expanded(
+                        child: Text(
+                          v.text,
+                          key: const Key('budget_verdict'),
+                          style: context.tt.bodyMedium!.copyWith(
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (o.daysLeft > 0)
+                        Text(
+                          '${Money.aed(o.safePerDay, decimals: false)} a day',
+                          key: const Key('budget_per_day'),
+                          style: context.tt.bodyMedium!.copyWith(
+                            color: c.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Categories as one plain list: over first, then close, then the rest, each
+/// with a bar and what is left. Bills sit apart with Paid / Due, and spending
+/// with no budget is called out so the total above makes sense.
+class BudgetCategoryList extends ConsumerStatefulWidget {
+  const BudgetCategoryList(this.o, {super.key});
+  final BudgetOverview o;
+  @override
+  ConsumerState<BudgetCategoryList> createState() => _ListState();
+}
+
+class _ListState extends ConsumerState<BudgetCategoryList> {
+  LineStatus? _only;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.o;
+    final plan = ref.watch(budgetPlanProvider).value;
+    final cats = ref.watch(categoriesProvider).value ?? SpendCategory.defaults;
+    bool isBill(BudgetLine l) =>
+        plan?.row(l.category.id)?.group == BudgetGroup.fixed;
+    final budgeted = [
+      for (final l in o.lines)
+        if (l.planned > 0) l,
+    ];
+    final unbudgeted = [
+      for (final l in o.lines)
+        if (l.planned == 0 && l.spent > 0) l,
+    ]..sort((a, b) => b.spent.compareTo(a.spent));
+    final spending = [
+      for (final l in budgeted)
+        if (!isBill(l)) l,
+    ]..sort((a, b) => b.progress.compareTo(a.progress));
+    final bills = [
+      for (final l in budgeted)
+        if (isBill(l)) l,
+    ]..sort((a, b) => b.planned.compareTo(a.planned));
+    LineStatus st(BudgetLine l) => isBill(l) ? billStatus(l) : LineStatus.of(l);
+    final count = {
+      for (final s in LineStatus.values)
+        s: budgeted.where((l) => st(l) == s).length,
+    };
+    bool shown(BudgetLine l) => _only == null || st(l) == _only;
+    final unTotal = unbudgeted.fold<double>(0, (a, l) => a + l.spent);
+    // Moving money only makes sense on this month's plan.
+    final canCover =
+        plan != null &&
+        plan.month == monthKeyFor(ref.watch(budgetMonthProvider));
+    return Column(
+      key: const Key('budget_list'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (budgeted.isNotEmpty) ...[
+          SectionHeader(
+            'Categories',
+            action: 'Edit',
+            onAction: () => context.push(Routes.categories),
+          ),
+          const SizedBox(height: Space.md),
+          _StatusTiles(
+            count: count,
+            selected: _only,
+            onTap: (s) => setState(() => _only = _only == s ? null : s),
+          ),
+          const SizedBox(height: Space.sm),
+          if (_only != null && !budgeted.any(shown))
+            Padding(
+              padding: const EdgeInsets.all(Space.gutter),
+              child: Text(
+                'Nothing here right now.',
+                style: context.tt.bodyMedium!.copyWith(
+                  color: context.pc.textSecondary,
+                ),
+              ),
+            ),
+          RowGroup(
+            key: const Key('budget_spending'),
+            indent: ListRow.leadingInset,
+            children: [
+              for (final l in spending)
+                if (shown(l))
+                  _LineRow(
+                    l,
+                    onCover: canCover && LineStatus.of(l) == LineStatus.over
+                        ? () => openMoveMoney(
+                            context,
+                            ref,
+                            plan,
+                            cats,
+                            ref.read(budgetMonthProvider),
+                            to: l.category.id,
+                          )
+                        : null,
+                  ),
+            ],
+          ),
+          if (bills.any(shown)) ...[
+            const SectionHeader('Bills'),
+            RowGroup(
+              key: const Key('budget_bills'),
+              indent: ListRow.leadingInset,
+              children: [
+                for (final l in bills)
+                  if (shown(l)) _BillRow(l),
+              ],
+            ),
+          ],
+        ],
+        if (unbudgeted.isNotEmpty && _only == null) ...[
+          SectionHeader(
+            'Not in your budget',
+            action: 'Set amounts',
+            onAction: () => context.push(Routes.categories),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.xs,
+              Space.gutter,
+              Space.sm,
+            ),
+            child: Text(
+              '${Money.aed(unTotal, decimals: false)} spent in categories with no amount set.',
+              key: const Key('budget_unbudgeted_note'),
+              style: context.tt.bodySmall!.copyWith(
+                color: context.pc.textSecondary,
+              ),
+            ),
+          ),
+          RowGroup(
+            key: const Key('budget_unbudgeted'),
+            indent: ListRow.leadingInset,
+            children: [
+              for (final l in unbudgeted)
+                ListRow(
+                  key: Key('line_${l.category.id}'),
+                  leading: CategoryIcon.well(l.category),
+                  title: l.category.label,
+                  subtitle: 'No budget',
+                  onTap: () =>
+                      showWhySpent(context, l.spent, category: l.category),
+                  trailing: Text(
+                    Money.aed(l.spent, decimals: false),
+                    style: PulseTheme.amount(context.pc.textPrimary, size: 15),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Three counts that double as a filter: tap "Over" to see only those.
+class _StatusTiles extends StatelessWidget {
+  const _StatusTiles({
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+  final Map<LineStatus, int> count;
+  final LineStatus? selected;
+  final ValueChanged<LineStatus> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    Color tone(LineStatus s) => switch (s) {
+      LineStatus.over => c.negative,
+      LineStatus.close => c.warning,
+      LineStatus.onTrack => c.positive,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+      child: Row(
+        children: [
+          for (final s in LineStatus.values) ...[
+            if (s != LineStatus.over) const SizedBox(width: Space.sm),
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: selected == s,
+                label: '${count[s]} ${s.label}. Tap to show only these.',
+                child: SurfaceCard(
+                  key: Key('budget_status_${s.name}'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.md,
+                    vertical: Space.md,
+                  ),
+                  borderColor: selected == s ? tone(s) : null,
+                  onTap: () => onTap(s),
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${count[s]}',
+                          style: PulseTheme.amount(
+                            count[s] == 0 ? c.textTertiary : tone(s),
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          s.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tt.bodySmall!.copyWith(
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Name and what is left on top, a bar, then "AED 741 of 1,600". Tap for the
+/// payments behind it. An over line offers "Cover it" to move money in.
+class _LineRow extends StatelessWidget {
+  const _LineRow(this.l, {this.onCover});
+  final BudgetLine l;
+  final VoidCallback? onCover;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final s = LineStatus.of(l);
+    final tone = switch (s) {
+      LineStatus.over => c.negative,
+      LineStatus.close => c.warning,
+      LineStatus.onTrack => c.positive,
+    };
+    final left = l.planned - l.spent;
+    return Pressable(
+      key: Key('line_${l.category.id}'),
+      onTap: () => showWhySpent(context, l.spent, category: l.category),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CategoryIcon.well(l.category),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.category.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tt.bodyLarge,
+                        ),
+                      ),
+                      const SizedBox(width: Space.sm),
+                      Text(
+                        s == LineStatus.over
+                            ? '${Money.aed(-left, decimals: false)} over'
+                            : '${Money.aed(left, decimals: false)} left',
+                        style: PulseTheme.amount(
+                          s == LineStatus.over ? c.negative : c.textPrimary,
+                          size: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: Space.sm),
+                  Meter(value: l.progress, color: tone, height: 6),
+                  const SizedBox(height: Space.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${Money.aed(l.spent, decimals: false)} of ${Money.number(l.planned)}',
+                          style: context.tt.bodySmall!.copyWith(
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ),
+                      if (onCover != null)
+                        Pressable(
+                          key: Key('cover_line_${l.category.id}'),
+                          onTap: onCover,
+                          child: Semantics(
+                            button: true,
+                            child: Text(
+                              'Cover it',
+                              style: context.tt.bodySmall!.copyWith(
+                                color: c.accent,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A bill: Paid, part paid, or still due, at its set amount.
+class _BillRow extends StatelessWidget {
+  const _BillRow(this.l);
+  final BudgetLine l;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    // A bill paid within a few dirhams of its set amount is paid: "AED 1 due"
+    // on a 400 bill is rounding, not a bill.
+    final slack = billSlack(l.planned);
+    final paid = l.spent >= l.planned - slack;
+    final over = l.spent > l.planned + slack;
+    final String status;
+    final Color tone;
+    if (over) {
+      status = '${Money.aed(l.spent - l.planned, decimals: false)} more';
+      tone = c.negative;
+    } else if (paid) {
+      status = 'Paid';
+      tone = c.positive;
+    } else if (l.spent > 0) {
+      status = '${Money.aed(l.planned - l.spent, decimals: false)} due';
+      tone = c.textPrimary;
+    } else {
+      status = 'Due';
+      tone = c.textPrimary;
+    }
+    return ListRow(
+      key: Key('bill_${l.category.id}'),
+      leading: CategoryIcon.well(l.category),
+      title: l.category.label,
+      subtitle: over
+          ? '${Money.aed(l.spent, decimals: false)} paid, ${Money.number(l.planned)} set'
+          : '${Money.aed(l.planned, decimals: false)} a month',
+      onTap: () => showWhySpent(context, l.spent, category: l.category),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (paid && !over) ...[
+            Icon(Icons.check_circle_rounded, size: 16, color: tone),
+            const SizedBox(width: 4),
+          ],
+          Text(status, style: PulseTheme.amount(tone, size: 15)),
+        ],
+      ),
+    );
+  }
+}

@@ -112,10 +112,14 @@ class MockRow {
 }
 
 class GuideStep {
-  const GuideStep(this.title, this.body, {this.mock, this.action});
+  const GuideStep(this.title, this.body, {this.mock, this.action, this.shot});
   final String title;
   final String body;
   final MockSpec? mock;
+
+  /// A real iPhone screenshot of this step (assets/guide/), shown instead of
+  /// the drawn [mock]. Taken from a working setup on iOS 26.
+  final String? shot;
   final GuideAction? action;
 }
 
@@ -258,23 +262,29 @@ final _wallet = <GuideStep>[
   ),
   GuideStep(
     'Add Record Payment',
-    'You now see "Receive transactions as input". Below it, tap Search '
+    'You now see "Receive transaction as input". Below it, tap Search '
         'Actions, type Record Payment and tap it. It shows as "Record payment '
         'Shortcut Input". Leave Shortcut Input as it is.',
     mock: _search('Record Payment'),
+    shot: 'assets/guide/wallet_record_payment.jpg',
   ),
   const GuideStep(
-    'Check it, then tap the tick',
-    'The action must say Shortcut Input in blue. If it shows a light word '
-        'Payment instead, tap it and choose Shortcut Input. Tap the tick at '
-        'the top right.',
+    'Give it the amount, shop and card',
+    'iOS only passes the shop name on its own, so point each field at the '
+        'payment once. Tap the arrow next to Shortcut Input. Tap Amount, '
+        'choose Shortcut Input, then tap the blue Shortcut Input and choose '
+        'Amount. Do the same for Merchant (choose Merchant) and Card (choose '
+        'Card or Pass). Tap the tick at the top right.',
     mock: MockSpec(
       title: 'When I tap any of my Wallet…',
       rows: [
-        MockRow('Receive transactions as input'),
-        MockRow('Record payment', chip: 'Shortcut Input', highlight: true),
+        MockRow('Record payment', chip: 'Shortcut Input'),
+        MockRow('Amount', chip: 'Amount', highlight: true),
+        MockRow('Merchant', chip: 'Merchant', highlight: true),
+        MockRow('Card', chip: 'Card or Pass', highlight: true),
       ],
     ),
+    shot: 'assets/guide/wallet_map_fields.jpg',
   ),
   const GuideStep(
     'Check it says Run Immediately',
@@ -341,6 +351,7 @@ final _sms = <GuideStep>[
         'type Record Bank SMS and tap it. It shows as "Record bank text '
         'Shortcut Input".',
     mock: _search('Record Bank SMS'),
+    shot: 'assets/guide/sms_record_bank_text.jpg',
   ),
   const GuideStep(
     'Tap Shortcut Input, choose Content',

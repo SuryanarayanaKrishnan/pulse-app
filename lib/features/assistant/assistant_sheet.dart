@@ -11,6 +11,7 @@ import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
+import '../../core/ai/assistant_routes.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../voice/voice_sheet.dart' show showVoiceLog;
 
@@ -60,7 +61,13 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     super.dispose();
   }
 
-  void _open(String route) {
+  /// [screen] is a screen name ("budget"), as the assistant's tools use.
+  /// It was handed to the router as is, which knows no "budget", so every
+  /// "open X" went nowhere (simulator run, 9 Dec).
+  void _open(String screen) {
+    final route =
+        routeForScreen(screen) ?? (screen.startsWith('/') ? screen : null);
+    if (route == null) return;
     final app = widget.appContext;
     if (mounted) Navigator.of(context).pop();
     if (!app.mounted) return;
@@ -73,7 +80,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
 
   void _send() {
     final t = _text.text;
-    if (t.trim().isEmpty) return;
+    if (t.trim().isEmpty || ref.read(assistantChatProvider).busy) return;
     HapticFeedback.selectionClick();
     _text.clear();
     ref.read(assistantChatProvider.notifier).send(t);
@@ -180,7 +187,10 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                     child: TextField(
                       key: const Key('assistant_input'),
                       controller: _text,
-                      enabled: !chat.busy,
+                      // Read-only, not disabled, while it works: disabling
+                      // drops the keyboard, so the next question needed an
+                      // extra tap (and broke typing in the simulator run).
+                      readOnly: chat.busy,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
                       decoration: const InputDecoration(
@@ -301,9 +311,25 @@ class _Chat extends StatelessWidget {
         if (chat.busy)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.sm),
-            child: Text(
-              'Thinking on this phone…',
-              style: tt.bodySmall?.copyWith(color: c.textSecondary),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    '${chat.step ?? 'Thinking on this phone'}…',
+                    key: const Key('assistant_step'),
+                    style: tt.bodySmall?.copyWith(color: c.textSecondary),
+                  ),
+                ),
+              ],
             ),
           ),
       ],

@@ -126,6 +126,7 @@ flutter:
     - assets/merchant_map.json
     - assets/merchant_offers.json
     - assets/voice/
+    - assets/guide/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

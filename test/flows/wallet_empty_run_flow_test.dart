@@ -110,6 +110,41 @@ void main() {
     },
   );
 
+  // surya, 8 Dec: "this wallet automation is not working". With Shortcut
+  // Input in the action, iOS passes the Wallet transaction as only its name.
+  test('only the shop name arrives: nothing stored, Home shows the Amount fix', () async {
+    final r = Rig();
+    await r.init(AppleInboxCapturePlatform());
+    // What Record Payment now writes when only the name came.
+    inbox.add({
+      'id': 'n1',
+      'amount': '',
+      'merchant': '',
+      'ts': ts,
+      'diag': 'payment_name_only;amount_unset',
+    });
+    await r.service.drain();
+    expect(await r.repo.transactions(), isEmpty);
+    final card = await homeCard(r);
+    expect(card.kind, AutoCaptureCardKind.fixInput);
+    expect(card.source, CaptureSource.wallet);
+
+    // After the fix: Amount mapped, Merchant left alone; the name is the shop.
+    inbox.add({
+      'id': 'n2',
+      'amount': 'AED 25.00',
+      'merchant': '',
+      'raw': 'Carrefour',
+      'ts': ts,
+    });
+    await r.service.drain();
+    final txs = await r.repo.transactions();
+    expect(txs, hasLength(1));
+    expect(txs.single.amount, 25.0);
+    expect(txs.single.merchant, contains('Carrefour'));
+    expect((await homeCard(r)).kind, isNot(AutoCaptureCardKind.fixInput));
+  });
+
   test('empty bank-text run: Home shows the bank text fix', () async {
     final r = Rig();
     await r.init(AppleInboxCapturePlatform());

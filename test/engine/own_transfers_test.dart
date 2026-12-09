@@ -75,6 +75,50 @@ void main() {
     expect(v?.counterpartyId, 'msqcc');
   });
 
+  // Release QA 9 Dec: with an Emirates NBD card in the wallet, the Apple Pay
+  // purchase "AED 120 at NOON.COM, card Emirates NBD" was filed as paying
+  // that card. The card in the text is the one that PAID: still a purchase.
+  test('a purchase that names the paying card is not a card payment', () {
+    const enbdCard = OwnAccountRef(
+      id: 'enbdcc',
+      type: 'credit_card',
+      institution: 'Emirates NBD',
+      name: 'Emirates NBD Visa',
+    );
+    const applePay = OwnAccountRef(id: 'ap', type: 'cash', name: 'Apple Pay');
+    for (final source in [applePay, mashreq]) {
+      final v = classifyOwnTransfer(
+        merchant: 'NOON.COM',
+        text: 'Apple Pay NOON.COM AED 120.00 Emirates NBD',
+        direction: Direction.debit,
+        source: source,
+        accounts: [...all, enbdCard, applePay],
+      );
+      expect(v, isNull, reason: 'source ${source.id}');
+    }
+    // A bank text naming the card used: also a purchase.
+    expect(
+      run(
+        'CARREFOUR',
+        Direction.debit,
+        mashreq,
+        text: 'Purchase of AED 45 at CARREFOUR with your SIB card',
+      ),
+      isNull,
+    );
+    // Paying the card itself is still caught by the merchant.
+    expect(
+      classifyOwnTransfer(
+        merchant: 'EMIRATES NBD CARD',
+        text: 'AED 500 paid to EMIRATES NBD CARD',
+        direction: Direction.debit,
+        source: mashreq,
+        accounts: [...all, enbdCard],
+      )?.kind,
+      OwnTransferKind.cardBill,
+    );
+  });
+
   test('transfer to own account, by wording and by account number', () {
     expect(
       run('IPI TRANSFER OWN ACCOUNT', Direction.debit, mashreq)?.kind,

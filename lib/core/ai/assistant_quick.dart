@@ -1,0 +1,690 @@
+/// Everyday questions and actions answered by rules, before the model.
+///
+/// Like bank texts (rules first, the model only for the rest), Ask Pulse now
+/// reads the common asks itself: what did I spend on X, how much can I
+/// spend, how is my budget, open a screen, which card, my cards, my
+/// subscriptions, net worth, recent payments, add a payment, move a payment,
+/// set a budget, add a category, remember something. The answer is a plain
+/// sentence built from the real numbers. Changes still go through the tools,
+/// so they are only proposed and the person confirms.
+///
+/// Why: on a phone the downloaded model is the 0.5B one. It picks a tool but
+/// rarely writes the final answer, so almost every real question ended with
+/// "I could not finish that" (tester report 2026-12-07, fifth try).
+library;
+
+import '../../data/models.dart';
+import '../engine/voice_entry.dart';
+import 'assistant_catalog.dart';
+import 'assistant_tools.dart';
+
+/// A step to show while working, like "Looking at your payments".
+typedef AssistantStep = void Function(String step);
+
+String _money(double v) {
+  final neg = v < 0;
+  final s = v.abs().toStringAsFixed(v.abs() >= 1000 ? 0 : 2);
+  final withCommas = s.replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+    (m) => '${m[1]},',
+  );
+  return '${neg ? '-' : ''}AED $withCommas';
+}
+
+String _norm(String s) => s
+    .toLowerCase()
+    .replaceAllMapped(RegExp(r'(\d),(\d)'), (m) => '${m[1]}${m[2]}')
+    .replaceAll(RegExp(r"[^a-z0-9.&' ]"), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+/// Words people use for a category, matched against its label.
+const _categoryWords = <String, List<String>>{
+  'food': ['dining', 'eating', 'restaurant', 'groceries', 'food'],
+  'eating': ['dining', 'eating', 'restaurant'],
+  'restaurants': ['dining', 'eating', 'restaurant'],
+  'delivery': ['dining', 'delivery'],
+  'coffee': ['coffee', 'cafe', 'dining', 'eating'],
+  'grocery': ['groceries', 'grocery', 'supermarket'],
+  'groceries': ['groceries', 'grocery', 'supermarket'],
+  'supermarket': ['groceries', 'supermarket'],
+  'petrol': ['fuel', 'petrol', 'transport'],
+  'fuel': ['fuel', 'petrol', 'transport'],
+  'taxi': ['transport', 'taxi', 'ride'],
+  'uber': ['transport', 'taxi', 'ride'],
+  'careem': ['transport', 'taxi', 'ride'],
+  'transport': ['transport'],
+  'shopping': ['shopping'],
+  'clothes': ['shopping', 'clothes'],
+  'bills': ['bills', 'utilities'],
+  'utilities': ['utilities', 'bills'],
+  'rent': ['rent', 'housing'],
+  'fun': ['entertainment', 'fun'],
+  'movies': ['entertainment'],
+  'entertainment': ['entertainment'],
+  'health': ['health', 'medical', 'pharmacy'],
+  'travel': ['travel'],
+};
+
+/// The categories [phrase] names, best first. Empty when none.
+List<SpendCategory> matchCategories(String phrase, List<SpendCategory> all) {
+  final p = _norm(phrase);
+  if (p.isEmpty) return const [];
+  final exact = all.where((c) => _norm(c.label) == p).toList();
+  if (exact.isNotEmpty) return exact;
+  final words = p.split(' ');
+  final hints = <String>{
+    for (final w in words) ...?_categoryWords[w],
+    for (final w in words)
+      if (w.length >= 3) w,
+  };
+  final scored = <(int, SpendCategory)>[];
+  for (final c in all) {
+    final label = _norm(c.label);
+    var s = 0;
+    for (final h in hints) {
+      if (label.contains(h)) s += h.length;
+    }
+    if (s > 0) scored.add((s, c));
+  }
+  scored.sort((a, b) => b.$1 - a.$1);
+  return [for (final x in scored) x.$2];
+}
+
+/// Screen words people say, mapped to the assistant's screen names.
+const _screenWords = <String, String>{
+  'home': 'home',
+  'budget': 'budget',
+  'budgets': 'budget',
+  'categories': 'categories',
+  'rules': 'rules',
+  'activity': 'activity',
+  'transactions': 'activity',
+  'payments': 'activity',
+  'review': 'review',
+  'cards': 'cards',
+  'card': 'cards',
+  'best cards': 'best_cards',
+  'which card': 'which_card',
+  'splits': 'splits',
+  'split': 'splits',
+  'wealth': 'wealth',
+  'assets': 'wealth',
+  'net worth': 'wealth',
+  'goals': 'goals',
+  'subscriptions': 'subscriptions',
+  'reports': 'reports',
+  'report': 'reports',
+  'statements': 'statements',
+  'household': 'household',
+  'family': 'family',
+  'vault': 'vault',
+  'connections': 'connections',
+  'backup': 'backup',
+  'privacy': 'privacy',
+  'ai': 'ai',
+  'plus': 'plus',
+  'settings': 'settings',
+};
+
+/// The period a question is about: this pay cycle unless it says otherwise.
+class _Period {
+  const _Period(this.label, this.from);
+  final String label;
+  final DateTime from;
+}
+
+_Period _period(String t, DateTime now, BudgetOverview o) {
+  final today = DateTime(now.year, now.month, now.day);
+  if (RegExp(r'\btoday\b').hasMatch(t)) return _Period('today', today);
+  if (RegExp(r'\byesterday\b').hasMatch(t)) {
+    return _Period('since yesterday', today.subtract(const Duration(days: 1)));
+  }
+  if (RegExp(r'\b(this|last 7 days|past) week\b|\bthis week\b').hasMatch(t)) {
+    return _Period(
+      'in the last 7 days',
+      today.subtract(const Duration(days: 6)),
+    );
+  }
+  final into = (o.daysInMonth - o.daysLeft).clamp(0, 31);
+  return _Period('this month', today.subtract(Duration(days: into)));
+}
+
+class _Q {
+  _Q(this.env, this.step, this.now);
+  final AssistantEnv env;
+  final AssistantStep step;
+  final DateTime now;
+
+  Future<List<Transaction>> recent(DateTime from) async {
+    final out = <Transaction>[];
+    String? cursor;
+    for (var i = 0; i < 10; i++) {
+      final p = await env.repo.transactionsPage(cursor: cursor, limit: 100);
+      var older = false;
+      for (final t in p.items) {
+        if (t.date.isBefore(from)) {
+          older = true;
+          continue;
+        }
+        out.add(t);
+      }
+      cursor = p.nextCursor;
+      if (cursor == null || older) break;
+    }
+    return out;
+  }
+
+  bool spend(Transaction t) =>
+      !t.isIncome && !t.excluded && !t.isOwnTransfer && !t.pendingHold;
+
+  Future<AssistantTurn?> propose(String tool, Map<String, Object?> args) async {
+    final spec = assistantTools.firstWhere((t) => t.name == tool);
+    try {
+      final r = await spec.run(Args(args), env);
+      if (r is ChangeResult) {
+        return AssistantTurn('Here is the change. Confirm to apply it.', [
+          ProposedChange(tool, r.summary, r.apply),
+        ]);
+      }
+      if (r is ReadResult) return AssistantTurn(r.text, const []);
+    } on ToolError catch (e) {
+      return AssistantTurn('I could not do that: ${e.message}.', const []);
+    }
+    return null;
+  }
+}
+
+/// Answers [userText] with rules, or returns null to let the model try.
+Future<AssistantTurn?> quickAnswer(
+  String userText,
+  AssistantEnv env, {
+  AssistantStep? onStep,
+  DateTime? now,
+}) async {
+  final t = _norm(userText);
+  if (t.isEmpty) return null;
+  final q = _Q(env, onStep ?? (_) {}, now ?? DateTime.now());
+
+  // ---- actions (proposed, confirmed by the person) -----------------------
+  final remember = RegExp(r'^(please )?remember (that )?(.+)$').firstMatch(t);
+  if (remember != null) {
+    q.step('Getting that ready');
+    return q.propose('remember', {
+      'note': userText.trim().replaceFirst(
+        RegExp(r'^(please )?remember (that )?', caseSensitive: false),
+        '',
+      ),
+    });
+  }
+
+  final catAndBudget = RegExp(
+    r'^(add|create|make)( a| an)?( new)? (.+?) (category|column) (and|with) (set )?(its |a |the )?budget (of |to |at )?(aed )?(\d+(\.\d+)?)',
+  ).firstMatch(t);
+  if (catAndBudget != null) {
+    final name = _title(catAndBudget.group(4)!);
+    q.step('Getting that ready');
+    final a = await q.propose('create_category', {'name': name});
+    final b = await q.propose('set_budget', {
+      'category': name,
+      'monthly': double.parse(catAndBudget.group(11)!),
+    });
+    final all = [...?a?.proposals, ...?b?.proposals];
+    if (all.length == 2) {
+      return AssistantTurn('Here are 2 changes. Confirm to apply them.', all);
+    }
+    return a ?? b;
+  }
+
+  final newCat =
+      RegExp(r'^(add|create|make|new)( a| an)?( new)? (.+?) (category|column)$')
+          .firstMatch(t) ??
+      RegExp(
+        r'^(add|create|make)( a| an)?( new)? (category|column) (called |named )?(.+)$',
+      ).firstMatch(t);
+  if (newCat != null) {
+    final name = newCat.groupCount >= 6 && newCat.group(6) != null
+        ? newCat.group(6)!
+        : newCat.group(4)!;
+    q.step('Getting that ready');
+    return q.propose('create_category', {'name': _title(name)});
+  }
+
+  String? budgetName, budgetAmount;
+  final sb1 = RegExp(
+    r'^(set|make|change|put)( my| the)? (.+?) budget (to|at|=) (aed )?(\d[\d,]*(\.\d+)?)',
+  ).firstMatch(t);
+  final sb2 = RegExp(
+    r'^(set )?(the |my )?budget (for )?(.+?) (to|at|=|is) (aed )?(\d[\d,]*(\.\d+)?)',
+  ).firstMatch(t);
+  if (sb1 != null) {
+    budgetName = sb1.group(3);
+    budgetAmount = sb1.group(6);
+  } else if (sb2 != null) {
+    budgetName = sb2.group(4);
+    budgetAmount = sb2.group(7);
+  }
+  if (budgetName != null && budgetAmount != null) {
+    final name = budgetName;
+    final amount = budgetAmount.replaceAll(',', '');
+    q.step('Checking your categories');
+    final cats = matchCategories(name, await env.repo.categories());
+    // Unsure: let the model try (it can create the category in the same go).
+    if (cats.isEmpty) return null;
+    return q.propose('set_budget', {
+      'category': cats.first.label,
+      'monthly': double.parse(amount),
+    });
+  }
+
+  final move = RegExp(
+    r'^(move|put|change|recategori[sz]e)( my)?( the)?( last| latest)? (.+?)( payment| transaction| spend| one)? (to|into|under|as) (.+)$',
+  ).firstMatch(t);
+  if (move != null) {
+    final what = move.group(5)!.trim();
+    final target = move.group(8)!.trim();
+    q.step('Looking at your payments');
+    final cats = matchCategories(target, await env.repo.categories());
+    if (cats.isEmpty) return null;
+    final txs = await q.recent(q.now.subtract(const Duration(days: 120)));
+    final hit =
+        txs.where((x) => _norm(x.merchant).contains(_norm(what))).toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+    if (hit.isEmpty) return null;
+    return q.propose('move_transaction', {
+      'transaction_id': hit.first.id,
+      'category': cats.first.label,
+    });
+  }
+
+  final add = RegExp(
+    r'^(add|log|record|i spent|i paid|spent|paid|i bought|bought)\b',
+  ).hasMatch(t);
+  if (add &&
+      RegExp(r'\d').hasMatch(t) &&
+      !RegExp(r'\b(budget|category|column|rule|card|goal|group)\b')
+          .hasMatch(t)) {
+    q.step('Reading the amount and shop');
+    final cats = await env.repo.categories();
+    final d = parseVoiceEntry(
+      userText.replaceFirst(
+        RegExp(
+          r'^\s*(add|log|record)\s+(a\s+)?(payment\s+(of\s+)?)?',
+          caseSensitive: false,
+        ),
+        '',
+      ),
+    );
+    final amount = d.amount;
+    if (amount != null && amount > 0 && !d.income) {
+      final byId = cats.where((c) => c.id == d.categoryId).firstOrNull;
+      final cat =
+          byId ??
+          matchCategories(d.merchant ?? userText, cats).firstOrNull ??
+          cats.where((c) => _norm(c.label) == 'other').firstOrNull ??
+          cats.first;
+      return q.propose('add_transaction', {
+        'merchant': d.merchant ?? cat.label,
+        'amount': amount,
+        'category': cat.label,
+      });
+    }
+  }
+
+  // ---- navigation ----------------------------------------------------------
+  final open = RegExp(
+    r'^(open|show( me)?|go to|take me to|navigate to)( the| my)? (.+?)( screen| page| tab)?$',
+  ).firstMatch(t);
+  if (open != null) {
+    final screen = _screenWords[open.group(4)!.trim()];
+    if (screen != null) {
+      env.navigate(screen);
+      return AssistantTurn(
+        'Opening ${_title(screen.replaceAll('_', ' '))}.',
+        const [],
+      );
+    }
+  }
+
+  // ---- questions -------------------------------------------------------------
+  if (RegExp(
+    r'(safe to spend|can i (still )?spend|how much (can i|do i have|is) (left|spend)|left to spend|can i afford|how much (money )?(do i have )?left)',
+  ).hasMatch(t)) {
+    q.step('Checking your budget and bills');
+    final s = await env.repo.safeToSpend();
+    if (s.available <= 0 || s.today <= 0) {
+      return AssistantTurn(
+        'Nothing is free to spend right now: bills and card dues coming '
+        'before payday (${s.daysLeft} days away) already take what is left. '
+        'Open Budget to see where it goes.',
+        const [],
+      );
+    }
+    return AssistantTurn(
+      'You can spend about ${_money(s.today)} today. '
+      '${_money(s.available)} is free until payday, ${s.daysLeft} days away, '
+      'after bills and card dues.',
+      const [],
+    );
+  }
+
+  // Only a question about them: "netflix is not a subscription" or "cancel
+  // spotify" is a change, and goes to the model with its tools.
+  if (RegExp(r'\bsubscriptions?\b').hasMatch(t) &&
+      !RegExp(
+        r"\b(not|isn'?t|stop|cancel|ignore|pause|remove|delete|rename|mark|is a)\b",
+      ).hasMatch(t)) {
+    q.step('Looking at your subscriptions');
+    final r = await q.propose('list_subscriptions', const {});
+    final text = (r?.say ?? '')
+        .replaceAllMapped(
+          RegExp(r'(\d{4})-(\d{2})-(\d{2})'),
+          (m) => _date(
+            DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)),
+          ),
+        )
+        .replaceAll('[priceRise]', '(price went up)')
+        .replaceAll('[trialEnding]', '(free trial ending)')
+        .replaceAll('[unused]', '(not used lately)')
+        .replaceAll(RegExp(r'\[\w+\]'), '')
+        .replaceAll('; ', '\n');
+    return AssistantTurn(
+      text.isEmpty || text.startsWith('no ')
+          ? 'I have not found any subscriptions yet.'
+          : 'Your subscriptions: $text',
+      const [],
+    );
+  }
+
+  if (RegExp(r'\bnet ?worth\b|\bhow much am i worth\b|\bmy assets\b')
+      .hasMatch(t)) {
+    q.step('Adding up what you own and owe');
+    final nw = await env.repo.netWorth();
+    return AssistantTurn('Your net worth is ${_money(nw.total)}.', const []);
+  }
+
+  final cardAsk = RegExp(
+    r'(which|what|best) card (should i use |to use |do i use )?(at|for|on) (.+)$',
+  ).firstMatch(t);
+  if (cardAsk != null) {
+    final where = cardAsk
+        .group(4)!
+        .replaceAll(RegExp(r'\b(today|now)\b'), '')
+        .trim();
+    q.step('Comparing your cards');
+    final cats = await env.repo.categories();
+    var cat = matchCategories(where, cats).firstOrNull;
+    if (cat == null) {
+      // A shop: use the category of your last payment there.
+      final txs = await q.recent(q.now.subtract(const Duration(days: 365)));
+      cat = txs
+          .where((x) => _norm(x.merchant).contains(_norm(where)))
+          .map((x) => x.category)
+          .firstOrNull;
+    }
+    if (cat == null) return null;
+    final picks = await env.repo.bestCard(cat, 100);
+    if (picks.isEmpty) {
+      return const AssistantTurn(
+        'Add your cards first, then I can compare them.',
+        [],
+      );
+    }
+    final p = picks.first;
+    return AssistantTurn(
+      'Use ${p.name} for ${cat.label.toLowerCase()}: about '
+      '${p.ratePct.toStringAsFixed(1)}% back${p.hitsCap ? ' (it is near its monthly cap)' : ''}.'
+      '${picks.length > 1 ? ' Next best: ${picks[1].name}, ${picks[1].ratePct.toStringAsFixed(1)}%.' : ''}',
+      const [],
+    );
+  }
+
+  if (RegExp(
+    r'\b(my cards|card due|cards due|when is my .*due|due date|what do i owe|card bills?)\b',
+  ).hasMatch(t)) {
+    q.step('Looking at your cards');
+    final cards = await env.repo.myCards();
+    if (cards.isEmpty)
+      return const AssistantTurn('You have not added any cards yet.', []);
+    final lines = [
+      for (final c in cards)
+        '${c.name} ••${c.last4}: owes ${_money(c.balance)}'
+            '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}',
+    ];
+    return AssistantTurn(lines.join('\n'), const []);
+  }
+
+  final recentAsk = RegExp(
+    r'(last|latest|recent) (few )?(payments?|transactions?|spends?|purchases?)|what did i (buy|spend on)( today| recently| yesterday)?$',
+  ).hasMatch(t);
+  if (recentAsk) {
+    q.step('Looking at your payments');
+    final txs = (await q.recent(q.now.subtract(const Duration(days: 60))))
+        .where(q.spend)
+        .take(5)
+        .toList();
+    if (txs.isEmpty) return const AssistantTurn('No payments yet.', []);
+    return AssistantTurn(
+      [
+        'Your last ${txs.length} payments:',
+        for (final x in txs)
+          '${_date(x.date)}  ${x.merchant}  ${_money(x.spendAmount)}',
+      ].join('\n'),
+      const [],
+    );
+  }
+
+  // "Should I lower my dining budget?": the pace this month, and a number.
+  final adv = RegExp(
+    r'\b(should i|can i|do i need to|is it ok to)\b.*\b(lower|reduce|cut|raise|increase|change)\b.*?\b(?:my |the )?(.+?) budget\b',
+  ).firstMatch(t);
+  if (adv != null) {
+    q.step('Looking at your budget');
+    final o = await env.repo.budgetOverview();
+    final cats = matchCategories(adv.group(3)!, await env.repo.categories());
+    final line = cats.isEmpty
+        ? null
+        : o.lines
+              .where((l) => cats.any((c) => c.id == l.category.id))
+              .firstOrNull;
+    if (line != null && line.planned > 0) {
+      final done = (o.daysInMonth - o.daysLeft).clamp(1, o.daysInMonth);
+      final pace = line.spent / done * o.daysInMonth;
+      final name = line.category.label;
+      final round = (pace / 50).ceil() * 50.0;
+      final String advice;
+      if (pace > line.planned * 1.05) {
+        advice =
+            'At this pace you will spend about ${_money(pace)}, over the '
+            '${_money(line.planned)} budget. Cut back, or raise it to about '
+            '${_money(round)}.';
+      } else if (pace < line.planned * 0.7) {
+        advice =
+            'At this pace you will spend about ${_money(pace)}, well under '
+            '${_money(line.planned)}. You could lower it to about '
+            '${_money(round)}.';
+      } else {
+        advice =
+            'At this pace you will spend about ${_money(pace)} of '
+            '${_money(line.planned)}. It looks about right.';
+      }
+      return AssistantTurn(
+        '$name: ${_money(line.spent)} spent so far, ${o.daysLeft} days left. '
+        '$advice Say "set $name budget to …" to change it.',
+        const [],
+      );
+    }
+  }
+
+  // "Why is my spending so high?", "where is my money going": the biggest
+  // categories this month against their budgets, and the biggest payment.
+  if (RegExp(
+    r"\b(why|where)\b.*\b(spend|spent|spending|money|expenses?)\b|\b(biggest|largest|top) (expenses?|spends?|payments?|categories)\b|where (is|does) my money go",
+  ).hasMatch(t)) {
+    q.step('Looking at where your money went');
+    final o = await env.repo.budgetOverview();
+    final top = [
+      for (final l in o.lines)
+        if (l.spent > 0) l,
+    ]..sort((a, b) => b.spent.compareTo(a.spent));
+    final txs =
+        (await q.recent(
+            q.now.subtract(Duration(days: o.daysInMonth - o.daysLeft)),
+          )).where(q.spend).toList()
+          ..sort((a, b) => b.spendAmount.compareTo(a.spendAmount));
+    if (top.isEmpty && txs.isEmpty) {
+      return const AssistantTurn('No payments this month yet.', []);
+    }
+    String cat(BudgetLine l) =>
+        '${l.category.label} ${_money(l.spent)}'
+        '${l.planned > 0 ? (l.spent > l.planned ? ' (over its ${_money(l.planned)} budget)' : ' of ${_money(l.planned)}') : ''}';
+    return AssistantTurn(
+      [
+        'This month you have spent ${_money(o.spent)}'
+            '${o.planned > 0 ? ' of ${_money(o.planned)}' : ''}.',
+        if (top.isNotEmpty) 'Most went to ${top.take(3).map(cat).join(', ')}.',
+        if (txs.isNotEmpty)
+          'Biggest payment: ${txs.first.merchant} ${_money(txs.first.spendAmount)} on ${_date(txs.first.date)}.',
+      ].join(' '),
+      const [],
+    );
+  }
+
+  final spendAsk =
+      RegExp(r'\b(spend|spent|spending|expenses?|cost me)\b').hasMatch(t) &&
+      RegExp(r'^(how much|what|whats|show|total|my)\b|\bhow much\b')
+          .hasMatch(t);
+  final budgetAsk =
+      RegExp(r'\bbudget\b').hasMatch(t) &&
+      RegExp(r'\b(how|status|doing|going|left|over|track)\b').hasMatch(t);
+  if (spendAsk || budgetAsk) {
+    q.step('Looking at your payments');
+    final o = await env.repo.budgetOverview();
+    final per = _period(t, q.now, o);
+    final target = RegExp(
+      r'\b(on|at|for|in) (.+?)( this| last| today| yesterday| so far| in total|\?|$)',
+    ).firstMatch(t)?.group(2)?.trim();
+    if (budgetAsk && (target == null || target == 'budget')) {
+      final over = [
+        for (final l in o.lines)
+          if (l.planned > 0 && l.spent > l.planned) l,
+      ]..sort((a, b) => (b.spent - b.planned).compareTo(a.spent - a.planned));
+      return AssistantTurn(
+        'This month you have spent ${_money(o.spent)} of ${_money(o.planned)}, '
+        'with ${o.daysLeft} days left.'
+        '${over.isEmpty ? ' Every category is within budget.' : ' Over budget: ${over.take(3).map((l) => '${l.category.label} by ${_money(l.spent - l.planned)}').join(', ')}.'}',
+        const [],
+      );
+    }
+    final txs = (await q.recent(per.from)).where(q.spend).toList();
+    if (target == null || target.isEmpty) {
+      final total = txs.fold<double>(0, (s, x) => s + x.spendAmount);
+      return AssistantTurn(
+        'You spent ${_money(total)} ${per.label} across ${txs.length} payment${txs.length == 1 ? '' : 's'}.',
+        const [],
+      );
+    }
+    final cats = matchCategories(target, await env.repo.categories());
+    final byShop = txs
+        .where((x) => _norm(x.merchant).contains(_norm(target)))
+        .toList();
+    if (byShop.isNotEmpty) {
+      final total = byShop.fold<double>(0, (s, x) => s + x.spendAmount);
+      return AssistantTurn(
+        'You spent ${_money(total)} at ${byShop.first.merchant} ${per.label} '
+        '(${byShop.length} payment${byShop.length == 1 ? '' : 's'}).',
+        const [],
+      );
+    }
+    if (cats.isNotEmpty) {
+      String part(SpendCategory c) {
+        final sum = txs
+            .where((x) => x.category.id == c.id)
+            .fold<double>(0, (s, x) => s + x.spendAmount);
+        final line = per.label == 'this month'
+            ? o.lines.where((l) => l.category.id == c.id).firstOrNull
+            : null;
+        return '${_money(sum)} on ${c.label}'
+            '${line != null && line.planned > 0 ? ' (budget ${_money(line.planned)})' : ''}';
+      }
+
+      final picked = cats.take(2).toList();
+      if (picked.length == 1) {
+        return AssistantTurn(
+          'You spent ${part(picked.first)} ${per.label}.',
+          const [],
+        );
+      }
+      final total = txs
+          .where((x) => picked.any((c) => c.id == x.category.id))
+          .fold<double>(0, (s, x) => s + x.spendAmount);
+      return AssistantTurn(
+        'You spent ${_money(total)} ${per.label}: ${part(picked[0])} and ${part(picked[1])}.',
+        const [],
+      );
+    }
+    return AssistantTurn(
+      'I found no payments for "$target" ${per.label}.',
+      const [],
+    );
+  }
+  return null;
+}
+
+String _title(String s) => s
+    .split(' ')
+    .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+    .join(' ');
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+String _date(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+
+/// What to show while a tool runs.
+String stepFor(String tool) {
+  if (tool.contains('transaction') || tool == 'search_transactions') {
+    return 'Looking at your payments';
+  }
+  if (tool.contains('budget') || tool == 'safe_to_spend')
+    return 'Checking your budget';
+  if (tool.contains('card')) return 'Looking at your cards';
+  if (tool.contains('categor')) return 'Checking your categories';
+  if (tool.contains('split') || tool.contains('group'))
+    return 'Looking at your splits';
+  if (tool.contains('subscription')) return 'Looking at your subscriptions';
+  if (tool.contains('invest') || tool.contains('buy'))
+    return 'Looking at your investing plans';
+  if (tool.contains('asset') || tool.contains('account'))
+    return 'Looking at what you own';
+  if (tool == 'open_screen') return 'Opening the screen';
+  if (tool.contains('memory') || tool == 'remember' || tool == 'forget')
+    return 'Checking what I remember';
+  return 'Working on it';
+}
+
+/// True when [text] asks something rather than tells Pulse to change
+/// something: a question must never come back as a change to confirm.
+bool isQuestion(String text) {
+  final t = _norm(text);
+  if (RegExp(
+    r'^(please |can you |could you )?(add|set|move|change|create|make|delete|remove|rename|mark|cancel|stop|ignore|pause|log|record|remember|split)\b',
+  ).hasMatch(t)) {
+    return false;
+  }
+  return t.endsWith('?') ||
+      RegExp(
+        r'^(why|what|whats|how|hows|which|when|where|who|is|are|am|do|does|did|was|were|should|will|tell me|explain)\b',
+      ).hasMatch(t);
+}
