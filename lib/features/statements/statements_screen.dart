@@ -361,6 +361,9 @@ class _Sources extends ConsumerWidget {
           subtitleColor: cloud.isReady && reauth != null && active == null
               ? c.warning
               : null,
+          onTap: active != null && cloud.isReady
+              ? null
+              : () => connectGmail(context, ref),
           trailing: active != null && cloud.isReady
               ? Icon(Icons.check_rounded, color: c.positive, size: 20)
               : TextAction(
@@ -374,8 +377,11 @@ class _Sources extends ConsumerWidget {
         ),
         ListRow(
           leading: const IconWell(Icons.upload_file_outlined),
+          key: const Key('statements_add_row'),
           title: 'Add a statement',
           subtitle: 'PDF, CSV or Excel, read on this phone',
+          // The whole row opens the picker, not only "Choose".
+          onTap: () => uploadStatement(context, ref),
           trailing: TextAction(
             'Choose',
             onTap: () => uploadStatement(context, ref),
