@@ -738,6 +738,23 @@ SheetAnalysis analyzeSheets(
   }
   out.warnings.addAll(notes);
   final hasLedger = results.values.any((r) => r.$1 == SheetKind.ledger);
+  // Is the ledger filed under the grid's own items (Rent, Groceries...)? Then
+  // an item it never mentions was tracked on the grid alone, and the grid's
+  // Actual months are its history. A ledger of shop names (Lulu, Carrefour)
+  // would count the same money twice, so then the ledger alone is history.
+  final gridKeys = <String>{
+    for (final r in results.values)
+      if (r.$1 == SheetKind.monthlyGrid)
+        for (final it in (r.$2 as _Grid).items) _key(it.label),
+  };
+  final ledgerTxs = [
+    for (final r in results.values)
+      if (r.$1 == SheetKind.ledger) ...(r.$2 as _Ledger).txs,
+  ];
+  final ledgerUsesGridItems =
+      ledgerTxs.isNotEmpty &&
+      ledgerTxs.where((t) => gridKeys.contains(_key(t.label))).length >=
+          ledgerTxs.length * 0.8;
   // Ledgers first, so a grid knows which items the ledger already covers.
   final ordered = results.entries.toList()
     ..sort(
@@ -773,7 +790,7 @@ SheetAnalysis analyzeSheets(
           // The ledger's payments are the history. An item the ledger never
           // mentions (its Actual typed straight into the grid) keeps the
           // grid's monthly totals, or that spending was lost.
-          if (!hasLedger || l.txCount == 0)
+          if (!hasLedger || (ledgerUsesGridItems && l.txCount == 0))
             it.actual.forEach((k, v) => l.actual[k] = v);
         }
       case SheetKind.flatList:

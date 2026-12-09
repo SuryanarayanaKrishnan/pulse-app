@@ -103,4 +103,22 @@ void main() {
     expect(f.kinds, {SheetKind.flatList});
     expect(f.labels.length, 2);
   });
+
+  test('a ledger of shop names never adds the grid\'s Actual on top', () {
+    final g = analyzeSheets({
+      'Ledger': [
+        ['Date', 'Item', 'Amount'],
+        ['2026-08-03', 'Lulu', '200'],
+        ['2026-08-09', 'Carrefour', '150'],
+      ],
+      'Budget': [
+        ['Item', 'Type', 'Jan', 'Feb', 'Aug'],
+        ['Groceries', 'Budget', '600', '600', '600'],
+        ['', 'Actual', '0', '0', '350'],
+      ],
+    });
+    final groceries = g.labels.values.firstWhere((x) => x.label == 'Groceries');
+    expect(groceries.actual, isEmpty);
+    expect(g.transactions, hasLength(2));
+  });
 }
