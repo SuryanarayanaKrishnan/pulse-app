@@ -153,7 +153,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     // was for, then where). Ties keep the first.
     for (final alt in h.alternatives) {
       final a = read(alt);
-      if (voiceDraftScore(a) > voiceDraftScore(d)) d = a;
+      if (voiceDraftScoreFor(a, _people) > voiceDraftScoreFor(d, _people)) {
+        d = a;
+      }
     }
     _draft = d;
     if (d.ready) {
