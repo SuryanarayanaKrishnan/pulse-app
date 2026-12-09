@@ -52,6 +52,8 @@ import 'fx_rows.dart';
 import 'ingest_pipeline.dart';
 import 'splits_store.dart';
 import '../digit_suggestion.dart';
+import 'card_assign.dart';
+import 'card_assign.dart' as assign show removeStatementPayments;
 import 'statement_service.dart';
 import '../../core/utils/app_clock.dart';
 
@@ -634,8 +636,9 @@ class LocalPulseRepository
     required SpendCategory category,
     DateTime? date,
     String? note,
+    String? accountId,
   }) async {
-    final acct = await _cashAccount();
+    final acct = await _payAccount(accountId);
     final catId = await _categoryId(category);
     final id = newId();
     final name = merchant.trim();
@@ -661,6 +664,44 @@ class LocalPulseRepository
         );
     return _txById(id);
   }
+
+  /// The card or account a payment was made with; cash when none is given
+  /// or the one given is gone.
+  Future<AccountRow> _payAccount(String? accountId) async {
+    if (accountId == null || accountId == cashAccountKey) return _cashAccount();
+    return await (db.select(db.accounts)
+              ..where((a) => a.id.equals(accountId) & a.deletedAt.isNull()))
+            .getSingleOrNull() ??
+        await _cashAccount();
+  }
+
+  @override
+  Future<int> setPaymentsCard(List<String> txIds, String accountId) async {
+    final target = await _payAccount(accountId);
+    return movePaymentsToAccount(
+      db,
+      pipeline,
+      txIds: txIds,
+      accountId: target.id,
+      clock: _clock,
+    );
+  }
+
+  @override
+  Future<int> setStatementCard(String statementId, String accountId) async {
+    final target = await _payAccount(accountId);
+    return setStatementAccount(
+      db,
+      pipeline,
+      statementId: statementId,
+      accountId: target.id,
+      clock: _clock,
+    );
+  }
+
+  @override
+  Future<int> removeStatementPayments(String statementId) => assign
+      .removeStatementPayments(db, statementId: statementId, clock: _clock);
 
   @override
   Future<void> setTransactionNote(String txId, String? note) async {

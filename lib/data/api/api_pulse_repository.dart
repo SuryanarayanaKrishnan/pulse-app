@@ -187,6 +187,7 @@ class ApiPulseRepository
     required SpendCategory category,
     DateTime? date,
     String? note,
+    String? accountId,
   }) async {
     var (accounts, categories) = await (_accounts(), _categories()).wait;
     // Prefer a cash account for manual entries; create one on first use.

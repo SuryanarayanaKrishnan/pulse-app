@@ -23,6 +23,7 @@ class StatementTxnResult {
     this.merged = 0,
     this.skipped = 0,
     this.accountId,
+    this.onPlaceholder = false,
   });
 
   /// Lines no other source had seen: new transactions.
@@ -35,9 +36,13 @@ class StatementTxnResult {
   /// Lines imported by an earlier statement (overlapping periods, re-reads).
   final int skipped;
 
-  /// The account the statement belongs to; null when none could be told, in
-  /// which case nothing was imported.
+  /// The account the lines went to; null only when there were no lines.
   final String? accountId;
+
+  /// Pulse could not tell which card or account the statement is for, so its
+  /// payments sit on a placeholder ("Card ending 1234", "Card not known")
+  /// until the person adds the card or sets it on a payment. Never a blocker.
+  final bool onPlaceholder;
 
   bool get imported => accountId != null;
   int get total => created + merged + skipped;
@@ -63,6 +68,9 @@ Future<AccountRow?> resolveStatementAccount(
 
   if (parsed.last4 != null) {
     var c = accts.where((a) => a.last4 == parsed.last4).toList();
+    // A real card always wins over a placeholder with the same digits.
+    final real = c.where((a) => !IngestPipeline.isAutoCard(a)).toList();
+    if (real.isNotEmpty) c = real;
     if (c.length > 1) {
       final narrowed = c.where(sameBank).toList();
       if (narrowed.isNotEmpty) c = narrowed;
@@ -71,7 +79,9 @@ Future<AccountRow?> resolveStatementAccount(
   }
   final c = [
     for (final a in accts)
+      // Never an account whose own digits say it is another one.
       if (sameBank(a) &&
+          (parsed.last4 == null || a.last4 == null) &&
           (wantType != null
               ? a.type == wantType
               : (a.type == 'bank' || a.type == 'wallet')))
@@ -118,30 +128,69 @@ Future<StatementTxnResult> importStatementTransactions(
   required ParsedStatement parsed,
   String? institution,
 }) async {
-  final account = await resolveStatementAccount(db, parsed, institution);
-  if (account == null || parsed.lines.isEmpty) {
-    return const StatementTxnResult();
+  if (parsed.lines.isEmpty) return const StatementTxnResult();
+  final inst = institution ?? parsed.institution;
+  // The card the person set for this statement wins; then the one Pulse can
+  // tell; else a placeholder, so the payments are never held back waiting
+  // for an answer (the card is optional and can be set any time later).
+  final stmtRow = await (db.select(
+    db.statements,
+  )..where((s) => s.id.equals(statementId))).getSingleOrNull();
+  AccountRow? account;
+  final chosen = stmtRow?.accountId;
+  if (chosen != null) {
+    account =
+        await (db.select(db.accounts)
+              ..where((a) => a.id.equals(chosen) & a.deletedAt.isNull()))
+            .getSingleOrNull();
   }
+  account ??= await resolveStatementAccount(db, parsed, institution);
+  var onPlaceholder = false;
+  if (account == null) {
+    final key = institutions.resolveKey(inst);
+    account = await pipeline.statementPlaceholder(
+      institution: key == null ? inst : institutions.get(key)?.name ?? inst,
+      last4: parsed.last4,
+      isAccount: parsed.kind == StatementKind.bankAccount,
+    );
+    onPlaceholder = true;
+  } else {
+    onPlaceholder = IngestPipeline.isAutoCard(account);
+  }
+  final acct = account;
   await (db.update(db.statements)..where((s) => s.id.equals(statementId)))
-      .write(StatementsCompanion(accountId: Value(account.id)));
+      .write(StatementsCompanion(accountId: Value(acct.id)));
 
   // Each line's stable key: the same line in an overlapping statement, or the
   // same statement read twice, is the same key. Identical lines on one day
-  // (two coffees) are told apart by their order.
-  final seen = <String, int>{};
-  final keys = <String>[];
+  // (two coffees) are told apart by their order. The key names the card by
+  // the statement's own bank and digits, not by Pulse's account, so a line
+  // first placed on a placeholder is still known once it moved to the card.
+  // Keys from before this (by account id) are still honoured.
+  final bankKey = institutions.resolveKey(inst) ?? normName(inst ?? '');
+  final seen = <String, int>{}, seenOld = <String, int>{};
+  final keys = <String>[], oldKeys = <String>[];
   for (final l in parsed.lines) {
-    final base =
-        'stmt|${account.id}|${l.postedOn.toIso()}|${l.direction.name}|'
+    final tail =
+        '${l.postedOn.toIso()}|${l.direction.name}|'
         '${l.amountMinor}|${normName(l.description)}';
+    final base =
+        'stmt2|${parsed.kind.name}|$bankKey|${parsed.last4 ?? ''}|$tail';
     final n = seen.update(base, (v) => v + 1, ifAbsent: () => 0);
     keys.add(sha256.convert(utf8.encode('$base|$n')).toString());
+    final old = 'stmt|${acct.id}|$tail';
+    final o = seenOld.update(old, (v) => v + 1, ifAbsent: () => 0);
+    oldKeys.add(sha256.convert(utf8.encode('$old|$o')).toString());
   }
-  final earlier = {
+  final earlierRows = {
     for (final r in await (db.select(
       db.rawIngests,
-    )..where((r) => r.externalHash.isIn(keys))).get())
+    )..where((r) => r.externalHash.isIn([...keys, ...oldKeys]))).get())
       r.externalHash: r.payload,
+  };
+  final earlier = <String, String>{
+    for (var i = 0; i < keys.length; i++)
+      keys[i]: ?(earlierRows[keys[i]] ?? earlierRows[oldKeys[i]]),
   };
   final done = earlier.keys.toSet();
   // Which transaction each line ended up as, kept on the statement line so the
@@ -166,7 +215,8 @@ Future<StatementTxnResult> importStatementTransactions(
     await _writeLineLinks(db, statementId, lineTx);
     return StatementTxnResult(
       skipped: parsed.lines.length,
-      accountId: account.id,
+      accountId: acct.id,
+      onPlaceholder: onPlaceholder,
     );
   }
   final lines = [for (final i in fresh) parsed.lines[i]];
@@ -182,7 +232,7 @@ Future<StatementTxnResult> importStatementTransactions(
     for (final t
         in await (db.select(db.transactions)..where(
               (t) =>
-                  t.accountId.equals(account.id) &
+                  t.accountId.equals(acct.id) &
                   t.deletedAt.isNull() &
                   t.statementLocked.equals(false) &
                   t.postedAt.isBetweenValues(
@@ -293,7 +343,7 @@ Future<StatementTxnResult> importStatementTransactions(
         final enr = resolver.enrich(
           l.description,
           direction,
-          accountId: account.id,
+          accountId: acct.id,
           amountMinor: l.amountMinor,
           source: TxnSource.statement,
           notes: null,
@@ -331,7 +381,7 @@ Future<StatementTxnResult> importStatementTransactions(
             .insert(
               TransactionsCompanion.insert(
                 id: txId,
-                accountId: account.id,
+                accountId: acct.id,
                 statementId: Value(statementId),
                 amountMinor: l.amountMinor,
                 currency: Value(parsed.currency),
@@ -389,6 +439,7 @@ Future<StatementTxnResult> importStatementTransactions(
     created: created,
     merged: merged,
     skipped: parsed.lines.length - fresh.length,
-    accountId: account.id,
+    accountId: acct.id,
+    onPlaceholder: onPlaceholder,
   );
 }
