@@ -130,9 +130,13 @@ const _tens = {
 
 /// Tens as the model sometimes writes them ("sixtie", "thirdi", "ady").
 final _numberSoundsLike = <RegExp, String>{
+  RegExp(
+    r'\bwon(?= (?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\b)',
+  ): 'one',
   RegExp(r'\b(?:twendy|twenny|twenti)\b'): 'twenty',
   RegExp(r'\b(?:thirdi|thirdy|thirtie|therty|thurty)\b'): 'thirty',
-  RegExp(r'\b(?:furi|fordy|fordi|forti|fortie|porty)\b'): 'forty',
+  RegExp(r'\b(?:furi|foori|fori|foree|fordy|fordi|forti|fortie|porty)\b'):
+      'forty',
   RegExp(r'\b(?:fiftied|fifti|fifdy|fiftie)\b'): 'fifty',
   RegExp(r'\b(?:sixtie|sixdy|sixti)\b'): 'sixty',
   RegExp(r'\b(?:seventie|sevendy|seventi)\b'): 'seventy',
@@ -290,7 +294,9 @@ String _fixSpokenAed(String s) {
   );
   // The "A" of AED heard as "eight": "120 aed" -> "128 ed".
   t = t.replaceAllMapped(
-    RegExp(r'(?<=\s)(\d+)8 (?:ed|e d|eb|e b|d|edt|e dt|dt|a d)(?=\s)'),
+    RegExp(
+      r'(?<=\s)(\d+)8 (?:ed|e d|eb|e b|d|edt|e dt|dt|u b|ub|ep|in d|u)(?=\s)',
+    ),
     (m) => _roundPlusEight(m[1]!) != null
         ? ' ${_roundPlusEight(m[1]!)} aed '
         : m[0]!,
@@ -305,7 +311,8 @@ String _fixSpokenAed(String s) {
     RegExp(
       r'(?<=\s)(\d+(?:\.\d+)?) (?:(?:and|at) )?(?:a ed|a e d|a d|ae d|a i d|'
       r'aid|aad|ad|aeb|aedt|a edt|aed t|ed|e d|eb|oed|a eb|a dt|edt|aede|'
-      r'aedee|a a d|ae v|i ed t|i ed|iedt|i e d)(?=\s)',
+      r'aedee|a a d|ae v|i ed t|i ed|iedt|i e d|aeb|a e b|ah ed|aeding|'
+      r'a e did|aedp)(?=\s)',
     ),
     (m) => ' ${m[1]} aed ',
   );
@@ -314,6 +321,8 @@ String _fixSpokenAed(String s) {
   t = t.replaceAllMapped(
     RegExp(
       r'(?<=\s)(\d+(?:\.\d+)?) (?:their arms|there arms|der arms|de rums|'
+      r'da rums|de rams?|da rams?|the rams|the rums|du runs|delims|derloms|'
+      r'durumps|rums|arms|gurums|'
       r'durnams|khrams|(?:d|dh|th)[aeiu]{0,2}r{1,2}[aeiou]?h?[aeiou]{0,2}'
       r'(?:m|n|nd|nce|b|ng)s?i?)(?=\s)',
     ),
@@ -401,7 +410,9 @@ final _paidWith = RegExp(
   r'rakbank|rak|cbd|hsbc|citi|citibank|sib|ajman|ei|emirates islamic|'
   r'standard chartered|wio|liv|al hilal|hilal|mbank|amex|american express|'
   r'visa|mastercard|master card|noon|tabby|tamara|cashback|platinum|gold|'
-  r'infinite|signature)(?: bank)? )*(?:(?:credit|debit|prepaid) )?card|'
+  r'infinite|signature)(?: bank)? )*(?:(?:credit|debit|prepaid) )?cards?|'
+  r'(?:emirates nbd|enbd|mashreq|fab|adcb|adib|rakbank|hsbc|sib|wio|liv|'
+  r'noon|tabby) car|'
   r'tabby|tamara|cash|apple pay|google pay|samsung pay|apple wallet|'
   r'(?:emirates nbd|enbd|mashreq|fab|adcb|adib|rakbank|hsbc|sib|wio|liv) '
   r'(?:account|bank))\b',
@@ -577,7 +588,10 @@ VoiceDraft parseVoiceEntry(
   final hasSplit = _splitWord.hasMatch(rest);
   final paidByMatch =
       RegExp(r'\bpaid by ([a-z]+(?: [a-z]+)?)').firstMatch(rest) ??
-      RegExp(r'\b([a-z]+) paid\b').firstMatch(rest);
+      // "carrefour paid with cash" is how I paid, not who.
+      RegExp(
+        r'\b([a-z]+) paid\b(?! (?:with|using|on|in|via|through|by card)\b)',
+      ).firstMatch(rest);
   if (hasSplit || paidByMatch != null) {
     final listMatch =
         RegExp(
@@ -991,7 +1005,7 @@ String? _voiceCategory(String words) {
       'phone bill',
       'internet',
     ],
-    'travel': ['flight', 'hotel', 'visa'],
+    'travel': ['flight', 'flights', 'fly', 'hotel', 'visa', 'airline'],
     'rent': ['rent'],
   };
   final w = ' $words ';
@@ -1142,10 +1156,14 @@ const _spokenAnywhere = <String, List<String>>{
     'careful',
     'taraful',
     'californ',
+    'cata for',
+    'carafur',
+    'carafor',
+    'carefur',
   ],
   // "at" run into the next word.
   'at carrefour': ['akara for', 'akarafur', 'akafor', 'atkarpur', 'atkarafor'],
-  'at vox': ['advance', 'at varx', 'at vax', 'at vocks'],
+  'at vox': ['advance', 'at varx', 'at vax', 'at vocks', 'advoc', 'advox'],
   'at din tai fung': ['adntai fung', 'add in tai fung', 'at in tai fung'],
   'at set al sham': [
     'adset al shem',
@@ -1173,7 +1191,12 @@ const _spokenAnywhere = <String, List<String>>{
     'etisalad',
     'etisalet',
   ],
-  'salik top up': ['select top up', 'sally top up', 'salic top up'],
+  'salik top up': [
+    'select top up',
+    'sally top up',
+    'salic top up',
+    'saliktop up',
+  ],
   'karak house': [
     'kerak house',
     'carrag house',
@@ -1181,6 +1204,9 @@ const _spokenAnywhere = <String, List<String>>{
     'carrek house',
     'carrack house',
     'karak houses',
+    'carreck house',
+    'garrack house',
+    'kerrek house',
   ],
   'karak': [
     'kerak',
@@ -1240,6 +1266,12 @@ const _spokenAnywhere = <String, List<String>>{
   'recharge': ['we charge', 'richarge'],
   'on noon': ['unknown'],
   'on clothes': ['unclosed'],
+  'today': ['to day'],
+  'by card': ['bicarden', 'by carden', 'by card in'],
+  'parking': ['barking'],
+  'water bill': ['what are bill', 'what a bill', 'water bil'],
+  'gym': ['jim'],
+  'five guys': ['five guy', '5 guy'],
   'petrol at adnoc': [
     'petroleted knock',
     'petroletted knock',
@@ -1278,6 +1310,9 @@ const _spokenAnywhere = <String, List<String>>{
   'mcdonalds': ['mc donalds', 'mac donalds', 'mcdonald s', 'mac donald s'],
   'kfc': ['k f c', 'kay ef see'],
   'adnoc': [
+    'added noc',
+    'add noc',
+    'ad noc',
     'ad knock',
     'add knock',
     'adnock',
@@ -1317,7 +1352,7 @@ const _spokenAsPlace = <String, List<String>>{
   'etisalat': ['etisa lat', 'it is a lat', 'etisalaat'],
   'du': ['do', 'dew', 'due'],
   'nol': ['knoll', 'noll', 'null'],
-  'vox cinemas': ['box', 'fox', 'vox', 'vaux'],
+  'vox cinemas': ['box', 'fox', 'vox', 'vaux', 'vax', 'vocks'],
   'shein': ['she in', 'shean'],
   'geant': ['jean', 'giant'],
   'nesto': ['nesto s', 'nest o'],
@@ -1334,6 +1369,89 @@ String _fixSpokenMerchants(String s) {
 
 /// Letters only, for comparing spellings.
 String _letters(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+
+/// A wider list for the recogniser's second reading of a sentence (see
+/// OfflineAsrEngine.decodeAll): UAE places beyond the first hint list and
+/// the words of a payment, leaned on more gently.
+const voiceSecondPassHints = [
+  'VOX',
+  'DIRHAM',
+  'FILS',
+  ..._voiceNames,
+  'ZARA',
+  'BOOKING',
+  'RENT',
+  'PARKING',
+  'GROCERIES',
+  'DINNER',
+  'LUNCH',
+  'YESTERDAY',
+  'CARD',
+  'CASH',
+  'FORTY',
+  'EIGHTY',
+  'THIRTY',
+];
+
+/// How sure a reading is that it is a whole payment: an amount matters
+/// most, then a category, then a place. Used to pick among the readings of
+/// one sentence.
+int voiceDraftScore(VoiceDraft d) =>
+    (d.amount != null ? 4 : 0) +
+    (d.categoryId != null ? 2 : 0) +
+    (d.merchant != null ? 1 : 0);
+
+/// Places people say that the card-statement dictionary does not name, so
+/// a misheard "jolibit" or "operation falafa" can still find them.
+const _voiceNames = [
+  'Jollibee',
+  'Wingstop',
+  'Operation Falafel',
+  'Karak House',
+  'Allo Beirut',
+  'Al Safadi',
+  'Set Al Sham',
+  'Din Tai Fung',
+  'Zuma',
+  'Nobu',
+  'Coya',
+  'La Petite Maison',
+  'PF Changs',
+  'Five Guys',
+  'Kibsons',
+  'Instashop',
+  'Emarat',
+  'ENOC',
+  'Anghami',
+  'Shahid',
+  'Boots',
+  'Costa',
+  'Ravi',
+  'Spinneys',
+  'Carrefour',
+  'Choithrams',
+  'Talabat',
+  'Deliveroo',
+  'Reel Cinemas',
+  'VOX Cinemas',
+  'Sharaf DG',
+  'Fitness First',
+  'Life Pharmacy',
+  'Aster Pharmacy',
+  'Shake Shack',
+  'Tim Hortons',
+  'Starbucks',
+  'Pizza Express',
+  'Cheesecake Factory',
+  'Texas Roadhouse',
+  'Virgin Megastore',
+  'Home Centre',
+  'Global Village',
+  'Ski Dubai',
+  'Dubai Duty Free',
+  'Emirates Coop',
+  'Union Coop',
+];
 
 /// Spoken names of dictionary merchants whose card name differs
 /// ("e&" is said "etisalat").
@@ -1420,6 +1538,7 @@ String? _snapMerchant(String? raw, List<String> known) {
     ...known,
     for (final e in merchantDictionary) e.name,
     ..._spokenNames,
+    ..._voiceNames,
   }.where((n) => _letters(n).length >= 3).toList();
 
   var words = raw.split(' ').where((w) => w.isNotEmpty).toList();
@@ -1427,9 +1546,10 @@ String? _snapMerchant(String? raw, List<String> known) {
   // "set al shem".
   if (words.isNotEmpty &&
       words.first.length > 4 &&
-      RegExp('^(?:at|ad|et)').hasMatch(words.first) &&
+      RegExp('^(?:at|ad|et|ar|ak|a)').hasMatch(words.first) &&
       matchEntry(words.first.toUpperCase()) == null) {
-    final cut = [words.first.substring(2), ...words.skip(1)];
+    final drop = RegExp('^(?:at|ad|et|ar|ak|a)').firstMatch(words.first)![0]!;
+    final cut = [words.first.substring(drop.length), ...words.skip(1)];
     final again = _snapMerchant(cut.join(' '), known);
     if (again != null && again != cut.join(' ')) return again;
   }
@@ -1475,7 +1595,7 @@ String? _snapMerchant(String? raw, List<String> known) {
         final spelt =
             _editDistanceAny(k, key) /
             (k.length > key.length ? k.length : key.length);
-        if (spelt > (d == 0 ? 0.6 : 0.5)) continue;
+        if (spelt > (d == 0 ? 0.7 : 0.5)) continue;
         final score = 0.1 + d * 0.2;
         if (score < bestScore) {
           bestScore = score;

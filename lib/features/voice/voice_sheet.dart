@@ -139,16 +139,12 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       rememberedCategory: (m) => memory.lookup(m)?.category,
     );
     var d = read(h.text);
-    // The best reading had no amount; another reading may ("fifty" heard as
-    // "fifteen" is not fixable, but "AED fifty" heard as "a fifty" is).
-    if (d.amount == null) {
-      for (final alt in h.alternatives) {
-        final a = read(alt);
-        if (a.amount != null) {
-          d = a;
-          break;
-        }
-      }
+    // The recogniser may read the sentence more than one way; keep the
+    // reading that makes the most whole payment (an amount, then what it
+    // was for, then where). Ties keep the first.
+    for (final alt in h.alternatives) {
+      final a = read(alt);
+      if (voiceDraftScore(a) > voiceDraftScore(d)) d = a;
     }
     _draft = d;
     if (d.ready) {

@@ -207,9 +207,15 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     await _mic.stop();
     await _reading;
     String text;
+    var others = <String>[];
     try {
       // Never a word out of pure silence (the model can dream one up).
-      text = !_anySound ? '' : await _engine.decode(_all());
+      final read = !_anySound ? [''] : await _engine.decodeAll(_all());
+      text = read.first;
+      others = [
+        for (final t in read.skip(1))
+          if (t.isNotEmpty && t != text) t,
+      ];
     } on Object catch (e) {
       debugPrint('Voice final read failed: $e');
       _onProblem?.call(VoiceProblem.failed);
@@ -217,12 +223,21 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     }
     debugPrint(
       'Voice: own model, ${(_length / 16000).toStringAsFixed(1)} s of audio, '
-      'sound=$_anySound, heard "$text"',
+      'sound=$_anySound, heard "$text"'
+      '${others.isEmpty ? '' : ', also read ${others.map((o) => '"$o"').join(', ')}'}',
     );
-    if (text.isEmpty) {
+    if (text.isEmpty && others.isEmpty) {
       _onProblem?.call(VoiceProblem.silence);
+    } else if (text.isEmpty) {
+      _onHeard?.call(
+        Heard(
+          others.first,
+          isFinal: true,
+          alternatives: others.skip(1).toList(),
+        ),
+      );
     } else {
-      _onHeard?.call(Heard(text, isFinal: true));
+      _onHeard?.call(Heard(text, isFinal: true, alternatives: others));
     }
   }
 

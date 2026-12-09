@@ -27,10 +27,16 @@ void main() {
     'spoken phrase set',
     () async {
       final phrases = {for (final p in loadPhrases()) p.id: p};
-      Map<String, String> heard;
+      // Every reading of each clip, the hinted one first (as the app reads).
+      Map<String, List<String>> heard;
       if (heardFile != null) {
-        heard = (jsonDecode(File(heardFile).readAsStringSync()) as Map)
-            .cast<String, String>();
+        final raw = jsonDecode(File(heardFile).readAsStringSync()) as Map;
+        heard = {
+          for (final e in raw.entries)
+            e.key as String: e.value is List
+                ? (e.value as List).cast<String>()
+                : [e.value as String],
+        };
       } else {
         final engine = OfflineAsrEngine(libDir: await sherpaLibDir());
         await engine.prepare(
@@ -46,7 +52,7 @@ void main() {
                 .toList()
               ..sort((a, b) => a.path.compareTo(b.path));
         for (final f in files) {
-          heard[f.uri.pathSegments.last] = await engine.decode(readWav(f));
+          heard[f.uri.pathSegments.last] = await engine.decodeAll(readWav(f));
         }
         File('$dir/heard.json').writeAsStringSync(jsonEncode(heard));
       }
@@ -57,7 +63,12 @@ void main() {
       for (final clip in names) {
         final p = phrases[clip.split('_').first];
         if (p == null) continue;
-        final d = parseVoiceEntry(heard[clip]!, knownPeople: phrasePeople);
+        // The reading that makes the most whole payment, as the sheet picks.
+        var d = parseVoiceEntry(heard[clip]!.first, knownPeople: phrasePeople);
+        for (final alt in heard[clip]!.skip(1)) {
+          final a = parseVoiceEntry(alt, knownPeople: phrasePeople);
+          if (voiceDraftScore(a) > voiceDraftScore(d)) d = a;
+        }
         final bad = p.check(d);
         final voice = clip.split('_').skip(1).join('_').replaceAll('.wav', '');
         final v = byVoice.putIfAbsent(voice, () => [0, 0]);
@@ -66,7 +77,7 @@ void main() {
           right++;
           v[0]++;
         } else {
-          wrong.add('$clip | "${p.text}" | heard "${heard[clip]}" | $bad');
+          wrong.add('$clip | "${p.text}" | heard ${heard[clip]} | $bad');
         }
       }
       final out = StringBuffer()
