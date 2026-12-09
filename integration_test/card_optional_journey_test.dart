@@ -79,11 +79,14 @@ void main() {
 
     /// Scrolls the list until [f] is built (lists build lazily).
     Future<void> find_(Finder f) async {
-      for (var i = 0; i < 30 && f.evaluate().isEmpty; i++) {
-        final list = find.byType(Scrollable);
-        if (list.evaluate().isEmpty) break;
-        await tester.drag(list.last, const Offset(0, -300));
-        await wait(300);
+      // Down the list first, then back up for a row already scrolled past.
+      for (final dy in [-300.0, 300.0]) {
+        for (var i = 0; i < 30 && f.evaluate().isEmpty; i++) {
+          final list = find.byType(Scrollable);
+          if (list.evaluate().isEmpty) break;
+          await tester.drag(list.last, Offset(0, dy));
+          await wait(300);
+        }
       }
       expect(f, findsWidgets, reason: 'not on screen: $f');
     }
@@ -129,6 +132,17 @@ void main() {
     await tap(find.byKey(Key('paid_with_${card.id}')), ms: 2500);
     expect(find.byKey(Key('statement_set_card_${first.id}')), findsNothing);
 
+    // 2b. Home asks about the other account it found, once; "Not now"
+    // keeps a row there instead.
+    GoRouter.of(tester.element(find.byType(Navigator).first)).go('/home');
+    await wait(3000);
+    expect(find.textContaining('Add this '), findsWidgets);
+    await wait(2000);
+    await tap(find.byKey(const Key('found_card_later')), ms: 1500);
+    expect(find.byKey(const Key('found_cards_card')), findsOneWidget);
+    await find_(find.byKey(const Key('found_cards_card')));
+    await wait(2000);
+
     // 3. One payment: open it, Paid with, pick the card.
     GoRouter.of(tester.element(find.byType(Navigator).first)).go('/activity');
     await wait(2000);
@@ -153,19 +167,14 @@ void main() {
     // 4. Many payments: Select, pick three, Set card.
     await tap(find.byKey(const Key('activity_pick_toggle')));
     final all = await repo.transactions();
-    final once = <String, int>{};
-    for (final t in all) {
-      once[t.merchant] = (once[t.merchant] ?? 0) + 1;
-    }
-    // Three payments whose names are unique on screen, not yet on the card.
-    final rows = all
-        .where((t) => t.cardId != card.id && once[t.merchant] == 1)
-        .take(3)
-        .toList();
+    // Three payments not yet on the card, picked by their own tick (names
+    // can repeat across the two accounts).
+    final rows = all.where((t) => t.cardId != card.id).take(3).toList();
     expect(rows, hasLength(3));
     for (final t in rows) {
-      await find_(row(t.merchant));
-      await tap(row(t.merchant), ms: 600);
+      final tick = find.byKey(Key('tx_select_${t.id}'));
+      await find_(tick);
+      await tap(tick, ms: 600);
     }
     expect(find.text('Set card for 3'), findsOneWidget);
     await tap(find.byKey(const Key('activity_set_card')));
