@@ -136,20 +136,18 @@ class SheetScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    // The home indicator, plus breathing room. The keyboard is already below
+    // the sheet: [PulseSheetFrame] lifts it.
+    final bottom = MediaQuery.viewPaddingOf(context).bottom + Space.xl;
+    // The margins are padding INSIDE the scroll view, so a thumb anywhere on
+    // the sheet (side edges and bottom included) scrolls it. As outer padding
+    // they were dead strips where a drag did nothing.
     return Container(
       decoration: BoxDecoration(
         color: c.isDark ? c.surface : c.bg,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(Radii.lg),
         ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        Space.gutter,
-        Space.sm,
-        Space.gutter,
-        // The home indicator, plus breathing room. The keyboard is already
-        // below the sheet: [PulseSheetFrame] lifts it.
-        MediaQuery.viewPaddingOf(context).bottom + Space.xl,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -158,6 +156,12 @@ class SheetScaffold extends StatelessWidget {
           Flexible(
             child: SingleChildScrollView(
               key: const Key('sheet_scroll'),
+              padding: EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.sm,
+                Space.gutter,
+                footer == null ? bottom : 0,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,7 +190,16 @@ class SheetScaffold extends StatelessWidget {
               ),
             ),
           ),
-          if (footer != null) ...[const SizedBox(height: Space.lg), footer!],
+          if (footer != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.lg,
+                Space.gutter,
+                bottom,
+              ),
+              child: footer,
+            ),
         ],
       ),
     );

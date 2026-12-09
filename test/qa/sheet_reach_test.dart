@@ -200,6 +200,38 @@ Future<List<String>> _reach(
     }
   }
 
+  // A thumb near the side edge must scroll the sheet, not only the middle.
+  // Before the shared frame, SheetScaffold's margins sat outside its scroll
+  // view, so a drag there did nothing.
+  final main = tester
+      .stateList<ScrollableState>(
+        find.descendant(of: sheet, matching: find.byType(Scrollable)),
+      )
+      .where(
+        (st) =>
+            st.position.axis == Axis.vertical &&
+            st.position.hasContentDimensions &&
+            st.position.maxScrollExtent > 8 &&
+            st.position.pixels < 1,
+      )
+      .toList();
+  if (main.isNotEmpty) {
+    final st = main.first;
+    final box = tester.getRect(find.byWidget(st.widget).first);
+    final visibleBottom = math.min(box.bottom, screenH - keyboard);
+    final y = (box.top + visibleBottom) / 2;
+    final sheetRect = tester.getRect(sheet);
+    await tester.timedDragFrom(
+      Offset(sheetRect.left + 6, y),
+      const Offset(0, -120),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    if (st.position.pixels < 1) {
+      out.add('$where: a drag near the side edge does not scroll the sheet');
+    }
+  }
+
   // Scroll every vertical list in the sheet to its end. Lazy lists grow as
   // they build, so go again until nothing moves.
   for (var pass = 0; pass < 4; pass++) {

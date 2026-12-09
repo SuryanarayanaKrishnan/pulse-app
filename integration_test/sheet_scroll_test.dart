@@ -199,9 +199,10 @@ Future<void> _reachEnd(WidgetTester tester, String name) async {
     final screenH =
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
     final bottom = [r.bottom, screenH - kb].reduce((a, b) => a < b ? a : b);
-    // Start in the left margin, off any text field: on iOS a drag that
+    // Start at the sheet's side edge, off any text field: on iOS a drag that
     // starts on a focused field's caret moves the caret instead of scrolling.
-    final from = Offset(r.left + 8, bottom - 30);
+    // Near the sheet's side edge, where a thumb often lands.
+    final from = Offset(tester.getRect(sheet).left + 6, bottom - 30);
     if (from.dy - r.top < 80) break;
     await tester.timedDragFrom(
       from,
