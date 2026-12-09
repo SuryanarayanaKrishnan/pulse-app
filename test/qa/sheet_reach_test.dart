@@ -1,3 +1,8 @@
+// Long sweep: runs in its own CI job ("Sheets on iPhone SE") so the main
+// test job stays inside its time limit.
+@Tags(['sheets'])
+library;
+
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';

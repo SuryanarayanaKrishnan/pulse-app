@@ -46,9 +46,39 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      # Includes the device-free smoke test in test/smoke/.
+      # Includes the device-free smoke test in test/smoke/. The sheet sweep
+      # runs in its own job below.
       - name: Test
-        run: flutter test
+        run: flutter test --exclude-tags sheets
+
+  # Opens every sheet the app can reach on an iPhone SE and checks each one
+  # scrolls to its last line, with the keyboard up and down
+  # (test/qa/sheet_reach_test.dart).
+  sheets:
+    name: Sheets on iPhone SE
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
+      - run: flutter pub get
+
+      - name: Every sheet reaches its end
+        run: flutter test --tags sheets
 
   # The journeys a person relies on (budget, capture, splits, cards, goals,
   # backup), driven end to end on the real on-device database with a payday,
