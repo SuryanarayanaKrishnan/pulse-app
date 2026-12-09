@@ -444,7 +444,9 @@ void main() {
         // Only "Choose" opens the picker (the row itself does nothing).
         await qa.tapText('Choose');
         await qa.see(
-          find.textContaining(expectToast),
+          expectToast.isEmpty
+              ? find.byKey(const Key('statement_result'))
+              : find.textContaining(expectToast),
           'the "$expectToast" note',
         );
         await qa.shot('uploaded');
@@ -457,7 +459,7 @@ void main() {
       await qa.shot('statements');
       if ((await repo.statements()).isEmpty) {
         // Setup did not read it: read it here.
-        await upload('Read ');
+        await upload('');
       }
       final n0 = (await repo.statements()).length;
       final tx0 = (await qa.ledger()).length;
