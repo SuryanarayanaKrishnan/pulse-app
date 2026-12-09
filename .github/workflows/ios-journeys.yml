@@ -94,6 +94,14 @@ jobs:
           # A clean status bar in the videos.
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 
+      # iOS asks "Allow notifications?" in a system alert the test cannot tap
+      # (it is not part of the app). Pre-answer Allow, as most people do.
+      - name: Tool to pre-answer system permission alerts
+        run: |
+          brew tap wix/brew >/dev/null
+          brew install applesimutils >/dev/null || brew install wix/brew/applesimutils
+          applesimutils --version || true
+
       - name: Run every journey (recorded)
         env:
           ONLY: ${{ inputs.only }}

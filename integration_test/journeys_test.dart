@@ -378,6 +378,15 @@ void main() {
         hasLength(1),
         reason: 'Apple Pay + bank text for one payment must be one row: $added',
       );
+      final noon = added.where((x) => x.amount == 120).single;
+      expect(
+        noon.isOwnTransfer || noon.excluded,
+        isFalse,
+        reason:
+            'an Apple Pay purchase at NOON was filed as "${noon.category.label}" '
+            '(${noon.isOwnTransfer ? 'own transfer' : ''}${noon.excluded ? ' excluded' : ''}) '
+            'and does not count as spending',
+      );
       expect(
         added.where((x) => x.amount == 100),
         isEmpty,

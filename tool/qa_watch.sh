@@ -10,6 +10,7 @@ set -uo pipefail
 UDID=$1; BUNDLE=$2; OUT=$3
 mkdir -p "$OUT/shots" "$OUT/clips"
 REC=""
+GRANTED=""
 stop_rec() {
   if [ -n "$REC" ]; then
     kill -INT "$REC" 2>/dev/null || true
@@ -21,6 +22,13 @@ trap 'stop_rec; exit 0' INT TERM
 echo "$(date +%T) watching $BUNDLE on $UDID"
 while true; do
   DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
+  # Once the app is installed: notifications allowed (a system alert the
+  # test cannot tap would otherwise cover the screen).
+  if [ -n "$DATA" ] && [ -z "$GRANTED" ] && command -v applesimutils >/dev/null; then
+    applesimutils --byId "$UDID" --bundle "$BUNDLE" --setPermissions "notifications=YES" >/dev/null 2>&1 \
+      && echo "$(date +%T) notifications allowed" || echo "$(date +%T) could not pre-allow notifications"
+    GRANTED=1
+  fi
   # path_provider's temporary folder on iOS is Library/Caches, not tmp.
   Q=""
   for d in "$DATA/Library/Caches/qa" "$DATA/tmp/qa"; do [ -n "$DATA" ] && [ -d "$d" ] && Q="$d"; done
