@@ -190,8 +190,13 @@ class _CardMatchTile extends ConsumerWidget {
     final c = context.pc;
     final r = ref.watch(_reconProvider(s.id)).value;
     final pct = r?.matchedPercent;
+    // Nothing captured to compare with (a first statement): its payments
+    // filled the past. That is the point, not something missing.
+    final filled = r != null && pct == null && r.capturedOnly.isEmpty;
     final parts = r == null
         ? 'Checking'
+        : filled
+        ? '${r.missing} added from the statement'
         : [
             if (r.missing > 0) '${r.missing} missing',
             if (r.extra > 0) '${r.extra} extra',
@@ -200,9 +205,13 @@ class _CardMatchTile extends ConsumerWidget {
       key: Key('match_tile_${s.id}'),
       icon: Icons.credit_card_rounded,
       label: s.accountLabel,
-      value: r == null ? '–' : (pct == null ? 'No match yet' : '$pct%'),
+      value: r == null
+          ? '–'
+          : filled
+          ? 'Filled in'
+          : (pct == null ? 'No match yet' : '$pct%'),
       caption: r == null ? parts : (parts.isEmpty ? 'Nothing missing' : parts),
-      captionColor: r != null && !r.clean ? c.warning : null,
+      captionColor: r != null && !r.clean && !filled ? c.warning : null,
       onTap: () => showPulseSheet<void>(
         context,
         full: true,

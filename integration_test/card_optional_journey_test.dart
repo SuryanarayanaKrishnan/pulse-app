@@ -19,6 +19,7 @@ import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/statements/statement_actions.dart';
 import 'package:pulse/features/statements/statements_screen.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
+import 'package:pulse/features/transactions/tx_tile.dart';
 
 /// Statement upload and the optional card, in the real app screens on an
 /// iPhone simulator, slow enough to watch on the recording made by
@@ -117,6 +118,9 @@ void main() {
     final sts = await repo.statements();
     expect(sts, hasLength(2), reason: 'one statement per account');
     expect(sts.every((s) => s.cardNotSet), isTrue);
+    // A first statement fills the past: nothing is called missing.
+    expect(find.text('Filled in'), findsWidgets);
+    expect(find.text('No match yet'), findsNothing);
     await wait(2500);
 
     // 2. A whole statement: Set card on its row.
@@ -132,8 +136,11 @@ void main() {
     final salaryTx = (await repo.transactions()).firstWhere(
       (t) => t.description.contains('Salary') || t.merchant.contains('Salary'),
     );
-    await find_(find.text(salaryTx.merchant));
-    await tap(find.text(salaryTx.merchant), ms: 1500);
+    // The payment's row, not the "Salary" filter chip above the list.
+    Finder row(String m) =>
+        find.descendant(of: find.byType(TxTile), matching: find.text(m));
+    await find_(row(salaryTx.merchant));
+    await tap(row(salaryTx.merchant), ms: 1500);
     await tap(find.byKey(const Key('tx_paid_with')));
     await tap(find.byKey(Key('paid_with_${card.id}')), ms: 2000);
     final salary = (await repo.transactions()).firstWhere(
@@ -157,8 +164,8 @@ void main() {
         .toList();
     expect(rows, hasLength(3));
     for (final t in rows) {
-      await find_(find.text(t.merchant));
-      await tap(find.text(t.merchant), ms: 600);
+      await find_(row(t.merchant));
+      await tap(row(t.merchant), ms: 600);
     }
     expect(find.text('Set card for 3'), findsOneWidget);
     await tap(find.byKey(const Key('activity_set_card')));
