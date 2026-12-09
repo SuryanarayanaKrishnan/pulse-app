@@ -441,7 +441,8 @@ void main() {
       final repo = qa.c.read(repositoryProvider);
       Future<void> upload(String expectToast) async {
         await qa.go('/statements');
-        await qa.tapText('Add a statement');
+        // Only "Choose" opens the picker (the row itself does nothing).
+        await qa.tapText('Choose');
         await qa.see(
           find.textContaining(expectToast),
           'the "$expectToast" note',
@@ -725,7 +726,6 @@ void main() {
       await qa.type(find.byKey(const Key('split-title')), 'Taxi', 'title');
       await qa.type(find.byKey(const Key('split-amount')), '90', 'amount');
       await qa.hideKeyboard();
-      await qa.tapKey('paid-by', what: 'Paid by');
       await qa.tap(find.byKey(const ValueKey('paid-by-Ali')).last, 'Ali paid');
       await qa.shot('someone-else-paid');
       await qa.tapKey('split-save', what: 'Save');

@@ -261,13 +261,14 @@ class Qa {
   Future<void> reset() async {
     await answerPrompts();
     await hideKeyboard();
+    // Sheets and dialogs live on the root navigator, above the tabs.
     for (var i = 0; i < 6; i++) {
       final nav = find.byType(Navigator);
       if (nav.evaluate().isEmpty) break;
-      final state = t.state<NavigatorState>(nav.first);
-      if (!state.canPop()) break;
-      state.pop();
-      await wait(const Duration(milliseconds: 400));
+      final root = Navigator.of(t.element(nav.first), rootNavigator: true);
+      if (!root.canPop()) break;
+      root.pop();
+      await wait(const Duration(milliseconds: 500));
     }
     await go('/home');
   }

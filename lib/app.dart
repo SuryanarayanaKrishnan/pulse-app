@@ -55,6 +55,12 @@ class _PulseAppState extends ConsumerState<PulseApp>
   /// so they never cover what is being read, and return on the way back up.
   final _fabHidden = ValueNotifier<bool>(false);
 
+  /// True while sign-in or setup was showing. Setup runs at the address the
+  /// person was going to (a redirect), so leaving it is no route change:
+  /// "slid away" from scrolling the setup pages stayed on and the new
+  /// person's Home had no Add, Ask or mic (release QA, 2026-12-09).
+  bool _wasSettingUp = false;
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
     if (n is ScrollUpdateNotification) {
@@ -382,6 +388,15 @@ class _PulseAppState extends ConsumerState<PulseApp>
                             (session.mustSignIn ||
                                 !session.onboarded ||
                                 !session.connected);
+                        if (settingUp) _wasSettingUp = true;
+                        if (!settingUp && _wasSettingUp) {
+                          _wasSettingUp = false;
+                          if (_fabHidden.value) {
+                            WidgetsBinding.instance.addPostFrameCallback(
+                              (_) => _fabHidden.value = false,
+                            );
+                          }
+                        }
                         if (settingUp || _noAssistantOn.any(path.startsWith)) {
                           return const SizedBox.shrink();
                         }
