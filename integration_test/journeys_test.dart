@@ -58,7 +58,11 @@ void main() {
 
     final results = <String, String?>{};
     final only = const String.fromEnvironment('QA_ONLY');
-    Future<void> journey(String id, Future<void> Function() body) async {
+    Future<void> journey(
+      String id,
+      Future<void> Function() body, {
+      Duration limit = const Duration(minutes: 6),
+    }) async {
       if (only.isNotEmpty && !only.split(',').contains(id) && id != 'setup') {
         return;
       }
@@ -67,7 +71,12 @@ void main() {
       await qa.clipStart(id);
       String? failure;
       try {
-        await body();
+        await body().timeout(
+          limit,
+          onTimeout: () => throw TestFailure(
+            'Stuck for ${limit.inMinutes} min. Saw: ${qa.screen}',
+          ),
+        );
         final errs = qa.drainErrors();
         if (errs.isNotEmpty) {
           failure = 'Screen errors: ${errs.take(5).join(' || ')}';
@@ -165,6 +174,7 @@ void main() {
           await qa.tapKey('setup-finish');
           continue;
         }
+        if (await qa.answerPrompts()) continue;
         if (home.hitTestable().evaluate().isNotEmpty) break;
         for (final label in ['Next', 'Continue', 'Skip for now', 'Done']) {
           final b = find.text(label).hitTestable();
@@ -1125,15 +1135,13 @@ Future<void> _inbox(Map<String, Object?> item) async {
   File('${dir.path}/$id.json').writeAsStringSync(jsonEncode(full));
 }
 
-/// The person comes back to the app (as after a Shortcut ran).
+/// The person comes back to the app (as after a Shortcut ran). Only
+/// inactive -> resumed: a paused app draws no frames, so the test could
+/// never pump again.
 Future<void> _resume(Qa qa) async {
   final b = qa.t.binding;
   b.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-  b.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-  b.handleAppLifecycleStateChanged(AppLifecycleState.paused);
   await qa.wait(const Duration(milliseconds: 500));
-  b.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-  b.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
   b.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await qa.wait(const Duration(seconds: 2));
 }

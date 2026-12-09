@@ -18,11 +18,15 @@ stop_rec() {
   fi
 }
 trap 'stop_rec; exit 0' INT TERM
+echo "$(date +%T) watching $BUNDLE on $UDID"
 while true; do
   DATA=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)
-  if [ -n "$DATA" ] && [ -d "$DATA/tmp/qa" ]; then
-    for m in $(ls -1tr "$DATA/tmp/qa" 2>/dev/null); do
-      f="$DATA/tmp/qa/$m"
+  # path_provider's temporary folder on iOS is Library/Caches, not tmp.
+  Q=""
+  for d in "$DATA/Library/Caches/qa" "$DATA/tmp/qa"; do [ -n "$DATA" ] && [ -d "$d" ] && Q="$d"; done
+  if [ -n "$Q" ]; then
+    for m in $(ls -1tr "$Q" 2>/dev/null); do
+      f="$Q/$m"
       case "$m" in
         shot__*)
           xcrun simctl io "$UDID" screenshot "$OUT/shots/${m#shot__}.png" >/dev/null 2>&1 \

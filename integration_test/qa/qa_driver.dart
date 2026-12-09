@@ -147,6 +147,7 @@ class Qa {
     Duration max = const Duration(seconds: 15),
     Duration after = const Duration(milliseconds: 700),
   }) async {
+    await answerPrompts();
     await see(f, what, max: max);
     final target = f.first;
     try {
@@ -210,8 +211,25 @@ class Qa {
     await wait(const Duration(milliseconds: 1500));
   }
 
+  /// Answers the one-time questions the app asks on top of a screen the way
+  /// a cautious person would ("Help improve Pulse?" -> No thanks). Returns
+  /// true when it answered one.
+  Future<bool> answerPrompts() async {
+    for (final label in const ['No thanks']) {
+      final b = find.text(label).hitTestable();
+      if (b.evaluate().isNotEmpty) {
+        note('answered prompt: $label');
+        await t.tap(b.first, warnIfMissed: false);
+        await wait(const Duration(milliseconds: 800));
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Closes sheets and dialogs and goes Home, between journeys.
   Future<void> reset() async {
+    await answerPrompts();
     await hideKeyboard();
     for (var i = 0; i < 6; i++) {
       final nav = find.byType(Navigator);
