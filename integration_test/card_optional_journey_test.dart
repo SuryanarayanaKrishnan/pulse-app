@@ -73,6 +73,17 @@ void main() {
       await wait(ms);
     }
 
+    /// Scrolls the list until [f] is built (lists build lazily).
+    Future<void> find_(Finder f) async {
+      for (var i = 0; i < 30 && f.evaluate().isEmpty; i++) {
+        final list = find.byType(Scrollable);
+        if (list.evaluate().isEmpty) break;
+        await tester.drag(list.last, const Offset(0, -300));
+        await wait(300);
+      }
+      expect(f, findsWidgets, reason: 'not on screen: $f');
+    }
+
     ProviderContainer c() =>
         ProviderScope.containerOf(tester.element(find.byType(PulseApp)));
 
@@ -114,11 +125,16 @@ void main() {
     // 3. One payment: open it, Paid with, pick the card.
     GoRouter.of(tester.element(find.byType(Navigator).first)).go('/activity');
     await wait(2000);
-    await tap(find.text('Salary Received'), ms: 1500);
+    // The list shows the cleaned name, so look it up rather than guess it.
+    final salaryTx = (await repo.transactions()).firstWhere(
+      (t) => t.description.contains('Salary') || t.merchant.contains('Salary'),
+    );
+    await find_(find.text(salaryTx.merchant));
+    await tap(find.text(salaryTx.merchant), ms: 1500);
     await tap(find.byKey(const Key('tx_paid_with')));
     await tap(find.byKey(Key('paid_with_${card.id}')), ms: 2000);
     final salary = (await repo.transactions()).firstWhere(
-      (t) => t.merchant.contains('Salary'),
+      (t) => t.id == salaryTx.id,
     );
     expect(salary.cardId, card.id);
     Navigator.of(tester.element(find.byKey(const Key('tx_paid_with')))).pop();
@@ -138,6 +154,7 @@ void main() {
         .toList();
     expect(rows, hasLength(3));
     for (final t in rows) {
+      await find_(find.text(t.merchant));
       await tap(find.text(t.merchant), ms: 600);
     }
     expect(find.text('Set card for 3'), findsOneWidget);

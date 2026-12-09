@@ -58,6 +58,10 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 
+      # Built first, so the recording is the journey and not the build.
+      - name: Build the test app
+        run: flutter build ios --simulator --debug -t integration_test/card_optional_journey_test.dart
+
       - name: Run the journey, recording the screen
         run: |
           mkdir -p proof
