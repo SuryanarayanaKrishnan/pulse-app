@@ -12,6 +12,11 @@ import 'statements.dart';
 
 /// Data access contract. [MockPulseRepository] is the demo default;
 /// [ApiPulseRepository] talks to the backend. UI only sees this interface.
+
+/// Stands for "cash" wherever a card or account is picked: repositories map
+/// it to their cash pot (made on first use).
+const cashAccountKey = 'cash';
+
 abstract class PulseRepository {
   // ---- transactions ------------------------------------------------------
 
@@ -45,7 +50,24 @@ abstract class PulseRepository {
     required SpendCategory category,
     DateTime? date,
     String? note,
+
+    /// The card or account it was paid with; null (or [cashAccountKey]) is
+    /// cash. Optional: nothing asks for it.
+    String? accountId,
   });
+
+  /// Puts payments on the card or account they were paid with (one payment,
+  /// many selected, or a whole statement's). Optional and undoable by setting
+  /// it again. [accountId] may be [cashAccountKey]. Returns how many moved.
+  Future<int> setPaymentsCard(List<String> txIds, String accountId);
+
+  /// Sets the card a statement is for: its payments that Pulse could not
+  /// place move onto it. Returns how many moved.
+  Future<int> setStatementCard(String statementId, String accountId);
+
+  /// "Start fresh": takes out the payments a statement added (for every
+  /// account in its file); the statement stays. Returns how many.
+  Future<int> removeStatementPayments(String statementId);
 
   /// Saves (or clears, when empty) your note on a payment.
   Future<void> setTransactionNote(String txId, String? note);
@@ -363,6 +385,18 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> setTransactionNote(String txId, String? note) =>
       _unsupported('Notes');
+
+  @override
+  Future<int> setPaymentsCard(List<String> txIds, String accountId) =>
+      _unsupported('Setting the card');
+
+  @override
+  Future<int> setStatementCard(String statementId, String accountId) =>
+      _unsupported('Setting the card');
+
+  @override
+  Future<int> removeStatementPayments(String statementId) =>
+      _unsupported('Starting fresh');
 
   @override
   Future<void> deleteTransaction(String txId) =>

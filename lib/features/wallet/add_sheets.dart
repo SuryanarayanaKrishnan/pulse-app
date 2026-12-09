@@ -92,7 +92,18 @@ Future<void> _showAddMenu(BuildContext context) => showPulseSheet<void>(
 
 /// Pick a card from the catalog, then say which one it is.
 class AddCardSheet extends ConsumerStatefulWidget {
-  const AddCardSheet({super.key, this.initial, this.startCustom = false});
+  const AddCardSheet({
+    super.key,
+    this.initial,
+    this.startCustom = false,
+    this.bank,
+    this.last4,
+  });
+
+  /// Found on a statement: the list opens filtered to this bank and the
+  /// last 4 digits are filled in.
+  final String? bank;
+  final String? last4;
 
   /// Open straight on the "add it yourself" form.
   final bool startCustom;
@@ -105,12 +116,13 @@ class AddCardSheet extends ConsumerStatefulWidget {
 
 class _AddCardSheetState extends ConsumerState<AddCardSheet> {
   late CreditCard? _picked = widget.initial;
-  final _last4 = TextEditingController();
+  late final _last4 = TextEditingController(text: widget.last4 ?? '');
   final _limit = TextEditingController();
   final _owed = TextEditingController();
   final _statement = TextEditingController();
   final _due = TextEditingController();
-  String _query = '';
+  late String _query = (widget.bank ?? '').toLowerCase();
+  late final _search = TextEditingController(text: widget.bank ?? '');
   bool _busy = false;
   bool _manual = false;
   String? _error;
@@ -128,6 +140,7 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
       _due,
       _customIssuer,
       _customName,
+      _search,
     ]) {
       c.dispose();
     }
@@ -175,7 +188,7 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
       _error = null;
     });
     try {
-      await ref
+      final created = await ref
           .read(repositoryProvider)
           .addCard(
             catalogId: card.id,
@@ -186,7 +199,7 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
             dueDay: _parseDay(_due.text),
           );
       invalidateWallet(ref);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(created.id);
     } on Object catch (e) {
       // Shown in the sheet: a snackbar would sit behind it and look like nothing happened.
       if (mounted) {
@@ -255,6 +268,7 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
+              controller: _search,
               decoration: const InputDecoration(
                 hintText: 'Search by bank or card',
               ),
@@ -460,16 +474,20 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
 }
 
 class AddAccountSheet extends ConsumerStatefulWidget {
-  const AddAccountSheet({super.key});
+  const AddAccountSheet({super.key, this.bank, this.last4});
+
+  /// Found on a statement: filled in.
+  final String? bank;
+  final String? last4;
   @override
   ConsumerState<AddAccountSheet> createState() => _AddAccountSheetState();
 }
 
 class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
   BankAccountKind _kind = BankAccountKind.current;
-  final _bank = TextEditingController();
+  late final _bank = TextEditingController(text: widget.bank ?? '');
   final _name = TextEditingController();
-  final _last4 = TextEditingController();
+  late final _last4 = TextEditingController(text: widget.last4 ?? '');
   final _balance = TextEditingController();
   bool _busy = false;
 
@@ -500,7 +518,7 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
     if (bank.isEmpty) return;
     setState(() => _busy = true);
     try {
-      await ref
+      final created = await ref
           .read(repositoryProvider)
           .addBankAccount(
             bank: _isCash ? '' : bank,
@@ -511,7 +529,7 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
                 double.tryParse(_balance.text.trim().replaceAll(',', '')) ?? 0,
           );
       invalidateWallet(ref);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(created.id);
     } on Object catch (e) {
       if (mounted) _fail(context, e);
     } finally {

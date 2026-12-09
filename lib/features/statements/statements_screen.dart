@@ -190,8 +190,13 @@ class _CardMatchTile extends ConsumerWidget {
     final c = context.pc;
     final r = ref.watch(_reconProvider(s.id)).value;
     final pct = r?.matchedPercent;
+    // Nothing captured to compare with (a first statement): its payments
+    // filled the past. That is the point, not something missing.
+    final filled = r != null && pct == null && r.capturedOnly.isEmpty;
     final parts = r == null
         ? 'Checking'
+        : filled
+        ? '${r.missing} added from the statement'
         : [
             if (r.missing > 0) '${r.missing} missing',
             if (r.extra > 0) '${r.extra} extra',
@@ -200,9 +205,13 @@ class _CardMatchTile extends ConsumerWidget {
       key: Key('match_tile_${s.id}'),
       icon: Icons.credit_card_rounded,
       label: s.accountLabel,
-      value: r == null ? '–' : (pct == null ? 'No match yet' : '$pct%'),
+      value: r == null
+          ? '–'
+          : filled
+          ? 'Filled in'
+          : (pct == null ? 'No match yet' : '$pct%'),
       caption: r == null ? parts : (parts.isEmpty ? 'Nothing missing' : parts),
-      captionColor: r != null && !r.clean ? c.warning : null,
+      captionColor: r != null && !r.clean && !filled ? c.warning : null,
       onTap: () => showPulseSheet<void>(
         context,
         full: true,
@@ -212,11 +221,11 @@ class _CardMatchTile extends ConsumerWidget {
   }
 }
 
-class _StatementRow extends StatelessWidget {
+class _StatementRow extends ConsumerWidget {
   const _StatementRow(this.s);
   final Statement s;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final (label, color) = switch (s.state) {
       CloseState.matched => ('Matched', c.positive),
@@ -231,10 +240,13 @@ class _StatementRow extends StatelessWidget {
       leading: Dot(color),
       title: s.accountLabel,
       subtitle: '${_period(s)} · ${_via(s)}',
-      trailing: Text(
-        label,
-        style: context.tt.bodyMedium!.copyWith(color: color),
-      ),
+      trailing: s.cardNotSet && s.parse == ParseStatus.parsed
+          ? TextButton(
+              key: Key('statement_set_card_${s.id}'),
+              onPressed: () => setStatementCard(context, ref, s.id),
+              child: const Text('Set card'),
+            )
+          : Text(label, style: context.tt.bodyMedium!.copyWith(color: color)),
       onTap: s.parse == ParseStatus.parsed
           ? () => showPulseSheet<void>(
               context,
@@ -349,6 +361,9 @@ class _Sources extends ConsumerWidget {
           subtitleColor: cloud.isReady && reauth != null && active == null
               ? c.warning
               : null,
+          onTap: active != null && cloud.isReady
+              ? null
+              : () => connectGmail(context, ref),
           trailing: active != null && cloud.isReady
               ? Icon(Icons.check_rounded, color: c.positive, size: 20)
               : TextAction(
@@ -362,8 +377,11 @@ class _Sources extends ConsumerWidget {
         ),
         ListRow(
           leading: const IconWell(Icons.upload_file_outlined),
+          key: const Key('statements_add_row'),
           title: 'Add a statement',
           subtitle: 'PDF, CSV or Excel, read on this phone',
+          // The whole row opens the picker, not only "Choose".
+          onTap: () => uploadStatement(context, ref),
           trailing: TextAction(
             'Choose',
             onTap: () => uploadStatement(context, ref),
@@ -688,8 +706,8 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                   controller: _card6,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Card digits (HSBC only)',
-                    hintText: 'Last 6 digits of your HSBC card',
+                    labelText: 'HSBC digits (HSBC only)',
+                    hintText: 'Card: last 6. Account: middle 6 of the number',
                   ),
                 ),
                 const SizedBox(height: Space.sm),

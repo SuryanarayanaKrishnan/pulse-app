@@ -21,6 +21,8 @@ import '../household/ownership_widgets.dart';
 import '../../data/splits_util.dart';
 import '../splits/quick_split.dart';
 import '../splits/tx_split_row.dart';
+import '../../data/repository.dart' show cashAccountKey;
+import 'paid_with.dart';
 import 'recategorise_sheet.dart';
 
 /// Transaction detail. Re-categorising offers to turn the choice into a rule.
@@ -137,6 +139,46 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
     );
   }
 
+  /// Set after the card is changed here, so the row shows it at once.
+  String? _accountLabel;
+  String? _cashback;
+
+  /// Optional: which card (or account, or cash) this was paid with. The
+  /// payment moves there and counts toward that card's cashback.
+  Future<void> _setPaidWith() async {
+    final tx = widget.tx;
+    final id = await pickPaidWith(
+      context,
+      current: tx.cardId,
+      amount: tx.amount,
+      category: tx.isIncome ? null : _cat,
+    );
+    if (id == null || id == tx.cardId || !mounted) return;
+    try {
+      await ref.read(repositoryProvider).setPaymentsCard([tx.id], id);
+      final card = (ref.read(myCardsProvider).value ?? const <CreditCard>[])
+          .where((c) => c.id == id)
+          .firstOrNull;
+      setState(() {
+        _accountLabel = paidWithLabel(ref, id);
+        _cashback = card == null || tx.isIncome
+            ? null
+            : cashbackLine(card, _cat, tx.amount);
+      });
+      invalidateLedger(ref);
+      ref.invalidate(myCardsProvider);
+      Haptics.success();
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text('Could not change the card. Try again.'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _pick() async {
     final picked = await pickCategory(context, selected: _cat);
     if (picked == null || picked == _cat || !mounted) return;
@@ -235,9 +277,19 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                 onTap: _pick,
               ),
               ListRow(
+                key: const Key('tx_paid_with'),
                 dense: true,
-                title: 'Account',
-                trailing: Text(tx.accountLabel, style: context.tt.bodyMedium),
+                title: tx.isIncome ? 'Paid into' : 'Paid with',
+                subtitle: _cashback,
+                trailing: Text(
+                  _accountLabel ?? tx.accountLabel,
+                  style: context.tt.bodyMedium,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                ),
+                chevron: true,
+                onTap: _setPaidWith,
               ),
               if (tx.learned && !_forgot && _cat == tx.category)
                 ListRow(
@@ -272,13 +324,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                 ListRow(
                   dense: true,
                   title: 'Original text',
-                  trailing: Flexible(
-                    child: Text(
-                      tx.description,
-                      style: context.tt.bodyMedium,
-                      textAlign: TextAlign.right,
-                    ),
-                  ),
+                  subtitle: tx.description,
                 ),
             ],
           ),
@@ -459,6 +505,9 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
   DateTime _date = DateTime.now();
   bool _busy = false;
 
+  /// The card it was paid with. Optional: null saves it as cash.
+  String? _paidWith;
+
   /// "Split with": the friend this payment is shared with, half each. Null
   /// when it is all yours. [_newPerson] is on when typing a new name.
   SplitPerson? _splitWith;
@@ -547,7 +596,12 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
         category: _cat,
         date: today ? null : DateTime(_date.year, _date.month, _date.day, 12),
         note: _note.text,
+        accountId: _paidWith,
       );
+      final card = _card(ref.read(myCardsProvider).value);
+      final back = card == null || _income
+          ? null
+          : cashbackLine(card, _cat, amt);
       ref
           .read(analyticsProvider)
           .track(AnalyticsEvent.manualTransactionAdded(category: _cat.name));
@@ -579,9 +633,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              splitNote == null
-                  ? 'Added ${added.merchant}'
-                  : 'Added ${added.merchant} · $splitNote',
+              ['Added ${added.merchant}', ?back, ?splitNote].join(' · '),
             ),
             action: SnackBarAction(
               label: 'Undo',
@@ -604,9 +656,29 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     }
   }
 
+  CreditCard? _card(List<CreditCard>? cards) =>
+      cards?.where((c) => c.id == _paidWith).firstOrNull;
+
+  Future<void> _pickPaidWith() async {
+    final id = await pickPaidWith(
+      context,
+      current: _paidWith ?? cashAccountKey,
+      amount: _parsed,
+      category: _income ? null : _cat,
+    );
+    if (id != null && mounted) {
+      setState(() => _paidWith = id == cashAccountKey ? null : id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final inQuick = _quick.any((q) => q.id == _cat.id);
+    final card = _card(ref.watch(myCardsProvider).value);
+    final amt = _parsed;
+    final back = card == null || amt == null || _income
+        ? null
+        : cashbackLine(card, _cat, amt);
     return SheetScaffold(
       title: 'Add a payment',
       subtitle: 'Most spending is saved for you. Add cash, or anything Pulse could not see.',
@@ -704,6 +776,21 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             ),
             chevron: true,
             onTap: _pickDate,
+          ),
+          ListRow(
+            key: const Key('manual_paid_with'),
+            dense: true,
+            title: _income ? 'Paid into' : 'Paid with',
+            subtitle: back,
+            trailing: Text(
+              paidWithLabel(ref, _paidWith),
+              style: context.tt.bodyMedium,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+            ),
+            chevron: true,
+            onTap: _pickPaidWith,
           ),
           const SizedBox(height: Space.sm),
           TextField(

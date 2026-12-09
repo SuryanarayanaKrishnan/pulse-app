@@ -1,0 +1,132 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/demo/demo_gate.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/providers.dart';
+import '../../data/statements.dart';
+import '../tour/tour_progress.dart';
+import 'statements_screen.dart' show PasswordSheet;
+
+const _askedKey = 'statements.locked_asked';
+
+/// Statement prompts are for the person's own ledger: the demo has no
+/// password to enter and no card to add.
+bool ownLedger(WidgetRef ref) {
+  final db = ref.watch(localDatabaseProvider);
+  return db != null && !DemoGate.isDemo(db);
+}
+
+/// A statement prompt opens by itself only on the person's own ledger (not
+/// the demo or a preview) and only while Home is the screen in front, so it
+/// never covers another tab or a sheet the person is using.
+bool canAutoAsk(BuildContext context, WidgetRef ref) {
+  if (!ownLedger(ref)) return false;
+  if (!TickerMode.valuesOf(context).enabled) return false;
+  return ModalRoute.of(context)?.isCurrent ?? true;
+}
+
+/// Statements Pulse found (Gmail, an upload) that the saved details could not
+/// open. The person is asked, never left to find them: the first time a bank's
+/// statement is locked the password sheet opens by itself, once; after that a
+/// card on Home stays until the password is saved. The password is kept in
+/// this phone's secure storage and opens that bank's statements from then on.
+class LockedStatementPrompt extends ConsumerStatefulWidget {
+  const LockedStatementPrompt({super.key});
+  @override
+  ConsumerState<LockedStatementPrompt> createState() =>
+      _LockedStatementPromptState();
+}
+
+class _LockedStatementPromptState extends ConsumerState<LockedStatementPrompt> {
+  bool _asking = false;
+
+  /// One locked statement per bank, newest first.
+  static List<Statement> lockedByBank(List<Statement> all) {
+    final byBank = <String, Statement>{};
+    for (final s in all) {
+      if (s.state != CloseState.needsPassword) continue;
+      final k = s.institution ?? '?';
+      final seen = byBank[k];
+      final a = s.periodEnd, b = seen?.periodEnd;
+      if (seen == null || (a != null && (b == null || a.isAfter(b)))) {
+        byBank[k] = s;
+      }
+    }
+    return byBank.values.toList();
+  }
+
+  Future<void> _ask(Statement s) async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      await showPulseSheet<void>(
+        context,
+        builder: (_) =>
+            PasswordSheet(institution: s.institution, statementId: s.id),
+      );
+      ref.invalidate(statementsProvider);
+      invalidateLedger(ref);
+    } finally {
+      _asking = false;
+    }
+  }
+
+  /// Opens the sheet by itself for a bank not asked about before.
+  Future<void> _maybeAutoAsk(List<Statement> locked) async {
+    if (_asking || locked.isEmpty || !canAutoAsk(context, ref)) return;
+    final kv = ref.read(tourKvProvider);
+    final asked = (await kv.read(_askedKey) ?? '')
+        .split(',')
+        .where((x) => x.isNotEmpty)
+        .toSet();
+    final fresh = locked
+        .where((s) => !asked.contains(s.institution ?? '?'))
+        .firstOrNull;
+    if (fresh == null || !mounted) return;
+    asked.add(fresh.institution ?? '?');
+    await kv.write(_askedKey, asked.join(','));
+    if (mounted) await _ask(fresh);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = ref.watch(statementsProvider).value ?? const <Statement>[];
+    final locked = lockedByBank(all);
+    if (locked.isEmpty || !ownLedger(ref)) return const SizedBox.shrink();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeAutoAsk(locked);
+    });
+    final c = context.pc;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.sm,
+        Space.gutter,
+        0,
+      ),
+      child: SurfaceCard(
+        key: const Key('locked_statements_card'),
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            for (final s in locked)
+              ListRow(
+                key: Key('locked_statement_${s.id}'),
+                leading: IconWell(Icons.lock_outline_rounded, color: c.warning),
+                title: s.institution == null
+                    ? 'A statement is locked'
+                    : '${institutionName(s.institution)} statement is locked',
+                subtitle:
+                    'Enter its password once. Pulse keeps it on this '
+                    'phone and opens the next ones itself.',
+                chevron: true,
+                onTap: () => _ask(s),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

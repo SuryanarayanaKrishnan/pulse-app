@@ -19,14 +19,19 @@ class _Spy extends MockPulseRepository {
     required SpendCategory category,
     DateTime? date,
     String? note,
+    String? accountId,
   }) {
-    calls.add('tx $merchant $amount ${category.id}');
+    calls.add(
+      'tx $merchant $amount ${category.id}'
+      '${accountId == null ? '' : ' on $accountId'}',
+    );
     return super.addManualTransaction(
       merchant: merchant,
       amount: amount,
       category: category,
       date: date,
       note: note,
+      accountId: accountId,
     );
   }
 
@@ -96,6 +101,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(spy.calls, ['tx Groceries 25.0 groceries']);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Paid with is optional and, when picked, goes with the payment', (
+    tester,
+  ) async {
+    final spy = await _open(tester, const AddManualTxSheet());
+    await tester.enterText(find.byType(TextField).first, '40');
+    await tester.pump();
+    final card = (await spy.myCards()).first;
+    await tester.ensureVisible(find.byKey(const Key('manual_paid_with')));
+    await tester.tap(find.byKey(const Key('manual_paid_with')));
+    await tester.pump(const Duration(milliseconds: 500));
+    final row = find.byKey(Key('paid_with_${card.id}'));
+    await tester.ensureVisible(row);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(row);
+    await tester.pump(const Duration(milliseconds: 500));
+    // The row now names the card.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('manual_paid_with')),
+        matching: find.textContaining(card.name),
+      ),
+      findsWidgets,
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(spy.calls.single, endsWith(' on ${card.id}'));
   });
 
   testWidgets('cash expense rejects zero, negative and infinite amounts', (

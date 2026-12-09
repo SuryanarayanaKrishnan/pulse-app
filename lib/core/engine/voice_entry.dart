@@ -128,17 +128,53 @@ const _tens = {
   'ninety': 90,
 };
 
+/// Tens as the model sometimes writes them ("sixtie", "thirdi", "ady").
+final _numberSoundsLike = <RegExp, String>{
+  RegExp(
+    r'\bwon(?= (?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\b)',
+  ): 'one',
+  RegExp(r'\b(?:twendy|twenny|twenti)\b'): 'twenty',
+  RegExp(r'\b(?:thirdi|thirdy|thirtie|therty|thurty)\b'): 'thirty',
+  RegExp(r'\b(?:furi|foori|fori|foree|fordy|fordi|forti|fortie|porty)\b'):
+      'forty',
+  RegExp(r'\b(?:fiftied|fifti|fifdy|fiftie)\b'): 'fifty',
+  RegExp(r'\b(?:sixtie|sixdy|sixti)\b'): 'sixty',
+  RegExp(r'\b(?:seventie|sevendy|seventi)\b'): 'seventy',
+  RegExp(r'\b(?:ady|eighdy|eity|eightie|eighti)\b'): 'eighty',
+  RegExp(r'\b(?:nindy|ninedy|ninetie|nineti)\b'): 'ninety',
+};
+
+const _numberNames = [
+  ['five', 'guys'],
+  ['seven', 'eleven'],
+  ['twenty', 'four', 'seven'],
+  ['one', 'life'],
+];
+
 /// "two hundred fifty" -> "250", "one thousand two hundred" -> "1200",
 /// "twelve point five" -> "12.5". "a"/"an" count only before hundred or
 /// thousand ("a hundred"), so "an apple" stays words.
 String _wordsToDigits(String s) {
   final words = s.split(' ');
   final out = <String>[];
+  // Indexes in [out] of numbers said as plain words ("one", "fifty",
+  // "forty five"): no hundred, thousand or point.
+  final plain = <int>{};
   var i = 0;
   while (i < words.length) {
+    // Names with a number in them stay words: "five guys", "seven eleven".
+    final name = _numberNames
+        .where((n) => words.skip(i).take(n.length).join(' ') == n.join(' '))
+        .firstOrNull;
+    if (name != null) {
+      out.addAll(name);
+      i += name.length;
+      continue;
+    }
     var j = i;
     var total = 0, current = 0;
     var any = false;
+    var simple = true;
     while (j < words.length) {
       final w = words[j];
       if ((w == 'a' || w == 'an') &&
@@ -155,9 +191,20 @@ String _wordsToDigits(String s) {
         // "fifty fifty" is two numbers.
         if (low != 0) break;
         current += _tens[w]!;
-      } else if (w == 'hundred' && any) {
+      } else if (w == 'hundred') {
+        // "hundred and twenty" is a hundred and twenty; "5 hundred" 500.
+        if (!any && out.isNotEmpty) {
+          final n = int.tryParse(out.last);
+          if (n != null && n >= 1 && n <= 99) {
+            current = n;
+            out.removeLast();
+            plain.remove(out.length);
+          }
+        }
         current = (current == 0 ? 1 : current) * 100;
+        simple = false;
       } else if (w == 'thousand' && any) {
+        simple = false;
         total += (current == 0 ? 1 : current) * 1000;
         current = 0;
       } else if (w == 'and' &&
@@ -184,8 +231,30 @@ String _wordsToDigits(String s) {
       if (d != null && d < 10) {
         number = '$number.$d';
         j += 2;
+        simple = false;
       }
     }
+    // Prices said in two parts: "one fifty" is 150, "two ninety nine" 299;
+    // "forty five fifty" is 45.50, "nineteen ninety nine" 19.99.
+    // "fifty fifty" is a way to split, not a price.
+    final value = total + current;
+    final prev = out.length - 1;
+    if (simple &&
+        plain.contains(prev) &&
+        value >= 10 &&
+        value <= 99 &&
+        !(value == 50 && out[prev] == '50')) {
+      final head = int.parse(out[prev]);
+      if (head >= 1 && head <= 9) {
+        out[prev] = '${head * 100 + value}';
+      } else {
+        out[prev] = '$head.${value.toString().padLeft(2, '0')}';
+      }
+      plain.remove(prev);
+      i = j;
+      continue;
+    }
+    if (simple) plain.add(out.length);
     out.add(number);
     i = j;
   }
@@ -225,7 +294,9 @@ String _fixSpokenAed(String s) {
   );
   // The "A" of AED heard as "eight": "120 aed" -> "128 ed".
   t = t.replaceAllMapped(
-    RegExp(r'(?<=\s)(\d+)8 (?:ed|e d|eb|e b|d|edt|e dt|dt)(?=\s)'),
+    RegExp(
+      r'(?<=\s)(\d+)8 (?:ed|e d|eb|e b|d|edt|e dt|dt|u b|ub|ep|in d|u)(?=\s)',
+    ),
     (m) => _roundPlusEight(m[1]!) != null
         ? ' ${_roundPlusEight(m[1]!)} aed '
         : m[0]!,
@@ -239,9 +310,28 @@ String _fixSpokenAed(String s) {
   t = t.replaceAllMapped(
     RegExp(
       r'(?<=\s)(\d+(?:\.\d+)?) (?:(?:and|at) )?(?:a ed|a e d|a d|ae d|a i d|'
-      r'aid|aad|ad|aeb|aedt|a edt|aed t|ed|e d|eb|oed|a eb|a dt|edt)(?=\s)',
+      r'aid|aad|ad|aeb|aedt|a edt|aed t|ed|e d|eb|oed|a eb|a dt|edt|aede|'
+      r'aedee|a a d|ae v|i ed t|i ed|iedt|i e d|aeb|a e b|ah ed|aeding|'
+      r'a e did|aedp)(?=\s)',
     ),
     (m) => ' ${m[1]} aed ',
+  );
+  // "dirhams" as the model sometimes writes it, straight after a number:
+  // "durans", "durand", "derams", "durahams", "their arms", "de rums".
+  t = t.replaceAllMapped(
+    RegExp(
+      r'(?<=\s)(\d+(?:\.\d+)?) (?:their arms|there arms|der arms|de rums|'
+      r'da rums|de rams?|da rams?|the rams|the rums|du runs|delims|derloms|'
+      r'durumps|rums|arms|gurums|'
+      r'durnams|khrams|(?:d|dh|th)[aeiu]{0,2}r{1,2}[aeiou]?h?[aeiou]{0,2}'
+      r'(?:m|n|nd|nce|b|ng)s?i?)(?=\s)',
+    ),
+    (m) => ' ${m[1]} aed ',
+  );
+  // "2 k" is 2,000.
+  t = t.replaceAllMapped(
+    RegExp(r'(?<=\s)(\d+) k(?= (?!p\b))'),
+    (m) => ' ${int.parse(m[1]!) * 1000} ',
   );
   final hasCcy = RegExp(r'\b(?:aed|usd|eur|gbp|inr|sar)\b').hasMatch(t);
   final saidAt = RegExp(r' (?:at|in|from) ').hasMatch(t);
@@ -277,7 +367,8 @@ String? _roundPlusEight(String head) {
   final n = int.tryParse('${head}8');
   if (n == null) return null;
   final base = n - 8;
-  if (base < 10 || base % 10 != 0) return null;
+  // "18" is "eighteen", never "ten AED".
+  if (base < 20 || base % 10 != 0) return null;
   return '$base';
 }
 
@@ -309,6 +400,22 @@ final _filler = RegExp(
 final _incomeWords = RegExp(
   r'\b(?:received|receive|got paid|earned|earn|salary|income|bonus|'
   r'credited|refund(?:ed)?)\b',
+);
+
+/// How it was paid: "on my mashreq card", "with the enbd credit card",
+/// "using apple pay", "paid with cash", "on tabby".
+final _paidWith = RegExp(
+  r'\b(?:(?:i )?paid )?(?:on|with|using|via|through|by) (?:my |the |our )?'
+  r'(?:(?:(?:emirates nbd|enbd|mashreq|neo|fab|first abu dhabi|adcb|adib|dib|'
+  r'rakbank|rak|cbd|hsbc|citi|citibank|sib|ajman|ei|emirates islamic|'
+  r'standard chartered|wio|liv|al hilal|hilal|mbank|amex|american express|'
+  r'visa|mastercard|master card|noon|tabby|tamara|cashback|platinum|gold|'
+  r'infinite|signature)(?: bank)? )*(?:(?:credit|debit|prepaid) )?cards?|'
+  r'(?:emirates nbd|enbd|mashreq|fab|adcb|adib|rakbank|hsbc|sib|wio|liv|'
+  r'noon|tabby) car|'
+  r'tabby|tamara|cash|apple pay|google pay|samsung pay|apple wallet|'
+  r'(?:emirates nbd|enbd|mashreq|fab|adcb|adib|rakbank|hsbc|sib|wio|liv) '
+  r'(?:account|bank))\b',
 );
 
 /// Spoken fragments that mean "split it".
@@ -418,13 +525,29 @@ VoiceDraft parseVoiceEntry(
     (m) => '${m[1]} ${m[2]}',
   );
   s = s.replaceAll(_ws, ' ').trim();
+  for (final e in _numberSoundsLike.entries) {
+    s = s.replaceAll(e.key, e.value);
+  }
+  s = s
+      .replaceAll(RegExp(r'\bfill?s(?:et|it|at)\b'), 'fils at')
+      .replaceAll(_ws, ' ')
+      .trim();
   s = _wordsToDigits(s);
   s = _fixSpokenAed(s);
+  // "45 dirhams 50 fils" is 45.50.
+  s = s.replaceAllMapped(
+    RegExp(r'\b(\d+) aed (?:and )?(\d{1,2}) (?:fils|fills|phils|fil)\b'),
+    (m) => '${m[1]}.${m[2]!.padLeft(2, '0')} aed',
+  );
+  // How it was paid ("on my mashreq card", "with cash", "using apple pay")
+  // is not the shop, nor someone to split with.
+  s = s.replaceAll(_paidWith, ' ').replaceAll(_ws, ' ').trim();
 
   // Amount: the number next to a currency word wins; else the first number.
   double? amount;
   var currency = 'AED';
   String? amountText;
+  var amountAt = 0;
   final withCcy = RegExp(
     r'\b(aed|usd|eur|gbp|inr|sar) (\d+(?:\.\d+)?)\b|\b(\d+(?:\.\d+)?) (aed|usd|eur|gbp|inr|sar)\b',
   ).firstMatch(s);
@@ -433,15 +556,30 @@ VoiceDraft parseVoiceEntry(
     amount = double.tryParse(n);
     currency = (withCcy[1] ?? withCcy[4]!).toUpperCase();
     amountText = withCcy[0];
+    amountAt = withCcy.start;
   } else {
-    final bare = RegExp(r'\b\d+(?:\.\d+)?\b').firstMatch(s);
+    // The first number, unless it counts things ("2 shirts for 120").
+    final all = RegExp(r'\b(\d+(?:\.\d+)?)\b( [a-z]+)?').allMatches(s).toList();
+    bool counts(RegExpMatch m) {
+      final w = m[2]?.trim() ?? '';
+      return w.length > 3 &&
+          w.endsWith('s') &&
+          !const {'dirhams', 'bucks', 'plus', 'this', 'was'}.contains(w);
+    }
+
+    final bare = all.length > 1
+        ? all.firstWhere((m) => !counts(m), orElse: () => all.first)
+        : all.firstOrNull;
     if (bare != null) {
-      amount = double.tryParse(bare[0]!);
-      amountText = bare[0];
+      amount = double.tryParse(bare[1]!);
+      amountText = bare[1];
+      amountAt = bare.start;
     }
   }
   if (amount != null && (!amount.isFinite || amount <= 0)) amount = null;
-  var rest = amountText == null ? s : s.replaceFirst(amountText, ' ');
+  var rest = amountText == null
+      ? s
+      : s.replaceRange(amountAt, amountAt + amountText.length, ' ');
 
   // Split: "split with kp equally", "split equally between kp and ali",
   // "kp paid 100 at vox split".
@@ -450,7 +588,10 @@ VoiceDraft parseVoiceEntry(
   final hasSplit = _splitWord.hasMatch(rest);
   final paidByMatch =
       RegExp(r'\bpaid by ([a-z]+(?: [a-z]+)?)').firstMatch(rest) ??
-      RegExp(r'\b([a-z]+) paid\b').firstMatch(rest);
+      // "carrefour paid with cash" is how I paid, not who.
+      RegExp(
+        r'\b([a-z]+) paid\b(?! (?:with|using|on|in|via|through|by card)\b)',
+      ).firstMatch(rest);
   if (hasSplit || paidByMatch != null) {
     final listMatch =
         RegExp(
@@ -497,6 +638,83 @@ VoiceDraft parseVoiceEntry(
       ' ',
     );
   }
+  // "50 at din tai fung with kp": a person you split with, or initials, after
+  // "with" is a split even without the word "split". "coffee with milk"
+  // is not: milk is not a person.
+  if (!hasSplit && paidByMatch == null) {
+    final w = RegExp(r'\bwith ((?:[a-z]+)(?:(?: and | |, ?)[a-z]+){0,5})$')
+        .firstMatch(rest.trim());
+    if (w != null) {
+      final names = _names(w[1]!);
+      bool person(String n) {
+        final k = _key(n);
+        if (k.isEmpty) return false;
+        final m = _matchPerson(n, knownPeople);
+        if (knownPeople.contains(m)) return true;
+        // Initials: "kp", "k p", "jd".
+        return k.length <= 3 && !RegExp('[aeiou]').hasMatch(k);
+      }
+
+      if (names.isNotEmpty && names.every(person)) {
+        splitWith = names;
+        rest = rest.replaceFirst(RegExp(r'\bwith [a-z ,]+$'), ' ');
+      }
+    }
+    // "lunch with ali 60 at al safadi": people you split with, anywhere.
+    if (splitWith.isEmpty) {
+      bool known(String n) =>
+          knownPeople.contains(_matchPerson(n, knownPeople));
+      for (final m in RegExp(
+        r'\bwith ([a-z]+(?:(?: and | |, ?)[a-z]+)*)',
+      ).allMatches(rest)) {
+        final words = m[1]!.split(RegExp(r' and |, ?| '));
+        final names = <String>[];
+        var used = 0;
+        for (final w in words) {
+          if (w.isEmpty || !known(w)) break;
+          names.add(w);
+          used++;
+        }
+        // Spoken initials ("with k p at vox") as one person.
+        if (names.isEmpty) continue;
+        final take = RegExp(
+          '^with ${words.take(used).map(RegExp.escape).join(r'(?: and | |, ?)')}',
+        ).firstMatch(m[0]!);
+        splitWith = names;
+        rest = rest.replaceFirst(take?[0] ?? m[0]!, ' ');
+        break;
+      }
+    }
+  }
+  // "between rahul sara and kp": names said without "and" between them;
+  // "kp analy": "and ali" run together.
+  String? knownOne(String w) {
+    for (final c in [
+      w,
+      if (w.startsWith('and')) w.substring(3),
+      if (w.startsWith('an')) w.substring(2),
+    ]) {
+      if (c.length < 2) continue;
+      final m = _matchPerson(c, knownPeople);
+      if (knownPeople.contains(m)) return m;
+      // "aly" for Ali once "and" is taken off.
+      if (c != w && c.length >= 3) {
+        for (final p in knownPeople) {
+          final pk = _key(p);
+          if (pk[0] == c[0] && _soundKey(pk) == _soundKey(c)) return p;
+        }
+      }
+    }
+    return null;
+  }
+
+  splitWith = [
+    for (final n in splitWith)
+      if (n.contains(' ') && n.split(' ').every((w) => knownOne(w) != null))
+        ...n.split(' ').map((w) => knownOne(w)!)
+      else
+        n,
+  ];
   splitWith = [for (final n in splitWith) _matchPerson(n, knownPeople)];
   if (paidBy != null) paidBy = _matchPerson(paidBy, knownPeople);
   // One name once.
@@ -589,8 +807,15 @@ VoiceDraft parseVoiceEntry(
       categoryId =
           rememberedCategory?.call(merchant) ??
           entry?.category ??
-          (income ? null : _voiceCategory(merchantRaw));
+          (income
+              ? null
+              : _voiceCategory(merchantRaw) ??
+                    _voiceCategory(merchant.toLowerCase()));
     }
+  }
+  // Last: any category word said anywhere ("at the top 380").
+  if (categoryId == null && !income) {
+    categoryId = _voiceCategory(rest.replaceAll(RegExp(r'[\d.]+'), ' '));
   }
   if (income && categoryId == null) categoryId = 'salary';
   // A merchant name that is only a category word ("coffee") is fine as the
@@ -627,9 +852,81 @@ String? _voiceCategory(String words) {
       'meal',
       'eat',
       'eating',
+      'restaurant',
+      'cafe',
+      'bistro',
+      'grill',
+      'diner',
+      'sushi',
+      'falafel',
+      'biryani',
+      'din tai fung',
+      'pf changs',
+      'cheesecake factory',
+      'five guys',
+      'texas roadhouse',
+      'nandos',
+      'zuma',
+      'ravi',
+      'al safadi',
+      'allo beirut',
+      'operation falafel',
+      'set al sham',
+      'karak house',
+      'paul',
+      'salt',
+      'wingstop',
+      'jollibee',
+      'chilis',
+      'applebees',
+      'ihop',
+      'pizza express',
+      'la petite maison',
+      'coya',
+      'nobu',
     ],
-    'groceries': ['grocery', 'vegetables', 'fruits', 'milk', 'bread'],
-    'transport': ['cab', 'bus', 'tram', 'toll', 'diesel', 'rta'],
+    'groceries': [
+      'grocery',
+      'vegetables',
+      'fruits',
+      'milk',
+      'bread',
+      'viva',
+      'emirates coop',
+      'emirates co op',
+      'union coop',
+      'al maya',
+      'grandiose',
+      'kibsons',
+      'west zone',
+      'nesto',
+      'geant',
+      'choithrams',
+      'spinneys',
+      'waitrose',
+      'lulu',
+      'carrefour',
+      'instashop',
+      'supermarket',
+      'hypermarket',
+      'baqala',
+      'grocery store',
+    ],
+    'transport': [
+      'cab',
+      'taxi',
+      'bus',
+      'metro',
+      'tram',
+      'toll',
+      'diesel',
+      'rta',
+      'nol',
+      'parking',
+      'petrol',
+      'fuel',
+      'emarat',
+    ],
     'entertainment': [
       'movie',
       'movies',
@@ -637,18 +934,87 @@ String? _voiceCategory(String words) {
       'cinema',
       'concert',
       'bowling',
+      'ski dubai',
+      'global village',
+      'the top',
+      'burj khalifa',
+      'dubai parks',
+      'img worlds',
+      'wild wadi',
+      'aquaventure',
+      'dubai frame',
+      'museum of the future',
+      'novo',
+      'roxy',
+      'vox',
+      'reel cinemas',
+      'arcade',
+      'theme park',
+      'waterpark',
     ],
-    'health': ['pharmacy', 'medicine', 'doctor', 'clinic', 'hospital', 'gym'],
-    'shopping': ['clothes', 'shoes', 'gift', 'gifts', 'amazon', 'noon'],
-    'utilities': ['dewa', 'electricity', 'water bill'],
-    'telecom': ['recharge', 'du', 'etisalat', 'e and', 'mobile bill'],
-    'travel': ['flight', 'hotel', 'visa'],
+    'health': [
+      'pharmacy',
+      'medicine',
+      'doctor',
+      'clinic',
+      'hospital',
+      'gym',
+      'fitness first',
+      'gymnation',
+      'golds gym',
+      'dentist',
+      'life pharmacy',
+      'boots',
+      'aster',
+    ],
+    'shopping': [
+      'clothes',
+      'shoes',
+      'shirt',
+      'shirts',
+      'gift',
+      'gifts',
+      'amazon',
+      'noon',
+      'max',
+      'h m',
+      'hm',
+      'h and m',
+      'zara',
+      'splash',
+      'centrepoint',
+      'centerpoint',
+      'namshi',
+      'shein',
+      'mango',
+      'uniqlo',
+      'nike',
+      'adidas',
+      'sephora',
+      'daiso',
+    ],
+    'utilities': ['dewa', 'sewa', 'addc', 'electricity', 'water bill'],
+    'telecom': [
+      'recharge',
+      'du',
+      'etisalat',
+      'e and',
+      'e&',
+      'virgin mobile',
+      'mobile bill',
+      'phone bill',
+      'internet',
+    ],
+    'travel': ['flight', 'flights', 'fly', 'hotel', 'visa', 'airline'],
     'rent': ['rent'],
   };
   final w = ' $words ';
+  final squashed = _letters(words);
   for (final e in map.entries) {
     for (final k in e.value) {
       if (w.contains(' $k ')) return e.key;
+      // A name run together or split apart ("dintai fung"): whole names only.
+      if (k.contains(' ') && squashed == _letters(k)) return e.key;
     }
   }
   return null;
@@ -719,6 +1085,15 @@ String _matchPerson(String heard, List<String> known) {
       if (_editDistance(_key(p), k) <= 1) return p;
     }
   }
+  // Sounds the same ("rawhole" is Rahul, "sarah" Sara), same first letter.
+  if (k.length >= 4) {
+    for (final p in known) {
+      final pk = _key(p);
+      if (pk.length >= 3 && pk[0] == k[0] && _soundKey(pk) == _soundKey(k)) {
+        return p;
+      }
+    }
+  }
   // Initials ("kp", "jd") in capitals; a short name ("ali") stays a name.
   if (k.length <= 2 || (k.length <= 4 && !RegExp('[aeiouy]').hasMatch(k))) {
     return k.toUpperCase();
@@ -769,7 +1144,163 @@ const _spokenAnywhere = <String, List<String>>{
     'kerfur',
     'carfour',
     'carrefours',
+    'care for',
+    'kara for',
+    'karafor',
+    'karafur',
+    'kerafura',
+    'karafool',
+    'karapool',
+    'karapoor',
+    'karpur',
+    'careful',
+    'taraful',
+    'californ',
+    'cata for',
+    'carafur',
+    'carafor',
+    'carefur',
   ],
+  // "at" run into the next word.
+  'at carrefour': ['akara for', 'akarafur', 'akafor', 'atkarpur', 'atkarafor'],
+  'at vox': ['advance', 'at varx', 'at vax', 'at vocks', 'advoc', 'advox'],
+  'at din tai fung': ['adntai fung', 'add in tai fung', 'at in tai fung'],
+  'at set al sham': [
+    'adset al shem',
+    'atset al shem',
+    'had set al shem',
+    'adset al sham',
+    'atset al sham',
+    'had set al sham',
+  ],
+  'set al sham': ['set al shem', 'set al shaam', 'sat al sham'],
+  'at reel cinemas': ['are real cinemas', 'are reel cinemas'],
+  'reel cinemas': ['real cinemas', 'real cinema', 'reel cinema'],
+  'at adnoc': ['adadna', 'ad adnoc', 'at a knock', 'at a narc', 'eted knock'],
+  'at nandos': ['adnandos', 'ad nandos'],
+  'dewa bill': ['do a bill', 'duabil', 'do a bil', 'dewa bil'],
+  'du bill': ['do bill', 'doo bill', 'due bill'],
+  'e and bill': ['e in bill', 'eand bill', 'e n bill'],
+  'etisalat': [
+    'eddis ellot',
+    'eddy zellet',
+    'erizalad',
+    'erizalat',
+    'et is alit',
+    'eddie salat',
+    'etisalad',
+    'etisalet',
+  ],
+  'salik top up': [
+    'select top up',
+    'sally top up',
+    'salic top up',
+    'saliktop up',
+  ],
+  'karak house': [
+    'kerak house',
+    'carrag house',
+    'karag house',
+    'carrek house',
+    'carrack house',
+    'karak houses',
+    'carreck house',
+    'garrack house',
+    'kerrek house',
+  ],
+  'karak': [
+    'kerak',
+    'carrek',
+    'carrack',
+    'carrick',
+    'carrak',
+    'carret',
+    'carrex',
+    'carrexix',
+    'karek',
+  ],
+  'allo beirut': [
+    'allow bearoot',
+    'alo beirut',
+    'alobarut',
+    'allo bayrut',
+    'allow beirut',
+  ],
+  'costa': ['casta', 'caster', 'costa s', 'at cast'],
+  'ravi': ['rabi', 'raavi'],
+  'zuma': ['suma', 'zumar', 'zooma'],
+  'nobu': ['nabu', 'naba', 'noboo'],
+  'la petite maison': [
+    'la petit mason',
+    'lapati mason',
+    'la petite mason',
+    'la petit maison',
+  ],
+  'coya': ['koia', 'koya'],
+  'chilis': ['chiles', 'chilli s', 'chillis'],
+  'kibsons': ['gibsons', 'kibson', 'kibbsons'],
+  'emirates coop': ['emirates go up', 'emirates co op', 'emirates cop'],
+  'emarat': ['emaret', 'himarat', 'emirit', 'emarate'],
+  'nol card': [
+    'narl card',
+    'null card',
+    'nal car',
+    'nile card',
+    'nal card',
+    'noll card',
+  ],
+  'rta': ['arti a', 'r t a', 'are t a'],
+  'jollibee': ['jarby', 'jalibu', 'jalabi', 'jolly bee', 'jollibe'],
+  'pf changs': [
+    'b f chance',
+    'pff chunks',
+    'p f changs',
+    'p f chang',
+    'pf chang',
+    'b f changs',
+  ],
+  'shake shack': ['sheik chak', 'sheikh shak', 'shake shak', 'sheikh shack'],
+  'uber': ['ubert', 'oober'],
+  'wingstop': ['wing stopped', 'wing stop', 'wings stop'],
+  'shawarma': ['shawama', 'shwarma', 'shawarmah'],
+  'recharge': ['we charge', 'richarge'],
+  'on noon': ['unknown'],
+  'on clothes': ['unclosed'],
+  'today': ['to day'],
+  'by card': ['bicarden', 'by carden', 'by card in'],
+  'parking': ['barking'],
+  'water bill': ['what are bill', 'what a bill', 'water bil'],
+  'gym': ['jim'],
+  'five guys': ['five guy', '5 guy'],
+  'petrol at adnoc': [
+    'petroleted knock',
+    'petroletted knock',
+    'petrol a knock',
+  ],
+  'at spinneys': ['ad spin', 'at spin', 'ad spinneys'],
+  'flydubai': [
+    'fly to by',
+    'fly do by',
+    'fly dubai',
+    'fly two by',
+    'applied you by',
+  ],
+  'booking com': ['hooking dot com', 'booking dot com', 'booking com'],
+  'anghami': ['anhammy', 'and homi', 'and hammy', 'an hami', 'anghamy'],
+  'ski dubai': ['skied to buy', 'ski to buy', 'sky dubai', 'skee dubai'],
+  'dubai duty free': [
+    'dubai duri free',
+    'dubai durifi',
+    'dubai duty fee',
+    'dubai do t free',
+  ],
+  'operation falafel': [
+    'operation falafil',
+    'operation palapa',
+    'operation palapo',
+    'operation felafel',
+  ],
+  'boots': ['boot s'],
   'lulu': ['lou lou', 'lu lu', 'loo loo', 'lulu s'],
   'spinneys': ['spinnys', 'spinnies', 'spinney s', 'spinny s'],
   'choithrams': ['choith rams', 'choice rams', 'choitrams', 'choitram'],
@@ -778,15 +1309,29 @@ const _spokenAnywhere = <String, List<String>>{
   'starbucks': ['star bucks', 'star box'],
   'mcdonalds': ['mc donalds', 'mac donalds', 'mcdonald s', 'mac donald s'],
   'kfc': ['k f c', 'kay ef see'],
-  'adnoc': ['ad knock', 'add knock', 'adnock', 'at knock', 'ad nok'],
-  'enoc': ['e knock', 'enock', 'ee knock'],
+  'adnoc': [
+    'added noc',
+    'add noc',
+    'ad noc',
+    'ad knock',
+    'add knock',
+    'adnock',
+    'at knock',
+    'ad nok',
+    'a narc',
+    'adnak',
+    'adnok',
+  ],
+  'enoc': ['e knock', 'enock', 'ee knock', 'enoch'],
   'eppco': ['epco', 'ep co'],
   'waitrose': ['wait rose', 'weight rose', 'waitroses'],
   'ikea': ['i kia', 'eye kia', 'ikia', 'i kea'],
-  'instashop': ['insta shop'],
+  'instashop': ['insta shop', 'in starshop', 'starshop', 'insta shops'],
   'union coop': ['union co op', 'union co-op', 'union cop'],
   'west zone': ['westzone', 'west zones'],
   'vox cinemas': [
+    'varx',
+    'vocks',
     'box cinemas',
     'box cinema',
     'fox cinemas',
@@ -807,7 +1352,7 @@ const _spokenAsPlace = <String, List<String>>{
   'etisalat': ['etisa lat', 'it is a lat', 'etisalaat'],
   'du': ['do', 'dew', 'due'],
   'nol': ['knoll', 'noll', 'null'],
-  'vox cinemas': ['box', 'fox', 'vox', 'vaux'],
+  'vox cinemas': ['box', 'fox', 'vox', 'vaux', 'vax', 'vocks'],
   'shein': ['she in', 'shean'],
   'geant': ['jean', 'giant'],
   'nesto': ['nesto s', 'nest o'],
@@ -824,6 +1369,89 @@ String _fixSpokenMerchants(String s) {
 
 /// Letters only, for comparing spellings.
 String _letters(String s) => s.toLowerCase().replaceAll(RegExp('[^a-z]'), '');
+
+/// A wider list for the recogniser's second reading of a sentence (see
+/// OfflineAsrEngine.decodeAll): UAE places beyond the first hint list and
+/// the words of a payment, leaned on more gently.
+const voiceSecondPassHints = [
+  'VOX',
+  'DIRHAM',
+  'FILS',
+  ..._voiceNames,
+  'ZARA',
+  'BOOKING',
+  'RENT',
+  'PARKING',
+  'GROCERIES',
+  'DINNER',
+  'LUNCH',
+  'YESTERDAY',
+  'CARD',
+  'CASH',
+  'FORTY',
+  'EIGHTY',
+  'THIRTY',
+];
+
+/// How sure a reading is that it is a whole payment: an amount matters
+/// most, then a category, then a place. Used to pick among the readings of
+/// one sentence.
+int voiceDraftScore(VoiceDraft d) =>
+    (d.amount != null ? 4 : 0) +
+    (d.categoryId != null ? 2 : 0) +
+    (d.merchant != null ? 1 : 0);
+
+/// Places people say that the card-statement dictionary does not name, so
+/// a misheard "jolibit" or "operation falafa" can still find them.
+const _voiceNames = [
+  'Jollibee',
+  'Wingstop',
+  'Operation Falafel',
+  'Karak House',
+  'Allo Beirut',
+  'Al Safadi',
+  'Set Al Sham',
+  'Din Tai Fung',
+  'Zuma',
+  'Nobu',
+  'Coya',
+  'La Petite Maison',
+  'PF Changs',
+  'Five Guys',
+  'Kibsons',
+  'Instashop',
+  'Emarat',
+  'ENOC',
+  'Anghami',
+  'Shahid',
+  'Boots',
+  'Costa',
+  'Ravi',
+  'Spinneys',
+  'Carrefour',
+  'Choithrams',
+  'Talabat',
+  'Deliveroo',
+  'Reel Cinemas',
+  'VOX Cinemas',
+  'Sharaf DG',
+  'Fitness First',
+  'Life Pharmacy',
+  'Aster Pharmacy',
+  'Shake Shack',
+  'Tim Hortons',
+  'Starbucks',
+  'Pizza Express',
+  'Cheesecake Factory',
+  'Texas Roadhouse',
+  'Virgin Megastore',
+  'Home Centre',
+  'Global Village',
+  'Ski Dubai',
+  'Dubai Duty Free',
+  'Emirates Coop',
+  'Union Coop',
+];
 
 /// Spoken names of dictionary merchants whose card name differs
 /// ("e&" is said "etisalat").
@@ -910,6 +1538,7 @@ String? _snapMerchant(String? raw, List<String> known) {
     ...known,
     for (final e in merchantDictionary) e.name,
     ..._spokenNames,
+    ..._voiceNames,
   }.where((n) => _letters(n).length >= 3).toList();
 
   var words = raw.split(' ').where((w) => w.isNotEmpty).toList();
@@ -917,9 +1546,10 @@ String? _snapMerchant(String? raw, List<String> known) {
   // "set al shem".
   if (words.isNotEmpty &&
       words.first.length > 4 &&
-      RegExp('^(?:at|ad|et)').hasMatch(words.first) &&
+      RegExp('^(?:at|ad|et|ar|ak|a)').hasMatch(words.first) &&
       matchEntry(words.first.toUpperCase()) == null) {
-    final cut = [words.first.substring(2), ...words.skip(1)];
+    final drop = RegExp('^(?:at|ad|et|ar|ak|a)').firstMatch(words.first)![0]!;
+    final cut = [words.first.substring(drop.length), ...words.skip(1)];
     final again = _snapMerchant(cut.join(' '), known);
     if (again != null && again != cut.join(' ')) return again;
   }
@@ -965,7 +1595,7 @@ String? _snapMerchant(String? raw, List<String> known) {
         final spelt =
             _editDistanceAny(k, key) /
             (k.length > key.length ? k.length : key.length);
-        if (spelt > (d == 0 ? 0.6 : 0.5)) continue;
+        if (spelt > (d == 0 ? 0.7 : 0.5)) continue;
         final score = 0.1 + d * 0.2;
         if (score < bestScore) {
           bestScore = score;
