@@ -146,6 +146,9 @@ void main() {
     await tap(key('setup-finish'), 4);
     expect(session.connected, isTrue);
     expect(find.text('Safe to spend today'), findsOneWidget);
+    // A new person can log cash straight away: Add, Ask and the mic show.
+    expect(find.byKey(const Key('quick_add')), findsOneWidget);
+    expect(find.byKey(const Key('quick_voice')), findsOneWidget);
     await wait(3);
   });
 }
