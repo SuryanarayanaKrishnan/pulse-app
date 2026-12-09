@@ -229,9 +229,11 @@ void main() {
           ),
         ],
       );
-      expect(find.text('No budget set yet · 6 days left'), findsOneWidget);
+      expect(find.text('Spent this month'), findsOneWidget);
+      expect(find.text('6 days left'), findsOneWidget);
+      expect(find.byKey(const Key('budget_set_one')), findsOneWidget);
       expect(find.textContaining('On track'), findsNothing);
-      expect(find.textContaining('over'), findsNothing);
+      expect(find.textContaining(RegExp(r'\bover\b')), findsNothing);
     },
   );
 

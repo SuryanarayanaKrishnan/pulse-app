@@ -37,7 +37,7 @@ class SafeToSpendSheet extends ConsumerWidget {
                   dense: true,
                   title: flex ? 'Flexible left' : 'Left in budget',
                   subtitle: flex
-                      ? 'The same number as on your Budget tab'
+                      ? 'The same number as Budget > Plan details'
                       : null,
                   trailing: num(v.budgetLeft),
                 ),
@@ -94,7 +94,7 @@ class SafeToSpendSheet extends ConsumerWidget {
           const SizedBox(height: Space.lg),
           if (flex && hasBudget) ...[
             Text(
-              'Your Budget tab shows Flexible left, before bills still to come and goal set-asides. Safe to spend takes those off, so it can be a little lower.',
+              'Plan details on the Budget tab shows Flexible left, before bills still to come and goal set-asides. Safe to spend takes those off, so it can be a little lower.',
               key: const Key('sts_explain'),
               style: context.tt.bodyMedium,
             ),

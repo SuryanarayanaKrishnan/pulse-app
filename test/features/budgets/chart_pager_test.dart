@@ -59,7 +59,7 @@ Future<void> _pump(
           ),
         ),
       ],
-      child: const PulseApp(initialLocation: '/budget'),
+      child: const PulseApp(initialLocation: '/budget-charts'),
     ),
   );
   for (var i = 0; i < 25; i++) {
@@ -106,15 +106,13 @@ Future<void> _pick(WidgetTester tester, String key) async {
 }
 
 void main() {
-  testWidgets('key numbers sit above the chart, with a named chip per view', (
+  testWidgets('Charts page: a named chip per view, where it went below', (
     tester,
   ) async {
     await _pump(tester);
-    final numbers = tester.getTopLeft(
-      find.byKey(const Key('budget_key_numbers')),
-    );
     final pager = tester.getTopLeft(find.byKey(const Key('chart_pager')));
-    expect(numbers.dy, lessThan(pager.dy));
+    final where = tester.getTopLeft(find.byKey(const Key('where_it_went')));
+    expect(pager.dy, lessThan(where.dy));
     expect(_title(tester), 'Spend by category');
     expect(find.byKey(const Key('category_donut')), findsOneWidget);
     for (final c in BudgetChart.values) {

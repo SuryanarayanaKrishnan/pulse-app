@@ -111,11 +111,17 @@ void main() {
     tester,
   ) async {
     await _pump(tester, location: '/budget');
+    expect(find.byKey(const Key('budget_summary')), findsOneWidget);
     expect(
-      find.textContaining(RegExp('On track|Nearing limit|Over')),
-      findsWidgets,
+      find.textContaining(RegExp('Left to spend|Over budget by')),
+      findsOneWidget,
     );
+    // The automatic share and every chart live one tap away.
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, location: '/budget-plan');
     expect(find.textContaining('automatic'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, location: '/budget-charts');
     // The cash-flow forecast is one labelled chip away.
     final chip = find.byKey(const Key('chart-chip-forecast'));
     await tester.dragUntilVisible(

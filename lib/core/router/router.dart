@@ -23,6 +23,7 @@ import '../../features/auth/sign_in_screen.dart';
 import '../../features/automations/automations_screen.dart';
 import '../../features/budgets/budget_screen.dart';
 import '../../features/budgets/budget_import_screen.dart';
+import '../../features/budgets/budget_detail_screens.dart';
 import '../../features/budgets/budget_setup_screen.dart';
 import '../../features/categories/categories_screen.dart';
 import '../../features/recurring/recurring_screen.dart';
@@ -81,6 +82,8 @@ abstract class Routes {
   static const categories = '/categories';
   static const budgetSetup = '/budget-setup';
   static const budgetImport = '/budget-import';
+  static const budgetPlan = '/budget-plan';
+  static const budgetCharts = '/budget-charts';
   static const automations = '/automations';
   static const statements = '/statements';
   static const family = '/family';
@@ -403,6 +406,16 @@ GoRouter buildRouter({
         path: Routes.budgetImport,
         name: 'budget-import',
         builder: (c, s) => const BudgetImportScreen(),
+      ),
+      GoRoute(
+        path: Routes.budgetPlan,
+        name: 'budget-plan',
+        builder: (c, s) => const BudgetPlanScreen(),
+      ),
+      GoRoute(
+        path: Routes.budgetCharts,
+        name: 'budget-charts',
+        builder: (c, s) => const BudgetChartsScreen(),
       ),
       GoRoute(
         path: Routes.categories,
