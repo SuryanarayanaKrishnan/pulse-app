@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app.dart';
 import 'package:pulse/features/assistant/assistant_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/theme/theme.dart';
@@ -26,6 +27,7 @@ Future<void> _pump(
   Brightness brightness = Brightness.light,
 }) async {
   PulseTheme.useGoogleFonts = false;
+  SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = size * dpr;
   tester.view.devicePixelRatio = dpr;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -102,7 +104,7 @@ void main() {
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Which cards do you hold?'), findsOneWidget);
+    expect(find.text('Set up Pulse'), findsOneWidget);
     expect(signInText, findsNothing);
     expect(kv.data[startChoiceKey], 'fresh');
   });
@@ -167,7 +169,7 @@ void main() {
     );
   }
 
-  group('three-minute setup', () {
+  group('setup list', () {
     Future<void> settle(WidgetTester tester) async {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 200));
@@ -180,23 +182,45 @@ void main() {
       return session;
     }
 
-    testWidgets('three pages, each skippable, ending at home', (tester) async {
+    testWidgets('a statement note never covers the next step', (tester) async {
+      await toSetup(tester);
+      await settle(tester);
+      final next = find.byKey(const Key('setup-next'));
+      expect(next, findsOneWidget);
+      // What reading a statement shows: a note with "Start fresh" on it.
+      ScaffoldMessenger.of(tester.element(next)).showSnackBar(
+        SnackBar(
+          persist: false,
+          duration: const Duration(seconds: 8),
+          content: const Text('Added 7 payments from the statement.'),
+          action: SnackBarAction(label: 'Start fresh', onPressed: () {}),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Start fresh'), findsOneWidget);
+      expect(
+        next.hitTestable(),
+        findsOneWidget,
+        reason: 'the note sits on top of the next step',
+      );
+      expect(find.byKey(const Key('setup-skip')).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('one list of the basics; Later goes home', (tester) async {
       final session = await toSetup(tester);
-      expect(find.text('Step 1 of 3'), findsOneWidget);
-      expect(find.text('Which cards do you hold?'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('setup-cards-next')));
-      await settle(tester);
-      expect(find.text('Step 2 of 3'), findsOneWidget);
-      expect(find.text('Let Pulse see your payments'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('setup-capture-next')));
-      await settle(tester);
-      expect(find.text('Step 3 of 3'), findsOneWidget);
-      expect(find.text('Fill your first month'), findsOneWidget);
+      expect(find.text('Set up Pulse'), findsOneWidget);
+      expect(find.text('Start: Your salary and payday'), findsOneWidget);
+      for (final s in [
+        'Log a payment by voice',
+        'Your budget and categories',
+        'Your cards',
+        'Fill past months',
+      ]) {
+        await tester.ensureVisible(find.text(s));
+        expect(find.text(s), findsOneWidget);
+      }
       expect(session.connected, isFalse);
-
-      await tester.tap(find.byKey(const Key('setup-finish')));
+      await tester.tap(find.byKey(const Key('setup-later')));
       await settle(tester);
       expect(session.connected, isTrue);
       expect(find.text('Safe to spend today'), findsOneWidget);
@@ -209,64 +233,19 @@ void main() {
       );
     });
 
-    testWidgets('a statement note never covers the last step\'s button', (
-      tester,
-    ) async {
-      final session = await toSetup(tester);
-      await tester.tap(find.byKey(const Key('setup-cards-next')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('setup-capture-next')));
-      await settle(tester);
-      // What reading a statement shows: a note with "Start fresh" on it.
-      ScaffoldMessenger.of(
-        tester.element(find.byKey(const Key('setup-finish'))),
-      ).showSnackBar(
-        SnackBar(
-          persist: false,
-          duration: const Duration(seconds: 8),
-          content: const Text('Added 7 payments from the statement.'),
-          action: SnackBarAction(label: 'Start fresh', onPressed: () {}),
-        ),
-      );
-      await settle(tester);
-      expect(find.text('Start fresh'), findsOneWidget);
-      expect(
-        find.byKey(const Key('setup-finish')).hitTestable(),
-        findsOneWidget,
-        reason: 'the note sits on top of "See my month"',
-      );
-      await tester.tap(find.byKey(const Key('setup-finish')));
-      await settle(tester);
-      expect(session.connected, isTrue);
-    });
-
-    testWidgets('every card tile shows its name', (tester) async {
+    testWidgets('the card step shows every card with its name', (tester) async {
       await toSetup(tester);
+      await tester.ensureVisible(find.byKey(const Key('setup-step-cards')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('setup-step-cards')));
+      await settle(tester);
+      expect(find.text('Which cards do you hold?'), findsOneWidget);
       final names = find.byWidgetPredicate(
         (w) =>
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('setup-name-'),
       );
       expect(names, findsWidgets);
-    });
-
-    testWidgets('picking cards adds them in one go', (tester) async {
-      await toSetup(tester);
-      final tile = find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith('setup-card-') &&
-            w.key != const Key('setup-card-search'),
-      );
-      expect(tile, findsWidgets);
-      await tester.tap(tile.first);
-      await tester.pump();
-      await tester.tap(tile.at(1));
-      await tester.pump();
-      expect(find.text('Add 2 cards'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('setup-cards-next')));
-      await settle(tester);
-      expect(find.text('Step 2 of 3'), findsOneWidget);
     });
 
     for (final dark in [false, true]) {
@@ -282,13 +261,12 @@ void main() {
             brightness: dark ? Brightness.dark : Brightness.light,
           );
           expect(tester.takeException(), isNull);
-          await tester.tap(find.byKey(const Key('setup-cards-next')));
+          expect(find.byKey(const Key('setup-next')), findsOneWidget);
+          await tester.tap(find.byKey(const Key('setup-next')));
           await settle(tester);
           expect(tester.takeException(), isNull);
-          await tester.tap(find.byKey(const Key('setup-capture-next')));
-          await settle(tester);
-          expect(tester.takeException(), isNull);
-          expect(find.byKey(const Key('setup-finish')), findsOneWidget);
+          expect(find.text('Your salary and payday'), findsOneWidget);
+          expect(find.text('1. Your monthly salary'), findsOneWidget);
         },
       );
     }

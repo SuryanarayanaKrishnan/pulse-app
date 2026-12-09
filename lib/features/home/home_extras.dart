@@ -1,3 +1,6 @@
+import '../onboarding/setup_screen.dart' show SetupHomeCard;
+import '../onboarding/setup_steps.dart' show setupProgressProvider;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -274,7 +277,8 @@ class TopInsight extends ConsumerWidget {
 /// Before this, up to five cards (capture setup, a tip, a bill, an overrun,
 /// items to review) could stack up on Home at once. Now they queue: a bill
 /// due soon first, then automatic capture (Pulse is only as good as what it
-/// sees), then the other insights, then a tip.
+/// sees), then the other insights, then a tip. Until setup is finished,
+/// "Finish setting up" takes the slot after a due bill.
 class TodaySlot extends ConsumerWidget {
   const TodaySlot({super.key, this.skip = const {}});
   final Set<DashKind> skip;
@@ -294,8 +298,13 @@ class TodaySlot extends ConsumerWidget {
     final capture = ref.watch(autoCaptureCardProvider).value;
     final hasCapture =
         capture != null && capture.kind != AutoCaptureCardKind.none;
+    // Until the basics are done, setup is the one card (it includes capture).
+    final setup = ref.watch(setupProgressProvider).value;
+    final setupLeft = setup != null && !setup.complete;
     final Widget card = bill != null
         ? BillDueLine(bill)
+        : setupLeft
+        ? const SetupHomeCard()
         : hasCapture
         ? const AutoCaptureCard()
         : topInsightFor(ref, skip: skip) ?? const NudgeCard();

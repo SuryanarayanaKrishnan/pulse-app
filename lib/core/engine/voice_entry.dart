@@ -1401,6 +1401,17 @@ int voiceDraftScore(VoiceDraft d) =>
     (d.categoryId != null ? 2 : 0) +
     (d.merchant != null ? 1 : 0);
 
+/// [voiceDraftScore], with a tie broken toward a reading that splits only
+/// with people already in Splits: "KP paid 100 at VOX" over "Gay B paid 100
+/// at VOX" when KP is a known friend (both are equally whole payments).
+int voiceDraftScoreFor(VoiceDraft d, List<String> knownPeople) {
+  final known = {for (final p in knownPeople) p.trim().toLowerCase()};
+  final allKnown =
+      d.isSplit &&
+      d.splitWith.every((p) => known.contains(p.trim().toLowerCase()));
+  return voiceDraftScore(d) * 2 + (allKnown ? 1 : 0);
+}
+
 /// Places people say that the card-statement dictionary does not name, so
 /// a misheard "jolibit" or "operation falafa" can still find them.
 const _voiceNames = [

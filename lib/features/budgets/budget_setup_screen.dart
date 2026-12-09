@@ -37,6 +37,16 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
     ref.read(budgetImportServiceProvider).historyByCategory().then((h) {
       if (mounted) setState(() => _history = h);
     });
+    // The salary from setup fills the income, so it is never typed twice.
+    ref.read(manualSalaryProvider.future).then((s) {
+      if (!mounted || s == null || _income.text.isNotEmpty) return;
+      final aed = s.amountMinor / 100;
+      setState(
+        () => _income.text = aed == aed.roundToDouble()
+            ? aed.toStringAsFixed(0)
+            : aed.toStringAsFixed(2),
+      );
+    }, onError: (_) {});
   }
 
   @override

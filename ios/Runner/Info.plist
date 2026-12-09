@@ -13,7 +13,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Pulse does not save to your library; this string is required by the photo picker.</string>
 	<key>NSUserNotificationsUsageDescription</key>
-	<string>Remind you before a deposit matures or a document expires. Reminders are scheduled on this phone.</string>
+	<string>Remind you before a card bill is due, and before a deposit matures or a document expires. Reminders are set on this phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Log a payment by saying it, like “50 at Carrefour”. Pulse listens only while the microphone screen is open and never keeps the recording.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

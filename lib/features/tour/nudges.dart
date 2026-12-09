@@ -29,7 +29,6 @@ class Nudge {
   final bool Function(Ref ref)? relevant;
 }
 
-bool _noSalary(Ref r) => r.read(manualSalaryProvider).value == null;
 bool _hasCards(Ref r) => (r.read(myCardsProvider).value ?? const []).isNotEmpty;
 bool _noStatements(Ref r) =>
     (r.read(statementsProvider).value ?? const []).isEmpty;
@@ -38,14 +37,7 @@ bool _noGoals(Ref r) => (r.read(goalsProvider).value ?? const []).isEmpty;
 /// In the order they are offered: what makes the numbers right first, then
 /// the features people tend not to find by themselves.
 final nudges = <Nudge>[
-  Nudge(
-    id: 'salary',
-    icon: Icons.payments_outlined,
-    title: 'Add your salary',
-    body: 'Settings, then Salary. Pulse then knows what is safe to spend.',
-    route: Routes.settings,
-    relevant: _noSalary,
-  ),
+  // Salary is a setup step (Home's "Finish setting up" card), not a nudge.
   Nudge(
     id: 'which_card',
     icon: Icons.bolt_rounded,

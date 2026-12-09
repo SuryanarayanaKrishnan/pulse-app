@@ -126,10 +126,10 @@ void main() {
           await qa.tap(notNow, 'Not now on sign-in');
         }
       }
-      // The guided steps, whatever their number: cards, capture, statement.
+      // The setup list: do the cards and past months, skip the rest.
       var addedCard = false;
       var statement = false;
-      for (var step = 0; step < 12; step++) {
+      for (var step = 0; step < 30; step++) {
         await qa.wait(const Duration(seconds: 1));
         if (find.byKey(const Key('setup-card-search')).evaluate().isNotEmpty &&
             !addedCard) {
@@ -168,6 +168,22 @@ void main() {
           await qa.shot('statement-read');
           if (find.byKey(const Key('problem_message')).evaluate().isNotEmpty) {
             throw TestFailure('The statement could not be read: ${qa.screen}');
+          }
+          continue;
+        }
+        final next = find.byKey(const Key('setup-next'));
+        if (next.evaluate().isNotEmpty) {
+          final label = find
+              .descendant(of: next, matching: find.byType(Text))
+              .evaluate()
+              .map((e) => (e.widget as Text).data ?? '')
+              .join();
+          if ((label.contains('cards') && !addedCard) ||
+              (label.contains('past months') && !statement)) {
+            await qa.shot('list');
+            await qa.tap(next, label);
+          } else {
+            await qa.tapKey('setup-skip', what: 'Skip ($label)');
           }
           continue;
         }

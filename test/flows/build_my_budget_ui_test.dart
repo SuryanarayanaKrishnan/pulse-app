@@ -12,7 +12,9 @@ import 'flow_harness.dart' show dubai;
 /// payday after the 1st, because that is when "this month" is last month's.
 void main() {
   for (final (payday, label) in [(25, 'payday 25'), (1, 'calendar month')]) {
-    testWidgets('Build my budget on 2 Dec, $label: the Budget tab shows it', (tester) async {
+    testWidgets('Build my budget on 2 Dec, $label: the Budget tab shows it', (
+      tester,
+    ) async {
       final prev = AppClock.source;
       AppClock.source = () => dubai(2026, 12, 2, 9);
       addTearDown(() => AppClock.source = prev);
@@ -25,8 +27,11 @@ void main() {
         },
       );
       await qaGuard(app, () async {
-        expect(find.byKey(const Key('budget_build')), findsOneWidget,
-            reason: 'a fresh budget offers to build one');
+        expect(
+          find.byKey(const Key('budget_build')),
+          findsOneWidget,
+          reason: 'a fresh budget offers to build one',
+        );
         await tester.tap(find.byKey(const Key('budget_build')));
         await app.settle(6);
         await tester.enterText(find.byKey(const Key('setup_income')), '12000');
@@ -38,8 +43,11 @@ void main() {
         await app.settle(8);
 
         // Back on the Budget tab: the empty state is gone and it shows plans.
-        expect(find.byKey(const Key('budget_build')), findsNothing,
-            reason: 'the budget was saved but the Budget tab still looks empty');
+        expect(
+          find.byKey(const Key('budget_build')),
+          findsNothing,
+          reason: 'the budget was saved but the Budget tab still looks empty',
+        );
         final overview = await app.real(
           () => app.container.read(repositoryProvider).budgetOverview(),
         );

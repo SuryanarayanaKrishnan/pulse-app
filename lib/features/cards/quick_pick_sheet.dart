@@ -5,6 +5,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../onboarding/reminder_lead_in.dart';
 import '../wallet/add_sheets.dart' show AddCardSheet;
 
 /// Adds each catalog card (no last four yet) and refreshes the wallet.
@@ -41,6 +42,7 @@ class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
         for (final k in catalog)
           if (_picked.contains(k.id)) k.id,
       ]);
+      if (mounted) await askForBillRemindersOnce(context, ref);
       if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();

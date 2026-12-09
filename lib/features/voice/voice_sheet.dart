@@ -17,6 +17,9 @@ import '../../data/splits_util.dart';
 import '../categories/category_picker.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../transactions/tx_detail_sheet.dart';
+import '../../capture/providers.dart' show kvStoreProvider;
+import '../onboarding/setup_steps.dart'
+    show markVoiceUsed, setupProgressProvider;
 import 'voice_logger.dart';
 import 'offline_voice_recognizer.dart';
 import 'voice_recognizer.dart';
@@ -150,7 +153,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     // was for, then where). Ties keep the first.
     for (final alt in h.alternatives) {
       final a = read(alt);
-      if (voiceDraftScore(a) > voiceDraftScore(d)) d = a;
+      if (voiceDraftScoreFor(a, _people) > voiceDraftScoreFor(d, _people)) {
+        d = a;
+      }
     }
     _draft = d;
     if (d.ready) {
@@ -183,6 +188,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
             AnalyticsEvent.voiceHeardBy(OfflineVoiceRecognizer.lastEngine),
           );
       invalidateLedger(ref);
+      // The voice step of setup is done the first time a payment is saved.
+      await markVoiceUsed(ref.read(kvStoreProvider));
+      ref.invalidate(setupProgressProvider);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() {

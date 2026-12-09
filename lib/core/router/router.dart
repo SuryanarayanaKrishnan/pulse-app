@@ -44,7 +44,10 @@ import '../../features/home/home_screen.dart';
 import '../../features/net_worth/wealth_screen.dart';
 import '../../features/demo/demo_mode.dart';
 import '../../features/demo/make_it_yours_screen.dart';
-import '../../features/onboarding/connect_screen.dart';
+import '../../features/onboarding/setup_cards_screen.dart';
+import '../../features/onboarding/setup_money_screen.dart';
+import '../../features/onboarding/setup_screen.dart';
+import '../../features/onboarding/setup_voice_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/settings/ai_screen.dart';
 import '../../features/settings/connections_screen.dart';
@@ -64,6 +67,12 @@ abstract class Routes {
   static const onboarding = '/onboarding';
   static const signIn = '/sign-in';
   static const connect = '/connect';
+
+  /// The setup list, from Home's "Finish setting up" card.
+  static const setup = '/setup';
+  static const setupCards = '/setup/cards';
+  static const setupVoice = '/setup/voice';
+  static const setupMoney = '/setup/money';
   static const home = '/home';
   static const budget = '/budget';
   static const cards = '/cards';
@@ -215,11 +224,15 @@ GoRouter buildRouter({
         return loc == Routes.signIn ? null : Routes.signIn;
       }
       if (!session.connected) {
-        // The Apple Pay guide is part of the connect step.
+        // Every screen a setup step opens is part of the connect step.
         return {
                   Routes.connect,
                   Routes.applePaySetup,
                   Routes.gmailFill,
+                  Routes.setupCards,
+                  Routes.setupVoice,
+                  Routes.setupMoney,
+                  Routes.budgetSetup,
                 }.contains(loc) ||
                 loc.startsWith('${Routes.captureGuide}/')
             ? null
@@ -294,7 +307,27 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: Routes.connect,
-        pageBuilder: (c, s) => fade(s, const ConnectScreen()),
+        pageBuilder: (c, s) => fade(s, const SetupScreen()),
+      ),
+      GoRoute(
+        path: Routes.setup,
+        name: 'setup',
+        builder: (c, s) => const SetupScreen(),
+      ),
+      GoRoute(
+        path: Routes.setupCards,
+        name: 'setup_cards',
+        builder: (c, s) => const SetupCardsScreen(),
+      ),
+      GoRoute(
+        path: Routes.setupMoney,
+        name: 'setup_money',
+        builder: (c, s) => const SetupMoneyScreen(),
+      ),
+      GoRoute(
+        path: Routes.setupVoice,
+        name: 'setup_voice',
+        builder: (c, s) => const SetupVoiceScreen(),
       ),
       GoRoute(
         path: Routes.activity,

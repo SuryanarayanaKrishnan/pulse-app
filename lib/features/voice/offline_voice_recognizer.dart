@@ -216,6 +216,13 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
         for (final t in read.skip(1))
           if (t.isNotEmpty && t != text) t,
       ];
+      // The last live read is one more reading of nearly the same sound.
+      // A trailing breath can tip the final read ("KP paid" heard live,
+      // "gay b paid" at the end), so it goes in last: it only wins when it
+      // makes a better payment.
+      if (_last.isNotEmpty && _last != text && !others.contains(_last)) {
+        others.add(_last);
+      }
     } on Object catch (e) {
       debugPrint('Voice final read failed: $e');
       _onProblem?.call(VoiceProblem.failed);

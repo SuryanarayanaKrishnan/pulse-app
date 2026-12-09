@@ -2,6 +2,7 @@ import 'share/split_share_providers.dart';
 import 'core/ai/ai_review_providers.dart';
 import 'core/router/modal_tracker.dart';
 import 'features/assistant/assistant_sheet.dart';
+import 'features/coach/coach.dart' show coachOpen;
 import 'data/welcome_offers_providers.dart';
 import 'data/recurring_providers.dart'
     show rescheduleSubscriptionRemindersProvider;
@@ -13,7 +14,6 @@ import 'features/privacy/lock_gate.dart';
 import 'core/learning/learning_controller.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -55,12 +55,6 @@ class _PulseAppState extends ConsumerState<PulseApp>
   /// True while the person scrolls down: the Add and Ask buttons slide away
   /// so they never cover what is being read, and return on the way back up.
   final _fabHidden = ValueNotifier<bool>(false);
-
-  /// True while sign-in or setup was showing. Setup runs at the address the
-  /// person was going to (a redirect), so leaving it is no route change:
-  /// "slid away" from scrolling the setup pages stayed on and the new
-  /// person's Home had no Add, Ask or mic (release QA, 2026-12-09).
-  bool _wasSettingUp = false;
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
@@ -110,10 +104,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
       initialLocation: widget.initialLocation,
       modalObserver: _modals,
     );
-    // The delegate, not the information provider: a redirect (setup ending
-    // at Home) updates the provider without telling its listeners, so Add
-    // and Ask never learned the screen had changed (release QA, 2026-12-09).
-    _router.routerDelegate.addListener(_onRoute);
+    _router.routeInformationProvider.addListener(_onRoute);
+    _router.routerDelegate.addListener(_onDelegate);
+    coachOpen.addListener(_onCoach);
     _modals.open.addListener(_onModals);
     final session = ref.read(sessionProvider);
     // Only a person who started on the demo is asked here; everyone else
@@ -156,41 +149,59 @@ class _PulseAppState extends ConsumerState<PulseApp>
   bool _usageAsked = false;
   SessionController? _session;
 
-  String get _shownPath =>
-      _router.routerDelegate.currentConfiguration.uri.path;
+  /// The address on screen. Read from the delegate: after a redirect the
+  /// information provider still holds the old address until the next frame.
+  String get _shownPath {
+    final config = _router.routerDelegate.currentConfiguration;
+    return config.isEmpty
+        ? _router.routeInformationProvider.value.uri.path
+        : config.uri.path;
+  }
+
+  String? _fabPath;
+
+  /// Changes whenever the address on screen does, including a redirect
+  /// (setup finished: /connect becomes /home). The information provider is
+  /// not told about a redirect, so Add, Ask and the mic stayed hidden on the
+  /// first Home after setup (QA run 1, 2026-12-09). The delegate is, but it
+  /// can tell us mid-build, so the change is passed on after the frame.
+  final _shown = ValueNotifier<String>('');
+
+  void _onDelegate() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final path = _shownPath;
+      if (path == _shown.value) return;
+      _shown.value = path;
+      // A redirect is a new screen too: setup's own scrolling must not leave
+      // the buttons slid away on the Home it ends at.
+      if (_fabHidden.value) _fabHidden.value = false;
+    });
+  }
 
   /// A closed sheet hands the screen back with Add and Ask showing: a chat or
-  /// list scrolling inside the sheet must not leave them slid away.
+  /// list scrolling inside the sheet must not leave them slid away (Ask
+  /// Pulse, release QA run 7, 2026-12-09).
   void _onModals() {
     if (_modals.open.value == 0 && _fabHidden.value) _fabHidden.value = false;
   }
-
-  /// The path on screen, told after the frame: the delegate can change
-  /// while a frame is being built, when nothing may rebuild.
-  final _path = ValueNotifier<String>('');
 
   /// A new screen starts with Add and Ask showing. "Slid away while scrolling
   /// down" belongs to the page that was scrolled: carried over to a tab too
   /// short to scroll, the buttons never came back.
   void _onRoute() {
-    void apply() {
-      if (!mounted) return;
-      final path = _shownPath;
-      if (path == _path.value) return;
-      _path.value = path;
-      if (_fabHidden.value) _fabHidden.value = false;
-    }
+    final path = _router.routeInformationProvider.value.uri.path;
+    if (path == _fabPath) return;
+    _fabPath = path;
+    if (_fabHidden.value) _fabHidden.value = false;
+  }
 
-    // Straight away when it can be; after the frame when the change came
-    // while one was being built (nothing may rebuild then).
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      WidgetsBinding.instance
-        ..addPostFrameCallback((_) => apply())
-        ..ensureVisualUpdate();
-    } else {
-      apply();
-    }
+  /// A walkthrough scrolls the page to show each part, which reads as
+  /// "scrolled down" and slid Add, Ask and the mic away. When it ends they
+  /// come back: the first Home after setup showed none (setup video,
+  /// 2026-12-09).
+  void _onCoach() {
+    if (coachOpen.value == 0 && _fabHidden.value) _fabHidden.value = false;
   }
 
   @override
@@ -331,12 +342,14 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _dueSub?.cancel();
     _dueNoticeSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    _router.routerDelegate.removeListener(_onRoute);
+    _router.routeInformationProvider.removeListener(_onRoute);
+    _router.routerDelegate.removeListener(_onDelegate);
+    coachOpen.removeListener(_onCoach);
     _modals.open.removeListener(_onModals);
-    _path.dispose();
     _session?.removeListener(_onSession);
     _router.dispose();
     _fabHidden.dispose();
+    _shown.dispose();
     super.dispose();
   }
 
@@ -381,7 +394,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
                         child: ListenableBuilder(
                           listenable: Listenable.merge([
                             ref.read(sessionProvider),
-                            _path,
+                            _router.routeInformationProvider,
+                            _shown,
                           ]),
                           builder: (context, _) {
                             final path = _shownPath;
@@ -408,7 +422,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
                     ListenableBuilder(
                       listenable: Listenable.merge([
                         ref.read(sessionProvider),
-                        _path,
+                        _router.routeInformationProvider,
+                        _shown,
                       ]),
                       builder: (context, _) {
                         final path = _shownPath;
@@ -420,15 +435,6 @@ class _PulseAppState extends ConsumerState<PulseApp>
                             (session.mustSignIn ||
                                 !session.onboarded ||
                                 !session.connected);
-                        if (settingUp) _wasSettingUp = true;
-                        if (!settingUp && _wasSettingUp) {
-                          _wasSettingUp = false;
-                          if (_fabHidden.value) {
-                            WidgetsBinding.instance.addPostFrameCallback(
-                              (_) => _fabHidden.value = false,
-                            );
-                          }
-                        }
                         if (settingUp || _noAssistantOn.any(path.startsWith)) {
                           return const SizedBox.shrink();
                         }
@@ -456,6 +462,7 @@ const _noAssistantOn = [
   Routes.onboarding,
   Routes.signIn,
   Routes.connect,
+  Routes.setup,
   Routes.tour,
   Routes.restore,
   Routes.applePaySetup,
