@@ -1,9 +1,9 @@
-name: iOS voice journey (real mic)
+name: iOS voice journey
 
-# The whole voice journey in the real app on an iPhone simulator, through the
-# real microphone path: a virtual audio cable (BlackHole) carries recorded
-# sentences into the simulator's microphone, the app hears them with its own
-# model and saves the payments. Records a video of the screen and keeps it on
+# The whole voice journey in the real app on an iPhone simulator: recorded
+# sentences stream in where the microphone's sound goes, the app hears them
+# with its own model and saves the payments. (A virtual audio cable on
+# GitHub's Macs gave only silence, 8 Dec.) Records a video of the screen and keeps it on
 # the branch audit/voice-e2e (artifacts cannot be fetched from the cloud
 # sessions).
 
@@ -13,7 +13,6 @@ on:
       - 'lib/features/voice/**'
       - 'lib/core/engine/voice_entry.dart'
       - 'integration_test/voice_e2e_test.dart'
-      - 'tool/voice_e2e_player.sh'
       - 'test/voice/clips/e2e/**'
       - '.github/workflows/ios-voice-e2e.yml'
   workflow_dispatch:
@@ -48,26 +47,6 @@ jobs:
 
       - run: flutter pub get
 
-      - name: Virtual microphone (BlackHole) as the Mac's input and output
-        run: |
-          brew install --cask blackhole-2ch || true
-          brew install switchaudio-osx sox
-          sudo killall coreaudiod || true
-          sleep 5
-          SwitchAudioSource -a
-          SwitchAudioSource -t output -s "BlackHole 2ch"
-          SwitchAudioSource -t input -s "BlackHole 2ch"
-          echo "input: $(SwitchAudioSource -c -t input)  output: $(SwitchAudioSource -c -t output)"
-
-      - name: Let the simulator use the Mac's microphone
-        run: |
-          DB="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
-          for c in com.apple.iphonesimulator com.apple.CoreSimulator.SimulatorTrampoline /usr/libexec/sshd-keygen-wrapper /bin/bash; do
-            t=0; case "$c" in /*) t=1;; esac
-            sqlite3 "$DB" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', '$c', $t, 2, 3, 1, 0);" 2>&1 || true
-            sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', '$c', $t, 2, 3, 1, 0);" 2>&1 || true
-          done
-
       - name: Boot an iPhone simulator
         id: sim
         run: |
@@ -83,20 +62,15 @@ jobs:
           mkdir -p proof
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force proof/voice_e2e.mp4 &
           VID=$!
-          : > proof/test.log
-          tool/voice_e2e_player.sh proof/test.log 1500 > proof/player.log 2>&1 &
-          # Check the cable: what afplay plays must come back on the input.
-          sox -q -d -n trim 0 3 stat > proof/cable.txt 2>&1 &
-          SOX=$!
-          afplay test/voice/clips/e2e/carrefour.wav
-          wait $SOX || true
-          grep -E "RMS|Maximum amplitude" proof/cable.txt | sed 's/^/cable: /' || cat proof/cable.txt
           set +e
+          # Recorded sentences stream in where the microphone's sound would
+          # (GitHub's Macs have no sound input to play them into).
           flutter test integration_test/voice_e2e_test.dart -d "$UDID" \
-            --dart-define=DEV_SKIP_ONBOARDING=true --reporter expanded 2>&1 | tee proof/test.log
+            --dart-define=DEV_SKIP_ONBOARDING=true \
+            --dart-define=VOICE_E2E_CLIPS="$PWD/test/voice/clips/e2e" \
+            --reporter expanded 2>&1 | tee proof/test.log
           RC=${PIPESTATUS[0]}
           kill -INT $VID; sleep 5
-          cat proof/player.log
           grep -E "PROOF|Voice" proof/test.log || true
           exit $RC
 

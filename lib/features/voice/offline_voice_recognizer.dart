@@ -73,9 +73,15 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     Future<String?> Function()? modelDir,
     required this.fallback,
     this.refresh = const Duration(milliseconds: 700),
-  }) : _mic = mic ?? MicPcmSource(),
+  }) : _mic = mic ?? debugMic ?? MicPcmSource(),
        _engine = engine ?? OfflineAsrEngine.shared,
        _modelDir = modelDir ?? VoiceModel.ensureOnDevice;
+
+  /// Set only by the simulator journey test (integration_test/
+  /// voice_e2e_test.dart) before the app starts: recorded sentences stream in
+  /// where the microphone's would. Never set in the app.
+  @visibleForTesting
+  static PcmSource? debugMic;
 
   final PcmSource _mic;
   final OfflineAsrEngine _engine;

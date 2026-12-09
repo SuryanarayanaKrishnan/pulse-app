@@ -1,0 +1,201 @@
+id	text	amount	merchant	split	paid_by	days	category
+p001	50 AED in Carrefour	50	carrefour				groceries
+p002	100 AED at Vox split with KP equally	100	vox	kp			entertainment
+p003	50 at Din Tai Fung with KP	50	din tai fung	kp			dining
+p004	100 at Set Al Sham	100	set al sham				dining
+p005	fifty dirhams at Carrefour	50	carrefour				groceries
+p006	Spent 35 dirhams at Starbucks	35	starbucks				dining
+p007	Paid 120 AED for groceries at Lulu	120	lulu				groceries
+p008	Talabat order 64 dirhams	64	talabat				dining
+p009	Careem ride 27 AED	27	careem				transport
+p010	Filled petrol at ADNOC for 150 AED	150	adnoc				transport
+p011	Spent 230 AED on Noon	230	noon				shopping
+p012	Amazon 89 dirhams yesterday	89	amazon			1	shopping
+p013	Dinner at Zuma 640 AED split with Rahul and Sara	640	zuma	rahul,sara			dining
+p014	Spinneys 78 AED	78	spinneys				groceries
+p015	Choithrams 42 dirhams	42	choithrams				groceries
+p016	Waitrose one hundred and fifty six dirhams	156	waitrose				groceries
+p017	IKEA 1200 AED for a sofa	1200	ikea				
+p018	Deliveroo 58 dirhams split with Ali	58	deliveroo	ali			dining
+p019	Salik top up 100 AED	100	salik				transport
+p020	DEWA bill 480 AED	480	dewa				utilities
+p021	Etisalat bill 299 dirhams	299	etisalat				telecom
+p022	Coffee at Tim Hortons 18 AED	18	tim hortons				dining
+p023	Lunch at Shake Shack seventy five dirhams	75	shake shack				dining
+p024	Uber to the airport 95 dirhams	95	uber				transport
+p025	Ali paid 200 AED for dinner at Ravi	200	ravi	ali	ali		dining
+p026	Gym membership 350 AED	350	-				fixed_expenses
+p027	Bought shoes at Centrepoint for 199 AED	199	centrepoint				shopping
+p028	McDonald's 32 AED	32	mcdonald				dining
+p029	Netflix 56 AED	56	netflix				
+p030	Cinema tickets at Reel Cinemas 110 AED split with KP	110	reel cinemas	kp			entertainment
+p031	Medicine at Aster pharmacy 64 AED	64	aster				health
+p032	Haircut 60 dirhams	60	-				
+p033	Groceries at Union Coop 210 AED	210	union coop				groceries
+p034	Paid 45 AED at Nando's	45	nando				dining
+p035	Fifteen AED tea at Karak House	15	karak house				dining
+p036	Two hundred and fifty AED at Sharaf DG	250	sharaf dg				
+p037	Rent 6500 AED	6500	-				rent
+p038	40 at Operation Falafel	40	operation falafel				dining
+p039	85 AED at Allo Beirut split with KP	85	allo beirut	kp			dining
+p040	30 dirhams at Al Safadi	30	al safadi				dining
+p041	Carrefour 50	50	carrefour				groceries
+p042	Carrefour fifty dirhams	50	carrefour				groceries
+p043	I spent 50 dirhams at Carrefour today	50	carrefour				groceries
+p044	Add 50 AED Carrefour	50	carrefour				groceries
+p045	Log 75 dirhams Lulu	75	lulu				groceries
+p046	um 50 at uh Carrefour	50	carrefour				groceries
+p047	AED 50 at Carrefour	50	carrefour				groceries
+p048	50 dhs at Carrefour	50	carrefour				groceries
+p049	50 bucks at Carrefour	50	carrefour				groceries
+p050	fifty dirham Carrefour	50	carrefour				groceries
+p051	a hundred dirhams at Lulu	100	lulu				groceries
+p052	one hundred dirhams at Lulu	100	lulu				groceries
+p053	two thousand five hundred dirhams rent	2500	-				rent
+p054	three thousand AED rent	3000	-				rent
+p055	twelve hundred AED at IKEA	1200	ikea				
+p056	forty five fifty at Spinneys	45.5	spinneys				groceries
+p057	45.50 AED at Spinneys	45.5	spinneys				groceries
+p058	45 dirhams 50 fils at Spinneys	45.5	spinneys				groceries
+p059	nineteen ninety nine at Noon	19.99	noon				shopping
+p060	2k for rent	2000	-				rent
+p061	1,250 AED at Sharaf DG	1250	sharaf dg				
+p062	seven hundred and fifty AED flight	750	-				travel
+p063	twenty five dirhams for karak	25	-				dining
+p064	nine dirhams parking	9	-				transport
+p065	eleven AED at Starbucks	11	starbucks				dining
+p066	thirteen dirhams at Starbucks	13	starbucks				dining
+p067	thirty dirhams at Starbucks	30	starbucks				dining
+p068	sixteen AED at Costa	16	costa				dining
+p069	sixty AED at Costa	60	costa				dining
+p070	eighteen dirhams at Tim Hortons	18	tim hortons				dining
+p071	eighty dirhams at Tim Hortons	80	tim hortons				dining
+p072	five hundred AED at Dubai Mall	500	dubai mall				
+p073	fifteen hundred dirhams for the hotel	1500	-				travel
+p074	one fifty at Carrefour	150	carrefour				groceries
+p075	two fifty at Lulu	250	lulu				groceries
+p076	Split 300 AED at Zuma with KP and Ali	300	zuma	kp,ali			dining
+p077	Split 90 dirhams between KP and Sara for lunch	90	-	kp,sara			dining
+p078	Dinner at Ravi 120 dirhams split with Ali	120	ravi	ali			dining
+p079	Ravi 120 split with Ali and Rahul equally	120	ravi	ali,rahul			dining
+p080	120 at Ravi with Ali and Rahul	120	ravi	ali,rahul			dining
+p081	Vox 100 split with KP	100	vox	kp			entertainment
+p082	movie tickets 100 dirhams with KP	100	-	kp			entertainment
+p083	KP paid 100 at Vox	100	vox	kp	kp		entertainment
+p084	Sara paid 80 dirhams for lunch at Paul	80	paul	sara	sara		dining
+p085	paid by Ali 150 AED at Zuma	150	zuma	ali	ali		dining
+p086	Talabat 64 split with Fatima	64	talabat	fatima			dining
+p087	Careem 40 dirhams split with Arjun	40	careem	arjun			transport
+p088	split 50 50 with KP at Vox 100 dirhams	100	vox	kp			entertainment
+p089	100 AED at Vox split with K P	100	vox	kp			entertainment
+p090	100 AED at Vox split with kay pee	100	vox	kp			entertainment
+p091	Groceries 200 dirhams at Lulu split with Sara	200	lulu	sara			groceries
+p092	Lunch with Ali 60 dirhams at Al Safadi	60	al safadi	ali			dining
+p093	Uber 35 dirhams split with Rahul	35	uber	rahul			transport
+p094	Zuma 900 split between Rahul Sara and KP	900	zuma	rahul,sara,kp			dining
+p095	split the 400 dirhams hotel with Ali	400	-	ali			travel
+p096	50 at Carrefour yesterday	50	carrefour			1	groceries
+p097	yesterday 50 at Carrefour	50	carrefour			1	groceries
+p098	50 at Carrefour day before yesterday	50	carrefour			2	groceries
+p099	Lulu 120 dirhams last night	120	lulu			1	groceries
+p100	Starbucks 25 this morning	25	starbucks				dining
+p101	Coffee 18 dirhams today	18	-				dining
+p102	Netflix 56 AED yesterday	56	netflix			1	
+p103	Zuma 640 yesterday split with KP	640	zuma	kp		1	dining
+p104	Paid 89 dirhams on my Mashreq card at Noon	89	noon				shopping
+p105	50 at Carrefour on my ENBD card	50	carrefour				groceries
+p106	50 at Carrefour with my FAB card	50	carrefour				groceries
+p107	Starbucks 30 dirhams on Tabby	30	starbucks				dining
+p108	120 AED at Lulu using my ADCB card	120	lulu				groceries
+p109	Amazon 200 dirhams on the Emirates NBD card	200	amazon				shopping
+p110	100 at Vox on my credit card split with KP	100	vox	kp			entertainment
+p111	50 at Carrefour paid with cash	50	carrefour				groceries
+p112	Choithrams 30 by card	30	choithrams				groceries
+p113	Spent 50 on groceries	50	-				groceries
+p114	30 on coffee	30	-				dining
+p115	200 dirhams on clothes	200	-				shopping
+p116	45 for a taxi	45	-				transport
+p117	15 dirhams bus	15	-				transport
+p118	500 for the doctor	500	-				health
+p119	recharge 50 dirhams	50	-				telecom
+p120	electricity bill 380 AED	380	-				utilities
+p121	gift for Sara 150 dirhams	150	-				shopping
+p122	Shawarma 12 dirhams	12	-				dining
+p123	pizza 70 AED	70	-				dining
+p124	Five Guys 65 dirhams	65	five guys				dining
+p125	PF Chang's 180 split with KP	180	pf chang	kp			dining
+p126	Cheesecake Factory 240 dirhams	240	cheesecake factory				dining
+p127	Jollibee 38 AED	38	jollibee				dining
+p128	Wingstop 55 dirhams	55	wingstop				dining
+p129	Pizza Express 90 AED	90	pizza express				dining
+p130	Nobu 1200 dirhams split with Rahul and Sara	1200	nobu	rahul,sara			dining
+p131	La Petite Maison 800 AED	800	la petite maison				dining
+p132	Coya 650 dirhams split with Ali	650	coya	ali			dining
+p133	Salt 45 AED	45	salt				dining
+p134	Paul 70 dirhams	70	paul				dining
+p135	Texas Roadhouse 210	210	texas roadhouse				dining
+p136	Chili's 150 AED	150	chili				dining
+p137	Noon Food 48 dirhams	48	noon				dining
+p138	Instashop 95 AED	95	instashop				groceries
+p139	Kibsons 130 dirhams	130	kibsons				groceries
+p140	Viva 22 AED	22	viva				groceries
+p141	Al Maya 60 dirhams	60	al maya				groceries
+p142	Grandiose 115 AED	115	grandiose				groceries
+p143	Emirates Co-op 85 dirhams	85	emirates co				groceries
+p144	ENOC 120 AED	120	enoc				transport
+p145	Emarat petrol 100 dirhams	100	emarat				transport
+p146	RTA 50 for the Nol card	50	rta				transport
+p147	du bill 175 dirhams	175	du				telecom
+p148	e and bill 299 AED	299	e&				telecom
+p149	Virgin Mobile 50 AED	50	virgin mobile				telecom
+p150	Life Pharmacy 45 dirhams	45	life pharmacy				health
+p151	Boots 60 AED	60	boots				health
+p152	Fitness First 300 dirhams	300	fitness first				health
+p153	Max 120 AED	120	max				shopping
+p154	H&M 220 dirhams	220	h&m				shopping
+p155	Zara 350 AED	350	zara				shopping
+p156	Home Centre 899 dirhams	899	home centre				
+p157	Ace 75 AED	75	ace				
+p158	Jumbo 1500 dirhams	1500	jumbo				
+p159	Virgin Megastore 120 AED	120	virgin megastore				
+p160	Emirates 2400 dirhams flight	2400	emirates				travel
+p161	flydubai 900 AED	900	flydubai				travel
+p162	Air Arabia 650 dirhams	650	air arabia				travel
+p163	Booking.com 700 AED hotel	700	booking				travel
+p164	Spotify 22 AED	22	spotify				
+p165	Apple 4 dirhams	4	apple				
+p166	Anghami 20 AED	20	anghami				
+p167	Shahid 30 dirhams	30	shahid				
+p168	Starbucks 23 dirhams with Ali	23	starbucks	ali			dining
+p169	Got 500 AED from Ali	500	-				
+p170	Received 1000 dirhams refund from Amazon	1000	amazon				
+p171	Salary 15000 dirhams	15000	-				
+p172	Tabby 250 AED	250	tabby				
+p173	Tamara 300 dirhams	300	tamara				
+p174	Mall of the Emirates parking 25 AED	25	-				transport
+p175	Ski Dubai 300 dirhams with KP	300	ski dubai	kp			entertainment
+p176	Global Village 45 AED	45	global village				entertainment
+p177	At the Top 380 dirhams	380	-				entertainment
+p178	Bowling 120 AED with Ali	120	-	ali			entertainment
+p179	Laundry 40 dirhams	40	-				
+p180	Maid 1800 AED	1800	-				
+p181	School fees 9000 dirhams	9000	-				
+p182	Water bill 90 AED	90	-				utilities
+p183	Visa renewal 1200 dirhams	1200	-				travel
+p184	Dubai Duty Free 210 AED	210	dubai duty free				
+p185	Karak 3 dirhams	3	-				dining
+p186	two karak 6 dirhams	6	-				dining
+p187	3 coffees 45 AED at Costa	45	costa				dining
+p188	Bought 2 shirts for 120 at Max	120	max				shopping
+p189	Lulu 7 items 85 dirhams	85	lulu				groceries
+p190	Hundred and twenty at Lulu	120	lulu				groceries
+p191	Three fifty for the gym	350	-				fixed_expenses
+p192	seventy dirhams at Paul with Sara	70	paul	sara			dining
+p193	eighty five dirhams for lunch with KP	85	-	kp			dining
+p194	Talabat one twenty with Ali	120	talabat	ali			dining
+p195	Six hundred and forty dirhams at Zuma split with Rahul and Sara	640	zuma	rahul,sara			dining
+p196	ninety nine dirhams at Noon	99	noon				shopping
+p197	forty dirhams at Operation Falafel	40	operation falafel				dining
+p198	ten AED at Viva	10	viva				groceries
+p199	eight dirhams at Viva	8	viva				groceries
+p200	eighteen AED at Viva	18	viva				groceries
