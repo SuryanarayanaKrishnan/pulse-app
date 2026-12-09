@@ -51,6 +51,7 @@ Future<void> pumpBudget(
   WidgetTester tester,
   Rec rec, {
   bool household = false,
+  String location = '/budget-plan',
 }) async {
   PulseTheme.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
@@ -59,7 +60,7 @@ Future<void> pumpBudget(
   await tester.pumpWidget(
     ProviderScope(
       overrides: await _overrides(rec, household: household),
-      child: const PulseApp(initialLocation: '/budget'),
+      child: PulseApp(initialLocation: location),
     ),
   );
   await tester.pump(const Duration(milliseconds: 100));
@@ -162,7 +163,7 @@ void main() {
         await tester.tap(cats);
         await settle(tester);
         expect(
-          find.text('Spent this month', skipOffstage: false),
+          find.byKey(const Key('category_mode_note'), skipOffstage: false),
           findsOneWidget,
         );
         expect(find.byKey(const Key('flex_hero')), findsNothing);
@@ -306,7 +307,7 @@ void main() {
     testWidgets(
       'draws income into categories and what is left; tap a flow to see its payments; tap again to clear',
       (tester) async {
-        await pumpBudget(tester, Rec());
+        await pumpBudget(tester, Rec(), location: '/budget');
         await openChart(tester, 'flow');
         await reveal(
           tester,
@@ -329,7 +330,7 @@ void main() {
     testWidgets(
       'the month picker steps back, never past this month, and an empty month says so',
       (tester) async {
-        await pumpBudget(tester, Rec());
+        await pumpBudget(tester, Rec(), location: '/budget');
         await openChart(tester, 'flow');
         await reveal(
           tester,
@@ -394,7 +395,7 @@ void main() {
       tester,
     ) async {
       final rec = Rec();
-      await pumpBudget(tester, rec, household: true);
+      await pumpBudget(tester, rec, household: true, location: '/budget');
       await tester.tap(find.text('Joint'));
       await settle(tester);
       expect(find.byKey(const Key('flex_section')), findsNothing);
@@ -416,6 +417,12 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text('Mine'));
+      await settle(tester);
+      expect(find.byKey(const Key('budget_summary')), findsOneWidget);
+      // Mine's own plan has no move listed.
+      await reveal(tester, find.byKey(const Key('budget_more_plan')));
+      await tester.tap(find.byKey(const Key('budget_more_plan')));
+      await settle(tester);
       await settle(tester);
       expect(find.byKey(const Key('flex_section')), findsOneWidget);
       expect(find.byKey(const Key('moves_list')), findsNothing);

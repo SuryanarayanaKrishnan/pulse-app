@@ -192,8 +192,12 @@ void main() {
 
   testWidgets('Budget links to Recurring and Reports', (tester) async {
     await open(tester, Rec(), at: '/budget');
-    await reveal(tester, find.byKey(const Key('manage_recurring')));
+    await reveal(tester, find.byKey(const Key('manage_more')));
+    await tester.tap(find.byKey(const Key('manage_more')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await reveal(tester, find.byKey(const Key('manage_reports')));
     expect(find.byKey(const Key('manage_reports')), findsOneWidget);
+    await reveal(tester, find.byKey(const Key('manage_recurring')));
     await tester.tap(find.byKey(const Key('manage_recurring')));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 3));
