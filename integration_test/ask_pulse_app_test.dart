@@ -134,6 +134,7 @@ void main() {
     // A question rules answer, then one only the real model can take, with steps.
     await ask('Why is my spending so high this month?');
     await ask('Should I lower my dining budget?');
+    await ask('Is groceries my biggest category?');
     // Navigation: the sheet closes and the screen opens.
     await ask('Open budget');
     await _pause(tester, 3);
@@ -145,7 +146,7 @@ void main() {
 
     expect(failures, isEmpty, reason: failures.join('\n'));
     // ignore: avoid_print
-    print('PROOF all 17 asks answered');
+    print('PROOF all 18 asks answered');
   });
 }
 

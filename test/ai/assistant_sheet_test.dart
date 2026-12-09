@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
@@ -263,5 +264,28 @@ void main() {
     coachOpen.value--;
     await t.pump();
     expect(find.byKey(const Key('quick_add')), findsOneWidget);
+  });
+
+  // Simulator run (9 Dec): "Open budget" left the sheet open with no answer.
+  testWidgets('"Open budget" closes the sheet and shows Budget', (t) async {
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      model: FakeLocalModel(const []),
+    );
+    await t.enterText(find.byKey(const Key('assistant_input')), 'Open budget');
+    await t.tap(find.byKey(const Key('assistant_send')));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.byKey(const Key('assistant_input')), findsNothing);
+    expect(
+      GoRouter.of(t.element(find.text('Home').last))
+          .routeInformationProvider
+          .value
+          .uri
+          .path,
+      '/budget',
+    );
   });
 }

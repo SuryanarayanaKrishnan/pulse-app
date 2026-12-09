@@ -154,6 +154,13 @@ void main() {
     }
   });
 
+  test('should I lower my dining budget: pace and a number', () async {
+    final turn = await ask('Should I lower my dining budget?');
+    expect(turn.say, contains('At this pace you will spend about'));
+    expect(turn.say, contains('budget to'));
+    expect(turn.proposals, isEmpty);
+  });
+
   test('why is my spending so high: answered from the numbers', () async {
     final turn = await ask('Why is my spending so high this month?');
     expect(turn.say, contains('This month you have spent'));
@@ -177,7 +184,7 @@ void main() {
         memory: AiMemory(MemoryKvStore()),
       ),
     );
-    final turn = await a.ask('should I lower my groceries budget?');
+    final turn = await a.ask('is groceries my biggest category?');
     expect(turn.proposals, isEmpty);
     expect(turn.say, 'Groceries is your biggest category.');
   });

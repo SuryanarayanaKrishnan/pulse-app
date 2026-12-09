@@ -604,10 +604,16 @@ class Assistant {
       if (proposals.length >= maxProposals) break;
     }
     return AssistantTurn(
-      proposals.isNotEmpty ? _done(proposals) : _found(lastRead) ?? _notSure,
+      proposals.isNotEmpty
+          ? _done(proposals)
+          : _found(lastRead) ?? (asking ? _cannotAnswer : _notSure),
       proposals,
     );
   }
+
+  static const _cannotAnswer =
+      'I can not answer that one yet. Try "how much did I spend on dining", '
+      '"should I lower my dining budget" or "why is my spending so high".';
 
   static const _notSure =
       'I am not sure how to do that yet. Try "how much did I spend on food", '

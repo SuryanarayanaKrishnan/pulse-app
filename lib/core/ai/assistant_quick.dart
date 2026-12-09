@@ -474,6 +474,48 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
+  // "Should I lower my dining budget?": the pace this month, and a number.
+  final adv = RegExp(
+    r'\b(should i|can i|do i need to|is it ok to)\b.*\b(lower|reduce|cut|raise|increase|change)\b.*?\b(?:my |the )?(.+?) budget\b',
+  ).firstMatch(t);
+  if (adv != null) {
+    q.step('Looking at your budget');
+    final o = await env.repo.budgetOverview();
+    final cats = matchCategories(adv.group(3)!, await env.repo.categories());
+    final line = cats.isEmpty
+        ? null
+        : o.lines
+              .where((l) => cats.any((c) => c.id == l.category.id))
+              .firstOrNull;
+    if (line != null && line.planned > 0) {
+      final done = (o.daysInMonth - o.daysLeft).clamp(1, o.daysInMonth);
+      final pace = line.spent / done * o.daysInMonth;
+      final name = line.category.label;
+      final round = (pace / 50).ceil() * 50.0;
+      final String advice;
+      if (pace > line.planned * 1.05) {
+        advice =
+            'At this pace you will spend about ${_money(pace)}, over the '
+            '${_money(line.planned)} budget. Cut back, or raise it to about '
+            '${_money(round)}.';
+      } else if (pace < line.planned * 0.7) {
+        advice =
+            'At this pace you will spend about ${_money(pace)}, well under '
+            '${_money(line.planned)}. You could lower it to about '
+            '${_money(round)}.';
+      } else {
+        advice =
+            'At this pace you will spend about ${_money(pace)} of '
+            '${_money(line.planned)}. It looks about right.';
+      }
+      return AssistantTurn(
+        '$name: ${_money(line.spent)} spent so far, ${o.daysLeft} days left. '
+        '$advice Say "set $name budget to …" to change it.',
+        const [],
+      );
+    }
+  }
+
   // "Why is my spending so high?", "where is my money going": the biggest
   // categories this month against their budgets, and the biggest payment.
   if (RegExp(
