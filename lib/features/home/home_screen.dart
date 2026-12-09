@@ -9,6 +9,7 @@ import '../cards/card_widgets.dart';
 import '../wallet/add_sheets.dart';
 import 'dashboard/dashboard_controller.dart';
 import 'dashboard/dashboard_editor.dart';
+import 'dashboard/dashboard_layout.dart';
 import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
 import 'home_extras.dart';
@@ -101,11 +102,19 @@ class HomeScreen extends ConsumerWidget {
                       // The calm part of Home: which card to use and the one
                       // insight worth knowing, right under the lead widget.
                       if (i == 0) ...[
+                        // Review always has its own row on Home, with its
+                        // count, right under the lead number. It used to
+                        // queue inside Today and vanished whenever capture
+                        // setup or a bill took the slot; under Today it sat
+                        // behind the floating Ask/Add buttons on an iPhone.
+                        if (!widgets.any((w) => w.kind == DashKind.review))
+                          const ReviewTile(),
                         TodaySlot(skip: {for (final w in widgets) w.kind}),
                         const WhichCardRow(),
                       ],
                     ],
                     if (widgets.isEmpty) ...[
+                      const ReviewTile(),
                       const TodaySlot(),
                       const WhichCardRow(),
                     ],

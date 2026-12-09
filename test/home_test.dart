@@ -105,6 +105,9 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
+    // The fixed Review row sits above it now: lift it clear of the tab bar.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Which card should I use?'));
     await tester.pumpAndSettle();
     expect(find.text('Live rates, after this month\'s caps'), findsOneWidget);

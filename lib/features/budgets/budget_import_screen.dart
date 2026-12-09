@@ -24,38 +24,48 @@ class SheetLinkException implements Exception {
 }
 
 /// Downloads a Google Sheet as a workbook. Works for sheets shared as
-/// "anyone with the link", with no sign-in; replaced in tests.
+/// "anyone with the link", with no sign-in. A private sheet answers with
+/// Google's sign-in page, which is reported as private.
+Future<Uint8List> fetchSheetFromGoogle(String id) async {
+  try {
+    final r = await Dio().get<List<int>>(
+      'https://docs.google.com/spreadsheets/d/$id/export?format=xlsx',
+      options: Options(
+        responseType: ResponseType.bytes,
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
+    final bytes = Uint8List.fromList(r.data ?? const []);
+    // A private sheet answers with Google's sign-in page, not a workbook.
+    if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B)
+      throw const SheetLinkException(_privateSheet);
+    return bytes;
+  } on DioException catch (e) {
+    final code = e.response?.statusCode;
+    if (code == 401 || code == 403 || code == 404)
+      throw const SheetLinkException(_privateSheet);
+    throw const SheetLinkException(
+      'Could not reach Google Sheets. Check your connection, or download the sheet as Excel '
+      'and choose the file instead. Files work without a connection.',
+    );
+  }
+}
+
+/// Set only by the simulator journey (integration_test), which has no
+/// person to share a real sheet: it hands back a synthetic workbook for one
+/// made-up sheet id and calls Google for every other.
+@visibleForTesting
+Future<Uint8List> Function(String sheetId)? debugSheetFetcher;
+
 final sheetFetcherProvider =
     Provider<Future<Uint8List> Function(String sheetId)>(
-      (ref) => (id) async {
-        try {
-          final r = await Dio().get<List<int>>(
-            'https://docs.google.com/spreadsheets/d/$id/export?format=xlsx',
-            options: Options(
-              responseType: ResponseType.bytes,
-              receiveTimeout: const Duration(seconds: 30),
-            ),
-          );
-          final bytes = Uint8List.fromList(r.data ?? const []);
-          // A private sheet answers with Google's sign-in page, not a workbook.
-          if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B)
-            throw const SheetLinkException(_privateSheet);
-          return bytes;
-        } on DioException catch (e) {
-          final code = e.response?.statusCode;
-          if (code == 401 || code == 403 || code == 404)
-            throw const SheetLinkException(_privateSheet);
-          throw const SheetLinkException(
-            'Could not reach Google Sheets. Check your connection, or download the sheet as Excel '
-            'and choose the file instead. Files work without a connection.',
-          );
-        }
-      },
+      (ref) => debugSheetFetcher ?? fetchSheetFromGoogle,
     );
 
 const _privateSheet =
-    'That sheet is private. Reading private sheets needs a Google sign-in, which is not available yet. '
-    'Set sharing to "Anyone with the link can view", or download it as Excel and choose the file instead.';
+    'That sheet is private, so Pulse cannot open it from the link. Easiest: in the Google Sheets app tap ⋮, '
+    'then Share & export > Send a copy > Excel, save it to Files, and tap Choose a file above. '
+    'Or set its sharing to "Anyone with the link can view" and paste the link again.';
 
 String? sheetIdFromLink(String link) =>
     RegExp(r'/spreadsheets/d/([a-zA-Z0-9_-]{20,})').firstMatch(link)?.group(1);
@@ -388,7 +398,8 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
     final months = a.historyMonths;
     final bits = [
       '${_mappings.length} ${_mappings.length == 1 ? 'line' : 'lines'}',
-      if (a.transactions.isNotEmpty) '${a.transactions.length} payments',
+      if (a.transactions.isNotEmpty)
+        '${a.transactions.length} ${a.transactions.length == 1 ? 'payment' : 'payments'}',
       if (months > 0) '$months ${months == 1 ? 'month' : 'months'} of history',
     ];
     return ListView(
@@ -488,7 +499,8 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
         l.group[0].toUpperCase() + l.group.substring(1).toLowerCase(),
       if (amounts.isNotEmpty)
         '${Money.aed(amounts.last / 100, decimals: false)} a month',
-      if (l.txCount > 0) '${l.txCount} payments',
+      if (l.txCount > 0)
+        '${l.txCount} ${l.txCount == 1 ? 'payment' : 'payments'}',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }

@@ -28,7 +28,9 @@ import 'dashboard/dashboard_controller.dart';
 import 'dashboard/dashboard_layout.dart';
 import 'health_sheet.dart';
 
-/// "N to review": one tap to the card stack. Quiet when there is nothing.
+/// "N to review": one tap to the review list. Always on Home, under Today,
+/// so a person always knows where to check payments; it says "Nothing to
+/// review" when the list is empty.
 class ReviewTile extends ConsumerWidget {
   const ReviewTile({super.key});
   @override
@@ -63,7 +65,7 @@ class ReviewTile extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    n > 0 ? '$n to review' : 'Inbox zero',
+                    n > 0 ? '$n to review' : 'Nothing to review',
                     style: context.tt.titleSmall,
                   ),
                   Text(
@@ -235,7 +237,9 @@ class BillDueLine extends StatelessWidget {
 }
 
 /// The one thing worth knowing right now, in this order: a bill due within
-/// five days, a budget overrun, items to review, then a reward cap. Each of
+/// five days, a budget overrun, then a reward cap. Items to review are not
+/// here: they have their own fixed row on Home ([ReviewTile]), because a
+/// rotating slot hid them behind capture setup and bills. Each of
 /// these is also a Home widget a person can add, and then it is not repeated
 /// here. Null when there is nothing.
 Widget? topInsightFor(WidgetRef ref, {Set<DashKind> skip = const {}}) {
@@ -250,10 +254,6 @@ Widget? topInsightFor(WidgetRef ref, {Set<DashKind> skip = const {}}) {
   if (overrun != null && overrun.items.isNotEmpty) {
     return const OverrunHomeLine();
   }
-  final n = skip.contains(DashKind.review)
-      ? null
-      : ref.watch(reviewCountProvider).value;
-  if (n != null && n > 0) return const ReviewTile();
   final caps = skip.contains(DashKind.capWatch)
       ? null
       : ref.watch(capWatchProvider).value;
