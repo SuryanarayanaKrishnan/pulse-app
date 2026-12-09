@@ -147,7 +147,7 @@ class DashboardLayout {
   /// itself). Every widget can be removed and more can be added. One Home
   /// only: switching between named dashboards was a power-user idea that a
   /// first-time user could not guess; month-end figures live on Budget.
-  /// Items to review come through Home's Today block, so they are not a
+  /// Items to review have their own fixed row on Home, so they are not a
   /// default widget.
   factory DashboardLayout.defaults() => const DashboardLayout(
     activeId: 'everyday',
