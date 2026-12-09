@@ -83,6 +83,9 @@ void main() {
                 label.contains('Download')) {
               continue;
             }
+            // The screen can rebuild between listing and tapping: skip a target
+            // that is gone rather than fail on it.
+            if (find.byWidget(list[i]).evaluate().isEmpty) continue;
             final at = find.byWidget(list[i]).first;
             // On a small phone most buttons start below the fold: bring each into
             // view first, as a person scrolling down to it would.
@@ -92,7 +95,7 @@ void main() {
             } on Object {
               continue;
             }
-            if (at.evaluate().isEmpty) continue;
+            if (find.byWidget(list[i]).evaluate().isEmpty) continue;
             final pos = tester.getCenter(at);
             if (pos.dy < 0 || pos.dy > _se.height / _dpr) continue;
             try {
