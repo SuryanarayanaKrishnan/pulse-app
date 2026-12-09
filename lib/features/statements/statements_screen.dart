@@ -993,6 +993,9 @@ class ReconciliationSheet extends ConsumerWidget {
                                   if (!context.mounted) return;
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
+                                      // An action would keep it up for good (and queue every later
+                                      // note behind it): let it go like any other.
+                                      persist: false,
                                       content: Text(
                                         'Removed ${l.description}.',
                                       ),

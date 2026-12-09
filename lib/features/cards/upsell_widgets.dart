@@ -100,6 +100,9 @@ class _UpsellRowState extends ConsumerState<UpsellRow> {
     notifier.dismiss(id);
     messenger?.showSnackBar(
       SnackBar(
+        // An action would keep it up for good (and queue every later
+        // note behind it): let it go like any other.
+        persist: false,
         content: Text('Hidden. You can show $name again in Settings.'),
         action: SnackBarAction(
           label: 'Undo',

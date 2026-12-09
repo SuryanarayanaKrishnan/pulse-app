@@ -62,6 +62,9 @@ Future<void> quickSplitAndTell(
     ?..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        // An action would keep it up for good (and queue every later
+        // note behind it): let it go like any other.
+        persist: false,
         content: Text(shareLine(tx.amount, tx.amount / 2, person.name)),
         action: repo is SplitLedger
             ? SnackBarAction(
@@ -156,6 +159,9 @@ Future<void> settleUpAndTell(
     ?..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        // An action would keep it up for good (and queue every later
+        // note behind it): let it go like any other.
+        persist: false,
         content: Text(
           balance > 0
               ? '$name paid you back ${Money.aed(balance)}'

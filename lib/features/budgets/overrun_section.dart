@@ -209,6 +209,9 @@ class OverrunCard extends ConsumerWidget {
         .track(AnalyticsEvent.overrunMarkedOneOff(item.category.id));
     messenger?.showSnackBar(
       SnackBar(
+        // An action would keep it up for good (and queue every later
+        // note behind it): let it go like any other.
+        persist: false,
         content: Text(
           'Marked as a one-off. Your ${item.category.label} budget is unchanged.',
         ),
@@ -237,6 +240,9 @@ class OverrunCard extends ConsumerWidget {
     invalidateBudgetPlan(ref);
     messenger?.showSnackBar(
       SnackBar(
+        // An action would keep it up for good (and queue every later
+        // note behind it): let it go like any other.
+        persist: false,
         content: Text('$label budget is now ${aedWhole(ceilingMinor)} a month'),
         action: SnackBarAction(
           label: 'Undo',

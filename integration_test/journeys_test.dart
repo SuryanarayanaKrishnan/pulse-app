@@ -734,12 +734,25 @@ void main() {
       qa.note('balances: $people');
       // Carrefour 50 three ways: Ali and Sara owe 16.67 each; taxi 90 paid
       // by Ali three ways: I owe Ali 30.
+      // The group may settle the simplest way (Sara pays me the 30 she owes
+      // Ali, Ali pays me 30 less): what I am owed in total is what must hold.
+      final pairwise =
+          (people['Ali']! - (100 + 16.67 - 30)).abs() < 0.02 &&
+          (people['Sara']! - (71.25 + 16.67)).abs() < 0.02;
+      final simplified =
+          (people['Ali']! - (100 + 16.67 - 60)).abs() < 0.02 &&
+          (people['Sara']! - (71.25 + 16.67 + 30)).abs() < 0.02;
+      if (simplified) {
+        qa.note(
+          'group debts are simplified: Sara shows as owing me the 30 she '
+          'owes Ali for the taxi',
+        );
+      }
       expect(
-        people['Ali']!,
-        closeTo(100 + 16.67 - 30, 0.02),
-        reason: '$people',
+        pairwise || simplified,
+        isTrue,
+        reason: 'Ali and Sara balances after the taxi: $people',
       );
-      expect(people['Sara']!, closeTo(71.25 + 16.67, 0.02), reason: '$people');
       await qa.go('/splits');
       await qa.shot('splits-after');
     });

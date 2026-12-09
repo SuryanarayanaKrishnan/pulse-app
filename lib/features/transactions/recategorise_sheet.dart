@@ -156,6 +156,9 @@ Future<bool> recategoriseWithScope(
       : 'Moved to ${to.label}. Future ${preview.merchant} follows';
   messenger?.showSnackBar(
     SnackBar(
+      // An action would keep it up for good (and queue every later
+      // note behind it): let it go like any other.
+      persist: false,
       content: Text(text),
       action: SnackBarAction(
         label: 'Undo',

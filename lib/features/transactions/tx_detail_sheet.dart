@@ -101,6 +101,9 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
         ?..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
+            // An action would keep it up for good (and queue every later
+            // note behind it): let it go like any other.
+            persist: false,
             content: const Text('Payment deleted'),
             action: SnackBarAction(
               label: 'Undo',
@@ -578,6 +581,9 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
         ?..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
+            // An action would keep it up for good (and queue every later
+            // note behind it): let it go like any other.
+            persist: false,
             content: Text(
               splitNote == null
                   ? 'Added ${added.merchant}'

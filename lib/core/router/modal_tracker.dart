@@ -4,6 +4,14 @@ import 'package:flutter/widgets.dart';
 /// buttons drawn above the app can step aside while one is showing (they
 /// would otherwise sit on top of the sheet's own buttons).
 class ModalTracker extends NavigatorObserver {
+  ModalTracker() {
+    last = this;
+  }
+
+  /// The tracker the app made last, for release QA to report on.
+  @visibleForTesting
+  static ModalTracker? last;
+
   /// How many pop-up routes (sheets, dialogs, menus) are open.
   final open = ValueNotifier<int>(0);
 

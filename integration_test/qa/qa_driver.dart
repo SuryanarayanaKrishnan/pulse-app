@@ -9,6 +9,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pulse/app.dart';
+import 'package:pulse/core/router/modal_tracker.dart';
+import 'package:pulse/features/assistant/assistant_sheet.dart';
+import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/coach/coach.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
 
@@ -122,6 +126,28 @@ class Qa {
       if (w.text.toPlainText().trim().isNotEmpty) w.text.toPlainText(),
   }.toList();
 
+  /// Why Add and Ask might be missing: everything that hides them.
+  String get buttons {
+    final quick = find.byType(QuickActionButtons);
+    final ignored = quick.evaluate().isEmpty
+        ? '-'
+        : '${t.widgetList<IgnorePointer>(find.ancestor(of: quick, matching: find.byType(IgnorePointer))).map((w) => w.ignoring).toList()}';
+    String session;
+    try {
+      final s = c.read(sessionProvider);
+      session = 'demo=${s.demo} mustSignIn=${s.mustSignIn} '
+          'onboarded=${s.onboarded} connected=${s.connected}';
+    } on Object catch (e) {
+      session = 'session? $e';
+    }
+    final route = GoRouter.of(t.element(find.byType(Navigator).first))
+        .routeInformationProvider.value.uri;
+    return '[buttons: inTree=${quick.evaluate().isNotEmpty} '
+        'ignoring=$ignored modals=${ModalTracker.last?.open.value} '
+        'coach=${coachOpen.value} insets=${t.view.viewInsets.bottom} '
+        'route=$route $session]';
+  }
+
   String get screen {
     final s = visibleText.join(' | ');
     return s.length > 700 ? '${s.substring(0, 700)}…' : s;
@@ -135,7 +161,11 @@ class Qa {
     bool tappable = false,
   }) async {
     if (!await waitFor(f, max: max, tappable: tappable)) {
-      throw TestFailure('$what was not on screen. Saw: $screen');
+      final why = what.contains('Add') || what.contains('Ask') ||
+              what.contains('quick_add')
+          ? ' $buttons'
+          : '';
+      throw TestFailure('$what was not on screen.$why Saw: $screen');
     }
   }
 
@@ -160,7 +190,7 @@ class Qa {
     if (target.hitTestable().evaluate().isEmpty) {
       throw TestFailure(
         '$what is on screen but cannot be tapped (covered or off screen). '
-        'Saw: $screen',
+        '$buttons Saw: $screen',
       );
     }
     await t.tap(target.hitTestable().first, warnIfMissed: false);
