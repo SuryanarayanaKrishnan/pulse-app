@@ -64,6 +64,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
   late final VoiceRecognizer _mic;
   List<String> _people = const [];
   List<String> _merchants = const [];
+  Map<String, String> _pastCategory = const {};
 
   @override
   void initState() {
@@ -103,6 +104,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     try {
       final txs = await ref.read(repositoryProvider).transactions();
       _merchants = frequentMerchants([for (final t in txs) t.merchant]);
+      _pastCategory = voicePastCategories([
+        for (final t in txs) (t.merchant, t.category.id, t.date),
+      ]);
     } on Object {
       // The built-in UAE merchants still go in as hints.
     }
@@ -136,7 +140,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       t,
       knownPeople: _people,
       knownMerchants: _merchants,
-      rememberedCategory: (m) => memory.lookup(m)?.category,
+      // What they chose for this place, else what it was filed under last.
+      rememberedCategory: (m) =>
+          memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
     );
     var d = read(h.text);
     // The recogniser may read the sentence more than one way; keep the
@@ -655,4 +661,25 @@ class _Problem extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Letters and digits of a merchant name, lower case: "Set Al Sham" and
+/// "SET AL-SHAM" share one key.
+String voiceMerchantKey(String m) =>
+    m.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+
+/// The category each merchant was last filed under in [history]
+/// (merchant, category id, date), leaving out "other" and income.
+Map<String, String> voicePastCategories(
+  Iterable<(String, String, DateTime)> history,
+) {
+  final latest = <String, (String, DateTime)>{};
+  for (final (merchant, category, date) in history) {
+    if (category == 'other' || category == 'salary') continue;
+    final k = voiceMerchantKey(merchant);
+    if (k.isEmpty) continue;
+    final seen = latest[k];
+    if (seen == null || date.isAfter(seen.$2)) latest[k] = (category, date);
+  }
+  return {for (final e in latest.entries) e.key: e.value.$1};
 }
