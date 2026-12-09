@@ -185,10 +185,10 @@ void main() {
 
   testWidgets('flex vs fixed shows the three groups', (tester) async {
     await _pump(tester, kv: _kv({budgetChartPageKey: 'flex'}));
-    expect(_title(tester), 'Bills vs everyday');
+    expect(_title(tester), 'Flex vs fixed');
     expect(find.byKey(const Key('flex_vs_fixed')), findsOneWidget);
-    expect(find.text('Bills'), findsWidgets);
-    expect(find.text('Everyday'), findsWidgets);
+    expect(find.text('Fixed'), findsWidgets);
+    expect(find.text('Flexible'), findsWidgets);
   });
 
   testWidgets('reduced motion switches straight away', (tester) async {

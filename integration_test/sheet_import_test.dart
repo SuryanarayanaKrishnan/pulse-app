@@ -148,23 +148,23 @@ void main() {
     await _pause(tester, 1500);
 
     await tester.tap(find.byKey(const Key('import_apply')));
-    await _until(tester, find.byKey(const Key('flex_section')), seconds: 30);
+    // Back on the Budget tab once the import screen closes.
+    for (var i = 0; i < 150; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      if (find.byKey(const Key('import_apply')).evaluate().isEmpty) break;
+    }
+    expect(find.byKey(const Key('import_apply')), findsNothing);
     _mark('imported');
-    await _pause(tester, 2000);
+    await _pause(tester, 3000);
 
-    // The Budget tab: one number, then Everyday, Bills, Saving up.
+    // The Budget tab now holds the sheet's monthly budget.
     final plan = await tester.runAsync(() => c.read(budgetPlanProvider.future));
     _mark('plan planned=${plan!.plannedMinor} rows=${plan.rows.length}');
     expect(plan.plannedMinor, 443000);
-    if (find.byKey(const Key('flex_hero')).evaluate().isNotEmpty) {
-      await _reveal(tester, find.byKey(const Key('flex_hero')));
-      _mark('hero');
-      await _pause(tester, 2500);
-      await _reveal(tester, find.byKey(const Key('group_flexible')));
-      await _pause(tester, 2500);
-      await _reveal(tester, find.byKey(const Key('group_fixed')));
-      _mark('bills');
-      await _pause(tester, 2500);
+    for (var i = 0; i < 4; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -350));
+      await _pause(tester, 1500);
+      _mark('budget tab scroll $i');
     }
     _mark('done');
     debugSheetFetcher = null;

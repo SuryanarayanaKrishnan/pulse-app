@@ -25,7 +25,7 @@ enum BudgetChart {
   pace('pace', 'Pace through the month', 'Pace'),
   flow('flow', 'Where the money flows', 'Money flow'),
   forecast('forecast', 'Cash-flow forecast', 'Forecast'),
-  flexFixed('flex', 'Bills vs everyday', 'Bills vs everyday');
+  flexFixed('flex', 'Flex vs fixed', 'Flex vs fixed');
 
   const BudgetChart(this.key, this.title, this.short);
   final String key;

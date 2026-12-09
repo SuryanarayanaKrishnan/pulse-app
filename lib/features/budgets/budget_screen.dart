@@ -346,8 +346,7 @@ class _KeyNumbers extends StatelessWidget {
           ),
           const SizedBox(width: Space.md),
           stat(
-            // "In total": bills included, unlike Left to spend below.
-            o.remaining < 0 ? 'Over in total' : 'Left in total',
+            o.remaining < 0 ? 'Over' : 'Left',
             noBudget
                 ? 'No budget'
                 : Money.aed(o.remaining.abs(), decimals: false),

@@ -118,7 +118,7 @@ void main() {
       await tester.tap(find.text('Safe to spend today'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('sts_budget_left')), findsOneWidget);
-      expect(find.text('Left to spend'), findsOneWidget);
+      expect(find.text('Flexible left'), findsOneWidget);
       expect(find.byKey(const Key('sts_explain')), findsOneWidget);
     },
   );

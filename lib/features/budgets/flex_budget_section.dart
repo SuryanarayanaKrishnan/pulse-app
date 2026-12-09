@@ -56,10 +56,8 @@ Future<void> openMoveMoney(
   );
 }
 
-/// Budget > grouped view: one headline number (what is left to spend), then
-/// every group stacked in plain words (Everyday, Bills, Saving up), each with
-/// one line that says where it stands. Nothing hides behind tabs.
-/// Balances roll over; Move money covers an overspend.
+/// Budget > flex view: one headline number, three groups, balances that roll
+/// over, and Move money.
 class FlexBudgetSection extends ConsumerStatefulWidget {
   const FlexBudgetSection({super.key});
   @override
@@ -67,6 +65,8 @@ class FlexBudgetSection extends ConsumerStatefulWidget {
 }
 
 class _FlexState extends ConsumerState<FlexBudgetSection> {
+  BudgetGroup _group = BudgetGroup.flexible;
+
   @override
   Widget build(BuildContext context) {
     final month = ref.watch(budgetMonthProvider);
@@ -99,7 +99,7 @@ class _FlexState extends ConsumerState<FlexBudgetSection> {
           child: Segmented<BudgetMode>(
             key: const Key('budget_mode'),
             segments: const {
-              BudgetMode.flex: 'Grouped',
+              BudgetMode.flex: 'Flex',
               BudgetMode.category: 'Categories',
             },
             value: plan.mode,
@@ -114,29 +114,24 @@ class _FlexState extends ConsumerState<FlexBudgetSection> {
             plan,
             autoShare: ref.watch(budgetProvider).value?.autoShare,
           ),
-          // Everyday first: it is the money still to decide on. Bills and
-          // savings follow; an empty group is left out.
-          for (final g in const [
-            BudgetGroup.flexible,
-            BudgetGroup.fixed,
-            BudgetGroup.nonMonthly,
-          ])
-            if (plan.inGroup(g).isNotEmpty)
-              _GroupBody(plan: plan, group: g, cats: cats, month: month),
-          if (plan.rows.isEmpty)
-            Padding(
-              key: const Key('group_note'),
-              padding: const EdgeInsets.fromLTRB(
-                Space.gutter,
-                Space.lg,
-                Space.gutter,
-                Space.sm,
-              ),
-              child: Text(
-                'Set an amount on a category, or import your sheet, to see your plan here.',
-                style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.lg,
+              Space.gutter,
+              Space.sm,
             ),
+            child: Segmented<BudgetGroup>(
+              key: const Key('budget_group'),
+              segments: {
+                for (final g in BudgetGroup.values)
+                  g: '${g.label} ${plan.inGroup(g).length}',
+              },
+              value: _group,
+              onChanged: (g) => setState(() => _group = g),
+            ),
+          ),
+          _GroupBody(plan: plan, group: _group, cats: cats, month: month),
         ],
         if (plan.moves.isNotEmpty) ...[
           const SectionHeader('Moved this month'),
@@ -183,13 +178,13 @@ class _FlexHero extends StatelessWidget {
     return HeroNumber(
       key: const Key('flex_hero'),
       label: noBudget
-          ? 'Spent this month'
-          : (over ? 'Overspent' : 'Left to spend'),
+          ? 'Spent flexibly'
+          : (over ? 'Flexible overspent' : 'Flexible left'),
       value: noBudget ? f.spentMinor / 100 : f.remainingMinor.abs() / 100,
       color: over ? c.negative : null,
       caption: noBudget
           ? 'No amounts set yet. Set one on a category to see how much is left.'
-          : '${aedMinor(f.spentMinor)} of ${aedMinor(f.availableMinor)} spent on everyday things · bills not included',
+          : '${aedMinor(f.spentMinor)} spent of ${aedMinor(f.availableMinor)} across ${f.categories} categories',
       footer: noBudget
           ? null
           : Column(
@@ -239,72 +234,51 @@ class _GroupBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final rows = plan.inGroup(group).toList();
-    // One line per group, the number that matters for it.
-    final (String summary, bool bad) = switch (group) {
+    final String note = switch (group) {
       BudgetGroup.fixed =>
-        plan.fixed.dueMinor > 0
-            ? (
-                '${plan.fixed.paidCount} of ${plan.fixed.bills.length} paid · ${aedMinor(plan.fixed.dueMinor)} to come',
-                false,
-              )
-            : ('All ${plan.fixed.bills.length} paid', false),
+        rows.isEmpty
+            ? 'Rent, loans and bills at their set amounts.'
+            : '${plan.fixed.paidCount} of ${plan.fixed.bills.length} paid · ${aedMinor(plan.fixed.dueMinor)} still to come',
       BudgetGroup.flexible =>
-        plan.flex.remainingMinor < 0
-            ? ('${aedMinor(-plan.flex.remainingMinor)} over', true)
-            : ('${aedMinor(plan.flex.remainingMinor)} left', false),
-      BudgetGroup.nonMonthly => (
-        '${aedMinor(plan.nonMonthly.balanceMinor)} saved',
-        false,
-      ),
+        rows.isEmpty
+            ? 'Groceries, dining and the rest share one pool.'
+            : 'One pool: overspending one category eats into the others.',
+      BudgetGroup.nonMonthly =>
+        rows.isEmpty
+            ? 'Annual fees, insurance, school terms and trips, saved for a little each month.'
+            : '${aedMinor(plan.nonMonthly.contributionMinor)} set aside this month · ${aedMinor(plan.nonMonthly.balanceMinor)} saved so far',
     };
     return Column(
-      key: Key('group_${group.key}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.gutter,
-            Space.lg,
+            0,
             Space.gutter,
             Space.sm,
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(group.label, style: context.tt.titleMedium),
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  summary,
-                  key: Key('group_summary_${group.key}'),
-                  textAlign: TextAlign.end,
-                  style: context.tt.bodyMedium!.copyWith(
-                    color: bad ? c.negative : c.textSecondary,
-                  ),
-                ),
-              ),
-            ],
+          child: Text(
+            note,
+            key: const Key('group_note'),
+            style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
           ),
         ),
-        RowGroup(
-          key: Key('rows_${group.key}'),
-          indent: ListRow.leadingInset,
-          children: [
-            for (final r in rows)
-              PlanRowTile(
-                row: r,
-                cat: _cat(cats, r.id),
-                plan: plan,
-                cats: cats,
-                month: month,
-              ),
-          ],
-        ),
+        if (rows.isNotEmpty)
+          RowGroup(
+            key: Key('rows_${group.key}'),
+            indent: ListRow.leadingInset,
+            children: [
+              for (final r in rows)
+                PlanRowTile(
+                  row: r,
+                  cat: _cat(cats, r.id),
+                  plan: plan,
+                  cats: cats,
+                  month: month,
+                ),
+            ],
+          ),
       ],
     );
   }

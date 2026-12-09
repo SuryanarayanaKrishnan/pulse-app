@@ -23,7 +23,7 @@ class SafeToSpendSheet extends ConsumerWidget {
     return SheetScaffold(
       title: 'Safe to spend',
       subtitle: flex
-          ? 'Your everyday budget, after what is already promised'
+          ? 'Your flexible budget, after what is already promised'
           : 'The lower of what your budget and your cash allow',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -35,7 +35,7 @@ class SafeToSpendSheet extends ConsumerWidget {
                 ListRow(
                   key: const Key('sts_budget_left'),
                   dense: true,
-                  title: flex ? 'Left to spend' : 'Left in budget',
+                  title: flex ? 'Flexible left' : 'Left in budget',
                   subtitle: flex
                       ? 'The same number as on your Budget tab'
                       : null,
@@ -94,7 +94,7 @@ class SafeToSpendSheet extends ConsumerWidget {
           const SizedBox(height: Space.lg),
           if (flex && hasBudget) ...[
             Text(
-              'Your Budget tab shows Left to spend, before bills still to come and goal set-asides. Safe to spend takes those off, so it can be a little lower.',
+              'Your Budget tab shows Flexible left, before bills still to come and goal set-asides. Safe to spend takes those off, so it can be a little lower.',
               key: const Key('sts_explain'),
               style: context.tt.bodyMedium,
             ),

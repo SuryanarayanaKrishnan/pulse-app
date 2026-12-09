@@ -7,11 +7,9 @@
 library;
 
 enum BudgetGroup {
-  // Plain words on screen: bills you cannot change, everyday spending you
-  // decide on, and money put aside for costs that come once in a while.
-  fixed('fixed', 'Bills'),
-  flexible('flexible', 'Everyday'),
-  nonMonthly('nonmonthly', 'Saving up');
+  fixed('fixed', 'Fixed'),
+  flexible('flexible', 'Flexible'),
+  nonMonthly('nonmonthly', 'Non-monthly');
 
   const BudgetGroup(this.key, this.label);
   final String key;
