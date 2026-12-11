@@ -85,10 +85,19 @@ List<CardGlance> cardGlances({
   }
   out.sort((a, b) {
     final ad = a.due, bd = b.due;
-    if (ad != null && bd != null) return ad.daysLeft.compareTo(bd.daysLeft);
-    if (ad != null) return -1;
-    if (bd != null) return 1;
-    return b.earnedAed.compareTo(a.earnedAed);
+    if (ad != null && bd != null) {
+      final byDay = ad.daysLeft.compareTo(bd.daysLeft);
+      if (byDay != 0) return byDay;
+      // Same day: the bigger bill first, so the one that matters leads.
+      final byAmount = bd.totalDue.compareTo(ad.totalDue);
+      if (byAmount != 0) return byAmount;
+    } else if (ad != null) {
+      return -1;
+    } else if (bd != null) {
+      return 1;
+    }
+    final byEarned = b.earnedAed.compareTo(a.earnedAed);
+    return byEarned != 0 ? byEarned : a.card.id.compareTo(b.card.id);
   });
   return out;
 }

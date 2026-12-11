@@ -9,11 +9,12 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/card_util.dart';
+import '../../../data/insights.dart' show SafeToSpend;
 import '../../../data/models.dart';
 import '../../../core/utils/app_clock.dart';
 import '../../../data/providers.dart';
 import '../../../data/splits_util.dart';
-import '../../cards/card_widgets.dart';
+import '../../cards/card_glance_section.dart';
 import '../../transactions/tx_detail_sheet.dart';
 import '../../transactions/tx_tile.dart';
 import '../../tour/tab_tip.dart';
@@ -170,13 +171,7 @@ class SafeToSpendTile extends ConsumerWidget {
                       caption: none
                           ? 'Bills, card dues and goals take what is left until ${v.nextPayday == null ? 'month end' : 'payday'}'
                           : '${Money.aed(v.available, decimals: false)} free ${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} (${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})'}, after bills, card dues and goals',
-                      footer: Row(
-                        children: [
-                          _Figure('Bills', v.bills),
-                          _Figure('Card dues', v.cardDues),
-                          _Figure('Goals', v.goals),
-                        ],
-                      ),
+                      footer: _HeroFooter(v),
                     ),
                   ),
           ),
@@ -186,24 +181,80 @@ class SafeToSpendTile extends ConsumerWidget {
   }
 }
 
+/// "Card dues AED 0" next to a big card bill reads as a mistake: the bill
+/// just falls after this period. Say when it lands instead.
+String? _laterDue(WidgetRef ref, int daysLeft) {
+  final cards = ref.watch(myCardsProvider).value ?? const [];
+  final later = [
+    for (final k in cards)
+      if (k.totalDue > 0 && k.hasDueDate) dueInfo(k),
+  ]..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
+  if (later.isEmpty || later.first.daysLeft <= daysLeft) return null;
+  final total = later
+      .where((d) => d.card.dueDate == later.first.card.dueDate)
+      .fold<double>(0, (a, d) => a + d.totalDue);
+  return 'Card bills of ${Money.aed(total, decimals: false)} fall on '
+      '${DateFormat('d MMM').format(later.first.card.dueDate)}, after this period.';
+}
+
 class _Figure extends StatelessWidget {
   const _Figure(this.label, this.value);
   final String label;
   final double value;
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: context.tt.bodySmall),
+          const SizedBox(height: 2),
+          Text(
+            Money.aed(value, decimals: false),
+            style: PulseTheme.amount(
+              value == 0 ? c.textTertiary : c.textPrimary,
+              size: 15,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bills, card dues and goals under the hero number, and, when card dues are
+/// zero only because the bills fall after this period, when they land.
+class _HeroFooter extends ConsumerWidget {
+  const _HeroFooter(this.v);
+  final SafeToSpend v;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final note = v.cardDues > 0 ? null : _laterDue(ref, v.daysLeft);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: context.tt.bodySmall),
-        const SizedBox(height: 2),
-        Text(
-          Money.aed(value, decimals: false),
-          style: PulseTheme.amount(context.pc.textPrimary, size: 15),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Figure('Bills', v.bills),
+            _Figure('Card dues', v.cardDues),
+            _Figure('Goals', v.goals),
+          ],
         ),
+        if (note != null) ...[
+          const SizedBox(height: Space.sm),
+          Text(
+            note,
+            key: const Key('hero_later_dues'),
+            style: context.tt.bodySmall?.copyWith(
+              color: context.pc.textSecondary,
+            ),
+          ),
+        ],
       ],
-    ),
-  );
+    );
+  }
 }
 
 // ---- Budget progress ----
@@ -318,15 +369,16 @@ class _UpcomingTile extends ConsumerWidget {
         onTap: () => context.go(Routes.cards),
       );
     }
-    return _Section(
-      'Card payments',
-      RowGroup(
-        indent: ListRow.leadingInset,
-        children: [
-          for (final d in dues.take(3))
-            DueRow(d, onTap: () => context.go(Routes.cards)),
-        ],
-      ),
+    // The same rows as Card by card: what is due beside what the card earns.
+    return CardGlanceSection(
+      key: const Key('home_card_payments'),
+      cards: [for (final d in dues) d.card],
+      title: 'Card payments',
+      showTotals: false,
+      limit: 3,
+      action: dues.length > 3 ? 'All cards' : null,
+      onAction: () => context.go(Routes.cards),
+      onOpen: (_) => context.go(Routes.cards),
     );
   }
 }
