@@ -182,6 +182,10 @@ class DueInfo {
   final double minDue;
   final double totalDue;
 
+  /// A minimum of zero on a balance means no statement has said it yet, not
+  /// that nothing is due: show it as unknown rather than "AED 0".
+  bool get minKnown => minDue > 0 || totalDue <= 0;
+
   bool get urgent => daysLeft <= 5;
   bool get overdue => daysLeft < 0;
 

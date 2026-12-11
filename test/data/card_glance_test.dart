@@ -87,6 +87,19 @@ void main() {
     expect(list[3].due, isNull);
   });
 
+  test('cards due the same day put the bigger bill first', () {
+    final day = DateTime(2027, 1, 5);
+    final list = cardGlances(
+      cards: [
+        card('small', due: day, statement: 1250),
+        card('big', due: day, statement: 9800),
+        card('mid', due: day, statement: 4200),
+      ],
+      today: today,
+    );
+    expect(list.map((g) => g.card.id), ['big', 'mid', 'small']);
+  });
+
   test('earnings and the tightest cap come from the cycle status', () {
     final list = cardGlances(
       cards: [card('a', earned: 999)],

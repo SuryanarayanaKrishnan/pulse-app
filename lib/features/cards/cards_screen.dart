@@ -146,6 +146,12 @@ class _CardsViewState extends ConsumerState<_CardsView> {
         // (the digit question sits above the totals, see below)
         final due = list.fold<double>(0, (a, k) => a + k.totalDue);
         final minDue = list.fold<double>(0, (a, k) => a + k.minDue);
+        // A card with a balance but no statement yet has no known minimum.
+        final owing = [
+          for (final k in list)
+            if (k.totalDue > 0) k,
+        ];
+        final minKnown = owing.where((k) => k.minDue > 0).length;
         final limit = list.fold<double>(0, (a, k) => a + k.limit);
         final used = list.fold<double>(0, (a, k) => a + k.balance);
         final u = limit == 0 ? 0.0 : used / limit;
@@ -265,8 +271,14 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   SummaryTile(
                     icon: Icons.payments_outlined,
                     label: 'Minimum',
-                    value: Money.aed(minDue, decimals: false),
-                    caption: 'due across cards',
+                    value: owing.isNotEmpty && minKnown == 0
+                        ? 'Not known'
+                        : Money.aed(minDue, decimals: false),
+                    caption: owing.isNotEmpty && minKnown == 0
+                        ? 'shows from your statements'
+                        : minKnown < owing.length
+                        ? 'on $minKnown of ${owing.length} cards so far'
+                        : 'due across cards',
                   ),
                   SummaryTile(
                     icon: Icons.speed_rounded,

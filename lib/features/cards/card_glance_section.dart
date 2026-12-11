@@ -17,55 +17,77 @@ import 'card_widgets.dart' show cardName;
 /// plain due list on Wallet: the same order (soonest due first) with the money
 /// it earns beside the money it costs.
 class CardGlanceSection extends ConsumerWidget {
-  const CardGlanceSection({super.key, required this.cards, this.onOpen});
+  const CardGlanceSection({
+    super.key,
+    required this.cards,
+    this.onOpen,
+    this.title = 'Card by card',
+    this.showTotals = true,
+    this.limit,
+    this.action,
+    this.onAction,
+  });
   final List<CreditCard> cards;
   final void Function(CreditCard card)? onOpen;
+
+  /// Section title; Home calls it "Card payments".
+  final String title;
+
+  /// The "AED X back this cycle" line under the title.
+  final bool showTotals;
+
+  /// Rows shown at most (soonest due first); null shows every card.
+  final int? limit;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final caps = ref.watch(capSnapshotProvider).value?.cards ?? const [];
     final best = ref.watch(bestByCategoryProvider).value ?? const [];
-    final list = cardGlances(cards: cards, caps: caps, best: best);
-    if (list.isEmpty) return const SizedBox.shrink();
-    final t = glanceTotals(list);
+    final all = cardGlances(cards: cards, caps: caps, best: best);
+    if (all.isEmpty) return const SizedBox.shrink();
+    final list = limit == null ? all : all.take(limit!).toList();
+    final t = glanceTotals(all);
     final c = context.pc;
     return Column(
       key: const Key('card_glance'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Card by card'),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.gutter,
-            0,
-            Space.gutter,
-            Space.sm,
-          ),
-          child: Text.rich(
-            key: const Key('card_glance_totals'),
-            TextSpan(
-              style: context.tt.bodySmall,
-              children: [
-                if (t.earned > 0) ...[
-                  TextSpan(
-                    text: '${Money.aed(t.earned, decimals: false)} back',
-                    style: TextStyle(
-                      color: c.positive,
-                      fontWeight: FontWeight.w600,
+        SectionHeader(title, action: action, onAction: onAction),
+        if (showTotals)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              0,
+              Space.gutter,
+              Space.sm,
+            ),
+            child: Text.rich(
+              key: const Key('card_glance_totals'),
+              TextSpan(
+                style: context.tt.bodySmall,
+                children: [
+                  if (t.earned > 0) ...[
+                    TextSpan(
+                      text: '${Money.aed(t.earned, decimals: false)} back',
+                      style: TextStyle(
+                        color: c.positive,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const TextSpan(text: ' this cycle'),
-                ] else
-                  const TextSpan(text: 'No cashback yet this cycle'),
-                if (t.capLeft > 0)
-                  TextSpan(
-                    text:
-                        ' · ${Money.aed(t.capLeft, decimals: false)} more to earn before caps',
-                  ),
-              ],
+                    const TextSpan(text: ' this cycle'),
+                  ] else
+                    const TextSpan(text: 'No cashback yet this cycle'),
+                  if (t.capLeft > 0)
+                    TextSpan(
+                      text:
+                          ' · ${Money.aed(t.capLeft, decimals: false)} more to earn before caps',
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
         RowGroup(
           indent: _leading + Space.md,
           children: [

@@ -209,7 +209,8 @@ class DueRow extends StatelessWidget {
       title: cardName(info.card),
       subtitle: info.urgent
           ? info.nudge
-          : 'Full ${Money.aed(info.totalDue, decimals: false)} · min ${Money.aed(info.minDue, decimals: false)}',
+          : 'Full ${Money.aed(info.totalDue, decimals: false)} · '
+                '${info.minKnown ? 'min ${Money.aed(info.minDue, decimals: false)}' : 'minimum on your statement'}',
       subtitleColor: info.urgent ? tone : null,
       trailing: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -282,10 +283,16 @@ class PaymentDetails extends StatelessWidget {
               trailing: num(Money.aed(d.totalDue)),
             ),
             ListRow(
+              key: const Key('payment_minimum'),
               dense: true,
               title: 'Minimum',
-              subtitle: 'Interest on the rest',
-              trailing: num(Money.aed(d.minDue), c.textSecondary),
+              subtitle: d.minKnown
+                  ? 'Interest on the rest'
+                  : 'Shows once your statement arrives',
+              trailing: num(
+                d.minKnown ? Money.aed(d.minDue) : 'Not known yet',
+                c.textSecondary,
+              ),
             ),
           ],
         ),
