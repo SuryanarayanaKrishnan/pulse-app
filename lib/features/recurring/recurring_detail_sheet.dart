@@ -8,6 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/recurring_providers.dart';
+import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_screen.dart';
 
 /// Opens the detail for any item: a detected series gets its history and the
@@ -52,6 +53,10 @@ class RecurringDetailSheet extends ConsumerWidget {
     final charges =
         ref.watch(recurringChargesProvider).value ?? const <Charge>[];
     final history = historyOf(series, charges);
+    final billed = billedToId(ref.watch(subBilledToProvider).value, series.key);
+    final billedTo = billed == null
+        ? null
+        : knownPaidWithLabel(ref, billed.$1, billed.$2);
     final s = series;
     Future<void> choose(RecChoice? v) async {
       await ref.read(recurringChoicesProvider.notifier).choose(s, v);
@@ -81,6 +86,14 @@ class RecurringDetailSheet extends ConsumerWidget {
             key: const Key('rec_next'),
             style: context.tt.bodyMedium,
           ),
+          if (billedTo != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              'Billed to $billedTo',
+              key: const Key('rec_billed_to'),
+              style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
+            ),
+          ],
           if (s.priceIncrease != null) ...[
             const SizedBox(height: Space.md),
             SurfaceCard(

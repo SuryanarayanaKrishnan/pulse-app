@@ -9,6 +9,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart' show remindersProvider;
 import '../../data/recurring_providers.dart';
+import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_detail_sheet.dart';
 import 'recurring_screen.dart';
 
@@ -37,6 +38,13 @@ class SubscriptionsList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final radar = ref.watch(subRadarProvider).value;
+    final billed = ref.watch(subBilledToProvider).value;
+    String subtitleOf(SubItem i) {
+      final b = billedToId(billed, i.key);
+      final label = b == null ? null : knownPaidWithLabel(ref, b.$1, b.$2);
+      return label == null ? flagText(i) : '${flagText(i)} · $label';
+    }
+
     if (radar == null) return const SkeletonList(rows: 3);
     if (radar.items.isEmpty) {
       return const Padding(
@@ -73,7 +81,7 @@ class SubscriptionsList extends ConsumerWidget {
                       : Icons.autorenew_rounded,
                 ),
                 title: i.merchant,
-                subtitle: flagText(i),
+                subtitle: subtitleOf(i),
                 subtitleColor: i.needsLook ? c.warning : null,
                 trailing: Text(
                   Money.aed(i.amountMinor / 100, decimals: false),

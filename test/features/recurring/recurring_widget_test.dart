@@ -105,6 +105,21 @@ void main() {
     expect(find.text('Powergrid'), findsNothing);
   });
 
+  testWidgets('each subscription says which account it is billed to', (
+    tester,
+  ) async {
+    await open(tester, Rec());
+    await tester.tap(find.text('Subscriptions'));
+    await tester.pump(const Duration(milliseconds: 500));
+    // The fixture ledger pays everything from "Test account".
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('· Test account'), findsWidgets);
+    await tester.tap(find.text('FitBox Gym'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('rec_billed_to')), findsOneWidget);
+    expect(find.text('Billed to Test account'), findsOneWidget);
+  });
+
   testWidgets('the calendar shows a dot on due days and the day list below', (
     tester,
   ) async {
