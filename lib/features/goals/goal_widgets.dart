@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/goal_models.dart';
+import '../../data/goal_path.dart';
 import '../wealth/wealth_icons.dart';
 
 /// The glyphs a goal can wear, from the category icon family.
@@ -120,11 +121,15 @@ class GoalRow extends StatelessWidget {
     final line = v.isPaydown
         ? '${aedMinor(s.currentMinor)} left of ${aedMinor(v.record.startMinor)}'
         : '${aedMinor(s.currentMinor)} of ${aedMinor(v.record.targetMinor)}';
+    final gap = goalPath(v)?.catchUpMinor ?? 0;
+    final status = gap > 0 && !v.record.paused
+        ? '${aedMinor(gap)} behind plan'
+        : paceLabel(v.pace);
     return ListRow(
       leading: GoalIcon(v.record.iconKey, kind: v.record.kind, size: 36),
       title: v.record.name,
-      subtitle: '$line · ${paceLabel(v.pace)}',
-      subtitleColor: v.pace == GoalPace.behind ? c.warning : null,
+      subtitle: '$line · $status',
+      subtitleColor: v.pace == GoalPace.behind || gap > 0 ? c.warning : null,
       chevron: true,
       onTap: onTap ?? () => context.push('${Routes.goals}/${v.id}'),
       trailing: ProgressRing(

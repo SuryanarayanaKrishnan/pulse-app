@@ -1,0 +1,250 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/theme.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/cap_providers.dart';
+import '../../data/card_glance.dart';
+import '../../data/models.dart';
+import '../../data/providers.dart';
+import 'card_widgets.dart' show cardName;
+
+/// "Card by card": every card's due date, cashback earned this cycle, room
+/// left under its cap and what it is best for, one row each. Replaces the
+/// plain due list on Wallet: the same order (soonest due first) with the money
+/// it earns beside the money it costs.
+class CardGlanceSection extends ConsumerWidget {
+  const CardGlanceSection({super.key, required this.cards, this.onOpen});
+  final List<CreditCard> cards;
+  final void Function(CreditCard card)? onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final caps = ref.watch(capSnapshotProvider).value?.cards ?? const [];
+    final best = ref.watch(bestByCategoryProvider).value ?? const [];
+    final list = cardGlances(cards: cards, caps: caps, best: best);
+    if (list.isEmpty) return const SizedBox.shrink();
+    final t = glanceTotals(list);
+    final c = context.pc;
+    return Column(
+      key: const Key('card_glance'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader('Card by card'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            0,
+            Space.gutter,
+            Space.sm,
+          ),
+          child: Text.rich(
+            key: const Key('card_glance_totals'),
+            TextSpan(
+              style: context.tt.bodySmall,
+              children: [
+                if (t.earned > 0) ...[
+                  TextSpan(
+                    text: '${Money.aed(t.earned, decimals: false)} back',
+                    style: TextStyle(
+                      color: c.positive,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const TextSpan(text: ' this cycle'),
+                ] else
+                  const TextSpan(text: 'No cashback yet this cycle'),
+                if (t.capLeft > 0)
+                  TextSpan(
+                    text:
+                        ' · ${Money.aed(t.capLeft, decimals: false)} more to earn before caps',
+                  ),
+              ],
+            ),
+          ),
+        ),
+        RowGroup(
+          indent: _leading + Space.md,
+          children: [
+            for (final g in list)
+              _GlanceRow(
+                g,
+                onTap: onOpen == null ? null : () => onOpen!(g.card),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+const double _leading = 40;
+
+String dueLabel(int d) => d == 0
+    ? 'Today'
+    : d == 1
+    ? 'Tomorrow'
+    : d < 0
+    ? '${-d}d late'
+    : 'in $d days';
+
+class _GlanceRow extends StatelessWidget {
+  const _GlanceRow(this.g, {this.onTap});
+  final CardGlance g;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final due = g.due;
+    final dueTone = due == null
+        ? c.textSecondary
+        : due.overdue
+        ? c.negative
+        : due.urgent
+        ? c.warning
+        : c.textSecondary;
+    final capTone = g.exhausted
+        ? c.negative
+        : g.nearCap
+        ? c.warning
+        : c.accent;
+    final earnLine = StringBuffer(
+      g.earnedAed > 0
+          ? '${Money.aed(g.earnedAed, decimals: false)} back'
+          : 'Nothing earned yet',
+    );
+    if (g.exhausted) {
+      earnLine.write(' · cap reached');
+    } else if (g.hasCap) {
+      earnLine.write(
+        ' · ${Money.aed(g.capLeftAed ?? 0, decimals: false)} left'
+        '${g.capLabel == null ? '' : ' on ${g.capLabel!.toLowerCase()}'}',
+      );
+    }
+    final semantics = [
+      cardName(g.card),
+      if (due != null)
+        'due ${dueLabel(due.daysLeft)}, ${Money.aed(due.totalDue, decimals: false)}',
+      earnLine.toString(),
+      if (g.bestFor.isNotEmpty) 'best for ${g.bestFor.join(', ')}',
+    ].join('. ');
+    return Semantics(
+      button: onTap != null,
+      label: semantics,
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('card_glance_${g.card.id}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: _leading,
+                child: CreditCardVisual(card: g.card, compact: true),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      cardName(g.card),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      earnLine.toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.bodySmall!.copyWith(
+                        color: g.exhausted ? c.negative : null,
+                      ),
+                    ),
+                    if (g.hasCap) ...[
+                      const SizedBox(height: Space.xs + 2),
+                      _CapBar(value: g.capUsed, color: capTone),
+                    ],
+                    if (g.bestFor.isNotEmpty) ...[
+                      const SizedBox(height: Space.xs + 2),
+                      Text(
+                        'Best for ${g.bestFor.take(3).join(', ')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.labelSmall!.copyWith(
+                          color: c.accent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              if (due != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      Money.aed(due.totalDue, decimals: false),
+                      style: PulseTheme.amount(c.textPrimary, size: 15),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      dueLabel(due.daysLeft),
+                      style: context.tt.bodySmall!.copyWith(
+                        color: dueTone,
+                        fontWeight: due.urgent ? FontWeight.w600 : null,
+                      ),
+                    ),
+                    Text(
+                      DateFormat('d MMM').format(due.card.dueDate),
+                      style: context.tt.labelSmall!.copyWith(
+                        color: c.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A hairline meter of how much of a cap is used.
+class _CapBar extends StatelessWidget {
+  const _CapBar({required this.value, required this.color});
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(2),
+      child: SizedBox(
+        height: 4,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ColoredBox(color: color.withValues(alpha: 0.18)),
+            ),
+            FractionallySizedBox(
+              widthFactor: value,
+              heightFactor: 1,
+              child: ColoredBox(color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

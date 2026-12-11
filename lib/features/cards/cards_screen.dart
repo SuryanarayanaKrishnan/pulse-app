@@ -23,6 +23,7 @@ import '../wallet/add_sheets.dart';
 import '../wallet/wallet_sections.dart';
 import '../wallet/wallet_stack.dart';
 import 'card_value_widgets.dart' show FeeWatchStrip;
+import 'card_glance_section.dart';
 import 'card_widgets.dart';
 import 'combo_widgets.dart';
 import 'credit_capacity.dart';
@@ -226,20 +227,10 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   openCardDetail(context, list, i);
                 },
               ),
-              if (dues.isNotEmpty) ...[
-                const SectionHeader('Upcoming dues'),
-                RowGroup(
-                  indent: ListRow.leadingInset,
-                  children: [
-                    for (final d in dues)
-                      DueRow(
-                        d,
-                        onTap: () =>
-                            openCardDetail(context, list, list.indexOf(d.card)),
-                      ),
-                  ],
-                ),
-              ],
+              CardGlanceSection(
+                cards: list,
+                onOpen: (k) => openCardDetail(context, list, list.indexOf(k)),
+              ),
               const AccountsView(compact: true),
               const TabbyInstalmentsSection(),
               const FeeWatchStrip(),
