@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/goal_models.dart';
+import '../../data/goal_path.dart';
 import '../../data/providers.dart';
 import '../wealth/wealth_widgets.dart';
 import 'goal_widgets.dart';
@@ -14,9 +15,13 @@ class ContributionSheet extends ConsumerStatefulWidget {
     super.key,
     required this.goal,
     this.withdraw = false,
+    this.initialMinor,
   });
   final GoalView goal;
   final bool withdraw;
+
+  /// Prefills the amount (the catch-up figure, for one).
+  final int? initialMinor;
 
   @override
   ConsumerState<ContributionSheet> createState() => _ContributionSheetState();
@@ -26,6 +31,16 @@ class _ContributionSheetState extends ConsumerState<ContributionSheet> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final m = widget.initialMinor;
+    if (m != null && m > 0) _amount.text = _plain(m);
+  }
+
+  static String _plain(int minor) =>
+      minor % 100 == 0 ? '${minor ~/ 100}' : (minor / 100).toStringAsFixed(2);
 
   @override
   void dispose() {
@@ -82,6 +97,28 @@ class _ContributionSheetState extends ConsumerState<ContributionSheet> {
             ),
             onChanged: (_) => setState(() {}),
           ),
+          if (!widget.withdraw) ...[
+            const SizedBox(height: Space.sm),
+            Wrap(
+              key: const Key('contribution_quick'),
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final (label, minor) in quickAmounts(g))
+                  Pill(
+                    '$label · ${aedMinor(minor)}',
+                    key: Key('quick_$label'),
+                    selected: _v == minor,
+                    onTap: () => setState(() {
+                      _amount.text = _plain(minor);
+                      _amount.selection = TextSelection.collapsed(
+                        offset: _amount.text.length,
+                      );
+                    }),
+                  ),
+              ],
+            ),
+          ],
           if (tooMuch)
             Padding(
               padding: const EdgeInsets.only(top: Space.sm),

@@ -10,11 +10,13 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/goal_models.dart';
+import '../../data/goal_path.dart';
 import '../../data/providers.dart';
 import '../wealth/wealth_widgets.dart' show formatDate;
 import 'contribution_sheet.dart';
 import '../household/ownership_widgets.dart';
 import 'goal_sheet.dart';
+import 'goal_path_chart.dart';
 import 'goal_widgets.dart';
 
 void _back(BuildContext context) {
@@ -104,6 +106,7 @@ class _Body extends ConsumerWidget {
         ? 'left of ${aedMinor(rec.startMinor)}'
         : 'of ${aedMinor(rec.targetMinor)}';
     final tt = context.tt;
+    final path = goalPath(v);
     return ListView(
       padding: const EdgeInsets.only(bottom: 80),
       children: [
@@ -152,6 +155,29 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        if (path != null) ...[
+          const SizedBox(height: Space.lg),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+            child: GoalPathChart(path),
+          ),
+        ],
+        if (path != null && path.catchUpMinor > 0 && !rec.paused) ...[
+          const SizedBox(height: Space.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+            child: PrimaryButton(
+              key: const Key('goal_catch_up'),
+              label:
+                  '${v.isPaydown ? 'Pay' : 'Put in'} ${aedMinor(path.catchUpMinor)} to catch up',
+              onPressed: () => showPulseSheet<void>(
+                context,
+                builder: (_) =>
+                    ContributionSheet(goal: v, initialMinor: path.catchUpMinor),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: Space.xl),
         if (!v.linked && !s.done)
           Padding(
