@@ -19,7 +19,10 @@ import '../../transactions/tx_detail_sheet.dart';
 import '../../transactions/tx_tile.dart';
 import '../../tour/tab_tip.dart';
 import '../../tour/tour_progress.dart';
+import '../../goals/contribution_sheet.dart';
 import '../../goals/goal_widgets.dart';
+import '../../../data/goal_models.dart' show GoalView;
+import '../../../data/goal_path.dart' show goalPath;
 import '../../goals/goals_screen.dart';
 import '../../budgets/overrun_section.dart';
 import '../../cards/best_moves_strip.dart';
@@ -814,6 +817,18 @@ class _RecentTile extends ConsumerWidget {
 
 // ---- Goals ----
 
+/// The goal furthest behind its plan that money can still fix from Home:
+/// active, not paused and not tracking a linked account.
+(GoalView, int)? _mostBehind(List<GoalView> active) {
+  (GoalView, int)? best;
+  for (final g in active) {
+    if (g.record.paused || g.linked) continue;
+    final gap = goalPath(g)?.catchUpMinor ?? 0;
+    if (gap > 0 && (best == null || gap > best.$2)) best = (g, gap);
+  }
+  return best;
+}
+
 /// Goals on Home. Quiet when there are none; otherwise what is set aside this
 /// month and whether anything has slipped.
 class _GoalsTile extends ConsumerWidget {
@@ -849,6 +864,23 @@ class _GoalsTile extends ConsumerWidget {
         indent: ListRow.leadingInset,
         children: [
           for (final g in (active.isEmpty ? list : active).take(3)) GoalRow(g),
+          if (_mostBehind(active) case (final g, final gap))
+            ListRow(
+              key: const Key('home_goal_catch_up'),
+              dense: true,
+              title:
+                  '${g.isPaydown ? 'Pay' : 'Put in'} ${aedMinor(gap)} to catch up',
+              titleStyle: TextStyle(
+                color: c.accent,
+                fontWeight: FontWeight.w600,
+              ),
+              subtitle: 'on ${g.record.name}',
+              chevron: true,
+              onTap: () => showPulseSheet<void>(
+                context,
+                builder: (_) => ContributionSheet(goal: g, initialMinor: gap),
+              ),
+            ),
           ListRow(
             dense: true,
             title: 'Set aside this month',
