@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../cards/card_pick_parts.dart';
 import '../cards/quick_pick_sheet.dart' show addCatalogCards;
 import 'reminder_lead_in.dart';
 
@@ -21,6 +22,7 @@ class SetupCardsScreen extends ConsumerStatefulWidget {
 class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
   final _picked = <String>{};
   String _query = '';
+  String? _issuer;
   bool _busy = false;
 
   Future<void> _saveCards() async {
@@ -55,13 +57,12 @@ class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
       for (final k in ref.watch(myCardsProvider).value ?? const <CreditCard>[])
         k.catalogId,
     };
-    final shown = [
+    final open = [
       for (final k in catalog)
-        if (!held.contains(k.id) &&
-            (_query.isEmpty ||
-                '${k.issuer} ${k.name}'.toLowerCase().contains(_query)))
-          k,
+        if (!held.contains(k.id)) k,
     ];
+    final issuers = issuersByCount(open);
+    final shown = filterCatalog(open, query: _query, issuer: _issuer);
     final n = _picked.length;
     return Scaffold(
       appBar: AppBar(
@@ -120,6 +121,17 @@ class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
                       ),
                     ),
                   ),
+                  if (issuers.length > 1)
+                    SliverPadding(
+                      padding: const EdgeInsets.only(top: Space.md),
+                      sliver: SliverToBoxAdapter(
+                        child: IssuerChips(
+                          issuers: issuers,
+                          selected: _issuer,
+                          onSelected: (b) => setState(() => _issuer = b),
+                        ),
+                      ),
+                    ),
                   SliverPadding(
                     padding: const EdgeInsets.all(Space.gutter),
                     sliver: SliverGrid.builder(
@@ -128,7 +140,7 @@ class _SetupCardsScreenState extends ConsumerState<SetupCardsScreen> {
                             maxCrossAxisExtent: 220,
                             mainAxisSpacing: Space.lg,
                             crossAxisSpacing: Space.md,
-                            childAspectRatio: 1.0,
+                            childAspectRatio: 0.92,
                           ),
                       itemCount: shown.length,
                       itemBuilder: (context, i) {
@@ -240,6 +252,17 @@ class _CardTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: context.tt.bodySmall!.copyWith(color: c.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    cardPickLine(card),
+                    key: Key('setup-line-${card.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: context.tt.labelSmall!.copyWith(
+                      color: c.textSecondary,
+                    ),
                   ),
                 ],
               ),
