@@ -8,6 +8,9 @@ import 'data/recurring_providers.dart'
     show rescheduleSubscriptionRemindersProvider;
 
 import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'bugreport/shake_host.dart';
 import 'features/privacy/lock_gate.dart';
@@ -32,6 +35,7 @@ import 'core/theme/mood.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/theme_mode.dart';
 import 'data/gmail_fill_providers.dart';
+import 'data/home_widget_sync.dart';
 import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
@@ -361,6 +365,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
     ref.watch(syncServiceProvider);
     ref.watch(householdSchedulerProvider);
     ref.watch(splitShareSchedulerProvider);
+    // The Home Screen widget exists on Android; elsewhere there is nothing to
+    // update (and tests run on the host, so this stays off there).
+    if (!kIsWeb && Platform.isAndroid) ref.watch(homeWidgetSyncProvider);
     // The ledger can change under the app (leaving the demo, a restore):
     // start the new capture service and listen to the new pipeline.
     ref.listen(captureServiceProvider, (_, next) => unawaited(next.start()));

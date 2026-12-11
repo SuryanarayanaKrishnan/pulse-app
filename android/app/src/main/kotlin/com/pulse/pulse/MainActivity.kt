@@ -1,20 +1,25 @@
 package com.pulse.pulse
 
 import com.pulse.pulse.capture.CapturePlugin
+import com.pulse.pulse.widget.HomeWidgetChannel
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterFragmentActivity() {
     private var capture: CapturePlugin? = null
+    private var widget: HomeWidgetChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         capture = CapturePlugin(this, flutterEngine.dartExecutor.binaryMessenger).also { it.attach() }
+        widget = HomeWidgetChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger).also { it.attach() }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         capture?.detach()
         capture = null
+        widget?.detach()
+        widget = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
