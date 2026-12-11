@@ -326,8 +326,11 @@ class _LegendRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: Space.xs),
-                  Flexible(
-                    flex: 2,
+                  // The amount takes only the width it needs (shrinking a
+                  // very large figure), so the name keeps the rest: a fixed
+                  // share here cut "Transport & Fuel" to "Transpo…".
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 104),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,

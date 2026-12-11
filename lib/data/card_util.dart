@@ -32,7 +32,13 @@ List<CreditCard> rankCardsFor(List<CreditCard> cards, SpendCategory category) =>
           effectiveRate(b, category).compareTo(effectiveRate(a, category)),
     );
 
-String formatRate(double r) => '${r.toStringAsFixed(r % 1 == 0 ? 0 : 1)}%';
+/// "5%", "4.5%", "1.25%", "0.15%": as the bank states it, with no trailing
+/// zeros (a stored 7.000001 reads "7%", not "7.0%").
+String formatRate(double r) {
+  var t = r.toStringAsFixed(2);
+  if (t.contains('.')) t = t.replaceFirst(RegExp(r'\.?0+$'), '');
+  return '$t%';
+}
 
 /// Pre-purchase advice: which card to use for [category].
 class CardAdvice {
