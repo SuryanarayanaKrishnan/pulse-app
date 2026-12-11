@@ -32,6 +32,15 @@ String _money(double v) {
   return '${neg ? '-' : ''}AED $withCommas';
 }
 
+/// The amount in "800 at IKEA", "aed 1.2k", "1,500 dirhams"; null if none.
+double? _askedAmount(String text) {
+  final m = RegExp(r'(\d+(?:\.\d+)?)\s*(k\b)?').firstMatch(_norm(text));
+  if (m == null) return null;
+  final v = double.tryParse(m.group(1)!);
+  if (v == null) return null;
+  return m.group(2) == null ? v : v * 1000;
+}
+
 String _norm(String s) => s
     .toLowerCase()
     .replaceAllMapped(RegExp(r'(\d),(\d)'), (m) => '${m[1]}${m[2]}')
@@ -348,6 +357,62 @@ Future<AssistantTurn?> quickAnswer(
   }
 
   // ---- questions -------------------------------------------------------------
+  // "Can I afford 800 at IKEA?": yes, almost or not yet against today's
+  // number and what is free until payday, and the card to pay with.
+  final afford = RegExp(
+    r'(can i (afford|spend|buy)|ok to spend|okay to spend|should i (buy|spend))\b(.*)$',
+  ).firstMatch(t);
+  final amount = afford == null ? null : _askedAmount(afford.group(4)!);
+  if (afford != null && amount != null && amount > 0) {
+    q.step('Checking your budget and bills');
+    final s = await env.repo.safeToSpend();
+    final until = s.nextPayday == null ? 'month end' : 'payday';
+    final days = '${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} away';
+    final String verdict;
+    if (s.today > 0 && amount <= s.today) {
+      verdict = 'Yes. ${_money(amount)} fits in today\'s ${_money(s.today)}.';
+    } else if (s.available > 0 && amount <= s.available) {
+      final left = s.available - amount;
+      final perDay = s.daysLeft <= 1 ? left : left / (s.daysLeft - 1);
+      verdict =
+          'Almost. ${_money(amount)} is more than today\'s '
+          '${_money(s.today < 0 ? 0 : s.today)}, but it fits in the '
+          '${_money(s.available)} free until $until, $days. After it you '
+          'would have about ${_money(perDay)} a day.';
+    } else {
+      verdict =
+          'Not yet. ${_money(amount)} is more than the '
+          '${_money(s.available < 0 ? 0 : s.available)} free until $until, '
+          '$days, after bills and card dues.';
+    }
+    // Which card, when the ask names a shop or a kind of spend.
+    final where = RegExp(r'\b(at|on|from|in) (.+)$')
+        .firstMatch(afford.group(4)!)
+        ?.group(2)
+        ?.trim();
+    var card = '';
+    if (where != null && where.isNotEmpty) {
+      final cats = await env.repo.categories();
+      var cat = matchCategories(where, cats).firstOrNull;
+      if (cat == null) {
+        final txs = await q.recent(q.now.subtract(const Duration(days: 365)));
+        cat = txs
+            .where((x) => _norm(x.merchant).contains(_norm(where)))
+            .map((x) => x.category)
+            .firstOrNull;
+      }
+      if (cat != null) {
+        final picks = await env.repo.bestCard(cat, amount);
+        final p = picks.firstOrNull;
+        if (p != null && p.ratePct > 0) {
+          final back = p.estimate > 0 ? p.estimate : amount * p.ratePct / 100;
+          card = ' Pay with ${p.name}: about ${_money(back)} back.';
+        }
+      }
+    }
+    return AssistantTurn('$verdict$card', const []);
+  }
+
   if (RegExp(
     r'(safe to spend|can i (still )?spend|how much (can i|do i have|is) (left|spend)|left to spend|can i afford|how much (money )?(do i have )?left)',
   ).hasMatch(t)) {

@@ -5,6 +5,7 @@ import 'package:pulse/core/ai/assistant_tools.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
+import 'package:pulse/data/insights.dart' show SafeToSpend;
 import 'package:pulse/data/mock_repository.dart';
 
 import 'assistant_test.dart' show FakeServices;
@@ -74,6 +75,37 @@ void main() {
       expect(steps, isNotEmpty, reason: 'no progress step for ${e.key}');
     });
   }
+
+  test('can I afford an amount: yes, almost or not yet, and a card', () async {
+    repo = _SafeRepo(today: 200, available: 3000, daysLeft: 11);
+    final yes = await ask('can I afford 150 at carrefour');
+    expect(yes.say, startsWith('Yes. AED 150.00 fits'));
+    expect(yes.say, contains('Pay with '));
+    expect(yes.proposals, isEmpty);
+
+    final almost = await ask('can I spend 1,000 on dining');
+    expect(almost.say, startsWith('Almost.'));
+    // 2,000 left over the 10 days after today.
+    expect(almost.say, contains('about AED 200.00 a day'));
+    expect(almost.say, contains('free until month end, 11 days away'));
+
+    final no = await ask('can i afford aed 4,000');
+    expect(no.say, startsWith('Not yet. AED 4,000 is more than the AED 3,000'));
+  });
+
+  test('"1.5k" reads as 1,500', () async {
+    repo = _SafeRepo(today: 200, available: 3000, daysLeft: 11);
+    final turn = await ask('can I afford 1.5k');
+    expect(turn.say, contains('AED 1,500'));
+  });
+
+  test(
+    'can I afford with no amount is still the safe-to-spend answer',
+    () async {
+      final turn = await ask('can I afford it');
+      expect(turn.say, isNot(startsWith('Yes.')));
+    },
+  );
 
   test('who owes me money: the Splits balances, never the model', () async {
     // Release QA 2026-12-09: the model gave up on this after 39 seconds.
@@ -272,4 +304,24 @@ void main() {
     expect(turn.say, isNot(contains('amount:')));
     expect(turn.say, contains('AED'));
   });
+}
+
+class _SafeRepo extends MockPulseRepository {
+  _SafeRepo({
+    required this.today,
+    required this.available,
+    required this.daysLeft,
+  }) : super(latency: Duration.zero);
+  final double today, available;
+  final int daysLeft;
+
+  @override
+  Future<SafeToSpend> safeToSpend() async => SafeToSpend(
+    today: today,
+    available: available,
+    bills: 0,
+    cardDues: 0,
+    goals: 0,
+    daysLeft: daysLeft,
+  );
 }
