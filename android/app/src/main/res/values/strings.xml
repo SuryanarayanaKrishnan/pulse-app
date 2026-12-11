@@ -2,4 +2,6 @@
 <resources>
     <string name="shortcut_which_card_short">Which card?</string>
     <string name="shortcut_which_card_long">Which card should I use?</string>
+    <string name="widget_label">Pulse: safe to spend</string>
+    <string name="widget_description">Today\u2019s number, your next card bill and which card to use.</string>
 </resources>

@@ -83,6 +83,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- Home Screen widget. Flutter sends the text over pulse/home_widget. -->
+        <receiver
+            android:name=".widget.PulseWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pulse_widget_info"/>
+        </receiver>
+
         <!-- Wallet / bank app notifications. Enabled by the user under
              Settings > Notifications > Notification access. -->
         <service
