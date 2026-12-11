@@ -30,6 +30,22 @@ String paidWithLabel(WidgetRef ref, String? id) {
   return bank == null ? 'Cash' : '${bank.bank} ${bank.name}';
 }
 
+/// The card or account a payment came from, by its id, falling back to the
+/// label stored on the payment. Null when neither names anything real.
+String? knownPaidWithLabel(WidgetRef ref, String id, String fallback) {
+  if (id == cashAccountKey) return 'Cash';
+  final card = (ref.watch(myCardsProvider).value ?? const <CreditCard>[])
+      .where((c) => c.id == id)
+      .firstOrNull;
+  if (card != null) return cardLabel(card);
+  final bank = (ref.watch(bankAccountsProvider).value ?? const <BankAccount>[])
+      .where((b) => b.id == id)
+      .firstOrNull;
+  if (bank != null) return '${bank.bank} ${bank.name}';
+  final f = fallback.trim();
+  return f.isEmpty || f == 'Account' ? null : f;
+}
+
 String cardLabel(CreditCard c) =>
     '${c.issuer} ${c.name}${c.last4.isEmpty ? '' : ' ••${c.last4}'}';
 
@@ -75,8 +91,8 @@ class PaidWithSheet extends ConsumerWidget {
     final c = context.pc;
     final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
     final banks = [
-      for (final b in ref.watch(bankAccountsProvider).value ??
-          const <BankAccount>[])
+      for (final b
+          in ref.watch(bankAccountsProvider).value ?? const <BankAccount>[])
         if (b.kind != BankAccountKind.cash) b,
     ];
     Widget tick(String id) => current == id

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/analytics/analytics.dart';
 import '../core/engine/dates.dart';
+import '../core/engine/merchants.dart' show merchantKey;
 import '../core/engine/nw_history.dart';
 import '../core/engine/pay_cycle.dart';
 import '../core/engine/recurring.dart';
@@ -70,6 +71,33 @@ final recurringSeriesProvider = FutureProvider<List<Series>>((ref) async {
   final charges = await ref.watch(recurringChargesProvider.future);
   return detect(charges, ref.watch(recurringTodayProvider));
 });
+
+/// The card or account each recurring payment was last paid from, by its
+/// merchant key: "renews 3 Jan · monthly · FAB Cashback ••4421".
+final subBilledToProvider = FutureProvider<Map<String, (String, String)>>((
+  ref,
+) async {
+  final txs = await ref.watch(transactionsProvider.future);
+  final latest = <String, DateTime>{};
+  final out = <String, (String, String)>{};
+  for (final t in txs) {
+    if (t.isIncome || t.excluded) continue;
+    final key = merchantKey(t.merchant);
+    if (key == null) continue;
+    final seen = latest[key];
+    if (seen == null || t.date.isAfter(seen)) {
+      latest[key] = t.date;
+      out[key] = (t.cardId, t.accountLabel);
+    }
+  }
+  return out;
+});
+
+/// The (card id, account label) a subscription was last billed to, or null.
+(String, String)? billedToId(
+  Map<String, (String, String)>? billed,
+  String subKey,
+) => billed?[subKey.split('#').first];
 
 /// The flat Subscriptions list: detected series, first charges and trials
 /// that turned paid, with what deserves a look.
