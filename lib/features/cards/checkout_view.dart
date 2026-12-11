@@ -31,7 +31,11 @@ class CheckoutView extends ConsumerStatefulWidget {
     this.merchant,
     this.amount,
     this.channel = PayChannel.wallet,
+    this.category,
   });
+
+  /// The category to answer first (a SpendCategory id), e.g. from Home.
+  final String? category;
 
   /// Pre-filled from a shortcut link.
   final String? merchant;
@@ -52,7 +56,10 @@ class _CheckoutViewState extends ConsumerState<CheckoutView> {
           ),
   );
   late PayChannel _channel = widget.channel;
-  String? _category = 'groceries';
+  late String? _category =
+      recommendableCategories.any((x) => x.id == widget.category)
+      ? widget.category
+      : 'groceries';
 
   @override
   void dispose() {
@@ -400,6 +407,7 @@ class WhichCardScreen extends ConsumerWidget {
             channel: params['channel'] == 'card'
                 ? PayChannel.card
                 : PayChannel.wallet,
+            category: params['category'],
           ),
         ],
       ),

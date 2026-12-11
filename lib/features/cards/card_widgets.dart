@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -496,6 +498,30 @@ class WhichCardRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final all =
+        ref.watch(bestByCategoryProvider).value ??
+        const <(SpendCategory, String, BestCardPick?)>[];
+    // The everyday answers, so the common question is answered on sight.
+    final picks = <(SpendCategory, String, BestCardPick)>[
+      for (final (cat, label, p) in all)
+        if (p != null && p.ratePct > 0) (cat, label, p),
+    ].take(3).toList();
+    final head = Row(
+      children: [
+        IconWell(Icons.bolt_rounded, color: c.textSecondary),
+        const SizedBox(width: Space.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Which card should I use?', style: context.tt.titleSmall),
+              Text('Before you pay', style: context.tt.bodySmall),
+            ],
+          ),
+        ),
+        Icon(Icons.chevron_right_rounded, color: c.textTertiary, size: 20),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         Space.gutter,
@@ -510,23 +536,90 @@ class WhichCardRow extends ConsumerWidget {
           vertical: Space.md + 2,
         ),
         onTap: () => showWhichCard(context, ref),
-        child: Row(
-          children: [
-            IconWell(Icons.bolt_rounded, color: c.textSecondary),
-            const SizedBox(width: Space.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: picks.isEmpty
+            ? head
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Which card should I use?',
-                    style: context.tt.titleSmall,
+                  head,
+                  const SizedBox(height: Space.sm),
+                  Divider(height: 1, color: c.border),
+                  const SizedBox(height: Space.xs),
+                  Column(
+                    key: const Key('which-card-answers'),
+                    children: [
+                      for (final (cat, label, p) in picks)
+                        _PickLine(
+                          key: Key('which-card-answer-${cat.id}'),
+                          label: label,
+                          card: p.name,
+                          rate: _pctLabel(p.ratePct),
+                          onTap: () => context.push(
+                            Uri(
+                              path: Routes.whichCard,
+                              queryParameters: {'category': cat.id},
+                            ).toString(),
+                          ),
+                        ),
+                    ],
                   ),
-                  Text('Before you pay', style: context.tt.bodySmall),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+String _pctLabel(double v) {
+  final r = (v * 10).round() / 10;
+  return r == r.roundToDouble() ? '${r.toInt()}%' : '$r%';
+}
+
+/// "Groceries   FAB Cashback   5%": the answer for one everyday category,
+/// so the common question is answered before it is asked.
+class _PickLine extends StatelessWidget {
+  const _PickLine({
+    super.key,
+    required this.label,
+    required this.card,
+    required this.rate,
+    required this.onTap,
+  });
+  final String label;
+  final String card;
+  final String rate;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.sm),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 40),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 84,
+              child: Text(
+                label,
+                style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+              ),
             ),
-            Icon(Icons.chevron_right_rounded, color: c.textTertiary, size: 20),
+            Expanded(
+              child: Text(
+                card,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.bodyMedium,
+              ),
+            ),
+            const SizedBox(width: Space.sm),
+            Text(
+              rate,
+              style: context.tt.titleSmall!.copyWith(color: c.positive),
+            ),
           ],
         ),
       ),
