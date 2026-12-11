@@ -85,6 +85,12 @@ void main() {
 
   testWidgets('Home keeps the review row, calm, when nothing waits', (t) async {
     await pumpHome(t, allReviewed: true);
+    // Home is a long scroll: bring the row into view before reading it.
+    await t.scrollUntilVisible(
+      find.text('Nothing to review'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Nothing to review'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d+ to review')), findsNothing);
   });

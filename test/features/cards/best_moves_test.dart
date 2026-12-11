@@ -147,6 +147,11 @@ void main() {
       'Home shows Best moves with the Reddit stack, its yearly saving and an estimate label',
       (tester) async {
         await pump(tester, '/home');
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('best_moves')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.byKey(const Key('best_moves')), findsOneWidget);
         expect(find.text('Best moves'), findsOneWidget);
         final card = find.byKey(const Key('best_move_reddit-tabby-sib-chain'));
