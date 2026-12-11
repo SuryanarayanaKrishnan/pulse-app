@@ -106,9 +106,14 @@ class WealthScreen extends ConsumerWidget {
                       label: 'Total worth',
                       value: nw.total,
                       onTap: () => showNetWorthWhy(context),
-                      caption:
-                          '${nw.changePct >= 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
-                      captionColor: nw.changePct >= 0 ? c.positive : c.negative,
+                      caption: nw.changePct.abs() < 0.05
+                          ? 'No change this month'
+                          : '${nw.changePct > 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
+                      captionColor: nw.changePct.abs() < 0.05
+                          ? c.textSecondary
+                          : nw.changePct > 0
+                          ? c.positive
+                          : c.negative,
                     ),
                   ),
                   const PriceStatusLine(),
