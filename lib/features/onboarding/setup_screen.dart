@@ -413,3 +413,108 @@ class SetupHomeCard extends ConsumerWidget {
     );
   }
 }
+
+/// First-run Home under the setup card: what Home will show once each basic
+/// is in, so an empty screen still says what Pulse is for. Each row opens
+/// the step that fills it in.
+class SetupHomePreview extends ConsumerWidget {
+  const SetupHomePreview({super.key});
+
+  static const _rows = [
+    (
+      SetupStep.salary,
+      Icons.account_balance_wallet_outlined,
+      'Safe to spend today',
+      'One number for today, counted to payday',
+    ),
+    (
+      SetupStep.cards,
+      Icons.credit_card_rounded,
+      'Card bills and the card to use',
+      'Due dates, cashback left and the best card for each shop',
+    ),
+    (
+      SetupStep.bankTexts,
+      Icons.receipt_long_outlined,
+      'Where your money went',
+      'Every payment logged from your bank alerts',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(sessionProvider).demo) return const SizedBox.shrink();
+    final progress = ref.watch(setupProgressProvider).value;
+    if (progress == null || progress.complete) return const SizedBox.shrink();
+    final c = context.pc;
+    final steps = {for (final i in progress.items) i.step};
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.lg,
+        Space.gutter,
+        0,
+      ),
+      child: Column(
+        key: const Key('home-setup-preview'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'What Home will show',
+            style: context.tt.titleSmall!.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: Space.sm),
+          SurfaceCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (step, icon, title, what) in _rows)
+                  if (steps.contains(step))
+                    _PreviewRow(
+                      key: Key('home-preview-${step.name}'),
+                      icon: icon,
+                      title: title,
+                      what: what,
+                      step: step,
+                      done: progress.stateOf(step) == SetupState.done,
+                    ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewRow extends ConsumerWidget {
+  const _PreviewRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.what,
+    required this.step,
+    required this.done,
+  });
+  final IconData icon;
+  final String title;
+  final String what;
+  final SetupStep step;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    return ListRow(
+      leading: IconWell(icon, color: done ? c.positive : c.calm),
+      title: title,
+      subtitle: done
+          ? '$what. Ready.'
+          : '$what. Needs ${step.title.toLowerCase()}.',
+      trailing: done
+          ? Icon(Icons.check_circle_rounded, color: c.positive)
+          : Icon(Icons.chevron_right_rounded, color: c.textTertiary),
+      onTap: done ? null : () => openSetupStep(context, ref, step),
+    );
+  }
+}
