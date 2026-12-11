@@ -194,7 +194,11 @@ class CardDetailBody extends ConsumerWidget {
             '${(u * 100).round()}%',
             u > 0.5 ? c.negative : (u > 0.3 ? c.warning : null),
           ),
-          ('Earned this month', Money.aed(earned), c.positive),
+          (
+            'Earned this month',
+            Money.aed(earned),
+            earned > 0 ? c.positive : null,
+          ),
         ]),
         CaptureHealthRow(
           capture: evaluateCaptureHealth(

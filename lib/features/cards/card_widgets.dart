@@ -312,8 +312,8 @@ class RewardRules extends StatelessWidget {
     final rates = card.categoryRates.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final verified = card.rulesVerifiedOn == null
-        ? 'Not yet verified'
-        : 'Verified on ${DateFormat('d MMM yyyy').format(card.rulesVerifiedOn!)}';
+        ? 'These rates are not yet checked against the bank'
+        : 'All rates verified on ${DateFormat('d MMM yyyy').format(card.rulesVerifiedOn!)}';
     return RowGroup(
       children: [
         for (final e in rates)
@@ -366,13 +366,6 @@ class RewardRules extends StatelessWidget {
                         style: context.tt.bodySmall,
                       ),
                     ],
-                    const SizedBox(height: 4),
-                    Text(
-                      verified,
-                      style: context.tt.labelSmall!.copyWith(
-                        color: c.textTertiary,
-                      ),
-                    ),
                   ],
                 ),
               );
@@ -394,9 +387,11 @@ class RewardRules extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              // Said once for the whole table rather than under every rate.
+              const SizedBox(height: Space.md),
               Text(
                 verified,
+                key: const Key('reward_rules_verified'),
                 style: context.tt.labelSmall!.copyWith(color: c.textTertiary),
               ),
             ],
