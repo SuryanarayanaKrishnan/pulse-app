@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 import 'package:material_ui/material_ui.dart' show Color, DateUtils;
 
+import '../card_util.dart' show formatRate;
 import '../../core/engine/card_art.dart';
 import '../../core/engine/catalog.dart' show CatalogCard;
 import '../../core/engine/dates.dart';
@@ -1472,8 +1473,8 @@ class LocalPulseRepository
   static String _highlight(CardSpec s) {
     final best = [...s.rules]..sort((a, b) => b.rate.compareTo(a.rate));
     if (best.isEmpty)
-      return 'Earns ${_pct(s.baseRate, s).toStringAsFixed(1)}% on everything';
-    return '${_pct(best.first.rate, s).toStringAsFixed(1)}% on ${best.first.name.toLowerCase()}';
+      return 'Earns ${formatRate(_pct(s.baseRate, s))} on everything';
+    return '${formatRate(_pct(best.first.rate, s))} on ${best.first.name.toLowerCase()}';
   }
 
   static CardArtSpec? _artOf(CatalogCardRow cat) {

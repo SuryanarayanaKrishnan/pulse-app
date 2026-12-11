@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../onboarding/reminder_lead_in.dart';
 import '../wallet/add_sheets.dart' show AddCardSheet;
+import 'card_pick_parts.dart';
 
 /// Adds each catalog card (no last four yet) and refreshes the wallet.
 Future<void> addCatalogCards(WidgetRef ref, Iterable<String> catalogIds) async {
@@ -33,6 +34,7 @@ class QuickPickCardsSheet extends ConsumerStatefulWidget {
 class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
   late final Set<String> _picked = {...widget.preselect};
   String _query = '';
+  String? _issuer;
   bool _busy = false;
 
   Future<void> _save(List<CreditCard> catalog) async {
@@ -72,13 +74,12 @@ class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
       for (final k in ref.watch(myCardsProvider).value ?? const <CreditCard>[])
         k.catalogId,
     };
-    final shown = [
+    final open = [
       for (final k in catalog)
-        if (!held.contains(k.id) &&
-            (_query.isEmpty ||
-                '${k.issuer} ${k.name}'.toLowerCase().contains(_query)))
-          k,
+        if (!held.contains(k.id)) k,
     ];
+    final issuers = issuersByCount(open);
+    final shown = filterCatalog(open, query: _query, issuer: _issuer);
     final n = _picked.length;
     return SafeArea(
       child: Column(
@@ -116,6 +117,15 @@ class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
               ],
             ),
           ),
+          if (issuers.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.sm),
+              child: IssuerChips(
+                issuers: issuers,
+                selected: _issuer,
+                onSelected: (b) => setState(() => _issuer = b),
+              ),
+            ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.only(bottom: Space.lg),
@@ -127,7 +137,7 @@ class _QuickPickCardsSheetState extends ConsumerState<QuickPickCardsSheet> {
                       child: CreditCardVisual(card: k, compact: true),
                     ),
                     title: '${k.issuer} ${k.name}',
-                    subtitle: k.highlight,
+                    subtitle: cardPickDetail(k),
                     trailing: Icon(
                       _picked.contains(k.id)
                           ? Icons.check_circle_rounded
