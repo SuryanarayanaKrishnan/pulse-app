@@ -90,28 +90,8 @@ WidgetSnapshot buildWidgetSnapshot({
         : '$d ${d == 1 ? 'day' : 'days'} to $until';
   }
 
-  // The earliest card bill still ahead, with everything due that same day.
-  final owing = [
-    for (final c in cards)
-      if (c.totalDue > 0) dueInfo(c, today: today),
-  ]..removeWhere((d) => d.overdue);
-  var dueLine = '';
-  if (owing.isNotEmpty) {
-    owing.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
-    final first = owing.first;
-    final same = owing.where((d) => d.daysLeft == first.daysLeft).toList();
-    final total = same.fold<double>(0, (s, d) => s + d.totalDue);
-    final when = first.daysLeft == 0
-        ? 'today'
-        : first.daysLeft == 1
-        ? 'tomorrow'
-        : 'on ${DateFormat('d MMM').format(first.card.dueDate)}';
-    final who = same.length == 1
-        ? '${first.card.issuer} ${first.card.name}'
-        : '${same.length} cards';
-    dueLine =
-        'Next card bill: $who, ${Money.aed(total, decimals: false)} $when';
-  }
+  final bill = nextCardBill(cards, today: today);
+  final dueLine = bill == null ? '' : 'Next card bill: $bill';
 
   final picks = <String>[
     for (final (label, p) in best)
@@ -132,4 +112,28 @@ WidgetSnapshot buildWidgetSnapshot({
 String _pct(double v) {
   final r = (v * 10).round() / 10;
   return r == r.roundToDouble() ? '${r.toInt()}%' : '$r%';
+}
+
+/// The earliest card bill still ahead, with everything due that same day
+/// summed: "FAB Cashback, AED 2,350 on 5 Jan", "2 cards, AED 4,100
+/// tomorrow". Null when nothing is owed. Overdue bills are left out.
+String? nextCardBill(List<CreditCard> cards, {required DateTime today}) {
+  final owing = [
+    for (final c in cards)
+      if (c.totalDue > 0) dueInfo(c, today: today),
+  ]..removeWhere((d) => d.overdue);
+  if (owing.isEmpty) return null;
+  owing.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
+  final first = owing.first;
+  final same = owing.where((d) => d.daysLeft == first.daysLeft).toList();
+  final total = same.fold<double>(0, (s, d) => s + d.totalDue);
+  final when = first.daysLeft == 0
+      ? 'today'
+      : first.daysLeft == 1
+      ? 'tomorrow'
+      : 'on ${DateFormat('d MMM').format(first.card.dueDate)}';
+  final who = same.length == 1
+      ? '${first.card.issuer} ${first.card.name}'
+      : '${same.length} cards';
+  return '$who, ${Money.aed(total, decimals: false)} $when';
 }

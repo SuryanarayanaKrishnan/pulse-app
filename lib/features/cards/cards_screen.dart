@@ -8,7 +8,9 @@ import 'package:intl/intl.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/utils/money.dart';
+import '../../data/widget_snapshot.dart' show nextCardBill;
 import '../../core/widgets/widgets.dart';
 import '../../data/best_moves.dart';
 import '../../data/card_ranking.dart';
@@ -162,6 +164,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
             if (k.hasDueDate) dueInfo(k),
         ]..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
         final next = dues.isEmpty ? null : dues.first;
+        final bill = nextCardBill(list, today: AppClock.now());
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -175,7 +178,12 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               ),
               caption: next == null
                   ? 'Add a due day to a card to see when to pay'
-                  : 'Next: ${next.card.issuer} on ${DateFormat('d MMM').format(next.card.dueDate)}',
+                  : next.overdue
+                  ? 'Overdue: ${next.card.issuer} ${next.card.name}, '
+                        'due ${DateFormat('d MMM').format(next.card.dueDate)}'
+                  : (bill == null
+                        ? 'Nothing owed on your cards'
+                        : 'Next: $bill'),
               captionColor: next != null && next.urgent ? c.warning : null,
             ),
             Padding(
