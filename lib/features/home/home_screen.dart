@@ -13,7 +13,7 @@ import 'dashboard/dashboard_layout.dart';
 import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
 import 'home_extras.dart';
-import '../onboarding/setup_screen.dart' show SetupHomeCard;
+import '../onboarding/setup_screen.dart' show SetupHomeCard, SetupHomePreview;
 import '../onboarding/setup_steps.dart' show setupProgressProvider;
 import '../coach/coach.dart';
 import '../statements/found_card_prompt.dart';
@@ -95,9 +95,10 @@ class HomeScreen extends ConsumerWidget {
                 const FoundCardPrompt(),
                 if (empty && !setupLeft)
                   const _GetStarted()
-                else if (empty)
-                  const SetupHomeCard()
-                else ...[
+                else if (empty) ...[
+                  const SetupHomeCard(),
+                  const SetupHomePreview(),
+                ] else ...[
                   if (editing)
                     const DashboardEditor()
                   else ...[
