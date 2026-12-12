@@ -150,6 +150,14 @@ final _paymentReceived = RegExp(
   caseSensitive: false,
 );
 
+/// A shop giving money back onto a card: "Refund of AED 120 from NOON",
+/// "A credit of AED 1,250 at NOON DUBAI has been posted to your card"
+/// (#221). It reads like a payment into the card, but it is a refund.
+final _shopCredit = RegExp(
+  r'\b(?:REFUND(?:ED)?|REVERS(?:AL|ED)|CREDIT\s+OF\s+(?:AED|USD|DHS?)?\s?[\d,.]+\s+(?:AT|FROM|BY)\s+(?!YOUR\b))',
+  caseSensitive: false,
+);
+
 /// Does [haystack] (uppercase, normalised) name this institution/card word?
 bool _mentions(String haystack, String? needle) {
   if (needle == null) return false;
@@ -285,7 +293,9 @@ OwnTransferVerdict? classifyOwnTransfer({
       source.type == 'unconfirmed' &&
       source.name == 'Card not known' &&
       RegExp(r'\bCARD\b', caseSensitive: false).hasMatch(body);
-  if ((source.isCard || unknownCard) && _paymentReceived.hasMatch(body)) {
+  if ((source.isCard || unknownCard) &&
+      _paymentReceived.hasMatch(body) &&
+      !_shopCredit.hasMatch(body)) {
     return OwnTransferVerdict(
       OwnTransferKind.cardBill,
       'A payment into your ${_label(source)}',
