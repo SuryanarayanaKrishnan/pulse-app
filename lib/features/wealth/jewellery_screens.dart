@@ -618,24 +618,12 @@ class _DetailBody extends ConsumerWidget {
     WidgetRef ref,
     JewelleryItem i,
   ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete ${i.name}?'),
-        content: const Text(
-          'Its photos and value history are removed from this phone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title: 'Delete ${i.name}?',
+      message: 'Its photos and value history are removed from this phone.',
+      cancel: 'Cancel',
+      confirm: 'Delete',
     );
     if (ok != true) return;
     await ref.read(wealthServiceProvider).deleteJewellery(i.id);

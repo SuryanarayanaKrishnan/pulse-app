@@ -76,25 +76,13 @@ class _NomineeSheetState extends ConsumerState<NomineeSheet> {
   }
 
   Future<void> _remove() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Remove ${widget.initial!.name}?'),
-        content: const Text(
-          'Their release codes stop working once you make a new emergency file. Anything already handed over cannot be taken back.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(c).pop(false),
-            child: const Text('Keep'),
-          ),
-          TextButton(
-            key: const Key('nominee_confirm_delete'),
-            onPressed: () => Navigator.of(c).pop(true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title: 'Remove ${widget.initial!.name}?',
+      message: 'Their release codes stop working once you make a new emergency file. Anything already handed over cannot be taken back.',
+      cancel: 'Keep',
+      confirm: 'Remove',
+      confirmKey: const Key('nominee_confirm_delete'),
     );
     if (ok != true) return;
     await ref.read(vaultServiceProvider).deleteNominee(widget.initial!.id);

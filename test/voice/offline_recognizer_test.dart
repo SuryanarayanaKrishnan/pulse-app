@@ -86,7 +86,7 @@ void main() {
       expect(partials, isNotEmpty, reason: 'words while talking');
       expect(mic.stopped, isTrue);
       expect(fallback.listens, 0, reason: 'own model used, not the backup');
-      final d = parseVoiceEntry(text, knownPeople: const ['KP']);
+      final d = parseVoiceEntry(text, knownPeople: const ['KP'], spoken: true);
       expect(d.amount, 100);
       expect(d.splitWith, ['KP']);
       expect(d.myShare, 50);

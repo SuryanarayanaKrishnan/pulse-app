@@ -401,6 +401,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
           // a field, or scrolling, must close the keyboard.
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
+            // Not a control: a screen reader should not offer the whole
+            // screen as one unnamed button.
+            excludeFromSemantics: true,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
             child: AutoSettleHost(
               child: CaptureVerdictHost(
