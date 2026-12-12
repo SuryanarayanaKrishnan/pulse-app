@@ -273,7 +273,20 @@ class _CardTile extends StatelessWidget {
               child: AnimatedOpacity(
                 duration: Motion.fast,
                 opacity: selected ? 1 : 0,
-                child: Icon(Icons.check_circle_rounded, color: c.accent),
+                // On a page-coloured disc: the tick sits over the card art,
+                // and accent on a dark or brand-coloured card can drop below
+                // 3:1. Against the page colour it always passes.
+                child: DecoratedBox(
+                  key: Key('setup-tick-${card.id}'),
+                  decoration: BoxDecoration(
+                    color: c.bg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(1),
+                    child: Icon(Icons.check_circle_rounded, color: c.accent),
+                  ),
+                ),
               ),
             ),
           ],
