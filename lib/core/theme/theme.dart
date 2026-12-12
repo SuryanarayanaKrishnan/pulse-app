@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
 
@@ -11,11 +9,9 @@ import 'tokens.dart';
 /// figures and body — in the Meta-like direction the user asked for.
 /// Meta's own Optimistic is not licensable for third-party apps, so the
 /// legally usable close match is Inter (SIL OFL 1.1, tabular `tnum`
-/// figures). Inter is fetched via Google Fonts today; [uiFamily] is the
-/// bundled-family name Duet registers when the OFL files land in
-/// assets/fonts (see assets/fonts/README.md), at which point the fetch
-/// goes away with no call-site change. Arabic text falls back to the
-/// platform Arabic face instead of tofu or a mismatched Latin cut.
+/// figures), bundled in assets/fonts as [uiFamily] with its licence; it is
+/// never fetched over the network. Arabic text falls back to the platform
+/// Arabic face instead of tofu or a mismatched Latin cut.
 class PulseType {
   const PulseType._();
 
@@ -36,7 +32,7 @@ class PulseType {
 
 /// Builds Material themes wired with [PulseColors].
 ///
-/// Type: SF Pro (the system font) on iOS, Inter elsewhere, one sans for
+/// Type: bundled Inter on every platform, one sans for
 /// display and UI alike (#342 retired the serif display face). One scale
 /// on a 4pt rhythm: 40 / 32 / 24 / 20 / 17 / 15 / 13, plus 11 for the tab
 /// bar only. Every style uses tabular figures so numbers align and never
@@ -44,7 +40,9 @@ class PulseType {
 class PulseTheme {
   const PulseTheme._();
 
-  /// Disabled in tests so no network font fetch is attempted.
+  /// Uses the bundled sans ([PulseType.uiFamily]). Turned off in unit
+  /// tests so text measures with the test font. The name is kept from when
+  /// Inter came from Google Fonts; nothing is fetched any more.
   static bool useGoogleFonts = true;
 
   /// Test hook: a font family to use when Google Fonts is off (screenshots
@@ -62,9 +60,6 @@ class PulseTheme {
   /// font change. Nothing in the default theme references it.
   static const displayFamily = 'PulseDisplay';
 
-  static bool get _iosSystemFont =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-
   static TextStyle _font(TextStyle base) {
     final s = base.copyWith(
       fontFeatures: PulseType.tabular,
@@ -73,12 +68,10 @@ class PulseTheme {
     if (!useGoogleFonts && testFontFamily != null) {
       return s.copyWith(fontFamily: testFontFamily);
     }
-    if (_iosSystemFont || !useGoogleFonts) return s;
-    // GoogleFonts.inter preserves fontFeatures/fontFamilyFallback from
-    // the base style; when Inter is bundled as PulseType.uiFamily this
-    // branch is deleted and the family is set directly (assets/fonts/
-    // README.md).
-    return GoogleFonts.inter(textStyle: s);
+    if (!useGoogleFonts) return s;
+    // Bundled Inter on every platform, iOS included, so the app has one
+    // voice and one set of tabular figures. No network font fetch.
+    return s.copyWith(fontFamily: PulseType.uiFamily);
   }
 
   /// Display style: the same professional sans as the UI, semibold with

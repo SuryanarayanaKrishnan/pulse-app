@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/theme/theme.dart';
-import 'package:pulse/core/theme/tokens.dart';
 import 'package:pulse/core/widgets/disclosure.dart';
 import 'package:pulse/core/widgets/rows.dart';
 
@@ -12,6 +11,16 @@ Widget _host(Widget child, {ThemeData? theme, double scale = 1}) => MaterialApp(
     child: Scaffold(body: child),
   ),
 );
+
+/// The disclosure's header row: the one labelled, tappable node.
+final _header = find
+    .ancestor(
+      of: find.text('More preferences'),
+      matching: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.button == true,
+      ),
+    )
+    .first;
 
 void main() {
   setUp(() {
@@ -100,14 +109,14 @@ void main() {
       expect(find.textContaining('Face ID on'), findsOneWidget);
       expect(find.text('Currency'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('disc')));
+      await tester.tap(find.text('More preferences'));
       await tester.pumpAndSettle();
       expect(find.text('Currency'), findsOneWidget);
       expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('Face ID'), findsOneWidget);
 
       // Reversible in one more tap.
-      await tester.tap(find.byKey(const Key('disc')));
+      await tester.tap(find.text('More preferences'));
       await tester.pumpAndSettle();
       expect(find.text('Currency'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -120,9 +129,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_host(section(), scale: 2));
-      final size = tester.getSize(find.byKey(const Key('disc')));
+      final size = tester.getSize(_header);
       expect(size.height, greaterThanOrEqualTo(44));
-      await tester.tap(find.byKey(const Key('disc')));
+      await tester.tap(find.text('More preferences'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
@@ -133,20 +142,22 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_host(section()));
       expect(
-        tester.getSemantics(find.byKey(const Key('disc'))),
+        tester.getSemantics(_header),
         matchesSemantics(
           isButton: true,
+          hasTapAction: true,
           hasExpandedState: true,
           isExpanded: false,
           label: 'More preferences. AED · Due dates and budgets · Face ID on',
         ),
       );
-      await tester.tap(find.byKey(const Key('disc')));
+      await tester.tap(find.text('More preferences'));
       await tester.pumpAndSettle();
       expect(
-        tester.getSemantics(find.byKey(const Key('disc'))),
+        tester.getSemantics(_header),
         matchesSemantics(
           isButton: true,
+          hasTapAction: true,
           hasExpandedState: true,
           isExpanded: true,
           label: 'More preferences. AED · Due dates and budgets · Face ID on',
