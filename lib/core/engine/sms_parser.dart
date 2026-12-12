@@ -770,6 +770,7 @@ class ParserRegistry {
         institutions.resolveKey(s) != null ||
         bankFromEmailSender(s) != null ||
         walletFromSender(s) != null ||
+        walletFromEmail(s) != null ||
         _userSenders.contains(normName(s))) {
       return false;
     }

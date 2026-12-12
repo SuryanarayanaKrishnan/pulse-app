@@ -27,7 +27,7 @@ const eMoneyWallets = [
   EMoneyWallet('Payit', senders: ['payit', 'FABpayit'], markers: ['PAYIT']),
   EMoneyWallet(
     'Careem Pay',
-    senders: ['CareemPay', 'Careem Pay'],
+    senders: ['CareemPay', 'Careem Pay', 'Careem'],
     markers: ['CAREEM PAY'],
   ),
   EMoneyWallet('botim', senders: ['botim', 'botimPay'], markers: ['BOTIM']),
@@ -40,6 +40,20 @@ EMoneyWallet? walletFromSender(String? sender) {
   if (n.isEmpty) return null;
   for (final w in eMoneyWallets) {
     if (w.senders.map(normName).contains(n)) return w;
+  }
+  return null;
+}
+
+/// The wallet whose own email domain sent [sender] ("pay@careem.com"), or
+/// null. Such a domain also sends other mail (ride receipts paid by card), so
+/// the text must still name the wallet.
+EMoneyWallet? walletFromEmail(String? sender) {
+  final at = (sender ?? '').lastIndexOf('@');
+  if (at < 0) return null;
+  final domain = sender!.substring(at + 1).toLowerCase();
+  for (final w in eMoneyWallets) {
+    final brand = normName(w.name.split(' ').first);
+    if (brand.length >= 4 && normName(domain).contains(brand)) return w;
   }
   return null;
 }
@@ -109,6 +123,39 @@ class EMoneyWalletParser implements MessageParser {
       caseSensitive: false,
     ),
   ];
+  // Plain wordings that only a wallet's own message uses this way: read only
+  // when the sender or the text says which wallet it is.
+  static final _walletOnlyDebits = [
+    // "AED 30.00 paid to Spinneys", "AED 45.00 sent to Omar"
+    RegExp(
+      '$_amt (?:has been |was |is )?(?:successfully )?(?:paid|sent|spent) '
+      '(?:to|at) $_m',
+      caseSensitive: false,
+    ),
+    // "You paid AED 32.50 to Starbucks", "You have sent AED 50 to Sara"
+    RegExp(
+      '\\b(?:you )?(?:have )?(?:successfully )?(?:paid|sent|spent) $_amt '
+      '(?:to|at) $_m',
+      caseSensitive: false,
+    ),
+    // "Payment of AED 18.00 to Costa Coffee was successful"
+    RegExp(
+      '\\b(?:payment|purchase|transaction) of $_amt (?:to|at) $_m',
+      caseSensitive: false,
+    ),
+  ];
+  // "You received AED 100.00 from Omar"
+  static final _walletOnlyReceived = RegExp(
+    '\\b(?:you have |you )?received $_amt (?:from) $_m',
+    caseSensitive: false,
+  );
+  // "Wallet topped up with AED 250.00", "Top-up of AED 100 successful"
+  static final _walletOnlyTopUp = RegExp(
+    '\\b(?:(?:wallet|balance|account) (?:has been |was |is )?'
+    '(?:successfully )?(?:topped up|recharged|loaded|funded) with|'
+    '(?:top[ -]?up|recharge|load) of) $_amt',
+    caseSensitive: false,
+  );
   static final _received = RegExp(
     '\\b(?:you have |you )?received $_amt (?:in|into|to|on) $_wallet '
     '(?:from) $_m',
@@ -141,6 +188,8 @@ class EMoneyWalletParser implements MessageParser {
   @override
   bool matches(String? sender, String text) =>
       walletFromSender(sender) != null ||
+      // A wallet's receipt email ("Careem Pay receipt") from its own domain.
+      (walletFromEmail(sender) != null && _walletInText(text) != null) ||
       (_walletWording.hasMatch(text) &&
           (_walletInText(text) != null ||
               _debits.any((r) => r.hasMatch(text)) ||
@@ -153,9 +202,16 @@ class EMoneyWalletParser implements MessageParser {
     String? sender,
     DateTime? receivedAt,
   }) {
-    final t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // A receipt email's lines end where a shop's name ends.
+    final t = text
+        .replaceAll(RegExp(r'(?<![.!?:])\s*\n\s*'), '. ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     if (t.isEmpty || isOtpMessage(t) || _failed.hasMatch(t)) return null;
-    final wallet = walletFromSender(sender) ?? _walletInText(t);
+    final wallet =
+        walletFromSender(sender) ??
+        (walletFromEmail(sender) != null ? _walletInText(t) : null) ??
+        _walletInText(t);
 
     ParsedTransaction? make(RegExpMatch m, Direction d, {String? merchant}) {
       final minor = parseMinorUnits(m.namedGroup('amt')!);
@@ -183,6 +239,15 @@ class EMoneyWalletParser implements MessageParser {
     if (m != null) return make(m, Direction.credit);
     m = _topUp.firstMatch(t);
     if (m != null) return make(m, Direction.credit, merchant: topUpMerchant);
+    if (wallet == null) return null;
+    m = _walletOnlyTopUp.firstMatch(t);
+    if (m != null) return make(m, Direction.credit, merchant: topUpMerchant);
+    for (final r in _walletOnlyDebits) {
+      final m = r.firstMatch(t);
+      if (m != null) return make(m, Direction.debit);
+    }
+    m = _walletOnlyReceived.firstMatch(t);
+    if (m != null) return make(m, Direction.credit);
     return null;
   }
 
