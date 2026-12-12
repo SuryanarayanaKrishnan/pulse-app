@@ -439,6 +439,15 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
       ? SplitMode.amounts
       : SplitMode.equally;
   final _shareText = <String, TextEditingController>{};
+  final _shareFocus = <String, FocusNode>{};
+
+  /// Shares the person typed themselves (or that came with a saved split).
+  final _typedShares = <String>{};
+
+  /// By amount or by %: once everyone but one has a share, that one is
+  /// filled in with the rest (total or 100% minus the others) and follows
+  /// as the others change, until the person types their own value there.
+  String? _restKey;
 
   late bool _typing = widget.newPerson;
 
@@ -501,13 +510,84 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     if (e?.shares != null) {
       for (final en in e!.shares!.entries) {
         final k = en.key == 'me' ? _me : _keyOfMember(en.key);
-        if (k != null) _ctl(k).text = en.value.toStringAsFixed(2);
+        if (k != null) {
+          _ctl(k).text = en.value.toStringAsFixed(2);
+          _typedShares.add(k);
+        }
       }
+      // The last person's share was the rest: it stays the rest while the
+      // others are changed.
+      final order = _order;
+      if (order.isNotEmpty) _typedShares.remove(order.last);
+      _fillRest();
     }
   }
 
   TextEditingController _ctl(String key) =>
       _shareText.putIfAbsent(key, TextEditingController.new);
+
+  FocusNode _focusOf(String key) => _shareFocus.putIfAbsent(
+    key,
+    () => FocusNode()
+      ..addListener(() {
+        // A share left empty counts as not given, so it can be the rest.
+        if (mounted) setState(_fillRest);
+      }),
+  );
+
+  /// Has the person given [key] a share? Typed and not cleared, or being
+  /// typed right now (an emptied field is never filled in under the cursor).
+  bool _hasShare(String key) =>
+      _typedShares.contains(key) &&
+      (_ctl(key).text.trim().isNotEmpty ||
+          (_shareFocus[key]?.hasFocus ?? false));
+
+  /// Fills in the one share left, if exactly one is; clears a share it
+  /// filled in before that is no longer the one left.
+  void _fillRest() {
+    String? next;
+    if (_mode != SplitMode.equally) {
+      final order = _order;
+      final open = [
+        for (final k in order)
+          if (!_hasShare(k)) k,
+      ];
+      if (order.length > 1 && open.length == 1) next = open.single;
+    }
+    final prev = _restKey;
+    if (prev != null && prev != next && !_typedShares.contains(prev)) {
+      _shareText[prev]?.text = '';
+    }
+    _restKey = next;
+    if (next == null) return;
+    _typedShares.remove(next);
+    final rest = _restOf(next);
+    final ctl = _ctl(next);
+    if (ctl.text != rest) ctl.text = rest;
+  }
+
+  /// The total (or 100%) minus everyone else's share, as it would be typed.
+  /// Empty when the others already take more than all of it.
+  String _restOf(String key) {
+    double v(String t) => double.tryParse(t.trim().replaceAll(',', '')) ?? 0;
+    final others = [
+      for (final k in _order)
+        if (k != key) v(_ctl(k).text),
+    ];
+    if (_mode == SplitMode.amounts) {
+      final total = v(_amount.text);
+      final minor =
+          (total * 100).round() -
+          others.fold(0, (a, x) => a + (x * 100).round());
+      return total <= 0 || minor < 0 ? '' : (minor / 100).toStringAsFixed(2);
+    }
+    final pct = 100 - others.fold(0.0, (a, x) => a + x);
+    if (pct < -0.00005) return '';
+    return pct
+        .clamp(0, 100)
+        .toStringAsFixed(4)
+        .replaceFirst(RegExp(r'\.?0+$'), '');
+  }
 
   @override
   void dispose() {
@@ -517,6 +597,9 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     _newNameFocus.dispose();
     for (final c in _shareText.values) {
       c.dispose();
+    }
+    for (final f in _shareFocus.values) {
+      f.dispose();
     }
     super.dispose();
   }
@@ -537,6 +620,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   void _toggle(String key) => setState(() {
     if (!_picked.remove(key)) _picked.add(key);
     if (!_picked.contains(_paidBy)) _paidBy = _me;
+    _fillRest();
   });
 
   void _addTyped() {
@@ -547,6 +631,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
       if (!_people.any((p) => p.key == k)) _people.add(_Person(n));
       _picked.add(k);
       _newName.clear();
+      _fillRest();
     });
   }
 
@@ -741,7 +826,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
           TextField(
             key: const Key('split-amount'),
             controller: _amount,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(_fillRest),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(
               hintText: 'Amount',
@@ -844,7 +929,10 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
                     label,
                     key: ValueKey('split-mode-${m.name}'),
                     selected: _mode == m,
-                    onTap: () => setState(() => _mode = m),
+                    onTap: () => setState(() {
+                      _mode = m;
+                      _fillRest();
+                    }),
                   ),
               ],
             ),
@@ -869,7 +957,13 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
                         child: TextField(
                           key: ValueKey('split-share-${_nameOf(k)}'),
                           controller: _ctl(k),
-                          onChanged: (_) => setState(() {}),
+                          focusNode: _focusOf(k),
+                          onChanged: (_) => setState(() {
+                            // Their own value, even for the one left.
+                            _typedShares.add(k);
+                            if (_restKey == k) _restKey = null;
+                            _fillRest();
+                          }),
                           textAlign: TextAlign.end,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,

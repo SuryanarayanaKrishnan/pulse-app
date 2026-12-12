@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -268,6 +269,7 @@ class GmailFillService {
     }
 
     final cardsBefore = await _accountIds();
+    final elsewhere = await _otherMailboxes(ids.toSet(), after);
     p = p.copyWith(phase: GmailFillPhase.reading, found: ids.length);
     emit(p);
 
@@ -300,6 +302,11 @@ class GmailFillService {
       var added = p.added, matched = p.matched, covered = p.alreadyImported;
       CalDate? newest = p.newestDay, oldest = p.oldestDay;
       for (final m in mails) {
+        if (elsewhere.has(m)) {
+          // The same email, already read from another connected Gmail.
+          matched++;
+          continue;
+        }
         final o = await pipeline.ingest(
           IngestInput(
             channel: TxnSource.email,
@@ -364,6 +371,36 @@ class GmailFillService {
     return GmailFillPhase.failed;
   }
 
+  /// Bank emails already read from another connected Gmail, from [after]
+  /// on. A bank that writes to two of a person's addresses sends the same
+  /// alert to each, under a different Gmail id; the second copy is the same
+  /// payment (#216). [own] is every message this mailbox holds in that
+  /// stretch, so its own earlier reads never count as "elsewhere".
+  Future<_SeenElsewhere> _otherMailboxes(
+    Set<String> own,
+    DateTime after,
+  ) async {
+    final seen = _SeenElsewhere();
+    final rows = await (db.select(
+      db.rawIngests,
+    )..where((r) => r.channel.equals(TxnSource.email.wire))).get();
+    for (final r in rows) {
+      try {
+        final p = jsonDecode(r.payload) as Map;
+        final ext = '${p['external_id'] ?? ''}';
+        if (!ext.startsWith('gmail:') || own.contains(ext.substring(6))) {
+          continue;
+        }
+        final at = DateTime.tryParse('${p['received_at']}');
+        if (at == null || at.isBefore(after)) continue;
+        seen.add('${p['raw_text'] ?? ''}', '${p['sender'] ?? ''}', at);
+      } on Object {
+        continue;
+      }
+    }
+    return seen;
+  }
+
   Future<Set<String>> _accountIds() async => {
     for (final a in await (db.select(
       db.accounts,
@@ -385,4 +422,25 @@ class GmailFillService {
           ].join(' '),
     ];
   }
+}
+
+/// Alerts read from other mailboxes, by their words and sender. Gmail stamps
+/// each mailbox's copy a little apart, so a copy within [window] is the same
+/// email.
+class _SeenElsewhere {
+  static const window = Duration(minutes: 10);
+  final _at = <String, List<DateTime>>{};
+
+  static String _key(String text, String sender) =>
+      '${sender.toLowerCase()}|'
+      '${text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase()}';
+
+  void add(String text, String sender, DateTime at) =>
+      (_at[_key(text, sender)] ??= []).add(at);
+
+  bool has(BankEmail m) =>
+      _at[_key(m.alertText, m.from)]?.any(
+        (t) => t.difference(m.receivedAt).abs() <= window,
+      ) ??
+      false;
 }

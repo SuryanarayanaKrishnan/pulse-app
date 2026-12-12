@@ -364,6 +364,7 @@ class CreditCard {
     this.hasDueDate = true,
     this.statementDay,
     this.dueDay,
+    this.nickname,
   });
 
   final String id;
@@ -371,6 +372,9 @@ class CreditCard {
   final String name;
   final String last4;
   final CardNetwork network;
+
+  /// The person's own name for this card ("Travel card"), when they gave one.
+  final String? nickname;
 
   /// False when the card has no due day set: [dueDate] is then a placeholder
   /// and must not be shown or counted in upcoming dues.
@@ -428,6 +432,7 @@ class CreditCard {
     bool? owned,
     int? statementDay,
     int? dueDay,
+    Object? nickname = _keepNickname,
   }) => CreditCard(
     id: id,
     issuer: issuer,
@@ -456,7 +461,12 @@ class CreditCard {
     hasDueDate: hasDueDate ?? this.hasDueDate,
     statementDay: statementDay ?? this.statementDay,
     dueDay: dueDay ?? this.dueDay,
+    nickname: identical(nickname, _keepNickname)
+        ? this.nickname
+        : nickname as String?,
   );
+
+  static const _keepNickname = Object();
 }
 
 /// A monthly cap on the reward a card pays for a category (AED of reward).

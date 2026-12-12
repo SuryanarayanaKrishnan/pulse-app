@@ -927,7 +927,9 @@ class ApiPulseRepository
   @override
   Future<Uri?> startGmailConnect() async {
     final j = await _send('POST', '/v1/email-connections/gmail/start', {});
-    return Uri.parse(j['authorization_url']! as String);
+    return withGoogleAccountChooser(
+      Uri.parse(j['authorization_url']! as String),
+    );
   }
 
   @override
