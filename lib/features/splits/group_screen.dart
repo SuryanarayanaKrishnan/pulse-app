@@ -13,6 +13,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/splits_util.dart';
+import 'edit_group_sheet.dart';
 import 'share_group.dart';
 import 'split_from_transaction_sheet.dart';
 import 'split_widgets.dart';
@@ -86,6 +87,21 @@ class GroupScreen extends ConsumerWidget {
           onPressed: () => context.popOrHome(),
         ),
         actions: [
+          if (g != null && canEditSplits(ref))
+            IconButton(
+              key: const Key('group-edit'),
+              tooltip: 'Edit group',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () async {
+                final result = await showPulseSheet<String>(
+                  context,
+                  builder: (_) => EditGroupSheet(group: g),
+                );
+                if (result == groupDeleted && context.mounted) {
+                  context.popOrHome();
+                }
+              },
+            ),
           if (g != null)
             IconButton(
               tooltip: 'Add expense',
@@ -171,11 +187,19 @@ class _Body extends ConsumerWidget {
         subtitle = 'Settled with you';
       }
       return ListRow(
+        key: ValueKey('group-member-${m.id}'),
         leading: MemberAvatar(m),
         title: m.name,
         subtitle: subtitle,
         subtitleColor: subColor,
         trailing: trailing,
+        // Fix a name, or take someone out who is in nothing.
+        onTap: canEditSplits(ref)
+            ? () => showPulseSheet<void>(
+                context,
+                builder: (_) => EditMemberSheet(group: g, member: m),
+              )
+            : null,
       );
     }
 

@@ -355,4 +355,78 @@ class LocalSplitsStore {
   Future<void> deleteExpense(String groupId, String expenseId) => (db.delete(
     db.splitExpenses,
   )..where((t) => t.id.equals(expenseId) & t.groupId.equals(groupId))).go();
+
+  // ---- editing groups and people ---------------------------------------------
+
+  /// Renames [groupId] and sets its emoji.
+  Future<void> updateGroup(
+    String groupId, {
+    required String name,
+    required String emoji,
+  }) async {
+    final clean = name.trim();
+    if (clean.isEmpty) throw ArgumentError('Give the group a name.');
+    await (db.update(db.splitGroups)..where((t) => t.id.equals(groupId))).write(
+      SplitGroupsCompanion(
+        name: Value(clean),
+        emoji: Value(emoji.trim().isEmpty ? '👥' : emoji.trim()),
+      ),
+    );
+  }
+
+  /// Takes [groupId] off the list; [restoreGroup] brings it back as it was.
+  Future<void> deleteGroup(String groupId) =>
+      (db.update(db.splitGroups)..where((t) => t.id.equals(groupId))).write(
+        SplitGroupsCompanion(deletedAt: Value(_clock().toUtc())),
+      );
+
+  Future<void> restoreGroup(String groupId) =>
+      (db.update(db.splitGroups)..where((t) => t.id.equals(groupId))).write(
+        const SplitGroupsCompanion(deletedAt: Value(null)),
+      );
+
+  /// Renames a person in a group. You stay "You".
+  Future<void> renameMember(
+    String groupId,
+    String memberId,
+    String name,
+  ) async {
+    final clean = name.trim();
+    if (clean.isEmpty) throw ArgumentError('A member needs a name.');
+    if (memberId == 'me') throw ArgumentError('You are always "You" here.');
+    await (db.update(db.splitMembers)
+          ..where((t) => t.groupId.equals(groupId) & t.id.equals(memberId)))
+        .write(SplitMembersCompanion(name: Value(clean)));
+  }
+
+  /// How many expenses and payments of [groupId] name [memberId] (paid,
+  /// shared in, paid or was paid back).
+  Future<int> memberUses(String groupId, String memberId) async {
+    var n = 0;
+    for (final e in await (db.select(
+      db.splitExpenses,
+    )..where((t) => t.groupId.equals(groupId))).get()) {
+      final inIt =
+          e.paidBy == memberId ||
+          (jsonDecode(e.participants) as List).contains(memberId) ||
+          (e.shares != null &&
+              (jsonDecode(e.shares!) as Map).containsKey(memberId));
+      if (inIt) n++;
+    }
+    for (final s in await (db.select(
+      db.splitSettlements,
+    )..where((t) => t.groupId.equals(groupId))).get()) {
+      if (s.fromMember == memberId || s.toMember == memberId) n++;
+    }
+    return n;
+  }
+
+  /// Takes a person out of a group. Only someone no expense or payment names
+  /// can go, so every past split still adds up.
+  Future<void> removeMember(String groupId, String memberId) async {
+    if (memberId == 'me') throw ArgumentError('You cannot leave this way.');
+    await (db.delete(
+      db.splitMembers,
+    )..where((t) => t.groupId.equals(groupId) & t.id.equals(memberId))).go();
+  }
 }

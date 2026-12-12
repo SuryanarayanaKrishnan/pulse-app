@@ -741,19 +741,32 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   /// friend paid, my share of it goes).
   Future<void> _remove() async {
     final old = widget.editing!;
+    final groupId = widget.initial!.id;
+    final repo = ref.read(repositoryProvider);
     setState(() => _busy = true);
     try {
-      await (ref.read(repositoryProvider) as SplitLedger).deleteSplitExpense(
-        widget.initial!.id,
-        old.id,
-      );
+      await (repo as SplitLedger).deleteSplitExpense(groupId, old.id);
       invalidateLedger(ref);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.maybeOf(context);
+      final container = ProviderScope.containerOf(context);
       Navigator.of(context).pop();
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Split removed: ${old.title}')));
+        ..showSnackBar(
+          SnackBar(
+            persist: false,
+            content: Text('Split removed: ${old.title}'),
+            // Puts the same split back (same id), and my share with it.
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                await repo.addSplitExpense(groupId, old);
+                invalidateLedgerIn(container);
+              },
+            ),
+          ),
+        );
     } catch (e, st) {
       final msg = reportSplitsError(
         ref,

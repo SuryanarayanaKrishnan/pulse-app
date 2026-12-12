@@ -74,4 +74,59 @@ void main() {
       'Lina',
     ]);
   });
+  test('rename, delete and restore a group', () async {
+    final g = await store.createGroup(name: 'Trip', emoji: '✈️');
+    await store.updateGroup(g.id, name: ' Oman ', emoji: ' ');
+    var got = await store.group(g.id);
+    expect(got.name, 'Oman');
+    expect(got.emoji, '👥');
+    expect(
+      () => store.updateGroup(g.id, name: ' ', emoji: '🏠'),
+      throwsArgumentError,
+    );
+    await store.deleteGroup(g.id);
+    expect(await store.groups(), isEmpty);
+    expect(await store.hasGroup(g.id), isFalse);
+    await store.restoreGroup(g.id);
+    expect((await store.groups()).single.name, 'Oman');
+  });
+
+  test('rename a member, count where they appear, remove them', () async {
+    final g = await store.createGroup(
+      name: 'G',
+      members: const [
+        NewGroupMember(name: 'Ali'),
+        NewGroupMember(name: 'Sara'),
+      ],
+    );
+    final ali = g.members[1].id;
+    final sara = g.members[2].id;
+    await store.renameMember(g.id, ali, ' Ali H ');
+    expect((await store.group(g.id)).members[1].name, 'Ali H');
+    expect(() => store.renameMember(g.id, 'me', 'X'), throwsArgumentError);
+    expect(() => store.renameMember(g.id, ali, ''), throwsArgumentError);
+
+    await store.addExpense(
+      g.id,
+      SplitExpense(
+        id: 'x1',
+        title: 'Lunch',
+        paidBy: 'me',
+        amount: 40,
+        participants: ['me', ali],
+        date: DateTime(2026, 1, 1),
+      ),
+    );
+    final s = await store.markPaid(g.id, from: ali, to: 'me', amount: 20);
+    await store.confirm(g.id, s.id);
+    expect(await store.memberUses(g.id, ali), 2);
+    expect(await store.memberUses(g.id, sara), 0);
+
+    await store.removeMember(g.id, sara);
+    expect((await store.group(g.id)).members.map((m) => m.name), [
+      'You',
+      'Ali H',
+    ]);
+    expect(() => store.removeMember(g.id, 'me'), throwsArgumentError);
+  });
 }

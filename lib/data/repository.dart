@@ -240,6 +240,15 @@ abstract class PulseRepository {
 
   /// Cards ranked for a purchase, best first (`/v1/rewards/best-card`).
   Future<List<BestCardPick>> bestCard(SpendCategory category, double amount);
+
+  /// The terms of a loan added with [addAsset] (kind, lender, rate, monthly
+  /// payment, dates). Null when [id] is not such a loan or the repository
+  /// keeps no terms.
+  Future<LoanDetails?> loanDetails(String id);
+
+  /// Saves the terms of loan [id]. An empty field clears that term.
+  Future<void> saveLoanDetails(String id, LoanDetails details);
+
   Future<NetWorth> netWorth();
   Future<List<Asset>> assets();
 
@@ -402,6 +411,27 @@ abstract interface class SplitLedger {
     String groupId, {
     Set<String> removedExpenses = const {},
   });
+
+  /// Renames [groupId] and sets its emoji.
+  Future<void> updateSplitGroup(
+    String groupId, {
+    required String name,
+    required String emoji,
+  });
+
+  /// Takes a group off the list (its expenses stay with it, for Undo).
+  /// A group shared with friends is not deleted here.
+  Future<void> deleteSplitGroup(String groupId);
+
+  /// Undo of [deleteSplitGroup].
+  Future<void> restoreSplitGroup(String groupId);
+
+  /// Renames a person in a group (not you).
+  Future<void> renameSplitMember(String groupId, String memberId, String name);
+
+  /// Takes a person out of a group. Refused while any expense or payment in
+  /// the group names them, or when they joined on their own phone.
+  Future<void> removeSplitMember(String groupId, String memberId);
 }
 
 /// A repository that can say what net worth was on past days (stored daily
@@ -436,6 +466,13 @@ typedef SpottedAccount = ({
 typedef MarkPaidResult = ({Transaction transaction, bool alreadyLogged});
 
 mixin LocalOnlyFeatures implements PulseRepository {
+  @override
+  Future<LoanDetails?> loanDetails(String id) async => null;
+
+  @override
+  Future<void> saveLoanDetails(String id, LoanDetails details) =>
+      _unsupported('Loan details');
+
   @override
   Future<MarkPaidResult> markCardPaid({
     required String accountId,

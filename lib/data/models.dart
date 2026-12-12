@@ -660,6 +660,42 @@ enum AssetKind {
   final Color color;
 }
 
+/// What kind of loan a debt is. [wire] is the `liabilities.kind` value.
+enum LoanKind {
+  personal('personal_loan', 'Personal'),
+  auto('auto_loan', 'Car'),
+  mortgage('mortgage', 'Home'),
+  other('other', 'Other');
+
+  const LoanKind(this.wire, this.label);
+  final String wire;
+  final String label;
+
+  static LoanKind fromWire(String? w) =>
+      values.where((k) => k.wire == w).firstOrNull ?? LoanKind.other;
+}
+
+/// The terms of a loan you entered: all optional but [kind]. Amounts in AED;
+/// [interestRatePct] a yearly percentage (4.25 is 4.25%). Dates are days.
+class LoanDetails {
+  const LoanDetails({
+    this.kind = LoanKind.other,
+    this.lender,
+    this.principal,
+    this.interestRatePct,
+    this.monthlyPayment,
+    this.nextDueOn,
+    this.endDate,
+  });
+  final LoanKind kind;
+  final String? lender;
+  final double? principal;
+  final double? interestRatePct;
+  final double? monthlyPayment;
+  final DateTime? nextDueOn;
+  final DateTime? endDate;
+}
+
 class Asset {
   const Asset({
     required this.id,
