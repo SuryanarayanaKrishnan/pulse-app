@@ -998,9 +998,22 @@ class IngestPipeline {
     int amountMinor,
     String currency,
     Direction direction,
-    DateTime postedAt,
-  ) async {
+    DateTime postedAt, {
+    String? merchant,
+    String? accountId,
+  }) async {
     final day = toDubaiDate(postedAt);
+    final strict = accountId != null;
+    final cashIds = strict
+        ? {
+            for (final a
+                in await (db.select(db.accounts)..where(
+                      (a) => a.type.equals('cash') & a.deletedAt.isNull(),
+                    ))
+                    .get())
+              a.id,
+          }
+        : const <String>{};
     final rows =
         await (db.select(db.transactions)..where(
               (t) =>
@@ -1021,7 +1034,15 @@ class IngestPipeline {
     final hits = [
       for (final t in rows)
         if (toDubaiDate(t.postedAt) == day &&
-            srcs(t).every((s) => s == 'manual'))
+            srcs(t).every((s) => s == 'manual') &&
+            (!strict ||
+                ((t.accountId == accountId || cashIds.contains(t.accountId)) &&
+                    (merchantScore(
+                              t.merchantNormalized ?? t.merchantRaw,
+                              merchant,
+                            ) ??
+                            0) >=
+                        minMerchantScore)))
           t,
     ];
     if (hits.length != 1) return null;
@@ -1295,15 +1316,18 @@ class IngestPipeline {
               ? emailCaptureWindow
               : captureWindow,
         ) ??
-        (input.historic
-            ? await _typedInSameDay(
-                channel,
-                p.amountMinor,
-                p.currency,
-                direction,
-                postedAt,
-              )
-            : null) ??
+        await _typedInSameDay(
+          channel,
+          p.amountMinor,
+          p.currency,
+          direction,
+          postedAt,
+          // Live texts and taps also fold into a payment typed in, said or
+          // added in chat that day, but only for the same shop and a cash or
+          // same-card row (Muse #276). A backfill keeps the looser rule.
+          merchant: input.historic ? null : p.merchantRaw,
+          accountId: input.historic ? null : account.id,
+        ) ??
         await _markedPaidByHand(
           account,
           p.amountMinor,
