@@ -31,8 +31,11 @@ void main() {
   testWidgets('Home shows the review row with a count and it opens', (t) async {
     app.main();
     final row = find.byKey(const ValueKey('review-card-home'));
+    // A new install opens on the welcome page first: go on into the demo.
+    final welcome = find.byKey(const Key('welcome_demo'));
     for (var i = 0; i < 60 && row.evaluate().isEmpty; i++) {
       await t.pump(const Duration(seconds: 1));
+      if (welcome.evaluate().isNotEmpty) await t.tap(welcome);
     }
     mark('home text: ${texts(t).take(40).join(' | ')}');
     expect(row, findsOneWidget, reason: 'review row on Home');
@@ -73,7 +76,14 @@ void main() {
     final size = t.view.physicalSize / t.view.devicePixelRatio;
     final bottom = t.getBottomLeft(row).dy;
     mark('row bottom at ${bottom.round()} of ${size.height.round()} points');
-    expect(bottom, lessThan(size.height * 0.6));
+    // Measured against the floating + itself: a fixed share of the screen
+    // went stale as Home gained lines (#241, #242) and failed at 538 of 874.
+    final plus = find.byKey(const Key('quick_add'));
+    final limit = plus.evaluate().isEmpty
+        ? size.height * 0.75
+        : t.getTopLeft(plus).dy;
+    mark('floating + top at ${limit.round()} points');
+    expect(bottom, lessThan(limit));
     await t.tap(row);
     await hold(t, 4);
     mark('after tap: ${texts(t).take(20).join(' | ')}');
