@@ -1,0 +1,25 @@
+16:33:48 watching com.pulse.pulse on D6091ECB-FA9B-4802-BF7C-2DC63444B35C
+16:46:22 recording setup
+16:47:38 stopped setup
+16:47:41 recording cards_accounts
+16:48:06 stopped cards_accounts
+16:48:09 recording manual_add
+16:48:28 stopped manual_add
+16:48:30 recording capture_dedupe
+16:48:47 stopped capture_dedupe
+16:48:49 recording review_home
+16:49:08 stopped review_home
+16:49:11 recording statement
+16:49:28 stopped statement
+16:49:31 recording gmail_fill
+16:49:57 stopped gmail_fill
+16:49:59 recording voice
+16:50:47 stopped voice
+16:50:50 recording splits
+16:52:27 stopped splits
+16:52:29 recording budget
+16:52:52 stopped budget
+16:52:55 recording ask_pulse
+16:55:39 stopped ask_pulse
+16:55:42 recording sheets_scroll
+16:57:14 stopped sheets_scroll
