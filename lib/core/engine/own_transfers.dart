@@ -112,13 +112,16 @@ final _ownWords = RegExp(
 );
 
 final _billWords = RegExp(
-  r'\b(?:CREDIT\s*CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL)|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD)\b',
+  r'\b(?:CREDIT\s*CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL)|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD'
+  // "Payment towards Credit Card", "payment towards ADCB Credit Card XXX4321",
+  // "paid to your Mashreq Credit Card", "for ADCB Credit Card XXX4321 payment".
+  r'|PAYMENT\s+(?:TOWARDS|FOR)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD|PAID\s+(?:TO|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CREDIT\s+CARD|CREDIT\s+CARD\s+(?:ENDING\s+)?(?:[X*]+\s?)?\d{3,4}\s+(?:PAYMENT|PMT))\b',
   caseSensitive: false,
 );
 
 /// A credit on a card account that says it is a payment, not a refund.
 final _paymentReceived = RegExp(
-  r'\b(?:PAYMENT\s+RECEIVED|PAYMENT\s*-?\s*THANK\s*YOU|THANK\s+YOU\s+FOR\s+YOUR\s+PAYMENT|AUTOPAY|CARD\s+PAYMENT|SUCCESSFUL\s+PAYMENT|PAYMENT\s+OF)\b',
+  r'\b(?:RECEIPT\s+OF\s+(?:YOUR\s+)?PAYMENT|RECEIVED\s+YOUR\s+PAYMENT|PAYMENT\s+(?:OF\s+)?(?:AED|USD|DHS?)?\s?[\d,.]+\s+(?:HAS\s+BEEN\s+|WAS\s+)?(?:RECEIVED|POSTED|CREDITED)|POSTED\s+TO\s+YOUR|PAID\s+TO\s+YOUR|PAYMENT\s+TOWARDS|CARD\s+PAYMENT\s+RECEIVED|PAYMENT\s+RECEIVED|PAYMENT\s*-?\s*THANK\s*YOU|THANK\s+YOU\s+FOR\s+YOUR\s+PAYMENT|AUTOPAY|CARD\s+PAYMENT|SUCCESSFUL\s+PAYMENT|PAYMENT\s+OF)\b',
   caseSensitive: false,
 );
 

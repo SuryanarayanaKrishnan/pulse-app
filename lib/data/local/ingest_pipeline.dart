@@ -920,7 +920,10 @@ class IngestPipeline {
     if (p.last4 != null) {
       var cands = [
         for (final a in all)
-          if (a.last4 == p.last4) a,
+          if (a.last4 == p.last4 ||
+              // A bank that masks all but three digits ("0712XXXXX345").
+              (p.last4!.length == 3 && (a.last4 ?? '').endsWith(p.last4!)))
+            a,
       ];
       if (cands.length > 1) {
         final narrowed = cands.where(sameInstitution).toList();

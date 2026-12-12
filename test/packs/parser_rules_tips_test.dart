@@ -12,15 +12,18 @@ void main() {
     final reg = buildDefaultRegistry();
     const spend =
         'Purchase of AED 45.00 with Credit Card ending 1234 at CARREFOUR, DUBAI.';
-    expect(reg.parse(spend, sender: 'ENBD-ALERT'), isNotNull); // via text
-    expect(institutions.fromSender('ENBD-ALERT'), isNull);
+    expect(reg.parse(spend, sender: 'ENBD-DXB'), isNotNull); // via text
+    expect(institutions.fromSender('ENBD-DXB'), isNull);
+    // A bank's id with an alert suffix is that bank, no pack needed.
+    expect(institutions.fromSender('ENBD-ALERT'), 'enbd');
+    expect(institutions.fromSender('MashreqAlerts'), 'mashreq');
     const promo =
         'Purchase of AED 45.00 with Credit Card ending 1234 at X. Double points weekend';
     expect(reg.parse(promo, sender: 'ENBD'), isNotNull);
     final n = applyParserRules(reg, {
       'version': 4,
       'senders': [
-        {'institution': 'enbd', 'sender': 'ENBD-ALERT'},
+        {'institution': 'enbd', 'sender': 'ENBD-DXB'},
         {'institution': 'no-such', 'sender': 'X'},
       ],
       'ignore': [
@@ -29,7 +32,7 @@ void main() {
       ],
     });
     expect(n, 3);
-    expect(institutions.fromSender('ENBD-ALERT'), 'enbd');
+    expect(institutions.fromSender('ENBD-DXB'), 'enbd');
     expect(reg.parse(promo, sender: 'ENBD'), isNull);
     expect(
       reg.parse(promo, sender: 'ADCB'),
@@ -39,7 +42,7 @@ void main() {
     expect(reg.parse(spend, sender: 'ENBD'), isNotNull);
     applyParserRules(reg, {'version': 5});
     expect(reg.parse(promo, sender: 'ENBD'), isNotNull);
-    expect(institutions.fromSender('ENBD-ALERT'), isNull);
+    expect(institutions.fromSender('ENBD-DXB'), isNull);
   });
 
   const text =

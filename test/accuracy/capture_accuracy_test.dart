@@ -222,10 +222,10 @@ void main() {
     // Floors at what this fixed set measures today (rules only), so a change
     // that captures worse fails CI. Raise them as fixes land; never lower
     // them to make a change pass.
-    expect(bySource.rate('sms'), greaterThanOrEqualTo(0.73));
+    expect(bySource.rate('sms'), greaterThanOrEqualTo(0.95));
     expect(bySource.rate('email'), greaterThanOrEqualTo(1.0));
-    expect(bySource.rate('wallet tap'), greaterThanOrEqualTo(0.75));
+    expect(bySource.rate('wallet tap'), greaterThanOrEqualTo(0.95));
     expect(bySource.rate('voice'), greaterThanOrEqualTo(1.0));
-    expect(dedupe.overall, greaterThanOrEqualTo(0.83));
+    expect(dedupe.overall, greaterThanOrEqualTo(0.95));
   }, timeout: const Timeout(Duration(minutes: 5)));
 }

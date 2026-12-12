@@ -160,15 +160,25 @@ class ShortcutTransaction {
     String rawInput, {
     required DateTime now,
   }) {
-    final raw = _asciiDigits(rawInput);
+    // "H&amp;M" from a Shortcut that passed the text on as HTML.
+    final raw = _asciiDigits(rawInput)
+        .replaceAll('&amp;', '&')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&apos;', "'");
+    // "AED 45.50" and "45.50 AED". A number right before a currency that is
+    // itself followed by an amount ("ENOC 1043 AED 45.00") is part of the
+    // name, never the amount.
     final matches =
-        RegExp(r'\b([A-Za-z]{3})\s?(\d[\d.,]*)|(\d[\d.,]*)\s?([A-Za-z]{3})\b')
-            .allMatches(raw)
-            .where((m) {
-              final cur = (m.group(1) ?? m.group(4))!.toUpperCase();
-              return knownCurrencies.contains(cur);
-            })
-            .toList();
+        [
+            ...RegExp(r'\b([A-Za-z]{3})\s?(\d[\d.,]*)').allMatches(raw),
+            ...RegExp(r'(?<![\d.,])(\d[\d.,]*)\s?([A-Za-z]{3})\b(?!\s?\d)')
+                .allMatches(raw)
+                .map(_Swapped.new),
+          ]
+          ..retainWhere(
+            (m) => knownCurrencies.contains(m.group(1)!.toUpperCase()),
+          )
+          ..sort((a, b) => a.start.compareTo(b.start));
     if (matches.isEmpty) return null;
     // An amount tied to a balance, limit or offer is not a payment; only
     // amounts the text presents as paid/charged/refunded (or plain, with no
@@ -183,7 +193,7 @@ class ShortcutTransaction {
       r'credit|at)\b',
       caseSensitive: false,
     );
-    RegExpMatch? chosen;
+    Match? chosen;
     for (final m in matches) {
       final before = raw.substring(m.start > 40 ? m.start - 40 : 0, m.start);
       final after = raw.substring(
@@ -205,8 +215,8 @@ class ShortcutTransaction {
     }
     if (chosen == null) return null;
     final m = chosen;
-    final amountText = m.group(2) ?? m.group(3)!;
-    final cur = (m.group(1) ?? m.group(4))!;
+    final amountText = m.group(2)!;
+    final cur = m.group(1)!;
     final parsed = parseAmount('$cur $amountText');
     if (parsed == null) return null;
     final isRefund = RegExp(
@@ -217,21 +227,53 @@ class ShortcutTransaction {
       r'(?:\bat|@)\s+([^\n,]+?)(?=\s+(?:ending|using|with|on)\b|[\n,]|$)',
       caseSensitive: false,
     ).firstMatch(raw)?.group(1)?.trim();
+    // A line with no digits that is not the wallet's own label ("Apple
+    // Pay", "Wallet").
     merchant ??= raw
         .split('\n')
         .map((l) => l.trim())
-        .where((l) => l.isNotEmpty && !RegExp(r'\d').hasMatch(l))
+        .where(
+          (l) =>
+              l.isNotEmpty &&
+              !RegExp(r'\d').hasMatch(l) &&
+              !_walletLabel.hasMatch(l),
+        )
         .firstOrNull;
-    // One line like "Test Shop AED 5.00": the words around the amount.
+    // Then a line that names a shop with a number in it ("ENOC 1043"), not
+    // the amount, the card or a date.
+    merchant ??= raw
+        .split('\n')
+        .map((l) => l.trim())
+        .where(
+          (l) =>
+              _twoLetters.hasMatch(l) &&
+              !l.contains(m.group(0)!) &&
+              !_walletLabel.hasMatch(l) &&
+              !RegExp(
+                r'[•*]{2,}|\bending\b|\d{1,2}[/:.\-]\d{1,2}',
+                caseSensitive: false,
+              ).hasMatch(l),
+        )
+        .firstOrNull;
+    // One line like "Test Shop AED 5.00" or "ENOC 1043 AED 45.00": the
+    // words around the amount, a station or branch number included.
     if (merchant == null) {
-      final rest = raw
+      final line = raw
           .split('\n')
-          .first
+          .firstWhere(
+            (l) => l.contains(m.group(0)!),
+            orElse: () => raw.split('\n').first,
+          );
+      final rest = line
           .replaceFirst(m.group(0)!, ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
-      if (RegExp(r'[A-Za-z]{2}').hasMatch(rest) &&
-          !RegExp(r'\d').hasMatch(rest)) {
+      if (_twoLetters.hasMatch(rest) &&
+          !_walletLabel.hasMatch(rest) &&
+          !RegExp(
+            r'[•*]{2,}|\bending\b',
+            caseSensitive: false,
+          ).hasMatch(rest)) {
         merchant = rest;
       }
     }
@@ -248,6 +290,16 @@ class ShortcutTransaction {
       direction: isRefund ? 'credit' : 'debit',
     );
   }
+
+  /// At least two letters, not necessarily side by side ("H&M", "A.R.").
+  static final _twoLetters = RegExp(r'[A-Za-z].*[A-Za-z]');
+
+  /// The wallet's own heading, never a shop name.
+  static final _walletLabel = RegExp(
+    r'^(?:apple pay|apple wallet|wallet|google pay|google wallet|samsung pay|'
+    r'samsung wallet|payment|purchase|transaction|card)$',
+    caseSensitive: false,
+  );
 
   /// Arabic-Indic and Eastern Arabic numerals as ASCII digits.
   static String _asciiDigits(String s) =>
@@ -364,4 +416,32 @@ class IngestTokenStore {
     await _kv.remove(_key);
     return token();
   }
+}
+
+/// A "45.50 AED" match read as currency first: group 1 the currency, group 2
+/// the amount, like "AED 45.50".
+class _Swapped implements Match {
+  _Swapped(this._m);
+  final Match _m;
+  @override
+  String? group(int g) => switch (g) {
+    0 => _m.group(0),
+    1 => _m.group(2),
+    2 => _m.group(1),
+    _ => null,
+  };
+  @override
+  String? operator [](int g) => group(g);
+  @override
+  List<String?> groups(List<int> gs) => [for (final g in gs) group(g)];
+  @override
+  int get groupCount => 2;
+  @override
+  int get start => _m.start;
+  @override
+  int get end => _m.end;
+  @override
+  String get input => _m.input;
+  @override
+  Pattern get pattern => _m.pattern;
 }

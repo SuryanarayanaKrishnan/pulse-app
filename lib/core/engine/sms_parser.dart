@@ -45,12 +45,13 @@ class ParsedTransaction {
     String? institution,
     bool clearInstitution = false,
     double? confidence,
+    String? last4,
   }) => ParsedTransaction(
     amountMinor: amountMinor,
     currency: currency,
     direction: direction,
     merchantRaw: merchantRaw,
-    last4: last4,
+    last4: last4 ?? this.last4,
     postedAt: postedAt,
     institution: clearInstitution ? null : (institution ?? this.institution),
     confidence: confidence ?? this.confidence,
@@ -121,7 +122,7 @@ String normaliseAmountOrder(String t) =>
     t.replaceAllMapped(_amountFirst, (m) => '${m[2]} ${m[1]}');
 
 final _dueReminder = RegExp(
-  r'\b(minimum (?:payment|amount|due)|(?:total )?amount due|payment (?:of [^.]{0,40})?(?:is )?due|due (?:on|by|date)|is due|overdue|past due|will be (?:charged|debited|deducted|processed|collected)|auto-?pay)\b',
+  r'\b(to avoid (?:a |any )?(?:late )?(?:payment )?(?:fees?|charges|interest|penalty)|pay (?:your |the )?(?:[^.]|\.(?=\d)){0,50}?\bby (?:\d|today|tomorrow|the)|minimum (?:payment|amount|due)|(?:total )?amount due|payment (?:of [^.]{0,40})?(?:is )?due|due (?:on|by|date)|is due|overdue|past due|will be (?:charged|debited|deducted|processed|collected)|auto-?pay)\b',
   caseSensitive: false,
 );
 final _spentWords = RegExp(
@@ -137,6 +138,7 @@ bool isPaymentReminder(String text) =>
     _dueReminder.hasMatch(text) && !_spentWords.hasMatch(text);
 
 final _noticeWords = RegExp(
+  r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|\b(?:daily|monthly|transaction|transfer|spending|cash|withdrawal|card|credit) limit\b[^.]{0,40}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'
   r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
   caseSensitive: false,
 );
@@ -157,6 +159,12 @@ final _offerOnly = RegExp(
   // Prize draws and raffles.
   r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
   // Money that only arrives if something else happens first.
+  // A reward on a condition, said as a request: "Spend AED 500 ... and get
+  // AED 50 cashback", "Shop for AED 10,000 ... and AED 1,000 will be
+  // credited", "Use your card for AED 750 and receive AED 75". The first
+  // amount is the condition, never a spend or a credit (#270 reopened).
+  r'|(?:^|[.!:;]\s*|\b(?:and|then)\s+)(?:spend|shop(?: for)?|use your|pay with|transact|make (?:transactions|purchases|payments|a purchase)|buy|purchase)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:get|earn|receive|enjoy|win|(?:will|would) be (?:credited|added|given|refunded))\b'
+  r'|\boffer (?:is )?valid\b|\bearn (?:up to )?(?:aed|usd|dhs?|\d)'
   r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
   r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b',
   caseSensitive: false,
@@ -177,15 +185,39 @@ final _completedAlert = RegExp(
 /// AED 450.00 ... at SHARAF DG. Convert this purchase to 0% EMI: reply
 /// EMI."): the alert still books, read without the footer, and the offer
 /// never does (Muse on #274 and #286).
+/// A plan to pay in parts ("0% Easy Payment Plan", "instalments", "EMI").
+final _planWords = RegExp(
+  r'\b(?:instal?l?ments?|e\.?m\.?is?|e\.?p\.?p|(?:easy |flexi(?:ble)? |smart |monthly |instalment |installment )?payment plans?|monthly plans?|pay later|buy now,? pay later|flexi ?pay|smart ?pay)\b',
+  caseSensitive: false,
+);
+
+/// What an advert for such a plan says: no interest, or a step to take.
+final _planCue = RegExp(
+  r'(?:\b0 ?%|\bzero[- ](?:interest|%|cost|fees?)|\binterest[- ]free|\bno (?:interest|cost|extra|processing|fees?)|\blow(?:est)? (?:interest|rates?)|\b(?:enjoy|avail|convert|split|apply|opt|call|reply|sms|click|tap|visit|log ?in|eligible|offer|now|today|available)\b)',
+  caseSensitive: false,
+);
+
+/// A plan's own payment that already went out ("Your EMI of AED 200 has
+/// been debited"): money moved, so it is not an advert.
+final _planPaid = RegExp(
+  r'\b(?:has been|was|is) (?:debited|deducted|charged|collected|paid|received)\b',
+  caseSensitive: false,
+);
+
+/// An offer in any wording: the fixed phrases, or a plan to pay in parts
+/// with an advert's words and no money moved.
+bool _isOffer(String s) =>
+    _offerOnly.hasMatch(s) ||
+    (_planWords.hasMatch(s) && _planCue.hasMatch(s) && !_planPaid.hasMatch(s));
+
 String? withoutOfferSentences(String text) {
   final parts = text.split(_sentenceEnd).where((s) => s.trim().isNotEmpty);
   bool footer(String s) =>
-      _offerOnly.hasMatch(s) ||
-      (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
+      _isOffer(s) || (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
   if (!parts.any(footer)) return text;
   final kept = parts.where((s) => !footer(s)).join(' ').trim();
   if (kept.isNotEmpty && _completedAlert.hasMatch(kept)) return kept;
-  return _offerOnly.hasMatch(text) ? null : text;
+  return _isOffer(text) ? null : text;
 }
 
 /// Adverts, statement notices and transfers between the person's own
@@ -199,6 +231,42 @@ bool isNonTransactionNotice(String text) {
       (_noticeWords.hasMatch(t) && !_spentWords.hasMatch(t)) ||
       _ownTransfer.hasMatch(t);
 }
+
+/// Alerts about money that never moved: a declined or failed payment, a
+/// transfer or standing order set up for later, a cancelled request, a
+/// bounced cheque. Each names an amount, none is a transaction. A failed
+/// payment whose money came back ("Your unsuccessful transaction of AED 210
+/// has been credited") is a credit and still books.
+final _noMoneyMoved = RegExp(
+  r'\b(?:declined|failed|unsuccessful|rejected|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
+  caseSensitive: false,
+);
+final _cameBack = RegExp(
+  r'\b(?:has been|was|is|been) (?:credited|refunded|reversed)\b|\bcredited (?:to|back|in)\b',
+  caseSensitive: false,
+);
+
+/// True when the alert names an amount but no money moved.
+/// Read sentence by sentence: a real alert with a line about later
+/// ("Cashback will be credited next month") still books.
+bool isNoMoneyMoved(String text) {
+  if (!_noMoneyMoved.hasMatch(text) || _cameBack.hasMatch(text)) return false;
+  final parts = text.split(_sentenceEnd);
+  return !parts.any(
+    (p) => !_noMoneyMoved.hasMatch(p) && _completedAlert.hasMatch(p),
+  );
+}
+
+/// Money coming back or coming in, whatever template read the message: a
+/// refund, a reversal, a card bill payment that the card received, salary,
+/// an inward transfer. Turns a template's debit into a credit.
+final _creditOverride = RegExp(
+  // A payment that a card received: "payment of AED 750 to your card",
+  // "posted to your card". Never when it says it came out of an account.
+  r'^(?!.*\b(?:from (?:your )?(?:[\w ]{0,20}?)(?:a/c|acc(?:ount)?|acct)\b|debited|deducted|fees?|charged|charges|interest))(?=.*?\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:to|towards|posted to|applied to|for|on) your\b[^.]{0,30}?\bcard\b|.*?\b(?:card )?payment received\b)'
+  r'|\brefund(?:ed)?\b(?![^.]{0,30}\bpolicy\b)|\breversal\b|\breversed\b|\bsalary\b(?![^.]{0,20}\b(?:transfer(?:red)? to|paid to|sent)\b)|\binward\b|\b(?:we have |we )?received your payment\b|\b(?:confirm|acknowledge)\w* (?:the )?receipt of (?:your )?payment\b|\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:has been|was|is) (?:received|credited)\b|\b(?:transfer|remittance) received\b|\bunsuccessful transaction\b(?:[^.]|\.(?=\d)){0,60}\bcredited\b',
+  caseSensitive: false,
+);
 
 /// "AED 2,000 has been transferred from your account ending 5678 to your
 /// account ending 9012": money moved between the person's own accounts.
@@ -229,6 +297,10 @@ Template tpl(String template, [Direction? direction = Direction.debit]) {
 
 const _cr = Direction.credit;
 
+/// The value of a "Merchant:" or "At:" label, up to the next label.
+const _labelMerchant =
+    r"(?<merchant>[^:]{2,60}?)(?=\s+(?:amount|date|time|card(?: ending| no\.?| number)?|avail(?:able)?(?: bal(?:ance)?| limit| credit limit)?|bal(?:ance)?|limit|ref(?:erence)?(?: no\.?| number)?|location|merchant|at|atm|txn|transaction(?: type| id)?|type|status)\b\.?:|\s*$)";
+
 /// Merchant name in an Arabic alert: Arabic or Latin letters, up to "في"
 /// (on), "بتاريخ" (dated), a full stop, a comma or a date.
 const _arMerchant =
@@ -237,6 +309,23 @@ const _arMerchant =
 
 /// Wordings shared by most UAE banks; bank templates come first.
 final List<Template> commonTemplates = [
+  // Refunds name the shop: "Refund of AED 120.00 from AMAZON has been
+  // credited", "AED 82.00 refunded to your card ending 0309 by Noon",
+  // "Refund from CAREEM of AED 75.00". The card, when named, may come
+  // anywhere after.
+  tpl(
+    r'refund(?:ed)? (?:of |for )?{AMT} (?:from|by) {M}(?=(?:(?:[^.]|\.(?=\d)){0,80}?(?:card|a/c|acct|account)[^.]{0,20}?{L4})?)',
+    _cr,
+  ),
+  tpl(
+    r'{AMT} (?:has been |was |is )?refund(?:ed)?(?: to (?:your )?(?:[^.]{0,30}?(?:card|a/c|acct|account)[^.]{0,20}?{L4}|[^.]{0,40}?))? (?:from|by) {M}',
+    _cr,
+  ),
+  tpl(
+    r'refund (?:from|by) {M} (?:of|for) {AMT}(?=(?:(?:[^.]|\.(?=\d)){0,80}?(?:card|a/c|acct|account)[^.]{0,20}?{L4})?)',
+    _cr,
+  ),
+  tpl(r'refund:? {AMT} (?:from|by) {M}(?= credited| has| was| to)', _cr),
   // Labelled blocks, one field a line ("Card Ending: 1234 / At: NOON.COM /
   // Amount: AED 210.00"; Emirates Islamic, FAB). Lines arrive joined.
   tpl(
@@ -249,6 +338,31 @@ final List<Template> commonTemplates = [
   // Card XXXX1234, AED 99.99, AMAZON AE DUBAI AE, 12/03/26 11:20"; FAB).
   tpl(
     r'(?:debit |credit )?card purchase\b[^:]{0,60}?\bcard {L4}, ?{AMT}, ?{M}',
+  ),
+  // One field a line with no labels ("Credit Card Purchase / Card No
+  // XXXX1234 / AED 942.15 / SPINNEYS JUMEIRAH AE / 02/11/26 15:36"; FAB),
+  // with or without an account line before the card, and with or without
+  // commas. The card's digits are the ones after "Card", never the
+  // account's.
+  tpl(
+    r'(?:debit |credit )?card purchase\b,?(?: (?:debit|credit),?)?'
+    r'(?: (?:a/?c|acc(?:oun)?t)\.?(?: no\.?| number)?:? ?[x*•]*\d{3,4},?)?'
+    r' card(?: no\.?| number| ending)?:? ?{L4},? {AMT},? {M}',
+  ),
+  // Labelled lines in any order ("ATM Cash Withdrawal / Card: XXXX7179 /
+  // Location: ENBD ATM / Amount: AED 500.00"; Emirates Islamic and others).
+  // Needs an amount label, a card label and a spending word, and no refund
+  // or credit wording.
+  Template(
+    RegExp(
+      r'^(?=.*?\b(?:purchase|transaction|payment|withdrawal|withdrawn|debit(?:ed)?|spent)\b)'
+      r'(?!.*?\b(?:refund(?:ed)?|reversal|reversed|credited|received|cashback)\b)'
+      '(?=.*?\\bamount:? ?${_placeholders['{AMT}']})'
+      '(?=.*?\\bcard(?: ending| no\\.?| number| last 4(?: digits)?)?: ?${_placeholders['{L4}']})'
+      '(?=(?:.*?\\b(?:at|merchant|location|atm|terminal|where|description): ?$_labelMerchant)?)',
+      caseSensitive: false,
+    ),
+    Direction.debit,
   ),
   // Arabic purchase alerts ("تمت عملية شراء بمبلغ AED 45.00 باستخدام البطاقة
   // المنتهية بـ 1234 لدى كارفور"). Arabic digits and درهم are turned into
@@ -296,8 +410,13 @@ final List<Template> commonTemplates = [
   ),
   tpl(r'{AMT} spent at {M} with (?:your )?[\w ]{0,20}?card[^.]{0,6}?{L4}'),
   tpl(r'you paid {AMT} to {M} with (?:your )?[\w ]{0,20}?card[^.]{0,12}?{L4}'),
+  // "Cash withdrawal of AED 500 at ENBD ATM using your Wio Personal card
+  // ending with 0309." The ATM is where the cash came from.
   tpl(
-    r'(?:atm )?(?:cash )?withdrawal of {AMT}[^.]{0,40}?{L4}(?:[^.]{0,20}? at {M})?',
+    r'(?:atm )?cash withdrawal of {AMT} at {M} using (?:your )?[\w ]{0,30}?card[^.]{0,20}?{L4}',
+  ),
+  tpl(
+    r'(?:atm )?(?:cash )?withdrawal of {AMT}[^.]{0,70}?{L4}(?:[^.]{0,20}? at {M})?',
   ),
   tpl(
     r'(?:a/c|acct|account)[^.]{0,12}?{L4} (?:has been |was )?debited (?:with|by|for)? ?{AMT}(?: (?:for|to|at) {M})?',
@@ -319,7 +438,7 @@ final List<Template> commonTemplates = [
   // "A cashback amount of 4.89 AED was credited to your credit card ending
   // with 3390" (Al Hilal): a reward, money in.
   tpl(
-    r'cashback (?:amount )?of {AMT} (?:was |has been )?credited to your [\w ]{0,20}?card[^.]{0,12}?{L4}',
+    r'cashback (?:amount )?of {AMT} (?:was |has been )?credited to your [\w ]{0,20}?card[^.]{0,20}?{L4}',
     _cr,
   ),
   tpl(r'(?:salary|refund) (?:of )?{AMT}[^.]{0,40}?{L4}', _cr),
@@ -383,9 +502,12 @@ class SmsParser implements MessageParser {
     for (final template in _templates) {
       final m = template.pattern.firstMatch(t);
       if (m == null) continue;
-      final direction =
-          template.direction ??
-          (_creditWords.hasMatch(m[0]!) ? Direction.credit : Direction.debit);
+      final direction = _creditOverride.hasMatch(t)
+          ? Direction.credit
+          : template.direction ??
+                (_creditWords.hasMatch(m[0]!)
+                    ? Direction.credit
+                    : Direction.debit);
       final cur = _group(m, 'cur')!.toUpperCase();
       final currency = cur.startsWith('DH') ? 'AED' : cur;
       final amountMinor = parseMinorUnits(_group(m, 'amt')!);
@@ -437,24 +559,80 @@ String _stripChars(String s, String chars) {
 // ---------------------------------------------------------------------------
 
 final _genAmount = RegExp(
-  r'(?<cur>AED|USD|EUR|GBP|Dhs?\.?)\s?(?<amt>\d[\d,]*(?:\.\d{1,2})?)',
+  '(?<cur>$_currencies|Dhs?\\.?)\\s?(?<amt>\\d[\\d,]*(?:\\.\\d{1,2})?)',
+  caseSensitive: false,
+);
+
+/// What an amount is when it is not the transaction: a balance, a limit,
+/// a due figure, a condition ("on spends above AED 100").
+final _notTheAmount = RegExp(
+  r'(?:\b(?:bal(?:ance)?|limit|available|avail|avl|outstanding|due|minimum|min\.?|total due|above|over|exceeding|up to|upto)\b[^\d]{0,20})$',
+  caseSensitive: false,
+);
+final _amountLabel = RegExp(
+  r'\b(?:amount|amt|txn amount|transaction amount|value)\b\s*:?\s*$',
+  caseSensitive: false,
+);
+
+/// The amount of the transaction among those in the text: the labelled one,
+/// else the first that is not a balance, limit or due figure, else the
+/// first.
+RegExpMatch? _pickAmount(String text) {
+  final all = _genAmount.allMatches(text).toList();
+  if (all.isEmpty) return null;
+  String before(RegExpMatch m) =>
+      text.substring(m.start < 30 ? 0 : m.start - 30, m.start);
+  return all.where((m) => _amountLabel.hasMatch(before(m))).firstOrNull ??
+      all.where((m) => !_notTheAmount.hasMatch(before(m))).firstOrNull ??
+      all.first;
+}
+
+/// Words that say a card or account was used, without saying which way the
+/// money went: read as a spend when nothing says it came in.
+final _genWeakDebit = RegExp(
+  r'\b(?:transaction|txn|made|done|pos|atm|used|swiped|tapped|authori[sz]ed|approved)\b',
   caseSensitive: false,
 );
 final _genLast4 = RegExp(
-  r'(?:card|a/c|acct|account)[^\d]{0,20}(?:x+|\*+)?(\d{4})\b',
+  r'(?:card|a/c|acct|acc\.?|account|ending(?: with| in)?)[^\d]{0,20}(?:x+|\*+|•+)?(?<![\d])(\d{4})\b',
   caseSensitive: false,
 );
+const _genMerchantBody =
+    r"(?!(?:your|you|the|a|an|my|our|card|account|a/c|acc|iban|settle|pay|make|be|spend|aed|usd|eur|gbp|inr|sar|qar|kwd|omr|bhd|dhs?|dirhams?)\b|\d)(?<m>[A-Za-z0-9&'.\-*/ ]{2,40}?)"
+    r'(?=\s+(?:on|using|via|with|ref|reference|avl|avail|available|bal|balance|by|for|from|to|at|is|was|has|have|dated|date|value|txn|thru|through|in|card|account|a/c|and|successfully|completed)\b|\s\d{1,2}[/\-.]\d|\.(?:\s|$)|[,;:(]|\s-\s|$)';
 final _genMerchant = RegExp(
-  r"\b(?:at|to|from)\s+(?!your\b)(?<m>[A-Za-z0-9&'.\-* ]{2,40}?)"
-  r'(?=\s+(?:on|using|via|with|ref|avl|available)\b|[.,;]|$)',
+  '\\b(?:at|to|from|by|merchant:?|beneficiary:?)\\s+$_genMerchantBody',
+  caseSensitive: false,
+);
+
+/// Where a spend went ("at X", "to X") or where money came from ("from X",
+/// "by X"), by direction.
+final _genMerchantDebit = RegExp(
+  '\\b(?:at|to|towards|merchant:?|beneficiary:?)\\s+$_genMerchantBody',
+  caseSensitive: false,
+);
+/// "settled 1,250.75 QAR with BLUE FALCON CAFE": the last place to look.
+final _genMerchantWith = RegExp(
+  '\\bwith\\s+$_genMerchantBody',
+  caseSensitive: false,
+);
+final _genMerchantCredit = RegExp(
+  '\\b(?:from|by|sender:?|remitter:?)\\s+$_genMerchantBody',
+  caseSensitive: false,
+);
+
+/// "Beneficiary: RAVI KUMAR", "Biller: DEWA", "Merchant: NOON.COM".
+final _genLabelMerchant = RegExp(
+  r'\b(?:beneficiary|beneficiary name|biller|payee|merchant|to|at|paid to|description):\s*'
+  r"(?<m>[A-Za-z0-9&'.\-* ]{2,40}?)(?=\s+[A-Za-z][A-Za-z .]{0,25}:|[,;\n]|\s*$)",
   caseSensitive: false,
 );
 final _genDebit = RegExp(
-  r'\b(purchase|spent|debited|withdrawn|paid|payment of|charged)\b',
+  r'\b(purchase|purchased|spent|direct debit|debited|deducted|withdrawn|withdrawal|paid|payments?|charged|charges?|fees?|transferred|transfers?|sent|remittance|outward|executed|cleared)\b',
   caseSensitive: false,
 );
 final _genCredit = RegExp(
-  r'\b(credited|received|deposit(?:ed)?|refund(?:ed)?|salary)\b',
+  r'\b(credited|received|deposit(?:ed)?|refund(?:ed)?|salary|reversal|reversed|inward)\b',
   caseSensitive: false,
 );
 
@@ -492,13 +670,18 @@ class GenericParser implements MessageParser {
     if (common != null) {
       return common.copyWith(clearInstitution: true, confidence: 0.6);
     }
-    final amountM = _genAmount.firstMatch(text);
+    final amountM = _pickAmount(text);
     if (amountM == null) return null;
     final credit = _genCredit.firstMatch(text);
     final debit = _genDebit.firstMatch(text);
-    if (credit == null && debit == null) return null;
+    // "transaction", "used", "approved" say a card was used, not which way:
+    // a spend only when nothing says money came in.
+    if (credit == null && debit == null && !_genWeakDebit.hasMatch(text)) {
+      return null;
+    }
     final direction =
-        credit != null && (debit == null || credit.start < debit.start)
+        _creditOverride.hasMatch(text) ||
+            (credit != null && (debit == null || credit.start < debit.start))
         ? Direction.credit
         : Direction.debit;
     final cur = amountM.namedGroup('cur')!.toUpperCase();
@@ -509,7 +692,14 @@ class GenericParser implements MessageParser {
     }
     final amountMinor = parseMinorUnits(amtS);
     if (amountMinor == null) return null;
-    final merchantM = _genMerchant.firstMatch(text);
+    final merchantM =
+        _genLabelMerchant.firstMatch(text) ??
+        (direction == Direction.credit ? _genMerchantCredit : _genMerchantDebit)
+            .firstMatch(text) ??
+        _genMerchant.firstMatch(text) ??
+        (direction == Direction.debit
+            ? _genMerchantWith.firstMatch(text)
+            : null);
     final last4M = _genLast4.firstMatch(text);
     if (!trustedSender && last4M == null) return null;
     // A shop or ride receipt names the card too ("Your Uber trip receipt:
@@ -636,7 +826,12 @@ class ParserRegistry {
     String? sender,
     DateTime? receivedAt,
   }) {
-    if (isPaymentReminder(text) || isNonTransactionNotice(text)) return null;
+    if (isOtpMessage(text) ||
+        isPaymentReminder(text) ||
+        isNonTransactionNotice(text) ||
+        isNoMoneyMoved(text)) {
+      return null;
+    }
     text = withoutOfferSentences(text)!;
     if (institution == null && isStrangerSender(sender)) return null;
     if (_ignoredByRule(sender, text)) return null;
@@ -683,8 +878,37 @@ class ParserRegistry {
         }
       }
     }
+    // A card bill paid from an account is a debit on the account, not on the
+    // card the text also names ("Payment towards Credit Card / Card: XXXX4521
+    // / From Account: 0712XXXXX345"). The card's side arrives as its own
+    // receipt and the two are paired as one payment between own accounts.
+    if (parsed != null && parsed.direction == Direction.debit) {
+      final from = payingAccountDigits(text);
+      if (from != null && from != parsed.last4) {
+        parsed = parsed.copyWith(last4: from);
+      }
+    }
     return parsed;
   }
+}
+
+final _cardBillWording = RegExp(
+  r'\b(?:payment|paid)\b[^.]{0,40}?\b(?:to|towards|for)\b[^.]{0,40}?\bcard\b'
+  r'|\bcard\b[^.]{0,30}?\b(?:payment|pmt|bill)\b',
+  caseSensitive: false,
+);
+final _fromAccountDigits = RegExp(
+  r'\bfrom (?:your )?(?:[a-z]+ ){0,2}?(?:account|a/c|acct|acc)\.?(?: no\.?| number)?[:\s]*'
+  r'(?:[\dXx*•]*[Xx*•])?\d*?(\d{3,4})\b',
+  caseSensitive: false,
+);
+
+/// The last digits of the account a card bill was paid from, when the text
+/// says it is a card payment and names that account: three or four digits,
+/// as the bank masked it. Null otherwise.
+String? payingAccountDigits(String text) {
+  if (!_cardBillWording.hasMatch(text)) return null;
+  return _fromAccountDigits.firstMatch(text)?.group(1);
 }
 
 // ---------------------------------------------------------------------------
