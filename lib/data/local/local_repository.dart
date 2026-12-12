@@ -22,6 +22,8 @@ import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/recategorise.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/recurring.dart' as recurring;
+import '../../core/engine/recurring_overrides.dart' show applyOverrides;
+import '../recurring_service.dart' show overrideFromRow;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart' as eng;
 import '../../core/engine/types.dart' show Direction, TxnSource;
@@ -3013,7 +3015,17 @@ class LocalPulseRepository
         until ??
         CalDate(today.year, today.month, daysInMonth(today.year, today.month));
     var total = 0;
-    for (final s in recurring.detect(charges, today)) {
+    // Your word wins: hand-added subscriptions count, edited ones count at
+    // the price and dates you gave, stopped ones do not.
+    final overrides = [
+      for (final r in await db.select(db.recurringOverrides).get())
+        overrideFromRow(r),
+    ];
+    for (final s in applyOverrides(
+      recurring.detect(charges, today),
+      overrides,
+      today,
+    )) {
       if (dismissed.contains(s.key) || s.status == 'lapsed') continue;
       total +=
           recurring.occurrencesBetween(s, today, end).length *

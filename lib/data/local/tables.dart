@@ -787,6 +787,37 @@ class RecurringChoices extends Table {
   Set<Column> get primaryKey => {seriesKey};
 }
 
+/// Your word on a recurring payment: a subscription you added by hand
+/// ([manual]), or your edits to one Pulse found (keyed by its series key).
+/// Null columns keep what was detected. Deleting the row puts the detected
+/// series back as found (or removes a hand-added one). Synced like
+/// [RecurringChoices].
+@DataClassName('RecurringOverrideRow')
+class RecurringOverrides extends Table {
+  TextColumn get seriesKey => text()();
+  BoolColumn get manual => boolean().withDefault(const Constant(false))();
+  TextColumn get name => text().nullable()();
+  IntColumn get amountMinor => integer().nullable()();
+
+  /// weekly | fortnightly | monthly | quarterly | half_yearly | yearly |
+  /// `custom:<days>`
+  TextColumn get cadence => text().nullable()();
+
+  /// The next charge date you gave, `YYYY-MM-DD` (a calendar day in Dubai).
+  TextColumn get nextOn => text().nullable()();
+
+  /// The card or account it is billed to.
+  TextColumn get accountId => text().nullable()();
+  TextColumn get categoryId => text().nullable()();
+
+  /// The day you said you stopped it, `YYYY-MM-DD`.
+  TextColumn get stoppedOn => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {seriesKey};
+}
+
 /// One thing the family would need to find. It says where to look, never the
 /// secret: the app refuses passwords, PINs and full card or IBAN numbers
 /// before they get here (`core/vault/input_guard.dart`).
