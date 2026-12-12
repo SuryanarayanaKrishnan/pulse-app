@@ -1,7 +1,6 @@
 // Large system text (Android 200%, iOS accessibility sizes): side-by-side
 // layouts stack, titles stay whole words, amounts are not squeezed.
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/theme/theme.dart';
