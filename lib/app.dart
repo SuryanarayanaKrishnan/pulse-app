@@ -11,6 +11,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart' show GestureBinding;
 
 import 'bugreport/shake_host.dart';
 import 'features/privacy/lock_gate.dart';
@@ -118,6 +119,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     );
     _router.routeInformationProvider.addListener(_onRoute);
     _router.routerDelegate.addListener(_onDelegate);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_trackFinger);
     coachOpen.addListener(_onCoach);
     _modals.open.addListener(_onModals);
     final session = ref.read(sessionProvider);
@@ -151,14 +153,45 @@ class _PulseAppState extends ConsumerState<PulseApp>
     final s = ref.read(sessionProvider);
     if (_usageAsked || s.demo || !s.connected || s.mustSignIn) return;
     _usageAsked = true;
-    Future<void>.delayed(const Duration(milliseconds: 1500), () {
+    _askUsageWhenCalm();
+  }
+
+  /// The usage question waits for a quiet moment on Home: not over another
+  /// tab, a sheet or a walkthrough, and not while a finger is on the screen.
+  /// It used to open on a timer over whatever was in front; opening a sheet
+  /// cancels the finger's scroll and covers the page, so Cards stopped dead
+  /// right after setup under a pop-up nobody asked for (#215).
+  void _askUsageWhenCalm() {
+    _usageTimer?.cancel();
+    _usageTimer = Timer(usageAskDelay, () {
+      if (!mounted) return;
+      final s = ref.read(sessionProvider);
+      if (s.demo || !s.connected || s.mustSignIn) return;
       final ctx = rootNavigatorKey.currentContext;
-      if (!mounted || ctx == null || !ctx.mounted) return;
+      if (ctx == null || !ctx.mounted) return;
+      final calm =
+          _shownPath == Routes.home &&
+          _modals.open.value == 0 &&
+          coachOpen.value == 0 &&
+          _fingers.isEmpty;
+      if (!calm) return _askUsageWhenCalm();
       askForUsageSharingOnce(ctx, ref);
     });
   }
 
   bool _usageAsked = false;
+  Timer? _usageTimer;
+
+  /// Fingers on the screen right now, from every pointer event the app gets.
+  final _fingers = <int>{};
+
+  void _trackFinger(PointerEvent e) {
+    if (e is PointerDownEvent) _fingers.add(e.pointer);
+    if (e is PointerUpEvent || e is PointerCancelEvent) {
+      _fingers.remove(e.pointer);
+    }
+  }
+
   SessionController? _session;
 
   /// The address on screen. Read from the delegate: after a redirect the
@@ -356,6 +389,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
     WidgetsBinding.instance.removeObserver(this);
     _router.routeInformationProvider.removeListener(_onRoute);
     _router.routerDelegate.removeListener(_onDelegate);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_trackFinger);
+    _usageTimer?.cancel();
     coachOpen.removeListener(_onCoach);
     _modals.open.removeListener(_onModals);
     _session?.removeListener(_onSession);
@@ -476,6 +511,11 @@ class _PulseAppState extends ConsumerState<PulseApp>
     );
   }
 }
+
+/// How long after setup (and between later looks) before the one usage
+/// question is asked, when Home is quiet.
+@visibleForTesting
+const usageAskDelay = Duration(milliseconds: 1500);
 
 /// How long the page rests after a scroll before the "+" comes back.
 const _fabReturnDelay = Duration(milliseconds: 450);
