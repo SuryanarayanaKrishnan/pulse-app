@@ -182,7 +182,14 @@ class Transaction {
     this.othersShare = 0,
     this.foreign,
     this.refund = false,
+    this.sources = const [],
   });
+
+  /// Every channel that saw this payment, as stored wire names
+  /// (`email`, `sms`, `statement`, `import`...). More than one means dedupe
+  /// merged them into this single row. Empty when the repository does not
+  /// track it (the primary [source] then stands alone).
+  final List<String> sources;
 
   /// Money given back for an earlier purchase (a credit tagged as a refund).
   /// It lowers that category's spending instead of counting as income.
@@ -301,6 +308,7 @@ class Transaction {
     othersShare: othersShare,
     foreign: foreign,
     refund: refund,
+    sources: sources,
   );
 }
 
