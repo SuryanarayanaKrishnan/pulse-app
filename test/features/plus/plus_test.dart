@@ -75,6 +75,17 @@ void main() {
     },
   );
 
+  // Issue #172: the tester looked for the "AI overview" the paywall promised.
+  // No such summary exists, so the paywall names only what Plus really adds.
+  testWidgets('paywall promises only what Plus really has (#172)', (
+    tester,
+  ) async {
+    await _pump(tester, '/plus');
+    expect(find.text('Ask Pulse'), findsWidgets);
+    expect(find.text('AI summaries'), findsNothing);
+    expect(find.textContaining('explanations of your month'), findsNothing);
+  });
+
   test('expired items are dropped and a missing tier means plus', () {
     final src = jsonEncode({
       'items': [
