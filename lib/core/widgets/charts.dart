@@ -78,7 +78,10 @@ class StackedBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(height),
       child: SizedBox(
         height: height,
+        // Stretch, so each childless segment fills the bar's height instead
+        // of collapsing to zero and leaving the bar invisible.
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < slices.length; i++) ...[
               if (i > 0)
@@ -276,7 +279,9 @@ class _DonutPainter extends CustomPainter {
       final s = slices[i];
       final sweep = s.value / total * 2 * math.pi;
       final draw = slices.length > 1 ? math.max(sweep - gap, 0.01) : sweep;
-      final faded = selected != null && selected != i;
+      // A selection shows by size, never by fading the rest: a faded slice
+      // fell below the 3:1 non-text floor (#278).
+      final other = selected != null && selected != i;
       canvas.drawArc(
         r,
         start + (slices.length > 1 ? gap / 2 : 0),
@@ -284,9 +289,13 @@ class _DonutPainter extends CustomPainter {
         false,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = selected == i ? thickness + 4 : thickness
+          ..strokeWidth = selected == i
+              ? thickness + 4
+              : other
+              ? thickness * 0.6
+              : thickness
           ..strokeCap = StrokeCap.butt
-          ..color = faded ? s.color.withValues(alpha: 0.28) : s.color,
+          ..color = s.color,
       );
       start += sweep;
     }
