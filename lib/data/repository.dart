@@ -214,8 +214,6 @@ abstract class PulseRepository {
 
   /// Cards ranked for a purchase, best first (`/v1/rewards/best-card`).
   Future<List<BestCardPick>> bestCard(SpendCategory category, double amount);
-  Future<NetWorth> netWorth();
-  Future<List<Asset>> assets();
 
   /// The terms of a loan added with [addAsset] (kind, lender, rate, monthly
   /// payment, dates). Null when [id] is not such a loan or the repository
@@ -224,6 +222,9 @@ abstract class PulseRepository {
 
   /// Saves the terms of loan [id]. An empty field clears that term.
   Future<void> saveLoanDetails(String id, LoanDetails details);
+
+  Future<NetWorth> netWorth();
+  Future<List<Asset>> assets();
 
   // ---- splits ---------------------------------------------------------------
 
@@ -405,6 +406,13 @@ typedef MarkPaidResult = ({Transaction transaction, bool alreadyLogged});
 
 mixin LocalOnlyFeatures implements PulseRepository {
   @override
+  Future<LoanDetails?> loanDetails(String id) async => null;
+
+  @override
+  Future<void> saveLoanDetails(String id, LoanDetails details) =>
+      _unsupported('Loan details');
+
+  @override
   Future<MarkPaidResult> markCardPaid({
     required String accountId,
     required double amount,
@@ -545,13 +553,6 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> undoSettlement(String groupId, String settlementId) =>
       _unsupported('Settling up');
-
-  @override
-  Future<LoanDetails?> loanDetails(String id) async => null;
-
-  @override
-  Future<void> saveLoanDetails(String id, LoanDetails details) =>
-      _unsupported('Loan details');
 }
 
 Future<T> _unsupported<T>(String what) => Future.error(
