@@ -178,6 +178,51 @@ class PulseColors extends ThemeExtension<PulseColors> {
     isDark: false,
   );
 
+  /// Chart series colours, light mode: eight hues in a fixed order, the same
+  /// in Sage and Stone so a category never changes colour with the mood.
+  /// Muted (OKLCH chroma 0.10 to 0.13) but never grey, all >= 3:1 on the page
+  /// and on surfaces. No green and no red: those mean good and bad money and
+  /// live in [positive] and [negative] only. Validated with the dataviz
+  /// six checks: worst neighbouring pair Delta E 11.1 for protan and deutan
+  /// vision, 19.4 for full colour vision; the first three are distinct as
+  /// any pair. See docs/COLOUR.md.
+  static const seriesLight = <Color>[
+    Color(0xFF3260A3), // blue
+    Color(0xFFC16E2D), // orange
+    Color(0xFF02948C), // teal
+    Color(0xFF474B96), // indigo
+    Color(0xFF3691BA), // sky
+    Color(0xFF9E4B75), // plum
+    Color(0xFFA7841D), // ochre
+    Color(0xFF7F5FAB), // violet
+  ];
+
+  /// The same eight hues stepped for the dark page (worst neighbouring pair
+  /// Delta E 9.0 colour-blind, 16.6 full colour; all >= 4:1 on the page).
+  static const seriesDark = <Color>[
+    Color(0xFF5283CD),
+    Color(0xFFD6874F),
+    Color(0xFF3AB2A9),
+    Color(0xFF636AB8),
+    Color(0xFF50A8D3),
+    Color(0xFFC26C96),
+    Color(0xFFBB983E),
+    Color(0xFFA281D1),
+  ];
+
+  /// Chart series colours for this brightness, in their fixed order.
+  List<Color> get series => isDark ? seriesDark : seriesLight;
+
+  /// Series colour for slot [i] (0-based). Slots past the eighth are not
+  /// invented: they share "Other" ([seriesOther]).
+  Color seriesAt(int i) =>
+      i >= 0 && i < series.length ? series[i] : seriesOther;
+
+  /// The neutral for "Other", "Last month" and other context marks: grey,
+  /// but still 3:1 against the page so the mark is visible.
+  Color get seriesOther =>
+      isDark ? const Color(0xFF6F706B) : const Color(0xFF868882);
+
   /// Default palettes (Sage).
   static const dark = sageDark;
   static const light = sageLight;

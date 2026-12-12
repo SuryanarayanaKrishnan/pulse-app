@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
 import '../../core/engine/nw_history.dart';
+import '../../core/icons/category_tint.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/recurring_providers.dart';
+import '../wealth/wealth_icons.dart';
 
 DateTime _dt(CalDate d) => DateTime(d.year, d.month, d.day);
 
@@ -148,12 +150,18 @@ class AssetsVsLiabilities extends StatelessWidget {
     final totalL = debts.values.fold(0.0, (a, b) => a + b);
     if (totalA <= 0 && totalL <= 0) return const SizedBox.shrink();
     final scale = totalA > totalL ? totalA : totalL;
-    Color shade(int i, int n, Color hue) =>
-        Color.lerp(hue, c.surfaceElevated, n <= 1 ? 0.0 : i / (n - 1) * 0.8)!;
     final aEntries = assets.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final lEntries = debts.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    // Each kind keeps its own palette colour (the one its icon wears), never
+    // a fading shade picked by rank.
+    final aTints = assetKindColors([
+      for (final e in aEntries) e.key,
+    ], dark: c.isDark);
+    final lTints = distinctColors([
+      for (final e in lEntries) (e.key, e.key == 'Cards' ? 5 : 3),
+    ], dark: c.isDark);
 
     Widget bar(
       String title,
@@ -231,13 +239,13 @@ class AssetsVsLiabilities extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               bar('You own', totalA, [
-                for (final (i, e) in aEntries.indexed)
-                  (e.key.label, e.value, shade(i, aEntries.length, c.accent)),
+                for (final e in aEntries)
+                  (e.key.label, e.value, aTints[e.key]!),
               ], const Key('bar_assets')),
               const SizedBox(height: Space.xl),
               bar('You owe', totalL, [
-                for (final (i, e) in lEntries.indexed)
-                  (e.key, e.value, shade(i, lEntries.length, c.warning)),
+                for (final e in lEntries)
+                  (e.key, e.value, lTints[e.key]!),
               ], const Key('bar_liabilities')),
             ],
           ),

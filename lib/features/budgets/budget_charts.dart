@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/icons/category_tint.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -42,8 +43,8 @@ class CashflowSection extends ConsumerWidget {
             labels: [for (final x in m) x.label],
             title: (i) => i == last ? '${m[i].label} so far' : m[i].label,
             series: [
-              ChartSeries('In', [for (final x in m) x.income], c.textTertiary),
-              ChartSeries('Out', [for (final x in m) x.spend], c.accent),
+              ChartSeries('In', [for (final x in m) x.income], c.seriesAt(0)),
+              ChartSeries('Out', [for (final x in m) x.spend], c.seriesAt(1)),
             ],
             extra: (i) => [
               (
@@ -141,7 +142,11 @@ class _CategoryTrendSectionState extends ConsumerState<CategoryTrendSection> {
             title: (k) => k == last ? '${t.labels[k]} so far' : t.labels[k],
             fill: true,
             series: [
-              ChartSeries(s.category.label, s.values, c.accent),
+              ChartSeries(
+                s.category.label,
+                s.values,
+                categoryTint(categoryTokenFor(s.category.id), dark: c.isDark),
+              ),
               ChartSeries(
                 'Average',
                 [for (final _ in s.values) s.average],

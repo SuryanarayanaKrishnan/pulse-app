@@ -21,8 +21,13 @@ class TreemapView extends StatelessWidget {
     required this.selectedId,
     required this.onSelect,
     this.height = 280,
+    this.colors = const {},
   });
   final List<TreemapEntry> entries;
+
+  /// A fill per entry id (a category's own colour). Entries without one fade
+  /// from the accent by rank.
+  final Map<String, Color> colors;
   final String? selectedId;
   final ValueChanged<String> onSelect;
   final double height;
@@ -63,6 +68,7 @@ class TreemapView extends StatelessWidget {
                 tiles: tiles,
                 entries: byId,
                 selectedId: selectedId,
+                colors: colors,
                 accent: c.accent,
                 base: c.surfaceElevated,
                 bg: c.isDark ? c.bg : c.surface,
@@ -84,6 +90,7 @@ class TreemapPainter extends CustomPainter {
     required this.tiles,
     required this.entries,
     required this.selectedId,
+    this.colors = const {},
     required this.accent,
     required this.base,
     required this.bg,
@@ -95,6 +102,7 @@ class TreemapPainter extends CustomPainter {
   final List<TreemapTile> tiles;
   final Map<String, TreemapEntry> entries;
   final String? selectedId;
+  final Map<String, Color> colors;
   final Color accent, base, bg, textColor;
   final bool dark;
   final TextStyle labelStyle, valueStyle;
@@ -122,7 +130,7 @@ class TreemapPainter extends CustomPainter {
         t.height,
       ).deflate(gap / 2);
       final rr = RRect.fromRectAndRadius(rect, const Radius.circular(Radii.sm));
-      final color = fill(i, tiles.length);
+      final color = colors[t.id] ?? fill(i, tiles.length);
       canvas.drawRRect(rr, Paint()..color = color);
       if (t.id == selectedId) {
         canvas.drawRRect(
@@ -137,11 +145,13 @@ class TreemapPainter extends CustomPainter {
       }
       final e = entries[t.id];
       if (e == null || rect.width < 54 || rect.height < 34) continue;
-      final fg =
-          ThemeData.estimateBrightnessForColor(Color.alphaBlend(color, bg)) ==
-              Brightness.dark
+      // Whichever of white or near-black reads better on this tile (WCAG
+      // contrast), so a label never sits light-on-light.
+      final tile = Color.alphaBlend(color, bg);
+      const ink = Color(0xFF101413);
+      final fg = _contrast(Colors.white, tile) >= _contrast(ink, tile)
           ? Colors.white
-          : const Color(0xFF101413);
+          : ink;
       void text(String s, TextStyle st, double dy) {
         final tp = TextPainter(
           text: TextSpan(
@@ -164,6 +174,12 @@ class TreemapPainter extends CustomPainter {
   bool shouldRepaint(TreemapPainter old) =>
       old.tiles != tiles ||
       old.selectedId != selectedId ||
+      old.colors != colors ||
       old.accent != accent ||
       old.dark != dark;
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
 }
