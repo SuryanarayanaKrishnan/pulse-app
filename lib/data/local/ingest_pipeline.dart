@@ -936,6 +936,60 @@ class IngestPipeline {
   /// salary placeholder) on the same Dubai day for the same amount: when a
   /// backfilled email finds exactly one, it is that payment. Any account, as
   /// a typed payment is often filed under Cash.
+  /// A card bill the person marked paid by hand, that this bank text or
+  /// email is the record of: a payment into the same card of the same amount
+  /// within [handPaidWindow], so far logged only by hand. Exactly one such
+  /// line, or none: two taps of the same amount are left for the person.
+  Future<StoredTxn?> _markedPaidByHand(
+    AccountRow account,
+    int amountMinor,
+    String currency,
+    Direction direction,
+    DateTime postedAt,
+  ) async {
+    if (direction != Direction.credit || account.type != 'credit_card') {
+      return null;
+    }
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.accountId.equals(account.id) &
+                  t.source.equals(TxnSource.manual.wire) &
+                  t.amountMinor.equals(amountMinor) &
+                  t.currency.equals(currency) &
+                  t.direction.equals('credit') &
+                  t.postedAt.isBetweenValues(
+                    postedAt.subtract(handPaidWindow),
+                    postedAt.add(handPaidWindow),
+                  ),
+            ))
+            .get();
+    List<String> srcs(TxRow t) => [
+      for (final s in jsonDecode(t.sources) as List) '$s',
+    ];
+    final hits = [
+      for (final t in rows)
+        if ((jsonDecode(t.tags) as List).contains(cardBillTag) &&
+            srcs(t).every((s) => s == 'manual'))
+          t,
+    ];
+    if (hits.length != 1) return null;
+    final t = hits.single;
+    return StoredTxn(
+      id: t.id,
+      accountId: t.accountId,
+      amountMinor: t.amountMinor,
+      currency: t.currency,
+      direction: direction,
+      postedAt: t.postedAt,
+      source: TxnSource.manual,
+      sources: srcs(t),
+      merchantRaw: t.merchantRaw,
+      merchantNormalized: t.merchantNormalized,
+    );
+  }
+
   Future<StoredTxn?> _typedInSameDay(
     TxnSource channel,
     int amountMinor,
@@ -1246,7 +1300,14 @@ class IngestPipeline {
                 direction,
                 postedAt,
               )
-            : null);
+            : null) ??
+        await _markedPaidByHand(
+          account,
+          p.amountMinor,
+          p.currency,
+          direction,
+          postedAt,
+        );
     if (dupe != null) {
       final sources = {
         ...(dupe.sources.isEmpty ? [dupe.source.wire] : dupe.sources),
