@@ -2,7 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/ai/ai_memory.dart';
 import 'package:pulse/core/ai/assistant_quick.dart'
-    show cashbackAnswer, goalDelayLine, goalsAnswer;
+    show
+        DueItem,
+        cashbackAnswer,
+        categoryLeftAnswer,
+        dueSoonAnswer,
+        goalDelayLine,
+        goalsAnswer;
 import 'package:pulse/core/ai/assistant_services.dart'
     show GoalBrief, GoalStatusLine;
 import 'package:pulse/core/ai/assistant_tools.dart';
@@ -275,6 +281,57 @@ void main() {
     expect(now.say, contains('this month'));
     expect(last.say, contains('last month'));
     expect(last.say, isNot(contains('this month')));
+  });
+
+  test('how much is left in groceries answers for groceries', () async {
+    final turn = await ask('how much is left in groceries');
+    expect(turn.say, contains('Groceries'));
+    expect(turn.say, isNot(contains('free until payday')));
+    expect(steps.last, contains('Groceries'));
+  });
+
+  test('the category left answer: left and per day, over, or no budget', () {
+    expect(
+      categoryLeftAnswer('Groceries', planned: 1500, spent: 900, daysLeft: 20),
+      'You have AED 600.00 left in Groceries: AED 900.00 of AED 1,500 '
+      'spent this month, about AED 30.00 a day for the 20 days left.',
+    );
+    expect(
+      categoryLeftAnswer('Dining', planned: 800, spent: 950, daysLeft: 5),
+      'Dining is AED 150.00 over its AED 800.00 budget this month.',
+    );
+    expect(
+      categoryLeftAnswer('Pets', planned: 0, spent: 40, daysLeft: 5),
+      startsWith('Pets has no budget yet.'),
+    );
+  });
+
+  test('what is due this week is a rule answer, never the model', () async {
+    for (final q in ['what is due this week', 'what bills are coming up']) {
+      final turn = await ask(q);
+      expect(turn.say, anyOf(contains('is due'), startsWith('Nothing is due')));
+    }
+    expect(steps, contains('Checking what comes off soon'));
+  });
+
+  test('the due soon answer: total, then soonest first, in the window', () {
+    final now = DateTime(2026, 12, 12, 9);
+    final items = <DueItem>[
+      (what: 'Netflix', amount: 55, on: DateTime(2026, 12, 18)),
+      (what: 'Cashback Card ••0937', amount: 3190, on: DateTime(2026, 12, 12)),
+      (what: 'Old', amount: 10, on: DateTime(2026, 12, 10)),
+      (what: 'Far', amount: 10, on: DateTime(2027, 1, 20)),
+    ];
+    expect(
+      dueSoonAnswer(items, now, days: 7),
+      'AED 3,245 is due this week:\n'
+      '12 Dec: Cashback Card ••0937, AED 3,190\n'
+      '18 Dec: Netflix, AED 55.00',
+    );
+    expect(
+      dueSoonAnswer(const [], now, days: 14),
+      'Nothing is due in the next 14 days.',
+    );
   });
 
   test('open Budget opens it', () async {

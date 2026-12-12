@@ -441,6 +441,54 @@ Future<AssistantTurn?> quickAnswer(
     return AssistantTurn('$verdict$card$goal', const []);
   }
 
+  // "How much is left in groceries?": that category's budget, not the
+  // overall number.
+  final leftIn = RegExp(
+    r'\b(left|remaining) (in|for|on) (my |the )?(.+?)( budget)?( this month)?$',
+  ).firstMatch(t);
+  if (leftIn != null &&
+      !RegExp(r'^(today|the month|this month|budget|my budget|it|payday)$')
+          .hasMatch(leftIn.group(4)!)) {
+    final cats = matchCategories(leftIn.group(4)!, await env.repo.categories());
+    if (cats.isNotEmpty) {
+      q.step('Checking your ${cats.first.label} budget');
+      final o = await env.repo.budgetOverview();
+      final line = o.lines
+          .where((l) => l.category.id == cats.first.id)
+          .firstOrNull;
+      return AssistantTurn(
+        categoryLeftAnswer(
+          cats.first.label,
+          planned: line?.planned ?? 0,
+          spent: line?.spent ?? 0,
+          daysLeft: o.daysLeft,
+        ),
+        const [],
+      );
+    }
+  }
+
+  // "What is due this week?": card payments and subscriptions, soonest first.
+  if (RegExp(
+        r"\b(what('?s| is| are)? (due|coming up|coming out)|bills? (coming|due)|upcoming (bills|payments|charges)|due (this|next) week|what bills|coming up this week)\b",
+      ).hasMatch(t) &&
+      !RegExp(r'\bcards?\b').hasMatch(t)) {
+    q.step('Checking what comes off soon');
+    final week = RegExp(r'\bweek\b').hasMatch(t);
+    final items = <DueItem>[
+      for (final c in await env.repo.myCards())
+        if (c.hasDueDate && c.balance > 0)
+          (what: '${c.name} ••${c.last4}', amount: c.balance, on: c.dueDate),
+      for (final sub in await env.services.subscriptions())
+        if (DateTime.tryParse(sub.nextOn) case final on?)
+          (what: sub.merchant, amount: sub.amountMinor / 100, on: on),
+    ];
+    return AssistantTurn(
+      dueSoonAnswer(items, q.now, days: week ? 7 : 14),
+      const [],
+    );
+  }
+
   if (RegExp(
     r'(safe to spend|can i (still )?spend|how much (can i|do i have|is) (left|spend)|left to spend|can i afford|how much (money )?(do i have )?left)',
   ).hasMatch(t)) {
@@ -967,4 +1015,48 @@ String goalsAnswer(List<GoalStatusLine> goals) {
   }
 
   return goals.map(line).join('\n');
+}
+
+/// A payment that comes off on a date: a card due or a subscription.
+typedef DueItem = ({String what, double amount, DateTime on});
+
+/// What comes off from today through the next [days] days, soonest first,
+/// with the total on top.
+String dueSoonAnswer(List<DueItem> items, DateTime now, {required int days}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final end = today.add(Duration(days: days));
+  final soon = [
+    for (final i in items)
+      if (!i.on.isBefore(today) && !i.on.isAfter(end)) i,
+  ]..sort((a, b) => a.on.compareTo(b.on));
+  final span = days == 7 ? 'this week' : 'in the next $days days';
+  if (soon.isEmpty) return 'Nothing is due $span.';
+  final total = soon.fold<double>(0, (a, i) => a + i.amount);
+  return [
+    '${_money(total)} is due $span:',
+    for (final i in soon) '${_date(i.on)}: ${i.what}, ${_money(i.amount)}',
+  ].join('\n');
+}
+
+/// How much is left in one category this month, and per day.
+String categoryLeftAnswer(
+  String label, {
+  required double planned,
+  required double spent,
+  required int daysLeft,
+}) {
+  if (planned <= 0) {
+    return '$label has no budget yet. You have spent ${_money(spent)} on it '
+        'this month.';
+  }
+  final left = planned - spent;
+  if (left <= 0) {
+    return '$label is ${_money(-left)} over its ${_money(planned)} budget '
+        'this month.';
+  }
+  final perDay = daysLeft > 0
+      ? ', about ${_money(left / daysLeft)} a day for the $daysLeft days left'
+      : '';
+  return 'You have ${_money(left)} left in $label: ${_money(spent)} of '
+      '${_money(planned)} spent this month$perDay.';
 }
