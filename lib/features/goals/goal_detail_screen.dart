@@ -79,10 +79,51 @@ class _Body extends ConsumerWidget {
       cancel: 'Keep it',
       confirm: 'Delete',
     );
-    if (ok != true) return;
-    await ref.read(goalServiceProvider).delete(v.id);
+    if (ok != true || !context.mounted) return;
+    final service = ref.read(goalServiceProvider);
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final goal = v.record;
+    final history = [...v.contributions];
+    await service.delete(v.id);
     invalidateGoals(ref);
     if (context.mounted) _back(context);
+    _undoNote(messenger, '${goal.name} deleted', () async {
+      await service.restore(goal, history);
+      invalidateGoalsIn(container);
+    });
+  }
+
+  Future<void> _removeContribution(
+    BuildContext context,
+    WidgetRef ref,
+    GoalContribution h,
+  ) async {
+    final service = ref.read(goalServiceProvider);
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await service.removeContribution(h.id);
+    invalidateGoals(ref);
+    _undoNote(messenger, 'Entry removed', () async {
+      await service.restoreContribution(h);
+      invalidateGoalsIn(container);
+    });
+  }
+
+  static void _undoNote(
+    ScaffoldMessengerState? messenger,
+    String text,
+    Future<void> Function() undo,
+  ) {
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text(text),
+          action: SnackBarAction(label: 'Undo', onPressed: undo),
+        ),
+      );
   }
 
   @override
@@ -301,12 +342,7 @@ class _Body extends ConsumerWidget {
                         IconButton(
                           tooltip: 'Remove',
                           icon: const Icon(Icons.close_rounded, size: 18),
-                          onPressed: () async {
-                            await ref
-                                .read(goalServiceProvider)
-                                .removeContribution(h.id);
-                            invalidateGoals(ref);
-                          },
+                          onPressed: () => _removeContribution(context, ref, h),
                         ),
                       ],
                     ),

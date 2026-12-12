@@ -223,7 +223,7 @@ class _Line extends StatelessWidget {
     final t = line.tx;
     final e = evidenceOf(t);
     return ListRow(
-      leading: CategoryIcon.well(t.category),
+      leading: MerchantMark.forTx(t),
       title: t.merchant,
       subtitle: [
         DateFormat('d MMM').format(t.date),

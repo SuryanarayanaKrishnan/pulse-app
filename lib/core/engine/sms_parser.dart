@@ -175,7 +175,13 @@ final _offerOnly = RegExp(
   // still books.
   r'|\bwill be (?:credited|paid|added|refunded|deposited)\b'
   r'|\b(?:get|receive)\b(?:[^.]|\.(?=\d)){0,60}?\bcashback\b'
-  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
+  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact|make|complete|order|top ?up)\b'
+  // A wallet welcome credit that only lands after a first action, said in
+  // the present tense: "AED 10 credited to your botim wallet on your first
+  // transfer", "AED 50 credited ... upon completing your first top-up"
+  // (#314 wallet surface). Past-tense credits with no condition still book.
+  r'|\b(?:credited|added|loaded|deposited)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:on|for) your first\b'
+  r'|\bupon (?:completing|making|your first)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
   r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b',
   caseSensitive: false,
 );

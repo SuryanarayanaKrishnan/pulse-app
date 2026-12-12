@@ -119,7 +119,7 @@ class TxTile extends ConsumerWidget {
     );
     return ListRow(
       leading: switch (selected) {
-        null => CategoryIcon.well(tx.category),
+        null => MerchantMark.forTx(tx),
         final on => Icon(
           on ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
           key: Key('tx_select_${tx.id}'),
