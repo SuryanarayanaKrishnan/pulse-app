@@ -369,24 +369,12 @@ class DocumentDetailScreen extends ConsumerWidget {
                     destructive: true,
                     secondary: true,
                     onPressed: () async {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: Text('Delete ${d.title}?'),
-                          content: const Text(
-                            'The photos and its reminder are removed from this phone.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: const Text('Cancel'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text('Delete'),
-                            ),
-                          ],
-                        ),
+                      final ok = await confirmAction(
+                        context,
+                        title: 'Delete ${d.title}?',
+                        message: 'The photos and its reminder are removed from this phone.',
+                        cancel: 'Cancel',
+                        confirm: 'Delete',
                       );
                       if (ok != true) return;
                       await svc.deleteDocument(d.id);
