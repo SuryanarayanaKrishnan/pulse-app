@@ -643,6 +643,19 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
+  // "What is my credit utilisation?": how much of each limit is in use.
+  if (RegExp(
+    r'\b(utili[sz]ation|utili[sz]ed|credit limits?|of my limits?|limit (left|used)|available credit)\b',
+  ).hasMatch(t)) {
+    q.step('Checking your card limits');
+    final cards = [
+      for (final c in await env.repo.myCards())
+        if (c.limit > 0)
+          (what: '${c.name} ••${c.last4}', balance: c.balance, limit: c.limit),
+    ];
+    return AssistantTurn(utilisationAnswer(cards), const []);
+  }
+
   if (RegExp(
     r'\b(my cards|card due|cards due|when is my .*due|due date|what do i owe|how much do i owe|card bills?|card balances?|total (card )?balance)\b',
   ).hasMatch(t)) {
@@ -1110,4 +1123,33 @@ String monthCompareAnswer({
       ? ', ${_money(diff)} more.'
       : ', ${_money(-diff)} less.';
   return '$head$verdict Last month came to ${_money(lastWhole)} in all.';
+}
+
+/// How much of the card limits is in use, overall and per card, highest
+/// first, with what it would take to bring the highest under 30%.
+String utilisationAnswer(
+  List<({String what, double balance, double limit})> cards,
+) {
+  if (cards.isEmpty) {
+    return 'None of your cards has a credit limit saved yet. Add it on the '
+        'card in Cards and I can say how much of it you are using.';
+  }
+  String pct(double used, double limit) => '${(used / limit * 100).round()}%';
+  final used = cards.fold<double>(0, (a, c) => a + c.balance);
+  final limit = cards.fold<double>(0, (a, c) => a + c.limit);
+  final sorted = [...cards]
+    ..sort((a, b) => (b.balance / b.limit).compareTo(a.balance / a.limit));
+  final top = sorted.first;
+  final over = top.balance - top.limit * 0.3;
+  final hint = over > 0
+      ? ' Paying ${_money(over)} off ${top.what} would bring it under 30%, '
+            'a common rule of thumb for card use.'
+      : ' Every card is under 30%, a common rule of thumb for card use.';
+  return [
+    'You are using ${_money(used)} of ${_money(limit)} in limits '
+        '(${pct(used, limit)}).$hint',
+    for (final c in sorted)
+      '${c.what}: ${_money(c.balance)} of ${_money(c.limit)} '
+          '(${pct(c.balance, c.limit)})',
+  ].join('\n');
 }
