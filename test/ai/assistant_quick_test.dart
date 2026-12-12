@@ -508,7 +508,7 @@ void main() {
   test('paid car loan proposes a payment', () async {
     final turn = await ask('paid 2000 car loan');
     expect(turn.proposals, hasLength(1));
-    expect(turn.proposals.single.summary, contains('2,000'));
+    expect(turn.proposals.single.summary, contains('2000.00'));
   });
 
   test('a loan offer phrased as an add books nothing', () async {
