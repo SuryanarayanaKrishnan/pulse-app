@@ -377,7 +377,7 @@ class _CheckRow extends StatelessWidget {
       child: Column(
         children: [
           ListRow(
-            leading: CategoryIcon.well(tx.category),
+            leading: MerchantMark.forTx(tx),
             title: tx.merchant,
             subtitle: DateFormat('d MMM, HH:mm').format(tx.date),
             trailing: Text(

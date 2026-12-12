@@ -11,8 +11,25 @@ import 'merchants.dart';
 
 /// Words that carry no identity and never contribute initials.
 const _noise = {
-  'THE', 'AND', 'OF', 'UAE', 'DUBAI', 'ABU', 'DHABI', 'LLC', 'LTD', 'FZ',
-  'FZE', 'MOE', 'MALL', 'BRANCH', 'STORE', 'SHOP', 'ONLINE', 'PAYMENT', 'PURCHASE',
+  'THE',
+  'AND',
+  'OF',
+  'UAE',
+  'DUBAI',
+  'ABU',
+  'DHABI',
+  'LLC',
+  'LTD',
+  'FZ',
+  'FZE',
+  'MOE',
+  'MALL',
+  'BRANCH',
+  'STORE',
+  'SHOP',
+  'ONLINE',
+  'PAYMENT',
+  'PURCHASE',
 };
 
 class MerchantMonogram {
@@ -64,8 +81,11 @@ MerchantMonogram merchantMonogram(String raw) {
     hash ^= unit;
     hash = (hash * 0x01000193) & 0xffffffff;
   }
-  return MerchantMonogram(
-    initials,
-    hash % MerchantMonogram.paletteSize,
-  );
+  // FNV's low bits spread poorly, so a modulo of 8 put most merchants on two
+  // or three colours. Mix the high bits down first (a standard integer
+  // finaliser) so neighbouring rows rarely share a colour.
+  hash ^= hash >> 16;
+  hash = (hash * 0x45d9f3b) & 0xffffffff;
+  hash ^= hash >> 16;
+  return MerchantMonogram(initials, hash % MerchantMonogram.paletteSize);
 }
