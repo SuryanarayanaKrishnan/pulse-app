@@ -25,6 +25,7 @@ import '../../core/engine/recurring.dart' as recurring;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart' as eng;
 import '../../core/engine/types.dart' show Direction, TxnSource;
+import '../../core/engine/user_edits.dart';
 import '../api/api_exception.dart';
 import '../api/dto.dart';
 import '../cap_snapshot.dart';
@@ -229,6 +230,7 @@ class LocalPulseRepository
       othersShare: _aed(othersMinor),
       foreign: _fxOf(t.tags),
       refund: _isRefund(t),
+      edited: t.tags.contains('"$userEditedTag"'),
     );
   }
 
@@ -964,6 +966,90 @@ class LocalPulseRepository
     );
   }
 
+  // ---- edits by hand --------------------------------------------------------
+
+  @override
+  Future<TxEditUndo> editTransaction(
+    String txId, {
+    String? merchant,
+    double? amount,
+    DateTime? date,
+  }) async {
+    final row =
+        await (db.select(db.transactions)
+              ..where((t) => t.id.equals(txId) & t.deletedAt.isNull()))
+            .getSingleOrNull();
+    if (row == null) {
+      throw ApiException(
+        message: 'That payment is no longer here.',
+        code: 'not_found',
+      );
+    }
+    final name = merchant?.trim();
+    if (name != null && name.isEmpty) {
+      throw ApiException(
+        message: 'Give the payment a name.',
+        code: 'merchant_required',
+      );
+    }
+    final minor = amount == null ? null : (amount.abs() * 100).round();
+    if (minor == 0) {
+      throw ApiException(
+        message: 'Enter an amount above zero.',
+        code: 'amount_required',
+      );
+    }
+    final current = (row.merchantNormalized ?? row.merchantRaw ?? '').trim();
+    final nameChanged = name != null && name != current;
+    final amountChanged =
+        minor != null && (minor != row.amountMinor || row.currency != 'AED');
+    final on = date?.toUtc();
+    final dateChanged = on != null && on != row.postedAt.toUtc();
+    final undo = TxEditUndo(txId, row);
+    if (!nameChanged && !amountChanged && !dateChanged) return undo;
+    final tags = tagsAfterEdit(
+      [for (final t in jsonDecode(row.tags) as List) '$t'],
+      merchant: nameChanged,
+      amount: amountChanged,
+      date: dateChanged,
+      amountMinor: row.amountMinor,
+      currency: row.currency,
+      postedAt: row.postedAt,
+    );
+    await (db.update(db.transactions)..where((t) => t.id.equals(txId))).write(
+      TransactionsCompanion(
+        // The bank's own text stays in merchantRaw ("Original text").
+        merchantNormalized: nameChanged ? Value(name) : const Value.absent(),
+        // Typed in AED: a payment made in another currency now counts at
+        // what the user says it cost.
+        amountMinor: amountChanged ? Value(minor) : const Value.absent(),
+        currency: amountChanged ? const Value('AED') : const Value.absent(),
+        postedAt: dateChanged ? Value(on) : const Value.absent(),
+        tags: Value(jsonEncode(tags)),
+        reviewed: const Value(true),
+      ),
+    );
+    return undo;
+  }
+
+  @override
+  Future<void> undoTransactionEdit(TxEditUndo undo) async {
+    final before = undo.before;
+    if (before is! TxRow || before.id != undo.txId) return;
+    await (db.update(
+      db.transactions,
+    )..where((t) => t.id.equals(undo.txId))).write(
+      TransactionsCompanion(
+        merchantNormalized: Value(before.merchantNormalized),
+        amountMinor: Value(before.amountMinor),
+        currency: Value(before.currency),
+        postedAt: Value(before.postedAt),
+        tags: Value(before.tags),
+        reviewed: Value(before.reviewed),
+      ),
+    );
+  }
+
   // ---- manual salary ------------------------------------------------------
 
   static const _salaryKey = 'salary.manual';
@@ -973,11 +1059,7 @@ class LocalPulseRepository
     final raw = await db.setting(_salaryKey);
     if (raw == null || raw.isEmpty) return null;
     try {
-      final m = jsonDecode(raw) as Map;
-      final a = m['amountMinor'] as int, d = m['day'] as int;
-      return a > 0 && d >= 1 && d <= 31
-          ? ManualSalary(amountMinor: a, day: d)
-          : null;
+      return ManualSalary.fromJson(jsonDecode(raw) as Map);
     } on Object {
       return null;
     }
@@ -987,9 +1069,7 @@ class LocalPulseRepository
   Future<void> setManualSalary(ManualSalary? salary) async {
     await db.putSetting(
       _salaryKey,
-      salary == null
-          ? ''
-          : jsonEncode({'amountMinor': salary.amountMinor, 'day': salary.day}),
+      salary == null ? '' : jsonEncode(salary.toJson()),
     );
     await _planSalary();
   }
@@ -1070,9 +1150,10 @@ class LocalPulseRepository
       if (real.amountMinor != s.amountMinor &&
           real.amountMinor >= 50000 &&
           real.currency == 'AED') {
+        // The real credit is one payday's pay: frequency and employer stay.
         await db.putSetting(
           _salaryKey,
-          jsonEncode({'amountMinor': real.amountMinor, 'day': s.day}),
+          jsonEncode(s.copyWith(amountMinor: real.amountMinor).toJson()),
         );
       }
       return;
@@ -1090,11 +1171,13 @@ class LocalPulseRepository
           TransactionsCompanion.insert(
             id: planId,
             accountId: acct.id,
-            amountMinor: s.amountMinor,
+            // Pay that is not monthly is projected as its monthly figure
+            // (the budget month is unchanged).
+            amountMinor: s.monthlyMinor,
             direction: 'credit',
             categoryId: Value(await _categoryId(SpendCategory.salary)),
-            merchantRaw: const Value('Salary'),
-            merchantNormalized: const Value('Salary'),
+            merchantRaw: Value(s.employer ?? 'Salary'),
+            merchantNormalized: Value(s.employer ?? 'Salary'),
             notes: const Value(
               'Added from the salary you entered. Replaced when the real credit arrives.',
             ),

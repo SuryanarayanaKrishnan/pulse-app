@@ -23,7 +23,7 @@ class CreditCapacitySection extends ConsumerWidget {
         for (final k in cards)
           DbrCard(name: k.name, limitMinor: (k.limit * 100).round()),
       ],
-      salaryMinor: salary?.amountMinor,
+      salaryMinor: salary?.monthlyMinor,
     );
     if (r.totalLimitMinor == 0) return const SizedBox.shrink();
     final c = context.pc;
@@ -169,7 +169,7 @@ class DbrNewCardNote extends ConsumerWidget {
         for (final k in cards)
           DbrCard(name: k.name, limitMinor: (k.limit * 100).round()),
       ],
-      salaryMinor: salary?.amountMinor,
+      salaryMinor: salary?.monthlyMinor,
     );
     final text = switch (r.level) {
       DbrLevel.over => 'Your debt burden is over the 50% cap, so a bank may decline a new card.',

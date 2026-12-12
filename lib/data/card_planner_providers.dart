@@ -52,7 +52,7 @@ final churnPlanProvider = FutureProvider<ChurnPlan?>((ref) async {
   if (spend == null || spend <= 0) return null;
   final offers = await ref.watch(welcomeOffersProvider.future);
   final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
-  final salary = ref.watch(manualSalaryProvider).value?.amountMinor;
+  final salary = ref.watch(manualSalaryProvider).value?.monthlyMinor;
   final dbr = computeDbr(
     cards: [
       for (final k in cards)
