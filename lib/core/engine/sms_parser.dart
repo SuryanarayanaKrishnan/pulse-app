@@ -928,9 +928,23 @@ class ParserRegistry {
         parsed = parsed.copyWith(merchantRaw: 'Card payment');
       }
     }
+    // A landed bank cashback credit with no shop named is still named, like
+    // wallet cashback (#365): Activity should not show a blank merchant.
+    if (parsed != null &&
+        parsed.direction == Direction.credit &&
+        (parsed.merchantRaw?.trim() ?? '').isEmpty &&
+        _cashbackCreditWording.hasMatch(text)) {
+      parsed = parsed.copyWith(merchantRaw: 'Cashback');
+    }
     return parsed;
   }
 }
+
+final _cashbackCreditWording = RegExp(
+  r'\bcashback\b(?:[^.]|\.(?=\d)){0,60}?\b(?:credited|credit|received|posted|added)\b'
+  r'|\b(?:credited|received)\b(?:[^.]|\.(?=\d)){0,40}?\bcashback\b',
+  caseSensitive: false,
+);
 
 // A dot inside an amount ("AED 2,000.00") is not the end of a sentence.
 final _cardBillWording = RegExp(
