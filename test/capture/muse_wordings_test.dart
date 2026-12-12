@@ -105,6 +105,17 @@ void main() {
           last4: '1234',
           dir: Direction.debit,
         ),
+        // #259 follow-up from Muse on #266: FAB's comma-separated block.
+        for (final s in ['FAB', 'UNKNOWN'])
+          (
+            id: '259-fab-commas-$s',
+            sender: s,
+            text: 'Debit Card Purchase\nDebit, Account XXXX5678, Card XXXX1234, AED 99.99, AMAZON AE DUBAI AE, 12/03/26 11:20\nAvailable Balance AED 6,000.00',
+            minor: 9999,
+            merchant: 'AMAZON AE DUBAI AE',
+            last4: '1234',
+            dir: Direction.debit,
+          ),
       ];
 
   for (final c in cases) {

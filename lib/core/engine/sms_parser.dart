@@ -193,6 +193,11 @@ final List<Template> commonTemplates = [
   tpl(
     r'(?:purchase|transaction|payment)\b.{0,30}?card(?: ending| no\.?| number)?: ?{L4} amount: ?{AMT} (?:at|merchant|location): ?{M}',
   ),
+  // Comma-separated block ("Debit Card Purchase / Debit, Account XXXX5678,
+  // Card XXXX1234, AED 99.99, AMAZON AE DUBAI AE, 12/03/26 11:20"; FAB).
+  tpl(
+    r'(?:debit |credit )?card purchase\b[^:]{0,60}?\bcard {L4}, ?{AMT}, ?{M}',
+  ),
   // Arabic purchase alerts ("تمت عملية شراء بمبلغ AED 45.00 باستخدام البطاقة
   // المنتهية بـ 1234 لدى كارفور"). Arabic digits and درهم are turned into
   // ASCII and AED first (normaliseArabicAlert).
