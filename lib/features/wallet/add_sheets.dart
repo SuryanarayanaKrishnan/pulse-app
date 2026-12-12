@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/vault_service.dart' show vaultTypeForAsset;
 import '../vault/held_at.dart';
+import 'loan_terms.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 double? _parseAmount(String s) {
@@ -625,6 +626,8 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
   final _name = TextEditingController();
   final _value = TextEditingController();
   final _heldAt = TextEditingController();
+  final _terms = LoanTermsDraft();
+  bool _showTerms = false;
   bool _busy = false;
 
   @override
@@ -632,8 +635,11 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
     _name.dispose();
     _value.dispose();
     _heldAt.dispose();
+    _terms.dispose();
     super.dispose();
   }
+
+  bool get _withTerms => _kind == AssetKind.liability && _showTerms;
 
   /// The name is optional: "Gold" or "Loan or debt" is enough to start.
   String get _kindName =>
@@ -642,15 +648,20 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
   Future<void> _save() async {
     final v = _parseAmount(_value.text);
     if (v == null) return;
+    final termsProblem = _withTerms ? _terms.problem : null;
+    if (termsProblem != null) {
+      _fail(context, ApiException(message: termsProblem));
+      return;
+    }
     setState(() => _busy = true);
     try {
-      final a = await ref
-          .read(repositoryProvider)
-          .addAsset(
-            name: _name.text.trim().isEmpty ? _kindName : _name.text.trim(),
-            kind: _kind,
-            value: v,
-          );
+      final repo = ref.read(repositoryProvider);
+      final a = await repo.addAsset(
+        name: _name.text.trim().isEmpty ? _kindName : _name.text.trim(),
+        kind: _kind,
+        value: v,
+      );
+      if (_withTerms) await repo.saveLoanDetails(a.id, _terms.toDetails());
       final problem = await saveHeldAt(
         ref,
         sourceRef:
@@ -729,6 +740,20 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
             _ => 'Held at, e.g. bank or platform',
           },
         ),
+        if (_kind == AssetKind.liability) ...[
+          const SizedBox(height: Space.md),
+          if (_showTerms)
+            LoanTermsFields(_terms)
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('add_loan_terms'),
+                onPressed: () => setState(() => _showTerms = true),
+                child: const Text('Add rate, monthly payment and dates'),
+              ),
+            ),
+        ],
         const SizedBox(height: Space.xl),
         PrimaryButton(
           label: 'Add',
@@ -800,13 +825,32 @@ class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
   late final _value = TextEditingController(text: _plain(widget.asset.value));
   bool _busy = false;
 
+  /// A loan's terms, once read (null for anything else).
+  LoanTermsDraft? _terms;
+
   static String _plain(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.asset.isLiability) _loadTerms();
+  }
+
+  Future<void> _loadTerms() async {
+    try {
+      final d = await ref.read(repositoryProvider).loanDetails(widget.asset.id);
+      if (d != null && mounted) setState(() => _terms = LoanTermsDraft(d));
+    } on Object {
+      // No terms to show; the name and amount still edit.
+    }
+  }
 
   @override
   void dispose() {
     _name.dispose();
     _value.dispose();
+    _terms?.dispose();
     super.dispose();
   }
 
@@ -814,15 +858,23 @@ class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
       _name.text.trim().isNotEmpty && _parseAmount(_value.text) != null;
 
   Future<void> _save() async {
+    final terms = _terms;
+    final problem = terms?.problem;
+    if (problem != null) {
+      _fail(context, ApiException(message: problem));
+      return;
+    }
     setState(() => _busy = true);
     try {
-      await ref
-          .read(repositoryProvider)
-          .updateAsset(
-            widget.asset.id,
-            name: _name.text.trim(),
-            value: _parseAmount(_value.text)!,
-          );
+      final repo = ref.read(repositoryProvider);
+      await repo.updateAsset(
+        widget.asset.id,
+        name: _name.text.trim(),
+        value: _parseAmount(_value.text)!,
+      );
+      if (terms != null) {
+        await repo.saveLoanDetails(widget.asset.id, terms.toDetails());
+      }
       ref.invalidate(assetsProvider);
       ref.invalidate(netWorthProvider);
       if (mounted) Navigator.of(context).pop();
@@ -872,6 +924,10 @@ class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
             ),
             onChanged: (_) => setState(() {}),
           ),
+          if (_terms != null) ...[
+            const SizedBox(height: Space.lg),
+            LoanTermsFields(_terms!),
+          ],
           const SizedBox(height: Space.xl),
           PrimaryButton(
             key: const Key('edit_asset_save'),
