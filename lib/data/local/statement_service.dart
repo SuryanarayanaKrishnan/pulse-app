@@ -9,6 +9,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/ai/local_model.dart';
+import '../../core/ai/statement_ai.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' as dd;
 import '../../core/engine/sheet_import.dart' show parseCsv, readXlsx;
@@ -17,6 +19,7 @@ import '../../core/engine/statement_import.dart';
 import '../../core/engine/statement_match.dart';
 import '../../core/engine/statement_parser.dart';
 import '../../core/engine/statement_passwords.dart';
+import '../../core/engine/ocr_statement.dart';
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/statement_transfers.dart';
 import '../../core/engine/types.dart';
@@ -25,6 +28,7 @@ import '../statements.dart';
 import 'database.dart';
 import 'ids.dart';
 import 'ingest_pipeline.dart';
+import 'statement_ocr.dart';
 import 'statement_txns.dart';
 import 'card_dues_store.dart';
 
@@ -209,8 +213,19 @@ class LocalStatementService {
     this.onTransfer,
     this.pipeline,
     this.onDuesChanged,
+    StatementPageReader? pageReader,
+    this.model,
   }) : _extractor = extractor ?? const PdfrxTextExtractor(),
-       _locked = locked ?? MemoryLockedFileStore();
+       _locked = locked ?? MemoryLockedFileStore(),
+       _pages = pageReader ?? const NoStatementPageReader();
+
+  /// Reads photos and scanned PDFs with the phone's own text recognition.
+  final StatementPageReader _pages;
+
+  /// The on-device model, asked about rows the rules could not read on a
+  /// photo or scan. Null (or not downloaded): the rules alone, and the
+  /// statement says which rows it could not read.
+  final LocalModel? model;
 
   final PulseDatabase db;
   final StatementPasswordStore passwords;
@@ -343,7 +358,7 @@ class LocalStatementService {
     final format = sniffFormat(bytes, filename);
     institution ??= _detectFromFilename(filename);
     if (format == StatementFormat.xls ||
-        format == StatementFormat.image ||
+        (format == StatementFormat.image && !_pages.available) ||
         format == StatementFormat.unknown) {
       throw StatementImportException.wrongFormat(format)
           .copyWith(filename: filename);
@@ -358,7 +373,17 @@ class LocalStatementService {
     // Tables and text are read before anything is stored, so a failure leaves
     // no half-imported row behind.
     ParsedStatement? parsed;
-    if (format != StatementFormat.pdf) {
+    List<ParsedStatement>? photo;
+    if (format == StatementFormat.image) {
+      final pages = await _pages.readImage(bytes, filename);
+      photo = await _readPages(pages, institution);
+      if (photo.isEmpty) {
+        throw StatementImportException.photoUnreadable.copyWith(
+          filename: filename,
+        );
+      }
+      institution ??= photo.first.institution;
+    } else if (format != StatementFormat.pdf) {
       try {
         parsed = _readNonPdf(
           format,
@@ -383,6 +408,12 @@ class LocalStatementService {
             source: Value(source),
           ),
         );
+    if (photo != null) {
+      return StatementUpload(
+        id,
+        lines: await _storeAll(id, photo, institution),
+      );
+    }
     if (parsed != null) {
       final r = await _store(id, parsed, parsed.institution ?? institution);
       return StatementUpload(id, lines: r);
@@ -558,7 +589,16 @@ class LocalStatementService {
         break;
     }
     await _locked.remove(id);
-    if (looksScanned(read.text)) return fail(StatementImportException.scanned);
+    if (looksScanned(read.text)) {
+      if (!_pages.available) return fail(StatementImportException.scanned);
+      final pages = await _pages.readScannedPdf(bytes, candidates);
+      final all = await _readPages(pages, institution);
+      if (all.isEmpty) return fail(StatementImportException.scanned);
+      return (
+        null,
+        await _storeAll(id, all, institution ?? all.first.institution),
+      );
+    }
     final inst = institution ?? _detect(read.text);
     final all = parseStatements(read.text, institution: inst);
     if (all.isEmpty) {
@@ -570,6 +610,37 @@ class LocalStatementService {
       );
     }
     return (null, await _storeAll(id, all, inst));
+  }
+
+  /// A photo's or scan's pages, read: rows rebuilt from the recogniser's
+  /// boxes, then the same rule parser a text PDF goes through. Rows with an
+  /// amount the rules could not read go to the on-device model when there is
+  /// one; whatever is still unread is listed in the statement's warnings so
+  /// the screen can say which rows to check.
+  Future<List<ParsedStatement>> _readPages(
+    List<OcrPage> pages,
+    String? institution,
+  ) async {
+    if (pages.every((p) => p.lines.isEmpty)) return const [];
+    final text = ocrStatementText(pages);
+    final inst = institution ?? detectStatementIssuer(text);
+    final all = parseStatements(text, institution: inst);
+    if (all.isEmpty) return const [];
+    final first = all.first..institution ??= inst;
+    final m = model;
+    if (m != null && statementBalances(first) != true) {
+      final extra = await readUnreadRows(m, text, first);
+      if (extra.isNotEmpty) {
+        first.lines
+          ..addAll(extra)
+          ..sort((a, b) => a.postedOn.compareTo(b.postedOn));
+        first.warnings.add('${extra.length} rows read by on-device AI');
+      }
+    }
+    for (final row in unreadMoneyRows(text, first)) {
+      first.warnings.add('unread row: $row');
+    }
+    return all;
   }
 
   /// Stores every account a statement file holds. The first is [id]; each

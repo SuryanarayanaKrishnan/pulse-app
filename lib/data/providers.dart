@@ -59,6 +59,7 @@ import 'local/ingest_pipeline.dart';
 import 'local/local_repository.dart';
 import 'mock_repository.dart';
 import 'models.dart';
+import 'local/statement_ocr.dart';
 import 'local/statement_service.dart';
 import 'statement_password_store.dart';
 import 'rules.dart';
@@ -646,6 +647,13 @@ final Provider<LocalStatementService?> localStatementServiceProvider =
         db: db,
         passwords: ref.watch(statementPasswordStoreProvider),
         locked: kIsWeb ? MemoryLockedFileStore() : PrivateLockedFileStore(),
+        // Photos and scanned PDFs: read on the phone, never uploaded.
+        pageReader: kIsWeb
+            ? const NoStatementPageReader()
+            : const MlKitStatementPageReader(),
+        // Rows the rules cannot read on a photo go to the on-device model,
+        // only when it is downloaded and AI is allowed (Pro).
+        model: ref.watch(aiLocalModelProvider),
         pipeline: ref.watch(ingestPipelineProvider),
         onDuesChanged: () async {
           await ref.read(cardDueRemindersProvider)?.reschedule();
