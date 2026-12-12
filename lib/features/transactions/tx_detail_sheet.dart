@@ -23,6 +23,7 @@ import '../../data/splits_util.dart';
 import '../splits/quick_split.dart';
 import '../splits/tx_split_row.dart';
 import '../../data/repository.dart' show cashAccountKey;
+import 'edit_tx_sheet.dart';
 import 'paid_with.dart';
 import 'recategorise_sheet.dart';
 
@@ -114,6 +115,36 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
         );
       }
     }
+  }
+
+  /// Fix the name, amount or day. Like delete, the sheet then closes and the
+  /// list shows the fix, with Undo (a note under an open sheet is hidden).
+  Future<void> _edit() async {
+    final result = await showPulseSheet<TxEditResult>(
+      context,
+      builder: (_) => EditTxSheet(tx: widget.tx),
+    );
+    if (result == null || !mounted) return;
+    final repo = ref.read(repositoryProvider);
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    invalidateLedger(ref);
+    Navigator.of(context).pop();
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text('Updated ${result.tx.merchant}'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              await repo.undoTransactionEdit(result.undo);
+              invalidateLedgerIn(container);
+            },
+          ),
+        ),
+      );
   }
 
   bool _forgot = false;
@@ -262,6 +293,20 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
           RowGroup(
             padding: EdgeInsets.zero,
             children: [
+              ListRow(
+                key: const Key('tx_edit'),
+                dense: true,
+                leading: Icon(
+                  Icons.edit_outlined,
+                  size: 22,
+                  color: c.textSecondary,
+                ),
+                title: 'Name, amount or date',
+                subtitle: tx.edited ? 'Edited by you' : null,
+                trailing: Text('Edit', style: context.tt.bodyMedium),
+                chevron: true,
+                onTap: _edit,
+              ),
               ListRow(
                 dense: true,
                 leading: CategoryIcon(_cat, size: 22),

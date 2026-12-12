@@ -150,6 +150,13 @@ final _paymentReceived = RegExp(
   caseSensitive: false,
 );
 
+/// A payment that says it went to a card: "payment of AED 610 received
+/// towards your Credit Card", "your payment for the ADCB card".
+final _cardBillReceipt = RegExp(
+  r'\bPAYMENT\b(?:[^.]|\.(?=\d)){0,60}?\b(?:TOWARDS|FOR|TO|INTO|ON)\s+(?:YOUR\s+|THE\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD\b',
+  caseSensitive: false,
+);
+
 /// A shop giving money back onto a card: "Refund of AED 120 from NOON",
 /// "A credit of AED 1,250 at NOON DUBAI has been posted to your card"
 /// (#221). It reads like a payment into the card, but it is a refund.
@@ -299,6 +306,19 @@ OwnTransferVerdict? classifyOwnTransfer({
     return OwnTransferVerdict(
       OwnTransferKind.cardBill,
       'A payment into your ${_label(source)}',
+    );
+  }
+  // The bank's receipt for a card bill, posted on the paying account because
+  // it names no card digits: "we have received your payment of AED 2,450
+  // towards your Emirates Islamic Credit Card". Not income.
+  if (!source.isCard &&
+      source.type != 'wallet' &&
+      _paymentReceived.hasMatch(body) &&
+      _cardBillReceipt.hasMatch(body) &&
+      !_shopCredit.hasMatch(body)) {
+    return const OwnTransferVerdict(
+      OwnTransferKind.cardBill,
+      'A receipt for your card bill payment',
     );
   }
   if (!source.isCard && _transferMarker.hasMatch(body)) {

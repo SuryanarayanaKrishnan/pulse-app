@@ -98,7 +98,7 @@ class _State extends ConsumerState<SplitFromTransactionSheet> {
                 for (final t in rows)
                   ListRow(
                     key: ValueKey('split-tx-${t.id}'),
-                    leading: CategoryIcon.well(t.category),
+                    leading: MerchantMark.forTx(t),
                     title: t.merchant,
                     subtitle:
                         '${DateFormat('d MMM').format(t.date)} · ${Money.aed(t.amount)}',

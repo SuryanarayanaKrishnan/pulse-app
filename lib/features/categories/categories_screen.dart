@@ -14,6 +14,66 @@ import '../../data/providers.dart';
 import 'icon_picker.dart';
 import '../coach/coach.dart';
 
+/// Categories taken out of the pickers; listed at the end so they can come
+/// back.
+final hiddenCategoriesProvider = FutureProvider<List<SpendCategory>>(
+  (ref) => ref.watch(repositoryProvider).hiddenCategories(),
+);
+
+/// Refreshes every list a category's name or visibility shows in.
+void _invalidateCategories(ProviderContainer c) => c
+  ..invalidate(categoriesProvider)
+  ..invalidate(hiddenCategoriesProvider)
+  ..invalidate(transactionsProvider)
+  ..invalidate(budgetProvider);
+
+/// Hides [category] from every picker (or brings it back), with Undo.
+Future<void> setCategoryHidden(
+  BuildContext context,
+  SpendCategory category, {
+  required bool hidden,
+}) => _applyHidden(
+  ProviderScope.containerOf(context),
+  ScaffoldMessenger.maybeOf(context),
+  category,
+  hidden: hidden,
+);
+
+Future<void> _applyHidden(
+  ProviderContainer container,
+  ScaffoldMessengerState? messenger,
+  SpendCategory category, {
+  required bool hidden,
+}) async {
+  final repo = container.read(repositoryProvider);
+  try {
+    await repo.setCategoryHidden(category.id, hidden);
+  } on ApiException catch (e) {
+    messenger?.showSnackBar(SnackBar(content: Text(e.message)));
+    return;
+  }
+  _invalidateCategories(container);
+  messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        persist: false,
+        content: Text(
+          hidden
+              ? '${category.label} hidden. Past payments keep it.'
+              : '${category.label} is back in the pickers',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await repo.setCategoryHidden(category.id, !hidden);
+            _invalidateCategories(container);
+          },
+        ),
+      ),
+    );
+}
+
 /// Categories and their monthly budgets. Defaults plus your own.
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
@@ -21,6 +81,7 @@ class CategoriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cats = ref.watch(categoriesProvider);
+    final hidden = ref.watch(hiddenCategoriesProvider).value ?? const [];
     final budget = ref.watch(budgetProvider).value;
     final planned = {
       for (final l in budget?.lines ?? const <BudgetLine>[])
@@ -65,14 +126,15 @@ class CategoriesScreen extends ConsumerWidget {
                       ? 'No budget'
                       : '${Money.aed(planned[x]!, decimals: false)} a month',
               ].join(' · '),
-              chevron: budgetable,
-              onTap: budgetable
-                  ? () => showPulseSheet<void>(
-                      context,
-                      builder: (_) =>
-                          BudgetSheet(category: x, current: planned[x]),
-                    )
-                  : null,
+              chevron: true,
+              onTap: () => showPulseSheet<void>(
+                context,
+                builder: (_) => BudgetSheet(
+                  category: x,
+                  current: planned[x],
+                  budgetable: budgetable,
+                ),
+              ),
             );
             return ListView(
               padding: const EdgeInsets.only(bottom: Space.xxxl),
@@ -120,6 +182,39 @@ class CategoriesScreen extends ConsumerWidget {
                         row(x, budgetable: false),
                   ],
                 ),
+                if (hidden.isNotEmpty) ...[
+                  const SectionHeader('Hidden'),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.gutter,
+                      0,
+                      Space.gutter,
+                      Space.sm,
+                    ),
+                    child: Text(
+                      'Not offered when you pick a category. Payments already '
+                      'in them keep them.',
+                      style: context.tt.bodySmall,
+                    ),
+                  ),
+                  RowGroup(
+                    key: const Key('hidden_categories'),
+                    indent: ListRow.leadingInset,
+                    children: [
+                      for (final x in hidden)
+                        ListRow(
+                          leading: CategoryIcon.well(x),
+                          title: x.label,
+                          trailing: TextButton(
+                            key: Key('category_show_${x.id}'),
+                            onPressed: () =>
+                                setCategoryHidden(context, x, hidden: false),
+                            child: const Text('Show'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             );
           },
@@ -131,11 +226,20 @@ class CategoriesScreen extends ConsumerWidget {
 
 double? _parseAed(String s) => Money.parseTyped(s, allowZero: true);
 
-/// Set or clear the monthly budget of one category.
+/// Set or clear the monthly budget of one category. Your own categories are
+/// renamed and get a new icon here too, and any category but Other can be
+/// hidden from the pickers. [budgetable] false (income, transfers) has no
+/// budget field.
 class BudgetSheet extends ConsumerStatefulWidget {
-  const BudgetSheet({super.key, required this.category, this.current});
+  const BudgetSheet({
+    super.key,
+    required this.category,
+    this.current,
+    this.budgetable = true,
+  });
   final SpendCategory category;
   final double? current;
+  final bool budgetable;
   @override
   ConsumerState<BudgetSheet> createState() => _BudgetSheetState();
 }
@@ -144,8 +248,34 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   late final _amount = TextEditingController(
     text: widget.current == null ? '' : Money.number(widget.current!),
   );
+  late final _name = TextEditingController(text: widget.category.label);
   bool _busy = false;
   late String? _iconKey = widget.category.iconKey;
+
+  bool get _canHide => widget.category.id != SpendCategory.other.id;
+
+  /// Saves a new name for a custom category; false when it did not save.
+  Future<bool> _rename() async {
+    final name = _name.text.trim();
+    if (!widget.category.custom || name == widget.category.label) return true;
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Give the category a name.')),
+      );
+      return false;
+    }
+    final container = ProviderScope.containerOf(context);
+    await ref.read(repositoryProvider).renameCategory(widget.category, name);
+    _invalidateCategories(container);
+    return true;
+  }
+
+  Future<void> _hide() async {
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    Navigator.of(context).pop();
+    await _applyHidden(container, messenger, widget.category, hidden: true);
+  }
 
   Future<void> _pickIcon(String key) async {
     setState(() => _iconKey = key);
@@ -156,12 +286,18 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   @override
   void dispose() {
     _amount.dispose();
+    _name.dispose();
     super.dispose();
   }
 
-  Future<void> _save(double value) async {
+  Future<void> _save(double? value) async {
     setState(() => _busy = true);
     try {
+      if (!await _rename()) return;
+      if (value == null) {
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
       await ref.read(repositoryProvider).setBudget(widget.category, value);
       ref.read(analyticsProvider).track(AnalyticsEvent.budgetCreated);
       ref.read(analyticsProvider).track(AnalyticsEvent.firstBudgetSet);
@@ -180,35 +316,58 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
   @override
   Widget build(BuildContext context) => SheetScaffold(
     title: widget.category.label,
-    subtitle: 'Monthly budget, from this month on.',
+    subtitle: widget.budgetable
+        ? 'Monthly budget, from this month on.'
+        : (widget.category.custom
+              ? 'Your category: rename it, change its icon or hide it.'
+              : 'Hide it if you never use it. Past payments keep it.'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _amount,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            hintText: '0',
-            prefixIcon: CurrencyPrefix('AED'),
-            prefixIconConstraints: kCurrencyPrefixConstraints,
+        if (widget.category.custom) ...[
+          TextField(
+            key: const Key('category_name'),
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(labelText: 'Name'),
           ),
-        ),
+          const SizedBox(height: Space.md),
+        ],
+        if (widget.budgetable)
+          TextField(
+            controller: _amount,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              hintText: '0',
+              prefixIcon: CurrencyPrefix('AED'),
+              prefixIconConstraints: kCurrencyPrefixConstraints,
+            ),
+          ),
         if (widget.category.custom) ...[
           const SizedBox(height: Space.lg),
           Text('Icon', style: context.tt.labelMedium),
           const SizedBox(height: Space.sm),
           CategoryIconPicker(selected: _iconKey, onChanged: _pickIcon),
         ],
-        const SizedBox(height: Space.xl),
-        PrimaryButton(
-          label: 'Save',
-          loading: _busy,
-          onPressed: () {
-            final v = _parseAed(_amount.text);
-            if (v != null && v >= 0) _save(v);
-          },
-        ),
+        if (widget.budgetable || widget.category.custom) ...[
+          const SizedBox(height: Space.xl),
+          PrimaryButton(
+            key: const Key('category_save'),
+            label: 'Save',
+            loading: _busy,
+            onPressed: () {
+              final v = widget.budgetable ? _parseAed(_amount.text) : null;
+              if (v != null && v >= 0) {
+                _save(v);
+              } else if (widget.category.custom &&
+                  _amount.text.trim().isEmpty) {
+                // A rename on its own: the budget stays as it is.
+                _save(null);
+              }
+            },
+          ),
+        ],
         if (widget.current != null) ...[
           const SizedBox(height: Space.sm),
           PrimaryButton(
@@ -216,6 +375,14 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
             secondary: true,
             destructive: true,
             onPressed: () => _save(0),
+          ),
+        ],
+        if (_canHide) ...[
+          SizedBox(height: widget.budgetable ? Space.sm : Space.xl),
+          TextButton(
+            key: const Key('category_hide'),
+            onPressed: _busy ? null : _hide,
+            child: const Text('Hide from pickers'),
           ),
         ],
       ],

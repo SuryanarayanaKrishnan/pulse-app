@@ -310,6 +310,37 @@ class MockPulseRepository
     ];
   }
 
+  /// Cards taken out with [removeCard], kept for its Undo.
+  final _removed = <String, (int, CreditCard)>{};
+
+  @override
+  Future<void> removeCard(String id) async {
+    final i = _owned.indexWhere((c) => c.id == id);
+    if (i < 0) return;
+    _removed[id] = (i, _owned[i]);
+    _owned = [..._owned]..removeAt(i);
+  }
+
+  @override
+  Future<void> restoreCard(String id) async {
+    final back = _removed.remove(id);
+    if (back == null || _owned.any((c) => c.id == id)) return;
+    final (i, card) = back;
+    _owned = [..._owned]..insert(i.clamp(0, _owned.length), card);
+  }
+
+  @override
+  Future<void> setCardNickname(String accountId, String? nickname) async {
+    final nick = nickname?.trim() ?? '';
+    _owned = [
+      for (final c in _owned)
+        if (c.id == accountId)
+          c.copyWith(nickname: nick.isEmpty ? null : nick)
+        else
+          c,
+    ];
+  }
+
   @override
   Future<List<CreditCard>> cardCatalog() => _d(_catalog);
   @override
@@ -855,6 +886,66 @@ class MockPulseRepository
   final _deletedTx = <String, Transaction>{};
 
   @override
+  Future<TxEditUndo> editTransaction(
+    String txId, {
+    String? merchant,
+    double? amount,
+    DateTime? date,
+  }) async {
+    await _d(null);
+    final before = _tx.where((t) => t.id == txId).firstOrNull;
+    if (before == null) {
+      throw ApiException(
+        message: 'That payment is no longer here.',
+        code: 'not_found',
+      );
+    }
+    final name = merchant?.trim();
+    if (name != null && name.isEmpty) {
+      throw ApiException(
+        message: 'Give the payment a name.',
+        code: 'merchant_required',
+      );
+    }
+    if (amount != null && (amount.abs() * 100).round() == 0) {
+      throw ApiException(
+        message: 'Enter an amount above zero.',
+        code: 'amount_required',
+      );
+    }
+    final nameChanged = name != null && name != before.merchant;
+    final amountChanged = amount != null && amount.abs() != before.amount;
+    final dateChanged = date != null && date != before.date;
+    if (nameChanged || amountChanged || dateChanged) {
+      _tx = [
+        for (final t in _tx)
+          if (t.id == txId)
+            t.copyWith(
+              merchant: nameChanged ? name : null,
+              amount: amountChanged ? amount.abs() : null,
+              date: dateChanged ? date : null,
+              clearForeign: amountChanged,
+              edited: true,
+              reviewed: true,
+            )
+          else
+            t,
+      ];
+    }
+    return TxEditUndo(txId, before);
+  }
+
+  @override
+  Future<void> undoTransactionEdit(TxEditUndo undo) async {
+    final before = undo.before;
+    if (before is! Transaction) return;
+    _tx = [
+      for (final t in _tx)
+        if (t.id == undo.txId) before else t,
+    ];
+  }
+
+  @override
   Future<void> deleteTransaction(String txId) async {
     for (final t in _tx) {
       if (t.id == txId) _deletedTx[txId] = t;
@@ -880,10 +971,49 @@ class MockPulseRepository
     SpendCategory.rent: 6250.0,
   };
   final _custom = <SpendCategory>[];
+  final _hidden = <String>{};
 
   @override
-  Future<List<SpendCategory>> categories() =>
-      _d([...SpendCategory.defaults, ..._custom]);
+  Future<List<SpendCategory>> categories() => _d([
+    for (final c in [...SpendCategory.defaults, ..._custom])
+      if (!_hidden.contains(c.id)) c,
+  ]);
+
+  @override
+  Future<SpendCategory> renameCategory(SpendCategory category, String name) {
+    final label = name.trim();
+    final i = _custom.indexWhere((c) => c.id == category.id);
+    if (i < 0 || label.isEmpty) return _d(category);
+    final c = SpendCategory.custom(
+      category.id,
+      label,
+      kind: category.kind,
+      iconKey: category.iconKey,
+    );
+    _custom[i] = c;
+    return _d(c);
+  }
+
+  @override
+  Future<void> setCategoryHidden(String categoryId, bool hidden) async {
+    if (hidden && categoryId == SpendCategory.other.id) {
+      throw const ApiException(
+        message: 'Other catches anything unplaced, so it stays.',
+        code: 'category_required',
+      );
+    }
+    if (hidden) {
+      _hidden.add(categoryId);
+    } else {
+      _hidden.remove(categoryId);
+    }
+  }
+
+  @override
+  Future<List<SpendCategory>> hiddenCategories() => _d([
+    for (final c in [...SpendCategory.defaults, ..._custom])
+      if (_hidden.contains(c.id)) c,
+  ]);
 
   @override
   Future<SpendCategory> createCategory({

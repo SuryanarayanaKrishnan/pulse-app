@@ -34,11 +34,6 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
       'Ask Pulse',
       'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
     ),
-    (
-      Icons.auto_awesome_outlined,
-      'AI summaries',
-      'Plain-language explanations of your month. The only part that uses an AI model.',
-    ),
   ];
 
   /// What never needs Plus. Said in full, so nobody wonders what gets
@@ -438,7 +433,7 @@ class _Done extends StatelessWidget {
           Text('Plus is on', style: context.tt.headlineMedium),
           const SizedBox(height: Space.sm),
           Text(
-            'Niche card intel and AI summaries are unlocked. This was a test purchase.',
+            'Niche card intel and Ask Pulse are unlocked. This was a test purchase.',
             textAlign: TextAlign.center,
             style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
           ),
