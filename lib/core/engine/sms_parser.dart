@@ -132,21 +132,50 @@ final _offerOnly = RegExp(
   // 0% EMI", "into 12 instalments", "Reply EMI to convert".
   r'\bconvert(?:ed)?\b[^.]{0,80}?\b(?:e\.?m\.?i|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly plan)\b'
   r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
+  // Same offer without "convert": "Split your AED 1,200 purchase into 12
+  // instalments", "pay it in easy instalments".
+  r'|\b(?:split|pay|spread)\b[^.]{0,60}?\b(?:into|in|over)\b[^.]{0,30}?\binstal?l?ments?\b'
   // Prize draws and raffles.
   r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
   // Money that only arrives if something else happens first.
-  r'|\bif you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b|\beligible for (?:a |an )?(?:loan|limit|credit|card|offer|cashback)\b',
+  r'|\b(?:if|when) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b|\beligible for (?:a |an )?(?:loan|limit|credit|card|offer|cashback)\b',
+  caseSensitive: false,
+);
+
+/// A completed transaction in the bank's own alert wording, as opposed to
+/// an offer quoting one. Banks append offer footers to real alerts
+/// ("Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG.
+/// Convert this purchase into instalments. Reply EMI."), so this wording
+/// must book even when an [_offerOnly] or [_noticeWords] footer follows.
+/// It is deliberately narrower than the offers above: an EMI ad quotes
+/// "your purchase of AED 1,200.00 at IKEA" (no card-then-merchant alert
+/// shape), a draw says "every purchase of AED 100 with your card ending
+/// 1234 earns…" (no merchant), and conditional money "will be credited",
+/// never "has been credited". A repeat EMI quote that does repeat the full
+/// alert shape is the dedupe layer's job, not this gate's.
+final _completedTxn = RegExp(
+  r'\bpurchase of (?:aed|usd|eur|gbp|dhs?\.?)\s?[\d,]+(?:\.\d{1,3})?\s+(?:with|on|using)\b[^.]{0,40}?\bcard\b[^.]{0,20}?\d{4}\b[^.]{0,12}?\bat\b'
+  r'|\busing your [^.]{0,40}?\bcard\b[^.]{0,20}?\d{4}\b[^.]{0,12}?\bfor (?:aed|usd|eur|gbp|dhs?\.?)\s?[\d,]+(?:\.\d{1,3})?\s+at\b'
+  r'|\bcard\b[^.]{0,20}?\d{4}\b[^.]{0,16}?\b(?:was|has been) (?:used|charged|debited)\b'
+  r'|\b(?:cashback|refund)(?: amount)? of (?:aed|usd|eur|gbp|dhs?\.?)\s?[\d,]+(?:\.\d{1,3})?\b[^.]{0,40}?\b(?:was|has been) credited\b'
+  r'|\brefund of (?:aed|usd|eur|gbp|dhs?\.?)\s?[\d,]+(?:\.\d{1,3})?\s+to (?:your )?(?:credit |debit )?card\b[^.]{0,20}?\d{4}\b'
+  r'|\b(?:account|a/c|acct|card)\b[^.]{0,20}?\d{4}\b[^.]{0,24}?\b(?:has been|was) credited\b'
+  r'|\b(?:aed|usd|eur|gbp|dhs?\.?)\s?[\d,]+(?:\.\d{1,3})?\s+(?:has been|was) (?:credited|debited|spent|charged)\b',
   caseSensitive: false,
 );
 
 /// Adverts, statement notices and transfers between the person's own
 /// accounts name an amount but are not spending, so they are never logged.
 /// Anything that also says money was spent still goes through, except an
-/// offer that only quotes a purchase or a future credit ([_offerOnly]).
-bool isNonTransactionNotice(String text) =>
-    _offerOnly.hasMatch(text) ||
-    (_noticeWords.hasMatch(text) && !_spentWords.hasMatch(text)) ||
-    _ownTransfer.hasMatch(text);
+/// offer that only quotes a purchase or a future credit ([_offerOnly]) —
+/// unless the message also carries a completed alert ([_completedTxn]),
+/// in which case the offer wording is only its footer.
+bool isNonTransactionNotice(String text) {
+  if (_ownTransfer.hasMatch(text)) return true;
+  if (_completedTxn.hasMatch(text)) return false;
+  return _offerOnly.hasMatch(text) ||
+      (_noticeWords.hasMatch(text) && !_spentWords.hasMatch(text));
+}
 
 /// "AED 2,000 has been transferred from your account ending 5678 to your
 /// account ending 9012": money moved between the person's own accounts.

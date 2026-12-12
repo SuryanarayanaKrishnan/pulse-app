@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/engine/bank_email.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
+import 'package:pulse/core/engine/types.dart';
 
 /// Muse #268 and #270: offers that quote a purchase or a credit must never
 /// book money, and real alerts next to them still must. All text synthetic.
@@ -47,6 +48,14 @@ void main() {
         'Mashreq',
         'Cashback of AED 32.50 will be credited to your card ending 1234 if you spend AED 1,000 this month.',
       ),
+      'split into instalments, no convert wording': () => sms(
+        'ENBD',
+        'Split your AED 1,200 purchase into 12 instalments of AED 100. Tap to activate.',
+      ),
+      'conditional cashback, when not if': () => sms(
+        'Mashreq',
+        'Cashback of AED 32.50 will be credited to your card ending 1234 when you spend AED 1,000 this month.',
+      ),
     };
     for (final e in ads.entries) {
       test(e.key, () => expect(e.value(), isNull));
@@ -86,5 +95,128 @@ void main() {
       );
       expect(t, isNotNull);
     });
+  });
+
+  // Muse measured review of #274: the offer gate rejected every genuine
+  // alert carrying a promo footer (0/13 booked; 11/13 on main). Banks do
+  // append these footers, so a completed alert must book at its own
+  // amount/direction whatever the footer offers. Synthetic only.
+  group('real alert with a promo footer still books', () {
+    final cases = <String, (ParsedTransaction? Function(), int, Direction)>{
+      'purchase + EMI footer': (
+        () => sms(
+          'ENBD',
+          'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI. Convert this purchase into easy monthly instalments of AED 37.50 for 12 months. Reply EMI to convert.',
+        ),
+        45000,
+        Direction.debit,
+      ),
+      'purchase + win footer': (
+        () => sms(
+          'Mashreq',
+          'Purchase of AED 120.00 with Credit Card ending 1234 at CARREFOUR, DUBAI. Win AED 100,000! Every purchase earns one entry into the draw.',
+        ),
+        12000,
+        Direction.debit,
+      ),
+      'purchase + pre-approved footer': (
+        () => sms(
+          'ADCB',
+          'Purchase of AED 89.50 with Credit Card ending 1234 at TALABAT, DUBAI. You are pre-approved for a personal loan of AED 80,000.',
+        ),
+        8950,
+        Direction.debit,
+      ),
+      'purchase + if-you-spend footer': (
+        () => sms(
+          'FAB',
+          'Purchase of AED 200.00 with Credit Card ending 1234 at NOON.COM, DUBAI. Cashback of AED 20.00 will be credited if you spend AED 1,000 this month.',
+        ),
+        20000,
+        Direction.debit,
+      ),
+      'cashback credited + EMI footer': (
+        () => sms(
+          'ENBD',
+          'Cashback of AED 32.50 has been credited to your card ending 1234. Convert your purchases into instalments. Reply EMI to convert.',
+        ),
+        3250,
+        Direction.credit,
+      ),
+      'cashback credited + win footer': (
+        () => sms(
+          'Mashreq',
+          'Cashback of AED 45.00 has been credited to your card ending 1234. Win AED 50,000 in the monthly draw!',
+        ),
+        4500,
+        Direction.credit,
+      ),
+      'purchase + eligible limit footer': (
+        () => sms(
+          'ADCB',
+          'Purchase of AED 310.00 with Credit Card ending 1234 at IKEA, DUBAI. You are eligible for a limit increase to AED 40,000. Reply YES to accept.',
+        ),
+        31000,
+        Direction.debit,
+      ),
+      'refund + EMI footer': (
+        () => sms(
+          'ENBD',
+          'Refund of AED 120.00 to your card ending 1234 from NOON.COM. Convert purchases above AED 500 to 0% EMI for 6 months.',
+        ),
+        12000,
+        Direction.credit,
+      ),
+      'email purchase + EMI footer': (
+        () => email(
+          'alerts@emiratesnbd.com',
+          'Purchase alert',
+          'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI. Convert this purchase into 12 instalments. Reply EMI to convert.',
+        ),
+        45000,
+        Direction.debit,
+      ),
+      'email cashback credited + pre-approved footer': (
+        () => email(
+          'alerts@mashreq.com',
+          'Cashback credited',
+          'Cashback of AED 32.50 has been credited to your card ending 1234. You are pre-approved for a loan of AED 150,000, credited on approval.',
+        ),
+        3250,
+        Direction.credit,
+      ),
+      'thank-you purchase + EMI footer': (
+        () => sms(
+          'ADCB',
+          'Thank you for using your ADCB Credit Card ending with 1234 for AED 75.50 at SPINNEYS. Convert this purchase into easy monthly instalments. Reply EMI to convert.',
+        ),
+        7550,
+        Direction.debit,
+      ),
+      'salary credited + pre-approved footer': (
+        () => sms(
+          'ADCB',
+          'Your account ending 5678 has been credited with AED 15,000.00 (salary). You are pre-approved for a personal loan of AED 150,000. Apply now.',
+        ),
+        1500000,
+        Direction.credit,
+      ),
+      'purchase + reply YES footer': (
+        () => sms(
+          'EmiratesIslamic',
+          'Purchase of AED 600.00 with Credit Card ending 1234 at AMAZON.AE, DUBAI. Reply YES to convert this purchase to a monthly plan.',
+        ),
+        60000,
+        Direction.debit,
+      ),
+    };
+    for (final e in cases.entries) {
+      test(e.key, () {
+        final t = e.value.$1();
+        expect(t, isNotNull, reason: e.key);
+        expect(t!.amountMinor, e.value.$2, reason: e.key);
+        expect(t.direction, e.value.$3, reason: e.key);
+      });
+    }
   });
 }
