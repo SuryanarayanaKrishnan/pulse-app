@@ -42,6 +42,12 @@ class PulseColors extends ThemeExtension<PulseColors> {
 
   /// Hairline separators.
   final Color border;
+
+  /// Text colours. All three meet WCAG AA (>= 4.5:1) on [bg], [surface]
+  /// and [surfaceElevated] in every palette, so even the quietest label
+  /// (11pt labelSmall, input hints, unselected nav) stays readable; the
+  /// hierarchy comes from the step between them, not from dropping below
+  /// AA. Guarded by test/design/contrast_test.dart.
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
@@ -88,8 +94,8 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFF262624),
     border: Color(0xFF34342F),
     textPrimary: Color(0xFFECEBE7),
-    textSecondary: Color(0xFF9A9B95),
-    textTertiary: Color(0xFF6B6C67),
+    textSecondary: Color(0xFFACAEA7),
+    textTertiary: Color(0xFF90928B),
     accent: Color(0xFF8FB0A3),
     onAccent: Color(0xFF10201B),
     positive: Color(0xFF86B596),
@@ -112,13 +118,13 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFFE8E6E1),
     border: Color(0xFFD9D6CF),
     textPrimary: Color(0xFF1C1D1B),
-    textSecondary: Color(0xFF5F625D),
-    textTertiary: Color(0xFF8F918B),
+    textSecondary: Color(0xFF4E504C),
+    textTertiary: Color(0xFF646661),
     accent: Color(0xFF3E6A5D),
     onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF3B7A55),
-    negative: Color(0xFFB5503B),
-    warning: Color(0xFF8F600B),
+    positive: Color(0xFF36704E),
+    negative: Color(0xFFA34835),
+    warning: Color(0xFF885B0A),
     tabs: [
       Color(0xFF3E6A5D),
       Color(0xFF3D5F73),
@@ -137,8 +143,8 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFF262624),
     border: Color(0xFF34342F),
     textPrimary: Color(0xFFECEBE7),
-    textSecondary: Color(0xFF9A9B95),
-    textTertiary: Color(0xFF6B6C67),
+    textSecondary: Color(0xFFACAEA7),
+    textTertiary: Color(0xFF90928B),
     accent: Color(0xFFD9D4C7),
     onAccent: Color(0xFF1A1A17),
     positive: Color(0xFF86B596),
@@ -161,13 +167,13 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFFE8E6E1),
     border: Color(0xFFD9D6CF),
     textPrimary: Color(0xFF1C1D1B),
-    textSecondary: Color(0xFF5F625D),
-    textTertiary: Color(0xFF8F918B),
+    textSecondary: Color(0xFF4E504C),
+    textTertiary: Color(0xFF646661),
     accent: Color(0xFF2A2C29),
     onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF3B7A55),
-    negative: Color(0xFFB5503B),
-    warning: Color(0xFF8F600B),
+    positive: Color(0xFF36704E),
+    negative: Color(0xFFA34835),
+    warning: Color(0xFF885B0A),
     tabs: [
       Color(0xFF4A4D48),
       Color(0xFF46535C),
@@ -280,6 +286,12 @@ class PulseColors extends ThemeExtension<PulseColors> {
   /// Quiet fill for things that are fine: on-track bars and rings. Sits
   /// between the tertiary text and the accent so it never shouts.
   Color get calm => Color.lerp(textTertiary, accent, 0.45)!;
+
+  /// Muted fill for past / background chart marks (e.g. TrendBars history
+  /// bars): quiet next to the accent current bar, but still >= 3:1 on
+  /// [bg] and [surface] (WCAG non-text), unlike a raw [surfaceElevated]
+  /// fill at ~1.1-1.2:1. Guarded by test/design/contrast_test.dart.
+  Color get chartMuted => Color.lerp(surfaceElevated, textTertiary, 0.75)!;
 
   /// Status colour for a budget-style ratio: on track (accent), nearing the
   /// limit (amber, from 85%), over (coral).
