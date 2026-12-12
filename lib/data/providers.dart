@@ -539,6 +539,11 @@ void invalidateGoals(WidgetRef ref) {
   ref.invalidate(safeToSpendProvider);
 }
 
+/// Same, for callers that outlive their widget (an Undo snackbar).
+void invalidateGoalsIn(ProviderContainer container) => container
+  ..invalidate(goalsProvider)
+  ..invalidate(safeToSpendProvider);
+
 /// What runs where:
 ///  * on-device (default): [LocalPulseRepository] over the encrypted DB;
 ///  * `DEMO_DATA=true` (or no database, as in tests): [MockPulseRepository];
@@ -740,6 +745,11 @@ final bankAccountsProvider = FutureProvider<List<BankAccount>>(
   (ref) => ref.watch(repositoryProvider).bankAccounts(),
 );
 
+/// Cards and accounts Pulse made up from alerts ("Card ending 1234").
+final spottedAccountsProvider = FutureProvider<List<SpottedAccount>>(
+  (ref) => ref.watch(repositoryProvider).spottedAccounts(),
+);
+
 /// Best card for each everyday category, for a nominal AED 100 purchase.
 final bestByCategoryProvider =
     FutureProvider<List<(SpendCategory, String, BestCardPick?)>>((ref) async {
@@ -770,6 +780,7 @@ final List<ProviderOrFamily> _ledgerProviders = [
   safeToSpendProvider,
   healthScoreProvider,
   bankAccountsProvider,
+  spottedAccountsProvider,
   bestByCategoryProvider,
   netWorthProvider,
   netWorthHistoryProvider,
@@ -805,6 +816,16 @@ void invalidateWallet(WidgetRef ref) {
   ref.invalidate(cardValueProvider);
   ref.invalidate(catalogProvider);
   invalidateLedger(ref);
+}
+
+/// Same, for callers that outlive their widget (an Undo snackbar).
+void invalidateWalletIn(ProviderContainer container) {
+  container
+    ..invalidate(myCardsProvider)
+    ..invalidate(digitSuggestionsProvider)
+    ..invalidate(cardValueProvider)
+    ..invalidate(catalogProvider);
+  invalidateLedgerIn(container);
 }
 
 /// Where receipt emails come from. Gmail is a stub until the owner creates an

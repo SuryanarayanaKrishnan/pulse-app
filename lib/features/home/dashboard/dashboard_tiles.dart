@@ -34,6 +34,7 @@ import '../../../data/why_number.dart';
 import '../home_extras.dart';
 import '../home_sheets.dart';
 import 'dashboard_layout.dart';
+import 'top_merchants.dart';
 import '../../coach/coach.dart';
 
 /// One metric widget as it appears on Home. Regular shows the detail, compact
@@ -48,7 +49,14 @@ class DashTile extends ConsumerWidget {
     final compact = widget.size == WidgetSize.compact;
     return switch (widget.kind) {
       DashKind.safeToSpend => SafeToSpendTile(compact: compact),
-      DashKind.budgetProgress => _BudgetTile(compact: compact),
+      // The month so far: the budget, then where most of it went (#338).
+      DashKind.budgetProgress =>
+        compact
+            ? const _BudgetTile(compact: true)
+            : const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [_BudgetTile(compact: false), _TopMerchantsTile()],
+              ),
       DashKind.upcoming => _UpcomingTile(compact: compact),
       DashKind.cardRewards => _RewardsTile(compact: compact),
       DashKind.netWorth => _NetWorthTile(compact: compact),
@@ -239,7 +247,15 @@ class _Figure extends StatelessWidget {
           children: [
             Expanded(child: Text(label, style: context.tt.bodySmall)),
             const SizedBox(width: Space.sm),
-            amount,
+            // The largest text sizes: the amount shrinks to fit, never
+            // spills past the card.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: amount,
+              ),
+            ),
           ],
         ),
       );
@@ -619,6 +635,20 @@ class _CategoryTile extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// "Where you spent most" under the budget; nothing until two merchants
+/// have spending this month.
+class _TopMerchantsTile extends ConsumerWidget {
+  const _TopMerchantsTile();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = ref.watch(budgetProvider).value;
+    if (b == null || !TopMerchantTiles.hasEnough(b.topMerchants)) {
+      return const SizedBox.shrink();
+    }
+    return TopMerchantTiles(b.topMerchants);
   }
 }
 

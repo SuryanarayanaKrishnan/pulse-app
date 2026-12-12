@@ -84,7 +84,7 @@ class _WhereItWentState extends State<WhereItWent> {
             m.merchant,
             '${m.count} ${m.count == 1 ? 'payment' : 'payments'}',
             m.total,
-            CategoryIcon.well(m.category),
+            MerchantMark(merchant: m.merchant, category: m.category),
           ),
       ],
       _By.cards => _entries(

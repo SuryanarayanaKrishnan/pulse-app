@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/utils/app_clock.dart';
 import 'local/gmail_fill.dart';
+import 'statements.dart' show EmailConnection;
 import 'providers.dart';
 import '../core/demo/demo_gate.dart';
 
@@ -28,31 +29,42 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
 
   bool _busy = false;
 
-  /// Reads the first connected mailbox. [force] reads it now even if it was
-  /// read a moment ago (the person just connected it).
+  /// The mailbox being read now (or read last), for the fill screen.
+  String? mailbox;
+
+  /// Reads every connected mailbox, one after the other: statements can come
+  /// to a different Gmail than the one first connected, and a person may
+  /// have both (#216). Each mailbox keeps its own "read up to" mark, and a
+  /// payment found in two of them is still counted once.
+  ///
+  /// [force] is for a mailbox just connected: one never read before is read
+  /// now (and the others only when they are due). With none new, every
+  /// mailbox is read now, as after signing in to Gmail again.
   Future<void> start({bool force = false}) async {
     final svc = ref.read(gmailFillServiceProvider);
     if (svc == null || _busy) return;
     _busy = true;
     try {
-      final conns = await ref.read(repositoryProvider).emailConnections();
-      final conn = conns.where((c) => c.active).firstOrNull;
-      if (conn == null) return;
-      if (!force) {
-        final last = await svc.lastFilled(conn.email);
-        if (last != null &&
-            AppClock.now().difference(last) < gmailRefillEvery) {
-          return;
-        }
-      }
-      var shownRead = -1;
-      await for (final p in svc.run(conn)) {
-        state = p;
-        // Screens follow the ledger as it fills, one batch at a time.
-        if (p.read != shownRead && p.read > 0) {
-          shownRead = p.read;
-          invalidateWalletFrom(ref);
-        }
+      final conns = [
+        // Fresh: a mailbox may have been connected a moment ago.
+        for (final c in await ref.refresh(emailConnectionsProvider.future))
+          if (c.active) c,
+      ];
+      if (conns.isEmpty) return;
+      final last = {for (final c in conns) c.id: await svc.lastFilled(c.email)};
+      final fresh = conns.where((c) => last[c.id] == null).toList();
+      final now = AppClock.now();
+      final due = force && fresh.isNotEmpty
+          ? fresh
+          : [
+              for (final c in conns)
+                if (force ||
+                    last[c.id] == null ||
+                    now.difference(last[c.id]!) >= gmailRefillEvery)
+                  c,
+            ];
+      for (final conn in due) {
+        await _read(svc, conn);
       }
       invalidateWalletFrom(ref);
       ref.invalidate(emailConnectionsProvider);
@@ -60,6 +72,19 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
       // Offline or no account: the next app open tries again.
     } finally {
       _busy = false;
+    }
+  }
+
+  Future<void> _read(GmailFillService svc, EmailConnection conn) async {
+    mailbox = conn.email;
+    var shownRead = -1;
+    await for (final p in svc.run(conn)) {
+      state = p;
+      // Screens follow the ledger as it fills, one batch at a time.
+      if (p.read != shownRead && p.read > 0) {
+        shownRead = p.read;
+        invalidateWalletFrom(ref);
+      }
     }
   }
 }

@@ -24,7 +24,8 @@ import '../cards/freshness_line.dart';
 import '../transactions/tx_detail_sheet.dart';
 import '../transactions/tx_tile.dart';
 import 'wallet_detail.dart';
-import 'add_sheets.dart' show EditCardSheet;
+import 'add_sheets.dart'
+    show EditAccountSheet, EditCardSheet, editAccountRemoved, editCardRemoved;
 
 /// Three small figures side by side.
 class FigureRow extends StatelessWidget {
@@ -224,12 +225,19 @@ class CardDetailBody extends ConsumerWidget {
               key: const Key('edit_card_details'),
               leading: IconWell(Icons.tune_rounded, color: c.accent),
               title: 'Edit details',
-              subtitle: 'Limit, statement day, due day, last 4 digits',
+              subtitle: 'Name, limit, statement day, due day, last 4 digits',
               chevron: true,
-              onTap: () => showPulseSheet<void>(
-                context,
-                builder: (_) => EditCardSheet(card: card),
-              ),
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                final result = await showPulseSheet<String>(
+                  context,
+                  builder: (_) => EditCardSheet(card: card),
+                );
+                // The card is gone: its page closes too.
+                if (result == editCardRemoved && navigator.mounted) {
+                  navigator.maybePop();
+                }
+              },
             ),
           ],
         ),
@@ -330,6 +338,28 @@ class AccountDetailBody extends ConsumerWidget {
             net >= 0 ? c.positive : c.negative,
           ),
         ]),
+        RowGroup(
+          indent: ListRow.leadingInset,
+          children: [
+            ListRow(
+              key: const Key('edit_account_details'),
+              leading: IconWell(Icons.tune_rounded, color: c.accent),
+              title: 'Edit details',
+              subtitle: 'Bank, kind, last 4 digits',
+              chevron: true,
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                final result = await showPulseSheet<String>(
+                  context,
+                  builder: (_) => EditAccountSheet(account: account),
+                );
+                if (result == editAccountRemoved && navigator.mounted) {
+                  navigator.maybePop();
+                }
+              },
+            ),
+          ],
+        ),
         const SectionHeader('Spend this month'),
         SpendByCategory(month),
         const SectionHeader('Recent'),

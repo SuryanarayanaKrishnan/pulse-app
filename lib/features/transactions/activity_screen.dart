@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/activity_kind.dart';
 import '../../core/router/router.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,9 +20,17 @@ class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({
     super.key,
     this.initialCategory,
+    this.initialKind,
+    this.initialQuery,
     this.calendar = false,
   });
   final String? initialCategory;
+
+  /// Opens filtered to one kind of money movement ([ActivityKind.name]).
+  final String? initialKind;
+
+  /// Opens with the search filled in, e.g. one merchant's payments.
+  final String? initialQuery;
 
   /// Open on the month calendar instead of the list.
   final bool calendar;
@@ -30,9 +39,10 @@ class ActivityScreen extends ConsumerStatefulWidget {
 }
 
 class _ActivityScreenState extends ConsumerState<ActivityScreen> {
-  final _search = TextEditingController();
+  late final _search = TextEditingController(text: widget.initialQuery);
   late String? _catId = widget.initialCategory;
   bool _manualOnly = false;
+  late ActivityKind? _kind = ActivityKind.byName(widget.initialKind);
   late bool _calendar = widget.calendar;
 
   /// Picking several payments to set their card at once. Null when not
@@ -98,6 +108,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final chips = [
       for (final x in cats)
         if (used.contains(x)) x,
+    ];
+    // Spent, Bills, Moved, Money in: only the kinds this ledger has.
+    final usedKinds = {for (final t in all) activityKindOf(t)};
+    final kinds = [
+      for (final k in ActivityKind.values)
+        if (usedKinds.contains(k)) k,
     ];
     return Scaffold(
       appBar: AppBar(
@@ -185,12 +201,22 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               children: [
                 Pill(
                   'All',
-                  selected: _catId == null && !_manualOnly,
+                  selected: _catId == null && !_manualOnly && _kind == null,
                   onTap: () => setState(() {
                     _catId = null;
                     _manualOnly = false;
+                    _kind = null;
                   }),
                 ),
+                for (final k in kinds) ...[
+                  const SizedBox(width: Space.sm),
+                  Pill(
+                    k.label,
+                    key: Key('activity_kind_${k.name}'),
+                    selected: _kind == k,
+                    onTap: () => setState(() => _kind = _kind == k ? null : k),
+                  ),
+                ],
                 const SizedBox(width: Space.sm),
                 Pill(
                   'Manual',
@@ -219,6 +245,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 final f = list.where((t) {
                   if (_catId != null && t.category.id != _catId) return false;
                   if (_manualOnly && t.source.automatic) return false;
+                  if (_kind != null && activityKindOf(t) != _kind) {
+                    return false;
+                  }
                   return q.isEmpty || t.merchant.toLowerCase().contains(q);
                 }).toList();
                 if (list.isEmpty) {

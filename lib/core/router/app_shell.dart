@@ -55,7 +55,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         extendBody: true,
         body: TipDock(
           current: TipTab.values[shell.currentIndex],
-          bottomInset: 56 + MediaQuery.viewPaddingOf(context).bottom,
+          bottomInset:
+              AppShellItems.barHeight(context) +
+              MediaQuery.viewPaddingOf(context).bottom,
           child: shell,
         ),
         bottomNavigationBar: ClipRect(
@@ -71,9 +73,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.3,
                 child: SizedBox(
-                  height:
-                      56 *
-                      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
+                  height: AppShellItems.barHeight(context),
                   child: Row(
                     children: [
                       for (var i = 0; i < _items.length; i++) ...[
@@ -113,6 +113,13 @@ class _AppShellState extends ConsumerState<AppShell> {
 
 class AppShellItems {
   const AppShellItems._();
+
+  /// The tab bar's height above the home indicator. Large text grows it
+  /// (to 1.3x), so anything that sits above the bar (the floating "+",
+  /// the first-visit tip) asks here instead of assuming 56.
+  static double barHeight(BuildContext context) =>
+      56 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+
   static const items = [
     (Icons.home_rounded, Icons.home_outlined, 'Home'),
     (Icons.pie_chart_rounded, Icons.pie_chart_outline_rounded, 'Budget'),

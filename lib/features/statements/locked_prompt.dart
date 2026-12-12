@@ -84,7 +84,10 @@ class _LockedStatementPromptState extends ConsumerState<LockedStatementPrompt> {
     final fresh = locked
         .where((s) => !asked.contains(s.institution ?? '?'))
         .firstOrNull;
-    if (fresh == null || !mounted) return;
+    // Looked again after the wait: the person may have moved to another tab
+    // meanwhile, and a sheet opening there would stop their scroll (#215).
+    // Not asked yet, so it is asked next time Home is in front.
+    if (fresh == null || !mounted || !canAutoAsk(context, ref)) return;
     asked.add(fresh.institution ?? '?');
     await kv.write(_askedKey, asked.join(','));
     if (mounted) await _ask(fresh);

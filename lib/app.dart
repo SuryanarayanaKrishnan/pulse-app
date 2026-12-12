@@ -11,6 +11,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart' show GestureBinding;
 
 import 'bugreport/shake_host.dart';
 import 'features/privacy/lock_gate.dart';
@@ -40,6 +41,7 @@ import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
 import 'features/voice/voice_launch.dart';
+import 'core/widgets/phone_width.dart';
 import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
 import 'data/local/ingest_pipeline.dart' show IngestPipeline;
@@ -118,6 +120,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     );
     _router.routeInformationProvider.addListener(_onRoute);
     _router.routerDelegate.addListener(_onDelegate);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_trackFinger);
     coachOpen.addListener(_onCoach);
     _modals.open.addListener(_onModals);
     final session = ref.read(sessionProvider);
@@ -151,14 +154,45 @@ class _PulseAppState extends ConsumerState<PulseApp>
     final s = ref.read(sessionProvider);
     if (_usageAsked || s.demo || !s.connected || s.mustSignIn) return;
     _usageAsked = true;
-    Future<void>.delayed(const Duration(milliseconds: 1500), () {
+    _askUsageWhenCalm();
+  }
+
+  /// The usage question waits for a quiet moment on Home: not over another
+  /// tab, a sheet or a walkthrough, and not while a finger is on the screen.
+  /// It used to open on a timer over whatever was in front; opening a sheet
+  /// cancels the finger's scroll and covers the page, so Cards stopped dead
+  /// right after setup under a pop-up nobody asked for (#215).
+  void _askUsageWhenCalm() {
+    _usageTimer?.cancel();
+    _usageTimer = Timer(usageAskDelay, () {
+      if (!mounted) return;
+      final s = ref.read(sessionProvider);
+      if (s.demo || !s.connected || s.mustSignIn) return;
       final ctx = rootNavigatorKey.currentContext;
-      if (!mounted || ctx == null || !ctx.mounted) return;
+      if (ctx == null || !ctx.mounted) return;
+      final calm =
+          _shownPath == Routes.home &&
+          _modals.open.value == 0 &&
+          coachOpen.value == 0 &&
+          _fingers.isEmpty;
+      if (!calm) return _askUsageWhenCalm();
       askForUsageSharingOnce(ctx, ref);
     });
   }
 
   bool _usageAsked = false;
+  Timer? _usageTimer;
+
+  /// Fingers on the screen right now, from every pointer event the app gets.
+  final _fingers = <int>{};
+
+  void _trackFinger(PointerEvent e) {
+    if (e is PointerDownEvent) _fingers.add(e.pointer);
+    if (e is PointerUpEvent || e is PointerCancelEvent) {
+      _fingers.remove(e.pointer);
+    }
+  }
+
   SessionController? _session;
 
   /// The address on screen. Read from the delegate: after a redirect the
@@ -356,6 +390,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
     WidgetsBinding.instance.removeObserver(this);
     _router.routeInformationProvider.removeListener(_onRoute);
     _router.routerDelegate.removeListener(_onDelegate);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_trackFinger);
+    _usageTimer?.cancel();
     coachOpen.removeListener(_onCoach);
     _modals.open.removeListener(_onModals);
     _session?.removeListener(_onSession);
@@ -395,78 +431,81 @@ class _PulseAppState extends ConsumerState<PulseApp>
       themeAnimationCurve: Curves.easeInOut,
       routerConfig: _router,
       scaffoldMessengerKey: AutoSettleHost.messengerKey,
-      builder: (context, child) => LockGate(
-        child: ShakeHost(
-          // The iOS number pad has no return key, so tapping anywhere outside
-          // a field, or scrolling, must close the keyboard.
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            // Not a control: a screen reader should not offer the whole
-            // screen as one unnamed button.
-            excludeFromSemantics: true,
-            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: AutoSettleHost(
-              child: CaptureVerdictHost(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: _onScroll,
-                        child: ListenableBuilder(
-                          listenable: Listenable.merge([
-                            ref.read(sessionProvider),
-                            _router.routeInformationProvider,
-                            _shown,
-                          ]),
-                          builder: (context, _) {
-                            final path = _shownPath;
-                            final demo =
-                                ref.read(sessionProvider).demo &&
-                                path != Routes.makeItYours;
-                            return Column(
-                              children: [
-                                if (demo) DemoBar(path: path),
-                                Expanded(
-                                  key: const ValueKey('app_body'),
-                                  child: MediaQuery.removePadding(
-                                    context: context,
-                                    removeTop: demo,
-                                    child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => PhoneWidth(
+        child: LockGate(
+          child: ShakeHost(
+            // The iOS number pad has no return key, so tapping anywhere outside
+            // a field, or scrolling, must close the keyboard.
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              // Not a control: a screen reader should not offer the whole
+              // screen as one unnamed button.
+              excludeFromSemantics: true,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: AutoSettleHost(
+                child: CaptureVerdictHost(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: _onScroll,
+                          child: ListenableBuilder(
+                            listenable: Listenable.merge([
+                              ref.read(sessionProvider),
+                              _router.routeInformationProvider,
+                              _shown,
+                            ]),
+                            builder: (context, _) {
+                              final path = _shownPath;
+                              final demo =
+                                  ref.read(sessionProvider).demo &&
+                                  path != Routes.makeItYours;
+                              return Column(
+                                children: [
+                                  if (demo) DemoBar(path: path),
+                                  Expanded(
+                                    key: const ValueKey('app_body'),
+                                    child: MediaQuery.removePadding(
+                                      context: context,
+                                      removeTop: demo,
+                                      child: child ?? const SizedBox.shrink(),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            );
-                          },
+                                ],
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    ListenableBuilder(
-                      listenable: Listenable.merge([
-                        ref.read(sessionProvider),
-                        _router.routeInformationProvider,
-                        _shown,
-                      ]),
-                      builder: (context, _) {
-                        final path = _shownPath;
-                        final session = ref.read(sessionProvider);
-                        // Sign-in and setup can show at any address (a
-                        // redirect): no Add or Ask until the app is set up.
-                        final settingUp =
-                            !session.demo &&
-                            (session.mustSignIn ||
-                                !session.onboarded ||
-                                !session.connected);
-                        if (settingUp || _noAssistantOn.any(path.startsWith)) {
-                          return const SizedBox.shrink();
-                        }
-                        return AssistantButton(
-                          location: path,
-                          modals: _modals.open,
-                          hidden: _fabHidden,
-                        );
-                      },
-                    ),
-                  ],
+                      ListenableBuilder(
+                        listenable: Listenable.merge([
+                          ref.read(sessionProvider),
+                          _router.routeInformationProvider,
+                          _shown,
+                        ]),
+                        builder: (context, _) {
+                          final path = _shownPath;
+                          final session = ref.read(sessionProvider);
+                          // Sign-in and setup can show at any address (a
+                          // redirect): no Add or Ask until the app is set up.
+                          final settingUp =
+                              !session.demo &&
+                              (session.mustSignIn ||
+                                  !session.onboarded ||
+                                  !session.connected);
+                          if (settingUp ||
+                              _noAssistantOn.any(path.startsWith)) {
+                            return const SizedBox.shrink();
+                          }
+                          return AssistantButton(
+                            location: path,
+                            modals: _modals.open,
+                            hidden: _fabHidden,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -476,6 +515,11 @@ class _PulseAppState extends ConsumerState<PulseApp>
     );
   }
 }
+
+/// How long after setup (and between later looks) before the one usage
+/// question is asked, when Home is quiet.
+@visibleForTesting
+const usageAskDelay = Duration(milliseconds: 1500);
 
 /// How long the page rests after a scroll before the "+" comes back.
 const _fabReturnDelay = Duration(milliseconds: 450);
