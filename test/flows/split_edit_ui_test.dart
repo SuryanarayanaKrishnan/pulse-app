@@ -185,7 +185,9 @@ void main() {
         '100',
       );
       await app.settle(2);
-      expect(find.text('AED 50.00 still to share out.'), findsOneWidget);
+      // One left: Omar's share is filled in with the rest (#217).
+      expect(find.text('50.00'), findsOneWidget);
+      expect(find.text('Adds up.'), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('split-share-Omar')),
         '50',
