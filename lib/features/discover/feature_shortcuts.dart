@@ -27,7 +27,10 @@ class QuickChip extends StatelessWidget {
     final c = context.pc;
     return Semantics(
       button: true,
-      label: label,
+      // Said once ("All payments", not "All payments, All payments"), with
+      // the dot as words.
+      label: badge ? '$label, something new' : label,
+      excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
         child: Container(

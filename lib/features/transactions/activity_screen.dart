@@ -109,6 +109,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     : '${_picked!.length} picked'),
         ),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => _picked != null
               ? setState(() => _picked = null)
