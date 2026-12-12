@@ -122,10 +122,29 @@ final _noticeWords = RegExp(
   caseSensitive: false,
 );
 
+/// Offers that quote a real-looking purchase or credit and still move no
+/// money (Muse #268, #270). These are rejected even when they say
+/// "purchase", because the purchase they name was already logged (an EMI
+/// conversion) or never happened (a prize draw, a conditional cashback, a
+/// loan on approval).
+final _offerOnly = RegExp(
+  // Turn a purchase into instalments: "Convert your AED 2,000 purchase to
+  // 0% EMI", "into 12 instalments", "Reply EMI to convert".
+  r'\bconvert(?:ed)?\b[^.]{0,80}?\b(?:e\.?m\.?i|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly plan)\b'
+  r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
+  // Prize draws and raffles.
+  r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
+  // Money that only arrives if something else happens first.
+  r'|\bif you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b|\beligible for (?:a |an )?(?:loan|limit|credit|card|offer|cashback)\b',
+  caseSensitive: false,
+);
+
 /// Adverts, statement notices and transfers between the person's own
 /// accounts name an amount but are not spending, so they are never logged.
-/// Anything that also says money was spent still goes through.
+/// Anything that also says money was spent still goes through, except an
+/// offer that only quotes a purchase or a future credit ([_offerOnly]).
 bool isNonTransactionNotice(String text) =>
+    _offerOnly.hasMatch(text) ||
     (_noticeWords.hasMatch(text) && !_spentWords.hasMatch(text)) ||
     _ownTransfer.hasMatch(text);
 
