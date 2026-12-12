@@ -57,15 +57,16 @@ class _SubscriptionEditSheetState extends ConsumerState<SubscriptionEditSheet> {
   late final _every = TextEditingController(
     text: '${_s == null ? 30 : customEveryDays(_s.cadence) ?? 30}',
   );
-
   /// A new one starts today until another date is picked.
-  late CalDate? _next = _s?.nextExpectedOn ?? ref.read(recurringTodayProvider);
+  late CalDate? _next =
+      _s?.nextExpectedOn ?? ref.read(recurringTodayProvider);
   late String? _accountId = _s?.accountId;
   late String? _categoryId = _s?.categorySlug;
   bool _busy = false;
 
-  static String _typed(int minor) =>
-      minor % 100 == 0 ? '${minor ~/ 100}' : (minor / 100).toStringAsFixed(2);
+  static String _typed(int minor) => minor % 100 == 0
+      ? '${minor ~/ 100}'
+      : (minor / 100).toStringAsFixed(2);
 
   @override
   void dispose() {
@@ -273,8 +274,9 @@ class _SubscriptionEditSheetState extends ConsumerState<SubscriptionEditSheet> {
                 trailing: Text(
                   next == null
                       ? 'Pick a date'
-                      : DateFormat('EEE d MMM yyyy')
-                            .format(DateTime(next.year, next.month, next.day)),
+                      : DateFormat(
+                          'EEE d MMM yyyy',
+                        ).format(DateTime(next.year, next.month, next.day)),
                   style: context.tt.bodyMedium,
                 ),
                 chevron: true,
