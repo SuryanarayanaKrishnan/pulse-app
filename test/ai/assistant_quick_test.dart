@@ -9,7 +9,8 @@ import 'package:pulse/core/ai/assistant_quick.dart'
         dueSoonAnswer,
         goalDelayLine,
         goalsAnswer,
-        monthCompareAnswer;
+        monthCompareAnswer,
+        utilisationAnswer;
 import 'package:pulse/core/ai/assistant_services.dart'
     show GoalBrief, GoalStatusLine;
 import 'package:pulse/core/ai/assistant_tools.dart';
@@ -377,6 +378,37 @@ void main() {
       ),
       allOf(contains('first day'), contains('about the same.')),
     );
+  });
+
+  test('credit utilisation is a rule answer from the card limits', () async {
+    for (final q in [
+      'what is my credit utilisation',
+      'how much of my limits am i using',
+    ]) {
+      final turn = await ask(q);
+      expect(turn.say, startsWith('You are using AED'), reason: q);
+      expect(turn.say, contains('••4821'), reason: q);
+    }
+    expect(steps, contains('Checking your card limits'));
+  });
+
+  test('the utilisation answer: total, highest card first, what to pay', () {
+    expect(
+      utilisationAnswer([
+        (what: 'A ••1111', balance: 2000, limit: 10000),
+        (what: 'B ••2222', balance: 6000, limit: 10000),
+      ]),
+      'You are using AED 8,000 of AED 20,000 in limits (40%). Paying '
+      'AED 3,000 off B ••2222 would bring it under 30%, a common rule of '
+      'thumb for card use.\n'
+      'B ••2222: AED 6,000 of AED 10,000 (60%)\n'
+      'A ••1111: AED 2,000 of AED 10,000 (20%)',
+    );
+    expect(
+      utilisationAnswer([(what: 'A', balance: 100, limit: 10000)]),
+      contains('Every card is under 30%'),
+    );
+    expect(utilisationAnswer(const []), startsWith('None of your cards'));
   });
 
   test('open Budget opens it', () async {
