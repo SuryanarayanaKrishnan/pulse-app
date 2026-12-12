@@ -29,7 +29,7 @@ class Pill extends StatelessWidget {
     final pill = AnimatedContainer(
       duration: Motion.fast,
       curve: Motion.curve,
-      height: 36,
+      height: 44,
       padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
       decoration: BoxDecoration(
         color: selected ? c.textPrimary : c.surfaceElevated,
@@ -97,7 +97,7 @@ class Segmented<T> extends StatelessWidget {
     final keys = segments.keys.toList();
     final index = keys.indexOf(value);
     return Container(
-      height: 36,
+      height: 44,
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: c.surfaceElevated,
