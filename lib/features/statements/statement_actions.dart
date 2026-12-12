@@ -56,6 +56,22 @@ Future<Uint8List> readPickedBytes(PlatformFile f) async {
   }
 }
 
+/// Plain wording for a Gmail connection that could not start (never the
+/// server's setup message, which names environment variables).
+String gmailConnectErrorText(ApiException e) {
+  if (e.code == 'gmail_not_configured' || e.statusCode == 503) {
+    return 'Gmail reading is not switched on yet. '
+        'You can add statements from Files in the meantime.';
+  }
+  if (e.isNetwork) {
+    return 'Could not reach Pulse. Check your connection and try again.';
+  }
+  if (e.statusCode == 401 || e.statusCode == 403) {
+    return 'Sign in again, then connect Gmail.';
+  }
+  return e.message;
+}
+
 /// Starts Gmail OAuth (`POST /v1/email-connections/gmail/start`) and opens the
 /// consent page. Needs a Pulse account, so without one it shows the shared
 /// "Available once you're signed in" state. Returns true when a connection
@@ -79,7 +95,13 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
   try {
     final uri = await ref.read(repositoryProvider).startGmailConnect();
     if (uri != null) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) {
+        if (context.mounted) {
+          _toast(context, "Could not open Google's sign-in page. Try again.");
+        }
+        return false;
+      }
     } else {
       Haptics.success();
     }
@@ -88,7 +110,7 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
     ref.invalidate(statementsProvider);
     return true;
   } on ApiException catch (e) {
-    if (context.mounted) _toast(context, e.message);
+    if (context.mounted) _toast(context, gmailConnectErrorText(e));
     return false;
   } catch (_) {
     if (context.mounted)

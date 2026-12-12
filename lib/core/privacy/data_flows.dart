@@ -158,6 +158,7 @@ const dataFlows = <DataFlow>[
         'data works without an account.',
     code: [
       'lib/features/auth/session.dart',
+      'lib/features/auth/auth_link.dart',
       'lib/features/auth/sign_in_screen.dart',
       'lib/main.dart',
     ],

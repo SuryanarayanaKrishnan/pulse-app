@@ -61,6 +61,13 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="pulse" android:host="gmail"/>
             </intent-filter>
+            <!-- pulse://login-callback: a sign-in email's link opens the app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="pulse" android:host="login-callback"/>
+            </intent-filter>
             <!-- pulse://review opens the review list (the "Logged ..." notification). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

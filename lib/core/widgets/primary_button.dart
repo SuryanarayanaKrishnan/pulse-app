@@ -50,8 +50,13 @@ class PrimaryButton extends StatelessWidget {
           opacity: enabled || loading ? 1 : 0.4,
           duration: Motion.base,
           child: Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+            // At least 50pt; large text makes it taller instead of cutting
+            // the label in half.
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.xl,
+              vertical: Space.sm,
+            ),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(Radii.md),
@@ -75,7 +80,11 @@ class PrimaryButton extends StatelessWidget {
                     child: Text(
                       label,
                       style: context.tt.labelLarge!.copyWith(color: fg),
-                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      // Large text: two lines before "Create g…".
+                      maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                          ? 2
+                          : 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -100,6 +109,8 @@ class TextAction extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: label,
+    // The label is said once, not "Edit, Edit".
+    excludeSemantics: true,
     child: Pressable(
       onTap: onTap,
       child: ConstrainedBox(

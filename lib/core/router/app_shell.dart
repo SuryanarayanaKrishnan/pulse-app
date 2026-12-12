@@ -145,7 +145,9 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      // Said once ("Home", not "Home, Home"), with the dot as words.
+      label: badge ? '$label, something new' : label,
+      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import '../utils/text_scale.dart';
 import 'pressable.dart';
 
 /// Hairline separator (0.5pt), optionally inset from the leading edge.
@@ -58,6 +59,7 @@ class ListRow extends StatelessWidget {
     this.titleStyle,
     this.subtitleColor,
     this.dense = false,
+    this.stackTrailingOnLargeText = false,
   });
 
   final String title;
@@ -70,12 +72,19 @@ class ListRow extends StatelessWidget {
   final Color? subtitleColor;
   final bool dense;
 
+  /// Large text: put [trailing] (an amount, say) under the subtitle instead
+  /// of beside it, so the title gets the full width and a name like
+  /// "Starbucks" is not broken mid-word. Off for chevrons, switches and rings.
+  final bool stackTrailingOnLargeText;
+
   /// Leading width + gap, for hairline indents.
   static const leadingInset = 32.0 + Space.md;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final stacked =
+        stackTrailingOnLargeText && trailing != null && context.largeText;
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: dense ? 44 : 52),
       child: Padding(
@@ -101,14 +110,15 @@ class ListRow extends StatelessWidget {
                       style: context.tt.bodySmall!.copyWith(
                         color: subtitleColor,
                       ),
-                      maxLines: 2,
+                      maxLines: stacked ? 3 : 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
+                  if (stacked) ...[const SizedBox(height: Space.xs), trailing!],
                 ],
               ),
             ),
-            if (trailing != null) ...[
+            if (trailing != null && !stacked) ...[
               const SizedBox(width: Space.md),
               // Huge amounts or long labels shrink instead of overflowing.
               Flexible(

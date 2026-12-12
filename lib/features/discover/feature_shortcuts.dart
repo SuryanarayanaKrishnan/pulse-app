@@ -27,7 +27,10 @@ class QuickChip extends StatelessWidget {
     final c = context.pc;
     return Semantics(
       button: true,
-      label: label,
+      // Said once ("All payments", not "All payments, All payments"), with
+      // the dot as words.
+      label: badge ? '$label, something new' : label,
+      excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
         child: Container(
@@ -46,6 +49,9 @@ class QuickChip extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
+                  // Like every pill: up to 2x, so "All payments" stays whole.
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 2),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.tt.labelLarge!.copyWith(color: c.textPrimary),

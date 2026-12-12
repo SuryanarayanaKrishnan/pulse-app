@@ -66,6 +66,15 @@ class ChartReadout extends StatelessWidget {
   }
 }
 
+/// Axis labels grow with the system text size up to 1.5x: past that four
+/// dates no longer fit under a 150pt chart, and the readout above the chart
+/// already shows the tapped point's date at full size.
+TextScaler _axisScaler(BuildContext context) =>
+    MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
+
+/// Room under the chart for one line of axis labels at their size.
+double _axisReserve(BuildContext context) => 24 * _axisScaler(context).scale(1);
+
 Widget _bottomLabel(
   BuildContext context,
   List<String> labels,
@@ -81,14 +90,51 @@ Widget _bottomLabel(
   return SideTitleWidget(
     meta: meta,
     space: 6,
+    // The first and last labels sit on the chart's edges: keep them inside
+    // instead of half off the screen ("ay '26", "Nov '2").
+    fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
     child: Text(
       labels[i],
+      textScaler: _axisScaler(context),
       style: context.tt.labelSmall!.copyWith(
         color: i == selected ? c.textPrimary : c.textTertiary,
         fontWeight: i == selected ? FontWeight.w600 : FontWeight.w500,
       ),
     ),
   );
+}
+
+/// What a screen reader says for a chart: for each line or set of bars, the
+/// first and last point and the highest and lowest, so its shape is heard
+/// without tapping points one by one.
+String chartSummary(
+  List<String> labels,
+  List<ChartSeries> series,
+  String Function(double) format,
+  String Function(int)? title,
+) {
+  String at(int i) {
+    final t = title?.call(i) ?? labels[i];
+    return t.isEmpty ? 'point ${i + 1}' : t;
+  }
+
+  final parts = <String>[];
+  for (final s in series) {
+    final v = s.values;
+    if (v.isEmpty) continue;
+    var hi = 0, lo = 0;
+    for (var i = 1; i < v.length; i++) {
+      if (v[i] > v[hi]) hi = i;
+      if (v[i] < v[lo]) lo = i;
+    }
+    final last = v.length - 1;
+    parts.add(
+      '${s.name}: ${format(v[0])} in ${at(0)}, ${format(v[last])} in '
+      '${at(last)}. Highest ${format(v[hi])} in ${at(hi)}, lowest '
+      '${format(v[lo])} in ${at(lo)}.',
+    );
+  }
+  return 'Chart. ${parts.join(' ')}';
 }
 
 /// Grouped bars, one group per period. Tap a group to read its numbers.
@@ -150,70 +196,84 @@ class _GroupedBarChartState extends State<GroupedBarChart> {
             ...?widget.extra?.call(_selected),
           ],
         ),
-        SizedBox(
-          height: widget.height,
-          child: BarChart(
-            BarChartData(
-              maxY: maxY == 0 ? 1 : maxY * 1.08,
-              alignment: BarChartAlignment.spaceAround,
-              gridData: FlGridData(
-                show: true,
-                drawVerticalLine: false,
-                horizontalInterval: maxY == 0 ? 1 : maxY / 2,
-                getDrawingHorizontalLine: (_) =>
-                    FlLine(color: c.border, strokeWidth: 0.5),
-              ),
-              borderData: FlBorderData(show: false),
-              titlesData: FlTitlesData(
-                leftTitles: const AxisTitles(),
-                rightTitles: const AxisTitles(),
-                topTitles: const AxisTitles(),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 24,
-                    getTitlesWidget: (v, m) =>
-                        _bottomLabel(context, widget.labels, _selected, v, m),
+        // The bars and lines are pictures to a screen reader: it hears a
+        // summary instead, and the readout above for the tapped point.
+        Semantics(
+          container: true,
+          label: chartSummary(widget.labels, widget.series, fmt, widget.title),
+          child: ExcludeSemantics(
+            child: SizedBox(
+              height: widget.height,
+              child: BarChart(
+                BarChartData(
+                  maxY: maxY == 0 ? 1 : maxY * 1.08,
+                  alignment: BarChartAlignment.spaceAround,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: maxY == 0 ? 1 : maxY / 2,
+                    getDrawingHorizontalLine: (_) =>
+                        FlLine(color: c.border, strokeWidth: 0.5),
                   ),
-                ),
-              ),
-              barTouchData: BarTouchData(
-                enabled: true,
-                handleBuiltInTouches: false,
-                touchCallback: (event, response) {
-                  final i = response?.spot?.touchedBarGroupIndex;
-                  if (i == null || !event.isInterestedForInteractions) return;
-                  if (i != _selected) {
-                    Haptics.tap();
-                    setState(() => _selected = i);
-                  }
-                },
-              ),
-              barGroups: [
-                for (var i = 0; i < n; i++)
-                  BarChartGroupData(
-                    x: i,
-                    barsSpace: 3,
-                    barRods: [
-                      for (final s in widget.series)
-                        BarChartRodData(
-                          toY: s.values[i] < 0 ? 0 : s.values[i],
-                          width: rodWidth,
-                          // Every bar stays full colour so it is a visible
-                          // mark (3:1). The period being read is marked by
-                          // its bold label and the readout above, not by
-                          // fading the others below 3:1.
-                          color: s.color,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(3),
-                          ),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    leftTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    topTitles: const AxisTitles(),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: _axisReserve(context),
+                        getTitlesWidget: (v, m) => _bottomLabel(
+                          context,
+                          widget.labels,
+                          _selected,
+                          v,
+                          m,
                         ),
-                    ],
+                      ),
+                    ),
                   ),
-              ],
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    handleBuiltInTouches: false,
+                    touchCallback: (event, response) {
+                      final i = response?.spot?.touchedBarGroupIndex;
+                      if (i == null || !event.isInterestedForInteractions)
+                        return;
+                      if (i != _selected) {
+                        Haptics.tap();
+                        setState(() => _selected = i);
+                      }
+                    },
+                  ),
+                  barGroups: [
+                    for (var i = 0; i < n; i++)
+                      BarChartGroupData(
+                        x: i,
+                        barsSpace: 3,
+                        barRods: [
+                          for (final s in widget.series)
+                            BarChartRodData(
+                              toY: s.values[i] < 0 ? 0 : s.values[i],
+                              width: rodWidth,
+                              // Every bar stays full colour so it is a visible
+                              // mark (3:1). The period being read is marked by
+                              // its bold label and the readout above, not by
+                              // fading the others below 3:1.
+                              color: s.color,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(3),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+                duration: Motion.base,
+                curve: Motion.curve,
+              ),
             ),
-            duration: Motion.base,
-            curve: Motion.curve,
           ),
         ),
       ],
@@ -279,105 +339,119 @@ class _InspectLineChartState extends State<InspectLineChart> {
               (s.name, fmt(s.values[_selected]), s.color),
           ],
         ),
-        SizedBox(
-          height: widget.height,
-          child: LineChart(
-            LineChartData(
-              minY: lo.toDouble(),
-              maxY: maxY + pad,
-              gridData: FlGridData(
-                show: true,
-                drawVerticalLine: false,
-                horizontalInterval: ((maxY + pad - lo) / 2).clamp(
-                  1,
-                  double.infinity,
-                ),
-                getDrawingHorizontalLine: (_) =>
-                    FlLine(color: c.border, strokeWidth: 0.5),
-              ),
-              borderData: FlBorderData(show: false),
-              extraLinesData: ExtraLinesData(
-                verticalLines: [
-                  VerticalLine(
-                    x: _selected.toDouble(),
-                    color: c.textTertiary.withValues(alpha: 0.5),
-                    strokeWidth: 1,
-                    dashArray: [3, 3],
+        // The bars and lines are pictures to a screen reader: it hears a
+        // summary instead, and the readout above for the tapped point.
+        Semantics(
+          container: true,
+          label: chartSummary(widget.labels, widget.series, fmt, widget.title),
+          child: ExcludeSemantics(
+            child: SizedBox(
+              height: widget.height,
+              child: LineChart(
+                LineChartData(
+                  minY: lo.toDouble(),
+                  maxY: maxY + pad,
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: ((maxY + pad - lo) / 2).clamp(
+                      1,
+                      double.infinity,
+                    ),
+                    getDrawingHorizontalLine: (_) =>
+                        FlLine(color: c.border, strokeWidth: 0.5),
                   ),
-                ],
-              ),
-              titlesData: FlTitlesData(
-                leftTitles: const AxisTitles(),
-                rightTitles: const AxisTitles(),
-                topTitles: const AxisTitles(),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    interval: 1,
-                    reservedSize: 24,
-                    getTitlesWidget: (v, m) =>
-                        _bottomLabel(context, widget.labels, _selected, v, m),
-                  ),
-                ),
-              ),
-              lineTouchData: LineTouchData(
-                enabled: true,
-                handleBuiltInTouches: false,
-                touchSpotThreshold: 400,
-                touchCallback: (event, response) {
-                  final spots = response?.lineBarSpots;
-                  if (spots == null ||
-                      spots.isEmpty ||
-                      !event.isInterestedForInteractions) {
-                    return;
-                  }
-                  final i = spots.first.x.round();
-                  if (i != _selected) {
-                    Haptics.tap();
-                    setState(() => _selected = i);
-                  }
-                },
-              ),
-              lineBarsData: [
-                for (final s in widget.series)
-                  LineChartBarData(
-                    spots: [
-                      for (var i = 0; i < s.values.length; i++)
-                        FlSpot(i.toDouble(), s.values[i]),
+                  borderData: FlBorderData(show: false),
+                  extraLinesData: ExtraLinesData(
+                    verticalLines: [
+                      VerticalLine(
+                        x: _selected.toDouble(),
+                        color: c.textTertiary.withValues(alpha: 0.5),
+                        strokeWidth: 1,
+                        dashArray: [3, 3],
+                      ),
                     ],
-                    isCurved: true,
-                    curveSmoothness: 0.2,
-                    preventCurveOverShooting: true,
-                    barWidth: 2,
-                    color: s.color,
-                    dashArray: s.dashed ? [4, 4] : null,
-                    isStrokeCapRound: true,
-                    belowBarData: BarAreaData(
-                      show: widget.fill && !s.dashed,
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          s.color.withValues(alpha: 0.16),
-                          s.color.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                    dotData: FlDotData(
-                      show: !s.dashed,
-                      checkToShowDot: (spot, _) => spot.x.round() == _selected,
-                      getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                        radius: 3.5,
-                        color: s.color,
-                        strokeWidth: 2,
-                        strokeColor: c.isDark ? c.bg : c.surface,
+                  ),
+                  titlesData: FlTitlesData(
+                    leftTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    topTitles: const AxisTitles(),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        interval: 1,
+                        reservedSize: _axisReserve(context),
+                        getTitlesWidget: (v, m) => _bottomLabel(
+                          context,
+                          widget.labels,
+                          _selected,
+                          v,
+                          m,
+                        ),
                       ),
                     ),
                   ),
-              ],
+                  lineTouchData: LineTouchData(
+                    enabled: true,
+                    handleBuiltInTouches: false,
+                    touchSpotThreshold: 400,
+                    touchCallback: (event, response) {
+                      final spots = response?.lineBarSpots;
+                      if (spots == null ||
+                          spots.isEmpty ||
+                          !event.isInterestedForInteractions) {
+                        return;
+                      }
+                      final i = spots.first.x.round();
+                      if (i != _selected) {
+                        Haptics.tap();
+                        setState(() => _selected = i);
+                      }
+                    },
+                  ),
+                  lineBarsData: [
+                    for (final s in widget.series)
+                      LineChartBarData(
+                        spots: [
+                          for (var i = 0; i < s.values.length; i++)
+                            FlSpot(i.toDouble(), s.values[i]),
+                        ],
+                        isCurved: true,
+                        curveSmoothness: 0.2,
+                        preventCurveOverShooting: true,
+                        barWidth: 2,
+                        color: s.color,
+                        dashArray: s.dashed ? [4, 4] : null,
+                        isStrokeCapRound: true,
+                        belowBarData: BarAreaData(
+                          show: widget.fill && !s.dashed,
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              s.color.withValues(alpha: 0.16),
+                              s.color.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                        dotData: FlDotData(
+                          show: !s.dashed,
+                          checkToShowDot: (spot, _) =>
+                              spot.x.round() == _selected,
+                          getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                            radius: 3.5,
+                            color: s.color,
+                            strokeWidth: 2,
+                            strokeColor: c.isDark ? c.bg : c.surface,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                duration: Motion.base,
+                curve: Motion.curve,
+              ),
             ),
-            duration: Motion.base,
-            curve: Motion.curve,
           ),
         ),
       ],

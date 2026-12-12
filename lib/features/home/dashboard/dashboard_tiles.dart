@@ -7,6 +7,7 @@ import '../../../core/router/router.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/text_scale.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/card_util.dart';
 import '../../../data/insights.dart' show SafeToSpend;
@@ -221,20 +222,39 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final amount = Text(
+      Money.aed(value, decimals: false),
+      style: PulseTheme.amount(
+        value == 0 ? c.textTertiary : c.textPrimary,
+        size: 15,
+      ),
+    );
+    // Large text: one line each, label left and amount right, so "Card dues"
+    // and "AED 14,950" are never squeezed into a third of the width.
+    if (context.largeText) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(label, style: context.tt.bodySmall)),
+            const SizedBox(width: Space.sm),
+            amount,
+          ],
+        ),
+      );
+    }
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: context.tt.bodySmall),
-          const SizedBox(height: 2),
-          Text(
-            Money.aed(value, decimals: false),
-            style: PulseTheme.amount(
-              value == 0 ? c.textTertiary : c.textPrimary,
-              size: 15,
-            ),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.only(right: Space.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: context.tt.bodySmall),
+            const SizedBox(height: 2),
+            amount,
+          ],
+        ),
       ),
     );
   }
@@ -260,6 +280,15 @@ class _HeroFooter extends ConsumerWidget {
             style: context.tt.bodySmall?.copyWith(
               color: context.pc.textSecondary,
             ),
+          )
+        else if (context.largeText)
+          Column(
+            key: const Key('hero_figures_stacked'),
+            children: [
+              _Figure('Bills', v.bills),
+              _Figure('Card dues', v.cardDues),
+              _Figure('Goals', v.goals),
+            ],
           )
         else
           Row(
