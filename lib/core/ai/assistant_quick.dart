@@ -16,6 +16,7 @@ library;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
 import '../../data/splits_util.dart' show peopleBalances;
+import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
 import 'assistant_catalog.dart';
 import 'assistant_services.dart';
@@ -533,6 +534,16 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
+  // "How are my goals doing?": each goal's progress and pace in a line.
+  if (RegExp(r'\bgoals?\b').hasMatch(t) &&
+      RegExp(r'\b(how|status|doing|going|track|progress|where|show|my goals)\b')
+          .hasMatch(t) &&
+      !RegExp(r'\b(add|create|new|set up|make|delete|remove)\b').hasMatch(t)) {
+    q.step('Checking your goals');
+    final goals = await env.services.goalStatus();
+    return AssistantTurn(goalsAnswer(goals), const []);
+  }
+
   final cardAsk = RegExp(
     r'(which|what|best) card (should i use |to use |do i use )?(at|for|on) (.+)$',
   ).firstMatch(t);
@@ -856,4 +867,41 @@ String cashbackAnswer(List<CardStanding> standings) {
   }
   return 'You have earned about ${aed(total)} back this month: '
       '${earning.map((s) => '${s.card.name} ${aed(s.rewards)}').join(', ')}.';
+}
+
+/// One line per goal: "Japan trip: AED 3,000 of AED 10,000 (30%), on track
+/// for 1 Jun 2027."
+String goalsAnswer(List<GoalStatusLine> goals) {
+  if (goals.isEmpty) {
+    return 'You have no goals yet. Add one on the Goals screen and I can '
+        'track it for you.';
+  }
+  String day(CalDate d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+  String line(GoalStatusLine g) {
+    final cur = _money(g.currentMinor / 100);
+    final of = _money(g.targetMinor / 100);
+    final pct = g.targetMinor <= 0
+        ? 100
+        : (g.currentMinor * 100 / g.targetMinor).clamp(0, 100).round();
+    final head =
+        '${g.name}: $cur of $of${g.paydown ? ' paid off' : ''} ($pct%)';
+    final how = switch (g.pace) {
+      'done' => 'done',
+      'paused' => 'paused',
+      'onTrack' =>
+        g.targetDate == null
+            ? 'on track'
+            : 'on track for ${day(g.targetDate!)}',
+      'behind' =>
+        g.projected == null
+            ? 'behind its date'
+            : 'behind; at this pace it lands ${day(g.projected!)}',
+      'noDeadline' =>
+        g.projected == null ? '' : 'at this pace done by ${day(g.projected!)}',
+      _ => 'no monthly amount yet',
+    };
+    return how.isEmpty ? '$head.' : '$head, $how.';
+  }
+
+  return goals.map(line).join('\n');
 }

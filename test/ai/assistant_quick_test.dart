@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/ai/ai_memory.dart';
 import 'package:pulse/core/ai/assistant_quick.dart'
-    show cashbackAnswer, goalDelayLine;
-import 'package:pulse/core/ai/assistant_services.dart' show GoalBrief;
+    show cashbackAnswer, goalDelayLine, goalsAnswer;
+import 'package:pulse/core/ai/assistant_services.dart'
+    show GoalBrief, GoalStatusLine;
 import 'package:pulse/core/ai/assistant_tools.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
+import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/data/card_ranking.dart' show CardStanding;
 import 'package:pulse/data/insights.dart' show SafeToSpend;
@@ -25,6 +27,7 @@ void main() {
   late List<String> steps;
 
   var goals = <GoalBrief>[];
+  var status = <GoalStatusLine>[];
 
   Assistant build() => Assistant(
     model: FakeLocalModel(),
@@ -33,7 +36,7 @@ void main() {
       learned: LearnedTemplateStore(MemoryKvStore()),
       registry: ParserRegistry(fallback: GenericParser()),
       navigate: opened.add,
-      services: FakeServices(goals: goals),
+      services: FakeServices(goals: goals, status: status),
       memory: AiMemory(MemoryKvStore()),
     ),
   );
@@ -43,6 +46,7 @@ void main() {
     opened = [];
     steps = [];
     goals = [];
+    status = [];
   });
 
   Future<AssistantTurn> ask(String q) async {
@@ -148,6 +152,60 @@ void main() {
       'You have earned about AED 12 back this month, all on ${cards[0].name}.',
     );
     expect(cashbackAnswer([st(0, 0)]), startsWith('No cashback yet'));
+  });
+
+  test('how are my goals doing: a line per goal with its pace', () async {
+    status = [
+      const GoalStatusLine(
+        name: 'Japan trip',
+        paydown: false,
+        currentMinor: 300000,
+        targetMinor: 1000000,
+        pace: 'onTrack',
+        targetDate: CalDate(2027, 6, 1),
+      ),
+      const GoalStatusLine(
+        name: 'FAB card',
+        paydown: true,
+        currentMinor: 200000,
+        targetMinor: 500000,
+        pace: 'behind',
+        targetDate: CalDate(2027, 3, 1),
+        projected: CalDate(2027, 5, 1),
+      ),
+    ];
+    final turn = await ask('how are my goals doing');
+    expect(
+      turn.say,
+      'Japan trip: AED 3,000 of AED 10,000 (30%), on track for 1 Jun 2027.\n'
+      'FAB card: AED 2,000 of AED 5,000 paid off (40%), behind; at this pace '
+      'it lands 1 May 2027.',
+    );
+    expect(steps, contains('Checking your goals'));
+    expect(turn.proposals, isEmpty);
+  });
+
+  test('goals: none yet, and the other paces', () {
+    expect(goalsAnswer(const []), startsWith('You have no goals yet.'));
+    GoalStatusLine g(String pace, {CalDate? projected}) => GoalStatusLine(
+      name: 'Car',
+      paydown: false,
+      currentMinor: 50000,
+      targetMinor: 100000,
+      pace: pace,
+      projected: projected,
+    );
+    expect(goalsAnswer([g('done')]), endsWith('(50%), done.'));
+    expect(goalsAnswer([g('paused')]), endsWith(', paused.'));
+    expect(goalsAnswer([g('noPace')]), endsWith(', no monthly amount yet.'));
+    expect(
+      goalsAnswer([g('noDeadline', projected: const CalDate(2027, 2, 1))]),
+      endsWith(', at this pace done by 1 Feb 2027.'),
+    );
+    expect(
+      goalsAnswer([g('noDeadline')]),
+      'Car: AED 500.00 of AED 1,000 (50%).',
+    );
   });
 
   test('"1.5k" reads as 1,500', () async {

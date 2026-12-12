@@ -228,9 +228,13 @@ void main() {
 }
 
 class FakeServices implements AssistantServices {
-  FakeServices({this.goals = const []});
+  FakeServices({this.goals = const [], this.status = const []});
   final log = <String>[];
   final List<GoalBrief> goals;
+  final List<GoalStatusLine> status;
+
+  @override
+  Future<List<GoalStatusLine>> goalStatus() async => status;
 
   @override
   Future<List<GoalBrief>> savingGoals() async => goals;
