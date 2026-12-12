@@ -16,6 +16,14 @@ import 'superapps.dart';
 import 'types.dart';
 
 const dateWindowDays = 3;
+
+/// Card statements can post a purchase up to a week after it was made (a
+/// weekend, a foreign merchant, a hotel settling late). Past [dateWindowDays]
+/// a line still matches, but only on near-exact merchant evidence and only
+/// when exactly one capture and one line fit, so two same-priced buys a few
+/// days apart are never folded together.
+const lateWindowDays = 7;
+const lateMerchantScore = 90;
 const minMerchantScore = 60;
 
 /// A lone same-amount candidate one day away is accepted on weaker merchant
@@ -148,6 +156,41 @@ List<LineMatch> matchLines(List<StatementLine> lines, List<TxnLike> txns) {
     usedTxns.add(ti);
     out.add(LineMatch(li, ti, -negScore));
   }
+  // Late postings: a line left over whose only candidate is a leftover
+  // capture 4-7 days away with a near-exact merchant, and that capture fits
+  // no other leftover line.
+  final late = <int, List<(int, int)>>{}; // line -> [(txn, score)]
+  final byTxn = <int, Set<int>>{};
+  for (var li = 0; li < lines.length; li++) {
+    if (usedLines.contains(li)) continue;
+    final line = lines[li];
+    for (var ti = 0; ti < txns.length; ti++) {
+      if (usedTxns.contains(ti)) continue;
+      final txn = txns[ti];
+      if (txn.direction != line.direction || !amountsEqual(line, txn)) continue;
+      // Late means the bank posted after the purchase, never before it.
+      final gap = line.postedOn.daysSince(toDubaiDate(txn.postedAt));
+      if (gap < 0 || gap > lateWindowDays) continue;
+      final score = merchantScore(
+        txn.merchantNormalized ?? txn.merchantRaw,
+        line.description,
+      );
+      if (score == null || score < lateMerchantScore) {
+        // Any same-amount capture nearby makes the pairing ambiguous.
+        (late[li] ??= []).add((ti, -1));
+        (byTxn[ti] ??= {}).add(li);
+        continue;
+      }
+      (late[li] ??= []).add((ti, score));
+      (byTxn[ti] ??= {}).add(li);
+    }
+  }
+  for (final MapEntry(key: li, value: cands) in late.entries) {
+    if (cands.length != 1) continue;
+    final (ti, score) = cands.single;
+    if (score < 0 || byTxn[ti]!.length != 1) continue;
+    out.add(LineMatch(li, ti, score));
+  }
   out.sort((a, b) => a.lineIndex.compareTo(b.lineIndex));
   return out;
 }
@@ -199,6 +242,7 @@ StoredTxn? findStatementTransaction(
   final day = toDubaiDate(postedAt);
   StoredTxn? best;
   var bestScore = -1;
+  final lateFits = <(StoredTxn, int?)>[];
   for (final t in stored) {
     if (t.source != TxnSource.statement ||
         t.accountId != accountId ||
@@ -208,7 +252,16 @@ StoredTxn? findStatementTransaction(
         t.claimedByMessage) {
       continue;
     }
-    if (toDubaiDate(t.postedAt).daysSince(day).abs() > dateWindowDays) continue;
+    final gap = toDubaiDate(t.postedAt).daysSince(day);
+    if (gap.abs() > lateWindowDays || gap < -dateWindowDays) continue;
+    if (gap > dateWindowDays) {
+      // The statement posted 4-7 days after the text: a late posting.
+      lateFits.add((
+        t,
+        merchantScore(merchant, t.merchantNormalized ?? t.merchantRaw),
+      ));
+      continue;
+    }
     final score = merchantScore(
       merchant,
       t.merchantNormalized ?? t.merchantRaw,
@@ -220,6 +273,10 @@ StoredTxn? findStatementTransaction(
       best = t;
       bestScore = score ?? 0;
     }
+  }
+  if (best == null && lateFits.length == 1) {
+    final (t, score) = lateFits.single;
+    if (score != null && score >= lateMerchantScore) return t;
   }
   return best;
 }
@@ -341,3 +398,20 @@ String computeExternalHash(
   }
   return sha256.convert(utf8.encode('${channel.wire}|$basis')).toString();
 }
+
+/// How long an identical copy of a bank text still counts as the same
+/// message resent. Plain wordings like "Purchase of AED 12 at CAFE" can be
+/// two real coffees, so only two minutes. A text that carries a clock time or
+/// a reference number is unique to one purchase, so an identical copy is the
+/// bank resending it, up to half a day. An available balance or limit is not
+/// enough: banks often repeat a stale one on quick back-to-back purchases.
+Duration redeliveryWindowFor(String normalisedText) =>
+    _changesPerPurchase.hasMatch(normalisedText)
+    ? const Duration(hours: 12)
+    : const Duration(minutes: 2);
+
+final _changesPerPurchase = RegExp(
+  r'\b[0-2]?\d:[0-5]\d\b'
+  r'|\b(?:ref|reference|txn ?id|auth(?:orization)? code|approval code)\b[^0-9]{0,6}[a-z0-9]{6,}',
+  unicode: true,
+);
