@@ -160,7 +160,11 @@ class ShortcutTransaction {
     String rawInput, {
     required DateTime now,
   }) {
-    final raw = _asciiDigits(rawInput);
+    // "H&amp;M" from a Shortcut that passed the text on as HTML.
+    final raw = _asciiDigits(rawInput)
+        .replaceAll('&amp;', '&')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&apos;', "'");
     // "AED 45.50" and "45.50 AED". A number right before a currency that is
     // itself followed by an amount ("ENOC 1043 AED 45.00") is part of the
     // name, never the amount.
@@ -242,7 +246,7 @@ class ShortcutTransaction {
         .map((l) => l.trim())
         .where(
           (l) =>
-              RegExp(r'[A-Za-z]{2}').hasMatch(l) &&
+              _twoLetters.hasMatch(l) &&
               !l.contains(m.group(0)!) &&
               !_walletLabel.hasMatch(l) &&
               !RegExp(
@@ -264,7 +268,7 @@ class ShortcutTransaction {
           .replaceFirst(m.group(0)!, ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
-      if (RegExp(r'[A-Za-z]{2}').hasMatch(rest) &&
+      if (_twoLetters.hasMatch(rest) &&
           !_walletLabel.hasMatch(rest) &&
           !RegExp(
             r'[•*]{2,}|\bending\b',
@@ -286,6 +290,9 @@ class ShortcutTransaction {
       direction: isRefund ? 'credit' : 'debit',
     );
   }
+
+  /// At least two letters, not necessarily side by side ("H&M", "A.R.").
+  static final _twoLetters = RegExp(r'[A-Za-z].*[A-Za-z]');
 
   /// The wallet's own heading, never a shop name.
   static final _walletLabel = RegExp(

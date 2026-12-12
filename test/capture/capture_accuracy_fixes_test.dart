@@ -189,4 +189,104 @@ void main() {
       expect(await count(), 2);
     });
   });
+
+  group('labelled lines in any order', () {
+    test('an ATM withdrawal: amount, card and the ATM', () {
+      final p = sms(
+        'ATM Cash Withdrawal\nCard Ending: 7179\nAt: ENBD ATM DUBAI MALL\n'
+            'Amount: AED 500.00\nDate: 27/11/2026, 18:48\n'
+            'Available Balance: AED 1,436.17',
+        'EI SMS',
+      )!;
+      expect((p.amountMinor, p.last4), (50000, '7179'));
+      expect(p.merchantRaw, 'ENBD ATM DUBAI MALL');
+      expect(p.direction, Direction.debit);
+    });
+
+    test('amount before the card, a location label', () {
+      final p = sms(
+        'Cash Withdrawal\nAmount: AED 1,000.00\nCard: XXXX4421\n'
+            'Location: ADCB ATM, Deira\nDate: 01/12/2026 09:12',
+        'EI SMS',
+      )!;
+      expect((p.amountMinor, p.last4), (100000, '4421'));
+      expect(p.merchantRaw, startsWith('ADCB ATM'));
+    });
+
+    test('a merchant label and a masked card number', () {
+      final p = sms(
+        'Debit Card Transaction\nCard No.: ****3321\n'
+            'Merchant: CARREFOUR CITY CENTRE\nAmount: AED 210.50\nDate: 03/12/2026',
+        'EI SMS',
+      )!;
+      expect(p.merchantRaw, 'CARREFOUR CITY CENTRE');
+      expect(p.last4, '3321');
+    });
+  });
+
+  group('FAB purchase with an account line', () {
+    test('the card digits are the card, not the account', () {
+      final p = sms(
+        'Debit Card Purchase\nAccount XXXX5678\nCard XXXX1234\nAED 99.99\n'
+            'AMAZON AE DUBAI AE\n12/03/26 11:20\nAvailable Balance AED 6,000.00',
+        'FAB',
+      )!;
+      expect(p.last4, '1234');
+      expect(p.merchantRaw, 'AMAZON AE DUBAI AE');
+    });
+
+    test('labelled numbers and a Debit line', () {
+      final p = sms(
+        'Debit Card Purchase\nDebit\nAccount No XXXX5678\nCard No XXXX4321\n'
+            'AED 15.00\nTALABAT DUBAI\n12/03/26 11:20',
+        'FAB',
+      )!;
+      expect((p.amountMinor, p.last4), (1500, '4321'));
+      expect(p.merchantRaw, 'TALABAT DUBAI');
+    });
+  });
+
+  group('payment plan adverts in any wording never book', () {
+    for (final text in [
+      'Enjoy 0% Easy Payment Plan on your recent purchase of AED 2,499.00 at '
+          'SHARAF DG. Call 600 52 5500 to book. T&Cs apply.',
+      'Your purchase of AED 3,200 at EMAX qualifies for a 0% Easy Payment '
+          'Plan for 6 months. Reply EPP to opt in.',
+      'Turn your AED 1,850.00 spend at IKEA into 12 interest-free monthly '
+          'payments with Flexi Pay. Visit the app today.',
+    ]) {
+      test(text.substring(0, 30), () => expect(sms(text, 'FAB'), isNull));
+    }
+
+    test('a real purchase with a plan footer still books', () {
+      final p = sms(
+        'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, '
+            'DUBAI. Convert to a 0% payment plan in the app.',
+        'ENBD',
+      )!;
+      expect(p.amountMinor, 45000);
+    });
+
+    test("a plan's own payment that went out still books", () {
+      expect(
+        sms(
+          'Your EMI of AED 200.00 for plan 1234 has been debited from card '
+              'ending 1234.',
+          'ENBD',
+        )?.amountMinor,
+        20000,
+      );
+    });
+  });
+
+  group('wallet shop names with an ampersand', () {
+    for (final (text, shop) in [
+      ('H&M AED 149.00', 'H&M'),
+      ('Apple Pay\nB&Q\nAED 35.00', 'B&Q'),
+      ('Paid AED 149.00 at H&amp;M using card ending 1234', 'H&M'),
+      ('M&S AED 20.00', 'M&S'),
+    ]) {
+      test(shop, () => expect(wallet(text)!.merchant, shop));
+    }
+  });
 }

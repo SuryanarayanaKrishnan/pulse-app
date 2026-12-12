@@ -177,15 +177,39 @@ final _completedAlert = RegExp(
 /// AED 450.00 ... at SHARAF DG. Convert this purchase to 0% EMI: reply
 /// EMI."): the alert still books, read without the footer, and the offer
 /// never does (Muse on #274 and #286).
+/// A plan to pay in parts ("0% Easy Payment Plan", "instalments", "EMI").
+final _planWords = RegExp(
+  r'\b(?:instal?l?ments?|e\.?m\.?is?|e\.?p\.?p|(?:easy |flexi(?:ble)? |smart |monthly |instalment |installment )?payment plans?|monthly plans?|pay later|buy now,? pay later|flexi ?pay|smart ?pay)\b',
+  caseSensitive: false,
+);
+
+/// What an advert for such a plan says: no interest, or a step to take.
+final _planCue = RegExp(
+  r'(?:\b0 ?%|\bzero[- ](?:interest|%|cost|fees?)|\binterest[- ]free|\bno (?:interest|cost|extra|processing|fees?)|\blow(?:est)? (?:interest|rates?)|\b(?:enjoy|avail|convert|split|apply|opt|call|reply|sms|click|tap|visit|log ?in|eligible|offer|now|today|available)\b)',
+  caseSensitive: false,
+);
+
+/// A plan's own payment that already went out ("Your EMI of AED 200 has
+/// been debited"): money moved, so it is not an advert.
+final _planPaid = RegExp(
+  r'\b(?:has been|was|is) (?:debited|deducted|charged|collected|paid|received)\b',
+  caseSensitive: false,
+);
+
+/// An offer in any wording: the fixed phrases, or a plan to pay in parts
+/// with an advert's words and no money moved.
+bool _isOffer(String s) =>
+    _offerOnly.hasMatch(s) ||
+    (_planWords.hasMatch(s) && _planCue.hasMatch(s) && !_planPaid.hasMatch(s));
+
 String? withoutOfferSentences(String text) {
   final parts = text.split(_sentenceEnd).where((s) => s.trim().isNotEmpty);
   bool footer(String s) =>
-      _offerOnly.hasMatch(s) ||
-      (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
+      _isOffer(s) || (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
   if (!parts.any(footer)) return text;
   final kept = parts.where((s) => !footer(s)).join(' ').trim();
   if (kept.isNotEmpty && _completedAlert.hasMatch(kept)) return kept;
-  return _offerOnly.hasMatch(text) ? null : text;
+  return _isOffer(text) ? null : text;
 }
 
 /// Adverts, statement notices and transfers between the person's own
@@ -229,6 +253,10 @@ Template tpl(String template, [Direction? direction = Direction.debit]) {
 
 const _cr = Direction.credit;
 
+/// The value of a "Merchant:" or "At:" label, up to the next label.
+const _labelMerchant =
+    r"(?<merchant>[^:]{2,60}?)(?=\s+(?:amount|date|time|card(?: ending| no\.?| number)?|avail(?:able)?(?: bal(?:ance)?| limit| credit limit)?|bal(?:ance)?|limit|ref(?:erence)?(?: no\.?| number)?|location|merchant|at|atm|txn|transaction(?: type| id)?|type|status)\b\.?:|\s*$)";
+
 /// Merchant name in an Arabic alert: Arabic or Latin letters, up to "في"
 /// (on), "بتاريخ" (dated), a full stop, a comma or a date.
 const _arMerchant =
@@ -251,9 +279,29 @@ final List<Template> commonTemplates = [
     r'(?:debit |credit )?card purchase\b[^:]{0,60}?\bcard {L4}, ?{AMT}, ?{M}',
   ),
   // One field a line with no labels ("Credit Card Purchase / Card No
-  // XXXX1234 / AED 942.15 / SPINNEYS JUMEIRAH AE / 02/11/26 15:36"; FAB).
+  // XXXX1234 / AED 942.15 / SPINNEYS JUMEIRAH AE / 02/11/26 15:36"; FAB),
+  // with or without an account line before the card, and with or without
+  // commas. The card's digits are the ones after "Card", never the
+  // account's.
   tpl(
-    r'(?:debit |credit )?card purchase card (?:no\.?|number|ending) ?{L4} {AMT} {M}',
+    r'(?:debit |credit )?card purchase\b,?(?: (?:debit|credit),?)?'
+    r'(?: (?:a/?c|acc(?:oun)?t)\.?(?: no\.?| number)?:? ?[x*•]*\d{3,4},?)?'
+    r' card(?: no\.?| number| ending)?:? ?{L4},? {AMT},? {M}',
+  ),
+  // Labelled lines in any order ("ATM Cash Withdrawal / Card: XXXX7179 /
+  // Location: ENBD ATM / Amount: AED 500.00"; Emirates Islamic and others).
+  // Needs an amount label, a card label and a spending word, and no refund
+  // or credit wording.
+  Template(
+    RegExp(
+      r'^(?=.*?\b(?:purchase|transaction|payment|withdrawal|withdrawn|debit(?:ed)?|spent)\b)'
+      r'(?!.*?\b(?:refund(?:ed)?|reversal|reversed|credited|received|cashback)\b)'
+      '(?=.*?\\bamount:? ?${_placeholders['{AMT}']})'
+      '(?=.*?\\bcard(?: ending| no\\.?| number| last 4(?: digits)?)?: ?${_placeholders['{L4}']})'
+      '(?=(?:.*?\\b(?:at|merchant|location|atm|terminal|where|description): ?$_labelMerchant)?)',
+      caseSensitive: false,
+    ),
+    Direction.debit,
   ),
   // Arabic purchase alerts ("تمت عملية شراء بمبلغ AED 45.00 باستخدام البطاقة
   // المنتهية بـ 1234 لدى كارفور"). Arabic digits and درهم are turned into
