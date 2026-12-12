@@ -9,6 +9,7 @@ import '../card_util.dart' show formatRate;
 import '../../core/engine/card_art.dart';
 import '../../core/engine/catalog.dart' show CatalogCard;
 import '../../core/engine/dates.dart';
+import '../../core/engine/dedupe.dart' show merchantScore, minMerchantScore;
 import 'budget_plan_store.dart' show LocalBudgetPlanStore, carryLimitsBack;
 import '../../core/engine/dues.dart' show nextDueFromDay;
 import '../../core/engine/goals.dart';
@@ -643,29 +644,105 @@ class LocalPulseRepository
   }) async {
     final acct = await _payAccount(accountId);
     final catId = await _categoryId(category);
-    final id = newId();
     final name = merchant.trim();
+    final minor = (amount.abs() * 100).round();
+    final direction = category.isIncome ? 'credit' : 'debit';
+    final on = (date ?? _clock()).toUtc();
+    final trimmedNote = note == null || note.trim().isEmpty
+        ? null
+        : note.trim();
+    final captured = await _capturedSameDay(
+      amountMinor: minor,
+      direction: direction,
+      on: on,
+      merchant: name,
+      accountId: accountId == null || accountId == cashAccountKey
+          ? null
+          : acct.id,
+    );
+    if (captured != null) {
+      final sources = {
+        for (final s in jsonDecode(captured.sources) as List) '$s',
+        TxnSource.manual.wire,
+      }.toList();
+      await (db.update(
+        db.transactions,
+      )..where((t) => t.id.equals(captured.id))).write(
+        TransactionsCompanion(
+          sources: Value(jsonEncode(sources)),
+          categoryId: Value(catId),
+          notes: captured.notes == null && trimmedNote != null
+              ? Value(trimmedNote)
+              : const Value.absent(),
+          reviewed: const Value(true),
+        ),
+      );
+      return _txById(captured.id);
+    }
+    final id = newId();
     await db
         .into(db.transactions)
         .insert(
           TransactionsCompanion.insert(
             id: id,
             accountId: acct.id,
-            amountMinor: (amount.abs() * 100).round(),
-            direction: category.isIncome ? 'credit' : 'debit',
+            amountMinor: minor,
+            direction: direction,
             categoryId: Value(catId),
             merchantRaw: Value(name),
             merchantNormalized: Value(name),
-            notes: Value(
-              note == null || note.trim().isEmpty ? null : note.trim(),
-            ),
-            postedAt: (date ?? _clock()).toUtc(),
+            notes: Value(trimmedNote),
+            postedAt: on,
             source: 'manual',
             sources: const Value('["manual"]'),
             reviewed: const Value(true),
           ),
         );
     return _txById(id);
+  }
+
+  /// The one payment a bank text, email or wallet tap already brought in
+  /// for what the person is now typing, saying or adding in chat: the same
+  /// day, amount and direction, a matching shop, on the card they picked
+  /// (any card when they picked none), and not typed in before. Null when
+  /// none or more than one fits, so two real same-price payments stay two
+  /// (Muse #276).
+  Future<TxRow?> _capturedSameDay({
+    required int amountMinor,
+    required String direction,
+    required DateTime on,
+    required String merchant,
+    String? accountId,
+  }) async {
+    if (merchant.isEmpty) return null;
+    final day = toDubaiDate(on);
+    final rows =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.amountMinor.equals(amountMinor) &
+                  t.direction.equals(direction) &
+                  t.currency.equals('AED') &
+                  t.postedAt.isBetweenValues(
+                    on.subtract(const Duration(days: 2)),
+                    on.add(const Duration(days: 2)),
+                  ) &
+                  t.source.isNotIn([TxnSource.manual.wire, 'import']),
+            ))
+            .get();
+    final hits = [
+      for (final t in rows)
+        if (toDubaiDate(t.postedAt) == day &&
+            (accountId == null || t.accountId == accountId) &&
+            !(jsonDecode(t.sources) as List).any(
+              (s) => s == TxnSource.manual.wire || s == 'import',
+            ) &&
+            (merchantScore(t.merchantNormalized ?? t.merchantRaw, merchant) ??
+                    0) >=
+                minMerchantScore)
+          t,
+    ];
+    return hits.length == 1 ? hits.single : null;
   }
 
   @override
@@ -3062,7 +3139,8 @@ class LocalPulseRepository
     // statement PDF and its password stay here.
     if (svc == null) {
       throw const ApiException(
-        message: 'Statements are read on your phone. Open Pulse there to add one.',
+        message:
+            'Statements are read on your phone. Open Pulse there to add one.',
         code: 'statement_local_only',
       );
     }
