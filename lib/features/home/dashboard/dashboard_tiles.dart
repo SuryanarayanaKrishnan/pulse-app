@@ -184,6 +184,16 @@ class SafeToSpendTile extends ConsumerWidget {
   }
 }
 
+/// Shows that the number already reacts to today's spending: "Spent today:
+/// AED 80 across 3 payments, already taken off." Null when nothing was spent.
+String? spentTodayLine(BudgetOverview? b) {
+  if (b == null || b.spentToday <= 0) return null;
+  final n = b.paymentsToday;
+  final across = n > 1 ? ' across $n payments' : '';
+  return 'Spent today: ${Money.aed(b.spentToday, decimals: false)}$across, '
+      'already taken off.';
+}
+
 /// "Card dues AED 0" next to a big card bill reads as a mistake: the bill
 /// just falls after this period. Say when it lands instead.
 String? _laterDue(WidgetRef ref, int daysLeft) {
@@ -234,6 +244,7 @@ class _HeroFooter extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final note = v.cardDues > 0 ? null : _laterDue(ref, v.daysLeft);
+    final today = spentTodayLine(ref.watch(budgetProvider).value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -245,6 +256,16 @@ class _HeroFooter extends ConsumerWidget {
             _Figure('Goals', v.goals),
           ],
         ),
+        if (today != null) ...[
+          const SizedBox(height: Space.sm),
+          Text(
+            today,
+            key: const Key('hero_spent_today'),
+            style: context.tt.bodySmall?.copyWith(
+              color: context.pc.textSecondary,
+            ),
+          ),
+        ],
         if (note != null) ...[
           const SizedBox(height: Space.sm),
           Text(

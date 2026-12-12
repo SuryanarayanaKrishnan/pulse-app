@@ -510,7 +510,14 @@ class BudgetOverview {
     required this.byAccount,
     required this.autoCaptured,
     required this.manual,
+    this.spentToday = 0,
+    this.paymentsToday = 0,
   });
+
+  /// What today's payments that count as spending add up to, and how many
+  /// there are. Safe to spend already takes them off.
+  final double spentToday;
+  final int paymentsToday;
 
   final double planned;
   final double spent;
