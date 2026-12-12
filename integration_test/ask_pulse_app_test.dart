@@ -36,11 +36,16 @@ void main() {
 
     // 3. The real app.
     app.main();
-    await _waitFor(tester, find.byKey(const Key('assistant_button')));
+    await _waitFor(tester, find.byKey(const Key('quick_add')));
     await _pause(tester, 2);
 
     Future<void> openSheet() async {
       await _clearTips(tester);
+      // Ask Pulse waits behind the floating "+".
+      if (find.byKey(const Key('assistant_button')).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('quick_add')));
+        await _pause(tester, 1);
+      }
       await tester.tap(find.byKey(const Key('assistant_button')));
       await _waitFor(tester, find.byType(AssistantSheet));
       // The model check settles a moment after the sheet opens.

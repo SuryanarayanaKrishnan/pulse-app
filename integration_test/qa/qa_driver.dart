@@ -215,11 +215,23 @@ class Qa {
     await wait(after);
   }
 
-  Future<void> tapKey(String key, {String? what, Duration? max}) => tap(
-    find.byKey(Key(key)),
-    what ?? '"$key"',
-    max: max ?? const Duration(seconds: 15),
-  );
+  Future<void> tapKey(String key, {String? what, Duration? max}) async {
+    // Type it, Say it and Ask Pulse wait behind the floating "+".
+    if (_behindPlus.contains(key) && find.byKey(Key(key)).evaluate().isEmpty) {
+      await tap(find.byKey(const Key('quick_add')), 'the "+" (bottom right)');
+    }
+    await tap(
+      find.byKey(Key(key)),
+      what ?? '"$key"',
+      max: max ?? const Duration(seconds: 15),
+    );
+  }
+
+  static const _behindPlus = {
+    'quick_add_manual',
+    'quick_voice',
+    'assistant_button',
+  };
 
   Future<void> tapText(String text, {Duration? max}) =>
       tap(find.text(text), '"$text"', max: max ?? const Duration(seconds: 15));

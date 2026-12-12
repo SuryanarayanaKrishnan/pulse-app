@@ -420,10 +420,9 @@ class _ConfirmBar extends ConsumerWidget {
   }
 }
 
-/// Two floating buttons at the bottom right of every screen, in the same spot
-/// on every tab, where a thumb rests: a large "Add" to log a payment by hand,
-/// and a smaller "Ask" above it for Ask Pulse. Both carry words. They hide
-/// behind a sheet, the keyboard, and the first-visit tip.
+/// One floating "+" at the bottom right of every tab, where a thumb rests.
+/// It opens to Type it, Say it and Ask Pulse. It hides behind a sheet, the
+/// keyboard and the first-visit tip, and while the page scrolls.
 class AssistantButton extends ConsumerWidget {
   const AssistantButton({
     super.key,
@@ -435,7 +434,7 @@ class AssistantButton extends ConsumerWidget {
   /// How many sheets or dialogs are open; the buttons hide while one is.
   final ValueListenable<int> modals;
 
-  /// True while the page is being scrolled down: slide away, come back up.
+  /// True while the page is scrolling: slide away, come back once it stops.
   final ValueListenable<bool>? hidden;
 
   /// The current route path, to sit above the tab bar on the five tabs.
@@ -478,72 +477,138 @@ class AssistantButton extends ConsumerWidget {
               ),
             ),
           ),
-          child: const QuickActionButtons(),
+          child: QuickActionButtons(collapse: hidden),
         ),
       ),
     );
   }
 }
 
-/// "Add" logs a payment by hand, the mic logs one by voice, "Ask" opens Ask
-/// Pulse. Mic and Ask share the top row so the stack never reaches the middle
-/// of the screen, where full-width buttons sit.
-class QuickActionButtons extends StatelessWidget {
-  const QuickActionButtons({super.key});
+/// One round "+" at the bottom right. A tap opens three choices above it:
+/// type a payment, say it, or Ask Pulse. A second tap, a choice, or any
+/// scroll closes them again, so the stack never covers the page for long.
+///
+/// Keys: `quick_add` is the "+" itself; `quick_add_manual`, `quick_voice`
+/// and `assistant_button` are the three choices.
+class QuickActionButtons extends StatefulWidget {
+  const QuickActionButtons({super.key, this.collapse});
+
+  /// Fires when the page scrolls or the buttons slide away: close the choices.
+  final Listenable? collapse;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Say it instead of typing: one tap, speak, done.
-          _Fab(
-            key: const Key('quick_voice'),
-            label: 'Log a payment by voice',
-            icon: Icons.mic_rounded,
-            height: 44,
-            onTap: () => showVoiceLog(),
-          ),
-          const SizedBox(width: Space.sm),
-          _Fab(
-            key: const Key('assistant_button'),
-            label: 'Ask Pulse',
-            caption: 'Ask',
-            icon: Icons.auto_awesome_rounded,
-            height: 44,
-            onTap: () {
-              final root = rootNavigatorKey.currentContext;
-              if (root != null) showAssistant(root);
-            },
-          ),
-        ],
-      ),
-      const SizedBox(height: Space.sm),
+  State<QuickActionButtons> createState() => _QuickActionButtonsState();
+}
+
+class _QuickActionButtonsState extends State<QuickActionButtons> {
+  bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.collapse?.addListener(_close);
+  }
+
+  @override
+  void didUpdateWidget(QuickActionButtons old) {
+    super.didUpdateWidget(old);
+    if (old.collapse != widget.collapse) {
+      old.collapse?.removeListener(_close);
+      widget.collapse?.addListener(_close);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.collapse?.removeListener(_close);
+    super.dispose();
+  }
+
+  void _close() {
+    if (_open && mounted) setState(() => _open = false);
+  }
+
+  void _pick(VoidCallback action) {
+    setState(() => _open = false);
+    action();
+  }
+
+  void _addByHand() {
+    final root = rootNavigatorKey.currentContext;
+    if (root != null && demoTakesOver(root, DemoAction.addPayment)) return;
+    if (root != null) {
+      showPulseSheet<void>(root, builder: (_) => const AddManualTxSheet());
+    }
+  }
+
+  void _ask() {
+    final root = rootNavigatorKey.currentContext;
+    if (root != null) showAssistant(root);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = <Widget>[
       _Fab(
-        key: const Key('quick_add'),
-        label: 'Log a payment',
-        caption: 'Add',
-        // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
-        icon: Icons.add,
-        height: 60,
-        onTap: () {
-          final root = rootNavigatorKey.currentContext;
-          if (root != null && demoTakesOver(root, DemoAction.addPayment)) {
-            return;
-          }
-          if (root != null) {
-            showPulseSheet<void>(
-              root,
-              builder: (_) => const AddManualTxSheet(),
-            );
-          }
-        },
+        key: const Key('assistant_button'),
+        label: 'Ask Pulse',
+        caption: 'Ask Pulse',
+        icon: Icons.auto_awesome_rounded,
+        height: 48,
+        onTap: () => _pick(_ask),
       ),
-    ],
-  );
+      // Say it instead of typing: one tap, speak, done.
+      _Fab(
+        key: const Key('quick_voice'),
+        label: 'Log a payment by voice',
+        caption: 'Say it',
+        icon: Icons.mic_rounded,
+        height: 48,
+        onTap: () => _pick(showVoiceLog),
+      ),
+      _Fab(
+        key: const Key('quick_add_manual'),
+        label: 'Log a payment by hand',
+        caption: 'Type it',
+        icon: Icons.edit_rounded,
+        height: 48,
+        onTap: () => _pick(_addByHand),
+      ),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        AnimatedSize(
+          duration: Motion.fast,
+          curve: Curves.easeOut,
+          alignment: Alignment.bottomRight,
+          child: _open
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final c in choices) ...[
+                      c,
+                      const SizedBox(height: Space.sm),
+                    ],
+                  ],
+                )
+              : const SizedBox(width: 60),
+        ),
+        _Fab(
+          key: const Key('quick_add'),
+          label: _open ? 'Close' : 'Log a payment or ask Pulse',
+          caption: _open ? 'Close' : 'Add',
+          // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
+          icon: Icons.add,
+          turned: _open,
+          height: 60,
+          onTap: () => setState(() => _open = !_open),
+        ),
+      ],
+    );
+  }
 }
 
 class _Fab extends StatelessWidget {
@@ -554,8 +619,12 @@ class _Fab extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.height,
+    this.turned = false,
   });
   final String label;
+
+  /// The "+" turns into an "x" while the choices are open.
+  final bool turned;
 
   /// Null for a round, icon-only button.
   final String? caption;
@@ -599,7 +668,11 @@ class _Fab extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: big ? 28 : 20, color: fg),
+              AnimatedRotation(
+                turns: turned ? 0.125 : 0,
+                duration: Motion.fast,
+                child: Icon(icon, size: big ? 28 : 20, color: fg),
+              ),
               if (caption != null) ...[
                 const SizedBox(width: Space.sm),
                 Text(

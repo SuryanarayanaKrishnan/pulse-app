@@ -16,6 +16,7 @@ import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/transactions/tx_detail_sheet.dart';
 
 import 'assistant_test.dart' show FakeServices;
+import '../support/quick_actions.dart';
 
 Future<void> open(
   WidgetTester tester, {
@@ -55,7 +56,7 @@ Future<void> open(
   await tester.pump(const Duration(milliseconds: 100));
   await tester.pump(const Duration(seconds: 2));
   if (!openSheet) return;
-  await tester.tap(find.byKey(const Key('assistant_button')));
+  await tapQuickAction(tester, 'assistant_button');
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(seconds: 1));
 }
@@ -136,9 +137,13 @@ void main() {
         openSheet: false,
       );
       expect(find.byKey(const Key('quick_add')), findsOneWidget);
+      // The choices wait behind the "+" until it is tapped.
+      expect(find.byKey(const Key('assistant_button')), findsNothing);
+      await openQuickActions(t);
       expect(find.byKey(const Key('assistant_button')), findsOneWidget);
+      expect(find.byKey(const Key('quick_voice')), findsOneWidget);
 
-      await t.tap(find.byKey(const Key('quick_add')));
+      await t.tap(find.byKey(const Key('quick_add_manual')));
       await t.pump(const Duration(milliseconds: 600));
       await t.pump(const Duration(seconds: 1));
       expect(find.byType(AddManualTxSheet), findsOneWidget);
@@ -156,10 +161,10 @@ void main() {
       expect(after.length, before + 1);
       expect(after.any((x) => x.merchant == 'Corner Shop'), isTrue);
 
-      // Sheet closed: both buttons are back.
+      // Sheet closed: the "+" is back, closed again.
       expect(find.byType(AddManualTxSheet), findsNothing);
       expect(find.byKey(const Key('quick_add')), findsOneWidget);
-      expect(find.byKey(const Key('assistant_button')), findsOneWidget);
+      expect(find.byKey(const Key('assistant_button')), findsNothing);
     },
   );
 
@@ -172,7 +177,7 @@ void main() {
       openSheet: false,
       location: '/home',
     );
-    await t.tap(find.byKey(const Key('quick_add')));
+    await tapQuickAction(t, 'quick_add_manual');
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(AddManualTxSheet), findsOneWidget);
@@ -199,20 +204,80 @@ void main() {
         location: tab,
       );
       final add = t.getRect(find.byKey(const Key('quick_add')));
-      final ask = t.getRect(find.byKey(const Key('assistant_button')));
       final home = t.getRect(find.text('Home'));
       expect(add.center.dx, greaterThan(300), reason: '$tab: right side');
       expect(add.bottom, lessThan(home.top), reason: '$tab: above the tab bar');
-      expect(ask.bottom, lessThan(add.top), reason: '$tab: Ask is above Add');
+      expect(find.text('Add'), findsWidgets);
+      await openQuickActions(t);
+      final ask = t.getRect(find.byKey(const Key('assistant_button')));
+      final say = t.getRect(find.byKey(const Key('quick_voice')));
+      final type = t.getRect(find.byKey(const Key('quick_add_manual')));
+      expect(ask.bottom, lessThan(say.top), reason: '$tab: Ask on top');
+      expect(say.bottom, lessThan(type.top), reason: '$tab: Say it next');
+      expect(type.bottom, lessThan(add.top), reason: '$tab: above the "+"');
+      expect(
+        ask.top,
+        greaterThan(t.view.physicalSize.height / t.view.devicePixelRatio / 3),
+        reason: '$tab: the open stack stays in the lower part',
+      );
       expect(
         add.height,
         greaterThan(ask.height),
-        reason: '$tab: Add is bigger',
+        reason: '$tab: "+" is bigger',
       );
-      expect(find.text('Add'), findsWidgets);
-      expect(find.text('Ask'), findsWidgets);
+      for (final w in ['Ask Pulse', 'Say it', 'Type it']) {
+        expect(find.text(w), findsOneWidget, reason: '$tab: $w');
+      }
+      // A second tap on the "+" closes the choices.
+      await t.tap(find.byKey(const Key('quick_add')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('quick_voice')), findsNothing);
     }
   });
+
+  testWidgets(
+    'the "+" hides while the page scrolls and comes back when it stops',
+    (t) async {
+      await open(
+        t,
+        access: AssistantAccess.ready,
+        openSheet: false,
+        location: '/home',
+      );
+      await openQuickActions(t);
+      expect(find.byKey(const Key('quick_voice')), findsOneWidget);
+      final ignoring = find.ancestor(
+        of: find.byKey(const Key('quick_add')),
+        matching: find.byType(IgnorePointer),
+      );
+      bool away() =>
+          t.widgetList<IgnorePointer>(ignoring).any((w) => w.ignoring);
+      final g = await t.startGesture(
+        t.getCenter(find.byType(Scrollable).first),
+      );
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(const Offset(0, -40));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      expect(away(), isTrue, reason: 'slid away while scrolling down');
+      expect(
+        find.byKey(const Key('quick_voice')),
+        findsNothing,
+        reason: 'a scroll closes the choices',
+      );
+      for (var i = 0; i < 5; i++) {
+        await g.moveBy(const Offset(0, 40));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      expect(away(), isTrue, reason: 'scrolling up hides it too');
+      await g.up();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(away(), isTrue, reason: 'still resting for a moment');
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(away(), isFalse, reason: 'back once scrolling stopped');
+    },
+  );
 
   testWidgets('Add and Ask come back on a new tab after scrolling one down', (
     t,
@@ -223,8 +288,11 @@ void main() {
       openSheet: false,
       location: '/home',
     );
-    await t.drag(find.byType(Scrollable).first, const Offset(0, -400));
-    await t.pump(const Duration(milliseconds: 600));
+    final g = await t.startGesture(t.getCenter(find.byType(Scrollable).first));
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(0, -50));
+      await t.pump(const Duration(milliseconds: 16));
+    }
     final ignoring = find.ancestor(
       of: find.byKey(const Key('quick_add')),
       matching: find.byType(IgnorePointer),
@@ -234,6 +302,7 @@ void main() {
       isTrue,
       reason: 'slid away while scrolling Home down',
     );
+    await g.cancel();
     // Splits is often too short to scroll: the buttons must be back anyway.
     await t.tap(find.text('Splits').last);
     await t.pump(const Duration(milliseconds: 600));
@@ -242,7 +311,7 @@ void main() {
       t.widgetList<IgnorePointer>(ignoring).any((w) => w.ignoring),
       isFalse,
     );
-    await t.tap(find.byKey(const Key('quick_add')));
+    await tapQuickAction(t, 'quick_add_manual');
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(AddManualTxSheet), findsOneWidget);

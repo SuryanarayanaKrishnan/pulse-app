@@ -167,6 +167,7 @@ void main() {
     // A new person can log cash straight away: Add, Ask and the mic show.
     // On screen and tappable, not just built (they slide away when hidden).
     expect(find.byKey(const Key('quick_add')).hitTestable(), findsOneWidget);
+    await tap(find.byKey(const Key('quick_add')), 1);
     expect(find.byKey(const Key('quick_voice')).hitTestable(), findsOneWidget);
     await wait(3);
   });

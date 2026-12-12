@@ -15,6 +15,7 @@ import 'package:pulse/features/voice/voice_recognizer.dart';
 
 import '../flows/flow_harness.dart' show dubai;
 import '../qa/harness.dart';
+import '../support/quick_actions.dart';
 
 final _dir = Platform.environment['SCREENS_DIR'];
 
@@ -51,7 +52,7 @@ void main() {
       }
 
       await shot('1_home');
-      await tester.tap(find.byKey(const Key('quick_voice')));
+      await tapQuickAction(tester, 'quick_voice');
       await app.settle(6);
       mic.sayPartial('100 aed at vox split');
       await app.settle(2);
