@@ -25,7 +25,20 @@ void _toast(BuildContext context, String text) =>
 
 /// Extensions the picker offers. iOS turns each into a UTType, so these are
 /// the file types Files will let the user tap.
-const statementExtensions = ['pdf', 'csv', 'tsv', 'xlsx', 'xls', 'txt'];
+const statementExtensions = [
+  'pdf',
+  'csv',
+  'tsv',
+  'xlsx',
+  'xls',
+  'txt',
+  // A photo or screenshot of a statement, read on the phone.
+  'jpg',
+  'jpeg',
+  'png',
+  'heic',
+  'heif',
+];
 
 /// Bytes of a picked file. iOS hands over a copy inside the app's sandbox, so
 /// reading by path works too; both are tried before giving up.
@@ -111,7 +124,8 @@ Future<bool> disconnectGmail(
   }
 }
 
-/// Picks a statement file (PDF, CSV, Excel, text) and reads it on this phone.
+/// Picks a statement file (PDF, CSV, Excel, text, or a photo of the page)
+/// and reads it on this phone.
 /// Nothing is uploaded. Every failure ends in a sheet that says what is wrong
 /// and what to do next.
 Future<bool> uploadStatement(BuildContext context, WidgetRef ref) async {

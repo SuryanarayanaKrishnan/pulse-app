@@ -868,6 +868,32 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
     }
   }
   if (layout.summaryTable) _extractSummaryTable(lines, stmt, layout);
+  // A bank-specific label list that found no amount due or minimum (the bank
+  // changed its wording) falls back to the common labels for those two.
+  if (stmt.closingMinor == null || stmt.minDueMinor == null) {
+    const common = Labels();
+    final closingRe = _labelRe(common.closing), minRe = _labelRe(common.minDue);
+    for (var li = 0; li < lines.length; li++) {
+      final ln = lines[li];
+      if (_rowStart.hasMatch(ln)) continue;
+      // Not a cashback or rewards box's own balance.
+      if (lines.sublist(li < 4 ? 0 : li - 4, li + 1).any(rewardRe.hasMatch)) {
+        continue;
+      }
+      if (stmt.closingMinor == null) {
+        final mm = closingRe.firstMatch(ln);
+        final v = mm == null ? null : _firstMoney(ln, mm.end);
+        if (v != null && !_labelRe(l.opening).hasMatch(ln)) {
+          stmt.closingMinor = _balance(v, ln, kind);
+        }
+      }
+      if (stmt.minDueMinor == null) {
+        final mm = minRe.firstMatch(ln);
+        final v = mm == null ? null : _firstMoney(ln, mm.end);
+        if (v != null) stmt.minDueMinor = v.abs();
+      }
+    }
+  }
   // Shapes seen in real statements whose labels are not on the same line as
   // their values. They only fire on that exact shape, so every layout runs them.
   _enbdSummary(lines, stmt);
@@ -1177,12 +1203,20 @@ void _extractSummaryTable(
     ('min_due', layout.labels.minDue),
   ];
   for (var i = 0; i < lines.length - 1; i++) {
-    final hits = <(int, String)>[];
-    for (final (name, alts) in order) {
-      final m = _labelRe(alts).firstMatch(lines[i]);
-      if (m != null) hits.add((m.start, name));
+    // Every label match, longest first, so "Previous Statement Balance" is one
+    // opening label and not also a "Statement Balance" closing label inside it.
+    final found = <(int, int, String)>[
+      for (final (name, alts) in order)
+        for (final m in _labelRe(alts).allMatches(lines[i]))
+          (m.start, m.end, name),
+    ]..sort((a, b) => (b.$2 - b.$1).compareTo(a.$2 - a.$1));
+    final taken = <(int, int, String)>[];
+    for (final f in found) {
+      final overlaps = taken.any((t) => f.$1 < t.$2 && t.$1 < f.$2);
+      if (!overlaps && !taken.any((t) => t.$3 == f.$3)) taken.add(f);
     }
-    hits.sort((a, b) => a.$1.compareTo(b.$1));
+    final hits = [for (final t in taken) (t.$1, t.$3)]
+      ..sort((a, b) => a.$1.compareTo(b.$1));
     if (hits.length < 3) continue;
     final values = [
       for (final t in RegExp(amountRe).allMatches(lines[i + 1]))
