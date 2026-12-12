@@ -145,7 +145,7 @@ class InstitutionRegistry {
 }
 
 /// The institutions the app understands (the backend's twelve, then Al Hilal,
-/// Sharjah Islamic and Standard Chartered, read on the phone).
+/// Sharjah Islamic, Dubai First and Standard Chartered, read on the phone).
 final institutions = InstitutionRegistry(const [
   Institution(
     key: 'enbd',
@@ -175,7 +175,7 @@ final institutions = InstitutionRegistry(const [
     key: 'mashreq',
     name: 'Mashreq',
     aliases: ['Mashreq Bank', 'MashreqBank'],
-    smsSenders: ['MASHREQ', 'Mashreq'],
+    smsSenders: ['MASHREQ', 'Mashreq', 'SHREQ'],
     textMarkers: ['MASHREQ', 'MASHREQBANK'],
     emailDomains: ['mashreq.com', 'mashreqbank.com'],
   ),
@@ -231,7 +231,7 @@ final institutions = InstitutionRegistry(const [
     key: 'eib',
     name: 'Emirates Islamic',
     aliases: ['EIB', 'Emirates Islamic Bank'],
-    smsSenders: ['EmiratesIslamic', 'EIB', 'E-Islamic'],
+    smsSenders: ['EmiratesIslamic', 'EIB', 'E-Islamic', 'EI SMS', 'EISMS'],
     textMarkers: ['EMIRATES ISLAMIC'],
     emailDomains: ['emiratesislamic.ae'],
   ),
@@ -258,6 +258,14 @@ final institutions = InstitutionRegistry(const [
     smsSenders: ['SIB', 'SIBANK', 'SharjahIslamic'],
     textMarkers: ['SHARJAH ISLAMIC BANK'],
     emailDomains: ['sib.ae'],
+  ),
+  Institution(
+    key: 'dubaifirst',
+    name: 'Dubai First',
+    aliases: ['DubaiFirst', 'Dubai First by FAB'],
+    smsSenders: ['DubaiFirst', 'DUBAIFIRST', 'Dubai First'],
+    textMarkers: ['DUBAI FIRST'],
+    emailDomains: ['dubaifirst.com'],
   ),
   Institution(
     key: 'scb',
