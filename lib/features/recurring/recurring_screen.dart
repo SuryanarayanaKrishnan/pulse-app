@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/engine/recurring.dart' show customEveryDays;
 import '../../core/engine/recurring_plan.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -12,6 +13,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/recurring_providers.dart';
 import 'recurring_calendar.dart';
 import 'recurring_detail_sheet.dart';
+import 'subscription_edit_sheet.dart';
 import 'subscriptions_list.dart';
 
 enum _View { list, subs, calendar }
@@ -19,12 +21,17 @@ enum _View { list, subs, calendar }
 String dayLabel(CalDate d) =>
     DateFormat('d MMM').format(DateTime(d.year, d.month, d.day));
 
-String cadenceLabel(String c) => switch (c) {
-  'weekly' => 'Weekly',
-  'fortnightly' => 'Every 2 weeks',
-  'monthly' => 'Monthly',
-  'quarterly' => 'Every 3 months',
-  _ => 'Yearly',
+String cadenceLabel(String c) => switch (customEveryDays(c)) {
+  1 => 'Every day',
+  final n? => 'Every $n days',
+  null => switch (c) {
+    'weekly' => 'Weekly',
+    'fortnightly' => 'Every 2 weeks',
+    'monthly' => 'Monthly',
+    'quarterly' => 'Every 3 months',
+    'half_yearly' => 'Every 6 months',
+    _ => 'Yearly',
+  },
 };
 
 IconData iconFor(RecKind k) => switch (k) {
@@ -76,6 +83,11 @@ class _RecurringScreenState extends ConsumerState<RecurringScreen> {
                   message:
                       'Pulse looks for payments that repeat, like a subscription, rent or a phone bill. '
                       'Once a payment has shown up three times it appears here. This happens on your phone.',
+                  action: TextAction(
+                    'Add a subscription',
+                    key: const Key('rec_add_empty'),
+                    onTap: () => showSubscriptionEditor(context),
+                  ),
                 );
               }
               return _Body(m, _view, (v) => setState(() => _view = v));
@@ -222,6 +234,8 @@ class _Body extends ConsumerWidget {
             ),
         ],
         const _HiddenRow(),
+        const _StoppedRow(),
+        const _AddRow(),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.gutter,
@@ -384,6 +398,58 @@ class _HiddenRow extends ConsumerWidget {
             subtitle: '$n hidden',
             chevron: true,
             onTap: () => showHiddenRecurring(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Add a subscription": one Pulse has not found yet.
+class _AddRow extends StatelessWidget {
+  const _AddRow();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.lg),
+    child: RowGroup(
+      children: [
+        ListRow(
+          key: const Key('rec_add'),
+          leading: const IconWell(Icons.add_rounded),
+          title: 'Add a subscription',
+          subtitle: 'One Pulse has not found yet',
+          chevron: true,
+          onTap: () => showSubscriptionEditor(context),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The ones the user said they stopped: kept out of every total, one tap
+/// away to say they are still going.
+class _StoppedRow extends ConsumerWidget {
+  const _StoppedRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stopped = [
+      for (final s in ref.watch(recurringSeriesProvider).value ?? const [])
+        if (s.stopped) s,
+    ];
+    if (stopped.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: RowGroup(
+        children: [
+          ListRow(
+            key: const Key('rec_stopped'),
+            leading: const IconWell(Icons.block_outlined),
+            title: 'Stopped',
+            subtitle: '${stopped.length} you stopped',
+            chevron: true,
+            onTap: () => showStoppedRecurring(context),
           ),
         ],
       ),

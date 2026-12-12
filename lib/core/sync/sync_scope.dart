@@ -27,6 +27,7 @@ const syncedTables = <String>{
   'goal_contributions',
   'recurring_reviews',
   'recurring_choices',
+  'recurring_overrides',
   'jewellery_items',
   'document_attachments',
   'fund_holdings',

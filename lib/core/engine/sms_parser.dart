@@ -47,11 +47,12 @@ class ParsedTransaction {
     bool clearInstitution = false,
     double? confidence,
     String? last4,
+    String? merchantRaw,
   }) => ParsedTransaction(
     amountMinor: amountMinor,
     currency: currency,
     direction: direction,
-    merchantRaw: merchantRaw,
+    merchantRaw: merchantRaw ?? this.merchantRaw,
     last4: last4 ?? this.last4,
     postedAt: postedAt,
     institution: clearInstitution ? null : (institution ?? this.institution),
@@ -166,7 +167,22 @@ final _offerOnly = RegExp(
   // amount is the condition, never a spend or a credit (#270 reopened).
   r'|(?:^|[.!:;]\s*|\b(?:and|then)\s+)(?:spend|shop(?: for)?|use your|pay with|transact|make (?:transactions|purchases|payments|a purchase)|buy|purchase)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:get|earn|receive|enjoy|win|(?:will|would) be (?:credited|added|given|refunded))\b'
   r'|\boffer (?:is )?valid\b|\bearn (?:up to )?(?:aed|usd|dhs?|\d)'
-  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
+  // What #297 does not cover (Muse #309 rebase, re-measured 1/36 on main):
+  // a greeting before the condition ("Dear customer, spend AED 2,000 ...
+  // and AED 500 cashback will be credited") slips past the sentence-start
+  // anchor above, and "credited to" then reads as money back. A future
+  // credit has not moved money; the statement adds it when it lands. As a
+  // footer sentence next to a real alert it is stripped, so the alert
+  // still books.
+  r'|\bwill be (?:credited|paid|added|refunded|deposited)\b'
+  r'|\b(?:get|receive)\b(?:[^.]|\.(?=\d)){0,60}?\bcashback\b'
+  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact|make|complete|order|top ?up)\b'
+  // A wallet welcome credit that only lands after a first action, said in
+  // the present tense: "AED 10 credited to your botim wallet on your first
+  // transfer", "AED 50 credited ... upon completing your first top-up"
+  // (#314 wallet surface). Past-tense credits with no condition still book.
+  r'|\b(?:credited|added|loaded|deposited)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:on|for) your first\b'
+  r'|\bupon (?:completing|making|your first)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
   r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b',
   caseSensitive: false,
 );
@@ -904,6 +920,13 @@ class ParserRegistry {
       if (from != null && from != parsed.last4) {
         parsed = parsed.copyWith(last4: from);
       }
+      // "Payment towards Credit Card" is a card bill, not a shop called
+      // "Credit": a name made only of card words says nothing.
+      final m = parsed.merchantRaw?.trim() ?? '';
+      if (_cardBillWording.hasMatch(text) &&
+          (m.isEmpty || _onlyCardWords.hasMatch(m))) {
+        parsed = parsed.copyWith(merchantRaw: 'Card payment');
+      }
     }
     return parsed;
   }
@@ -914,6 +937,11 @@ final _cardBillWording = RegExp(
   r'\b(?:payment|paid)\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|towards|for)\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b'
   r'|\btowards (?:the )?(?:payment|settlement) of (?:your )?(?:[a-z]+ ){0,3}?card\b'
   r'|\bcard\b(?:[^.]|\.(?=\d)){0,30}?\b(?:payment|pmt|bill)\b',
+  caseSensitive: false,
+);
+final _onlyCardWords = RegExp(
+  r'^(?:(?:your|the|my|credit|debit|covered|card|cards|visa|mastercard|'
+  r'master card|amex|bill|payment|pmt)\s*)+$',
   caseSensitive: false,
 );
 final _fromAccountDigits = RegExp(

@@ -127,6 +127,47 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
 
   // A leg that looked ordinary is still the other half of a flagged line.
   TxRow? other;
+
+  // A card bill paid from an account, and the bank's receipt for it posted
+  // on that same account because the receipt names no card ("we have
+  // received your payment towards your Credit Card"): one payment told
+  // twice. Each receipt goes with the open payment of its own amount.
+  var sameAccount = false;
+  if (verdict != null &&
+      verdict.kind == OwnTransferKind.cardBill &&
+      !source.isCard) {
+    final mates =
+        await (db.select(db.transactions)..where(
+              (x) =>
+                  x.deletedAt.isNull() &
+                  x.id.equals(t.id).not() &
+                  x.accountId.equals(t.accountId) &
+                  x.currency.equals(t.currency) &
+                  x.amountMinor.equals(t.amountMinor) &
+                  x.direction.equals(direction.name).not() &
+                  x.postedAt.isBetweenValues(from, to),
+            ))
+            .get();
+    TxRow? best;
+    for (final m in mates) {
+      final tags = _tags(m);
+      if (!tags.contains(cardBillTag) ||
+          _linkOf(tags) != null ||
+          _tagValue(tags, mergedTagPrefix) != null) {
+        continue;
+      }
+      if (best == null ||
+          m.postedAt.difference(t.postedAt).abs() <
+              best.postedAt.difference(t.postedAt).abs()) {
+        best = m;
+      }
+    }
+    if (best != null) {
+      other = best;
+      sameAccount = true;
+    }
+  }
+
   bool close(TxRow n) => n.postedAt.difference(t.postedAt).abs() <= pairWindow;
   if (verdict == null) {
     // A card's receipt can land days after the bank's payment.
@@ -144,7 +185,7 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
       kind,
       'Matches a payment between your own accounts',
     );
-  } else {
+  } else if (!sameAccount) {
     // Flagged lines pair with another flagged leg, with the account they name,
     // or with a credit into a card (a bill) / a credit on a bank account.
     final named = verdict.counterpartyId;
@@ -240,12 +281,26 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
       final debit = iAmDebit ? t : other!;
       final credit = iAmDebit ? other! : t;
       bool isCard(String id) => refs.any((r) => r.id == id && r.isCard);
+      bool cardNotKnown(String id) => accts.any(
+        (a) =>
+            a.id == id && a.type == 'unconfirmed' && a.name == 'Card not known',
+      );
       if (verdict!.kind == OwnTransferKind.cardBill &&
           debit.direction == 'debit' &&
           credit.direction == 'credit' &&
-          !isCard(debit.accountId) &&
-          isCard(credit.accountId)) {
-        await _fold(db, keepId: credit.id, dropId: debit.id);
+          !isCard(debit.accountId)) {
+        if (isCard(credit.accountId)) {
+          await _fold(db, keepId: credit.id, dropId: debit.id);
+        } else if (sameAccount || cardNotKnown(credit.accountId)) {
+          // No card to show it on: the payment stays on the account it left,
+          // and the receipt folds into it.
+          await _fold(
+            db,
+            keepId: debit.id,
+            dropId: credit.id,
+            fromAccount: false,
+          );
+        }
       }
     }
   });
@@ -253,12 +308,14 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
 }
 
 /// Folds the bank's debit [dropId] into the card's credit [keepId]: one line,
-/// with both sources, that remembers which account paid. Soft-deletes the
+/// with both sources, that remembers which account paid ([fromAccount]). With
+/// no card to keep it on, the receipt folds into the payment instead. Soft-deletes the
 /// debit so "not a transfer" can bring it back.
 Future<void> _fold(
   PulseDatabase db, {
   required String keepId,
   required String dropId,
+  bool fromAccount = true,
 }) async {
   final rows = await (db.select(
     db.transactions,
@@ -275,7 +332,7 @@ Future<void> _fold(
     ..removeWhere((s) => s.startsWith(linkTagPrefix))
     ..addAll([
       '$mergedTagPrefix$dropId',
-      '$fromAccountTagPrefix${drop.accountId}',
+      if (fromAccount) '$fromAccountTagPrefix${drop.accountId}',
     ]);
   final dropTags = _tags(drop)
     ..removeWhere((s) => s.startsWith(linkTagPrefix))

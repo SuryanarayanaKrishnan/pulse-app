@@ -166,4 +166,62 @@ void main() {
       expect(v.row('rent')!.plannedMinor, s.line('rent')!.amountMinor);
     },
   );
+
+  // #340 criterion, synthetic mirror only (invented names/amounts): a
+  // personal sheet's custom categories survive the mapping preview
+  // verbatim, import faithfully, splits are kept aside, and a re-import
+  // adds nothing.
+  test('custom categories preserved in preview, import and dedupe', () async {
+    final (repo, svc, _) = await _setup();
+    final a = analyzeSheets({
+      'Config': parseCsv(
+        'Group,Item,People,Methods\n'
+        'INCOME,Monthly pay,Person A,Method A\n'
+        'HOUSEHOLD POTS,Home base pot,Person B,Method B\n'
+        'HOUSEHOLD POTS,Weekend pot,,\n',
+      ),
+      'Budget': parseCsv(
+        'My budget,2026,,,,,,,,,,,,,,\n'
+        'Group,Item,Type,Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec,Total\n'
+        'INCOME,Monthly pay,Budget,"10,000","10,000","10,000","10,000","10,000","10,000","10,000","10,000","10,000","10,000","10,000","10,000","120,000"\n'
+        ',,Actual,0,0,0,0,0,0,0,"10,000","10,000","10,000",0,0,"30,000"\n'
+        'HOUSEHOLD POTS,Home base pot,Budget,"2,500","2,500","2,500","2,500","2,500","2,500","2,500","2,500","2,500","2,500","2,500","2,500","30,000"\n'
+        ',,Actual,0,0,0,0,0,0,0,"2,450","2,500","2,500",0,0,"7,450"\n'
+        ',Weekend pot,Budget,400,400,400,400,400,400,400,400,400,400,400,400,"4,800"\n'
+        ',,Actual,0,0,0,0,0,0,0,350,410,0,0,0,760\n',
+      ),
+      'Ledger': parseCsv(
+        ',Date,Group,Item,Amount,Comment,Method,SplitID,Source\n'
+        ',13/08/2026,HOUSEHOLD POTS,Home base pot,"2,450.00",synthetic rent share,Method A,SYN-1,shortcut\n'
+        ',14/08/2026,HOUSEHOLD POTS,Weekend pot,350.00,synthetic outing,Method B,,auto\n'
+        ',05/09/2026,INCOME,Monthly pay,"10,000.00",,Method A,,auto\n',
+      ),
+      'Splits': parseCsv(
+        'Date,Person,Item,Amount,Settled\n'
+        '13/08/2026,Person A,Synthetic dinner share,120.00,No\n',
+      ),
+    });
+    final maps = await svc.proposeMappings(a);
+    for (final custom in ['Home base pot', 'Weekend pot']) {
+      final m = maps.firstWhere((m) => m.label.label == custom);
+      expect(m.target, isA<NewTarget>(), reason: custom);
+      expect((m.target as NewTarget).name, custom);
+    }
+    final r1 = await svc.apply(a, maps);
+    expect(r1.splitsKept, 1);
+    expect(r1.peopleFound, 2);
+    expect(r1.methodsFound, 2);
+    expect(
+      (await repo.categories()).map((c) => c.label),
+      containsAll(['Home base pot', 'Weekend pot']),
+    );
+    final txs = await repo.transactions();
+    expect(txs, hasLength(r1.transactionsAdded));
+    expect(txs.where((t) => t.category.label == 'Home base pot'), hasLength(1));
+    expect(txs.where((t) => t.isIncome), hasLength(1));
+    // Dedupe: importing the same sheet again adds nothing.
+    final r2 = await svc.apply(a, maps);
+    expect(r2.transactionsAdded, 0);
+    expect(await repo.transactions(), hasLength(txs.length));
+  });
 }

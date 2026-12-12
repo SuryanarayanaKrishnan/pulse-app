@@ -155,4 +155,22 @@ class GoalService {
     await store.deleteContribution(id);
     await views();
   }
+
+  /// Undo of [delete]: puts [goal] back with the [history] it had.
+  Future<void> restore(
+    GoalRecord goal,
+    Iterable<GoalContribution> history,
+  ) async {
+    await store.saveGoal(goal);
+    for (final c in history) {
+      await store.saveContribution(c);
+    }
+    await views();
+  }
+
+  /// Undo of [removeContribution].
+  Future<void> restoreContribution(GoalContribution c) async {
+    await store.saveContribution(c);
+    await views();
+  }
 }

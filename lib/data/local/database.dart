@@ -41,6 +41,7 @@ part 'database.g.dart';
     BudgetMoves,
     BudgetPrefs,
     RecurringChoices,
+    RecurringOverrides,
     VaultEntries,
     VaultNominees,
     InvestmentHoldings,
@@ -57,7 +58,7 @@ class PulseDatabase extends _$PulseDatabase {
 
   /// Bump together with a new step in [migration] and a dump in
   /// `drift_schemas/` (`dart run drift_dev schema dump ...`).
-  static const currentSchemaVersion = 14;
+  static const currentSchemaVersion = 15;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -218,6 +219,11 @@ class PulseDatabase extends _$PulseDatabase {
           schema.splitExpenses,
           schema.splitExpenses.transactionId,
         );
+      },
+      // v15: `recurring_overrides`, subscriptions you add by hand and your
+      // edits to the ones Pulse found. A new table; nothing existing changes.
+      from14To15: (m, schema) async {
+        await m.createTable(schema.recurringOverrides);
       },
     ),
     beforeOpen: (details) async {

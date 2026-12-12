@@ -7,11 +7,13 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/models.dart' show SpendCategory;
 import '../../data/providers.dart' show remindersProvider;
 import '../../data/recurring_providers.dart';
 import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_detail_sheet.dart';
 import 'recurring_screen.dart';
+import 'subscription_edit_sheet.dart';
 
 String flagText(SubItem i) {
   final c = i.candidate;
@@ -40,21 +42,26 @@ class SubscriptionsList extends ConsumerWidget {
     final radar = ref.watch(subRadarProvider).value;
     final billed = ref.watch(subBilledToProvider).value;
     String subtitleOf(SubItem i) {
-      final b = billedToId(billed, i.key);
+      final b = billedToId(billed, i.key, accountId: i.series?.accountId);
       final label = b == null ? null : knownPaidWithLabel(ref, b.$1, b.$2);
       return label == null ? flagText(i) : '${flagText(i)} · $label';
     }
 
     if (radar == null) return const SkeletonList(rows: 3);
     if (radar.items.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.only(top: Space.xl),
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.xl),
         child: EmptyState(
           icon: Icons.autorenew_rounded,
           title: 'No subscriptions yet',
           message:
               'Netflix, Spotify, a gym and the like show up here after a charge or two, '
               'with a reminder before each renewal.',
+          action: TextAction(
+            'Add a subscription',
+            key: const Key('subs_add_empty'),
+            onTap: () => showSubscriptionEditor(context),
+          ),
         ),
       );
     }
@@ -75,11 +82,19 @@ class SubscriptionsList extends ConsumerWidget {
             for (final i in radar.items)
               ListRow(
                 key: Key('sub_${i.key}'),
-                leading: IconWell(
-                  i.needsLook
-                      ? Icons.priority_high_rounded
-                      : Icons.autorenew_rounded,
-                ),
+                // A subscription that needs a look keeps its warning mark;
+                // the rest wear the merchant's own monogram.
+                leading: i.needsLook
+                    ? const IconWell(Icons.priority_high_rounded)
+                    : MerchantMark.showsMonogram(
+                        i.merchant,
+                        SpendCategory.other,
+                      )
+                    ? MerchantMark(
+                        merchant: i.merchant,
+                        category: SpendCategory.other,
+                      )
+                    : const IconWell(Icons.autorenew_rounded),
                 title: i.merchant,
                 subtitle: subtitleOf(i),
                 subtitleColor: i.needsLook ? c.warning : null,

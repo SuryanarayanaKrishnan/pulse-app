@@ -35,6 +35,9 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
   /// filled from Gmail): the balance question is not asked again.
   bool _hasBank = false;
 
+  /// The salary already saved, if any (its frequency and employer stay).
+  ManualSalary? _saved;
+
   CalDate get _today => toDubaiDate(AppClock.now());
 
   @override
@@ -42,7 +45,9 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     super.initState();
     ref.read(manualSalaryProvider.future).then((s) {
       if (!mounted || s == null || _salary.text.isNotEmpty) return;
-      setState(() => _salary.text = _plain(s.amountMinor));
+      _saved = s;
+      // The question is monthly: pay that lands weekly shows as a month.
+      setState(() => _salary.text = _plain(s.monthlyMinor));
     }, onError: (_) {});
     ref.read(bankAccountsProvider.future).then((accounts) {
       if (!mounted) return;
@@ -85,9 +90,18 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     final repo = ref.read(repositoryProvider);
     try {
       final salaryMinor = (_amount(_salary)! * 100).round();
+      final saved = _saved;
       // The day it last came in is the payday the budget month starts on.
+      // How often it lands and who pays it (set in Settings) stay; so does a
+      // weekly amount when its monthly figure was left as it was.
       await repo.setManualSalary(
-        ManualSalary(amountMinor: salaryMinor, day: _lastPaid!.day),
+        saved != null && saved.monthlyMinor == salaryMinor
+            ? saved.copyWith(day: _lastPaid!.day)
+            : ManualSalary(
+                amountMinor: salaryMinor,
+                day: _lastPaid!.day,
+                employer: saved?.employer,
+              ),
       );
       if (!_hasBank) {
         await _setMoneyNow(repo, _amount(_balance)!);

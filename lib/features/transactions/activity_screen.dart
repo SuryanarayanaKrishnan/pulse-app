@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/activity_kind.dart';
 import '../../core/router/router.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../categories/category_picker.dart';
 import 'spending_calendar.dart';
 import 'paid_with.dart';
 import 'tx_detail_sheet.dart';
@@ -19,9 +21,17 @@ class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({
     super.key,
     this.initialCategory,
+    this.initialKind,
+    this.initialQuery,
     this.calendar = false,
   });
   final String? initialCategory;
+
+  /// Opens filtered to one kind of money movement ([ActivityKind.name]).
+  final String? initialKind;
+
+  /// Opens with the search filled in, e.g. one merchant's payments.
+  final String? initialQuery;
 
   /// Open on the month calendar instead of the list.
   final bool calendar;
@@ -30,13 +40,14 @@ class ActivityScreen extends ConsumerStatefulWidget {
 }
 
 class _ActivityScreenState extends ConsumerState<ActivityScreen> {
-  final _search = TextEditingController();
+  late final _search = TextEditingController(text: widget.initialQuery);
   late String? _catId = widget.initialCategory;
   bool _manualOnly = false;
+  late ActivityKind? _kind = ActivityKind.byName(widget.initialKind);
   late bool _calendar = widget.calendar;
 
-  /// Picking several payments to set their card at once. Null when not
-  /// picking.
+  /// Picking several payments to set their card, change their category or
+  /// delete them at once. Null when not picking.
   Set<String>? _picked;
 
   void _togglePick(String id) => setState(() {
@@ -71,6 +82,113 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     }
   }
 
+  String _count(int n) => n == 1 ? '1 payment' : '$n payments';
+
+  /// Deletes every picked payment, with Undo.
+  Future<void> _deletePicked(List<Transaction> all) async {
+    final ids = _picked?.toList() ?? const <String>[];
+    if (ids.isEmpty) return;
+    final ok = await confirmAction(
+      context,
+      title: 'Delete ${_count(ids.length)}?',
+      message: 'They are removed from your totals and budgets.',
+      cancel: 'Keep',
+      confirm: 'Delete',
+      confirmKey: const Key('activity_bulk_delete_confirm'),
+    );
+    if (ok != true || !mounted) return;
+    final repo = ref.read(repositoryProvider);
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final done = <String>[];
+    try {
+      for (final id in ids) {
+        await repo.deleteTransaction(id);
+        done.add(id);
+      }
+    } on Object {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Could not delete those payments.')),
+      );
+    }
+    invalidateLedger(ref);
+    if (done.isEmpty) return;
+    Haptics.success();
+    if (mounted) setState(() => _picked = null);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text('${_count(done.length)} deleted'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              for (final id in done) {
+                await repo.restoreTransaction(id);
+              }
+              invalidateLedgerIn(container);
+            },
+          ),
+        ),
+      );
+  }
+
+  /// Puts every picked payment in one category, with Undo.
+  Future<void> _recategorisePicked(List<Transaction> all) async {
+    final ids = _picked?.toSet() ?? const <String>{};
+    if (ids.isEmpty) return;
+    final picked = [
+      for (final t in all)
+        if (ids.contains(t.id)) t,
+    ];
+    final to = await pickCategory(
+      context,
+      title: 'Category for ${_count(picked.length)}',
+    );
+    if (to == null || !mounted) return;
+    final repo = ref.read(repositoryProvider);
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final changed = <Transaction>[];
+    try {
+      for (final t in picked) {
+        if (t.category.id == to.id) continue;
+        await repo.recategorise(t.id, to);
+        changed.add(t);
+      }
+    } on Object {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Could not change the category.')),
+      );
+    }
+    invalidateLedger(ref);
+    Haptics.success();
+    if (mounted) setState(() => _picked = null);
+    if (changed.isEmpty) return;
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text('${_count(changed.length)} now in ${to.label}'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              for (final t in changed) {
+                await repo.recategorise(t.id, t.category);
+              }
+              await repo.setReviewed([
+                for (final t in changed)
+                  if (!t.reviewed) t.id,
+              ], false);
+              invalidateLedgerIn(container);
+            },
+          ),
+        ),
+      );
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -98,6 +216,12 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final chips = [
       for (final x in cats)
         if (used.contains(x)) x,
+    ];
+    // Spent, Bills, Moved, Money in: only the kinds this ledger has.
+    final usedKinds = {for (final t in all) activityKindOf(t)};
+    final kinds = [
+      for (final k in ActivityKind.values)
+        if (usedKinds.contains(k)) k,
     ];
     return Scaffold(
       appBar: AppBar(
@@ -135,14 +259,47 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   Space.gutter,
                   Space.sm,
                 ),
-                child: PrimaryButton(
-                  key: const Key('activity_set_card'),
-                  label: _picked!.isEmpty
-                      ? 'Pick payments to set their card'
-                      : 'Set card for ${_picked!.length}',
-                  onPressed: _picked!.isEmpty
-                      ? null
-                      : () => _setCardForPicked(all),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: PrimaryButton(
+                            key: const Key('activity_bulk_category'),
+                            label: 'Category',
+                            secondary: true,
+                            onPressed: _picked!.isEmpty
+                                ? null
+                                : () => _recategorisePicked(all),
+                          ),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        Expanded(
+                          child: PrimaryButton(
+                            key: const Key('activity_bulk_delete'),
+                            label: 'Delete',
+                            secondary: true,
+                            destructive: true,
+                            onPressed: _picked!.isEmpty
+                                ? null
+                                : () => _deletePicked(all),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.sm),
+                    PrimaryButton(
+                      key: const Key('activity_set_card'),
+                      label: _picked!.isEmpty
+                          ? 'Pick payments to set their card'
+                          : 'Set card for ${_picked!.length}',
+                      onPressed: _picked!.isEmpty
+                          ? null
+                          : () => _setCardForPicked(all),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -185,12 +342,22 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               children: [
                 Pill(
                   'All',
-                  selected: _catId == null && !_manualOnly,
+                  selected: _catId == null && !_manualOnly && _kind == null,
                   onTap: () => setState(() {
                     _catId = null;
                     _manualOnly = false;
+                    _kind = null;
                   }),
                 ),
+                for (final k in kinds) ...[
+                  const SizedBox(width: Space.sm),
+                  Pill(
+                    k.label,
+                    key: Key('activity_kind_${k.name}'),
+                    selected: _kind == k,
+                    onTap: () => setState(() => _kind = _kind == k ? null : k),
+                  ),
+                ],
                 const SizedBox(width: Space.sm),
                 Pill(
                   'Manual',
@@ -219,6 +386,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 final f = list.where((t) {
                   if (_catId != null && t.category.id != _catId) return false;
                   if (_manualOnly && t.source.automatic) return false;
+                  if (_kind != null && activityKindOf(t) != _kind) {
+                    return false;
+                  }
                   return q.isEmpty || t.merchant.toLowerCase().contains(q);
                 }).toList();
                 if (list.isEmpty) {

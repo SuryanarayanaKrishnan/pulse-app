@@ -102,7 +102,7 @@ final nudges = <Nudge>[
     id: 'ask_pulse',
     icon: Icons.auto_awesome_rounded,
     title: 'Ask Pulse',
-    body: 'Tap the sparkle at the bottom, then type what you want to know.',
+    body: 'Tap + at the bottom, then Ask Pulse, and type what you want to know.',
     route: Routes.ai,
   ),
   const Nudge(

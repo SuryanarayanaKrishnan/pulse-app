@@ -22,9 +22,12 @@ import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/recategorise.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/recurring.dart' as recurring;
+import '../../core/engine/recurring_overrides.dart' show applyOverrides;
+import '../recurring_service.dart' show overrideFromRow;
 import '../../core/engine/rewards.dart';
 import '../../core/engine/rule_engine.dart' as eng;
 import '../../core/engine/types.dart' show Direction, TxnSource;
+import '../../core/engine/user_edits.dart';
 import '../api/api_exception.dart';
 import '../api/dto.dart';
 import '../cap_snapshot.dart';
@@ -55,6 +58,7 @@ import 'emailed_statements.dart';
 import 'fx_rows.dart';
 import 'ingest_pipeline.dart';
 import 'splits_store.dart';
+import 'split_share_store.dart' show SplitShareConfigStore;
 import '../digit_suggestion.dart';
 import 'card_assign.dart';
 import 'card_assign.dart' as assign show removeStatementPayments;
@@ -229,7 +233,20 @@ class LocalPulseRepository
       othersShare: _aed(othersMinor),
       foreign: _fxOf(t.tags),
       refund: _isRefund(t),
+      sources: _sourcesOf(t.sources),
+      edited: t.tags.contains('"$userEditedTag"'),
     );
+  }
+
+  /// The stored JSON list of channels that saw a payment; empty when the
+  /// column is unreadable (never a reason to fail the ledger).
+  static List<String> _sourcesOf(String raw) {
+    try {
+      final v = jsonDecode(raw);
+      return v is List ? [for (final s in v) '$s'] : const [];
+    } on Object {
+      return const [];
+    }
   }
 
   static final _fxTag = RegExp(r'"fx:([A-Z]{3}):(\d+):(exact|approx)"');
@@ -964,6 +981,90 @@ class LocalPulseRepository
     );
   }
 
+  // ---- edits by hand --------------------------------------------------------
+
+  @override
+  Future<TxEditUndo> editTransaction(
+    String txId, {
+    String? merchant,
+    double? amount,
+    DateTime? date,
+  }) async {
+    final row =
+        await (db.select(db.transactions)
+              ..where((t) => t.id.equals(txId) & t.deletedAt.isNull()))
+            .getSingleOrNull();
+    if (row == null) {
+      throw ApiException(
+        message: 'That payment is no longer here.',
+        code: 'not_found',
+      );
+    }
+    final name = merchant?.trim();
+    if (name != null && name.isEmpty) {
+      throw ApiException(
+        message: 'Give the payment a name.',
+        code: 'merchant_required',
+      );
+    }
+    final minor = amount == null ? null : (amount.abs() * 100).round();
+    if (minor == 0) {
+      throw ApiException(
+        message: 'Enter an amount above zero.',
+        code: 'amount_required',
+      );
+    }
+    final current = (row.merchantNormalized ?? row.merchantRaw ?? '').trim();
+    final nameChanged = name != null && name != current;
+    final amountChanged =
+        minor != null && (minor != row.amountMinor || row.currency != 'AED');
+    final on = date?.toUtc();
+    final dateChanged = on != null && on != row.postedAt.toUtc();
+    final undo = TxEditUndo(txId, row);
+    if (!nameChanged && !amountChanged && !dateChanged) return undo;
+    final tags = tagsAfterEdit(
+      [for (final t in jsonDecode(row.tags) as List) '$t'],
+      merchant: nameChanged,
+      amount: amountChanged,
+      date: dateChanged,
+      amountMinor: row.amountMinor,
+      currency: row.currency,
+      postedAt: row.postedAt,
+    );
+    await (db.update(db.transactions)..where((t) => t.id.equals(txId))).write(
+      TransactionsCompanion(
+        // The bank's own text stays in merchantRaw ("Original text").
+        merchantNormalized: nameChanged ? Value(name) : const Value.absent(),
+        // Typed in AED: a payment made in another currency now counts at
+        // what the user says it cost.
+        amountMinor: amountChanged ? Value(minor) : const Value.absent(),
+        currency: amountChanged ? const Value('AED') : const Value.absent(),
+        postedAt: dateChanged ? Value(on) : const Value.absent(),
+        tags: Value(jsonEncode(tags)),
+        reviewed: const Value(true),
+      ),
+    );
+    return undo;
+  }
+
+  @override
+  Future<void> undoTransactionEdit(TxEditUndo undo) async {
+    final before = undo.before;
+    if (before is! TxRow || before.id != undo.txId) return;
+    await (db.update(
+      db.transactions,
+    )..where((t) => t.id.equals(undo.txId))).write(
+      TransactionsCompanion(
+        merchantNormalized: Value(before.merchantNormalized),
+        amountMinor: Value(before.amountMinor),
+        currency: Value(before.currency),
+        postedAt: Value(before.postedAt),
+        tags: Value(before.tags),
+        reviewed: Value(before.reviewed),
+      ),
+    );
+  }
+
   // ---- manual salary ------------------------------------------------------
 
   static const _salaryKey = 'salary.manual';
@@ -973,11 +1074,7 @@ class LocalPulseRepository
     final raw = await db.setting(_salaryKey);
     if (raw == null || raw.isEmpty) return null;
     try {
-      final m = jsonDecode(raw) as Map;
-      final a = m['amountMinor'] as int, d = m['day'] as int;
-      return a > 0 && d >= 1 && d <= 31
-          ? ManualSalary(amountMinor: a, day: d)
-          : null;
+      return ManualSalary.fromJson(jsonDecode(raw) as Map);
     } on Object {
       return null;
     }
@@ -987,9 +1084,7 @@ class LocalPulseRepository
   Future<void> setManualSalary(ManualSalary? salary) async {
     await db.putSetting(
       _salaryKey,
-      salary == null
-          ? ''
-          : jsonEncode({'amountMinor': salary.amountMinor, 'day': salary.day}),
+      salary == null ? '' : jsonEncode(salary.toJson()),
     );
     await _planSalary();
   }
@@ -1070,9 +1165,10 @@ class LocalPulseRepository
       if (real.amountMinor != s.amountMinor &&
           real.amountMinor >= 50000 &&
           real.currency == 'AED') {
+        // The real credit is one payday's pay: frequency and employer stay.
         await db.putSetting(
           _salaryKey,
-          jsonEncode({'amountMinor': real.amountMinor, 'day': s.day}),
+          jsonEncode(s.copyWith(amountMinor: real.amountMinor).toJson()),
         );
       }
       return;
@@ -1090,11 +1186,13 @@ class LocalPulseRepository
           TransactionsCompanion.insert(
             id: planId,
             accountId: acct.id,
-            amountMinor: s.amountMinor,
+            // Pay that is not monthly is projected as its monthly figure
+            // (the budget month is unchanged).
+            amountMinor: s.monthlyMinor,
             direction: 'credit',
             categoryId: Value(await _categoryId(SpendCategory.salary)),
-            merchantRaw: const Value('Salary'),
-            merchantNormalized: const Value('Salary'),
+            merchantRaw: Value(s.employer ?? 'Salary'),
+            merchantNormalized: Value(s.employer ?? 'Salary'),
             notes: const Value(
               'Added from the salary you entered. Replaced when the real credit arrives.',
             ),
@@ -1107,11 +1205,16 @@ class LocalPulseRepository
   }
 
   @override
-  Future<int> importTransactions(List<ImportedTransaction> txs) async {
-    if (txs.isEmpty) return 0;
-    final acct = await _cashAccount();
-    String key(CalDate d, int minor, String name, String cat) =>
-        '${d.year}-${d.month}-${d.day}|$minor|${name.toLowerCase()}|$cat';
+  Future<List<ImportCheck>> checkImport(List<ImportedTransaction> txs) async =>
+      (await _planImport(txs)).checks;
+
+  /// One decision per row, shared by the preview and the write so the two
+  /// never disagree.
+  Future<({List<ImportCheck> checks, List<String> catIds})> _planImport(
+    List<ImportedTransaction> txs,
+  ) async {
+    String key(CalDate d, int minor, String cur, String name, String cat) =>
+        '${d.year}-${d.month}-${d.day}|$minor|$cur|${name.toLowerCase()}|$cat';
     // How many of each payment an earlier import already brought in. Two
     // parkings of AED 4 on one day are two payments: the sheet's Nth copy is
     // skipped only when an earlier import already holds N, so importing the
@@ -1123,6 +1226,7 @@ class LocalPulseRepository
       final k = key(
         toDubaiDate(r.postedAt),
         r.amountMinor,
+        r.currency,
         r.merchantRaw ?? '',
         r.categoryId ?? '',
       );
@@ -1149,49 +1253,110 @@ class LocalPulseRepository
               .get();
     already.removeWhere((r) => r.sources.contains('salary_plan'));
     final claimed = <String>{};
-    bool alreadyHave(ImportedTransaction t) {
+    TxRow? alreadyHave(ImportedTransaction t) {
       final day = CalDate(t.date.year, t.date.month, t.date.day);
       final dir = t.isIncome ? 'credit' : 'debit';
       if (t.monthlyTotal) {
         // A month total next to that month's real payments would count the
         // month twice: Pulse's own payments win.
-        return already.any((r) {
+        return already.where((r) {
           final d = toDubaiDate(r.postedAt);
           return r.direction == dir &&
               d.year == day.year &&
               d.month == day.month;
-        });
+        }).firstOrNull;
       }
+      // Same amount, currency and direction within two days. Among those,
+      // the one whose name matches best answers for the row.
+      TxRow? best;
+      var bestScore = -1;
       for (final r in already) {
         if (claimed.contains(r.id) ||
             r.amountMinor != t.amountMinor ||
+            r.currency != t.currency ||
             r.direction != dir ||
             toDubaiDate(r.postedAt).daysSince(day).abs() > 2) {
           continue;
         }
-        claimed.add(r.id);
-        return true;
+        final score =
+            merchantScore(r.merchantNormalized ?? r.merchantRaw, t.merchant) ??
+            0;
+        if (score > bestScore) {
+          best = r;
+          bestScore = score;
+        }
       }
-      return false;
+      if (best != null) claimed.add(best.id);
+      return best;
     }
 
+    final checks = <ImportCheck>[];
+    final catIds = <String>[];
+    for (final t in txs) {
+      // A category the preview has not created yet keys by its own id.
+      final cat =
+          (await (db.select(
+            db.categories,
+          )..where((c) => c.id.equals(t.category.id))).getSingleOrNull())?.id ??
+          t.category.id;
+      catIds.add(cat);
+      if (t.amountMinor <= 0) {
+        checks.add(const ImportCheck(ImportVerdict.alreadyImported));
+        continue;
+      }
+      final have = alreadyHave(t);
+      if (have != null) {
+        checks.add(
+          ImportCheck(
+            ImportVerdict.alreadyInPulse,
+            matchMerchant: have.merchantNormalized ?? have.merchantRaw,
+            matchDate: have.postedAt,
+            matchSource: have.source,
+          ),
+        );
+        continue;
+      }
+      final k = key(
+        CalDate(t.date.year, t.date.month, t.date.day),
+        t.amountMinor,
+        t.currency,
+        _importName(t),
+        cat,
+      );
+      final nth = seen[k] = (seen[k] ?? 0) + 1;
+      checks.add(
+        ImportCheck(
+          nth <= (existing[k] ?? 0)
+              ? ImportVerdict.alreadyImported
+              : ImportVerdict.add,
+        ),
+      );
+    }
+    return (checks: checks, catIds: catIds);
+  }
+
+  static String _importName(ImportedTransaction t) =>
+      t.merchant.trim().isEmpty ? t.category.label : t.merchant.trim();
+
+  @override
+  Future<int> importTransactions(
+    List<ImportedTransaction> txs, {
+    Set<int> skip = const {},
+    Set<int> force = const {},
+  }) async {
+    if (txs.isEmpty) return 0;
+    final acct = await _cashAccount();
+    final plan = await _planImport(txs);
     var added = 0;
     await db.transaction(() async {
-      for (final t in txs) {
-        if (t.amountMinor <= 0) continue;
-        if (alreadyHave(t)) continue;
+      for (var i = 0; i < txs.length; i++) {
+        final t = txs[i];
+        if (t.amountMinor <= 0 || skip.contains(i)) continue;
+        if (plan.checks[i].verdict != ImportVerdict.add && !force.contains(i)) {
+          continue;
+        }
         final catId = await _categoryId(t.category);
-        final name = t.merchant.trim().isEmpty
-            ? t.category.label
-            : t.merchant.trim();
-        final k = key(
-          CalDate(t.date.year, t.date.month, t.date.day),
-          t.amountMinor,
-          name,
-          catId,
-        );
-        final nth = seen[k] = (seen[k] ?? 0) + 1;
-        if (nth <= (existing[k] ?? 0)) continue;
+        final name = _importName(t);
         await db
             .into(db.transactions)
             .insert(
@@ -1200,9 +1365,11 @@ class LocalPulseRepository
                 accountId: acct.id,
                 amountMinor: t.amountMinor,
                 direction: t.isIncome ? 'credit' : 'debit',
+                currency: Value(t.currency),
                 categoryId: Value(catId),
                 merchantRaw: Value(name),
                 merchantNormalized: Value(name),
+                notes: t.note.isEmpty ? const Value.absent() : Value(t.note),
                 // Noon in Dubai on the sheet's day, whatever zone the phone is in.
                 postedAt: atDate(
                   CalDate(t.date.year, t.date.month, t.date.day),
@@ -1225,8 +1392,17 @@ class LocalPulseRepository
     final rows = await (db.select(
       db.categories,
     )..where((c) => c.isHidden.equals(false) & c.isCustom.equals(true))).get();
+    final hiddenDefaults = {
+      for (final r
+          in await (db.select(db.categories)..where(
+                (c) => c.isHidden.equals(true) & c.isCustom.equals(false),
+              ))
+              .get())
+        r.id,
+    };
     return [
-      ...SpendCategory.defaults,
+      for (final d in SpendCategory.defaults)
+        if (!hiddenDefaults.contains(d.id)) d,
       for (final r in rows)
         SpendCategory.custom(
           r.id,
@@ -1458,6 +1634,55 @@ class LocalPulseRepository
             ),
           );
     }
+  }
+
+  @override
+  Future<SpendCategory> renameCategory(
+    SpendCategory category,
+    String name,
+  ) async {
+    final label = name.trim();
+    if (label.isEmpty) {
+      throw const ApiException(
+        message: 'Give the category a name.',
+        code: 'invalid_name',
+      );
+    }
+    if (!category.custom) return category;
+    await (db.update(db.categories)
+          ..where((c) => c.id.equals(category.id) & c.isCustom.equals(true)))
+        .write(CategoriesCompanion(name: Value(label)));
+    return SpendCategory.custom(
+      category.id,
+      label,
+      kind: category.kind,
+      iconKey: category.iconKey,
+    );
+  }
+
+  /// "Other" is where anything unplaced lands, so it always stays pickable.
+  static const _neverHidden = {'other'};
+
+  @override
+  Future<void> setCategoryHidden(String categoryId, bool hidden) async {
+    if (hidden && _neverHidden.contains(categoryId)) {
+      throw const ApiException(
+        message: 'Other catches anything unplaced, so it stays.',
+        code: 'category_required',
+      );
+    }
+    await (db.update(db.categories)..where((c) => c.id.equals(categoryId)))
+        .write(CategoriesCompanion(isHidden: Value(hidden)));
+  }
+
+  @override
+  Future<List<SpendCategory>> hiddenCategories() async {
+    final rows =
+        await (db.select(db.categories)
+              ..where((c) => c.isHidden.equals(true))
+              ..orderBy([(c) => OrderingTerm.asc(c.sortOrder)]))
+            .get();
+    return [for (final r in rows) _spendCategory(r)];
   }
 
   // ---- automations -----------------------------------------------------------------
@@ -1770,6 +1995,7 @@ class LocalPulseRepository
     ).copyWith(
       statementDay: c.account.statementDay,
       dueDay: c.account.dueDay == 0 ? null : c.account.dueDay,
+      nickname: c.user.nickname,
     );
   }
 
@@ -2394,6 +2620,240 @@ class LocalPulseRepository
     return out;
   }
 
+  static String? _isoDay(DateTime? d) => d == null
+      ? null
+      : '${d.year.toString().padLeft(4, '0')}-'
+            '${d.month.toString().padLeft(2, '0')}-'
+            '${d.day.toString().padLeft(2, '0')}';
+
+  static DateTime? _day(String? iso) {
+    if (iso == null) return null;
+    final d = DateTime.tryParse(iso);
+    return d == null ? null : DateTime(d.year, d.month, d.day);
+  }
+
+  @override
+  Future<LoanDetails?> loanDetails(String id) async {
+    final l = await (db.select(
+      db.liabilities,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    if (l == null || l.accountId != null) return null;
+    return LoanDetails(
+      kind: LoanKind.fromWire(l.kind),
+      lender: l.lender,
+      principal: l.principalMinor == null ? null : _aed(l.principalMinor!),
+      interestRatePct: l.interestRateBps == null
+          ? null
+          : l.interestRateBps! / 100,
+      monthlyPayment: l.emiMinor == null ? null : _aed(l.emiMinor!),
+      nextDueOn: _day(l.nextDueOn),
+      endDate: _day(l.endDate),
+    );
+  }
+
+  @override
+  Future<void> saveLoanDetails(String id, LoanDetails d) async {
+    for (final v in [d.principal, d.monthlyPayment, d.interestRatePct]) {
+      if (v != null && v < 0) {
+        throw const ApiException(
+          message: 'Amounts and the rate cannot be negative.',
+          code: 'invalid_loan',
+        );
+      }
+    }
+    if ((d.interestRatePct ?? 0) > 100) {
+      throw const ApiException(
+        message: 'Enter the yearly rate as a percentage, like 4.5.',
+        code: 'invalid_loan',
+      );
+    }
+    final lender = d.lender?.trim() ?? '';
+    final n =
+        await (db.update(
+          db.liabilities,
+        )..where((t) => t.id.equals(id) & t.accountId.isNull())).write(
+          LiabilitiesCompanion(
+            kind: Value(d.kind.wire),
+            lender: Value(lender.isEmpty ? null : lender),
+            principalMinor: Value(
+              d.principal == null ? null : (d.principal! * 100).round(),
+            ),
+            interestRateBps: Value(
+              d.interestRatePct == null
+                  ? null
+                  : (d.interestRatePct! * 100).round(),
+            ),
+            emiMinor: Value(
+              d.monthlyPayment == null
+                  ? null
+                  : (d.monthlyPayment! * 100).round(),
+            ),
+            nextDueOn: Value(_isoDay(d.nextDueOn)),
+            endDate: Value(_isoDay(d.endDate)),
+          ),
+        );
+    if (n == 0) {
+      throw const ApiException(
+        message: 'That loan is not here any more.',
+        code: 'not_found',
+      );
+    }
+  }
+
+  @override
+  Future<void> restoreCard(String id) async {
+    final removed =
+        await (db.select(db.userCards)
+              ..where((u) => u.accountId.equals(id) & u.deletedAt.isNotNull())
+              ..orderBy([(u) => OrderingTerm.desc(u.deletedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    await db.transaction(() async {
+      if (removed != null) {
+        await (db.update(db.userCards)..where((u) => u.id.equals(removed.id)))
+            .write(const UserCardsCompanion(deletedAt: Value(null)));
+      }
+      await (db.update(db.accounts)..where((a) => a.id.equals(id))).write(
+        const AccountsCompanion(deletedAt: Value(null)),
+      );
+    });
+  }
+
+  @override
+  Future<void> setCardNickname(String accountId, String? nickname) async {
+    final nick = nickname?.trim() ?? '';
+    if (nick.length > 40) {
+      throw const ApiException(
+        message: 'Keep the name under 40 letters.',
+        code: 'invalid_name',
+      );
+    }
+    await (db.update(db.userCards)
+          ..where((u) => u.accountId.equals(accountId) & u.deletedAt.isNull()))
+        .write(UserCardsCompanion(nickname: Value(nick.isEmpty ? null : nick)));
+  }
+
+  @override
+  Future<List<SpottedAccount>> spottedAccounts() async {
+    final rows =
+        await (db.select(db.accounts)
+              ..where(
+                (a) =>
+                    a.deletedAt.isNull() &
+                    a.type.equals(IngestPipeline.unconfirmedType),
+              )
+              ..orderBy([
+                (a) => OrderingTerm.asc(a.createdAt),
+                (a) => OrderingTerm.asc(a.id),
+              ]))
+            .get();
+    final out = <SpottedAccount>[];
+    for (final a in rows) {
+      final count = db.transactions.id.count();
+      final n =
+          await (db.selectOnly(db.transactions)
+                ..addColumns([count])
+                ..where(
+                  db.transactions.accountId.equals(a.id) &
+                      db.transactions.deletedAt.isNull(),
+                ))
+              .map((r) => r.read(count) ?? 0)
+              .getSingle();
+      out.add((
+        id: a.id,
+        name: a.name,
+        bank: a.institution,
+        last4: a.last4,
+        payments: n,
+      ));
+    }
+    return out;
+  }
+
+  @override
+  Future<void> restoreAsset(String id) async {
+    const back = Value<DateTime?>(null);
+    if (id.startsWith('account:')) {
+      await (db.update(db.accounts)..where((a) => a.id.equals(id.substring(8))))
+          .write(const AccountsCompanion(deletedAt: back));
+      return;
+    }
+    final updated =
+        await (db.update(db.liabilities)..where((l) => l.id.equals(id))).write(
+          const LiabilitiesCompanion(deletedAt: back),
+        );
+    if (updated > 0) return;
+    await (db.update(db.assets)..where((a) => a.id.equals(id))).write(
+      const AssetsCompanion(deletedAt: back),
+    );
+  }
+
+  static final _savingsWord = RegExp(r'\bsavings?\b', caseSensitive: false);
+
+  @override
+  Future<void> updateBankAccount(
+    String id, {
+    required String bank,
+    required BankAccountKind kind,
+    String? last4,
+  }) async {
+    final digits = last4?.trim() ?? '';
+    if (digits.isNotEmpty && !RegExp(r'^\d{4}$').hasMatch(digits)) {
+      throw const ApiException(
+        message: 'Enter the last four digits, or leave it empty.',
+        code: 'invalid_last4',
+      );
+    }
+    final row = await (db.select(
+      db.accounts,
+    )..where((a) => a.id.equals(id))).getSingleOrNull();
+    if (row == null) {
+      throw const ApiException(
+        message: 'That account is not here any more.',
+        code: 'not_found',
+      );
+    }
+    final cash = kind == BankAccountKind.cash;
+    final provider = bank.trim();
+    if (!cash && provider.isEmpty) {
+      throw const ApiException(
+        message: 'Enter the bank or provider.',
+        code: 'invalid_bank',
+      );
+    }
+    // Savings is read from the name (see [_accountKind]), so the name follows
+    // the kind.
+    var name = row.name.trim();
+    if (kind == BankAccountKind.savings && !_savingsWord.hasMatch(name)) {
+      name = 'Savings $name'.trim();
+    } else if (kind != BankAccountKind.savings && _savingsWord.hasMatch(name)) {
+      name = name.replaceAll(_savingsWord, '').replaceAll(RegExp(r'\s+'), ' ');
+      name = name.trim();
+    }
+    // A name that only said the old kind ("Current", "Wallet") says the new one.
+    final plain = {
+      for (final k in BankAccountKind.values) k.label.toLowerCase(),
+    };
+    if (name.isEmpty ||
+        plain.contains(name.toLowerCase()) ||
+        (row.type == 'cash') != cash) {
+      name = kind.label;
+    }
+    await (db.update(db.accounts)..where((a) => a.id.equals(id))).write(
+      AccountsCompanion(
+        type: Value(switch (kind) {
+          BankAccountKind.wallet => 'wallet',
+          BankAccountKind.cash => 'cash',
+          _ => 'bank',
+        }),
+        name: Value(name),
+        institution: Value(cash ? null : provider),
+        last4: Value(cash || digits.isEmpty ? null : digits),
+      ),
+    );
+    await pipeline.reprocessPending();
+  }
+
   @override
   Future<NetWorth> netWorth() async {
     final all = await assets();
@@ -2717,7 +3177,17 @@ class LocalPulseRepository
         until ??
         CalDate(today.year, today.month, daysInMonth(today.year, today.month));
     var total = 0;
-    for (final s in recurring.detect(charges, today)) {
+    // Your word wins: hand-added subscriptions count, edited ones count at
+    // the price and dates you gave, stopped ones do not.
+    final overrides = [
+      for (final r in await db.select(db.recurringOverrides).get())
+        overrideFromRow(r),
+    ];
+    for (final s in applyOverrides(
+      recurring.detect(charges, today),
+      overrides,
+      today,
+    )) {
       if (dismissed.contains(s.key) || s.status == 'lapsed') continue;
       total +=
           recurring.occurrencesBetween(s, today, end).length *
@@ -3089,6 +3559,106 @@ class LocalPulseRepository
       'Settling up',
       (s) => s.undoSettlement(groupId, settlementId),
     );
+  }
+
+  Future<void> _ownGroup(String groupId) async {
+    if (!await _splits.hasGroup(groupId)) {
+      throw const ApiException(
+        message: 'That group is not on this phone any more.',
+        code: 'not_found',
+      );
+    }
+  }
+
+  static ApiException _invalid(Object e) => ApiException(
+    message: e is ArgumentError ? '${e.message}' : 'That did not work.',
+    code: 'invalid',
+  );
+
+  @override
+  Future<void> updateSplitGroup(
+    String groupId, {
+    required String name,
+    required String emoji,
+  }) async {
+    await _ownGroup(groupId);
+    try {
+      await _splits.updateGroup(groupId, name: name, emoji: emoji);
+    } on ArgumentError catch (e) {
+      throw _invalid(e);
+    }
+  }
+
+  @override
+  Future<void> deleteSplitGroup(String groupId) async {
+    await _ownGroup(groupId);
+    // A shared group's log would carry the deletion to everyone's phone.
+    if (await SplitShareConfigStore(db).get(groupId) != null) {
+      throw const ApiException(
+        message:
+            'This group is shared with friends, so it stays. You can rename '
+            'it or settle up instead.',
+        code: 'group_shared',
+      );
+    }
+    await _splits.deleteGroup(groupId);
+  }
+
+  @override
+  Future<void> restoreSplitGroup(String groupId) =>
+      _splits.restoreGroup(groupId);
+
+  @override
+  Future<void> renameSplitMember(
+    String groupId,
+    String memberId,
+    String name,
+  ) async {
+    await _ownGroup(groupId);
+    try {
+      await _splits.renameMember(groupId, memberId, name);
+    } on ArgumentError catch (e) {
+      throw _invalid(e);
+    }
+  }
+
+  @override
+  Future<void> removeSplitMember(String groupId, String memberId) async {
+    await _ownGroup(groupId);
+    if (memberId == 'me') {
+      throw const ApiException(
+        message: 'You are in every group you have.',
+        code: 'invalid',
+      );
+    }
+    final g = await _splits.group(groupId);
+    final m = g.member(memberId);
+    if (m == null) return;
+    if (m.onPulse) {
+      throw ApiException(
+        message: '${m.name} joined on their own phone, so they stay.',
+        code: 'member_joined',
+      );
+    }
+    final balance = groupBalances(g)[memberId] ?? 0;
+    if (balance.abs() >= 0.005) {
+      throw ApiException(
+        message:
+            '${m.name} is not settled up yet. Settle up first, then remove '
+            'them.',
+        code: 'member_unsettled',
+      );
+    }
+    final uses = await _splits.memberUses(groupId, memberId);
+    if (uses > 0) {
+      throw ApiException(
+        message:
+            '${m.name} is in $uses past ${uses == 1 ? 'entry' : 'entries'}, '
+            'so they stay and the history still adds up.',
+        code: 'member_in_history',
+      );
+    }
+    await _splits.removeMember(groupId, memberId);
   }
 
   @override

@@ -2,8 +2,11 @@ import '../../core/engine/recurring.dart';
 
 /// What a subscription costs over a year, at its cadence. Yearly plans are
 /// their own amount, so callers usually skip the line for them.
-int yearlyCostMinor(Series s) =>
-    s.cadence == 'yearly' ? s.typicalAmountMinor : monthlyCostMinor(s) * 12;
+int yearlyCostMinor(Series s) => switch (s.cadence) {
+  'yearly' => s.typicalAmountMinor,
+  'half_yearly' => s.typicalAmountMinor * 2,
+  _ => monthlyCostMinor(s) * 12,
+};
 
 /// One plain sentence on where a subscription is stopped. Apple and Google
 /// bill many apps on their behalf, and those are only stopped in the phone's

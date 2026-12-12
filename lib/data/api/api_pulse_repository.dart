@@ -178,7 +178,15 @@ class ApiPulseRepository
   }
 
   @override
-  Future<int> importTransactions(List<ImportedTransaction> txs) async => 0;
+  Future<int> importTransactions(
+    List<ImportedTransaction> txs, {
+    Set<int> skip = const {},
+    Set<int> force = const {},
+  }) async => 0;
+
+  @override
+  Future<List<ImportCheck>> checkImport(List<ImportedTransaction> txs) async =>
+      [for (final _ in txs) const ImportCheck(ImportVerdict.add)];
 
   @override
   Future<Transaction> addManualTransaction({
@@ -927,7 +935,9 @@ class ApiPulseRepository
   @override
   Future<Uri?> startGmailConnect() async {
     final j = await _send('POST', '/v1/email-connections/gmail/start', {});
-    return Uri.parse(j['authorization_url']! as String);
+    return withGoogleAccountChooser(
+      Uri.parse(j['authorization_url']! as String),
+    );
   }
 
   @override

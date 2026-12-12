@@ -90,6 +90,21 @@ abstract class PulseRepository {
   /// Brings back a payment removed by [deleteTransaction] (undo).
   Future<void> restoreTransaction(String txId);
 
+  /// Fixes what Pulse captured: the name, the amount (in AED) and the day.
+  /// Only what is given changes. The payment is then marked as edited by you
+  /// (and reviewed), so a later alert, email or statement line for the same
+  /// purchase keeps your fix instead of writing over it. Returns what puts
+  /// it back ([undoTransactionEdit]). Only on-device ledgers edit.
+  Future<TxEditUndo> editTransaction(
+    String txId, {
+    String? merchant,
+    double? amount,
+    DateTime? date,
+  });
+
+  /// Undo of [editTransaction]: the payment exactly as it was before.
+  Future<void> undoTransactionEdit(TxEditUndo undo);
+
   /// The salary you entered by hand, if any. It feeds cash flow until a
   /// salary credit is detected, which then confirms or updates it.
   Future<ManualSalary?> manualSalary();
@@ -107,9 +122,21 @@ abstract class PulseRepository {
 
   /// Adds dated payments from an imported sheet. Ones already imported
   /// (same day, amount, name and category) are skipped, so importing the same
-  /// file twice changes nothing. Returns how many were added. Only the
+  /// file twice changes nothing; so are ones Pulse already has from a bank.
+  /// [skip] leaves out rows the person unticked in the preview; [force] adds
+  /// rows the preview called duplicates but the person says are new. Both
+  /// hold indexes into [txs]. Returns how many were added. Only the
   /// on-device ledger takes them; others add none.
-  Future<int> importTransactions(List<ImportedTransaction> txs) async => 0;
+  Future<int> importTransactions(
+    List<ImportedTransaction> txs, {
+    Set<int> skip = const {},
+    Set<int> force = const {},
+  }) async => 0;
+
+  /// What [importTransactions] would do with each row, in order, without
+  /// writing anything: the preview's "new" and "already in Pulse" marks.
+  Future<List<ImportCheck>> checkImport(List<ImportedTransaction> txs) async =>
+      [for (final _ in txs) const ImportCheck(ImportVerdict.add)];
 
   // ---- budget & categories ------------------------------------------------
 
@@ -128,6 +155,17 @@ abstract class PulseRepository {
 
   /// Monthly budget for [category] (this month onwards). 0 clears it.
   Future<void> setBudget(SpendCategory category, double monthly);
+
+  /// Renames a custom category. Past payments in it show the new name.
+  /// Default categories keep their names.
+  Future<SpendCategory> renameCategory(SpendCategory category, String name);
+
+  /// Hides a category from every picker and the budget plan (or shows it
+  /// again). Payments already in it keep it.
+  Future<void> setCategoryHidden(String categoryId, bool hidden);
+
+  /// The categories [setCategoryHidden] took out of [categories].
+  Future<List<SpendCategory>> hiddenCategories();
 
   // ---- automations --------------------------------------------------------
 
@@ -214,8 +252,41 @@ abstract class PulseRepository {
 
   /// Cards ranked for a purchase, best first (`/v1/rewards/best-card`).
   Future<List<BestCardPick>> bestCard(SpendCategory category, double amount);
+
+  /// The terms of a loan added with [addAsset] (kind, lender, rate, monthly
+  /// payment, dates). Null when [id] is not such a loan or the repository
+  /// keeps no terms.
+  Future<LoanDetails?> loanDetails(String id);
+
+  /// Saves the terms of loan [id]. An empty field clears that term.
+  Future<void> saveLoanDetails(String id, LoanDetails details);
+
   Future<NetWorth> netWorth();
   Future<List<Asset>> assets();
+
+  /// Brings back a card taken out by [removeCard] (undo).
+  Future<void> restoreCard(String id);
+
+  /// Your own name for a card ("Travel card"). Empty or null clears it and
+  /// the card goes back to its product name.
+  Future<void> setCardNickname(String accountId, String? nickname);
+
+  /// Cards and accounts Pulse made up from alerts or statements ("Card ending
+  /// 1234") that are not in your wallet. Removing one (with [deleteAsset] on
+  /// `account:<id>`) keeps its payments.
+  Future<List<SpottedAccount>> spottedAccounts();
+
+  /// Brings back something [deleteAsset] removed (undo).
+  Future<void> restoreAsset(String id);
+
+  /// Changes a bank account's bank, kind and last four digits after it was
+  /// added. An empty [last4] clears the digits.
+  Future<void> updateBankAccount(
+    String id, {
+    required String bank,
+    required BankAccountKind kind,
+    String? last4,
+  });
 
   // ---- splits ---------------------------------------------------------------
 
@@ -352,6 +423,27 @@ abstract interface class SplitLedger {
     String groupId, {
     Set<String> removedExpenses = const {},
   });
+
+  /// Renames [groupId] and sets its emoji.
+  Future<void> updateSplitGroup(
+    String groupId, {
+    required String name,
+    required String emoji,
+  });
+
+  /// Takes a group off the list (its expenses stay with it, for Undo).
+  /// A group shared with friends is not deleted here.
+  Future<void> deleteSplitGroup(String groupId);
+
+  /// Undo of [deleteSplitGroup].
+  Future<void> restoreSplitGroup(String groupId);
+
+  /// Renames a person in a group (not you).
+  Future<void> renameSplitMember(String groupId, String memberId, String name);
+
+  /// Takes a person out of a group. Refused while any expense or payment in
+  /// the group names them, or when they joined on their own phone.
+  Future<void> removeSplitMember(String groupId, String memberId);
 }
 
 /// A repository that can say what net worth was on past days (stored daily
@@ -370,11 +462,29 @@ abstract interface class StatementFileSource {
   Future<Uint8List> statementFile(String statementId);
 }
 
+/// A card or account Pulse made up from an alert or a statement, waiting for
+/// the person to add the real one (or remove it). [payments] counts what is
+/// on it.
+typedef SpottedAccount = ({
+  String id,
+  String name,
+  String? bank,
+  String? last4,
+  int payments,
+});
+
 /// What [PulseRepository.markCardPaid] did: the payment on the card, and
 /// whether it was already there.
 typedef MarkPaidResult = ({Transaction transaction, bool alreadyLogged});
 
 mixin LocalOnlyFeatures implements PulseRepository {
+  @override
+  Future<LoanDetails?> loanDetails(String id) async => null;
+
+  @override
+  Future<void> saveLoanDetails(String id, LoanDetails details) =>
+      _unsupported('Loan details');
+
   @override
   Future<MarkPaidResult> markCardPaid({
     required String accountId,
@@ -424,6 +534,18 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> restoreTransaction(String txId) =>
       _unsupported('Restoring payments');
+
+  @override
+  Future<TxEditUndo> editTransaction(
+    String txId, {
+    String? merchant,
+    double? amount,
+    DateTime? date,
+  }) => _unsupported('Editing payments');
+
+  @override
+  Future<void> undoTransactionEdit(TxEditUndo undo) =>
+      _unsupported('Editing payments');
 
   @override
   Future<void> keepCapturedTransaction(String txId, {bool keep = true}) =>
@@ -516,6 +638,38 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> undoSettlement(String groupId, String settlementId) =>
       _unsupported('Settling up');
+
+  @override
+  Future<SpendCategory> renameCategory(SpendCategory category, String name) =>
+      _unsupported('Renaming categories');
+
+  @override
+  Future<void> setCategoryHidden(String categoryId, bool hidden) =>
+      _unsupported('Hiding categories');
+
+  @override
+  Future<List<SpendCategory>> hiddenCategories() async => const [];
+
+  @override
+  Future<void> restoreCard(String id) => _unsupported('Restoring cards');
+
+  @override
+  Future<void> setCardNickname(String accountId, String? nickname) =>
+      _unsupported('Editing cards');
+
+  @override
+  Future<List<SpottedAccount>> spottedAccounts() async => const [];
+
+  @override
+  Future<void> restoreAsset(String id) => _unsupported('Restoring');
+
+  @override
+  Future<void> updateBankAccount(
+    String id, {
+    required String bank,
+    required BankAccountKind kind,
+    String? last4,
+  }) => _unsupported('Editing accounts');
 }
 
 Future<T> _unsupported<T>(String what) => Future.error(

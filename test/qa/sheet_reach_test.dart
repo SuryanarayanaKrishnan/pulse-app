@@ -43,6 +43,7 @@ const _screens = [
   '/statements',
   '/remittances',
   '/legacy',
+  '/everything-found',
 ];
 
 /// Opens every sheet the app can reach on an iPhone SE, the way a person

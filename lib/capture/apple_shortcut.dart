@@ -402,16 +402,25 @@ class ShortcutTransaction {
     caseSensitive: false,
   );
 
-  /// Arabic-Indic and Eastern Arabic numerals as ASCII digits.
-  static String _asciiDigits(String s) =>
-      s.replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (m) {
+  /// Arabic-Indic and Eastern Arabic numerals as ASCII digits, the Arabic
+  /// decimal and thousands marks as "." and ",", and the dirham sign as AED:
+  /// an iPhone set to Arabic shows "3,551.44 د.إ." or "٣٬٥٥١٫٤٤ د.إ.".
+  static String _asciiDigits(String s) => s
+      .replaceAllMapped(RegExp(r'[٠-٩۰-۹]'), (m) {
         final c = m.group(0)!.codeUnitAt(0);
         return '${c - (c >= 0x6F0 ? 0x6F0 : 0x660)}';
-      });
+      })
+      .replaceAll('\u066B', '.')
+      .replaceAll('\u066C', ',')
+      .replaceAll(
+        RegExp('\u062F\\.?\\s?\u0625\\.?|\u062F\u0631\u0647\u0645'),
+        'AED',
+      );
 
   /// Parses Shortcuts amount text such as `45.50`, `AED 1,234.50`, `45,50`.
   /// Returns (value, currency?) or null if no positive number is found.
-  static (double, String?)? parseAmount(String raw) {
+  static (double, String?)? parseAmount(String rawText) {
+    final raw = _asciiDigits(rawText);
     if (raw.trim().startsWith('-')) return null;
     String? currency;
     for (final w in RegExp(r'[A-Za-z]+').allMatches(raw)) {

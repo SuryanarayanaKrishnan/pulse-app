@@ -3,12 +3,14 @@ import 'package:drift/drift.dart';
 import '../core/engine/dates.dart';
 import '../core/engine/merchants.dart' show merchantKey;
 import '../core/engine/recurring.dart' show Charge;
+import '../core/engine/recurring_overrides.dart';
 import '../core/engine/recurring_plan.dart';
 import '../core/engine/spend_report.dart';
 import 'local/database.dart';
 import 'models.dart';
 
-/// Where the user's confirm / ignore verdicts live.
+/// Where the user's confirm / ignore verdicts, hand-added subscriptions and
+/// edits live.
 abstract interface class RecurringStore {
   Future<Map<String, RecChoice>> choices();
 
@@ -18,7 +20,52 @@ abstract interface class RecurringStore {
     RecChoice? choice, {
     String merchant = '',
   });
+
+  /// Subscriptions added by hand and edits to detected ones.
+  Future<List<RecOverride>> overrides();
+
+  /// Saves [o] (replacing any override with its key).
+  Future<void> saveOverride(RecOverride o);
+
+  /// Removes the override for [seriesKey]: a hand-added subscription goes, an
+  /// edited one is back as Pulse found it.
+  Future<void> deleteOverride(String seriesKey);
 }
+
+CalDate? _day(String? iso) {
+  if (iso == null || iso.isEmpty) return null;
+  try {
+    return CalDate.parse(iso);
+  } on Object {
+    return null;
+  }
+}
+
+RecOverride overrideFromRow(RecurringOverrideRow r) => RecOverride(
+  key: r.seriesKey,
+  manual: r.manual,
+  name: r.name,
+  amountMinor: r.amountMinor,
+  cadence: r.cadence,
+  nextOn: _day(r.nextOn),
+  accountId: r.accountId,
+  categoryId: r.categoryId,
+  stoppedOn: _day(r.stoppedOn),
+);
+
+RecurringOverridesCompanion overrideToRow(RecOverride o) =>
+    RecurringOverridesCompanion(
+      seriesKey: Value(o.key),
+      manual: Value(o.manual),
+      name: Value(o.name),
+      amountMinor: Value(o.amountMinor),
+      cadence: Value(o.cadence),
+      nextOn: Value(o.nextOn?.toIso()),
+      accountId: Value(o.accountId),
+      categoryId: Value(o.categoryId),
+      stoppedOn: Value(o.stoppedOn?.toIso()),
+      updatedAt: Value(DateTime.now().toUtc()),
+    );
 
 class DriftRecurringStore implements RecurringStore {
   DriftRecurringStore(this.db);
@@ -63,6 +110,21 @@ class DriftRecurringStore implements RecurringStore {
           ),
         );
   }
+
+  @override
+  Future<List<RecOverride>> overrides() async => [
+    for (final r in await db.select(db.recurringOverrides).get())
+      overrideFromRow(r),
+  ];
+
+  @override
+  Future<void> saveOverride(RecOverride o) =>
+      db.into(db.recurringOverrides).insertOnConflictUpdate(overrideToRow(o));
+
+  @override
+  Future<void> deleteOverride(String seriesKey) => (db.delete(
+    db.recurringOverrides,
+  )..where((t) => t.seriesKey.equals(seriesKey))).go();
 }
 
 /// For demo data and tests: choices last until the app closes.
@@ -84,6 +146,17 @@ class MemoryRecurringStore implements RecurringStore {
       _m[seriesKey] = choice;
     }
   }
+
+  final _o = <String, RecOverride>{};
+
+  @override
+  Future<List<RecOverride>> overrides() async => _o.values.toList();
+
+  @override
+  Future<void> saveOverride(RecOverride o) async => _o[o.key] = o;
+
+  @override
+  Future<void> deleteOverride(String seriesKey) async => _o.remove(seriesKey);
 }
 
 /// Spending as the detector sees it: debits that are not excluded, income or

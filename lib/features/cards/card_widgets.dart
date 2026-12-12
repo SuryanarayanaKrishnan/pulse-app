@@ -30,7 +30,12 @@ const recommendableCategories = [
   SpendCategory.utilities,
 ];
 
-String cardName(CreditCard c) => '${c.issuer} ${c.name}';
+/// The card's name: the person's own nickname when they gave one, else the
+/// product ("Mashreq Cashback").
+String cardName(CreditCard c) {
+  final nick = c.nickname?.trim() ?? '';
+  return nick.isNotEmpty ? nick : '${c.issuer} ${c.name}';
+}
 
 String _days(int d) => d == 0
     ? 'Today'

@@ -12,7 +12,8 @@ import 'split_widgets.dart';
 import 'splits_errors.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
-const _emojis = ['👥', '🏠', '✈️', '🍽️', '🎉', '🛒'];
+/// The emoji a group can wear.
+const groupEmojis = ['👥', '🏠', '✈️', '🍽️', '🎉', '🛒'];
 
 /// Opens the create-group sheet; resolves to the new group, or null.
 Future<SplitGroup?> showCreateGroupSheet(BuildContext context) async {
@@ -39,7 +40,7 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
   final _name = TextEditingController();
   final _person = TextEditingController();
   final _people = <NewGroupMember>[];
-  String _emoji = _emojis.first;
+  String _emoji = groupEmojis.first;
   bool _busy = false;
   String? _error;
 
@@ -125,7 +126,7 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
             spacing: Space.sm,
             runSpacing: Space.sm,
             children: [
-              for (final e in _emojis)
+              for (final e in groupEmojis)
                 Pill(
                   e,
                   selected: e == _emoji,

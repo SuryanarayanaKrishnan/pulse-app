@@ -1411,9 +1411,17 @@ final List<AssistantTool> assistantTools = [
       if (amount <= 0) throw ToolError('amount must be above zero');
       return ChangeResult(
         'Set your salary to ${_aed(amount)} on day $day of the month',
-        () => e.repo.setManualSalary(
-          ManualSalary(amountMinor: (amount * 100).round(), day: day),
-        ),
+        () async {
+          // Monthly, as the tool says; who pays it stays.
+          final was = await e.repo.manualSalary().catchError((_) => null);
+          await e.repo.setManualSalary(
+            ManualSalary(
+              amountMinor: (amount * 100).round(),
+              day: day,
+              employer: was?.employer,
+            ),
+          );
+        },
       );
     },
     changes: true,
