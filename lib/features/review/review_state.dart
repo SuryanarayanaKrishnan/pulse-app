@@ -148,7 +148,13 @@ Future<void> forgetDistinct(WidgetRef ref, String a, String b) async {
 
 /// How many things are waiting.
 final reviewCountProvider = Provider<AsyncValue<int>>(
-  (ref) => ref.watch(reviewInboxProvider).whenData((q) => q.length),
+  // Messages nothing could read wait in the same list, so they count too.
+  (ref) => ref
+      .watch(reviewInboxProvider)
+      .whenData(
+        (q) =>
+            q.length + (ref.watch(unreadMessagesProvider).value?.length ?? 0),
+      ),
 );
 
 /// Days the inbox reached zero. Kept on this device only.

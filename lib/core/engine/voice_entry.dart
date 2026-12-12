@@ -108,6 +108,13 @@ final _backFrom = RegExp(
 final _receivedFrom = RegExp(
   r'\b(?:received|recieved|got|receive)(?: aed| usd)? from ([a-z]+(?: [a-z]+){0,3})',
 );
+
+/// "rent share from flatmate", "my half from sara", "dinner share from
+/// omar": someone's part of a shared cost, coming in.
+final _shareFrom = RegExp(
+  r'\b(?:share|shares|part|portion|half|cut|contribution)'
+  r'(?: of (?:the )?[a-z]+)? from ([a-z]+(?: [a-z]+){0,3})',
+);
 final _theyPaidMe = RegExp(
   r'\b([a-z]+(?: [a-z]+)?) (?:paid|sent|gave|transferred|returned|repaid)'
   r' (?:me back|back|me)\b',
@@ -117,7 +124,10 @@ final _theyPaidMe = RegExp(
 /// an employer or a refund is not a person.
 String? _repaidBy(String rest) {
   final t = ' ${rest.replaceAll(_ws, ' ').trim()} ';
-  final m = _backFrom.firstMatch(t) ?? _receivedFrom.firstMatch(t);
+  final m =
+      _backFrom.firstMatch(t) ??
+      _receivedFrom.firstMatch(t) ??
+      _shareFrom.firstMatch(t);
   var raw = m?[1];
   if (raw == null) {
     final p = _theyPaidMe.firstMatch(t);
@@ -365,7 +375,7 @@ final _currencyWords = <RegExp, String>{
 /// put back: "64 a ed", "78 aid", "15 aedt" are AED; "128 ed" is
 /// "120 AED" (the "A" was heard as "eight"); "108 set al sham" with no
 /// currency and no "at" is "100 at set al sham".
-String _fixSpokenAed(String s) {
+String _fixSpokenAed(String s, {required bool spoken}) {
   var t = ' $s ';
   // "640a ed", "75a eb": a letter stuck to the number.
   t = t.replaceAllMapped(
@@ -436,7 +446,9 @@ String _fixSpokenAed(String s) {
         final base = _roundPlusEight(m[1]!);
         // Only well-rounded amounts (50, 100, 150...): "38 carrefour" is
         // left alone.
-        return base != null && int.parse(base) % 50 == 0 && !saidAt
+        // Typed text ("208 spinneys") says what it means: this is only a
+        // guess at what a recogniser misheard.
+        return spoken && base != null && int.parse(base) % 50 == 0 && !saidAt
             ? ' $base at '
             : m[0]!;
       },
@@ -769,6 +781,8 @@ VoiceDraft parseVoiceEntry(
   List<String> knownPeople = const [],
   List<String> knownMerchants = const [],
   String? Function(String merchant)? rememberedCategory,
+  // True for what a speech recogniser heard; false for typed text.
+  bool spoken = false,
 }) {
   final transcript = text.trim();
   var s = ' ${transcript.toLowerCase()} ';
@@ -811,7 +825,7 @@ VoiceDraft parseVoiceEntry(
       .replaceAll(_ws, ' ')
       .trim();
   s = _wordsToDigits(s);
-  s = _fixSpokenAed(s);
+  s = _fixSpokenAed(s, spoken: spoken);
   // "45 dirhams 50 fils" is 45.50.
   s = s.replaceAllMapped(
     RegExp(r'\b(\d+) aed (?:and )?(\d{1,2}) (?:fils|fills|phils|fil)\b'),
@@ -1936,7 +1950,7 @@ bool voiceSentenceComplete(String text, {List<String> knownPeople = const []}) {
       .replaceAll(_ws, ' ')
       .trim();
   if (t.isEmpty || _danglingEnd.hasMatch(t)) return false;
-  final d = parseVoiceEntry(text, knownPeople: knownPeople);
+  final d = parseVoiceEntry(text, knownPeople: knownPeople, spoken: true);
   if (d.amount == null) return false;
   if (d.merchant == null && d.categoryId == null) return false;
   // "split" said but nobody named yet.

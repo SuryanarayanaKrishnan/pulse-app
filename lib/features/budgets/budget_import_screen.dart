@@ -312,6 +312,7 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
       appBar: AppBar(
         title: const Text('Import my sheet'),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.pop(),
         ),

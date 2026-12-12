@@ -254,7 +254,6 @@ class EMoneyWalletParser implements MessageParser {
     if (m != null) return make(m, Direction.credit, merchant: topUpMerchant);
     for (final r in _walletOnlyDebits) {
       final m = r.firstMatch(t);
-
       if (m != null) return make(m, Direction.debit);
     }
     m = _walletOnlyReceived.firstMatch(t);

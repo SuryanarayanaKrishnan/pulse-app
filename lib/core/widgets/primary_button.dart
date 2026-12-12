@@ -109,6 +109,8 @@ class TextAction extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: label,
+    // The label is said once, not "Edit, Edit".
+    excludeSemantics: true,
     child: Pressable(
       onTap: onTap,
       child: ConstrainedBox(

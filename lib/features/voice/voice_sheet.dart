@@ -146,6 +146,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       t,
       knownPeople: _people,
       knownMerchants: _merchants,
+      spoken: true,
       // What they chose for this place, else what it was filed under last.
       rememberedCategory: (m) =>
           memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
