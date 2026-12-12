@@ -211,6 +211,12 @@ class _MiniCard extends StatelessWidget {
   final String name;
   final Color tint;
   final String last4;
+
+  /// White type sits on the card, so its lightest corner is darkened until
+  /// the name reads at 4.5:1. In dark the accent is pale (Stone dark is near
+  /// white), and a pale card left the name unreadable (#205).
+  Color get _face => _darkEnoughForWhite(tint);
+
   @override
   Widget build(BuildContext context) => Container(
     width: 208,
@@ -221,7 +227,7 @@ class _MiniCard extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [tint, Color.lerp(tint, Colors.black, .35)!],
+        colors: [_face, Color.lerp(_face, Colors.black, .35)!],
       ),
     ),
     child: Column(
@@ -260,6 +266,17 @@ class _MiniCard extends StatelessWidget {
   );
 }
 
+double _contrastWithWhite(Color c) => 1.05 / (c.computeLuminance() + 0.05);
+
+/// [tint], darkened just enough for white text on it to reach 4.5:1.
+Color _darkEnoughForWhite(Color tint) {
+  var c = tint;
+  for (var i = 1; i <= 20 && _contrastWithWhite(c) < 4.6; i++) {
+    c = Color.lerp(tint, Colors.black, i * .05)!;
+  }
+  return c;
+}
+
 /// A tap at the till, a quiet alert, and the better card sliding in.
 class RightCardMoment extends StatelessWidget {
   const RightCardMoment({super.key, required this.t});
@@ -270,7 +287,10 @@ class RightCardMoment extends StatelessWidget {
     final c = context.pc;
     final alert = seg(t, .06, .18);
     final money = seg(t, .22, .34);
-    final swap = seg(t, .44, .62, Curves.easeInOutCubic);
+    // The old card leaves before the new one arrives: drawn over each other
+    // the two names could not be read (#205).
+    final out = seg(t, .44, .53, Curves.easeInCubic);
+    final into = seg(t, .53, .64);
     final tag = seg(t, .64, .76);
     // A single soft ring where the tap lands.
     final ring = seg(t, .02, .16, Curves.easeOut);
@@ -359,11 +379,11 @@ class RightCardMoment extends StatelessWidget {
             left: 46,
             top: 158 - 10 * ring,
             child: Opacity(
-              opacity: 1 - swap,
+              opacity: 1 - out,
               child: Transform.translate(
-                offset: Offset(-60 * swap, 26 * swap),
+                offset: Offset(-60 * out, 26 * out),
                 child: Transform.scale(
-                  scale: 1 - .06 * swap,
+                  scale: 1 - .06 * out,
                   child: const _MiniCard(
                     name: 'Everyday card',
                     tint: Color(0xFF6B7470),
@@ -377,9 +397,9 @@ class RightCardMoment extends StatelessWidget {
             left: 46,
             top: 158 - 10 * ring,
             child: Opacity(
-              opacity: swap,
+              opacity: into,
               child: Transform.translate(
-                offset: Offset(60 * (1 - swap), 0),
+                offset: Offset(60 * (1 - into), 0),
                 child: _MiniCard(
                   name: 'Grocer Plus',
                   tint: c.accent,
