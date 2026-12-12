@@ -11,6 +11,7 @@ import 'package:pulse/features/settings/settings_screen.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
+import '../support/quick_actions.dart';
 
 /// Finding things, the way a first-time user does it: from the launch screen,
 /// by tapping what is in front of them. Every feature surya named as hard
@@ -40,7 +41,10 @@ void main() {
     final app = await open(tester);
     await qaGuard(app, () async {
       expect(find.text('Add'), findsOneWidget);
-      expect(find.text('Ask'), findsOneWidget);
+      await openQuickActions(tester);
+      for (final w in ['Type it', 'Say it', 'Ask Pulse']) {
+        expect(find.text(w), findsOneWidget, reason: w);
+      }
     });
     await shutDown(tester);
   });
@@ -123,7 +127,8 @@ void main() {
         () => app.container.read(repositoryProvider).transactions(),
       )).length;
       final before = await count();
-      await tap(app, tester, find.byKey(const Key('quick_add')));
+      await openQuickActions(tester);
+      await tap(app, tester, find.byKey(const Key('quick_add_manual')));
       await tester.enterText(find.byType(TextField).first, '25');
       await app.settle(2);
       await tap(app, tester, find.text('Groceries'));
@@ -147,6 +152,7 @@ void main() {
           findsOneWidget,
           reason: 'Add is on $tab',
         );
+        await openQuickActions(tester);
         expect(
           find.byKey(const Key('assistant_button')),
           findsOneWidget,

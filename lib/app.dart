@@ -56,9 +56,10 @@ class _PulseAppState extends ConsumerState<PulseApp>
   late final GoRouter _router;
   final _modals = ModalTracker();
 
-  /// True while the person scrolls down: the Add and Ask buttons slide away
-  /// so they never cover what is being read, and return on the way back up.
+  /// True while the page scrolls: the "+" slides away so it never covers
+  /// what is being read, and comes back once scrolling stops.
   final _fabHidden = ValueNotifier<bool>(false);
+  Timer? _fabBack;
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
@@ -66,10 +67,17 @@ class _PulseAppState extends ConsumerState<PulseApp>
     if (_modals.open.value > 0) return false;
     if (n is ScrollUpdateNotification) {
       final d = n.scrollDelta ?? 0;
-      if (d > 3 && !_fabHidden.value) _fabHidden.value = true;
-      if (d < -3 && _fabHidden.value) _fabHidden.value = false;
+      if (d.abs() > 3) {
+        _fabBack?.cancel();
+        if (!_fabHidden.value) _fabHidden.value = true;
+      }
     }
-    if (n.metrics.pixels <= 0 && _fabHidden.value) _fabHidden.value = false;
+    if (n is ScrollEndNotification && _fabHidden.value) {
+      _fabBack?.cancel();
+      _fabBack = Timer(_fabReturnDelay, () {
+        if (mounted) _fabHidden.value = false;
+      });
+    }
     return false;
   }
 
@@ -352,6 +360,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     _modals.open.removeListener(_onModals);
     _session?.removeListener(_onSession);
     _router.dispose();
+    _fabBack?.cancel();
     _fabHidden.dispose();
     _shown.dispose();
     super.dispose();
@@ -365,9 +374,11 @@ class _PulseAppState extends ConsumerState<PulseApp>
     ref.watch(syncServiceProvider);
     ref.watch(householdSchedulerProvider);
     ref.watch(splitShareSchedulerProvider);
-    // The Home Screen widget exists on Android; elsewhere there is nothing to
-    // update (and tests run on the host, so this stays off there).
-    if (!kIsWeb && Platform.isAndroid) ref.watch(homeWidgetSyncProvider);
+    // The Home Screen widget exists on Android and iOS; elsewhere there is
+    // nothing to update (and tests run on the host, so this stays off there).
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+      ref.watch(homeWidgetSyncProvider);
+    }
     // The ledger can change under the app (leaving the demo, a restore):
     // start the new capture service and listen to the new pipeline.
     ref.listen(captureServiceProvider, (_, next) => unawaited(next.start()));
@@ -462,6 +473,9 @@ class _PulseAppState extends ConsumerState<PulseApp>
     );
   }
 }
+
+/// How long the page rests after a scroll before the "+" comes back.
+const _fabReturnDelay = Duration(milliseconds: 450);
 
 /// Screens where the floating assistant button would be in the way: the
 /// first-run flow, sign-in and the tour.

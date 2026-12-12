@@ -7,6 +7,7 @@ import 'package:pulse/features/voice/voice_recognizer.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
+import '../support/quick_actions.dart';
 
 /// Log by voice through the real screens: one tap on the mic beside Add,
 /// speak, "Recorded", and the payment is on the ledger. The microphone is a
@@ -36,12 +37,13 @@ void main() {
   testWidgets('one tap, say it, Recorded, closes by itself', (tester) async {
     final (app, mic) = await open(tester);
     await qaGuard(app, () async {
+      await openQuickActions(tester);
       expect(
         find.byKey(const Key('quick_voice')),
         findsOneWidget,
-        reason: 'the mic sits beside Add',
+        reason: 'Say it is one of the choices behind the "+"',
       );
-      await tester.tap(find.byKey(const Key('quick_voice')));
+      await tapQuickAction(tester, 'quick_voice');
       await app.settle(6);
       expect(find.byKey(const Key('voice_listening')), findsOneWidget);
       expect(mic.listens, 1, reason: 'listening starts with no second tap');
@@ -67,7 +69,7 @@ void main() {
   ) async {
     final (app, mic) = await open(tester);
     await qaGuard(app, () async {
-      await tester.tap(find.byKey(const Key('quick_voice')));
+      await tapQuickAction(tester, 'quick_voice');
       await app.settle(6);
       mic.say('100 aed at vox split with kp equally');
       await app.settle(8);
@@ -88,7 +90,7 @@ void main() {
     (tester) async {
       final (app, mic) = await open(tester);
       await qaGuard(app, () async {
-        await tester.tap(find.byKey(const Key('quick_voice')));
+        await tapQuickAction(tester, 'quick_voice');
         await app.settle(6);
         mic.say('at carrefour');
         await app.settle(8);
@@ -128,7 +130,7 @@ void main() {
             date: dubai(2026, 12, 1, 12),
           ),
         );
-        await tester.tap(find.byKey(const Key('quick_voice')));
+        await tapQuickAction(tester, 'quick_voice');
         await app.settle(6);
         mic.say('40 at zxq trading');
         await app.settle(8);
@@ -141,7 +143,7 @@ void main() {
         await tester.pump(const Duration(seconds: 4));
         await app.settle(4);
 
-        await tester.tap(find.byKey(const Key('quick_voice')));
+        await tapQuickAction(tester, 'quick_voice');
         await app.settle(6);
         mic.say('ONE HUNDRED AED ADVANCE SPLIT WITH KP EQUALLY');
         await app.settle(8);
@@ -151,7 +153,7 @@ void main() {
         await app.settle(4);
 
         // Read two ways: the reading that makes a whole payment wins.
-        await tester.tap(find.byKey(const Key('quick_voice')));
+        await tapQuickAction(tester, 'quick_voice');
         await app.settle(6);
         mic.say(
           'ONE HUNDRED AD SET AL SHAM AND',

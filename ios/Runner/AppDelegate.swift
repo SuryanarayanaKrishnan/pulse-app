@@ -30,6 +30,9 @@ import workmanager_apple
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpeechPlugin") {
       SpeechPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HomeWidgetPlugin") {
+      HomeWidgetPlugin.register(with: registrar)
+    }
   }
 
   /// "pulse/files": keeps a folder out of iCloud and computer backups. Locked

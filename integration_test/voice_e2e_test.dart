@@ -119,16 +119,21 @@ void main() {
     expect(
       await waitFor(
         t,
-        find.byKey(const Key('quick_voice')),
+        find.byKey(const Key('quick_add')),
         const Duration(seconds: 40),
       ),
       isTrue,
-      reason: 'home with the mic button',
+      reason: 'home with the "+" button',
     );
     await wait(t, const Duration(seconds: 2));
 
     Future<Map<String, String>> say(String clip) async {
       if (mic != null) mic.next = _readWav('$_clips/$clip.wav');
+      // Say it waits behind the floating "+".
+      if (find.byKey(const Key('quick_voice')).evaluate().isEmpty) {
+        await t.tap(find.byKey(const Key('quick_add')));
+        await wait(t, const Duration(milliseconds: 600));
+      }
       await t.tap(find.byKey(const Key('quick_voice')));
       expect(
         await waitFor(
@@ -172,7 +177,7 @@ void main() {
       // Let "Recorded" close by itself, as it does for a person.
       await waitFor(
         t,
-        find.byKey(const Key('quick_voice')).hitTestable(),
+        find.byKey(const Key('quick_add')).hitTestable(),
         const Duration(seconds: 8),
       );
       await wait(t, const Duration(seconds: 2));

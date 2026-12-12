@@ -5,6 +5,7 @@ import 'package:pulse/features/coach/coach.dart' show coachOpen;
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
+import '../support/quick_actions.dart';
 
 /// Home's first-visit walkthrough scrolls the page to show each part. That
 /// read as "scrolled down" and slid Add, Ask and the mic away, so the first
@@ -43,6 +44,7 @@ void main() {
         findsOneWidget,
         reason: app.visibleText.join(' | '),
       );
+      await openQuickActions(tester);
       expect(
         find.byKey(const Key('quick_voice')).hitTestable(),
         findsOneWidget,

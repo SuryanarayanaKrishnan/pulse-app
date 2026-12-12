@@ -87,7 +87,21 @@ List<String> derivedPasswords(String? institution, StatementDetails d) {
     case 'enbd' || 'eib':
       final p = nameDdmm();
       add(p);
-      if (p != null) add('${p[0].toUpperCase()}${p.substring(1)}');
+      if (p != null) {
+        add('${p[0].toUpperCase()}${p.substring(1)}');
+        add(p.toUpperCase());
+      }
+      // Issuer wording (Emirates Islamic): first 4 characters of the name
+      // as embossed on the card, spaces not counted — punctuation and case
+      // kept, e.g. AL-SAYED -> AL-S, O'BRIEN -> O'BR.
+      final embossed = (d.firstName ?? '').replaceAll(RegExp(r'\s'), '');
+      if (dob != null && embossed.length >= 3) {
+        final head = embossed.substring(
+          0,
+          embossed.length < 4 ? embossed.length : 4,
+        );
+        add('$head${_two(dob.day)}${_two(dob.month)}');
+      }
     case 'fab':
       if (dob != null && digits.length >= 4) {
         add('${dob.year}${digits.substring(digits.length - 4)}');

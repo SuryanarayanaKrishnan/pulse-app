@@ -289,7 +289,7 @@ void main() {
 
     // ---- 3. Add a payment by hand (card optional) --------------------------
     await journey('manual_add', () async {
-      await qa.tapKey('quick_add', what: 'Add (bottom right)');
+      await qa.tapKey('quick_add_manual', what: 'Type it (behind the "+")');
       await qa.see(find.text('Add a payment'), 'the Add a payment sheet');
       await qa.type(qa.fieldWithHint('Amount'), '42.50', 'amount');
       await qa.tap(find.widgetWithText(ChoiceChip, 'Groceries'), 'Groceries');
@@ -1035,7 +1035,7 @@ void main() {
         );
       }
 
-      await check('add-payment', () => qa.tapKey('quick_add'));
+      await check('add-payment', () => qa.tapKey('quick_add_manual'));
       await check('add-menu', addMenu);
       await check('add-card', () async {
         await addMenu();

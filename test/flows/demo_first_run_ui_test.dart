@@ -13,6 +13,7 @@ import 'package:pulse/features/voice/voice_recognizer.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
+import '../support/quick_actions.dart';
 
 /// The first run, through the real screens: a new install opens on the demo
 /// household with nothing asked, a real action asks to "Make it yours", and
@@ -145,7 +146,7 @@ void main() {
               .select((DemoGate.db! as PulseDatabase).transactions)
               .get(),
         );
-        await tester.tap(find.byKey(const Key('quick_voice')));
+        await tapQuickAction(tester, 'quick_voice');
         await app.settle(8);
         expect(find.text('Log your own payments'), findsOneWidget);
         expect(find.byKey(const Key('voice_listening')), findsNothing);

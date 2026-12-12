@@ -15,8 +15,8 @@ void main() {
   test('each bank builds its password its own way', () {
     expect(derivedPasswords('sib', d), ['050380']);
     expect(derivedPasswords('mashreq', d), ['05031980']);
-    expect(derivedPasswords('enbd', d), ['sara0503', 'Sara0503']);
-    expect(derivedPasswords('eib', d), ['sara0503', 'Sara0503']);
+    expect(derivedPasswords('enbd', d), ['sara0503', 'Sara0503', 'SARA0503']);
+    expect(derivedPasswords('eib', d), ['sara0503', 'Sara0503', 'SARA0503']);
     expect(derivedPasswords('fab', d), ['19804567']);
     expect(derivedPasswords('hsbc', d), ['050380123456']);
   });
@@ -49,6 +49,20 @@ void main() {
       );
     },
   );
+
+  test('embossed characters, not just letters, are tried (EI wording)', () {
+    String? hit(String name, String want) =>
+        derivedPasswords(
+          'eib',
+          StatementDetails(birthDate: CalDate(1990, 3, 5), firstName: name),
+        ).contains(want)
+        ? want
+        : null;
+    expect(hit('AHMED', 'AHME0503'), 'AHME0503');
+    expect(hit('AL-SAYED', 'AL-S0503'), 'AL-S0503');
+    expect(hit("O'BRIEN", "O'BR0503"), "O'BR0503");
+    expect(hit('MARY ANN', 'MARY0503'), 'MARY0503');
+  });
 
   test('an unknown bank tries every pattern once', () {
     expect(

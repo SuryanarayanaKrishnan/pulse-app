@@ -194,8 +194,18 @@ void main() {
       expect(find([st('s')])?.id, 's');
       expect(find([st('s', day: 8)]), isNull); // 6 days apart
       expect(find([st('s', day: 17)])?.id, 's'); // 3 days apart
-      expect(find([st('s', day: 18)]), isNull);
+      expect(find([st('s', day: 10)]), isNull); // posted 4 days before
     });
+    test(
+      'a statement posting 4-7 days late still links, uniquely (Muse #260)',
+      () {
+        expect(find([st('s', day: 18)])?.id, 's');
+        expect(find([st('s', day: 21)])?.id, 's');
+        expect(find([st('s', day: 22)]), isNull); // 8 days
+        expect(find([st('s', day: 18), st('t', day: 19)]), isNull);
+        expect(find([st('s', day: 18)], merchant: 'Lulu'), isNull);
+      },
+    );
     test(
       'skips rows another message already claimed and picks the best merchant',
       () {
