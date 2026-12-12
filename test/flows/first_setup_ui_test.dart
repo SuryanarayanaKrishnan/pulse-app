@@ -13,6 +13,7 @@ import 'package:pulse/features/voice/voice_recognizer.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
+import '../support/quick_actions.dart';
 
 /// The first thing a new person does (surya, 2026-12-07): one setup list that
 /// walks through the basics in order (voice, Apple Pay taps, bank texts,
@@ -228,6 +229,7 @@ void main() {
           findsOneWidget,
           reason: 'Add, Ask and the mic are on the first Home after setup',
         );
+        await openQuickActions(tester);
         expect(find.byKey(const Key('quick_voice')), findsOneWidget);
         expect(app.errors.drain(), isEmpty);
       });
