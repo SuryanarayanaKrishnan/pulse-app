@@ -105,6 +105,7 @@ void main() {
       final rows = await live();
       expect(rows, hasLength(1), reason: show(rows));
       expect(rows.single.excludeFromBudget, isTrue);
+      expect(rows.single.merchantRaw, 'Card payment', reason: 'not "Credit"');
     });
   });
 
