@@ -8,6 +8,7 @@
 library;
 
 import 'dates.dart';
+import 'dedupe.dart' as dd show merchantScore;
 import 'types.dart';
 
 enum StatementKind { creditCard, bankAccount }
@@ -1209,7 +1210,51 @@ void _extractSummaryTable(
   }
 }
 
+final _arabicLetter = RegExp(r'[\u0600-\u06FF]');
+final _latinLetter = RegExp(r'[A-Za-z]');
+
+/// Some statements (Emirates Islamic) print a purchase twice: once in
+/// English and once more in Arabic on the line below. The Arabic copy is
+/// dropped when it has the same date, direction and amount as a Latin line
+/// and either sits right after it or names the same merchant (Muse #269).
+void _dropArabicRepeats(ParsedStatement stmt) {
+  bool arabic(String d) =>
+      _arabicLetter.allMatches(d).length > _latinLetter.allMatches(d).length;
+  final drop = <int>{};
+  for (var i = 0; i < stmt.lines.length; i++) {
+    final a = stmt.lines[i];
+    if (!arabic(a.description)) continue;
+    for (var j = 0; j < stmt.lines.length; j++) {
+      if (j == i || drop.contains(j)) continue;
+      final l = stmt.lines[j];
+      if (arabic(l.description) ||
+          l.postedOn != a.postedOn ||
+          l.direction != a.direction ||
+          l.amountMinor != a.amountMinor ||
+          (a.balanceMinor != null && a.balanceMinor != l.balanceMinor)) {
+        continue;
+      }
+      final adjacent = (j - i).abs() == 1;
+      final score = dd.merchantScore(a.description, l.description) ?? 0;
+      if (adjacent || score >= 90) {
+        drop.add(i);
+        break;
+      }
+    }
+  }
+  if (drop.isEmpty) return;
+  final kept = [
+    for (var i = 0; i < stmt.lines.length; i++)
+      if (!drop.contains(i)) stmt.lines[i],
+  ];
+  stmt.lines
+    ..clear()
+    ..addAll(kept);
+  stmt.warnings.add('${drop.length} Arabic repeat line(s) left out');
+}
+
 void _finish(ParsedStatement stmt) {
+  _dropArabicRepeats(stmt);
   final dates = [for (final l in stmt.lines) l.postedOn]..sort();
   stmt.periodEnd ??= stmt.statementDate ?? (dates.isEmpty ? null : dates.last);
   if (stmt.periodStart == null && dates.isNotEmpty) {
