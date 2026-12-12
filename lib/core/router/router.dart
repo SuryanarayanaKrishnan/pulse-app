@@ -343,6 +343,8 @@ GoRouter buildRouter({
         name: 'activity',
         builder: (c, s) => ActivityScreen(
           initialCategory: s.uri.queryParameters['category'],
+          initialKind: s.uri.queryParameters['kind'],
+          initialQuery: s.uri.queryParameters['q'],
           calendar: s.uri.queryParameters['view'] == 'calendar',
         ),
       ),

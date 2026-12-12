@@ -24,6 +24,7 @@ import '../wallet/accounts_view.dart';
 import '../wallet/add_sheets.dart';
 import '../wallet/wallet_sections.dart';
 import '../wallet/wallet_stack.dart';
+import '../wallet/spotted_accounts.dart';
 import 'card_value_widgets.dart' show FeeWatchStrip;
 import 'card_glance_section.dart';
 import 'card_widgets.dart';
@@ -134,6 +135,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               ),
               // Debit-only people still see their balances here.
               const AccountsView(compact: true),
+              const SpottedAccountsSection(),
               const CardSuggestionsSection(),
               const CardCombosSection(),
               const CardNewsSection(),
@@ -248,6 +250,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                 onOpen: (k) => openCardDetail(context, list, list.indexOf(k)),
               ),
               const AccountsView(compact: true),
+              const SpottedAccountsSection(),
               const TabbyInstalmentsSection(),
               const FeeWatchStrip(),
             ],

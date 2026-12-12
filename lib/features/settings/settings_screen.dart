@@ -156,7 +156,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'Pulse Plus',
                 subtitle: ref.watch(entitlementProvider).isPlus
                     ? 'On (test billing)'
-                    : 'Niche card intel and AI summaries',
+                    : 'Niche card intel and Ask Pulse',
                 chevron: true,
                 onTap: () => context.push(Routes.plus),
               ),

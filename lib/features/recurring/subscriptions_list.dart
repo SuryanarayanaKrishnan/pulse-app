@@ -7,6 +7,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/models.dart' show SpendCategory;
 import '../../data/providers.dart' show remindersProvider;
 import '../../data/recurring_providers.dart';
 import '../transactions/paid_with.dart' show knownPaidWithLabel;
@@ -81,11 +82,19 @@ class SubscriptionsList extends ConsumerWidget {
             for (final i in radar.items)
               ListRow(
                 key: Key('sub_${i.key}'),
-                leading: IconWell(
-                  i.needsLook
-                      ? Icons.priority_high_rounded
-                      : Icons.autorenew_rounded,
-                ),
+                // A subscription that needs a look keeps its warning mark;
+                // the rest wear the merchant's own monogram.
+                leading: i.needsLook
+                    ? const IconWell(Icons.priority_high_rounded)
+                    : MerchantMark.showsMonogram(
+                        i.merchant,
+                        SpendCategory.other,
+                      )
+                    ? MerchantMark(
+                        merchant: i.merchant,
+                        category: SpendCategory.other,
+                      )
+                    : const IconWell(Icons.autorenew_rounded),
                 title: i.merchant,
                 subtitle: subtitleOf(i),
                 subtitleColor: i.needsLook ? c.warning : null,

@@ -1,6 +1,6 @@
 import 'learning_stats_row.dart';
 import 'pay_cycle_sheet.dart' show PayCycleSheet, payCycleSummary;
-import 'salary_sheet.dart';
+import 'salary_sheet.dart' show SalarySheet, salarySummary;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +19,6 @@ import '../../core/router/router.dart';
 import '../../core/theme/mood.dart';
 import '../../core/theme/theme_mode.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../cards/digit_widgets.dart';
@@ -31,15 +30,6 @@ import '../discover/all_features_sheet.dart';
 import '../onboarding/start_choice.dart';
 import '../tour/nudges.dart';
 import '../tour/tour_progress.dart';
-
-String _ordinal(int d) => (d % 100 >= 11 && d % 100 <= 13)
-    ? 'th'
-    : switch (d % 10) {
-        1 => 'st',
-        2 => 'nd',
-        3 => 'rd',
-        _ => 'th',
-      };
 
 /// A settings sub-page: a title and a few grouped rows.
 class _Page extends StatelessWidget {
@@ -137,8 +127,7 @@ class MoneySettings extends ConsumerWidget {
             leading: const IconWell(Icons.payments_outlined),
             title: 'Salary',
             subtitle: switch (ref.watch(manualSalaryProvider).value) {
-              final s? =>
-                '${Money.aed(s.amountMinor / 100, decimals: s.amountMinor % 100 != 0)} on the ${s.day}${_ordinal(s.day)}',
+              final s? => salarySummary(s),
               null => 'Set it by hand, or we find it in your bank alerts',
             },
             chevron: true,
