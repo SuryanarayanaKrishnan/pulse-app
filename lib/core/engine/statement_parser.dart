@@ -423,6 +423,21 @@ RegExp _labelRe(List<String> alts) => RegExp(
       words.removeLast();
       desc = words.join(' ');
     }
+    // "Currency Amount AED Amount" columns (Sharjah Islamic): a foreign
+    // purchase prints "GBP 237.34 AED 1,141.30 1,141.30", so the original
+    // amount is left at the end of the description.
+    if (words.length >= 3 &&
+        _knownCcy.contains(words[words.length - 2]) &&
+        words[words.length - 2] != 'AED' &&
+        _amountToken.hasMatch(words.last)) {
+      final fx = parseMoney(words.last);
+      if (fx != null && fx.minor > 0) {
+        foreignAmt = fx.minor;
+        words.removeLast();
+        foreignCcy = words.removeLast();
+        desc = words.join(' ');
+      }
+    }
   }
   if (money.length >= 2) {
     final foreign = layout.foreignBeforeLocal

@@ -251,6 +251,43 @@ void main() {
       expect(o.suggestions, isEmpty);
     });
 
+    test('a tip or final bill a few days apart: offered as a merge', () {
+      final o = run(
+        [line(0, 6, 'SHAKE SHACK MOE', 11000, txnId: 'added')],
+        [
+          txn(
+            'added',
+            6,
+            'SHAKE SHACK MOE',
+            11000,
+            source: 'statement',
+            locked: true,
+          ),
+          txn('sms', 5, 'Shake Shack', 10000),
+        ],
+      );
+      expect(o.suggestions.single.capturedTxnId, 'sms');
+      expect(o.suggestions.single.why, contains('tip'));
+    });
+
+    test('a tip-sized gap at another merchant is never offered', () {
+      final o = run(
+        [line(0, 6, 'SHAKE SHACK MOE', 11000, txnId: 'added')],
+        [
+          txn(
+            'added',
+            6,
+            'SHAKE SHACK MOE',
+            11000,
+            source: 'statement',
+            locked: true,
+          ),
+          txn('sms', 5, 'FIVE GUYS', 10000),
+        ],
+      );
+      expect(o.suggestions, isEmpty);
+    });
+
     test('one captured row is offered to one line only', () {
       final o = run(
         [
