@@ -925,23 +925,6 @@ class ApiPulseRepository
       _send('POST', '/v1/statements/$statementId/reprocess', {});
 
   @override
-  Future<List<StatementPassword>> statementPasswords() async => [
-    for (final j in await _getList('/v1/statement-passwords'))
-      StatementPassword(
-        j['institution']! as String,
-        DateTime.parse(j['updated_at']! as String),
-      ),
-  ];
-
-  /// PUT upserts; the password is never returned by the server.
-  @override
-  Future<void> setStatementPassword(String institution, String password) =>
-      _send('PUT', '/v1/statement-passwords', {
-        'institution': institution,
-        'password': password,
-      });
-
-  @override
   Future<Uri?> startGmailConnect() async {
     final j = await _send('POST', '/v1/email-connections/gmail/start', {});
     return Uri.parse(j['authorization_url']! as String);

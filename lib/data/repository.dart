@@ -285,10 +285,6 @@ abstract class PulseRepository {
     required String statementRowId,
     required int previousAmountMinor,
   });
-  Future<List<StatementPassword>> statementPasswords();
-
-  /// Write-only: the password is never read back.
-  Future<void> setStatementPassword(String institution, String password);
 
   /// Starts Gmail OAuth. Returns the consent URL to open, or null when the
   /// connection completed without a browser (demo data).
