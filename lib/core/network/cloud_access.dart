@@ -43,7 +43,35 @@ CloudAccess currentCloudAccess() {
   return CloudAccess.signedOut;
 }
 
+/// Keeps a provider's [CloudAccess] in step with sign-in: the value is read
+/// once, and the provider rebuilds when [changes] fires and [read] now gives a
+/// different answer (signing in or out). Without this the first answer was
+/// kept for the whole app run, so a person who signed in after opening the
+/// app still saw "Available once you're signed in" on Gmail, sharing and
+/// backup until the app was restarted (#170).
+CloudAccess watchCloudAccess(
+  Ref ref,
+  Stream<Object?>? changes,
+  CloudAccess Function() read,
+) {
+  final value = read();
+  final sub = changes?.listen((_) {
+    if (read() != value) ref.invalidateSelf();
+  }, onError: (Object _) {});
+  if (sub != null) ref.onDispose(sub.cancel);
+  return value;
+}
+
+Stream<Object?>? _authChanges() {
+  if (!Env.hasSupabase) return null;
+  try {
+    return Supabase.instance.client.auth.onAuthStateChange;
+  } catch (_) {
+    return null; // Supabase not initialised (tests, web preview).
+  }
+}
+
 /// Overridden in tests.
 final cloudAccessProvider = Provider<CloudAccess>(
-  (ref) => currentCloudAccess(),
+  (ref) => watchCloudAccess(ref, _authChanges(), currentCloudAccess),
 );
