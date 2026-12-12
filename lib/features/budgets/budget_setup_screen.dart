@@ -40,7 +40,7 @@ class _BudgetSetupScreenState extends ConsumerState<BudgetSetupScreen> {
     // The salary from setup fills the income, so it is never typed twice.
     ref.read(manualSalaryProvider.future).then((s) {
       if (!mounted || s == null || _income.text.isNotEmpty) return;
-      final aed = s.amountMinor / 100;
+      final aed = s.monthlyMinor / 100;
       setState(
         () => _income.text = aed == aed.roundToDouble()
             ? aed.toStringAsFixed(0)
