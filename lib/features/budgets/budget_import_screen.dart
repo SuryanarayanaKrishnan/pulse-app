@@ -87,6 +87,12 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
   List<LabelMapping> _mappings = const [];
   List<SpendCategory> _targets = const [];
 
+  /// Every payment the import would bring in, with Pulse's mark on each.
+  List<ImportPreviewRow>? _preview;
+
+  /// Rows the person unticked, and duplicates they ticked back in.
+  final Set<int> _skip = {}, _force = {};
+
   @override
   void dispose() {
     _link.dispose();
@@ -195,6 +201,7 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
           ...custom,
         ];
       });
+      await _refreshPreview();
     } on FormatException catch (e) {
       setState(() {
         _busy = false;
@@ -215,6 +222,37 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
         .read(budgetImportServiceProvider)
         .proposeMappings(a, keepOwnNames: _keepNames);
     if (mounted) setState(() => _mappings = maps);
+    await _refreshPreview();
+  }
+
+  /// Re-reads what each payment would do; the marks follow the mapping.
+  Future<void> _refreshPreview() async {
+    final a = _analysis;
+    if (a == null) return;
+    try {
+      final rows = await ref
+          .read(budgetImportServiceProvider)
+          .previewHistory(a, _mappings);
+      if (!mounted) return;
+      setState(() {
+        _preview = rows;
+        _skip.clear();
+        _force.clear();
+      });
+    } on Object {
+      // The preview is a help, not a gate: without it the import still
+      // skips what Pulse already has.
+      if (mounted) setState(() => _preview = null);
+    }
+  }
+
+  bool _included(ImportPreviewRow r) => r.check.verdict == ImportVerdict.add
+      ? !_skip.contains(r.index)
+      : _force.contains(r.index);
+
+  void _toggle(ImportPreviewRow r) {
+    final set = r.check.verdict == ImportVerdict.add ? _skip : _force;
+    set.contains(r.index) ? set.remove(r.index) : set.add(r.index);
   }
 
   Future<void> _import() async {
@@ -223,7 +261,13 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
     try {
       final r = await ref
           .read(budgetImportServiceProvider)
-          .apply(a, _mappings, importHistory: _history);
+          .apply(
+            a,
+            _mappings,
+            importHistory: _history,
+            skip: {..._skip},
+            force: {..._force},
+          );
       final n = _mappings.length;
       ref
           .read(analyticsProvider)
@@ -301,7 +345,106 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
         ),
       ),
     );
-    if (picked != null) setState(() => m.target = picked);
+    if (picked != null) {
+      setState(() => m.target = picked);
+      await _refreshPreview();
+    }
+  }
+
+  Future<void> _showPayments() async {
+    final rows = _preview;
+    if (rows == null || rows.isEmpty) return;
+    await showPulseSheet<void>(
+      context,
+      full: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final c = ctx.pc;
+          return SheetScaffold(
+            title: 'Payments to bring in',
+            subtitle:
+                'Ticked ones come in. Pulse leaves out payments it already has, '
+                'so nothing is counted twice; tick one if it really is new.',
+            child: Column(
+              children: [
+                for (final r in rows)
+                  ListRow(
+                    key: Key('import_row_${r.index}'),
+                    leading: Checkbox.adaptive(
+                      value: _included(r),
+                      onChanged: (_) {
+                        setSheet(() => _toggle(r));
+                        setState(() {});
+                      },
+                    ),
+                    title: r.tx.merchant,
+                    subtitle: _rowSub(r),
+                    trailing: Text(
+                      '${r.tx.isIncome ? '+' : ''}${_rowAmount(r.tx)}',
+                      style: ctx.tt.bodyMedium!.copyWith(
+                        color: r.tx.isIncome ? c.positive : c.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    onTap: () {
+                      setSheet(() => _toggle(r));
+                      setState(() {});
+                    },
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static String _rowAmount(ImportedTransaction t) => t.currency == 'AED'
+      ? Money.aed(t.amountMinor / 100)
+      : '${t.currency} ${(t.amountMinor / 100).toStringAsFixed(2)}';
+
+  String _rowSub(ImportPreviewRow r) {
+    final d = r.tx.date;
+    final day = '${d.day} ${_months[d.month - 1]} ${d.year}';
+    final mark = switch (r.check.verdict) {
+      ImportVerdict.add => r.tx.category.label,
+      ImportVerdict.alreadyInPulse =>
+        'Already in Pulse${r.check.matchMerchant == null ? '' : ': ${r.check.matchMerchant}'}',
+      ImportVerdict.alreadyImported => 'Imported before',
+    };
+    return '$day · $mark';
+  }
+
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String? _paymentsSummary() {
+    final rows = _preview;
+    if (rows == null || rows.isEmpty) return null;
+    final coming = rows.where(_included).length;
+    final have = rows
+        .where((r) => r.check.verdict == ImportVerdict.alreadyInPulse)
+        .length;
+    final before = rows
+        .where((r) => r.check.verdict == ImportVerdict.alreadyImported)
+        .length;
+    return [
+      '$coming coming in',
+      if (have > 0) '$have already in Pulse',
+      if (before > 0) '$before imported before',
+    ].join(' · ');
   }
 
   @override
@@ -348,8 +491,9 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
     ),
     children: [
       Text(
-        'Keep your progress. Bring in the budget you already track in Excel, Google Sheets or a CSV, '
-        'with its categories and past months.',
+        'Keep your progress. Bring in the budget or spending you already track in Excel, Google Sheets, '
+        'a CSV, or an export from another budget app, with its categories and past months. '
+        'Pulse shows every payment first and leaves out ones it already has.',
         style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
       ),
       const SizedBox(height: Space.xl),
@@ -454,6 +598,20 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
             ),
             value: _history,
             onChanged: (v) => setState(() => _history = v),
+          ),
+        if (_history && _paymentsSummary() != null)
+          RowGroup(
+            indent: 0,
+            children: [
+              ListRow(
+                key: const Key('import_payments'),
+                leading: const IconWell(Icons.receipt_long_outlined),
+                title: 'See the payments',
+                subtitle: _paymentsSummary(),
+                chevron: true,
+                onTap: _showPayments,
+              ),
+            ],
           ),
         const SizedBox(height: Space.sm),
         RowGroup(
