@@ -46,6 +46,9 @@ class QuickChip extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
+                  // Like every pill: up to 2x, so "All payments" stays whole.
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 2),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.tt.labelLarge!.copyWith(color: c.textPrimary),

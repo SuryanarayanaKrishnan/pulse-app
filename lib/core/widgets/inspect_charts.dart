@@ -66,6 +66,15 @@ class ChartReadout extends StatelessWidget {
   }
 }
 
+/// Axis labels grow with the system text size up to 1.5x: past that four
+/// dates no longer fit under a 150pt chart, and the readout above the chart
+/// already shows the tapped point's date at full size.
+TextScaler _axisScaler(BuildContext context) =>
+    MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
+
+/// Room under the chart for one line of axis labels at their size.
+double _axisReserve(BuildContext context) => 24 * _axisScaler(context).scale(1);
+
 Widget _bottomLabel(
   BuildContext context,
   List<String> labels,
@@ -81,8 +90,12 @@ Widget _bottomLabel(
   return SideTitleWidget(
     meta: meta,
     space: 6,
+    // The first and last labels sit on the chart's edges: keep them inside
+    // instead of half off the screen ("ay '26", "Nov '2").
+    fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
     child: Text(
       labels[i],
+      textScaler: _axisScaler(context),
       style: context.tt.labelSmall!.copyWith(
         color: i == selected ? c.textPrimary : c.textTertiary,
         fontWeight: i == selected ? FontWeight.w600 : FontWeight.w500,
@@ -171,7 +184,7 @@ class _GroupedBarChartState extends State<GroupedBarChart> {
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 24,
+                    reservedSize: _axisReserve(context),
                     getTitlesWidget: (v, m) =>
                         _bottomLabel(context, widget.labels, _selected, v, m),
                   ),
@@ -314,7 +327,7 @@ class _InspectLineChartState extends State<InspectLineChart> {
                   sideTitles: SideTitles(
                     showTitles: true,
                     interval: 1,
-                    reservedSize: 24,
+                    reservedSize: _axisReserve(context),
                     getTitlesWidget: (v, m) =>
                         _bottomLabel(context, widget.labels, _selected, v, m),
                   ),
