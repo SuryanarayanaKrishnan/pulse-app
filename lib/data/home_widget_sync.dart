@@ -14,7 +14,8 @@ import 'widget_snapshot.dart';
 
 /// Hands the Home Screen widget its latest text over
 /// `MethodChannel('pulse/home_widget')`. Android draws it
-/// (`PulseWidgetProvider.kt`); a platform without a widget answers nothing,
+/// (`PulseWidgetProvider.kt`), and so does iOS (`HomeWidgetPlugin.swift`
+/// stores it for the `PulseWidget` extension); a platform without a widget answers nothing,
 /// and that is fine.
 class HomeWidgetBridge {
   HomeWidgetBridge([MethodChannel? channel])

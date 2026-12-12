@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/engine/which_card.dart' show ChainSpec;
 import '../core/utils/app_clock.dart';
+import 'providers.dart' show contentPacksProvider;
 
 /// A default stacking combo or tip from the bundled card-intel set
 /// (`assets/catalog/combos.json`, exported from the backend). Works offline
@@ -170,21 +171,34 @@ class CardCombo {
   );
 }
 
-List<CardCombo> parseCombos(String source, {DateTime? now}) {
+List<CardCombo> parseCombos(String source, {DateTime? now}) => parseComboDoc(
+  Map<String, Object?>.from(jsonDecode(source) as Map),
+  now: now,
+);
+
+/// Combos from an already-decoded document (the bundled file or the
+/// `card_combos` pack). A malformed item is skipped, never fatal, so one bad
+/// entry from the server cannot empty the list.
+List<CardCombo> parseComboDoc(Map<String, Object?> doc, {DateTime? now}) {
   final today = now ?? AppClock.now();
-  final raw =
-      (jsonDecode(source) as Map<String, dynamic>)['items'] as List? ??
-      const [];
-  final out =
-      [for (final j in raw) CardCombo.fromJson(j as Map<String, dynamic>)]
-          .where(
-            (c) =>
-                c.validUntil == null ||
-                !c.validUntil!.isBefore(
-                  DateTime(today.year, today.month, today.day),
-                ),
-          )
-          .toList();
+  final raw = doc['items'] is List ? doc['items'] as List : const [];
+  final parsed = <CardCombo>[];
+  for (final j in raw) {
+    try {
+      parsed.add(CardCombo.fromJson(Map<String, dynamic>.from(j as Map)));
+    } on Object {
+      continue;
+    }
+  }
+  final out = parsed
+      .where(
+        (c) =>
+            c.validUntil == null ||
+            !c.validUntil!.isBefore(
+              DateTime(today.year, today.month, today.day),
+            ),
+      )
+      .toList();
   return sortCombos(out);
 }
 
@@ -209,12 +223,49 @@ List<CardCombo> sortCombos(List<CardCombo> items) {
   return [for (final e in indexed) e.$2];
 }
 
+/// Picks the combos document to use: the downloaded `card_combos` pack when
+/// it is well formed and at least as new as the bundled copy, else the
+/// bundled copy. Pure; [pack] and [bundled] may be null or malformed.
+Map<String, Object?>? pickComboDoc({
+  Map<String, Object?>? pack,
+  Map<String, Object?>? bundled,
+}) {
+  bool ok(Map<String, Object?>? d) => d != null && d['items'] is List;
+  String asOf(Map<String, Object?> d) =>
+      d['as_of'] is String ? d['as_of'] as String : '';
+  if (!ok(pack)) return ok(bundled) ? bundled : null;
+  if (!ok(bundled)) return pack;
+  // ISO dates compare as strings.
+  return asOf(pack!).compareTo(asOf(bundled!)) >= 0 ? pack : bundled;
+}
+
+/// Default combos, tips and caveats (mostly community intel). The backend
+/// sends a fresh copy every day as the `card_combos` pack, so new and
+/// retired items reach the phone without an app build; the bundled
+/// `assets/catalog/combos.json` covers offline first runs.
 final cardCombosProvider = FutureProvider<List<CardCombo>>((ref) async {
+  Map<String, Object?>? bundled;
   try {
-    return parseCombos(
-      await rootBundle.loadString('assets/catalog/combos.json'),
+    bundled = Map<String, Object?>.from(
+      jsonDecode(await rootBundle.loadString('assets/catalog/combos.json'))
+          as Map,
     );
-  } catch (_) {
-    return const [];
+  } on Object {
+    bundled = null;
   }
+  Map<String, Object?>? pack;
+  try {
+    pack = ref.watch(contentPacksProvider).pack('card_combos');
+  } on Object {
+    pack = null;
+  }
+  final doc = pickComboDoc(pack: pack, bundled: bundled);
+  if (doc == null) return const [];
+  final fromDoc = parseComboDoc(doc);
+  // A downloaded pack that parses to nothing while the bundled copy has
+  // items is treated as bad data, not as "no combos".
+  if (fromDoc.isEmpty && !identical(doc, bundled) && bundled != null) {
+    return parseComboDoc(bundled);
+  }
+  return fromDoc;
 });

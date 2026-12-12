@@ -104,7 +104,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         title: Text(
           _picked == null
               ? 'Activity'
-              : (_picked!.isEmpty ? 'Pick payments' : '${_picked!.length} picked'),
+              : (_picked!.isEmpty
+                    ? 'Pick payments'
+                    : '${_picked!.length} picked'),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -116,9 +118,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
           if (!_calendar)
             TextButton(
               key: const Key('activity_pick_toggle'),
-              onPressed: () => setState(
-                () => _picked = _picked == null ? <String>{} : null,
-              ),
+              onPressed: () =>
+                  setState(() => _picked = _picked == null ? <String>{} : null),
               child: Text(_picked == null ? 'Select' : 'Cancel'),
             ),
         ],

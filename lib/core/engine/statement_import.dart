@@ -192,6 +192,14 @@ class StatementImportException implements Exception {
         'version from your bank.',
   );
 
+  static const photoUnreadable = StatementImportException(
+    StatementProblem.scannedPdf,
+    'Pulse could not find a statement table in this picture.',
+    nextStep:
+        'Take the photo straight on, in good light, with the whole page in '
+        'view, or download the statement as a PDF from your bank app.',
+  );
+
   static const damaged = StatementImportException(
     StatementProblem.damaged,
     'This PDF is damaged or incomplete.',

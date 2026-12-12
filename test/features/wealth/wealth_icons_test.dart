@@ -50,17 +50,34 @@ void main() {
       },
     );
 
-    test('tints stay in the gold and violet family', () {
-      const gold = {'yellow', 'amber', 'stone'};
-      const violet = {'violet', 'indigo', 'fuchsia'};
-      for (final k in WealthKind.values.where((k) => k != WealthKind.loan)) {
-        expect(gold.union(violet), contains(k.token), reason: k.name);
-        // The token is a real hue.
-        expect(
-          categoryTint(k.token, dark: false),
-          isNot(categoryTint('gray', dark: false)),
-        );
+    test('tints come from the chart palette, Other stays neutral', () {
+      // Each kind wears a chart-palette colour so its icon matches its slice
+      // in the allocation chart (docs/COLOUR.md). Only Other is neutral grey.
+      for (final k in WealthKind.values) {
+        final tint = categoryTint(k.token, dark: false);
+        if (k == WealthKind.other) {
+          expect(tint, categoryTint('gray', dark: false));
+        } else {
+          expect(
+            tint,
+            isNot(categoryTint('gray', dark: false)),
+            reason: k.name,
+          );
+        }
       }
+      // The kinds that share the allocation chart prefer different colours.
+      final held = {
+        for (final k in [
+          WealthKind.gold,
+          WealthKind.fund,
+          WealthKind.stock,
+          WealthKind.property,
+          WealthKind.deposit,
+          WealthKind.cash,
+        ])
+          categoryTint(k.token, dark: false),
+      };
+      expect(held, hasLength(6));
     });
 
     test('every asset kind maps to a wealth kind', () {

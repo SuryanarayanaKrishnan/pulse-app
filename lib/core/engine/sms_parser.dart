@@ -98,6 +98,25 @@ final _amountFirst = RegExp(
   '(?<!(?:$_currencies)\\s?)(?<![\\d.,])(\\d[\\d,]*(?:\\.\\d{1,3})?)\\s?($_currencies)\\b(?!\\s?\\d)',
   caseSensitive: false,
 );
+final _arDigits = RegExp('[\u0660-\u0669\u06F0-\u06F9]');
+final _arDirham = RegExp('درهم(?: إماراتي)?|د\\.\\s?إ\\.?');
+
+/// Arabic-Indic digits to ASCII, "درهم" and "د.إ" to AED, the Arabic comma to
+/// a comma: an Arabic alert then reads with the same amount rules.
+String normaliseArabicAlert(String t) {
+  if (!t.contains(RegExp('[\u0600-\u06FF]'))) return t;
+  return t
+      .replaceAllMapped(_arDigits, (m) {
+        final c = m[0]!.codeUnitAt(0);
+        return String.fromCharCode(
+          0x30 + (c >= 0x06F0 ? c - 0x06F0 : c - 0x0660),
+        );
+      })
+      .replaceAll('٫', '.')
+      .replaceAll('٬', ',')
+      .replaceAll(_arDirham, 'AED');
+}
+
 String normaliseAmountOrder(String t) =>
     t.replaceAllMapped(_amountFirst, (m) => '${m[2]} ${m[1]}');
 
@@ -122,12 +141,64 @@ final _noticeWords = RegExp(
   caseSensitive: false,
 );
 
+/// Offers that quote a real-looking purchase or credit and still move no
+/// money (Muse #268, #270). These are rejected even when they say
+/// "purchase", because the purchase they name was already logged (an EMI
+/// conversion) or never happened (a prize draw, a conditional cashback, a
+/// loan on approval).
+final _offerOnly = RegExp(
+  // Turn a purchase into instalments: "Convert your AED 2,000 purchase to
+  // 0% EMI", "into 12 instalments", "Reply EMI to convert".
+  r'\bconvert(?:ed)?\b(?:[^.]|\.(?=\d)){0,80}?\b(?:e\.?m\.?i|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly plan)\b'
+  // "Split your AED 1,200 purchase into 12 instalments", "Pay your purchase
+  // in easy instalments".
+  r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
+  r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
+  // Prize draws and raffles.
+  r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
+  // Money that only arrives if something else happens first.
+  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
+  r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b',
+  caseSensitive: false,
+);
+
+final _sentenceEnd = RegExp(r'(?<=[.!?])\s+|\s*\n+\s*');
+
+/// Money that already moved: a spend, or a credit in the past tense
+/// ("has been credited"), never "will be credited".
+final _completedAlert = RegExp(
+  r'\b(?:purchase of|refund of|thank you for using|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment|(?:has been|was|is) (?:credited|refunded|reversed)|credited (?:to|with))\b',
+  caseSensitive: false,
+);
+
+/// The text without its footer sentences, or null when nothing but offers
+/// is left. A footer sentence is an offer ([_offerOnly]) or an advert or
+/// notice line that moves no money. A real alert can carry one ("Purchase of
+/// AED 450.00 ... at SHARAF DG. Convert this purchase to 0% EMI: reply
+/// EMI."): the alert still books, read without the footer, and the offer
+/// never does (Muse on #274 and #286).
+String? withoutOfferSentences(String text) {
+  final parts = text.split(_sentenceEnd).where((s) => s.trim().isNotEmpty);
+  bool footer(String s) =>
+      _offerOnly.hasMatch(s) ||
+      (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
+  if (!parts.any(footer)) return text;
+  final kept = parts.where((s) => !footer(s)).join(' ').trim();
+  if (kept.isNotEmpty && _completedAlert.hasMatch(kept)) return kept;
+  return _offerOnly.hasMatch(text) ? null : text;
+}
+
 /// Adverts, statement notices and transfers between the person's own
 /// accounts name an amount but are not spending, so they are never logged.
-/// Anything that also says money was spent still goes through.
-bool isNonTransactionNotice(String text) =>
-    (_noticeWords.hasMatch(text) && !_spentWords.hasMatch(text)) ||
-    _ownTransfer.hasMatch(text);
+/// Anything that also says money was spent still goes through. An offer
+/// that only quotes a purchase or a future credit ([_offerOnly]) never does;
+/// offer sentences next to a real alert are left out first.
+bool isNonTransactionNotice(String text) {
+  final t = withoutOfferSentences(text);
+  return t == null ||
+      (_noticeWords.hasMatch(t) && !_spentWords.hasMatch(t)) ||
+      _ownTransfer.hasMatch(t);
+}
 
 /// "AED 2,000 has been transferred from your account ending 5678 to your
 /// account ending 9012": money moved between the person's own accounts.
@@ -158,8 +229,38 @@ Template tpl(String template, [Direction? direction = Direction.debit]) {
 
 const _cr = Direction.credit;
 
+/// Merchant name in an Arabic alert: Arabic or Latin letters, up to "في"
+/// (on), "بتاريخ" (dated), a full stop, a comma or a date.
+const _arMerchant =
+    r"(?<merchant>[\u0600-\u06FFA-Za-z0-9&'.\- ]{2,60}?)"
+    r'(?=\s*(?:في\s|بتاريخ|\.(?:\s|$)|[,،;]|\s\d|$))';
+
 /// Wordings shared by most UAE banks; bank templates come first.
 final List<Template> commonTemplates = [
+  // Labelled blocks, one field a line ("Card Ending: 1234 / At: NOON.COM /
+  // Amount: AED 210.00"; Emirates Islamic, FAB). Lines arrive joined.
+  tpl(
+    r'(?:purchase|transaction|payment)\b.{0,30}?card(?: ending| no\.?| number)?: ?{L4} (?:at|merchant|location): ?{M}(?:[,;][^:]{0,30}?)? amount: ?{AMT}',
+  ),
+  tpl(
+    r'(?:purchase|transaction|payment)\b.{0,30}?card(?: ending| no\.?| number)?: ?{L4} amount: ?{AMT} (?:at|merchant|location): ?{M}',
+  ),
+  // Comma-separated block ("Debit Card Purchase / Debit, Account XXXX5678,
+  // Card XXXX1234, AED 99.99, AMAZON AE DUBAI AE, 12/03/26 11:20"; FAB).
+  tpl(
+    r'(?:debit |credit )?card purchase\b[^:]{0,60}?\bcard {L4}, ?{AMT}, ?{M}',
+  ),
+  // Arabic purchase alerts ("تمت عملية شراء بمبلغ AED 45.00 باستخدام البطاقة
+  // المنتهية بـ 1234 لدى كارفور"). Arabic digits and درهم are turned into
+  // ASCII and AED first (normaliseArabicAlert).
+  tpl(
+    '(?:عملية )?شراء[^\\d]{0,40}?{AMT}[^\\d]{0,60}?(?:المنتهية|المنتهي|رقم)[^\\d]{0,12}{L4}\\s*(?:لدى|عند|في|من)\\s+$_arMerchant',
+  ),
+  // "Your debit card XXX1234 linked to acc. XXX5678 was used for AED25.00 on
+  // Mar 12 2026 09:30 at SPINNEYS,AE" (ADCB).
+  tpl(
+    r'(?:credit |debit )?card {L4} linked to (?:acc|a/c|account)\.? ?[x*]*\d{4} was used for {AMT}[^.]{0,40}? at {M}',
+  ),
   tpl(
     r'purchase of {AMT} (?:with|on|using) (?:your )?(?:[\w ]{0,25}?)(?:credit |debit |cr\. ?|dr\. ?)?card[^.]{0,12}?{L4}[, ]+at {M}',
   ),
@@ -175,7 +276,7 @@ final List<Template> commonTemplates = [
   // "Thank you for using your ADCB Debit Card ending with 1234 for AED 25.00
   // at SPINNEYS on ..." (ADCB, Mashreq, RAKBANK, CBD house style).
   tpl(
-    r'(?:thank you for )?using your [\w ]{0,30}?card[^.]{0,20}?{L4},? (?:has been used )?for {AMT}(?: at {M})?',
+    r'(?:thank you for )?using (?:your )?[\w ]{0,30}?card[^.]{0,20}?{L4},? (?:has been used )?for {AMT}(?: at {M})?',
   ),
   tpl(
     r'your [\w ]{0,30}?card[^.]{0,20}?{L4} (?:has been|was) used for {AMT}(?: at {M})?',
@@ -536,6 +637,7 @@ class ParserRegistry {
     DateTime? receivedAt,
   }) {
     if (isPaymentReminder(text) || isNonTransactionNotice(text)) return null;
+    text = withoutOfferSentences(text)!;
     if (institution == null && isStrangerSender(sender)) return null;
     if (_ignoredByRule(sender, text)) return null;
     final noSender =
@@ -543,7 +645,7 @@ class ParserRegistry {
     // A shop or ride receipt forwarded with no sender (iPhone) is not a bank
     // alert; the bank's own text for the same spend arrives separately.
     if (noSender && _merchantReceipt.hasMatch(text)) return null;
-    text = normaliseAmountOrder(text);
+    text = normaliseAmountOrder(normaliseArabicAlert(text));
     final parser = resolve(institution, sender, text);
     if (parser == null) return null;
     final trusted =
@@ -764,6 +866,14 @@ final SmsParser sibParser = SmsParser(
   nameHints: const ['Sharjah Islamic Bank'],
 );
 
+/// Dubai First (FAB's card brand): shared wordings until a house wording is
+/// confirmed.
+final SmsParser dubaiFirstParser = SmsParser(
+  'dubaifirst',
+  const [],
+  nameHints: const ['Dubai First'],
+);
+
 final SmsParser scbParser = SmsParser(
   'scb',
   const [],
@@ -795,6 +905,7 @@ final List<SmsParser> allBankParsers = [
   cbdParser,
   alhilalParser,
   sibParser,
+  dubaiFirstParser,
   scbParser,
   wioParser,
 ];

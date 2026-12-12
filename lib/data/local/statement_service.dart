@@ -4,10 +4,13 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/ai/local_model.dart';
+import '../../core/ai/statement_ai.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' as dd;
 import '../../core/engine/sheet_import.dart' show parseCsv, readXlsx;
@@ -16,6 +19,7 @@ import '../../core/engine/statement_import.dart';
 import '../../core/engine/statement_match.dart';
 import '../../core/engine/statement_parser.dart';
 import '../../core/engine/statement_passwords.dart';
+import '../../core/engine/ocr_statement.dart';
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/statement_transfers.dart';
 import '../../core/engine/types.dart';
@@ -24,6 +28,7 @@ import '../statements.dart';
 import 'database.dart';
 import 'ids.dart';
 import 'ingest_pipeline.dart';
+import 'statement_ocr.dart';
 import 'statement_txns.dart';
 import 'card_dues_store.dart';
 
@@ -97,6 +102,12 @@ class PdfrxTextExtractor implements PdfTextExtractor {
 
 // ---- locked files -------------------------------------------------------------
 
+/// How long a locked PDF waits for its password before it is deleted.
+const lockedFileMaxAge = Duration(days: 30);
+
+/// Passwords tried on one locked PDF whose bank cannot be told.
+const maxUnlockAttempts = 12;
+
 /// Keeps a locked PDF (still encrypted) until a password opens it, then it is
 /// deleted. Parsed statements keep only their numbers, never the file.
 abstract class LockedFileStore {
@@ -115,17 +126,57 @@ class MemoryLockedFileStore implements LockedFileStore {
   Future<void> remove(String id) async => _files.remove(id);
 }
 
+/// Locked PDFs live here, in the app's private folder. On iOS the folder is
+/// kept out of iCloud and computer backups (Android's backup rules already
+/// copy nothing but the recovery file). Reset deletes the folder, and a file
+/// nobody unlocked in [lockedFileMaxAge] is deleted the next time one is kept.
 class PrivateLockedFileStore implements LockedFileStore {
-  Future<File> _file(String id) async {
+  PrivateLockedFileStore({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+  final DateTime Function() _clock;
+  static const _files = MethodChannel('pulse/files');
+
+  static Future<Directory> _dir() async {
     final base = await getApplicationSupportDirectory();
-    final dir = Directory(p.join(base.path, 'locked_statements'));
-    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return Directory(p.join(base.path, 'locked_statements'));
+  }
+
+  /// Deletes every locked statement file (Reset everything).
+  static Future<void> wipeAll() async {
+    final dir = await _dir();
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  }
+
+  Future<File> _file(String id) async {
+    final dir = await _dir();
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+      if (Platform.isIOS) {
+        try {
+          await _files.invokeMethod<bool>('excludeFromBackup', {
+            'path': dir.path,
+          });
+        } on Object catch (e) {
+          debugPrint('Could not keep locked statements out of backup: $e');
+        }
+      }
+    }
     return File(p.join(dir.path, '$id.pdf'));
   }
 
+  Future<void> _pruneOld(Directory dir) async {
+    final cutoff = _clock().subtract(lockedFileMaxAge);
+    for (final f in dir.listSync().whereType<File>()) {
+      if (f.statSync().modified.isBefore(cutoff)) await f.delete();
+    }
+  }
+
   @override
-  Future<void> put(String id, Uint8List bytes) async =>
-      (await _file(id)).writeAsBytes(bytes, flush: true);
+  Future<void> put(String id, Uint8List bytes) async {
+    final f = await _file(id);
+    await _pruneOld(f.parent);
+    await f.writeAsBytes(bytes, flush: true);
+  }
 
   @override
   Future<Uint8List?> get(String id) async {
@@ -162,8 +213,19 @@ class LocalStatementService {
     this.onTransfer,
     this.pipeline,
     this.onDuesChanged,
+    StatementPageReader? pageReader,
+    this.model,
   }) : _extractor = extractor ?? const PdfrxTextExtractor(),
-       _locked = locked ?? MemoryLockedFileStore();
+       _locked = locked ?? MemoryLockedFileStore(),
+       _pages = pageReader ?? const NoStatementPageReader();
+
+  /// Reads photos and scanned PDFs with the phone's own text recognition.
+  final StatementPageReader _pages;
+
+  /// The on-device model, asked about rows the rules could not read on a
+  /// photo or scan. Null (or not downloaded): the rules alone, and the
+  /// statement says which rows it could not read.
+  final LocalModel? model;
 
   final PulseDatabase db;
   final StatementPasswordStore passwords;
@@ -246,22 +308,36 @@ class LocalStatementService {
     if (changed) await db.putSetting(_handledKey, jsonEncode(handled.toList()));
   }
 
-  Future<List<String>> _candidates(String? institution) async {
+  /// Passwords to try on a locked PDF. A statement whose bank is known gets
+  /// only that bank's saved password and the ones its rule builds from the
+  /// user's details; another bank's password is never tried on it. Only when
+  /// the bank cannot be told are all saved passwords tried, at most
+  /// [maxUnlockAttempts] in all.
+  Future<({List<String> list, bool hadSaved})> _candidates(
+    String? institution,
+  ) async {
     final saved = await passwords.saved();
-    // Known bank: its password first. Unknown: every saved one.
-    final ordered = [
-      ...saved.where((s) => s.institution == institution),
-      ...saved.where((s) => s.institution != institution),
-    ];
-    final out = [for (final s in ordered) ?await passwords.read(s.institution)];
-    // Then the ones the user's own details give for this bank.
+    final mine = institution == null
+        ? saved
+        : saved.where((s) => s.institution == institution);
+    final out = <String>[];
+    for (final s in mine) {
+      final pw = await passwords.read(s.institution);
+      if (pw != null && pw.isNotEmpty && !out.contains(pw)) out.add(pw);
+    }
+    final hadSaved = out.isNotEmpty;
     final details = await passwords.readDetails();
     if (details != null) {
       for (final p in derivedPasswords(institution, details)) {
         if (!out.contains(p)) out.add(p);
       }
     }
-    return out;
+    return (
+      list: out.length > maxUnlockAttempts
+          ? out.sublist(0, maxUnlockAttempts)
+          : out,
+      hadSaved: hadSaved,
+    );
   }
 
   /// Reads a statement file of any supported kind (PDF, CSV, Excel .xlsx,
@@ -282,7 +358,7 @@ class LocalStatementService {
     final format = sniffFormat(bytes, filename);
     institution ??= _detectFromFilename(filename);
     if (format == StatementFormat.xls ||
-        format == StatementFormat.image ||
+        (format == StatementFormat.image && !_pages.available) ||
         format == StatementFormat.unknown) {
       throw StatementImportException.wrongFormat(format)
           .copyWith(filename: filename);
@@ -297,7 +373,17 @@ class LocalStatementService {
     // Tables and text are read before anything is stored, so a failure leaves
     // no half-imported row behind.
     ParsedStatement? parsed;
-    if (format != StatementFormat.pdf) {
+    List<ParsedStatement>? photo;
+    if (format == StatementFormat.image) {
+      final pages = await _pages.readImage(bytes, filename);
+      photo = await _readPages(pages, institution);
+      if (photo.isEmpty) {
+        throw StatementImportException.photoUnreadable.copyWith(
+          filename: filename,
+        );
+      }
+      institution ??= photo.first.institution;
+    } else if (format != StatementFormat.pdf) {
       try {
         parsed = _readNonPdf(
           format,
@@ -322,6 +408,12 @@ class LocalStatementService {
             source: Value(source),
           ),
         );
+    if (photo != null) {
+      return StatementUpload(
+        id,
+        lines: await _storeAll(id, photo, institution),
+      );
+    }
     if (parsed != null) {
       final r = await _store(id, parsed, parsed.institution ?? institution);
       return StatementUpload(id, lines: r);
@@ -467,14 +559,15 @@ class LocalStatementService {
       return (e, null);
     }
 
-    final candidates = await _candidates(institution);
-    final read = await _extractor.extract(bytes, candidates);
+    final (:list, :hadSaved) = await _candidates(institution);
+    final read = await _extractor.extract(bytes, list);
     switch (read.status) {
       case PdfReadStatus.needsPassword:
         await _locked.put(id, bytes);
         await setStatus('needs_password');
         return (
-          candidates.isEmpty
+          // Only say a saved password failed when one for this bank was tried.
+          !hadSaved
               ? StatementImportException(
                   StatementProblem.passwordNeeded,
                   'This statement is locked with a password.',
@@ -496,7 +589,16 @@ class LocalStatementService {
         break;
     }
     await _locked.remove(id);
-    if (looksScanned(read.text)) return fail(StatementImportException.scanned);
+    if (looksScanned(read.text)) {
+      if (!_pages.available) return fail(StatementImportException.scanned);
+      final pages = await _pages.readScannedPdf(bytes, list);
+      final all = await _readPages(pages, institution);
+      if (all.isEmpty) return fail(StatementImportException.scanned);
+      return (
+        null,
+        await _storeAll(id, all, institution ?? all.first.institution),
+      );
+    }
     final inst = institution ?? _detect(read.text);
     final all = parseStatements(read.text, institution: inst);
     if (all.isEmpty) {
@@ -508,6 +610,37 @@ class LocalStatementService {
       );
     }
     return (null, await _storeAll(id, all, inst));
+  }
+
+  /// A photo's or scan's pages, read: rows rebuilt from the recogniser's
+  /// boxes, then the same rule parser a text PDF goes through. Rows with an
+  /// amount the rules could not read go to the on-device model when there is
+  /// one; whatever is still unread is listed in the statement's warnings so
+  /// the screen can say which rows to check.
+  Future<List<ParsedStatement>> _readPages(
+    List<OcrPage> pages,
+    String? institution,
+  ) async {
+    if (pages.every((p) => p.lines.isEmpty)) return const [];
+    final text = ocrStatementText(pages);
+    final inst = institution ?? detectStatementIssuer(text);
+    final all = parseStatements(text, institution: inst);
+    if (all.isEmpty) return const [];
+    final first = all.first..institution ??= inst;
+    final m = model;
+    if (m != null && statementBalances(first) != true) {
+      final extra = await readUnreadRows(m, text, first);
+      if (extra.isNotEmpty) {
+        first.lines
+          ..addAll(extra)
+          ..sort((a, b) => a.postedOn.compareTo(b.postedOn));
+        first.warnings.add('${extra.length} rows read by on-device AI');
+      }
+    }
+    for (final row in unreadMoneyRows(text, first)) {
+      first.warnings.add('unread row: $row');
+    }
+    return all;
   }
 
   /// Stores every account a statement file holds. The first is [id]; each

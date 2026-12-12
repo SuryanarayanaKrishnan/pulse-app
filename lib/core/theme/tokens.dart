@@ -42,6 +42,12 @@ class PulseColors extends ThemeExtension<PulseColors> {
 
   /// Hairline separators.
   final Color border;
+
+  /// Text colours. All three meet WCAG AA (>= 4.5:1) on [bg], [surface]
+  /// and [surfaceElevated] in every palette, so even the quietest label
+  /// (11pt labelSmall, input hints, unselected nav) stays readable; the
+  /// hierarchy comes from the step between them, not from dropping below
+  /// AA. Guarded by test/design/contrast_test.dart.
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
@@ -88,8 +94,8 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFF262624),
     border: Color(0xFF34342F),
     textPrimary: Color(0xFFECEBE7),
-    textSecondary: Color(0xFF9A9B95),
-    textTertiary: Color(0xFF6B6C67),
+    textSecondary: Color(0xFFACAEA7),
+    textTertiary: Color(0xFF90928B),
     accent: Color(0xFF8FB0A3),
     onAccent: Color(0xFF10201B),
     positive: Color(0xFF86B596),
@@ -112,13 +118,13 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFFE8E6E1),
     border: Color(0xFFD9D6CF),
     textPrimary: Color(0xFF1C1D1B),
-    textSecondary: Color(0xFF5F625D),
-    textTertiary: Color(0xFF8F918B),
+    textSecondary: Color(0xFF4E504C),
+    textTertiary: Color(0xFF646661),
     accent: Color(0xFF3E6A5D),
     onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF3B7A55),
-    negative: Color(0xFFB5503B),
-    warning: Color(0xFF8F600B),
+    positive: Color(0xFF36704E),
+    negative: Color(0xFFA34835),
+    warning: Color(0xFF885B0A),
     tabs: [
       Color(0xFF3E6A5D),
       Color(0xFF3D5F73),
@@ -137,8 +143,8 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFF262624),
     border: Color(0xFF34342F),
     textPrimary: Color(0xFFECEBE7),
-    textSecondary: Color(0xFF9A9B95),
-    textTertiary: Color(0xFF6B6C67),
+    textSecondary: Color(0xFFACAEA7),
+    textTertiary: Color(0xFF90928B),
     accent: Color(0xFFD9D4C7),
     onAccent: Color(0xFF1A1A17),
     positive: Color(0xFF86B596),
@@ -161,13 +167,13 @@ class PulseColors extends ThemeExtension<PulseColors> {
     surfaceElevated: Color(0xFFE8E6E1),
     border: Color(0xFFD9D6CF),
     textPrimary: Color(0xFF1C1D1B),
-    textSecondary: Color(0xFF5F625D),
-    textTertiary: Color(0xFF8F918B),
+    textSecondary: Color(0xFF4E504C),
+    textTertiary: Color(0xFF646661),
     accent: Color(0xFF2A2C29),
     onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF3B7A55),
-    negative: Color(0xFFB5503B),
-    warning: Color(0xFF8F600B),
+    positive: Color(0xFF36704E),
+    negative: Color(0xFFA34835),
+    warning: Color(0xFF885B0A),
     tabs: [
       Color(0xFF4A4D48),
       Color(0xFF46535C),
@@ -177,6 +183,51 @@ class PulseColors extends ThemeExtension<PulseColors> {
     ],
     isDark: false,
   );
+
+  /// Chart series colours, light mode: eight hues in a fixed order, the same
+  /// in Sage and Stone so a category never changes colour with the mood.
+  /// Muted (OKLCH chroma 0.10 to 0.13) but never grey, all >= 3:1 on the page
+  /// and on surfaces. No green and no red: those mean good and bad money and
+  /// live in [positive] and [negative] only. Validated with the dataviz
+  /// six checks: worst neighbouring pair Delta E 11.1 for protan and deutan
+  /// vision, 19.4 for full colour vision; the first three are distinct as
+  /// any pair. See docs/COLOUR.md.
+  static const seriesLight = <Color>[
+    Color(0xFF3260A3), // blue
+    Color(0xFFC16E2D), // orange
+    Color(0xFF02948C), // teal
+    Color(0xFF474B96), // indigo
+    Color(0xFF3691BA), // sky
+    Color(0xFF9E4B75), // plum
+    Color(0xFFA7841D), // ochre
+    Color(0xFF7F5FAB), // violet
+  ];
+
+  /// The same eight hues stepped for the dark page (worst neighbouring pair
+  /// Delta E 9.0 colour-blind, 16.6 full colour; all >= 4:1 on the page).
+  static const seriesDark = <Color>[
+    Color(0xFF5283CD),
+    Color(0xFFD6874F),
+    Color(0xFF3AB2A9),
+    Color(0xFF636AB8),
+    Color(0xFF50A8D3),
+    Color(0xFFC26C96),
+    Color(0xFFBB983E),
+    Color(0xFFA281D1),
+  ];
+
+  /// Chart series colours for this brightness, in their fixed order.
+  List<Color> get series => isDark ? seriesDark : seriesLight;
+
+  /// Series colour for slot [i] (0-based). Slots past the eighth are not
+  /// invented: they share "Other" ([seriesOther]).
+  Color seriesAt(int i) =>
+      i >= 0 && i < series.length ? series[i] : seriesOther;
+
+  /// The neutral for "Other", "Last month" and other context marks: grey,
+  /// but still 3:1 against the page so the mark is visible.
+  Color get seriesOther =>
+      isDark ? const Color(0xFF6F706B) : const Color(0xFF868882);
 
   /// Default palettes (Sage).
   static const dark = sageDark;
@@ -235,6 +286,12 @@ class PulseColors extends ThemeExtension<PulseColors> {
   /// Quiet fill for things that are fine: on-track bars and rings. Sits
   /// between the tertiary text and the accent so it never shouts.
   Color get calm => Color.lerp(textTertiary, accent, 0.45)!;
+
+  /// Muted fill for past / background chart marks (e.g. TrendBars history
+  /// bars): quiet next to the accent current bar, but still >= 3:1 on
+  /// [bg] and [surface] (WCAG non-text), unlike a raw [surfaceElevated]
+  /// fill at ~1.1-1.2:1. Guarded by test/design/contrast_test.dart.
+  Color get chartMuted => Color.lerp(surfaceElevated, textTertiary, 0.75)!;
 
   /// Status colour for a budget-style ratio: on track (accent), nearing the
   /// limit (amber, from 85%), over (coral).

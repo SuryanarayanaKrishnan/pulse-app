@@ -156,11 +156,28 @@ class SankeyCard extends StatelessWidget {
           );
         }
         final dark = c.isDark;
+        // Categories keep their palette colour, made distinct within this
+        // chart (biggest first). Saved is good money (green); spending from
+        // savings wears plain ink, never a category hue, and its label says
+        // what it is.
+        final cats = distinctCategoryColors([
+          for (final n
+              in layout.nodes
+                  .where(
+                    (n) =>
+                        n.kind != SankeyKind.saved &&
+                        n.kind != SankeyKind.deficit &&
+                        n.kind != SankeyKind.other,
+                  )
+                  .toList()
+                ..sort((a, b) => b.valueMinor.compareTo(a.valueMinor)))
+            n.id,
+        ], dark: dark);
         Color tint(SankeyNode n) => switch (n.kind) {
           SankeyKind.saved => c.positive,
-          SankeyKind.deficit => c.warning,
-          SankeyKind.other => c.textTertiary,
-          _ => categoryTint(categoryTokenFor(n.id), dark: dark),
+          SankeyKind.deficit => c.textSecondary,
+          SankeyKind.other => c.seriesOther,
+          _ => cats[n.id] ?? c.seriesOther,
         };
         final colors = {for (final n in layout.nodes) n.id: tint(n)};
         final spent = layout.nodes

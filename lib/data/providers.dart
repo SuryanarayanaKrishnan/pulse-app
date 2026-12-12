@@ -5,6 +5,7 @@ import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
 import '../core/packs/content_packs.dart';
 import '../core/engine/freshness.dart';
+import '../core/packs/card_news.dart';
 import '../core/packs/tips.dart';
 import '../core/remote_config/remote_config.dart';
 import '../core/engine/receipts/receipt_source.dart';
@@ -58,6 +59,7 @@ import 'local/ingest_pipeline.dart';
 import 'local/local_repository.dart';
 import 'mock_repository.dart';
 import 'models.dart';
+import 'local/statement_ocr.dart';
 import 'local/statement_service.dart';
 import 'statement_password_store.dart';
 import 'rules.dart';
@@ -102,6 +104,15 @@ final contentPacksProvider = Provider<ContentPackService>((ref) {
 /// copy when newer, else the bundled one.
 final packTipsProvider = Provider.autoDispose<List<PackTip>>(
   (ref) => tipsFromPack(ref.watch(contentPacksProvider).pack('tips')),
+);
+
+/// Card news (the `card_news` pack): reviewed offer changes and bonuses,
+/// and welcome offers about to end. Empty until the first download.
+final cardNewsProvider = Provider.autoDispose<List<CardNewsItem>>(
+  (ref) => cardNewsFromPack(
+    ref.watch(contentPacksProvider).pack('card_news'),
+    today: AppClock.now(),
+  ),
 );
 
 /// What the weekly watcher last saw on each card's official pages (the
@@ -636,6 +647,13 @@ final Provider<LocalStatementService?> localStatementServiceProvider =
         db: db,
         passwords: ref.watch(statementPasswordStoreProvider),
         locked: kIsWeb ? MemoryLockedFileStore() : PrivateLockedFileStore(),
+        // Photos and scanned PDFs: read on the phone, never uploaded.
+        pageReader: kIsWeb
+            ? const NoStatementPageReader()
+            : const MlKitStatementPageReader(),
+        // Rows the rules cannot read on a photo go to the on-device model,
+        // only when it is downloaded and AI is allowed (Pro).
+        model: ref.watch(aiLocalModelProvider),
         pipeline: ref.watch(ingestPipelineProvider),
         onDuesChanged: () async {
           await ref.read(cardDueRemindersProvider)?.reschedule();

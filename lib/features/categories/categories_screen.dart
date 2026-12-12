@@ -128,7 +128,7 @@ class CategoriesScreen extends ConsumerWidget {
   }
 }
 
-double? _parseAed(String s) => double.tryParse(s.replaceAll(',', '').trim());
+double? _parseAed(String s) => Money.parseTyped(s, allowZero: true);
 
 /// Set or clear the monthly budget of one category.
 class BudgetSheet extends ConsumerStatefulWidget {

@@ -18,6 +18,9 @@ import workmanager_apple
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PulseFiles") {
+      registerFilesChannel(registrar.messenger())
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ShortcutInboxPlugin") {
       ShortcutInboxPlugin.register(with: registrar)
     }
@@ -26,6 +29,31 @@ import workmanager_apple
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpeechPlugin") {
       SpeechPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HomeWidgetPlugin") {
+      HomeWidgetPlugin.register(with: registrar)
+    }
+  }
+
+  /// "pulse/files": keeps a folder out of iCloud and computer backups. Locked
+  /// statement PDFs wait in one until their password arrives (Muse #261).
+  private func registerFilesChannel(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "pulse/files", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "excludeFromBackup",
+            let path = (call.arguments as? [String: Any])?["path"] as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      var url = URL(fileURLWithPath: path, isDirectory: true)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      do {
+        try url.setResourceValues(values)
+        result(true)
+      } catch {
+        result(FlutterError(code: "exclude_failed", message: error.localizedDescription, details: nil))
+      }
     }
   }
 }

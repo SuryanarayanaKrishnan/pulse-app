@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../capture/apple_shortcut.dart';
+import '../../capture/link_replay.dart';
 import '../../capture/providers.dart';
 import '../../core/env/env.dart';
 import '../../core/router/router.dart';
@@ -49,8 +50,26 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
     if (_tx == null) {
       _failed = true;
     } else {
-      _submit(_tx!);
+      _submitLink(_tx!);
     }
+  }
+
+  /// A link with no `ts` opened again soon after keeps its first time, so a
+  /// re-run of the same Shortcut does not add the payment twice.
+  Future<void> _submitLink(ShortcutTransaction tx) async {
+    final ts = widget.params['ts'];
+    if (ts != null && ts.trim().isNotEmpty) return _submit(tx);
+    final at = await LinkReplayGuard(ref.read(kvStoreProvider))
+        .timeFor(widget.params, tx.timestamp);
+    final again = ShortcutTransaction.tryParse(
+      Uri(
+        scheme: Env.urlScheme,
+        host: 'ingest',
+        queryParameters: widget.params,
+      ),
+      now: at,
+    );
+    return _submit(again ?? tx);
   }
 
   Future<void> _submitText(String text, String? sender) async {

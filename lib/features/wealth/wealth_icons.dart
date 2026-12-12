@@ -9,9 +9,10 @@ import '../../data/models.dart' show AssetKind, SpendCategory;
 /// Goals, Gold, Funds, Stocks and Property never look alike on Wealth.
 ///
 /// Glyphs come from the category icon family (`core/icons/glyphs.dart`).
-/// Tints stay inside the Wealth palette: gold and amber for things you hold,
-/// violet and indigo for things that grow or are saved toward; property sits
-/// in a quiet warm stone.
+/// Tints come from the chart palette so a tile's icon matches its slice in
+/// the allocation chart: ochre for gold, blue for deposits, sky for cash,
+/// orange for property, indigo and violet for things that grow or are saved
+/// toward.
 enum WealthKind {
   goal('savings', 'violet', 'Goal'),
   payDown('fees', 'indigo', 'Pay down'),
@@ -20,9 +21,9 @@ enum WealthKind {
   fund('fund', 'indigo', 'Mutual fund'),
   stock('chart', 'fuchsia', 'Stock or ETF'),
   investingRule('percent', 'violet', 'Investing rule'),
-  property('property', 'stone', 'Property'),
-  deposit('landmark', 'amber', 'Deposit'),
-  cash('coins', 'yellow', 'Cash'),
+  property('property', 'orange', 'Property'),
+  deposit('landmark', 'blue', 'Deposit'),
+  cash('coins', 'sky', 'Cash'),
   loan('fees', 'rose', 'Loan'),
   other('wallet', 'stone', 'Other');
 
@@ -71,3 +72,13 @@ class WealthIcon extends StatelessWidget {
     );
   }
 }
+
+/// Colours for the asset kinds one chart shows, biggest first: each wears its
+/// [WealthKind] tint (so the slice matches the tile's icon), made distinct
+/// within the chart.
+Map<AssetKind, Color> assetKindColors(
+  Iterable<AssetKind> kinds, {
+  required bool dark,
+}) => distinctColors([
+  for (final k in kinds) (k, tokenSlot(WealthKind.forAsset(k).token)),
+], dark: dark);

@@ -21,6 +21,10 @@ class PackTip {
     final body = raw['body'];
     if (id is! String || title is! String || body is! String || title.isEmpty)
       return null;
+    // Card items the backend copies into tips for builds that predate the
+    // card news and combos packs. This build shows those in their own
+    // sections, so it skips the copies.
+    if (raw['derived'] == true) return null;
     final audience = raw['audience'];
     if (audience is String && audience != 'all')
       return null; // only 'all' exists today

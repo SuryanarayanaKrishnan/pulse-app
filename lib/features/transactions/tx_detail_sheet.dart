@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models.dart';
@@ -552,8 +553,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
   }
 
   double? get _parsed {
-    final a = double.tryParse(_amount.text.trim().replaceAll(',', ''));
-    return (a == null || a <= 0 || !a.isFinite) ? null : a;
+    return Money.parseTyped(_amount.text);
   }
 
   void _setIncome(bool income) {

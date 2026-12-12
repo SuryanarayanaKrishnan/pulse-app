@@ -1,0 +1,2 @@
+// Only Flutter's build name and number: the widget links no pods.
+#include "../Flutter/Generated.xcconfig"

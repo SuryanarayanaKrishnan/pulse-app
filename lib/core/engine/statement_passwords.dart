@@ -47,8 +47,11 @@ class StatementDetails {
 
 /// Banks whose password is built from the customer's details, and how.
 /// Verified against statements those banks sent (SIB, Mashreq, ENBD, Emirates
-/// Islamic, HSBC) or the bank's own instructions (FAB).
-const derivableBanks = {'sib', 'mashreq', 'enbd', 'eib', 'fab', 'hsbc'};
+/// Islamic, HSBC) or the bank's own instructions (FAB; ADIB's e-statement
+/// password notice on adib.com). Rules that only third-party sites publish
+/// (ENBD account CIF, FAB account digits) are left out on purpose: the
+/// ask-once password covers them (Muse #262).
+const derivableBanks = {'sib', 'mashreq', 'enbd', 'eib', 'fab', 'hsbc', 'adib'};
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -84,11 +87,30 @@ List<String> derivedPasswords(String? institution, StatementDetails d) {
     case 'enbd' || 'eib':
       final p = nameDdmm();
       add(p);
-      if (p != null) add('${p[0].toUpperCase()}${p.substring(1)}');
+      if (p != null) {
+        add('${p[0].toUpperCase()}${p.substring(1)}');
+        add(p.toUpperCase());
+      }
+      // Issuer wording (Emirates Islamic): first 4 characters of the name
+      // as embossed on the card, spaces not counted — punctuation and case
+      // kept, e.g. AL-SAYED -> AL-S, O'BRIEN -> O'BR.
+      final embossed = (d.firstName ?? '').replaceAll(RegExp(r'\s'), '');
+      if (dob != null && embossed.length >= 3) {
+        final head = embossed.substring(
+          0,
+          embossed.length < 4 ? embossed.length : 4,
+        );
+        add('$head${_two(dob.day)}${_two(dob.month)}');
+      }
     case 'fab':
       if (dob != null && digits.length >= 4) {
         add('${dob.year}${digits.substring(digits.length - 4)}');
       }
+    case 'adib':
+      // First four letters of the name, lowercase, no spaces, then DDMMYY:
+      // "ALI AHMED", 1 Feb 2001 -> alia010201.
+      final yy = ddmmyy();
+      if (yy != null && name.length >= 4) add('${name.substring(0, 4)}$yy');
     case 'hsbc':
       final card = (d.cardLast6 ?? '').replaceAll(RegExp(r'\D'), '');
       final yy = ddmmyy();
