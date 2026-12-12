@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../capture/kv_store.dart';
 import '../capture/providers.dart' show kvStoreProvider;
 import '../core/engine/dates.dart';
 import '../core/engine/everything_found.dart';
@@ -111,7 +112,9 @@ final foundRenewalsProvider = FutureProvider<List<SubItem>>((ref) async {
   ]..sort((a, b) => a.nextOn.compareTo(b.nextOn));
 });
 
-/// The first day this phone showed Pulse's history views (ISO date).
+/// The first day history was brought in on this phone (ISO date): a Gmail
+/// fill that added payments, or "Everything found" opened after a
+/// statement or sheet was read. Unset until then.
 const foundSinceKey = 'found.since';
 
 /// Home's "See everything found" line was hidden by the person.
@@ -124,22 +127,28 @@ const foundOfferDays = 30;
 bool withinFoundOffer(CalDate since, CalDate today) =>
     today.daysSince(since) < foundOfferDays;
 
-/// True while "Everything found" is offered (the first 30 days). The first
-/// day is remembered the first time this is read.
+/// Remembers [today] as the day history was first brought in (once).
+Future<void> markHistoryFound(KvStore kv, CalDate today) async {
+  try {
+    if (await kv.read(foundSinceKey) == null) {
+      await kv.write(foundSinceKey, today.toIso());
+    }
+  } on Object {
+    // Storage unreadable: the way back is just not offered.
+  }
+}
+
+/// True while "Everything found" is offered: within 30 days of the day
+/// history was first brought in. False before any history.
 final foundOfferOpenProvider = FutureProvider<bool>((ref) async {
   final kv = ref.watch(kvStoreProvider);
   final today = ref.watch(recurringTodayProvider);
   try {
     final raw = await kv.read(foundSinceKey);
     final since = raw == null ? null : parseDate(raw);
-    if (since == null) {
-      await kv.write(foundSinceKey, today.toIso());
-      return true;
-    }
-    return withinFoundOffer(since, today);
+    return since != null && withinFoundOffer(since, today);
   } on Object {
-    // Storage unreadable: offering it is harmless.
-    return true;
+    return false;
   }
 });
 

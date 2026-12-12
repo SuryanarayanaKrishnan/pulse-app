@@ -53,12 +53,16 @@ Future<QaApp> _launch(
     if (data != QaData.demo) ...[
       transactionsProvider.overrideWith((ref) async => txs ?? foundFixture()),
       recurringTodayProvider.overrideWithValue(foundToday),
-      kvStoreProvider.overrideWithValue(kv ?? MemoryKvStore()),
+      kvStoreProvider.overrideWithValue(kv ?? _filledToday()),
       emailConnectionsProvider.overrideWith((ref) async => mail),
     ],
     if (gmailDone) gmailFillProvider.overrideWith(_DoneFill.new),
   ],
 );
+
+/// History was brought in today.
+MemoryKvStore _filledToday() =>
+    MemoryKvStore()..data[foundSinceKey] = foundToday.toIso();
 
 SessionController _settingUp() =>
     SessionController(onboarded: true, signedIn: true, connected: false);
@@ -68,12 +72,11 @@ void main() {
     testWidgets('first 30 days: a way back to what was found, with Hide', (
       tester,
     ) async {
-      final kv = MemoryKvStore();
+      final kv = _filledToday();
       final app = await _launch(tester, kv: kv);
       await qaGuard(app, () async {
         expect(find.byKey(const Key('home-found-link')), findsOneWidget);
         expect(find.text('13 payments · 2 to look at'), findsOneWidget);
-        expect(kv.data[foundSinceKey], foundToday.toIso());
 
         await tester.tap(find.text('See everything found'));
         await app.settle(6);
@@ -85,6 +88,27 @@ void main() {
         await app.settle(4);
         expect(find.byKey(const Key('home-found-link')), findsNothing);
         expect(kv.data[foundHomeHiddenKey], '1');
+      });
+      await shutDown(tester);
+    });
+
+    testWidgets('no history brought in yet: no link', (tester) async {
+      final app = await _launch(tester, kv: MemoryKvStore());
+      await qaGuard(app, () async {
+        expect(find.byKey(const Key('home-found-link')), findsNothing);
+      });
+      await shutDown(tester);
+    });
+
+    testWidgets('seeing what was found starts the 30 days', (tester) async {
+      final kv = MemoryKvStore();
+      final app = await _launch(tester, kv: kv, location: '/everything-found');
+      await qaGuard(app, () async {
+        expect(find.byType(EverythingFoundScreen), findsOneWidget);
+        expect(kv.data[foundSinceKey], foundToday.toIso());
+        await tester.tap(find.byKey(const Key('found-continue')));
+        await app.settle(6);
+        expect(find.byKey(const Key('home-found-link')), findsOneWidget);
       });
       await shutDown(tester);
     });

@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../capture/providers.dart' show kvStoreProvider;
+import '../core/engine/dates.dart' show toDubaiDate;
 import '../core/utils/app_clock.dart';
+import 'everything_found_providers.dart'
+    show foundOfferOpenProvider, markHistoryFound;
 import 'local/gmail_fill.dart';
 import 'statements.dart' show EmailConnection;
 import 'providers.dart';
@@ -65,6 +69,14 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
             ];
       for (final conn in due) {
         await _read(svc, conn);
+      }
+      // History came in: "Everything found" is offered for 30 days.
+      if ((state?.added ?? 0) > 0) {
+        await markHistoryFound(
+          ref.read(kvStoreProvider),
+          toDubaiDate(AppClock.now()),
+        );
+        ref.invalidate(foundOfferOpenProvider);
       }
       invalidateWalletFrom(ref);
       ref.invalidate(emailConnectionsProvider);

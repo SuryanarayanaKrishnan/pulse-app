@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../capture/providers.dart' show kvStoreProvider;
 import '../../core/engine/everything_found.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -11,6 +12,7 @@ import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/everything_found_providers.dart';
 import '../../data/models.dart';
+import '../../data/recurring_providers.dart' show recurringTodayProvider;
 import '../auth/session.dart';
 import '../transactions/tx_detail_sheet.dart';
 import 'found_cards.dart';
@@ -21,11 +23,33 @@ import 'found_cards.dart';
 /// saw it (one payment, several chips: dedupe made visible), what Pulse was
 /// unsure about, renewals coming up and where most of the money went. Every
 /// row opens the payment's own sheet, where it can be changed or removed.
-class EverythingFoundScreen extends ConsumerWidget {
+class EverythingFoundScreen extends ConsumerStatefulWidget {
   const EverythingFoundScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EverythingFoundScreen> createState() =>
+      _EverythingFoundScreenState();
+}
+
+class _EverythingFoundScreenState extends ConsumerState<EverythingFoundScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Seen once with something in it: Home and the setup list offer the
+    // way back for the next 30 days.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final v = await ref.read(everythingFoundProvider.future);
+      if (!mounted || !v.hasFound) return;
+      await markHistoryFound(
+        ref.read(kvStoreProvider),
+        ref.read(recurringTodayProvider),
+      );
+      ref.invalidate(foundOfferOpenProvider);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final found = ref.watch(everythingFoundProvider);
     return Scaffold(
       appBar: AppBar(
