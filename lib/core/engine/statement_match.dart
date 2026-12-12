@@ -20,6 +20,13 @@ const postingLagDays = 2;
 /// between the SMS and the bank's figure (card FX markup, rounding).
 const amountDriftShare = 0.03;
 
+/// A bigger gap still offered when the merchant clearly matches and the days
+/// are close: a restaurant tip, a fuel pre-authorisation or a hotel deposit
+/// that settles at the final bill. Only ever an offer; nothing merges by
+/// itself.
+const finalBillShare = 0.20;
+const _finalBillMerchantScore = 80;
+
 /// The bank may post a purchase this many days after the SMS and still be the
 /// same purchase, when the merchant and amount agree.
 const looseWindowDays = 10;
@@ -282,7 +289,8 @@ ReconOutcome matchStatement({
 
 /// Pairs each statement-created row with the captured row it most likely
 /// duplicates: same direction and merchant, amount within [amountDriftShare]
-/// or the same amount a few days apart.
+/// (or [finalBillShare] for a clear merchant match) or the same amount a few
+/// days apart.
 List<MergeSuggestion> _suggest(
   List<ReconLineIn> lines,
   Map<int, LineResult> result,
@@ -306,6 +314,10 @@ List<MergeSuggestion> _suggest(
         why = 'Same amount, ${gap == 0 ? 'same day' : '$gap days apart'}';
       } else if (share <= amountDriftShare && gap <= dd.dateWindowDays) {
         why = 'Amount differs slightly (card conversion or rounding)';
+      } else if (share <= finalBillShare &&
+          gap <= dd.dateWindowDays &&
+          score >= _finalBillMerchantScore) {
+        why = 'Amount differs (a tip or the final bill)';
       }
       if (why == null) continue;
       cands.add((
