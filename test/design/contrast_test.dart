@@ -95,6 +95,33 @@ void main() {
         }
       });
 
+      test('switch thumb and track meet the 3:1 non-text floor', () {
+        final sw = PulseTheme.build(c).switchTheme;
+        Color at(WidgetStateProperty<Color?>? p, Set<WidgetState> s) =>
+            p!.resolve(s)!;
+        const on = {WidgetState.selected};
+        const off = <WidgetState>{};
+        // On: thumb against the green track, track against the page.
+        expect(
+          _contrast(at(sw.thumbColor, on), at(sw.trackColor, on)),
+          greaterThanOrEqualTo(3),
+          reason: '$name switch on thumb',
+        );
+        // Off: the outline marks the track, the thumb sits on the track.
+        for (final surface in [c.bg, c.surface]) {
+          expect(
+            _contrast(at(sw.trackOutlineColor, off), surface),
+            greaterThanOrEqualTo(3),
+            reason: '$name switch off outline',
+          );
+        }
+        expect(
+          _contrast(at(sw.thumbColor, off), at(sw.trackColor, off)),
+          greaterThanOrEqualTo(3),
+          reason: '$name switch off thumb',
+        );
+      });
+
       test('snack bar content and action meet AA on its background', () {
         final snack = PulseTheme.build(c).snackBarTheme;
         expect(

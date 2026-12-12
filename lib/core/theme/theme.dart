@@ -179,13 +179,24 @@ class PulseTheme {
           borderRadius: BorderRadius.circular(Radii.md),
         ),
       ),
+      // Thumb and track each reach 3:1 (#278). On: the thumb is white on the
+      // dark light-mode green and page ink on the pale dark-mode green. Off:
+      // an outlined track with a tertiary thumb, as Material 3 draws it.
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.all(Colors.white),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? (c.isDark ? c.bg : Colors.white)
+              : c.textTertiary,
+        ),
         trackColor: WidgetStateProperty.resolveWith(
           (s) =>
               s.contains(WidgetState.selected) ? c.positive : c.surfaceElevated,
         ),
-        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? Colors.transparent
+              : c.textTertiary,
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: c.surface,
