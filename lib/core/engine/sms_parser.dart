@@ -250,6 +250,11 @@ final List<Template> commonTemplates = [
   tpl(
     r'(?:debit |credit )?card purchase\b[^:]{0,60}?\bcard {L4}, ?{AMT}, ?{M}',
   ),
+  // One field a line with no labels ("Credit Card Purchase / Card No
+  // XXXX1234 / AED 942.15 / SPINNEYS JUMEIRAH AE / 02/11/26 15:36"; FAB).
+  tpl(
+    r'(?:debit |credit )?card purchase card (?:no\.?|number|ending) ?{L4} {AMT} {M}',
+  ),
   // Arabic purchase alerts ("تمت عملية شراء بمبلغ AED 45.00 باستخدام البطاقة
   // المنتهية بـ 1234 لدى كارفور"). Arabic digits and درهم are turned into
   // ASCII and AED first (normaliseArabicAlert).
@@ -296,8 +301,13 @@ final List<Template> commonTemplates = [
   ),
   tpl(r'{AMT} spent at {M} with (?:your )?[\w ]{0,20}?card[^.]{0,6}?{L4}'),
   tpl(r'you paid {AMT} to {M} with (?:your )?[\w ]{0,20}?card[^.]{0,12}?{L4}'),
+  // "Cash withdrawal of AED 500 at ENBD ATM using your Wio Personal card
+  // ending with 0309." The ATM is where the cash came from.
   tpl(
-    r'(?:atm )?(?:cash )?withdrawal of {AMT}[^.]{0,40}?{L4}(?:[^.]{0,20}? at {M})?',
+    r'(?:atm )?cash withdrawal of {AMT} at {M} using (?:your )?[\w ]{0,30}?card[^.]{0,20}?{L4}',
+  ),
+  tpl(
+    r'(?:atm )?(?:cash )?withdrawal of {AMT}[^.]{0,70}?{L4}(?:[^.]{0,20}? at {M})?',
   ),
   tpl(
     r'(?:a/c|acct|account)[^.]{0,12}?{L4} (?:has been |was )?debited (?:with|by|for)? ?{AMT}(?: (?:for|to|at) {M})?',
