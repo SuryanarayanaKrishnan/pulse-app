@@ -14,7 +14,8 @@ void main() {
         .map((m) => m.group(1)!)
         .where((id) => !id.endsWith('RunnerTests'))
         .toSet();
-    expect(ids, {'com.pulse.pulse'});
+    // The app, and its Home Screen widget nested under the same id.
+    expect(ids, {'com.pulse.pulse', 'com.pulse.pulse.PulseWidget'});
     final sideload = File('.github/workflows/ios-unsigned.yml')
         .readAsStringSync();
     expect(
