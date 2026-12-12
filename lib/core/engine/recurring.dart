@@ -1,7 +1,9 @@
 /// Recurring payment / subscription detection. Pure and deterministic.
 ///
 /// A series is a merchant with at least [minOccurrences] debits whose gaps fit
-/// one cadence (weekly, fortnightly, monthly, quarterly, yearly). Amounts are
+/// one cadence (weekly, fortnightly, monthly, quarterly, half-yearly, yearly).
+/// A subscription the user adds or edits by hand may also run on a custom
+/// cadence, `custom:<days>` (see [customCadence]). Amounts are
 /// *fixed* when every charge is within 5% of the median (subscriptions, rent)
 /// and *variable* otherwise (utilities, phone bills). Port of
 /// `app/services/recurring.py`.
@@ -33,8 +35,44 @@ const _cadences = <(String, int, int)>[
   ('fortnightly', 14, 3),
   ('monthly', 30, 4),
   ('quarterly', 91, 7),
+  ('half_yearly', 182, 9),
   ('yearly', 365, 12),
 ];
+
+/// Every [days] days: a cadence the user picked by hand.
+String customCadence(int days) => 'custom:$days';
+
+/// The days of a [customCadence], else null.
+int? customEveryDays(String cadence) {
+  if (!cadence.startsWith('custom:')) return null;
+  final n = int.tryParse(cadence.substring(7));
+  return n == null || n < 1 ? null : n;
+}
+
+/// Roughly how many days apart charges are at [cadence].
+int nominalDays(String cadence) =>
+    customEveryDays(cadence) ??
+    switch (cadence) {
+      'weekly' => 7,
+      'fortnightly' => 14,
+      'monthly' => 30,
+      'quarterly' => 91,
+      'half_yearly' => 182,
+      _ => 365,
+    };
+
+/// How many charges a year [cadence] makes.
+double perYear(String cadence) => switch (customEveryDays(cadence)) {
+  final n? => 365 / n,
+  null => switch (cadence) {
+    'weekly' => 52,
+    'fortnightly' => 26,
+    'monthly' => 12,
+    'quarterly' => 4,
+    'half_yearly' => 2,
+    _ => 1,
+  },
+};
 
 /// Merchants (lower-case substring of the normalised name) that are
 /// subscriptions by nature.
@@ -122,6 +160,10 @@ class Series {
     required this.isSubscription,
     required this.status,
     required this.anchorDay,
+    this.manual = false,
+    this.edited = false,
+    this.stopped = false,
+    this.accountId,
   });
   final String key, merchant, cadence;
   final int intervalDays;
@@ -142,6 +184,21 @@ class Series {
   final int anchorDay;
   PriceIncrease? priceIncrease;
   final List<String> flags = [];
+
+  /// Added by hand (not found in the ledger).
+  final bool manual;
+
+  /// Found in the ledger, then changed by the user (name, price, cadence,
+  /// next date, card or category).
+  final bool edited;
+
+  /// The user said they stopped it, and no charge came after. It is kept out
+  /// of every total, like a lapsed series ([status] is `lapsed`).
+  final bool stopped;
+
+  /// The card or account the user said it is billed to, else null (then the
+  /// last charge says).
+  final String? accountId;
 }
 
 CalDate addMonths(CalDate d, int months, [int? anchorDay]) {
@@ -155,12 +212,16 @@ CalDate addMonths(CalDate d, int months, [int? anchorDay]) {
 }
 
 CalDate advance(CalDate d, String cadence, [int? anchorDay]) =>
-    switch (cadence) {
-      'weekly' => d.addDays(7),
-      'fortnightly' => d.addDays(14),
-      'monthly' => addMonths(d, 1, anchorDay),
-      'quarterly' => addMonths(d, 3, anchorDay),
-      _ => addMonths(d, 12, anchorDay),
+    switch (customEveryDays(cadence)) {
+      final n? => d.addDays(n),
+      null => switch (cadence) {
+        'weekly' => d.addDays(7),
+        'fortnightly' => d.addDays(14),
+        'monthly' => addMonths(d, 1, anchorDay),
+        'quarterly' => addMonths(d, 3, anchorDay),
+        'half_yearly' => addMonths(d, 6, anchorDay),
+        _ => addMonths(d, 12, anchorDay),
+      },
     };
 
 (String, int)? _classify(List<int> gaps) {
@@ -357,7 +418,7 @@ bool forgotten(Series s, {required bool reviewed}) =>
     !reviewed &&
     s.status != 'lapsed' &&
     s.occurrences >= forgottenAfterCharges &&
-    const {'monthly', 'quarterly', 'yearly'}.contains(s.cadence);
+    const {'monthly', 'quarterly', 'half_yearly', 'yearly'}.contains(s.cadence);
 
 /// Expected charge dates of an active/due series in [start, end] inclusive.
 List<CalDate> occurrencesBetween(Series s, CalDate start, CalDate end) {
@@ -382,7 +443,8 @@ int monthlyCostMinor(Series s) {
     'fortnightly' => 26 / 12,
     'monthly' => 1.0,
     'quarterly' => 1 / 3,
-    _ => 1 / 12,
+    'half_yearly' => 1 / 6,
+    _ => perYear(s.cadence) / 12,
   };
   return roundHalfEven(s.typicalAmountMinor * factor);
 }
