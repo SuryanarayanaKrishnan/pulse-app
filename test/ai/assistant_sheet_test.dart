@@ -235,6 +235,25 @@ void main() {
     }
   });
 
+  testWidgets('at very large text sizes the "+" stays clear of the tab bar', (
+    t,
+  ) async {
+    for (final scale in [1.0, 1.3, 2.0, 3.1]) {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(t, access: AssistantAccess.ready, openSheet: false);
+      final add = t.getRect(find.byKey(const Key('quick_add')));
+      final screen = t.view.physicalSize.height / t.view.devicePixelRatio;
+      final barTop = screen - 56 * scale.clamp(1.0, 1.3);
+      expect(add.bottom, lessThan(barTop), reason: 'text x$scale');
+      expect(
+        add.bottom,
+        lessThan(t.getRect(find.text('Home')).top),
+        reason: 'text x$scale: above the labels',
+      );
+    }
+  });
+
   testWidgets(
     'the "+" hides while the page scrolls and comes back when it stops',
     (t) async {

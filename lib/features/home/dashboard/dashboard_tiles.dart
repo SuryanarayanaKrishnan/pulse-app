@@ -239,7 +239,15 @@ class _Figure extends StatelessWidget {
           children: [
             Expanded(child: Text(label, style: context.tt.bodySmall)),
             const SizedBox(width: Space.sm),
-            amount,
+            // The largest text sizes: the amount shrinks to fit, never
+            // spills past the card.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: amount,
+              ),
+            ),
           ],
         ),
       );
