@@ -78,7 +78,10 @@ class StackedBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(height),
       child: SizedBox(
         height: height,
+        // Stretch, so each childless segment fills the bar's height instead
+        // of collapsing to zero and leaving the bar invisible.
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < slices.length; i++) ...[
               if (i > 0)
