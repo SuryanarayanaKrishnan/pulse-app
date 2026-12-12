@@ -122,9 +122,21 @@ abstract class PulseRepository {
 
   /// Adds dated payments from an imported sheet. Ones already imported
   /// (same day, amount, name and category) are skipped, so importing the same
-  /// file twice changes nothing. Returns how many were added. Only the
+  /// file twice changes nothing; so are ones Pulse already has from a bank.
+  /// [skip] leaves out rows the person unticked in the preview; [force] adds
+  /// rows the preview called duplicates but the person says are new. Both
+  /// hold indexes into [txs]. Returns how many were added. Only the
   /// on-device ledger takes them; others add none.
-  Future<int> importTransactions(List<ImportedTransaction> txs) async => 0;
+  Future<int> importTransactions(
+    List<ImportedTransaction> txs, {
+    Set<int> skip = const {},
+    Set<int> force = const {},
+  }) async => 0;
+
+  /// What [importTransactions] would do with each row, in order, without
+  /// writing anything: the preview's "new" and "already in Pulse" marks.
+  Future<List<ImportCheck>> checkImport(List<ImportedTransaction> txs) async =>
+      [for (final _ in txs) const ImportCheck(ImportVerdict.add)];
 
   // ---- budget & categories ------------------------------------------------
 

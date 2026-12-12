@@ -182,6 +182,29 @@ List<List<String>> _sheetRows(String xml, List<String> shared) {
 
 /// A money cell in fils: "2,200.00", "AED 1,200", "(120)", "-45", "1.234,50".
 /// Null when the cell is not a number.
+/// The currency an amount cell or a currency cell names, as an ISO code:
+/// `\$12.00` -> USD, `EUR 5` -> EUR, `AED 1,200` or `Dhs 40` -> AED. Null
+/// when the cell names none, so the caller can fall back to the sheet's
+/// currency column, then AED. Before this, `\$12` was imported as AED 12.
+String? amountCurrency(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return null;
+  if (RegExp(r'\baed\b|\bdhs?\b|د\.إ', caseSensitive: false).hasMatch(s) ||
+      RegExp(r'^(aed|dhs?)', caseSensitive: false).hasMatch(s)) {
+    return 'AED';
+  }
+  final code = RegExp(
+    r'(?:^|[^a-z])(usd|eur|gbp|inr|sar|qar|kwd|bhd|omr|pkr|php|egp|jpy|cad|aud|chf|cny|sgd|try|lkr|npr)(?:[^a-z]|$)',
+    caseSensitive: false,
+  ).firstMatch(s);
+  if (code != null) return code.group(1)!.toUpperCase();
+  if (s.contains(r'$')) return 'USD';
+  if (s.contains('€')) return 'EUR';
+  if (s.contains('£')) return 'GBP';
+  if (s.contains('₹')) return 'INR';
+  return null;
+}
+
 int? parseAmountMinor(String raw) {
   var s = raw.trim();
   if (s.isEmpty) return null;
@@ -191,7 +214,13 @@ int? parseAmountMinor(String raw) {
     s = s.substring(1, s.length - 1);
   }
   s = s
-      .replaceAll(RegExp(r'aed|dhs?|د\.إ', caseSensitive: false), '')
+      .replaceAll(
+        RegExp(
+          r'aed|dhs?|د\.إ|\b(usd|eur|gbp|inr|sar|qar|kwd)\b|[$€£₹]',
+          caseSensitive: false,
+        ),
+        '',
+      )
       .replaceAll(RegExp(r'[\s\u00A0]'), '');
   if (s.startsWith('-')) {
     neg = true;
@@ -613,6 +642,11 @@ class SheetLabel {
   String group;
   bool isIncome;
 
+  /// The category the exporting app filed this label under, when the ledger
+  /// carries one beside the merchant ("Groceries" for a shop name). Mapping
+  /// prefers it: the user already categorised their history once.
+  String categoryLabel = '';
+
   /// Budget per month, `yyyy-MM-01` → fils.
   final Map<String, int> budget = {};
 
@@ -629,12 +663,58 @@ class SheetTx {
     required this.note,
     required this.minor,
     required this.isIncome,
+    this.categoryLabel = '',
+    this.group = '',
+    this.method = '',
+    this.splitId = '',
+    this.source = '',
+    this.currency = 'AED',
   });
   final DateTime date;
   final String label;
   final String note;
   final int minor;
   final bool isIncome;
+
+  /// ISO code of [minor]'s currency: the row's own symbol or code, else the
+  /// sheet's currency column, else AED.
+  final String currency;
+
+  /// The exporting app's own category for this row, '' when it has none.
+  final String categoryLabel;
+
+  /// The sheet's own group for this row, preserved verbatim.
+  final String group;
+
+  /// How it was paid, verbatim ("Credit card", an account name...).
+  final String method;
+
+  /// The sheet's split identifier linking this row to its split, verbatim.
+  final String splitId;
+
+  /// Where the row came from in the sheet's own words, verbatim.
+  final String source;
+}
+
+/// One who-owes-whom row from a splits tab, kept aside: preserved for the
+/// splits feature, never counted as spending a second time.
+class SheetSplit {
+  const SheetSplit({
+    required this.person,
+    required this.label,
+    required this.minor,
+    this.date,
+    this.settled,
+    this.note = '',
+  });
+  final String person;
+  final String label;
+  final int minor;
+  final DateTime? date;
+
+  /// True/false when the sheet says; null when it does not.
+  final bool? settled;
+  final String note;
 }
 
 class SheetAnalysis {
@@ -644,6 +724,18 @@ class SheetAnalysis {
   final List<String> warnings = [];
   final List<String> sheetsRead = [];
   final Set<SheetKind> kinds = {};
+
+  /// The sheet's own taxonomy from its config tab, verbatim and in order:
+  /// group → its items. Custom groups/items are preserved exactly, never
+  /// renamed into Pulse defaults without the user choosing that.
+  final Map<String, List<String>> taxonomy = {};
+
+  /// People and payment methods the config tab lists, verbatim.
+  final List<String> people = [];
+  final List<String> methods = [];
+
+  /// Who-owes-whom rows from a splits tab, preserved, not spent twice.
+  final List<SheetSplit> splits = [];
 
   /// Months of dated history found (ledger or Actual rows).
   int get historyMonths {
@@ -667,7 +759,7 @@ String monthKey(int y, int m) =>
     '${y.toString().padLeft(4, '0')}-${m.toString().padLeft(2, '0')}-01';
 
 bool _isIncomeText(String s) => RegExp(
-  r'\b(income|salary|salaries|earnings?|wages?|bonus)\b',
+  r'\b(income|salary|salaries|earnings?|wages?|bonus|inflow|paychecks?|payroll)\b',
   caseSensitive: false,
 ).hasMatch(s);
 
@@ -692,11 +784,39 @@ SheetAnalysis analyzeSheets(
   final notes = <String>[];
   sheets.forEach((name, rows) {
     if (_isDebtLog(rows)) {
-      // Say so only where it would otherwise have been read as payments.
-      if (_readLedger(rows) != null)
+      // Who owes whom is preserved as splits, never counted as spending
+      // a second time and never silently dropped.
+      final splits = _readSplits(rows);
+      if (splits.isNotEmpty) {
+        out.splits.addAll(splits);
+        out.sheetsRead.add(name);
+        notes.add(
+          'Kept the "$name" tab as ${splits.length} '
+          '${splits.length == 1 ? 'split' : 'splits'}: who owes whom, '
+          'not counted as spending again.',
+        );
+      } else if (_readLedger(rows) != null) {
         notes.add(
           'Left out the "$name" tab: it lists who owes whom, not your spending.',
         );
+      }
+      return;
+    }
+    final config = _readConfig(rows);
+    if (config != null) {
+      config.taxonomy.forEach((group, items) {
+        final kept = out.taxonomy.putIfAbsent(group, () => []);
+        for (final item in items) {
+          if (!kept.contains(item)) kept.add(item);
+        }
+      });
+      for (final p in config.people) {
+        if (!out.people.contains(p)) out.people.add(p);
+      }
+      for (final m in config.methods) {
+        if (!out.methods.contains(m)) out.methods.add(m);
+      }
+      out.sheetsRead.add(name);
       return;
     }
     final ledger = _readLedger(rows);
@@ -774,6 +894,8 @@ SheetAnalysis analyzeSheets(
           );
           l.txCount++;
           l.txTotalMinor += t.minor;
+          if (l.categoryLabel.isEmpty) l.categoryLabel = t.categoryLabel;
+          if (l.group.isEmpty) l.group = t.group;
           out.transactions.add(t);
         }
         out.warnings.addAll((r.$2 as _Ledger).warnings);
@@ -804,6 +926,34 @@ SheetAnalysis analyzeSheets(
         }
       case SheetKind.unknown:
         break;
+    }
+  }
+  // Every taxonomy item reaches the mapping preview, even one with no
+  // budget or payment yet: the user's structure is preserved exactly,
+  // and they choose where each item goes.
+  out.taxonomy.forEach((group, items) {
+    for (final item in items) {
+      final l = out.labels.putIfAbsent(
+        _key(item),
+        () => SheetLabel(item, group: group, isIncome: _isIncomeText(group)),
+      );
+      if (l.group.isEmpty) l.group = group;
+    }
+  });
+  for (final t in out.transactions) {
+    if (t.method.isNotEmpty && !out.methods.contains(t.method))
+      out.methods.add(t.method);
+  }
+  // No tab vanishes silently: anything not read is named, so the user
+  // can tell a notes tab was left out on purpose.
+  if (sheets.length > 1) {
+    for (final name in sheets.keys) {
+      if (!out.sheetsRead.contains(name) &&
+          !out.warnings.join(' ').contains('"$name"'))
+        out.warnings.add(
+          'Left out the "$name" tab: it does not look like a budget, '
+          'payments, config or splits.',
+        );
     }
   }
   if (out.isEmpty) {
@@ -1004,10 +1154,67 @@ bool _isDebtLog(List<List<String>> rows) {
 bool _has(String h, List<String> words) =>
     words.any((w) => RegExp('(^|[^a-z])$w([^a-z]|\$)').hasMatch(h));
 
-_Ledger? _readLedger(List<List<String>> rows) {
-  int? hdr;
-  var dateCol = -1, amountCol = -1, debitCol = -1, creditCol = -1;
-  var itemCol = -1, groupCol = -1, noteCol = -1, typeCol = -1;
+class _Config {
+  final Map<String, List<String>> taxonomy = {};
+  final List<String> people = [];
+  final List<String> methods = [];
+}
+
+/// A config/lists tab: the sheet's own taxonomy (Group → Item) beside
+/// people and payment-method lists. Recognised by its headers, and only
+/// when it is not a ledger (no date+amount) or a monthly grid (no month
+/// columns), so a budget tab is never mistaken for config.
+_Config? _readConfig(List<List<String>> rows) {
+  for (var r = 0; r < rows.length && r < 8; r++) {
+    final h = [for (final c in rows[r]) c.trim().toLowerCase()];
+    int find(List<String> words) {
+      for (var i = 0; i < h.length; i++) {
+        if (_has(h[i], words)) return i;
+      }
+      return -1;
+    }
+
+    final groupCol = find(['group', 'bucket', 'section']);
+    final itemCol = find(['item', 'category', 'name']);
+    if (groupCol < 0 || itemCol < 0 || groupCol == itemCol) continue;
+    if (find(['date', 'when', 'day', 'posted']) >= 0 &&
+        find(['amount', 'amt', 'value', 'cost', 'aed']) >= 0)
+      return null;
+    // Month columns may be names or exported date serials shown as "Jan".
+    final months = h
+        .where((c) => _monthOfName(c) != null || _monthOfSerial(c) != null)
+        .length;
+    if (months >= 3) return null;
+    final peopleCol = find(['people', 'person', 'friends', 'names']);
+    final methodCol = find(['methods', 'method', 'payment methods']);
+    String cell(List<String> row, int c) =>
+        c >= 0 && c < row.length ? row[c].trim() : '';
+    final out = _Config();
+    var group = '';
+    for (var i = r + 1; i < rows.length; i++) {
+      final g = cell(rows[i], groupCol);
+      if (g.isNotEmpty) group = g;
+      final item = cell(rows[i], itemCol);
+      if (group.isNotEmpty && item.isNotEmpty && !_totalRow.hasMatch(item)) {
+        final items = out.taxonomy.putIfAbsent(group, () => []);
+        if (!items.contains(item)) items.add(item);
+      }
+      final person = cell(rows[i], peopleCol);
+      if (person.isNotEmpty && !out.people.contains(person))
+        out.people.add(person);
+      final method = cell(rows[i], methodCol);
+      if (method.isNotEmpty && !out.methods.contains(method))
+        out.methods.add(method);
+    }
+    final items = out.taxonomy.values.fold(0, (a, l) => a + l.length);
+    return items >= 2 ? out : null;
+  }
+  return null;
+}
+
+/// Who-owes-whom rows, preserved exactly: person, what for, how much,
+/// when, and whether the sheet says it is settled.
+List<SheetSplit> _readSplits(List<List<String>> rows) {
   for (var r = 0; r < rows.length && r < 8; r++) {
     final h = [for (final c in rows[r]) c.trim().toLowerCase()];
     int find(List<String> words, {int skip = -1}) {
@@ -1017,28 +1224,127 @@ _Ledger? _readLedger(List<List<String>> rows) {
       return -1;
     }
 
+    final personCol = find(['person', 'who', 'friend', 'owes', 'owed by']);
+    final amountCol = find(['amount', 'amt', 'value', 'aed', 'share']);
+    if (personCol < 0 || amountCol < 0) continue;
+    final dateCol = find(['date', 'when', 'day']);
+    final labelCol = find([
+      'item',
+      'description',
+      'details',
+      'for',
+      'note',
+      'notes',
+    ], skip: personCol);
+    final settledCol = find(['settled', 'status', 'paid']);
+    String cell(List<String> row, int c) =>
+        c >= 0 && c < row.length ? row[c].trim() : '';
+    final dayFirst = detectDayFirst([
+      for (var i = r + 1; i < rows.length; i++) cell(rows[i], dateCol),
+    ]);
+    final out = <SheetSplit>[];
+    for (var i = r + 1; i < rows.length; i++) {
+      final person = cell(rows[i], personCol);
+      final minor = parseAmountMinor(cell(rows[i], amountCol))?.abs();
+      if (person.isEmpty || minor == null || minor == 0) continue;
+      final settledText = cell(rows[i], settledCol).toLowerCase();
+      out.add(
+        SheetSplit(
+          person: person,
+          label: cell(rows[i], labelCol),
+          minor: minor,
+          date: dateCol < 0
+              ? null
+              : parseDateCell(cell(rows[i], dateCol), dayFirst: dayFirst),
+          settled: settledText.isEmpty
+              ? null
+              : RegExp(r'^(yes|y|true|settled|paid|done)')
+                    .hasMatch(settledText),
+        ),
+      );
+    }
+    return out;
+  }
+  return const [];
+}
+
+/// An offer row that wandered into a ledger (a pasted promo, an app's
+/// "offers" export): never a payment, however many AED figures it carries.
+/// Deliberately narrow phrases, so a real merchant is not dropped.
+final _promoRow = RegExp(
+  r'cashback offer|pre-?approved|you could earn|earn up to|'
+  r'limited[- ]time offer|apply now|offer ends|promotional offer',
+  caseSensitive: false,
+);
+
+_Ledger? _readLedger(List<List<String>> rows) {
+  int? hdr;
+  var dateCol = -1, amountCol = -1, debitCol = -1, creditCol = -1;
+  var itemCol = -1, groupCol = -1, noteCol = -1, typeCol = -1, catCol = -1;
+  var methodCol = -1, splitCol = -1, sourceCol = -1, currencyCol = -1;
+  for (var r = 0; r < rows.length && r < 8; r++) {
+    final h = [for (final c in rows[r]) c.trim().toLowerCase()];
+    int find(List<String> words, {int skip = -1}) {
+      for (var i = 0; i < h.length; i++) {
+        if (i != skip && _has(h[i], words)) return i;
+      }
+      return -1;
+    }
+
+    int findExact(String word, {int skip = -1}) {
+      for (var i = 0; i < h.length; i++) {
+        if (i != skip && h[i] == word) return i;
+      }
+      return -1;
+    }
+
     final d = find(['date', 'when', 'day', 'posted']);
     final a = find(['amount', 'amt', 'value', 'cost', 'aed', 'price', 'total']);
-    final db = find(['debit', 'withdrawal', 'withdrawals', 'paid out']);
-    final cr = find(['credit', 'deposit', 'deposits', 'paid in']);
+    // YNAB exports Outflow/Inflow; bank exports Debit/Credit.
+    final db = find([
+      'debit',
+      'withdrawal',
+      'withdrawals',
+      'paid out',
+      'outflow',
+      'money out',
+    ]);
+    final cr = find([
+      'credit',
+      'deposit',
+      'deposits',
+      'paid in',
+      'inflow',
+      'money in',
+    ]);
     if (d >= 0 && (a >= 0 || db >= 0 || cr >= 0)) {
       hdr = r;
       dateCol = d;
       amountCol = a;
       debitCol = db;
       creditCol = cr;
+      // A merchant column beats a category column when both exist (other
+      // apps export both); the category is kept beside it, not instead.
       itemCol = find([
-        'item',
-        'category',
-        'description',
         'merchant',
         'payee',
-        'name',
-        'details',
+        'description',
         'narration',
         'particulars',
       ], skip: d);
+      if (itemCol < 0) {
+        // Word priority, not column order: Goodbudget's Envelope sits
+        // before its Name, and the name is the merchant.
+        for (final w in ['item', 'name', 'category', 'envelope', 'details']) {
+          itemCol = find([w], skip: d);
+          if (itemCol >= 0) break;
+        }
+      }
+      catCol = findExact('category', skip: itemCol);
+      if (catCol < 0) catCol = findExact('envelope', skip: itemCol);
+      if (catCol < 0) catCol = find(['category'], skip: itemCol);
       groupCol = find(['group', 'bucket', 'section'], skip: itemCol);
+      if (groupCol == catCol) groupCol = -1;
       noteCol = find([
         'comment',
         'comments',
@@ -1047,7 +1353,14 @@ _Ledger? _readLedger(List<List<String>> rows) {
         'memo',
         'remarks',
       ], skip: itemCol);
-      typeCol = find(['type', 'kind', 'direction']);
+      // Mint's "Transaction Type", Money Manager's "Income/Expense".
+      typeCol = find(['type', 'kind', 'direction', 'income/expense']);
+      // Preserved verbatim, never used to guess: how it was paid, which
+      // split it belongs to, and where the row came from.
+      methodCol = find(['method', 'payment method', 'paid via', 'account']);
+      splitCol = find(['splitid', 'split id', 'split']);
+      sourceCol = find(['source', 'origin']);
+      currencyCol = find(['currency', 'ccy', 'curr']);
       break;
     }
   }
@@ -1058,40 +1371,107 @@ _Ledger? _readLedger(List<List<String>> rows) {
     for (var r = hdr + 1; r < rows.length; r++) cell(rows[r], dateCol),
   ];
   final dayFirst = detectDayFirst(dateCells);
+  // Signed exports (Monarch, Goodbudget, many bank apps) write spends
+  // negative and income positive; a personal sheet writes spends positive
+  // and only refunds negative. The majority sign is the spend sign; a tie
+  // is settled by whether the positive rows read as income. Before this,
+  // a signed salary was imported as a spend.
+  var neg = 0, pos = 0, posIncomeish = 0;
+  if (amountCol >= 0) {
+    for (var r = hdr + 1; r < rows.length; r++) {
+      // Only rows that will become payments vote on the sign convention:
+      // an offer row or a dateless total must not flip it.
+      if (parseDateCell(cell(rows[r], dateCol), dayFirst: dayFirst) == null ||
+          cell(rows[r], itemCol).isEmpty ||
+          _promoRow.hasMatch(cell(rows[r], itemCol)) ||
+          _promoRow.hasMatch(cell(rows[r], catCol)))
+        continue;
+      final v = parseAmountMinor(cell(rows[r], amountCol));
+      if (v == null || v == 0) continue;
+      if (v < 0) {
+        neg++;
+      } else {
+        pos++;
+        if (_isIncomeText(cell(rows[r], itemCol)) ||
+            _isIncomeText(cell(rows[r], catCol)) ||
+            _isIncomeText(cell(rows[r], groupCol)))
+          posIncomeish++;
+      }
+    }
+  }
+  final signedSpends = neg > pos || (neg == pos && neg > 0 && posIncomeish > 0);
   final txs = <SheetTx>[];
-  var skipped = 0;
+  var skipped = 0, promos = 0;
   for (var r = hdr + 1; r < rows.length; r++) {
     final row = rows[r];
     final date = parseDateCell(cell(row, dateCol), dayFirst: dayFirst);
     int? minor;
     var income = false;
     if (amountCol >= 0) {
-      minor = parseAmountMinor(cell(row, amountCol));
-      if (minor != null && minor < 0) minor = -minor;
+      final v = parseAmountMinor(cell(row, amountCol));
+      if (v != null && v != 0) {
+        minor = v.abs();
+        // Negative in a positive-spend sheet is a refund/credit back.
+        income = signedSpends ? v > 0 : v < 0;
+        if (!signedSpends && v > 0) income = false;
+      }
     }
     if (minor == null || minor == 0) {
       final dv = debitCol >= 0 ? parseAmountMinor(cell(row, debitCol)) : null;
       final cv = creditCol >= 0 ? parseAmountMinor(cell(row, creditCol)) : null;
       if (dv != null && dv != 0) {
         minor = dv.abs();
+        income = false;
       } else if (cv != null && cv != 0) {
         minor = cv.abs();
         income = true;
       }
     }
-    if (typeCol >= 0 &&
-        RegExp(
-          r'income|credit|deposit',
-          caseSensitive: false,
-        ).hasMatch(cell(row, typeCol)))
+    // An explicit type column outranks sign and group guesses.
+    final type = cell(row, typeCol);
+    var typeDecided = true;
+    if (RegExp(
+      r'^(income|credit|deposit|inflow|in)$',
+      caseSensitive: false,
+    ).hasMatch(type)) {
       income = true;
+    } else if (RegExp(
+      r'^(expense|debit|withdrawal|outflow|out|spend|payment)$',
+      caseSensitive: false,
+    ).hasMatch(type)) {
+      income = false;
+    } else if (typeCol >= 0 &&
+        RegExp(r'income|credit|deposit', caseSensitive: false).hasMatch(type)) {
+      income = true;
+    } else {
+      typeDecided = false;
+    }
     final label = cell(row, itemCol);
+    final category = cell(row, catCol);
+    if (_promoRow.hasMatch(label) || _promoRow.hasMatch(category)) {
+      promos++;
+      continue;
+    }
     if (date == null || minor == null || minor == 0 || label.isEmpty) {
       if (row.any((c) => c.trim().isNotEmpty)) skipped++;
       continue;
     }
     final group = cell(row, groupCol);
-    if (_isIncomeText(group)) income = true;
+    final amountCells = [
+      cell(row, amountCol),
+      cell(row, debitCol),
+      cell(row, creditCol),
+    ];
+    final currency =
+        amountCells.map(amountCurrency).whereType<String>().firstOrNull ??
+        amountCurrency(cell(row, currencyCol)) ??
+        'AED';
+    if (!typeDecided && (_isIncomeText(group) || _isIncomeText(category))) {
+      // A category/group that says income settles a positive row; it does
+      // not flip a signed spend (a "Salary" category refund stays a spend
+      // reversal only when the sheet's own sign says so).
+      if (!signedSpends || income) income = true;
+    }
     txs.add(
       SheetTx(
         date: date,
@@ -1099,6 +1479,12 @@ _Ledger? _readLedger(List<List<String>> rows) {
         note: cell(row, noteCol),
         minor: minor,
         isIncome: income,
+        categoryLabel: category == label ? '' : category,
+        group: group,
+        method: cell(row, methodCol),
+        splitId: cell(row, splitCol),
+        source: cell(row, sourceCol),
+        currency: currency,
       ),
     );
   }
@@ -1108,6 +1494,10 @@ _Ledger? _readLedger(List<List<String>> rows) {
       skipped == 1
           ? '1 row had no date or amount and was left out.'
           : '$skipped rows had no date or amount and were left out.',
+    if (promos > 0)
+      promos == 1
+          ? '1 offer row was left out: it is not a payment.'
+          : '$promos offer rows were left out: they are not payments.',
   ]);
 }
 

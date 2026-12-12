@@ -310,9 +310,9 @@ class _HistorySheet extends ConsumerWidget {
     return SheetScaffold(
       title: 'Fill past months?',
       subtitle:
-          'A statement brings in your last month as history, so your '
-          'spending and budget have something to go on. Or start fresh '
-          'from today.',
+          'A statement, your bank emails or the sheet you kept before bring '
+          'in past months, so your spending and budget have something to go '
+          'on. Or start fresh from today.',
       child: RowGroup(
         padding: EdgeInsets.zero,
         indent: ListRow.leadingInset,
@@ -353,6 +353,17 @@ class _HistorySheet extends ConsumerWidget {
                 if (ok && context.mounted) Navigator.of(context).maybePop();
               },
             ),
+          ListRow(
+            key: const Key('setup-import'),
+            leading: IconWell(Icons.table_view_rounded, color: c.calm),
+            title: 'Move from a sheet or another app',
+            subtitle: 'Excel, Google Sheets, CSV or a budget app export.',
+            chevron: true,
+            onTap: () async {
+              await context.push<void>(Routes.budgetImport);
+              if (context.mounted) Navigator.of(context).maybePop();
+            },
+          ),
           ListRow(
             key: const Key('setup-start-fresh'),
             leading: IconWell(Icons.today_rounded, color: c.calm),
