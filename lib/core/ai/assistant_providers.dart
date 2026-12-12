@@ -42,6 +42,26 @@ class AppAssistantServices implements AssistantServices {
   }
 
   @override
+  Future<List<GoalStatusLine>> goalStatus() async => [
+    for (final v in await ref.read(goalsProvider.future))
+      GoalStatusLine(
+        name: v.record.name,
+        paydown: v.isPaydown,
+        // A pay down goal counts what has been paid off out of the debt
+        // there was to clear, so both kinds read "X of Y".
+        currentMinor: v.isPaydown
+            ? v.record.startMinor - v.state.currentMinor
+            : v.state.currentMinor,
+        targetMinor: v.isPaydown
+            ? v.record.startMinor - v.record.targetMinor
+            : v.record.targetMinor,
+        pace: v.pace.name,
+        targetDate: v.record.targetDate,
+        projected: v.projected,
+      ),
+  ];
+
+  @override
   Future<List<GoalBrief>> savingGoals() async => [
     for (final v in await ref.read(goalsProvider.future))
       if (!v.isPaydown &&

@@ -4,6 +4,8 @@
 /// implementation (Riverpod) is in `assistant_providers.dart`.
 library;
 
+import '../engine/dates.dart';
+
 /// A saving goal still being paid into, for answers that weigh a spend
 /// against it.
 class GoalBrief {
@@ -12,6 +14,30 @@ class GoalBrief {
 
   /// What goes into it each month (planned or suggested), in fils.
   final int monthlyMinor;
+}
+
+/// Where one goal stands, for "how are my goals doing".
+class GoalStatusLine {
+  const GoalStatusLine({
+    required this.name,
+    required this.paydown,
+    required this.currentMinor,
+    required this.targetMinor,
+    required this.pace,
+    this.targetDate,
+    this.projected,
+  });
+  final String name;
+
+  /// A debt being paid off rather than money being saved.
+  final bool paydown;
+
+  /// Saved (or paid off) so far, and the whole target, in fils.
+  final int currentMinor, targetMinor;
+
+  /// One of done, paused, onTrack, behind, noDeadline, noPace.
+  final String pace;
+  final CalDate? targetDate, projected;
 }
 
 class SubLine {
@@ -106,6 +132,9 @@ abstract interface class AssistantServices {
   Future<bool> confirmBuy(String id, {double? price});
   Future<void> skipBuy(String id);
   Future<void> remindBuyTomorrow(String id);
+
+  /// Every goal with where it stands, in the order the Goals screen shows.
+  Future<List<GoalStatusLine>> goalStatus();
 
   /// Saving goals that are active, not done and have a monthly amount,
   /// in the order the Goals screen shows them.
