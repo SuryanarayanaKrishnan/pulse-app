@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
+import '../../core/engine/types.dart';
+import '../../core/engine/unread_message.dart';
 import '../../core/learning/learning_controller.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -172,6 +174,37 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
     }
   }
 
+  /// One tap: books the message with its best guess (amount, currency,
+  /// direction, card digits). The statement check settles it later.
+  Future<void> _addUnread(UnreadMessage u) async {
+    final g = u.guess;
+    final p = ref.read(ingestPipelineProvider);
+    if (g == null || p == null || _busy) return;
+    _busy = true;
+    Haptics.light();
+    try {
+      await p.addUnread(
+        u.id,
+        amountMinor: g.amountMinor,
+        currency: g.currency,
+        direction: g.direction,
+        last4: g.last4,
+      );
+      ref.invalidate(unreadMessagesProvider);
+      ref.invalidate(reviewInboxProvider);
+      await _afterChange();
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _dismissUnread(UnreadMessage u) async {
+    final p = ref.read(ingestPipelineProvider);
+    if (p == null) return;
+    await p.dismissUnread(u.id);
+    ref.invalidate(unreadMessagesProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
@@ -190,7 +223,9 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
         decisions.add(i);
       }
     }
-    final total = checks.length + decisions.length;
+    final unread =
+        ref.watch(unreadMessagesProvider).value ?? const <UnreadMessage>[];
+    final total = checks.length + decisions.length + unread.length;
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
@@ -238,6 +273,16 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
                   : ListView(
                       padding: const EdgeInsets.only(bottom: Space.xl),
                       children: [
+                        if (unread.isNotEmpty) ...[
+                          const _Heading("Couldn't read, tap to review"),
+                          for (final u in unread)
+                            _UnreadRow(
+                              key: ValueKey('review-unread-${u.id}'),
+                              u,
+                              onAdd: () => _addUnread(u),
+                              onDismiss: () => _dismissUnread(u),
+                            ),
+                        ],
                         if (decisions.isNotEmpty) ...[
                           const _Heading('Needs your call'),
                           for (final d in decisions)
@@ -455,6 +500,82 @@ class _DecisionRow extends StatelessWidget {
                   ),
                 ],
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A bank or wallet message nothing could read: what it says, the best
+/// guess, and one tap to add it (or set it aside).
+class _UnreadRow extends StatelessWidget {
+  const _UnreadRow(
+    this.u, {
+    super.key,
+    required this.onAdd,
+    required this.onDismiss,
+  });
+  final UnreadMessage u;
+  final VoidCallback onAdd;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = u.guess;
+    final amount = g == null
+        ? null
+        : g.currency == 'AED'
+        ? Money.aed(g.amountMinor / 100)
+        : '${g.currency} ${(g.amountMinor / 100).toStringAsFixed(2)}';
+    final verb = g?.direction == Direction.credit ? 'in' : 'spent';
+    final from = u.sender == null ? '' : '${u.sender}, ';
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.gutter,
+        vertical: Space.sm,
+      ),
+      child: SurfaceCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              amount == null ? 'A message about money' : '$amount $verb?',
+              style: context.tt.titleSmall,
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              '$from${DateFormat('d MMM, HH:mm').format(u.receivedAt.toLocal())}',
+              style: context.tt.bodySmall,
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              u.text,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.bodySmall,
+            ),
+            const SizedBox(height: Space.md),
+            Row(
+              children: [
+                Expanded(
+                  child: PrimaryButton(
+                    key: ValueKey('review-unread-skip-${u.id}'),
+                    label: 'Not a payment',
+                    secondary: true,
+                    onPressed: onDismiss,
+                  ),
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: PrimaryButton(
+                    key: ValueKey('review-unread-add-${u.id}'),
+                    label: 'Add it',
+                    onPressed: g == null ? null : onAdd,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

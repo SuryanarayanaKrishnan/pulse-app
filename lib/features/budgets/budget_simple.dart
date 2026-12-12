@@ -436,19 +436,11 @@ class _LineRow extends StatelessWidget {
                         ),
                       ),
                       if (onCover != null)
-                        Pressable(
+                        OutlineAction(
+                          'Cover it',
                           key: Key('cover_line_${l.category.id}'),
+                          semanticLabel: 'Cover ${l.category.label}',
                           onTap: onCover,
-                          child: Semantics(
-                            button: true,
-                            child: Text(
-                              'Cover it',
-                              style: context.tt.bodySmall!.copyWith(
-                                color: c.accent,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
                         ),
                     ],
                   ),

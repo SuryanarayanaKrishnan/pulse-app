@@ -24,34 +24,37 @@ class Sparkline extends StatelessWidget {
     final minV = values.reduce((a, b) => a < b ? a : b);
     final maxV = values.reduce((a, b) => a > b ? a : b);
     final pad = (maxV - minV) * 0.1 + 1;
-    return SizedBox(
-      height: height,
-      child: LineChart(
-        LineChartData(
-          minY: minV - pad,
-          maxY: maxV + pad,
-          gridData: const FlGridData(show: false),
-          borderData: FlBorderData(show: false),
-          titlesData: const FlTitlesData(show: false),
-          lineTouchData: const LineTouchData(enabled: false),
-          lineBarsData: [
-            LineChartBarData(
-              spots: [
-                for (var i = 0; i < values.length; i++)
-                  FlSpot(i.toDouble(), values[i]),
-              ],
-              isCurved: true,
-              curveSmoothness: 0.25,
-              preventCurveOverShooting: true,
-              barWidth: 2,
-              color: c,
-              isStrokeCapRound: true,
-              dotData: const FlDotData(show: false),
-            ),
-          ],
+    // Decoration beside a figure that already says the change in words.
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: height,
+        child: LineChart(
+          LineChartData(
+            minY: minV - pad,
+            maxY: maxV + pad,
+            gridData: const FlGridData(show: false),
+            borderData: FlBorderData(show: false),
+            titlesData: const FlTitlesData(show: false),
+            lineTouchData: const LineTouchData(enabled: false),
+            lineBarsData: [
+              LineChartBarData(
+                spots: [
+                  for (var i = 0; i < values.length; i++)
+                    FlSpot(i.toDouble(), values[i]),
+                ],
+                isCurved: true,
+                curveSmoothness: 0.25,
+                preventCurveOverShooting: true,
+                barWidth: 2,
+                color: c,
+                isStrokeCapRound: true,
+                dotData: const FlDotData(show: false),
+              ),
+            ],
+          ),
+          duration: Motion.slow,
+          curve: Motion.curve,
         ),
-        duration: Motion.slow,
-        curve: Motion.curve,
       ),
     );
   }
@@ -74,24 +77,31 @@ class StackedBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = slices.fold(0.0, (a, s) => a + s.value);
     if (total <= 0) return SizedBox(height: height);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
-      child: SizedBox(
-        height: height,
-        // Stretch, so each childless segment fills the bar's height instead
-        // of collapsing to zero and leaving the bar invisible.
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < slices.length; i++) ...[
-              if (i > 0)
-                SizedBox(width: 2, child: ColoredBox(color: context.pc.bg)),
-              Expanded(
-                flex: (slices[i].value / total * 1000).round().clamp(1, 1000),
-                child: ColoredBox(color: slices[i].color),
-              ),
+    // A screen reader hears the shares: "Flexible 62%, Fixed 38%".
+    return Semantics(
+      value: [
+        for (final s in slices)
+          '${s.label} ${(s.value / total * 100).round()}%',
+      ].join(', '),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(height),
+        child: SizedBox(
+          height: height,
+          // Stretch, so each childless segment fills the bar's height instead
+          // of collapsing to zero and leaving the bar invisible.
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < slices.length; i++) ...[
+                if (i > 0)
+                  SizedBox(width: 2, child: ColoredBox(color: context.pc.bg)),
+                Expanded(
+                  flex: (slices[i].value / total * 1000).round().clamp(1, 1000),
+                  child: ColoredBox(color: slices[i].color),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

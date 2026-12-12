@@ -50,8 +50,13 @@ class PrimaryButton extends StatelessWidget {
           opacity: enabled || loading ? 1 : 0.4,
           duration: Motion.base,
           child: Container(
-            height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+            // At least 50pt; large text makes it taller instead of cutting
+            // the label in half.
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.xl,
+              vertical: Space.sm,
+            ),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(Radii.md),
@@ -75,7 +80,11 @@ class PrimaryButton extends StatelessWidget {
                     child: Text(
                       label,
                       style: context.tt.labelLarge!.copyWith(color: fg),
-                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      // Large text: two lines before "Create g…".
+                      maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                          ? 2
+                          : 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -100,6 +109,8 @@ class TextAction extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: label,
+    // The label is said once, not "Edit, Edit".
+    excludeSemantics: true,
     child: Pressable(
       onTap: onTap,
       child: ConstrainedBox(
@@ -116,4 +127,57 @@ class TextAction extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A small outlined button for an action that sits beside data in a row
+/// ("Cover it", "They paid"): a visible pill so it reads as something to
+/// press, not a status, inside a 44 x 44 tap area (Apple HIG).
+class OutlineAction extends StatelessWidget {
+  const OutlineAction(
+    this.label, {
+    super.key,
+    required this.onTap,
+    this.semanticLabel,
+  });
+  final String label;
+  final VoidCallback? onTap;
+
+  /// What a screen reader says, when the label alone is too short.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Semantics(
+      button: true,
+      label: semanticLabel ?? label,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.xs,
+              ),
+              decoration: BoxDecoration(
+                border: Border.all(color: c.border),
+                borderRadius: BorderRadius.circular(Radii.pill),
+              ),
+              child: Text(
+                label,
+                style: context.tt.labelMedium!.copyWith(
+                  color: c.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

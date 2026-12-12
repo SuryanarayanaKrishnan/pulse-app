@@ -142,12 +142,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const Key('recurring_calendar')), findsOneWidget);
     expect(find.byKey(const Key('cal_dot')), findsWidgets);
-    // Today is the 14th; nothing is due. Tap the 28th: the gym.
+    // Today is the 14th; nothing is due. Tap the 28th: the gym. The
+    // taller Segmented pushes the last row below the fold on this
+    // screen, so scroll to it first, as a person would (#301); the
+    // calendar then scrolls its day list into view on the tap.
+    await reveal(tester, find.byKey(const Key('cal_day_28')));
     await tester.tap(find.byKey(const Key('cal_day_28')));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('FitBox Gym'), findsOneWidget);
+    await reveal(tester, find.byKey(const Key('cal_day_10')));
     await tester.tap(find.byKey(const Key('cal_day_10')));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Powergrid'), findsOneWidget);
   });
 

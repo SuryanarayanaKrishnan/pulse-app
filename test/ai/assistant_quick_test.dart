@@ -503,7 +503,8 @@ void main() {
     final tx = (await repo.transactions()).firstWhere(
       (t) => t.merchant.contains('Costa'),
     );
-    expect(tx.cardId, 'mashreq-solaris');
+    // The person's own Mashreq card in the demo data.
+    expect(tx.cardId, 'mashreq-cb');
   });
 
   test('words-only amount proposes a payment', () async {

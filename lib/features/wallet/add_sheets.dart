@@ -765,27 +765,15 @@ Future<bool> confirmDeleteAsset(
   WidgetRef ref,
   Asset asset,
 ) async {
-  final sure = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('Delete ${asset.name}?'),
-      content: Text(
-        asset.id.startsWith('account:')
-            ? 'It is taken out of your total. Its transactions stay in Activity.'
-            : 'It is taken out of your total.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Keep'),
-        ),
-        TextButton(
-          key: const Key('confirm_delete_asset'),
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
+  final sure = await confirmAction(
+    context,
+    title: 'Delete ${asset.name}?',
+    message: asset.id.startsWith('account:')
+        ? 'It is taken out of your total. Its transactions stay in Activity.'
+        : 'It is taken out of your total.',
+    cancel: 'Keep',
+    confirm: 'Delete',
+    confirmKey: const Key('confirm_delete_asset'),
   );
   if (sure != true) return false;
   try {

@@ -4,18 +4,31 @@ import 'package:drift/drift.dart';
 
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/types.dart';
+import '../../core/engine/wallet_parser.dart' show walletMentioned, walletNamed;
 import 'database.dart';
 
 List<String> _tags(TxRow t) => [
   for (final x in jsonDecode(t.tags) as List) '$x',
 ];
 
-String? _linkOf(List<String> tags) {
+String? _tagValue(List<String> tags, String prefix) {
   for (final t in tags) {
-    if (t.startsWith(linkTagPrefix)) return t.substring(linkTagPrefix.length);
+    if (t.startsWith(prefix)) return t.substring(prefix.length);
   }
   return null;
 }
+
+String? _linkOf(List<String> tags) => _tagValue(tags, linkTagPrefix);
+
+/// The line a folded-away leg now lives on, when it was folded into one.
+String? mergedInto(TxRow t) => _tagValue(_tags(t), mergedIntoTagPrefix);
+
+/// A placeholder made from an alert ("Card ending 4521", type unconfirmed)
+/// counts as a card here: its credits can be a bill payment's receipt.
+String _refType(AccountRow a) =>
+    a.type == 'unconfirmed' && a.name.startsWith('Card ending')
+    ? 'credit_card'
+    : a.type;
 
 String _origOf(List<String> tags) {
   for (final t in tags) {
@@ -64,7 +77,7 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     for (final a in accts)
       OwnAccountRef(
         id: a.id,
-        type: a.type,
+        type: _refType(a),
         institution: a.institution,
         name: a.name,
         last4: a.last4,
@@ -83,8 +96,8 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
   );
 
   // Nearby lines on other accounts, for pairing.
-  final from = t.postedAt.subtract(pairWindow);
-  final to = t.postedAt.add(pairWindow);
+  final from = t.postedAt.subtract(cardBillWindow);
+  final to = t.postedAt.add(cardBillWindow);
   final near =
       await (db.select(db.transactions)..where(
             (x) =>
@@ -105,17 +118,23 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     direction: Direction.tryParse(x.direction) ?? Direction.debit,
     postedAt: x.postedAt,
     flagged: _tags(x).contains(ownTransferTag),
-    linked: _linkOf(_tags(x)) != null,
+    linked:
+        _linkOf(_tags(x)) != null ||
+        _tagValue(_tags(x), mergedTagPrefix) != null,
     accountIsCard: refs.any((r) => r.id == x.accountId && r.isCard),
   );
   final me = legOf(t);
 
   // A leg that looked ordinary is still the other half of a flagged line.
   TxRow? other;
+  bool close(TxRow n) => n.postedAt.difference(t.postedAt).abs() <= pairWindow;
   if (verdict == null) {
-    final hit = findOtherLeg(me, [
+    // A card's receipt can land days after the bank's payment.
+    final hit = findOtherLeg(me, window: cardBillWindow, [
       for (final n in near)
-        if (_tags(n).contains(ownTransferTag)) legOf(n),
+        if (_tags(n).contains(ownTransferTag) &&
+            (close(n) || _tags(n).contains(cardBillTag)))
+          legOf(n),
     ]);
     if (hit == null) return null;
     other = byId[hit.id];
@@ -129,16 +148,25 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     // Flagged lines pair with another flagged leg, with the account they name,
     // or with a credit into a card (a bill) / a credit on a bank account.
     final named = verdict.counterpartyId;
-    final hit = findOtherLeg(me, [
+    final bill = verdict.kind == OwnTransferKind.cardBill;
+    final hit = findOtherLeg(me, window: cardBillWindow, [
       for (final n in near)
-        if (_tags(n).contains(ownTransferTag) ||
-            n.accountId == named ||
-            (verdict.kind == OwnTransferKind.cardBill &&
-                direction == Direction.debit &&
-                n.direction == 'credit' &&
-                refs.any((r) => r.id == n.accountId && r.isCard)) ||
-            (verdict.kind == OwnTransferKind.ownAccount &&
-                refs.any((r) => r.id == n.accountId && !r.isCard)))
+        if ((close(n) || bill) &&
+            (_tags(n).contains(ownTransferTag) ||
+                n.accountId == named ||
+                (verdict.kind == OwnTransferKind.cardBill &&
+                    direction == Direction.debit &&
+                    n.direction == 'credit' &&
+                    refs.any((r) => r.id == n.accountId && r.isCard)) ||
+                (verdict.kind == OwnTransferKind.ownAccount &&
+                    refs.any((r) => r.id == n.accountId && !r.isCard)) ||
+                // Money added to a wallet, and the card or account debit
+                // that names that wallet ("E& MONEY TOP UP").
+                (verdict.kind == OwnTransferKind.ownAccount &&
+                    source.type == 'wallet' &&
+                    n.direction == 'debit' &&
+                    walletMentioned(n.merchantRaw ?? '') ==
+                        walletNamed(source.institution))))
           legOf(n),
     ]);
     if (hit != null) other = byId[hit.id];
@@ -207,18 +235,94 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
         askAbout: otherIsDebit && !other.reviewed,
         rewardable: paidByCard(other),
       );
+      // A card bill paid from a bank account, and the card's receipt for it:
+      // one payment, kept as the card's credit so the card shows it paid.
+      final debit = iAmDebit ? t : other!;
+      final credit = iAmDebit ? other! : t;
+      bool isCard(String id) => refs.any((r) => r.id == id && r.isCard);
+      if (verdict!.kind == OwnTransferKind.cardBill &&
+          debit.direction == 'debit' &&
+          credit.direction == 'credit' &&
+          !isCard(debit.accountId) &&
+          isCard(credit.accountId)) {
+        await _fold(db, keepId: credit.id, dropId: debit.id);
+      }
     }
   });
   return verdict;
 }
 
-/// "Yes, it is a transfer": the person has looked. Confirms the other leg too.
-Future<void> confirmOwnTransfer(PulseDatabase db, String txId) async {
-  final t = await (db.select(
+/// Folds the bank's debit [dropId] into the card's credit [keepId]: one line,
+/// with both sources, that remembers which account paid. Soft-deletes the
+/// debit so "not a transfer" can bring it back.
+Future<void> _fold(
+  PulseDatabase db, {
+  required String keepId,
+  required String dropId,
+}) async {
+  final rows = await (db.select(
+    db.transactions,
+  )..where((x) => x.id.isIn([keepId, dropId]))).get();
+  final keep = rows.where((r) => r.id == keepId).firstOrNull;
+  final drop = rows.where((r) => r.id == dropId).firstOrNull;
+  if (keep == null || drop == null) return;
+  List<String> srcs(TxRow x) {
+    final l = [for (final s in jsonDecode(x.sources) as List) '$s'];
+    return l.isEmpty ? [x.source] : l;
+  }
+
+  final keepTags = _tags(keep)
+    ..removeWhere((s) => s.startsWith(linkTagPrefix))
+    ..addAll([
+      '$mergedTagPrefix$dropId',
+      '$fromAccountTagPrefix${drop.accountId}',
+    ]);
+  final dropTags = _tags(drop)
+    ..removeWhere((s) => s.startsWith(linkTagPrefix))
+    ..add('$mergedIntoTagPrefix$keepId');
+  await (db.update(db.transactions)..where((r) => r.id.equals(keepId))).write(
+    TransactionsCompanion(
+      tags: Value(jsonEncode(keepTags.toSet().toList())),
+      sources: Value(jsonEncode({...srcs(keep), ...srcs(drop)}.toList())),
+      // The one question about this payment now sits on the line that stays.
+      reviewed: Value(keep.reviewed && drop.reviewed),
+    ),
+  );
+  await (db.update(db.transactions)..where((r) => r.id.equals(dropId))).write(
+    TransactionsCompanion(
+      tags: Value(jsonEncode(dropTags.toSet().toList())),
+      deletedAt: Value(DateTime.now().toUtc()),
+    ),
+  ); // A bank statement's line for the debit now points at the payment line.
+  await (db.update(db.statementLines)
+        ..where((x) => x.transactionId.equals(dropId)))
+      .write(StatementLinesCompanion(transactionId: Value(keepId)));
+}
+
+/// The other legs of [t]: its linked leg, or the debit folded into it.
+List<String> _legsOf(TxRow t) {
+  final tags = _tags(t);
+  return [?_linkOf(tags), ?_tagValue(tags, mergedTagPrefix)];
+}
+
+Future<TxRow?> _lineFor(PulseDatabase db, String txId) async {
+  var t = await (db.select(
     db.transactions,
   )..where((x) => x.id.equals(txId))).getSingleOrNull();
+  final into = t == null ? null : mergedInto(t);
+  if (into != null) {
+    t = await (db.select(
+      db.transactions,
+    )..where((x) => x.id.equals(into))).getSingleOrNull();
+  }
+  return t;
+}
+
+/// "Yes, it is a transfer": the person has looked. Confirms the other leg too.
+Future<void> confirmOwnTransfer(PulseDatabase db, String txId) async {
+  final t = await _lineFor(db, txId);
   if (t == null) return;
-  final ids = [txId, ?_linkOf(_tags(t))];
+  final ids = [t.id, ..._legsOf(t)];
   await (db.update(db.transactions)..where((x) => x.id.isIn(ids))).write(
     const TransactionsCompanion(reviewed: Value(true)),
   );
@@ -227,11 +331,9 @@ Future<void> confirmOwnTransfer(PulseDatabase db, String txId) async {
 /// "No, that was spending": puts the line (and its other leg) back as they
 /// were captured, counted again in budgets, and marks them reviewed.
 Future<void> revertOwnTransfer(PulseDatabase db, String txId) async {
-  final t = await (db.select(
-    db.transactions,
-  )..where((x) => x.id.equals(txId))).getSingleOrNull();
+  final t = await _lineFor(db, txId);
   if (t == null) return;
-  final ids = [txId, ?_linkOf(_tags(t))];
+  final ids = [t.id, ..._legsOf(t)];
   final rows = await (db.select(
     db.transactions,
   )..where((x) => x.id.isIn(ids))).get();
@@ -247,10 +349,24 @@ Future<void> revertOwnTransfer(PulseDatabase db, String txId) async {
             s == ownAccountTag ||
             s == rewardableTag ||
             s.startsWith(linkTagPrefix) ||
-            s.startsWith(origCategoryTagPrefix),
+            s.startsWith(origCategoryTagPrefix) ||
+            s.startsWith(mergedTagPrefix) ||
+            s.startsWith(mergedIntoTagPrefix) ||
+            s.startsWith(fromAccountTagPrefix),
       );
+      // A debit folded into the card's credit comes back as its own line,
+      // with its statement line, if it had one.
+      final folded = mergedInto(x) != null;
+      final stmt = x.statementId;
+      if (folded && stmt != null) {
+        await (db.update(db.statementLines)..where(
+              (l) => l.statementId.equals(stmt) & l.transactionId.equals(t.id),
+            ))
+            .write(StatementLinesCompanion(transactionId: Value(x.id)));
+      }
       await (db.update(db.transactions)..where((r) => r.id.equals(x.id))).write(
         TransactionsCompanion(
+          deletedAt: folded ? const Value(null) : const Value.absent(),
           tags: Value(jsonEncode(tags)),
           categoryId: Value(orig.isEmpty ? null : orig),
           excludeFromBudget: const Value(false),

@@ -5,6 +5,7 @@ import 'package:pulse/core/engine/card_planner.dart';
 import 'package:pulse/core/engine/catalog.dart';
 import 'package:pulse/core/engine/welcome_offers.dart';
 import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/core/theme/tokens.dart';
 import 'package:pulse/data/card_planner_providers.dart';
 import 'package:pulse/features/cards/card_planner_section.dart';
 
@@ -58,7 +59,13 @@ void main() {
   testWidgets('without spend it asks for a figure', (t) async {
     await t.pumpWidget(host(null));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('planner_needs_spend')), findsOneWidget);
+    final card = find.byKey(const Key('planner_needs_spend'));
+    expect(card, findsOneWidget);
+    // Lined up with the page gutter on both sides, not edge to edge.
+    final r = t.getRect(card);
+    final w = t.getSize(find.byType(Scaffold)).width;
+    expect(r.left, Space.gutter);
+    expect(w - r.right, Space.gutter);
   });
 
   testWidgets(

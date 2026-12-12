@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthChangeEvent, AuthException, AuthState, Supabase;
 
 import '../../core/analytics/analytics.dart';
 import '../../core/env/env.dart';
@@ -52,9 +55,42 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _codeSent = false;
   bool _busy = false;
   String? _error;
+  StreamSubscription<AuthState>? _authSub;
+
+  /// Set once the sign-in is being finished, so the code path and a link
+  /// arriving at the same time do not run it twice.
+  bool _finishing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!Env.hasSupabase) return;
+    try {
+      final auth = Supabase.instance.client.auth;
+      // A link in the sign-in email (pulse://login-callback) signs in without
+      // the code. Finish the same way the code does.
+      _authSub = auth.onAuthStateChange.listen((st) {
+        if (st.event == AuthChangeEvent.signedIn && st.session != null) {
+          _finishFromLink();
+        }
+      }, onError: (Object _) {});
+      if (auth.currentSession != null) {
+        // The link was already used before this screen opened (a cold start).
+        WidgetsBinding.instance.addPostFrameCallback((_) => _finishFromLink());
+      }
+    } catch (_) {
+      // Supabase not initialised (tests, previews).
+    }
+  }
+
+  void _finishFromLink() {
+    if (!mounted || _finishing || ref.read(sessionProvider).signedIn) return;
+    unawaited(_done());
+  }
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _email.dispose();
     _code.dispose();
     super.dispose();
@@ -65,6 +101,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   /// back first, so the person sees their own numbers straight away. On a
   /// first sign-in, encrypted backup is switched on with nothing to set up.
   Future<void> _done() async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _finish();
+    } finally {
+      _finishing = false;
+    }
+  }
+
+  Future<void> _finish() async {
     final a = ref.read(analyticsProvider);
     a.track(AnalyticsEvent.signupCompleted);
     a.track(AnalyticsEvent.onboardingStepCompleted('sign_in'));

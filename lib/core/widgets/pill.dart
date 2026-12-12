@@ -29,7 +29,7 @@ class Pill extends StatelessWidget {
     final pill = AnimatedContainer(
       duration: Motion.fast,
       curve: Motion.curve,
-      height: 36,
+      height: 44,
       padding: const EdgeInsets.symmetric(horizontal: Space.md + 2),
       decoration: BoxDecoration(
         color: selected ? c.textPrimary : c.surfaceElevated,
@@ -46,9 +46,13 @@ class Pill extends StatelessWidget {
             const SizedBox(width: 6),
           ],
           // A long name at large text sizes shortens instead of overflowing.
+          // The label grows to 2x (Android's largest) at most: past that it
+          // no longer fits the 44pt pill and is cut off top and bottom.
           Flexible(
             child: Text(
               label,
+              textScaler: MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 2),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.tt.labelMedium!.copyWith(
@@ -97,7 +101,7 @@ class Segmented<T> extends StatelessWidget {
     final keys = segments.keys.toList();
     final index = keys.indexOf(value);
     return Container(
-      height: 36,
+      height: 44,
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: c.surfaceElevated,
@@ -143,6 +147,11 @@ class Segmented<T> extends StatelessWidget {
                                 Flexible(
                                   child: Text(
                                     segments[k]!,
+                                    // Like the tab bar: up to 1.3x, so four
+                                    // short names still fit their quarter
+                                    // ("Wallet", not "Wa…").
+                                    textScaler: MediaQuery.textScalerOf(context)
+                                        .clamp(maxScaleFactor: 1.3),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: context.tt.labelMedium!.copyWith(

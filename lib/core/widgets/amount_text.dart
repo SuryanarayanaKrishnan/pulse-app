@@ -119,7 +119,7 @@ class HeroNumber extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: onTap,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 36),
+                constraints: const BoxConstraints(minHeight: 44),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 
@@ -108,6 +109,14 @@ class TxTile extends ConsumerWidget {
   }
 
   Widget _row(BuildContext context, PulseColors c) {
+    final amount = Text(
+      Money.aed(tx.signed, sign: true),
+      style: PulseTheme.amount(
+        tx.excluded
+            ? c.textTertiary
+            : (tx.isIncome ? c.positive : c.textPrimary),
+      ),
+    );
     return ListRow(
       leading: switch (selected) {
         null => CategoryIcon.well(tx.category),
@@ -136,22 +145,19 @@ class TxTile extends ConsumerWidget {
         else if (tx.excluded)
           'Excluded',
       ].join(' · '),
-      // An enormous amount shrinks to fit instead of running off the screen.
-      trailing: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 150),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerRight,
-          child: Text(
-            Money.aed(tx.signed, sign: true),
-            style: PulseTheme.amount(
-              tx.excluded
-                  ? c.textTertiary
-                  : (tx.isIncome ? c.positive : c.textPrimary),
+      // Large text: the amount goes under the category, at full size.
+      stackTrailingOnLargeText: true,
+      trailing: context.largeText
+          ? amount
+          // An enormous amount shrinks to fit instead of running off the screen.
+          : ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: amount,
+              ),
             ),
-          ),
-        ),
-      ),
       onTap: onTap,
     );
   }

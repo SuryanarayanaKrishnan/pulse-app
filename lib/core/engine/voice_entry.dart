@@ -985,10 +985,9 @@ String _normPhrase(String s) => s
     if (p.isEmpty || RegExp(r'[^\x00-\x7F]').hasMatch(p)) continue;
     t = t.replaceAll(
       RegExp(
-        r'\b(?:(?:i )?paid )?(?:on|with|using|via|through|by|in)? ?'
-                r'(?:my |the |our )?' +
-            RegExp.escape(p) +
-            r'(?: (?:credit|debit|prepaid))?(?: cards?)?\b',
+        '\\b(?:(?:i )?paid )?(?:on|with|using|via|through|by|in)? ?'
+        '(?:my |the |our )?${RegExp.escape(p)}'
+        '(?: (?:credit|debit|prepaid))?(?: cards?)?\\b',
       ),
       ' ',
     );

@@ -9,6 +9,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/card_util.dart';
 import '../../data/models.dart';
@@ -601,35 +602,47 @@ class _PickLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final labelText = Text(
+      label,
+      style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+    );
+    final cardAndRate = Row(
+      children: [
+        Expanded(
+          child: Text(
+            card,
+            // Large text: the card's full name on up to two lines.
+            maxLines: context.largeText ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.bodyMedium,
+          ),
+        ),
+        const SizedBox(width: Space.sm),
+        Text(rate, style: context.tt.titleSmall!.copyWith(color: c.positive)),
+      ],
+    );
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(Radii.sm),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 40),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 84,
-              child: Text(
-                label,
-                style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+        constraints: const BoxConstraints(minHeight: 44),
+        // Large text: the category goes above the card, so "Groceries" is
+        // not broken into "Groceri / es" in an 84pt column.
+        child: context.largeText
+            ? Padding(
+                key: Key('pick_line_stacked_$label'),
+                padding: const EdgeInsets.symmetric(vertical: Space.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [labelText, cardAndRate],
+                ),
+              )
+            : Row(
+                children: [
+                  SizedBox(width: 84, child: labelText),
+                  Expanded(child: cardAndRate),
+                ],
               ),
-            ),
-            Expanded(
-              child: Text(
-                card,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.bodyMedium,
-              ),
-            ),
-            const SizedBox(width: Space.sm),
-            Text(
-              rate,
-              style: context.tt.titleSmall!.copyWith(color: c.positive),
-            ),
-          ],
-        ),
       ),
     );
   }

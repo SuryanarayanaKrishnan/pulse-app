@@ -13,6 +13,7 @@ import '../../core/engine/institutions.dart';
 import '../digit_suggestion.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/own_transfers.dart';
+import '../../core/engine/wallet_parser.dart' show walletNamed;
 import '../../core/learning/global_merchant_map.dart';
 import '../../core/learning/merchant_memory.dart';
 import '../../core/engine/rewards.dart';
@@ -21,6 +22,7 @@ import '../../core/engine/salary.dart';
 import '../../core/engine/sms_parser.dart';
 import '../../core/engine/superapps.dart';
 import '../../core/engine/types.dart';
+import '../../core/engine/unread_message.dart';
 import 'card_cycles.dart';
 import 'card_dues_store.dart' show recordDueNotice;
 import 'tabby_instalments_store.dart'
@@ -328,18 +330,29 @@ class IngestPipeline {
         ? parseHoldNotice(text, sender: input.sender, subject: input.title)
         : null;
     var parsed = notice == null ? _parse(input) : null;
+    var viaAi = false;
+    final knownSender =
+        input.institution != null || !registry.isStrangerSender(input.sender);
     if (notice == null &&
         parsed == null &&
         input.fields == null &&
-        (input.institution != null ||
-            !registry.isStrangerSender(input.sender))) {
+        knownSender) {
       try {
         parsed = await aiFallback?.call(input);
+        viaAi = parsed != null;
       } on Object catch (e) {
         debugPrint('AI fallback failed: $e');
       }
     }
-    if (notice == null && parsed == null) {
+    // Nothing read it with confidence, but it still looks like a bank or a
+    // wallet saying money moved: keep it for the "Couldn't read" list
+    // rather than dropping a real payment.
+    final unread =
+        notice == null &&
+        parsed == null &&
+        input.fields == null &&
+        looksLikeUnreadMoneyMessage(text, knownSender: knownSender);
+    if (notice == null && parsed == null && !unread) {
       return const IngestOutcome(
         IngestStatus.ignored,
         reason: 'not_a_transaction',
@@ -376,9 +389,12 @@ class IngestPipeline {
             channel: input.channel.wire,
             externalHash: hash,
             payload: jsonEncode(input.toJson()),
-            parseStatus: const Value('pending'),
+            parseStatus: Value(unread ? unreadStatus : 'pending'),
           ),
         );
+    if (unread) {
+      return const IngestOutcome(IngestStatus.ignored, reason: 'couldnt_read');
+    }
     if (notice != null) {
       final txId = await applyHoldNotice(
         notice,
@@ -391,9 +407,130 @@ class IngestPipeline {
         reason: notice.kind.name,
       );
     }
-    final outcome = await _process(rawId, input, parsed!, text);
+    final outcome = await _process(
+      rawId,
+      input,
+      parsed!,
+      text,
+      extraTags: viaAi ? const [aiReadTag] : const [],
+    );
     if (outcome.isNew && !input.historic) _results.add(outcome);
     return outcome;
+  }
+
+  // ---- the "Couldn't read" list -------------------------------------------
+
+  /// Bank and wallet messages nothing could read, newest first, each with a
+  /// best guess for the one-tap add.
+  Future<List<UnreadMessage>> unreadMessages() async {
+    final rows =
+        await (db.select(db.rawIngests)
+              ..where((r) => r.parseStatus.equals(unreadStatus))
+              ..orderBy([(r) => OrderingTerm.desc(r.createdAt)]))
+            .get();
+    return [
+      for (final r in rows)
+        () {
+          final input = IngestInput.fromStored(
+            Map<String, Object?>.from(jsonDecode(r.payload) as Map),
+          );
+          final text = input.rawText ?? '';
+          return UnreadMessage(
+            id: r.id,
+            text: text,
+            sender: input.sender,
+            receivedAt: input.receivedAt ?? r.createdAt,
+            guess: guessUnread(text),
+          );
+        }(),
+    ];
+  }
+
+  /// Books a "Couldn't read" message with the person's amount, direction and
+  /// shop (the guess unless they changed it). Marked for the statement
+  /// check, since no reader vouched for it.
+  Future<IngestOutcome> addUnread(
+    String id, {
+    required int amountMinor,
+    required String currency,
+    required Direction direction,
+    String? merchant,
+    String? last4,
+  }) async {
+    final r = await (db.select(
+      db.rawIngests,
+    )..where((r) => r.id.equals(id))).getSingleOrNull();
+    if (r == null || r.parseStatus != unreadStatus) {
+      return const IngestOutcome(IngestStatus.ignored, reason: 'not_waiting');
+    }
+    final input = IngestInput.fromStored(
+      Map<String, Object?>.from(jsonDecode(r.payload) as Map),
+    );
+    final text = input.rawText ?? '';
+    final p = ParsedTransaction(
+      amountMinor: amountMinor,
+      currency: currency,
+      direction: direction,
+      merchantRaw: merchant,
+      last4: last4 ?? guessUnread(text)?.last4,
+      postedAt: input.receivedAt,
+      institution: input.institution,
+      confidence: 0.5,
+    );
+    final o = await _process(
+      id,
+      input,
+      p,
+      text,
+      extraTags: const [addedFromUnreadTag],
+    );
+    if (o.isNew && !input.historic) _results.add(o);
+    return o;
+  }
+
+  /// Sets a "Couldn't read" message aside: it was not a payment.
+  Future<void> dismissUnread(String id) =>
+      (db.update(
+            db.rawIngests,
+          )..where((r) => r.id.equals(id) & r.parseStatus.equals(unreadStatus)))
+          .write(
+            const RawIngestsCompanion(
+              parseStatus: Value(unreadDismissedStatus),
+            ),
+          );
+
+  /// After a statement: a "Couldn't read" message whose amount the statement
+  /// shows (a statement row of that amount within five days) is settled by
+  /// the statement, so it leaves the list. Returns how many left.
+  Future<int> reconcileUnreadWithStatement() async {
+    final waiting = await unreadMessages();
+    var n = 0;
+    for (final u in waiting) {
+      final g = u.guess;
+      if (g == null || g.currency != 'AED') continue;
+      final from = u.receivedAt.subtract(const Duration(days: 5));
+      final to = u.receivedAt.add(const Duration(days: 5));
+      final hit =
+          await (db.select(db.transactions)
+                ..where(
+                  (t) =>
+                      t.deletedAt.isNull() &
+                      t.amountMinor.equals(g.amountMinor) &
+                      t.postedAt.isBetweenValues(from, to) &
+                      t.sources.like('%"statement"%'),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      if (hit == null) continue;
+      await _markRaw(
+        u.id,
+        'covered',
+        txId: hit.id,
+        error: 'covered_by_statement',
+      );
+      n++;
+    }
+    return n;
   }
 
   /// The same text from the same sender on the same channel within two
@@ -788,6 +925,7 @@ class IngestPipeline {
   /// once instead of being parked out of sight.
   Future<AccountRow?> _autoCard(ParsedTransaction p, String text) async {
     final last4 = p.last4;
+    if (last4 == null && _isWallet(p.institution)) return _walletAccount(p);
     if (last4 == null) return _unknownCard(create: true);
     final id = newId();
     final account = _accountWording.hasMatch(text);
@@ -800,6 +938,42 @@ class IngestPipeline {
             name: '${account ? 'Account' : 'Card'} ending $last4',
             institution: Value(p.institution),
             last4: Value(last4),
+          ),
+        );
+    return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
+  }
+
+  static bool _isWallet(String? institution) =>
+      institution == 'Wallet' || walletNamed(institution) != null;
+
+  /// An e-money wallet's own account ("e& money wallet"), made the first time
+  /// the wallet texts: it has no card number, so it is known by its name.
+  Future<AccountRow> _walletAccount(ParsedTransaction p) async {
+    final name = walletNamed(p.institution)?.name ?? 'Wallet';
+    final same =
+        (await (db.select(
+                  db.accounts,
+                )..where((a) => a.deletedAt.isNull() & a.type.equals('wallet')))
+                .get())
+            .where((a) => normName(a.institution ?? a.name) == normName(name));
+    if (same.isNotEmpty) return same.first;
+    // A wallet's text that names no wallet (forwarded with no sender) is the
+    // person's one wallet, when they have one.
+    if (name == 'Wallet') {
+      final mine = await (db.select(
+        db.accounts,
+      )..where((a) => a.deletedAt.isNull() & a.type.equals('wallet'))).get();
+      if (mine.length == 1) return mine.single;
+    }
+    final id = newId();
+    await db
+        .into(db.accounts)
+        .insert(
+          AccountsCompanion.insert(
+            id: id,
+            type: 'wallet',
+            name: name == 'Wallet' ? 'Wallet' : '$name wallet',
+            institution: Value(name),
           ),
         );
     return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
@@ -920,7 +1094,10 @@ class IngestPipeline {
     if (p.last4 != null) {
       var cands = [
         for (final a in all)
-          if (a.last4 == p.last4) a,
+          if (a.last4 == p.last4 ||
+              // A bank that masks all but three digits ("0712XXXXX345").
+              (p.last4!.length == 3 && (a.last4 ?? '').endsWith(p.last4!)))
+            a,
       ];
       if (cands.length > 1) {
         final narrowed = cands.where(sameInstitution).toList();
@@ -1174,8 +1351,9 @@ class IngestPipeline {
     String rawId,
     IngestInput input,
     ParsedTransaction p,
-    String text,
-  ) async {
+    String text, {
+    List<String> extraTags = const [],
+  }) async {
     final accounts = await (db.select(
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
@@ -1224,7 +1402,10 @@ class IngestPipeline {
                   (scope == null
                       ? const Constant(true)
                       : t.accountId.isIn(scope)) &
-                  t.deletedAt.isNull() &
+                  // A card bill's debit folded into the card's receipt is
+                  // still that payment when another copy of it arrives.
+                  (t.deletedAt.isNull() |
+                      t.tags.like('%"$mergedIntoTagPrefix%')) &
                   t.postedAt.isBetweenValues(window, windowEnd),
             ))
             .get();
@@ -1343,6 +1524,32 @@ class IngestPipeline {
       final row = await (db.select(
         db.transactions,
       )..where((t) => t.id.equals(dupe.id))).getSingleOrNull();
+      final into = row == null ? null : mergedInto(row);
+      if (into != null) {
+        // Another copy of a card bill's debit: it is the card's payment line.
+        final keep = await (db.select(
+          db.transactions,
+        )..where((t) => t.id.equals(into))).getSingleOrNull();
+        if (keep != null) {
+          final ks = [for (final s in jsonDecode(keep.sources) as List) '$s'];
+          await (db.update(
+            db.transactions,
+          )..where((t) => t.id.isIn([into, dupe.id]))).write(
+            TransactionsCompanion(
+              sources: Value(
+                jsonEncode(
+                  {
+                    ...(ks.isEmpty ? [keep.source] : ks),
+                    channel.wire,
+                  }.toList(),
+                ),
+              ),
+            ),
+          );
+          await _markRaw(rawId, 'parsed', txId: into);
+          return IngestOutcome(IngestStatus.merged, transactionId: into);
+        }
+      }
       final up = mergeUpgrade(
         existingMerchant: dupe.merchantNormalized ?? dupe.merchantRaw,
         incomingMerchant: p.merchantRaw,
@@ -1414,6 +1621,7 @@ class IngestPipeline {
     var categoryId = enrichment.categoryId;
     final tagList = [
       ...enrichment.tags,
+      ...extraTags,
       if (asHold) holdTag,
       if (direction == Direction.credit && looksLikeRefund(text)) refundTag,
     ];
@@ -1453,6 +1661,21 @@ class IngestPipeline {
     }
     final salary = detectSalary(p.merchantRaw, direction, p.amountMinor, text);
     if (salary != null && categoryId == null) categoryId = 'salary';
+    if (direction == Direction.credit && salary == null) {
+      final cats = {
+        for (final c in await db.select(db.categories).get()) c.id: c,
+      };
+      // A shop giving money back ("from NOON", "at NOON DUBAI") is a refund
+      // of that spending, whatever words the bank used (#221).
+      if (!tagList.contains(refundTag) && cats[categoryId]?.kind == 'expense') {
+        tagList.add(refundTag);
+      }
+      // Money in that nothing placed is "Other Income", never pay: an
+      // uncategorised credit used to show as Salary (#221).
+      if (categoryId == null && cats.containsKey('other_income')) {
+        categoryId = 'other_income';
+      }
+    }
 
     final txId = newId();
     await db
