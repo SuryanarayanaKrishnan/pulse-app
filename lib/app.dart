@@ -40,6 +40,7 @@ import 'data/providers.dart';
 import 'features/splits/auto_settle.dart';
 import 'features/auth/session.dart';
 import 'features/voice/voice_launch.dart';
+import 'core/widgets/phone_width.dart';
 import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
 import 'data/local/ingest_pipeline.dart' show IngestPipeline;
@@ -395,78 +396,81 @@ class _PulseAppState extends ConsumerState<PulseApp>
       themeAnimationCurve: Curves.easeInOut,
       routerConfig: _router,
       scaffoldMessengerKey: AutoSettleHost.messengerKey,
-      builder: (context, child) => LockGate(
-        child: ShakeHost(
-          // The iOS number pad has no return key, so tapping anywhere outside
-          // a field, or scrolling, must close the keyboard.
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            // Not a control: a screen reader should not offer the whole
-            // screen as one unnamed button.
-            excludeFromSemantics: true,
-            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: AutoSettleHost(
-              child: CaptureVerdictHost(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: _onScroll,
-                        child: ListenableBuilder(
-                          listenable: Listenable.merge([
-                            ref.read(sessionProvider),
-                            _router.routeInformationProvider,
-                            _shown,
-                          ]),
-                          builder: (context, _) {
-                            final path = _shownPath;
-                            final demo =
-                                ref.read(sessionProvider).demo &&
-                                path != Routes.makeItYours;
-                            return Column(
-                              children: [
-                                if (demo) DemoBar(path: path),
-                                Expanded(
-                                  key: const ValueKey('app_body'),
-                                  child: MediaQuery.removePadding(
-                                    context: context,
-                                    removeTop: demo,
-                                    child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => PhoneWidth(
+        child: LockGate(
+          child: ShakeHost(
+            // The iOS number pad has no return key, so tapping anywhere outside
+            // a field, or scrolling, must close the keyboard.
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              // Not a control: a screen reader should not offer the whole
+              // screen as one unnamed button.
+              excludeFromSemantics: true,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: AutoSettleHost(
+                child: CaptureVerdictHost(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: _onScroll,
+                          child: ListenableBuilder(
+                            listenable: Listenable.merge([
+                              ref.read(sessionProvider),
+                              _router.routeInformationProvider,
+                              _shown,
+                            ]),
+                            builder: (context, _) {
+                              final path = _shownPath;
+                              final demo =
+                                  ref.read(sessionProvider).demo &&
+                                  path != Routes.makeItYours;
+                              return Column(
+                                children: [
+                                  if (demo) DemoBar(path: path),
+                                  Expanded(
+                                    key: const ValueKey('app_body'),
+                                    child: MediaQuery.removePadding(
+                                      context: context,
+                                      removeTop: demo,
+                                      child: child ?? const SizedBox.shrink(),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            );
-                          },
+                                ],
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    ListenableBuilder(
-                      listenable: Listenable.merge([
-                        ref.read(sessionProvider),
-                        _router.routeInformationProvider,
-                        _shown,
-                      ]),
-                      builder: (context, _) {
-                        final path = _shownPath;
-                        final session = ref.read(sessionProvider);
-                        // Sign-in and setup can show at any address (a
-                        // redirect): no Add or Ask until the app is set up.
-                        final settingUp =
-                            !session.demo &&
-                            (session.mustSignIn ||
-                                !session.onboarded ||
-                                !session.connected);
-                        if (settingUp || _noAssistantOn.any(path.startsWith)) {
-                          return const SizedBox.shrink();
-                        }
-                        return AssistantButton(
-                          location: path,
-                          modals: _modals.open,
-                          hidden: _fabHidden,
-                        );
-                      },
-                    ),
-                  ],
+                      ListenableBuilder(
+                        listenable: Listenable.merge([
+                          ref.read(sessionProvider),
+                          _router.routeInformationProvider,
+                          _shown,
+                        ]),
+                        builder: (context, _) {
+                          final path = _shownPath;
+                          final session = ref.read(sessionProvider);
+                          // Sign-in and setup can show at any address (a
+                          // redirect): no Add or Ask until the app is set up.
+                          final settingUp =
+                              !session.demo &&
+                              (session.mustSignIn ||
+                                  !session.onboarded ||
+                                  !session.connected);
+                          if (settingUp ||
+                              _noAssistantOn.any(path.startsWith)) {
+                            return const SizedBox.shrink();
+                          }
+                          return AssistantButton(
+                            location: path,
+                            modals: _modals.open,
+                            hidden: _fabHidden,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
