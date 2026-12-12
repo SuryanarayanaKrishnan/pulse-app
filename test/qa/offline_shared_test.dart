@@ -78,7 +78,6 @@ void main() {
         expect(await repo.splitGroups(), isEmpty);
         expect(await repo.statements(), isEmpty);
         expect(await repo.emailConnections(), isEmpty);
-        expect(await repo.statementPasswords(), isEmpty);
       },
     );
   }

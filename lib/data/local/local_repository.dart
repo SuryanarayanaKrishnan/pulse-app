@@ -2975,14 +2975,12 @@ class LocalPulseRepository
     String? institution,
   }) async {
     final svc = statementService;
+    // Statements are read on this phone and never sent to a server, so a
+    // statement PDF and its password stay here.
     if (svc == null) {
-      return _needsServer(
-        'Statement upload',
-        (s) => s.uploadStatement(
-          bytes: bytes,
-          filename: filename,
-          institution: institution,
-        ),
+      throw const ApiException(
+        message: 'Statements are read on your phone. Open Pulse there to add one.',
+        code: 'statement_local_only',
       );
     }
     final r = await svc.upload(
@@ -3000,17 +2998,6 @@ class LocalPulseRepository
         ? svc.reprocess(statementId)
         : _needsServer('Statements', (s) => s.reprocessStatement(statementId));
   }
-
-  @override
-  Future<List<StatementPassword>> statementPasswords() =>
-      _orDefault(const [], (s) => s.statementPasswords());
-
-  @override
-  Future<void> setStatementPassword(String institution, String password) =>
-      _needsServer(
-        'Statement passwords',
-        (s) => s.setStatementPassword(institution, password),
-      );
 
   @override
   Future<Uri?> startGmailConnect() =>

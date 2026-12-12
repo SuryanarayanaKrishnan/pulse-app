@@ -1527,10 +1527,6 @@ class MockPulseRepository
 
   // ---- Monthly close -------------------------------------------------------
 
-  final _passwords = <String, DateTime>{
-    'enbd': DateTime(2026, 9, 2),
-    'mashreq': DateTime(2026, 9, 2),
-  };
   final _gmail = <EmailConnection>[];
 
   List<Statement> _seedStatements() {
@@ -1681,24 +1677,6 @@ class MockPulseRepository
     _statements = [
       for (final s in _statements)
         s.id == statementId
-            ? s.copyWith(parse: ParseStatus.parsed, recon: ReconStatus.matched)
-            : s,
-    ];
-    return _d(null);
-  }
-
-  @override
-  Future<List<StatementPassword>> statementPasswords() => _d([
-    for (final e in _passwords.entries) StatementPassword(e.key, e.value),
-  ]);
-
-  @override
-  Future<void> setStatementPassword(String institution, String password) {
-    _passwords[institution] = DateTime.now();
-    // The backend re-queues locked statements; the demo unlocks them at once.
-    _statements = [
-      for (final s in _statements)
-        s.institution == institution && s.parse == ParseStatus.needsPassword
             ? s.copyWith(parse: ParseStatus.parsed, recon: ReconStatus.matched)
             : s,
     ];
