@@ -13,8 +13,7 @@ import '../vault/held_at.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 double? _parseAmount(String s) {
-  final v = double.tryParse(s.trim().replaceAll(',', ''));
-  return v == null || v < 0 ? null : v;
+  return Money.parseTyped(s, allowZero: true);
 }
 
 int? _parseDay(String s) {

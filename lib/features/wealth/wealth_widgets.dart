@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../core/utils/money.dart';
 import '../../core/router/router.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -15,8 +16,7 @@ import '../../data/local/attachments.dart';
 import '../../data/providers.dart';
 
 double? parseNumber(String s) {
-  final v = double.tryParse(s.trim().replaceAll(',', ''));
-  return v == null || v < 0 ? null : v;
+  return Money.parseTyped(s, allowZero: true);
 }
 
 /// AED text to fils, or null when empty/invalid.

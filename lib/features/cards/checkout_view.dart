@@ -80,7 +80,7 @@ class _CheckoutViewState extends ConsumerState<CheckoutView> {
     final typed = _where.text.trim();
     final merchant = _merchant;
     final category = merchant?.category ?? (typed.isEmpty ? _category : null);
-    final amount = double.tryParse(_amount.text.replaceAll(',', ''));
+    final amount = Money.parseTyped(_amount.text);
     final suggestions = typed.isEmpty || merchant != null
         ? const <MerchantChoice>[]
         : searchMerchants(typed, limit: 4);
