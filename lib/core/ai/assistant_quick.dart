@@ -643,6 +643,24 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
+  // "Any unusual payments?": possible double charges, and payments much
+  // bigger than usual at a shop paid often.
+  if (RegExp(
+    r'\b(unusual|odd|strange|suspicious|weird|double charged?|charged twice|duplicate (charge|payment)s?)\b',
+  ).hasMatch(t)) {
+    q.step('Looking for unusual payments');
+    final txs = (await q.recent(q.now.subtract(const Duration(days: 120))))
+        .where(q.spend)
+        .toList();
+    return AssistantTurn(
+      unusualAnswer([
+        for (final x in txs)
+          (what: x.merchant, amount: x.spendAmount, on: x.date),
+      ], q.now),
+      const [],
+    );
+  }
+
   // "What is my credit utilisation?": how much of each limit is in use.
   if (RegExp(
     r'\b(utili[sz]ation|utili[sz]ed|credit limits?|of my limits?|limit (left|used)|available credit)\b',
@@ -1151,5 +1169,59 @@ String utilisationAnswer(
     for (final c in sorted)
       '${c.what}: ${_money(c.balance)} of ${_money(c.limit)} '
           '(${pct(c.balance, c.limit)})',
+  ].join('\n');
+}
+
+/// Payments in the last 30 days worth a second look: the same amount at the
+/// same shop within two days (a possible double charge), and a payment at
+/// least three times the usual at a shop paid three or more times before.
+String unusualAnswer(List<DueItem> payments, DateTime now) {
+  final since = now.subtract(const Duration(days: 30));
+  final sorted = [...payments]..sort((a, b) => a.on.compareTo(b.on));
+  String key(String m) => _norm(m);
+  final lines = <String>[];
+  final seen = <DueItem>{};
+  for (var i = 0; i < sorted.length; i++) {
+    final a = sorted[i];
+    if (a.on.isBefore(since)) continue;
+    for (var j = i + 1; j < sorted.length; j++) {
+      final b = sorted[j];
+      if (b.on.difference(a.on).inHours > 48) break;
+      if (key(a.what) == key(b.what) &&
+          (a.amount - b.amount).abs() < 0.005 &&
+          !seen.contains(a)) {
+        seen
+          ..add(a)
+          ..add(b);
+        lines.add(
+          '${a.what}: ${_money(a.amount)} twice, on ${_date(a.on)} and '
+          '${_date(b.on)}. Worth checking it was not charged twice.',
+        );
+      }
+    }
+  }
+  for (final x in sorted) {
+    if (x.on.isBefore(since) || seen.contains(x)) continue;
+    final before = [
+      for (final y in sorted)
+        if (key(y.what) == key(x.what) && y.on.isBefore(x.on)) y.amount,
+    ]..sort();
+    if (before.length < 3) continue;
+    final usual = before[before.length ~/ 2];
+    if (usual > 0 && x.amount >= usual * 3 && x.amount - usual >= 50) {
+      lines.add(
+        '${x.what}: ${_money(x.amount)} on ${_date(x.on)}, against a usual '
+        '${_money(usual)}.',
+      );
+    }
+  }
+  if (lines.isEmpty) {
+    return 'Nothing looks unusual in the last 30 days: no repeated charges, '
+        'and no payment far above what you usually pay at that shop.';
+  }
+  return [
+    '${lines.length} payment${lines.length == 1 ? '' : 's'} in the last 30 '
+        'days ${lines.length == 1 ? 'is' : 'are'} worth a look:',
+    ...lines.take(5),
   ].join('\n');
 }
