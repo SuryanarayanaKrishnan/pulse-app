@@ -416,17 +416,32 @@ String computeExternalHash(
 
 /// How long an identical copy of a bank text still counts as the same
 /// message resent. Plain wordings like "Purchase of AED 12 at CAFE" can be
-/// two real coffees, so only two minutes. A text that carries a clock time or
-/// a reference number is unique to one purchase, so an identical copy is the
-/// bank resending it, up to half a day. An available balance or limit is not
-/// enough: banks often repeat a stale one on quick back-to-back purchases.
+/// two real coffees, so only two minutes. A clock time or a reference number
+/// is unique to one purchase, so an identical copy is the bank resending it,
+/// up to half a day. The balance or limit left after a purchase changes with
+/// the next one, so an identical copy within an hour is a resend (batch 8:
+/// banks resend 1 to 30 minutes later); past that a bank may be repeating a
+/// stale balance on a real second purchase, so it is kept, and the statement
+/// check settles any that were wrong.
 Duration redeliveryWindowFor(String normalisedText) =>
-    _changesPerPurchase.hasMatch(normalisedText)
+    _uniqueToOnePurchase.hasMatch(normalisedText)
     ? const Duration(hours: 12)
+    : _balanceLeft.hasMatch(normalisedText)
+    ? const Duration(hours: 1)
     : const Duration(minutes: 2);
 
-final _changesPerPurchase = RegExp(
-  r'\b[0-2]?\d:[0-5]\d\b'
-  r'|\b(?:ref|reference|txn ?id|auth(?:orization)? code|approval code)\b[^0-9]{0,6}[a-z0-9]{6,}',
+final _uniqueToOnePurchase = RegExp(
+  // 14:32, 9:29pm, 9:29PM, 12:05:00. No \b after the minutes: "9:29PM".
+  r'\b[0-2]?\d:[0-5]\d(?!\d)'
+  r'|\b(?:ref|reference|txn ?id|transaction ?id|auth(?:orization)? code|approval code)\b[^0-9]{0,6}[a-z0-9]{6,}',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// "Avl Bal AED 1,234.56", "Available Limit is AED 24069.74",
+/// "Limit: 21,307.50 AED", "avl cr. limit: aed 9,955.00".
+final _balanceLeft = RegExp(
+  r'\b(?:avl|avail|available|bal|balance|limit|lmt)\b[^0-9\n]{0,30}?\d[\d,]*(?:\.\d+)?',
+  caseSensitive: false,
   unicode: true,
 );

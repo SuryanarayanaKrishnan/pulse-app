@@ -140,8 +140,22 @@ void main() {
   });
 
   test('two real identical coffees ten minutes apart stay two rows', () async {
+    // The second coffee lowers the limit; an identical text with the same
+    // limit within the hour is the bank resending the first (batch 8).
+    await sms(
+      'Purchase of AED 12.00 with Credit Card ending 1234 at STARBUCKS, DUBAI. Avl Cr. Limit is AED 15,000.00',
+      base,
+    );
+    await sms(
+      'Purchase of AED 12.00 with Credit Card ending 1234 at STARBUCKS, DUBAI. Avl Cr. Limit is AED 14,988.00',
+      base.add(const Duration(minutes: 10)),
+    );
+    expect(await rows(), hasLength(2));
+  });
+
+  test('a plain coffee text with no stamp ten minutes apart stays two', () async {
     const t =
-        'Purchase of AED 12.00 with Credit Card ending 1234 at STARBUCKS, DUBAI. Avl Cr. Limit is AED 15,000.00';
+        'Purchase of AED 12.00 with Credit Card ending 1234 at STARBUCKS, DUBAI.';
     await sms(t, base);
     await sms(t, base.add(const Duration(minutes: 10)));
     expect(await rows(), hasLength(2));
