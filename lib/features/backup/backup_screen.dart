@@ -30,6 +30,7 @@ class BackupScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Backup'),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.popOrHome(),
         ),

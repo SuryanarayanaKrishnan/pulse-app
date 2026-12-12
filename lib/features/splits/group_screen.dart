@@ -81,6 +81,7 @@ class GroupScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(g?.name ?? ''),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.popOrHome(),
         ),
