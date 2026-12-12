@@ -82,12 +82,18 @@ void main() {
       analytics.names,
       containsAll(['backup_enabled', 'backup_completed']),
     );
-    // Analytics carries no personal data.
+    // Analytics carries no personal data. One word alone is not the test:
+    // the phrase is drawn from the BIP39 list, which has words such as
+    // "phrase", "cloud", "kind" and "nation" that the event's own fields
+    // contain, so a run whose first word was one of them failed (CI,
+    // 2026-12-12). Two words in a row are the phrase showing.
+    final words = phrase.split(' ');
     for (final e in analytics.events) {
-      expect(
-        jsonEncode(e.properties),
-        isNot(contains(phrase.split(' ').first)),
-      );
+      final props = jsonEncode(e.properties);
+      expect(props, isNot(contains(phrase)));
+      for (var i = 0; i + 1 < words.length; i++) {
+        expect(props, isNot(contains('${words[i]} ${words[i + 1]}')));
+      }
     }
   });
 
