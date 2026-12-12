@@ -98,7 +98,9 @@ DemoAction? demoBlockedRoute(String path) {
       under(Routes.family) ||
       under(Routes.household) ||
       under(Routes.legacy) ||
-      under(Routes.plusBilling) ||
+      // The paywall comes after the person has their own Pulse set up and
+      // has seen what it found, never in the demo (#339).
+      under(Routes.plus) ||
       under(Routes.ai)) {
     return DemoAction.account;
   }
