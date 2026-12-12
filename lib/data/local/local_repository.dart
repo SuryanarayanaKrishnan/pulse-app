@@ -1107,11 +1107,16 @@ class LocalPulseRepository
   }
 
   @override
-  Future<int> importTransactions(List<ImportedTransaction> txs) async {
-    if (txs.isEmpty) return 0;
-    final acct = await _cashAccount();
-    String key(CalDate d, int minor, String name, String cat) =>
-        '${d.year}-${d.month}-${d.day}|$minor|${name.toLowerCase()}|$cat';
+  Future<List<ImportCheck>> checkImport(List<ImportedTransaction> txs) async =>
+      (await _planImport(txs)).checks;
+
+  /// One decision per row, shared by the preview and the write so the two
+  /// never disagree.
+  Future<({List<ImportCheck> checks, List<String> catIds})> _planImport(
+    List<ImportedTransaction> txs,
+  ) async {
+    String key(CalDate d, int minor, String cur, String name, String cat) =>
+        '${d.year}-${d.month}-${d.day}|$minor|$cur|${name.toLowerCase()}|$cat';
     // How many of each payment an earlier import already brought in. Two
     // parkings of AED 4 on one day are two payments: the sheet's Nth copy is
     // skipped only when an earlier import already holds N, so importing the
@@ -1123,6 +1128,7 @@ class LocalPulseRepository
       final k = key(
         toDubaiDate(r.postedAt),
         r.amountMinor,
+        r.currency,
         r.merchantRaw ?? '',
         r.categoryId ?? '',
       );
@@ -1149,49 +1155,110 @@ class LocalPulseRepository
               .get();
     already.removeWhere((r) => r.sources.contains('salary_plan'));
     final claimed = <String>{};
-    bool alreadyHave(ImportedTransaction t) {
+    TxRow? alreadyHave(ImportedTransaction t) {
       final day = CalDate(t.date.year, t.date.month, t.date.day);
       final dir = t.isIncome ? 'credit' : 'debit';
       if (t.monthlyTotal) {
         // A month total next to that month's real payments would count the
         // month twice: Pulse's own payments win.
-        return already.any((r) {
+        return already.where((r) {
           final d = toDubaiDate(r.postedAt);
           return r.direction == dir &&
               d.year == day.year &&
               d.month == day.month;
-        });
+        }).firstOrNull;
       }
+      // Same amount, currency and direction within two days. Among those,
+      // the one whose name matches best answers for the row.
+      TxRow? best;
+      var bestScore = -1;
       for (final r in already) {
         if (claimed.contains(r.id) ||
             r.amountMinor != t.amountMinor ||
+            r.currency != t.currency ||
             r.direction != dir ||
             toDubaiDate(r.postedAt).daysSince(day).abs() > 2) {
           continue;
         }
-        claimed.add(r.id);
-        return true;
+        final score =
+            merchantScore(r.merchantNormalized ?? r.merchantRaw, t.merchant) ??
+            0;
+        if (score > bestScore) {
+          best = r;
+          bestScore = score;
+        }
       }
-      return false;
+      if (best != null) claimed.add(best.id);
+      return best;
     }
 
+    final checks = <ImportCheck>[];
+    final catIds = <String>[];
+    for (final t in txs) {
+      // A category the preview has not created yet keys by its own id.
+      final cat =
+          (await (db.select(
+            db.categories,
+          )..where((c) => c.id.equals(t.category.id))).getSingleOrNull())?.id ??
+          t.category.id;
+      catIds.add(cat);
+      if (t.amountMinor <= 0) {
+        checks.add(const ImportCheck(ImportVerdict.alreadyImported));
+        continue;
+      }
+      final have = alreadyHave(t);
+      if (have != null) {
+        checks.add(
+          ImportCheck(
+            ImportVerdict.alreadyInPulse,
+            matchMerchant: have.merchantNormalized ?? have.merchantRaw,
+            matchDate: have.postedAt,
+            matchSource: have.source,
+          ),
+        );
+        continue;
+      }
+      final k = key(
+        CalDate(t.date.year, t.date.month, t.date.day),
+        t.amountMinor,
+        t.currency,
+        _importName(t),
+        cat,
+      );
+      final nth = seen[k] = (seen[k] ?? 0) + 1;
+      checks.add(
+        ImportCheck(
+          nth <= (existing[k] ?? 0)
+              ? ImportVerdict.alreadyImported
+              : ImportVerdict.add,
+        ),
+      );
+    }
+    return (checks: checks, catIds: catIds);
+  }
+
+  static String _importName(ImportedTransaction t) =>
+      t.merchant.trim().isEmpty ? t.category.label : t.merchant.trim();
+
+  @override
+  Future<int> importTransactions(
+    List<ImportedTransaction> txs, {
+    Set<int> skip = const {},
+    Set<int> force = const {},
+  }) async {
+    if (txs.isEmpty) return 0;
+    final acct = await _cashAccount();
+    final plan = await _planImport(txs);
     var added = 0;
     await db.transaction(() async {
-      for (final t in txs) {
-        if (t.amountMinor <= 0) continue;
-        if (alreadyHave(t)) continue;
+      for (var i = 0; i < txs.length; i++) {
+        final t = txs[i];
+        if (t.amountMinor <= 0 || skip.contains(i)) continue;
+        if (plan.checks[i].verdict != ImportVerdict.add && !force.contains(i)) {
+          continue;
+        }
         final catId = await _categoryId(t.category);
-        final name = t.merchant.trim().isEmpty
-            ? t.category.label
-            : t.merchant.trim();
-        final k = key(
-          CalDate(t.date.year, t.date.month, t.date.day),
-          t.amountMinor,
-          name,
-          catId,
-        );
-        final nth = seen[k] = (seen[k] ?? 0) + 1;
-        if (nth <= (existing[k] ?? 0)) continue;
+        final name = _importName(t);
         await db
             .into(db.transactions)
             .insert(
@@ -1200,6 +1267,7 @@ class LocalPulseRepository
                 accountId: acct.id,
                 amountMinor: t.amountMinor,
                 direction: t.isIncome ? 'credit' : 'debit',
+                currency: Value(t.currency),
                 categoryId: Value(catId),
                 merchantRaw: Value(name),
                 merchantNormalized: Value(name),

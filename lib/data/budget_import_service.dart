@@ -54,6 +54,16 @@ class ImportResult {
   final int splitsKept, peopleFound, methodsFound;
 }
 
+/// One payment in the import preview, with what Pulse will do with it.
+class ImportPreviewRow {
+  const ImportPreviewRow(this.index, this.tx, this.check);
+
+  /// Index for [BudgetImportService.apply]'s `skip` and `force`.
+  final int index;
+  final ImportedTransaction tx;
+  final ImportCheck check;
+}
+
 /// Turns a sheet analysis into Pulse categories, monthly limits and history,
 /// and applies a suggested budget. The reading itself is in `core/engine`.
 class BudgetImportService {
@@ -147,35 +157,10 @@ class BudgetImportService {
     SheetAnalysis a,
     List<LabelMapping> mappings, {
     bool importHistory = true,
+    Set<int> skip = const {},
+    Set<int> force = const {},
   }) async {
-    // Resolve targets, creating each new category once.
-    final created = <String, SpendCategory>{};
-    // A "new" category whose name already exists (a second import with the
-    // same choices) reuses it, so importing twice never makes duplicates.
-    for (final c in await repo.categories()) {
-      if (c.custom) created.putIfAbsent(_n(c.label), () => c);
-    }
-    final resolved = <String, SpendCategory>{};
-    var newCats = 0;
-    for (final m in mappings) {
-      final t = m.target;
-      if (t is SkipTarget) continue;
-      if (t is ExistingTarget) {
-        resolved[_k(m.label)] = t.category;
-      } else if (t is NewTarget) {
-        final name = t.name.trim();
-        var c = created[_n(name)];
-        if (c == null) {
-          c = await repo.createCategory(
-            name: name,
-            kind: m.label.isIncome ? CategoryKind.income : CategoryKind.expense,
-          );
-          created[_n(name)] = c;
-          newCats++;
-        }
-        resolved[_k(m.label)] = c;
-      }
-    }
+    final (resolved, newCats) = await _resolve(mappings, create: true);
 
     // Limits: sum the labels that share a category, then write changes only.
     final perCat = <String, Map<String, int>>{};
@@ -205,46 +190,8 @@ class BudgetImportService {
     // History: ledger payments, or a grid's Actual rows as one entry per month.
     var added = 0, skipped = 0;
     if (importHistory) {
-      final txs = <ImportedTransaction>[];
-      for (final t in a.transactions) {
-        final cat = resolved[_n(t.label)];
-        if (cat == null) continue;
-        txs.add(
-          ImportedTransaction(
-            date: t.date,
-            merchant: t.note.isNotEmpty ? '${t.label} · ${t.note}' : t.label,
-            amountMinor: t.minor,
-            category: cat,
-            isIncome: t.isIncome || cat.isIncome,
-            note: [
-              if (t.note.isNotEmpty) t.note,
-              if (t.method.isNotEmpty) 'Method: ${t.method}',
-              if (t.splitId.isNotEmpty) 'Split: ${t.splitId}',
-              if (t.source.isNotEmpty) 'Source: ${t.source}',
-            ].join(' · '),
-          ),
-        );
-      }
-      for (final m in mappings) {
-        final cat = resolved[_k(m.label)];
-        if (cat == null) continue;
-        m.label.actual.forEach((month, v) {
-          if (v <= 0) return;
-          final y = int.parse(month.substring(0, 4)),
-              mo = int.parse(month.substring(5, 7));
-          txs.add(
-            ImportedTransaction(
-              date: DateTime(y, mo, 15),
-              merchant: '${m.label.label} (from your sheet)',
-              amountMinor: v,
-              category: cat,
-              isIncome: m.label.isIncome || cat.isIncome,
-              monthlyTotal: true,
-            ),
-          );
-        });
-      }
-      added = await repo.importTransactions(txs);
+      final txs = _history(a, mappings, resolved);
+      added = await repo.importTransactions(txs, skip: skip, force: force);
       skipped = txs.length - added;
     }
     return ImportResult(
@@ -256,6 +203,108 @@ class BudgetImportService {
       peopleFound: a.people.length,
       methodsFound: a.methods.length,
     );
+  }
+
+  /// Every payment the import would bring in, each with what Pulse would do
+  /// with it ("new", "already in Pulse", "imported before"), without
+  /// writing anything. Row indexes match [apply]'s `skip` and `force`.
+  Future<List<ImportPreviewRow>> previewHistory(
+    SheetAnalysis a,
+    List<LabelMapping> mappings,
+  ) async {
+    final (resolved, _) = await _resolve(mappings, create: false);
+    final txs = _history(a, mappings, resolved);
+    final checks = await repo.checkImport(txs);
+    return [
+      for (var i = 0; i < txs.length; i++)
+        ImportPreviewRow(i, txs[i], checks[i]),
+    ];
+  }
+
+  /// Label → category. With [create] false (the preview), a category that
+  /// does not exist yet stands in under a temporary id and nothing is saved.
+  Future<(Map<String, SpendCategory>, int)> _resolve(
+    List<LabelMapping> mappings, {
+    required bool create,
+  }) async {
+    final created = <String, SpendCategory>{};
+    // A "new" category whose name already exists (a second import with the
+    // same choices) reuses it, so importing twice never makes duplicates.
+    for (final c in await repo.categories()) {
+      if (c.custom) created.putIfAbsent(_n(c.label), () => c);
+    }
+    final resolved = <String, SpendCategory>{};
+    var newCats = 0;
+    for (final m in mappings) {
+      final t = m.target;
+      if (t is SkipTarget) continue;
+      if (t is ExistingTarget) {
+        resolved[_k(m.label)] = t.category;
+      } else if (t is NewTarget) {
+        final name = t.name.trim();
+        final kind = m.label.isIncome
+            ? CategoryKind.income
+            : CategoryKind.expense;
+        var c = created[_n(name)];
+        if (c == null) {
+          c = create
+              ? await repo.createCategory(name: name, kind: kind)
+              : SpendCategory.custom('new:${_n(name)}', name, kind: kind);
+          created[_n(name)] = c;
+          newCats++;
+        }
+        resolved[_k(m.label)] = c;
+      }
+    }
+    return (resolved, newCats);
+  }
+
+  List<ImportedTransaction> _history(
+    SheetAnalysis a,
+    List<LabelMapping> mappings,
+    Map<String, SpendCategory> resolved,
+  ) {
+    final txs = <ImportedTransaction>[];
+    for (final t in a.transactions) {
+      final cat = resolved[_n(t.label)];
+      if (cat == null) continue;
+      txs.add(
+        ImportedTransaction(
+          date: t.date,
+          merchant: t.note.isNotEmpty ? '${t.label} · ${t.note}' : t.label,
+          amountMinor: t.minor,
+          category: cat,
+          isIncome: t.isIncome || cat.isIncome,
+          currency: t.currency,
+          note: [
+            if (t.note.isNotEmpty) t.note,
+            if (t.method.isNotEmpty) 'Method: ${t.method}',
+            if (t.splitId.isNotEmpty) 'Split: ${t.splitId}',
+            if (t.source.isNotEmpty) 'Source: ${t.source}',
+          ].join(' · '),
+        ),
+      );
+    }
+    for (final m in mappings) {
+      final cat = resolved[_k(m.label)];
+      if (cat == null) continue;
+      m.label.actual.forEach((month, v) {
+        if (v <= 0) return;
+        final y = int.parse(month.substring(0, 4)),
+            mo = int.parse(month.substring(5, 7));
+        txs.add(
+          ImportedTransaction(
+            date: DateTime(y, mo, 15),
+            merchant: '${m.label.label} (from your sheet)',
+            amountMinor: v,
+            category: cat,
+            isIncome: m.label.isIncome || cat.isIncome,
+            monthlyTotal: true,
+          ),
+        );
+      });
+    }
+    return txs;
   }
 
   static String _k(SheetLabel l) => _n(l.label);

@@ -182,6 +182,29 @@ List<List<String>> _sheetRows(String xml, List<String> shared) {
 
 /// A money cell in fils: "2,200.00", "AED 1,200", "(120)", "-45", "1.234,50".
 /// Null when the cell is not a number.
+/// The currency an amount cell or a currency cell names, as an ISO code:
+/// `\$12.00` -> USD, `EUR 5` -> EUR, `AED 1,200` or `Dhs 40` -> AED. Null
+/// when the cell names none, so the caller can fall back to the sheet's
+/// currency column, then AED. Before this, `\$12` was imported as AED 12.
+String? amountCurrency(String raw) {
+  final s = raw.trim();
+  if (s.isEmpty) return null;
+  if (RegExp(r'\baed\b|\bdhs?\b|د\.إ', caseSensitive: false).hasMatch(s) ||
+      RegExp(r'^(aed|dhs?)', caseSensitive: false).hasMatch(s)) {
+    return 'AED';
+  }
+  final code = RegExp(
+    r'(?:^|[^a-z])(usd|eur|gbp|inr|sar|qar|kwd|bhd|omr|pkr|php|egp|jpy|cad|aud|chf|cny|sgd|try|lkr|npr)(?:[^a-z]|$)',
+    caseSensitive: false,
+  ).firstMatch(s);
+  if (code != null) return code.group(1)!.toUpperCase();
+  if (s.contains(r'$')) return 'USD';
+  if (s.contains('€')) return 'EUR';
+  if (s.contains('£')) return 'GBP';
+  if (s.contains('₹')) return 'INR';
+  return null;
+}
+
 int? parseAmountMinor(String raw) {
   var s = raw.trim();
   if (s.isEmpty) return null;
@@ -645,12 +668,17 @@ class SheetTx {
     this.method = '',
     this.splitId = '',
     this.source = '',
+    this.currency = 'AED',
   });
   final DateTime date;
   final String label;
   final String note;
   final int minor;
   final bool isIncome;
+
+  /// ISO code of [minor]'s currency: the row's own symbol or code, else the
+  /// sheet's currency column, else AED.
+  final String currency;
 
   /// The exporting app's own category for this row, '' when it has none.
   final String categoryLabel;
@@ -1253,7 +1281,7 @@ _Ledger? _readLedger(List<List<String>> rows) {
   int? hdr;
   var dateCol = -1, amountCol = -1, debitCol = -1, creditCol = -1;
   var itemCol = -1, groupCol = -1, noteCol = -1, typeCol = -1, catCol = -1;
-  var methodCol = -1, splitCol = -1, sourceCol = -1;
+  var methodCol = -1, splitCol = -1, sourceCol = -1, currencyCol = -1;
   for (var r = 0; r < rows.length && r < 8; r++) {
     final h = [for (final c in rows[r]) c.trim().toLowerCase()];
     int find(List<String> words, {int skip = -1}) {
@@ -1332,6 +1360,7 @@ _Ledger? _readLedger(List<List<String>> rows) {
       methodCol = find(['method', 'payment method', 'paid via', 'account']);
       splitCol = find(['splitid', 'split id', 'split']);
       sourceCol = find(['source', 'origin']);
+      currencyCol = find(['currency', 'ccy', 'curr']);
       break;
     }
   }
@@ -1428,6 +1457,15 @@ _Ledger? _readLedger(List<List<String>> rows) {
       continue;
     }
     final group = cell(row, groupCol);
+    final amountCells = [
+      cell(row, amountCol),
+      cell(row, debitCol),
+      cell(row, creditCol),
+    ];
+    final currency =
+        amountCells.map(amountCurrency).whereType<String>().firstOrNull ??
+        amountCurrency(cell(row, currencyCol)) ??
+        'AED';
     if (!typeDecided && (_isIncomeText(group) || _isIncomeText(category))) {
       // A category/group that says income settles a positive row; it does
       // not flip a signed spend (a "Salary" category refund stays a spend
@@ -1446,6 +1484,7 @@ _Ledger? _readLedger(List<List<String>> rows) {
         method: cell(row, methodCol),
         splitId: cell(row, splitCol),
         source: cell(row, sourceCol),
+        currency: currency,
       ),
     );
   }

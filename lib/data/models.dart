@@ -145,12 +145,17 @@ class ImportedTransaction {
     this.isIncome = false,
     this.monthlyTotal = false,
     this.note = '',
+    this.currency = 'AED',
   });
   final DateTime date;
   final String merchant;
   final int amountMinor;
   final SpendCategory category;
   final bool isIncome;
+
+  /// ISO code of [amountMinor]'s currency. Foreign rows are shown in AED at
+  /// the cached rate like any other foreign payment.
+  final String currency;
 
   /// The sheet row's own words, preserved: comment, method, split id and
   /// source, so nothing the user recorded is lost on the way in.
@@ -159,6 +164,35 @@ class ImportedTransaction {
   /// One figure for a whole month (a budget grid's Actual row), not a single
   /// payment.
   final bool monthlyTotal;
+}
+
+/// What an import would do with one row, before anything is written.
+enum ImportVerdict {
+  /// New: it will be added.
+  add,
+
+  /// An earlier import of the same file already brought it in.
+  alreadyImported,
+
+  /// Pulse already has this payment from a bank text, email, wallet tap,
+  /// statement or typed entry.
+  alreadyInPulse,
+}
+
+class ImportCheck {
+  const ImportCheck(
+    this.verdict, {
+    this.matchMerchant,
+    this.matchDate,
+    this.matchSource,
+  });
+  final ImportVerdict verdict;
+
+  /// For [ImportVerdict.alreadyInPulse]: the payment it matched, so the
+  /// preview can say which one.
+  final String? matchMerchant;
+  final DateTime? matchDate;
+  final String? matchSource;
 }
 
 class Transaction {
