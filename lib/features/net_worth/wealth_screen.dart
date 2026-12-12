@@ -118,35 +118,11 @@ class WealthScreen extends ConsumerWidget {
                   ),
                   const PriceStatusLine(),
                 ],
-                AsyncView<List<Asset>>(
-                  value: assets,
-                  loading: const SkeletonList(rows: 4),
-                  onRetry: () => ref.invalidate(assetsProvider),
-                  builder: (list) => list.isEmpty
-                      ? Column(
-                          children: [
-                            EmptyState(
-                              icon: Icons.account_balance_wallet_outlined,
-                              title: 'Nothing here yet',
-                              message:
-                                  'Add what you own and owe: accounts, property, gold, '
-                                  'deposits, loans. Your total is worked out on this phone, nothing is sent away.',
-                              action: PrimaryButton(
-                                label: 'Add to Wealth',
-                                expand: false,
-                                onPressed: () => showWealthAddMenu(
-                                  context,
-                                  assetSheet: (_) => const AddAssetSheet(),
-                                ),
-                              ),
-                            ),
-                            const WealthSections(),
-                          ],
-                        )
-                      : _Body(list),
-                ),
+                // How the total moved sits right under the total, so the
+                // number and its trend read together.
                 if (nw != null) ...[
                   NetWorthHistorySection(
+                    title: 'Over time',
                     fallback:
                         nw.labels.length == nw.series.length &&
                             nw.series.length > 1
@@ -176,6 +152,33 @@ class WealthScreen extends ConsumerWidget {
                         : null,
                   ),
                 ],
+                AsyncView<List<Asset>>(
+                  value: assets,
+                  loading: const SkeletonList(rows: 4),
+                  onRetry: () => ref.invalidate(assetsProvider),
+                  builder: (list) => list.isEmpty
+                      ? Column(
+                          children: [
+                            EmptyState(
+                              icon: Icons.account_balance_wallet_outlined,
+                              title: 'Nothing here yet',
+                              message:
+                                  'Add what you own and owe: accounts, property, gold, '
+                                  'deposits, loans. Your total is worked out on this phone, nothing is sent away.',
+                              action: PrimaryButton(
+                                label: 'Add to Wealth',
+                                expand: false,
+                                onPressed: () => showWealthAddMenu(
+                                  context,
+                                  assetSheet: (_) => const AddAssetSheet(),
+                                ),
+                              ),
+                            ),
+                            const WealthSections(),
+                          ],
+                        )
+                      : _Body(list),
+                ),
                 if (nw != null) _LiveValues(nw),
               ],
             ],

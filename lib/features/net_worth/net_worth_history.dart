@@ -18,8 +18,11 @@ DateTime _dt(CalDate d) => DateTime(d.year, d.month, d.day);
 /// Net worth over time with range chips (1M to All). [fallback] is drawn
 /// when there is not enough history yet (a brand-new install).
 class NetWorthHistorySection extends ConsumerWidget {
-  const NetWorthHistorySection({super.key, this.fallback});
+  const NetWorthHistorySection({super.key, this.fallback, this.title});
   final Widget? fallback;
+
+  /// A section header drawn above the chart, only when there is a chart.
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +30,15 @@ class NetWorthHistorySection extends ConsumerWidget {
     final history = ref.watch(netWorthHistoryProvider).value;
     final range = ref.watch(nwRangeProvider);
     final today = ref.watch(recurringTodayProvider);
-    if (history == null) return fallback ?? const SizedBox.shrink();
+    Widget titled(Widget? w) => w == null
+        ? const SizedBox.shrink()
+        : title == null
+        ? w
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [SectionHeader(title!), w],
+          );
+    if (history == null) return titled(fallback);
     final pts = pointsFor(history, range, today);
     final chips = Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -50,7 +61,7 @@ class NetWorthHistorySection extends ConsumerWidget {
         ],
       ),
     );
-    if (history.length < 2) return fallback ?? const SizedBox.shrink();
+    if (history.length < 2) return titled(fallback);
     final shown = sample(pts, 90);
     final fmt = DateFormat(
       range.days != null && range.days! <= 91 ? 'd MMM' : "MMM ''yy",
@@ -66,63 +77,65 @@ class NetWorthHistorySection extends ConsumerWidget {
     ];
     final ch = changeOver(pts);
     final estimated = pts.any((p) => p.estimated);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        chips,
-        if (shown.length >= 2) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
-              Space.lg,
-              Space.gutter,
-              0,
-            ),
-            child: InspectLineChart(
-              key: ValueKey('nw_chart_${range.name}'),
-              labels: labels,
-              title: (i) => DateFormat('d MMM y').format(_dt(shown[i].date)),
-              fill: true,
-              height: 150,
-              format: Money.aedCompact,
-              series: [
-                ChartSeries('Total worth', [
-                  for (final p in shown) p.netMinor / 100,
-                ], c.accent),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
-              Space.sm,
-              Space.gutter,
-              0,
-            ),
-            child: Text(
-              key: const Key('nw_change'),
-              '${ch.deltaMinor >= 0 ? '+' : '-'}${Money.aed(ch.deltaMinor.abs() / 100, decimals: false)}'
-              '${ch.pct == 0 ? '' : ' (${ch.pct >= 0 ? '+' : ''}${ch.pct.toStringAsFixed(1)}%)'} over ${range == NwRange.all ? 'all time' : range.label}'
-              '${estimated ? '. Earlier days are estimated from your payments.' : ''}',
-              style: context.tt.bodySmall!.copyWith(
-                color: ch.deltaMinor >= 0 ? c.positive : c.negative,
+    return titled(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          chips,
+          if (shown.length >= 2) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.lg,
+                Space.gutter,
+                0,
+              ),
+              child: InspectLineChart(
+                key: ValueKey('nw_chart_${range.name}'),
+                labels: labels,
+                title: (i) => DateFormat('d MMM y').format(_dt(shown[i].date)),
+                fill: true,
+                height: 150,
+                format: Money.aedCompact,
+                series: [
+                  ChartSeries('Total worth', [
+                    for (final p in shown) p.netMinor / 100,
+                  ], c.accent),
+                ],
               ),
             ),
-          ),
-        ] else
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
-              Space.lg,
-              Space.gutter,
-              0,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.sm,
+                Space.gutter,
+                0,
+              ),
+              child: Text(
+                key: const Key('nw_change'),
+                '${ch.deltaMinor >= 0 ? '+' : '-'}${Money.aed(ch.deltaMinor.abs() / 100, decimals: false)}'
+                '${ch.pct == 0 ? '' : ' (${ch.pct >= 0 ? '+' : ''}${ch.pct.toStringAsFixed(1)}%)'} over ${range == NwRange.all ? 'all time' : range.label}'
+                '${estimated ? '. Earlier days are estimated from your payments.' : ''}',
+                style: context.tt.bodySmall!.copyWith(
+                  color: ch.deltaMinor >= 0 ? c.positive : c.negative,
+                ),
+              ),
             ),
-            child: Text(
-              'Not enough history in this range yet.',
-              style: context.tt.bodyMedium,
+          ] else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.lg,
+                Space.gutter,
+                0,
+              ),
+              child: Text(
+                'Not enough history in this range yet.',
+                style: context.tt.bodyMedium,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
