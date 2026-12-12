@@ -1523,6 +1523,21 @@ class IngestPipeline {
     }
     final salary = detectSalary(p.merchantRaw, direction, p.amountMinor, text);
     if (salary != null && categoryId == null) categoryId = 'salary';
+    if (direction == Direction.credit && salary == null) {
+      final cats = {
+        for (final c in await db.select(db.categories).get()) c.id: c,
+      };
+      // A shop giving money back ("from NOON", "at NOON DUBAI") is a refund
+      // of that spending, whatever words the bank used (#221).
+      if (!tagList.contains(refundTag) && cats[categoryId]?.kind == 'expense') {
+        tagList.add(refundTag);
+      }
+      // Money in that nothing placed is "Other Income", never pay: an
+      // uncategorised credit used to show as Salary (#221).
+      if (categoryId == null && cats.containsKey('other_income')) {
+        categoryId = 'other_income';
+      }
+    }
 
     final txId = newId();
     await db
