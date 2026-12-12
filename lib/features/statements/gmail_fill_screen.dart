@@ -181,10 +181,24 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
             else
               PrimaryButton(
                 key: const Key('gmail_fill_see'),
-                label: hasSome ? 'See my payments' : 'Continue',
+                // Value first: what was found, grouped by week, with what
+                // needs a look (#337). The full list stays one tap away.
+                label: hasSome ? 'See what Pulse found' : 'Continue',
                 onPressed: () =>
-                    context.go(hasSome ? Routes.activity : Routes.home),
+                    context.go(hasSome ? Routes.everythingFound : Routes.home),
               ),
+            if (hasSome &&
+                phase != GmailFillPhase.needsSignIn &&
+                phase != GmailFillPhase.failed) ...[
+              const SizedBox(height: Space.sm),
+              Center(
+                child: TextAction(
+                  'See all payments',
+                  key: const Key('gmail_fill_all'),
+                  onTap: () => context.go(Routes.activity),
+                ),
+              ),
+            ],
             if (p != null && p.running) ...[
               const SizedBox(height: Space.sm),
               Text(

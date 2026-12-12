@@ -13,6 +13,7 @@ import 'dashboard/dashboard_layout.dart';
 import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
 import 'home_extras.dart';
+import '../onboarding/everything_found_screen.dart' show EverythingFoundLink;
 import '../onboarding/setup_screen.dart' show SetupHomeCard, SetupHomePreview;
 import '../onboarding/setup_steps.dart' show setupProgressProvider;
 import '../coach/coach.dart';
@@ -93,6 +94,8 @@ class HomeScreen extends ConsumerWidget {
                 const CalmOfferHost(),
                 const LockedStatementPrompt(),
                 const FoundCardPrompt(),
+                // First 30 days: back to what Pulse found in the history.
+                const EverythingFoundLink(),
                 if (empty && !setupLeft)
                   const _GetStarted()
                 else if (empty) ...[
