@@ -399,7 +399,10 @@ class IngestPipeline {
   /// The same text from the same sender on the same channel within two
   /// minutes is the phone delivering one message twice (SMS observer plus an
   /// inbox scan, a retried queue upload), not a second purchase: two real
-  /// identical coffees arrive minutes apart. Anything older is left alone.
+  /// identical coffees arrive minutes apart. When the text carries something
+  /// a second real purchase would change (a balance or limit, a time stamp, a
+  /// reference number), an identical copy within [redeliveryWindowFor] is a
+  /// bank resend too. Anything older is left alone.
   Future<bool> _isRedelivery(IngestInput input, String text) async {
     final at = input.receivedAt;
     if (input.fields != null ||
@@ -426,7 +429,7 @@ class IngestPipeline {
             .toLowerCase();
         if (t == norm &&
             '${p['sender'] ?? ''}' == (input.sender ?? '') &&
-            other.difference(at).abs() <= const Duration(minutes: 2)) {
+            other.difference(at).abs() <= redeliveryWindowFor(norm)) {
           return true;
         }
       } on Object {
