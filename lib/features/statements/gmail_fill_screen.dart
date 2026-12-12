@@ -39,6 +39,10 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
     final p = ref.watch(gmailFillProvider);
     final c = context.pc;
     final failedLink = widget.status == 'failed';
+    // Which Gmail is being read: it can differ from the sign-in email.
+    final mailbox = p == null
+        ? null
+        : ref.read(gmailFillProvider.notifier).mailbox;
     final phase = failedLink ? GmailFillPhase.failed : p?.phase;
     final title = switch (phase) {
       GmailFillPhase.done => 'Pulse is filled in',
@@ -87,6 +91,14 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
             Text(title, style: context.tt.headlineMedium),
             const SizedBox(height: Space.sm),
             Text(line, key: const Key('gmail_fill_line')),
+            if (mailbox != null && !failedLink) ...[
+              const SizedBox(height: Space.xs),
+              Text(
+                'From $mailbox',
+                key: const Key('gmail_fill_mailbox'),
+                style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+              ),
+            ],
             if (p != null && p.running) ...[
               const SizedBox(height: Space.lg),
               LinearProgressIndicator(
