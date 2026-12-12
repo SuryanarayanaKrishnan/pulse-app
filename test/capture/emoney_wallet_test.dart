@@ -195,6 +195,73 @@ const cases = <(String?, String, int?, String, String?, String?)>[
     'Cashback',
     'Payit',
   ),
+  // "Payment successful: AED X at M. Paid from <wallet> balance." (held-out
+  // batch 6, guessed wording for every wallet).
+  (
+    'botim',
+    'Payment successful: AED 555.67 at DUBAI MALL PARKING. Paid from botim balance.',
+    55567,
+    'd',
+    'DUBAI MALL PARKING',
+    'botim',
+  ),
+  (
+    'duPay',
+    'Payment successful: AED 15.86 at SALIK. Paid from du Pay balance.',
+    1586,
+    'd',
+    'SALIK',
+    'du Pay',
+  ),
+  (
+    'du Pay',
+    'Payment successful: AED 544.61 at ENOC 1029. Paid from du Pay balance.',
+    54461,
+    'd',
+    'ENOC 1029',
+    'du Pay',
+  ),
+  (
+    'CareemPay',
+    'Payment successful: AED 42.00 at Starbucks JLT. Paid from Careem Pay balance.',
+    4200,
+    'd',
+    'Starbucks JLT',
+    'Careem Pay',
+  ),
+  (
+    'EANDMONEY',
+    'Payment successful: AED 89.25 at Carrefour Mirdif. Paid from e& money balance.',
+    8925,
+    'd',
+    'Carrefour Mirdif',
+    'e& money',
+  ),
+  (
+    'payit',
+    'Payment successful: AED 12.50 at Costa Coffee. Paid from payit balance.',
+    1250,
+    'd',
+    'Costa Coffee',
+    'Payit',
+  ),
+  // Failed ones never book.
+  (
+    'botim',
+    'Payment unsuccessful: AED 75.00 at NOON. Your botim balance was not charged.',
+    null,
+    'd',
+    null,
+    null,
+  ),
+  (
+    'duPay',
+    'Payment failed: AED 30.00 at SALIK. Insufficient du Pay balance.',
+    null,
+    'd',
+    null,
+    null,
+  ),
 ];
 
 void main() {

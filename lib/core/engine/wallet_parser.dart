@@ -143,6 +143,13 @@ class EMoneyWalletParser implements MessageParser {
       '\\b(?:payment|purchase|transaction) of $_amt (?:to|at) $_m',
       caseSensitive: false,
     ),
+    // "Payment successful: AED 15.86 at SALIK. Paid from du Pay balance."
+    RegExp(
+      '\\b(?:payment|purchase|transaction) (?:was |is )?(?:successful|'
+      'successfully (?:made|done|completed)|done|completed?)[:.,\\-]?\\s+'
+      '$_amt (?:to|at) $_m',
+      caseSensitive: false,
+    ),
   ];
   // "You received AED 100.00 from Omar"
   static final _walletOnlyReceived = RegExp(
