@@ -33,6 +33,7 @@ import 'digit_widgets.dart';
 import 'quick_pick_sheet.dart';
 import 'tabby_instalments_section.dart';
 import 'suggestion_widgets.dart';
+import 'card_news_section.dart';
 import 'card_planner_section.dart';
 import 'welcome_offers_section.dart';
 import '../tour/tab_tip.dart';
@@ -135,6 +136,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               const AccountsView(compact: true),
               const CardSuggestionsSection(),
               const CardCombosSection(),
+              const CardNewsSection(),
               const SectionHeader('Welcome offers'),
               const WelcomeOffersSection(),
             ],
@@ -271,6 +273,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
             ],
             if (_pane == _CardsPane.offers) ...const [
               CardPlannerSection(),
+              CardNewsSection(),
               WelcomeOffersSection(),
             ],
             if (_pane == _CardsPane.credit) ...[

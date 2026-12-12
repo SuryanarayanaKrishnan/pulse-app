@@ -5,6 +5,7 @@ import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
 import '../core/packs/content_packs.dart';
 import '../core/engine/freshness.dart';
+import '../core/packs/card_news.dart';
 import '../core/packs/tips.dart';
 import '../core/remote_config/remote_config.dart';
 import '../core/engine/receipts/receipt_source.dart';
@@ -102,6 +103,15 @@ final contentPacksProvider = Provider<ContentPackService>((ref) {
 /// copy when newer, else the bundled one.
 final packTipsProvider = Provider.autoDispose<List<PackTip>>(
   (ref) => tipsFromPack(ref.watch(contentPacksProvider).pack('tips')),
+);
+
+/// Card news (the `card_news` pack): reviewed offer changes and bonuses,
+/// and welcome offers about to end. Empty until the first download.
+final cardNewsProvider = Provider.autoDispose<List<CardNewsItem>>(
+  (ref) => cardNewsFromPack(
+    ref.watch(contentPacksProvider).pack('card_news'),
+    today: AppClock.now(),
+  ),
 );
 
 /// What the weekly watcher last saw on each card's official pages (the
