@@ -140,10 +140,27 @@ void main() {
       }
     });
 
-    test('a balance alone is not enough: banks repeat a stale one', () {
+    test('a balance or limit left after it: an hour (batch 8)', () {
+      for (final t in [
+        'purchase of aed 45.00 at carrefour. avl cr. limit: aed 9,955.00',
+        'you have spent aed 45.33 at ikea. available balance: aed 1297.41.',
+        'purchase of 1,934.16 aed at enoc. limit: 21,307.50 aed.',
+      ]) {
+        expect(redeliveryWindowFor(t), const Duration(hours: 1), reason: t);
+      }
+    });
+
+    test('a time with no space before PM (batch 8)', () {
+      expect(
+        redeliveryWindowFor('used for aed144.34 on nov 17 2026 12:26pm at x'),
+        const Duration(hours: 12),
+      );
+    });
+
+    test('a balance word with no figure is still plain', () {
       expect(
         redeliveryWindowFor(
-          'purchase of aed 45.00 at carrefour. avl cr. limit: aed 9,955.00',
+          'purchase of aed 12.00 at cafe. check your balance',
         ),
         const Duration(minutes: 2),
       );

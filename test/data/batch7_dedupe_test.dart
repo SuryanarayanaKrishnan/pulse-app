@@ -163,12 +163,16 @@ void main() {
       expect(rows, hasLength(1), reason: show(rows));
     });
 
-    test('with no time, each message id is its own purchase', () async {
-      final at = DateTime.utc(2026, 12, 6, 15, 42);
-      await sms('MASHREQ', dated, at);
-      await sms('MASHREQ', dated, at.add(const Duration(minutes: 1)));
-      expect(await live(), hasLength(2));
-    });
+    test(
+      'with no time but the same limit, resent a minute later is one',
+      () async {
+        // Batch 8: the limit left after it changes with the next purchase.
+        final at = DateTime.utc(2026, 12, 6, 15, 42);
+        await sms('MASHREQ', dated, at);
+        await sms('MASHREQ', dated, at.add(const Duration(minutes: 1)));
+        expect(await live(), hasLength(1));
+      },
+    );
 
     test('with a time, resent hours later is still one', () async {
       final at = DateTime.utc(2026, 12, 6, 15, 42);
