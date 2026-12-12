@@ -142,9 +142,15 @@ const _screenWords = <String, String>{
 
 /// The period a question is about: this pay cycle unless it says otherwise.
 class _Period {
-  const _Period(this.label, this.from);
+  const _Period(this.label, this.from, [this.to]);
   final String label;
   final DateTime from;
+
+  /// Exclusive end, for a period that is over (last month); null for one
+  /// that runs to now.
+  final DateTime? to;
+
+  bool contains(DateTime d) => to == null || d.isBefore(to!);
 }
 
 _Period _period(String t, DateTime now, BudgetOverview o) {
@@ -160,7 +166,16 @@ _Period _period(String t, DateTime now, BudgetOverview o) {
     );
   }
   final into = (o.daysInMonth - o.daysLeft).clamp(0, 31);
-  return _Period('this month', today.subtract(Duration(days: into)));
+  final start = today.subtract(Duration(days: into));
+  if (RegExp(r'\b(last|previous) month\b').hasMatch(t)) {
+    // The budget month before this one: same pay day, a month earlier.
+    return _Period(
+      'last month',
+      DateTime(start.year, start.month - 1, start.day),
+      start,
+    );
+  }
+  return _Period('this month', start);
 }
 
 class _Q {
@@ -581,7 +596,7 @@ Future<AssistantTurn?> quickAnswer(
   }
 
   if (RegExp(
-    r'\b(my cards|card due|cards due|when is my .*due|due date|what do i owe|card bills?)\b',
+    r'\b(my cards|card due|cards due|when is my .*due|due date|what do i owe|how much do i owe|card bills?|card balances?|total (card )?balance)\b',
   ).hasMatch(t)) {
     q.step('Looking at your cards');
     final cards = await env.repo.myCards();
@@ -592,7 +607,43 @@ Future<AssistantTurn?> quickAnswer(
         '${c.name} ••${c.last4}: owes ${_money(c.balance)}'
             '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}',
     ];
-    return AssistantTurn(lines.join('\n'), const []);
+    final owed = cards.fold<double>(0, (a, c) => a + c.balance);
+    return AssistantTurn(
+      [
+        if (cards.length > 1)
+          'You owe ${_money(owed)} across ${cards.length} cards.',
+        ...lines,
+      ].join('\n'),
+      const [],
+    );
+  }
+
+  // "When is payday?": the date, how far away, and what is free until then.
+  if (RegExp(
+    r'\b(pay ?day|get paid|next salary|salary (day|date|come|coming))\b',
+  ).hasMatch(t)) {
+    q.step('Checking your pay cycle');
+    final s = await env.repo.safeToSpend();
+    final left = s.available > 0
+        ? 'you have ${_money(s.available)} free after bills and card dues'
+        : 'bills and card dues already take what is left';
+    if (s.nextPayday == null) {
+      // Budgets run on the calendar month until a payday is known.
+      final when = s.daysLeft == 1 ? 'tomorrow' : 'in ${s.daysLeft} days';
+      return AssistantTurn(
+        'Your budget runs by calendar month, so it starts again $when. '
+        'Until then $left. To count '
+        'from your payday instead, set it in Settings under Budget month.',
+        const [],
+      );
+    }
+    final p = s.nextPayday!;
+    final days = s.daysLeft == 1 ? 'tomorrow' : '${s.daysLeft} days away';
+    return AssistantTurn(
+      'Payday is ${_weekdays[p.weekday - 1]} ${_date(p)}, $days. Until then '
+      '$left.',
+      const [],
+    );
   }
 
   final recentAsk = RegExp(
@@ -717,7 +768,9 @@ Future<AssistantTurn?> quickAnswer(
         const [],
       );
     }
-    final txs = (await q.recent(per.from)).where(q.spend).toList();
+    final txs = (await q.recent(per.from))
+        .where((x) => q.spend(x) && per.contains(x.date))
+        .toList();
     if (target == null || target.isEmpty) {
       final total = txs.fold<double>(0, (s, x) => s + x.spendAmount);
       return AssistantTurn(
@@ -776,6 +829,16 @@ String _title(String s) => s
     .split(' ')
     .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
     .join(' ');
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
 
 const _months = [
   'Jan',
