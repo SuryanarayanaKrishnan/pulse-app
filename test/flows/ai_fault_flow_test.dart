@@ -10,7 +10,12 @@ import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
 
-import '../ai/ai_providers_test.dart' show FakeRuntime, big, json, odd;
+import '../ai/ai_providers_test.dart' show FakeRuntime, big, json;
+
+/// A wording even the generic rules cannot read (no verb that says which
+/// way the money went, no card wording), so the Try box needs the model.
+const odd =
+    'Zeta Bank card ending 4821: 1,250.75 QAR, BLUE FALCON CAFE, 12-NOV-2026. Bal 9,000.00 QAR.';
 
 /// Tester report "AI not working" / "How is this not a payment": the model
 /// was downloaded but failed on the phone, and the Try box said the bank text
