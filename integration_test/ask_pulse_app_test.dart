@@ -182,8 +182,15 @@ Future<void> _waitFor(WidgetTester t, Finder f, {int seconds = 60}) async {
 }
 
 /// First-visit tips and tours sit over the floating buttons: dismiss them.
+/// A new install opens on the welcome page first: go on into the demo.
 Future<void> _clearTips(WidgetTester t) async {
-  for (final label in const ['Got it', 'Skip', 'Not now', 'Maybe later']) {
+  for (final label in const [
+    'Look around the demo',
+    'Got it',
+    'Skip',
+    'Not now',
+    'Maybe later',
+  ]) {
     final f = find.text(label);
     if (f.evaluate().isNotEmpty) {
       await t.tap(f.first, warnIfMissed: false);

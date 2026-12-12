@@ -35,6 +35,12 @@ void main() {
       if (i >= 7 && rootNavigatorKey.currentContext != null) break;
     }
     await _pause(tester, 1500);
+    // A new install opens on the welcome page first: go on into the demo.
+    final welcome = find.byKey(const Key('welcome_demo'));
+    if (welcome.evaluate().isNotEmpty) {
+      await tester.tap(welcome);
+      await _pause(tester, 1500);
+    }
     final root = rootNavigatorKey.currentContext!;
     final c = ProviderScope.containerOf(root);
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;

@@ -422,7 +422,9 @@ String computeExternalHash(
 /// the next one, so an identical copy within an hour is a resend (batch 8:
 /// banks resend 1 to 30 minutes later); past that a bank may be repeating a
 /// stale balance on a real second purchase, so it is kept, and the statement
-/// check settles any that were wrong.
+/// check settles any that were wrong. By design, a bank that repeats a stale
+/// limit on a real second purchase within the hour is merged into one row;
+/// the statement check is the backstop that brings the second one back.
 Duration redeliveryWindowFor(String normalisedText) =>
     _uniqueToOnePurchase.hasMatch(normalisedText)
     ? const Duration(hours: 12)
