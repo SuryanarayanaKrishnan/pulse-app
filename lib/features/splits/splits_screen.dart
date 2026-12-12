@@ -267,9 +267,14 @@ class _Body extends ConsumerWidget {
                   subtitleColor: v > 0 ? c.positive : null,
                   // One tap when the money arrives (or you paid them); a bank
                   // transfer that matches does this by itself.
-                  trailing: TextAction(
-                    v > 0 ? 'Paid back' : 'I paid',
+                  // A pill, so it reads as a button and not as a status
+                  // next to "Owes you"; "Paid back" read like it was done.
+                  trailing: OutlineAction(
+                    v > 0 ? 'They paid' : 'I paid',
                     key: ValueKey('settle-${m.name}'),
+                    semanticLabel: v > 0
+                        ? '${m.name} paid me back'
+                        : 'I paid ${m.name} back',
                     onTap: () =>
                         settleUpAndTell(context, ref, groups, m.name, v),
                   ),
