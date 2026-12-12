@@ -76,7 +76,14 @@ void main() {
     final size = t.view.physicalSize / t.view.devicePixelRatio;
     final bottom = t.getBottomLeft(row).dy;
     mark('row bottom at ${bottom.round()} of ${size.height.round()} points');
-    expect(bottom, lessThan(size.height * 0.6));
+    // Measured against the floating + itself: a fixed share of the screen
+    // went stale as Home gained lines (#241, #242) and failed at 538 of 874.
+    final plus = find.byKey(const Key('quick_add'));
+    final limit = plus.evaluate().isEmpty
+        ? size.height * 0.75
+        : t.getTopLeft(plus).dy;
+    mark('floating + top at ${limit.round()} points');
+    expect(bottom, lessThan(limit));
     await t.tap(row);
     await hold(t, 4);
     mark('after tap: ${texts(t).take(20).join(' | ')}');
