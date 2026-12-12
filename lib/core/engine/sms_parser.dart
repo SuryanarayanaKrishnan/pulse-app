@@ -141,12 +141,64 @@ final _noticeWords = RegExp(
   caseSensitive: false,
 );
 
+/// Offers that quote a real-looking purchase or credit and still move no
+/// money (Muse #268, #270). These are rejected even when they say
+/// "purchase", because the purchase they name was already logged (an EMI
+/// conversion) or never happened (a prize draw, a conditional cashback, a
+/// loan on approval).
+final _offerOnly = RegExp(
+  // Turn a purchase into instalments: "Convert your AED 2,000 purchase to
+  // 0% EMI", "into 12 instalments", "Reply EMI to convert".
+  r'\bconvert(?:ed)?\b(?:[^.]|\.(?=\d)){0,80}?\b(?:e\.?m\.?i|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly plan)\b'
+  // "Split your AED 1,200 purchase into 12 instalments", "Pay your purchase
+  // in easy instalments".
+  r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
+  r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
+  // Prize draws and raffles.
+  r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
+  // Money that only arrives if something else happens first.
+  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
+  r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b',
+  caseSensitive: false,
+);
+
+final _sentenceEnd = RegExp(r'(?<=[.!?])\s+|\s*\n+\s*');
+
+/// Money that already moved: a spend, or a credit in the past tense
+/// ("has been credited"), never "will be credited".
+final _completedAlert = RegExp(
+  r'\b(?:purchase of|refund of|thank you for using|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment|(?:has been|was|is) (?:credited|refunded|reversed)|credited (?:to|with))\b',
+  caseSensitive: false,
+);
+
+/// The text without its footer sentences, or null when nothing but offers
+/// is left. A footer sentence is an offer ([_offerOnly]) or an advert or
+/// notice line that moves no money. A real alert can carry one ("Purchase of
+/// AED 450.00 ... at SHARAF DG. Convert this purchase to 0% EMI: reply
+/// EMI."): the alert still books, read without the footer, and the offer
+/// never does (Muse on #274 and #286).
+String? withoutOfferSentences(String text) {
+  final parts = text.split(_sentenceEnd).where((s) => s.trim().isNotEmpty);
+  bool footer(String s) =>
+      _offerOnly.hasMatch(s) ||
+      (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
+  if (!parts.any(footer)) return text;
+  final kept = parts.where((s) => !footer(s)).join(' ').trim();
+  if (kept.isNotEmpty && _completedAlert.hasMatch(kept)) return kept;
+  return _offerOnly.hasMatch(text) ? null : text;
+}
+
 /// Adverts, statement notices and transfers between the person's own
 /// accounts name an amount but are not spending, so they are never logged.
-/// Anything that also says money was spent still goes through.
-bool isNonTransactionNotice(String text) =>
-    (_noticeWords.hasMatch(text) && !_spentWords.hasMatch(text)) ||
-    _ownTransfer.hasMatch(text);
+/// Anything that also says money was spent still goes through. An offer
+/// that only quotes a purchase or a future credit ([_offerOnly]) never does;
+/// offer sentences next to a real alert are left out first.
+bool isNonTransactionNotice(String text) {
+  final t = withoutOfferSentences(text);
+  return t == null ||
+      (_noticeWords.hasMatch(t) && !_spentWords.hasMatch(t)) ||
+      _ownTransfer.hasMatch(t);
+}
 
 /// "AED 2,000 has been transferred from your account ending 5678 to your
 /// account ending 9012": money moved between the person's own accounts.
@@ -585,6 +637,7 @@ class ParserRegistry {
     DateTime? receivedAt,
   }) {
     if (isPaymentReminder(text) || isNonTransactionNotice(text)) return null;
+    text = withoutOfferSentences(text)!;
     if (institution == null && isStrangerSender(sender)) return null;
     if (_ignoredByRule(sender, text)) return null;
     final noSender =
