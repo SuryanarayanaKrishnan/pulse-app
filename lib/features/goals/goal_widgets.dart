@@ -122,21 +122,27 @@ class GoalRow extends StatelessWidget {
         ? '${aedMinor(s.currentMinor)} left of ${aedMinor(v.record.startMinor)}'
         : '${aedMinor(s.currentMinor)} of ${aedMinor(v.record.targetMinor)}';
     final gap = goalPath(v)?.catchUpMinor ?? 0;
-    final status = gap > 0 && !v.record.paused
-        ? '${aedMinor(gap)} behind plan'
-        : paceLabel(v.pace);
+    final behind = gap > 0 && !v.record.paused;
+    final status = behind ? '${aedMinor(gap)} behind plan' : paceLabel(v.pace);
+    // The ring carries the state (green on track, amber behind), so the
+    // amounts can stay in calm secondary text.
+    final tone = s.done
+        ? c.positive
+        : behind
+        ? c.warning
+        : paceColor(c, v.pace);
     return ListRow(
       leading: GoalIcon(v.record.iconKey, kind: v.record.kind, size: 36),
       title: v.record.name,
       subtitle: '$line · $status',
-      subtitleColor: v.pace == GoalPace.behind || gap > 0 ? c.warning : null,
+
       chevron: true,
       onTap: onTap ?? () => context.push('${Routes.goals}/${v.id}'),
       trailing: ProgressRing(
         progress: s.progress,
         size: 34,
         stroke: 3.5,
-        color: s.done ? c.positive : c.accent,
+        color: tone,
       ),
     );
   }
