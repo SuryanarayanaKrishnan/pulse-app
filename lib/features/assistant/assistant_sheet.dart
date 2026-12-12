@@ -421,6 +421,24 @@ class _ConfirmBar extends ConsumerWidget {
   }
 }
 
+/// How tall the floating "+" stands above the tab bar (its own height, plus
+/// the lift when a first-visit tip sits under it), or null while it is not
+/// on screen. The tab bar's Scaffold gives its floating-button slot an
+/// invisible stand-in of this height, and a floating snackbar is laid out
+/// above that slot, so every Undo lands clear of the "+" instead of under it.
+final assistantButtonClearance = ValueNotifier<double?>(null);
+
+/// The "+" is 60 tall; see [QuickActionButtons].
+const _addButtonHeight = 60.0;
+
+void _publishClearance(double? v) {
+  if (assistantButtonClearance.value == v) return;
+  // Not during build: the tab bar's Scaffold listens and rebuilds.
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => assistantButtonClearance.value = v,
+  );
+}
+
 /// One floating "+" at the bottom right of every tab, where a thumb rests.
 /// It opens to Type it, Say it and Ask Pulse. It hides behind a sheet, the
 /// keyboard and the first-visit tip, and while the page scrolls.
@@ -446,9 +464,15 @@ class AssistantButton extends ConsumerWidget {
     // Only on the five tabs: on a drill-down screen the buttons would sit on
     // top of its switches and links.
     final onTab = _tabRoutes.contains(location);
-    if (!onTab) return const SizedBox.shrink();
+    if (!onTab) {
+      _publishClearance(null);
+      return const SizedBox.shrink();
+    }
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    if (keyboard) return const SizedBox.shrink();
+    if (keyboard) {
+      _publishClearance(null);
+      return const SizedBox.shrink();
+    }
     // A first-visit tip sits just above the tab bar: stay clear of it.
     final tip = onTab && ref.watch(tipControllerProvider).shown != null;
     // The tip's words grow with large text, and so does its card.
@@ -457,6 +481,8 @@ class AssistantButton extends ConsumerWidget {
         MediaQuery.viewPaddingOf(context).bottom +
         (onTab ? AppShellItems.barHeight(context) + Space.lg : Space.lg) +
         (tip ? 84 * textScale : 0);
+    // A little air between a snackbar and the "+" under it.
+    _publishClearance(_addButtonHeight + Space.sm + (tip ? 84 * textScale : 0));
     return Positioned(
       right: Space.lg,
       bottom: bottom,
@@ -606,7 +632,7 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
           // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
           icon: Icons.add,
           turned: _open,
-          height: 60,
+          height: _addButtonHeight,
           onTap: () => setState(() => _open = !_open),
         ),
       ],

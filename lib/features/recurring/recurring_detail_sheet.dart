@@ -339,7 +339,8 @@ class _StoppedSheet extends ConsumerWidget {
     ];
     return SheetScaffold(
       title: 'Stopped',
-      subtitle: 'Kept out of your bills and totals. If one charges again, '
+      subtitle:
+          'Kept out of your bills and totals. If one charges again, '
           'Pulse lists it again.',
       child: RowGroup(
         children: [
