@@ -96,6 +96,10 @@ void main() {
           tester.widget<Text>(note).data,
           'Card bills of AED 15,250 fall on 5 Jan, after this period.',
         );
+        // Nothing comes off this period, so one sentence replaces three
+        // grey "AED 0" figures.
+        expect(find.byKey(const Key('hero_nothing_promised')), findsOneWidget);
+        expect(find.text('Card dues'), findsNothing);
         await shutDown(tester);
       },
     );

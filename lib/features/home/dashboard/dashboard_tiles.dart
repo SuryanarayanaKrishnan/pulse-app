@@ -184,6 +184,10 @@ class SafeToSpendTile extends ConsumerWidget {
   }
 }
 
+/// Three grey "AED 0" figures say nothing; one sentence says the same.
+bool nothingPromised(SafeToSpend v) =>
+    v.bills <= 0 && v.cardDues <= 0 && v.goals <= 0;
+
 /// Shows that the number already reacts to today's spending: "Spent today:
 /// AED 80 across 3 payments, already taken off." Null when nothing was spent.
 String? spentTodayLine(BudgetOverview? b) {
@@ -248,14 +252,24 @@ class _HeroFooter extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _Figure('Bills', v.bills),
-            _Figure('Card dues', v.cardDues),
-            _Figure('Goals', v.goals),
-          ],
-        ),
+        if (nothingPromised(v))
+          Text(
+            'No bills, card dues or goals come off before '
+            '${v.nextPayday == null ? 'month end' : 'payday'}.',
+            key: const Key('hero_nothing_promised'),
+            style: context.tt.bodySmall?.copyWith(
+              color: context.pc.textSecondary,
+            ),
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Figure('Bills', v.bills),
+              _Figure('Card dues', v.cardDues),
+              _Figure('Goals', v.goals),
+            ],
+          ),
         if (today != null) ...[
           const SizedBox(height: Space.sm),
           Text(
