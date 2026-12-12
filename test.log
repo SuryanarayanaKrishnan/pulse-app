@@ -1,0 +1,40 @@
+00:00 +0: loading /Users/runner/work/pulse-app/pulse-app/integration_test/voice_e2e_test.dart
+Xcode is fetching Swift Package Manager dependencies. This may take several minutes...
+  Fetching from https://github.com/mattgallagher/CwlCatchException.git...     
+  Fetching from https://github.com/PostHog/posthog-ios...       
+  Fetching from https://github.com/d-date/google-mlkit-swiftpm...     
+  Fetching from https://github.com/google/GoogleUtilities.git...     
+  Fetching from https://github.com/firebase/nanopb.git...       
+  Fetching from https://github.com/google/GoogleDataTransport.git...     
+  Fetching from https://github.com/google/promises.git...       
+  Fetching from https://github.com/google/gtm-session-fetcher.git...     
+The following plugins do not support Swift Package Manager for ios:
+  - flutter_edge_ai_mediapipe
+This will become an error in a future version of Flutter. Please contact the plugin maintainers to request Swift Package Manager adoption.
+Running pod install...                                             41.0s
+Running Xcode build...                                          
+Xcode build done.                                           339.9s
+00:00 +0: say a payment, it is recorded right
+Voice: own model, 6.9 s of audio, sound=true, heard "FIFTY AEDE IN CARAFURA FIFTY", also read "FIFTY A E D IN CARAFURA FIFTY"
+PROOF voice_e2e {clip: carrefour, recorded: true, headline: AED 50.00 · Carrefour, split: , heard: Heard “fifty aede in carafura fifty”, words: Say “50 at Carrefour”
+or “100 at VOX, split with KP”, category: Groceries}
+Voice: own model, 5.1 s of audio, sound=true, heard "FIFTY ADNTAI FUNG WITH KP AND", also read "FIFTY AT DIN TAI FUNG WITH KP AND", "FIFTY AT DIDN'TAI FUNG WITH KP AND", "FIFTY ADNTAI FUNG WITH KP"
+PROOF voice_e2e {clip: dintaifung, recorded: true, headline: AED 50.00 · Din Tai Fung, split: Your share AED 25.00 · KP owes you AED 25.00, heard: Heard “fifty adntai fung with kp and”, words: FIFTY ADNTAI FUNG WITH KP AND, category: Dining & Delivery}
+Voice: own model, 5.7 s of audio, sound=true, heard "ONE HUNDRED AED AT VOX SPLIT WITH KP EQUALLY"
+PROOF voice_e2e {clip: voxsplit, recorded: true, headline: AED 100.00 · VOX Cinemas, split: Your share AED 50.00 · KP owes you AED 50.00, heard: Heard “one hundred aed at vox split with kp equally”, words: ONE HUNDRED AED AT VOX SPLIT WITH KP EQUALLY, category: Entertainment}
+Voice: own model, 4.7 s of audio, sound=true, heard "ONE HUNDRED HAD SET AL-SHAM", also read "ONE HUNDRED HAD SET AL SHAM AND", "ONE HUNDRED HAD SET AL-SHAM AND"
+PROOF voice_e2e {clip: setalsham, recorded: true, headline: AED 100.00 · Set Al Sham, split: , heard: Heard “one hundred had set al-sham”, words: ONE HUNDRED HAD SET AL-SHAM, category: Dining & Delivery}
+Voice: own model, 4.1 s of audio, sound=true, heard "ONE FIFTY AT GEREFUR IN", also read "ONE FIFTY AT GEREFUR ONE", "ONE FIFTY AT GUARRAFUR ONE", "ONE FIFTY AT GEIRAFUR"
+PROOF voice_e2e {clip: p074, recorded: true, headline: AED 150.00 · Carrefour, split: , heard: Heard “one fifty at gerefur in”, words: ONE FIFTY AT GEIRAFUR, category: Groceries}
+Voice: own model, 6.1 s of audio, sound=true, heard "PAID EIGHTY-NINE DURAMS ON MY MASHWORK CARD AT NOON AND", also read "PAID EIGHTY-NINE DURAMS ON MY MASHWORK CARD AT NOON"
+PROOF voice_e2e {clip: p104, recorded: true, headline: AED 89.00 · Noon, split: , heard: Heard “paid eighty-nine durams on my mashwork card at noon and”, words: PAID EIGHTY-NINE DURAMS ON MY MASHWORK CARD AT NOON AND, category: Shopping}
+Voice: own model, 7.0 s of audio, sound=true, heard "DINNER AT ZUMA SIX HUNDRED AND FORTY A E D SPLIT WITH RAHUL AND SARAH AND", also read "DINNER AT ZUMA SIX HUNDRED AND FORTY EIGHT SPLIT WITH RAHUL AND SARAH AND", "DINNER AT ZUMA SIX HUNDRED AND FORTY EIGHT SPLIT WITH RAHUL AND SARAH AND", "DINNER AT ZUMA SIX HUNDRED AND FORTY AED SPLIT WITH RAHUL AND SARAH"
+PROOF voice_e2e {clip: p013, recorded: true, headline: AED 640.00 · Zuma, split: Your share AED 213.33 · Rahul, Sarah owe you AED 213.33 each, heard: Heard “dinner at zuma six hundred and forty a e d split with rahul and sarah and”, words: DINNER AT ZUMA SIX HUNDRED AND FORTY A E D SPLIT WITH RAHUL AND SARAH AND, category: Dining & Delivery}
+Voice: own model, 4.9 s of audio, sound=true, heard "KP PAID ONE HUNDRED AD VOX", also read "KP PAID ONE HUNDRED AT VOX", "GAYP BAYED ONE HUNDRED AT VOX"
+PROOF voice_e2e {clip: p083, recorded: true, headline: AED 100.00 · VOX Cinemas, split: Your share AED 50.00 · you owe KP, heard: Heard “kp paid one hundred ad vox”, words: KP PAID ONE HUNDRED AT VOX, category: Entertainment}
+Voice: own model, 5.5 s of audio, sound=true, heard "LUNCH WITH ALI SIXTY DURAMS AT AL SAFADI AH", also read "LUNCH WITH ALI SIXTY DURAMS AT AL-SAFADI ALI", "LUNCH WITH ALI SIXTY DURAMS AT AL SAFADI"
+PROOF voice_e2e {clip: p092, recorded: true, headline: AED 60.00 · Al Safadi, split: , heard: Heard “lunch with ali sixty durams at al safadi ah”, words: LUNCH WITH ALI SIXTY DURAMS AT AL SAFADI, category: Dining & Delivery}
+Voice: own model, 4.8 s of audio, sound=true, heard "FIFTY AT CAREFOR YESTERDAY", also read "FIFTY AT KARAFOR YESTERDAY", "FIFTY AT CARAFUR YESTERDAY"
+PROOF voice_e2e {clip: p096, recorded: true, headline: AED 50.00 · Carrefour, split: , heard: Heard “fifty at carefor yesterday”, words: FIFTY AT CAREFOR YESTERDAY, category: Groceries}
+02:18 +1: (tearDownAll)
+02:29 +1: All tests passed!
