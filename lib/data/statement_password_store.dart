@@ -34,6 +34,8 @@ class SecureStatementPasswordStore implements StatementPasswordStore {
             iOptions: IOSOptions(
               accessibility: KeychainAccessibility.first_unlock_this_device,
             ),
+            // Android Keystore-wrapped AES-GCM, never copied by backup.
+            aOptions: AndroidOptions(migrateWithBackup: false),
           );
   final FlutterSecureStorage _storage;
   static const _prefix = 'pulse.statement_pw.v1.';
