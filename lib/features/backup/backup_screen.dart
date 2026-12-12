@@ -454,26 +454,14 @@ class _Enabled extends ConsumerWidget {
     BackupController ctl, {
     required bool cloud,
   }) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(cloud ? 'Delete your cloud backup?' : 'Turn off backup?'),
-        content: Text(
-          cloud
-              ? 'Every stored version is permanently deleted and backup is turned off. Your data on this phone is not touched. This cannot be undone.'
-              : 'Pulse stops backing up and forgets the key on this phone. Existing backups stay where they are, and you still need your passphrase to restore them.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(cloud ? 'Delete' : 'Turn off'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title: cloud ? 'Delete your cloud backup?' : 'Turn off backup?',
+      message: cloud
+          ? 'Every stored version is permanently deleted and backup is turned off. Your data on this phone is not touched. This cannot be undone.'
+          : 'Pulse stops backing up and forgets the key on this phone. Existing backups stay where they are, and you still need your passphrase to restore them.',
+      cancel: 'Cancel',
+      confirm: cloud ? 'Delete' : 'Turn off',
     );
     if (ok != true) return;
     try {
