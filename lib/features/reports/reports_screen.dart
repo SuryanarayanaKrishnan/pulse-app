@@ -125,6 +125,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final idx = end.year * 12 + end.month - 1;
     CalDate at(int i) => CalDate(i ~/ 12, i % 12 + 1, 1);
 
+    // Categories wear their own colour (the same as on Budget); members
+    // take the palette in order. The treemap and its rows share them.
+    final tints = view == ReportView.category
+        ? distinctCategoryColors([for (final s in shown) s.id], dark: c.isDark)
+        : distinctColors([
+            for (final (i, s) in shown.indexed) (s.id, i),
+          ], dark: c.isDark);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -214,10 +221,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   : 'Pick another month, or a longer range.',
             )
           else ...[
+            const SectionHeader('Where it went'),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Space.gutter,
-                Space.xl,
+                Space.sm,
                 Space.gutter,
                 0,
               ),
@@ -231,15 +239,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       Money.aed(s.totalMinor / 100, decimals: false),
                     ),
                 ],
-                // Categories wear their own colour (the same as on Budget);
-                // members take the palette in order.
-                colors: view == ReportView.category
-                    ? distinctCategoryColors([
-                        for (final s in shown) s.id,
-                      ], dark: c.isDark)
-                    : distinctColors([
-                        for (final (i, s) in shown.indexed) (s.id, i),
-                      ], dark: c.isDark),
+                colors: tints,
                 selectedId: _selected,
                 onSelect: (id) => setState(() => _selected = id),
               ),
@@ -281,7 +281,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   ),
                 ),
               ),
-            const SectionHeader(''),
+            const SizedBox(height: Space.lg),
             RowGroup(
               key: const Key('report_rows'),
               children: [
@@ -290,6 +290,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     key: Key('report_row_${s.id}'),
                     dense: true,
                     title: labelOf(s.id),
+                    // The tile's colour, so each row reads as its key.
+                    leading: Dot(tints[s.id] ?? c.seriesOther, size: 10),
                     subtitle:
                         '${(s.totalMinor / total * 100).round()}% of spend',
                     onTap: () => setState(() => _selected = s.id),
