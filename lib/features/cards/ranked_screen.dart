@@ -39,6 +39,7 @@ class _RankedCardsScreenState extends ConsumerState<RankedCardsScreen> {
       appBar: AppBar(
         title: const Text('My cards ranked'),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.popOrHome(Routes.cards),
         ),
