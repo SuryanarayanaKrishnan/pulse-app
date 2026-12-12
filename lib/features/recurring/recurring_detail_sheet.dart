@@ -11,6 +11,7 @@ import '../../data/recurring_providers.dart';
 import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_screen.dart';
 import 'stop_hint.dart';
+import 'subscription_edit_sheet.dart';
 
 /// Opens the detail for any item: a detected series gets its history and the
 /// confirm / not-recurring choice; a card due or a bill gets a short note.
@@ -25,6 +26,9 @@ Future<void> showRecurringDetail(BuildContext context, Series s) =>
 
 Future<void> showHiddenRecurring(BuildContext context) =>
     showPulseSheet<void>(context, builder: (_) => const _HiddenSheet());
+
+Future<void> showStoppedRecurring(BuildContext context) =>
+    showPulseSheet<void>(context, builder: (_) => const _StoppedSheet());
 
 class _PlainItemSheet extends StatelessWidget {
   const _PlainItemSheet(this.item);
@@ -50,26 +54,86 @@ class RecurringDetailSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
-    final choice = ref.watch(recurringChoicesProvider).value?[series.key];
+    // The live series, so an edit made from here shows at once.
+    final s =
+        (ref.watch(recurringSeriesProvider).value ?? const <Series>[])
+            .where((x) => x.key == series.key)
+            .firstOrNull ??
+        series;
+    final choice = ref.watch(recurringChoicesProvider).value?[s.key];
     final charges =
         ref.watch(recurringChargesProvider).value ?? const <Charge>[];
-    final history = historyOf(series, charges);
-    final billed = billedToId(ref.watch(subBilledToProvider).value, series.key);
+    final history = historyOf(s, charges);
+    final billed = billedToId(
+      ref.watch(subBilledToProvider).value,
+      s.key,
+      accountId: s.accountId,
+    );
     final billedTo = billed == null
         ? null
         : knownPaidWithLabel(ref, billed.$1, billed.$2);
-    final s = series;
     Future<void> choose(RecChoice? v) async {
       await ref.read(recurringChoicesProvider.notifier).choose(s, v);
       if (context.mounted && v == RecChoice.ignored)
         Navigator.of(context).pop();
     }
 
+    Future<void> setStopped(bool stopped) async {
+      await ref
+          .read(recurringOverridesProvider.notifier)
+          .setStopped(s, stopped);
+      await ref.read(rescheduleSubscriptionRemindersProvider)();
+    }
+
+    /// Deletes a hand-added one, or puts an edited one back as found; the
+    /// sheet closes and Undo brings it back.
+    Future<void> remove() async {
+      if (s.manual) {
+        final ok = await confirmAction(
+          context,
+          title: 'Delete ${s.merchant}?',
+          message: 'It leaves your bills, totals and reminders.',
+          cancel: 'Keep',
+          confirm: 'Delete',
+          confirmKey: const Key('rec_delete_confirm'),
+        );
+        if (ok != true || !context.mounted) return;
+      }
+      final notifier = ref.read(recurringOverridesProvider.notifier);
+      final reschedule = ref.read(rescheduleSubscriptionRemindersProvider);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final was = await notifier.remove(s.key);
+      await reschedule();
+      if (context.mounted) Navigator.of(context).pop();
+      if (was == null) return;
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            persist: false,
+            content: Text(
+              s.manual ? '${s.merchant} deleted' : 'Back to what Pulse found',
+            ),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () async {
+                await notifier.save(was);
+                await reschedule();
+              },
+            ),
+          ),
+        );
+    }
+
     return SheetScaffold(
       title: s.merchant,
-      subtitle:
-          '${cadenceLabel(s.cadence)} · ${s.isSubscription ? 'subscription' : 'payment'}'
-          '${choice == RecChoice.confirmed ? ' · confirmed' : ''}',
+      subtitle: [
+        cadenceLabel(s.cadence),
+        s.isSubscription ? 'subscription' : 'payment',
+        if (s.manual) 'added by you',
+        if (s.edited) 'edited by you',
+        if (choice == RecChoice.confirmed) 'confirmed',
+      ].join(' · '),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -79,7 +143,9 @@ class RecurringDetailSheet extends ConsumerWidget {
           ),
           const SizedBox(height: Space.xs),
           Text(
-            s.status == 'lapsed'
+            s.stopped
+                ? 'You stopped it. If it charges again, Pulse lists it again.'
+                : s.status == 'lapsed'
                 ? 'No charge since ${dayLabel(s.lastChargeOn)}. It looks stopped.'
                 : (s.status == 'due'
                       ? 'Expected ${dayLabel(s.nextExpectedOn)}, not seen yet.'
@@ -125,7 +191,31 @@ class RecurringDetailSheet extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: Space.xl),
-          if (choice == null) ...[
+          PrimaryButton(
+            key: const Key('rec_edit'),
+            secondary: true,
+            label: 'Edit',
+            onPressed: () => showSubscriptionEditor(context, series: s),
+          ),
+          const SizedBox(height: Space.sm),
+          if (s.stopped)
+            PrimaryButton(
+              key: const Key('rec_resume'),
+              secondary: true,
+              label: 'It is still going',
+              onPressed: () => setStopped(false),
+            )
+          else if (s.status != 'lapsed')
+            PrimaryButton(
+              key: const Key('rec_stop'),
+              secondary: true,
+              label: 'I stopped it',
+              onPressed: () => setStopped(true),
+            ),
+          const SizedBox(height: Space.sm),
+          if (s.manual) ...[
+            // Added by hand: it is recurring by definition.
+          ] else if (choice == null) ...[
             PrimaryButton(
               label: 'Yes, this is recurring',
               onPressed: () => choose(RecChoice.confirmed),
@@ -165,6 +255,12 @@ class RecurringDetailSheet extends ConsumerWidget {
           const SizedBox(height: Space.lg),
           Text('History', style: context.tt.titleSmall),
           const SizedBox(height: Space.xs),
+          if (history.isEmpty)
+            Text(
+              'No charges seen yet.',
+              key: const Key('rec_history_empty'),
+              style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
+            ),
           RowGroup(
             key: const Key('rec_history'),
             children: [
@@ -180,6 +276,17 @@ class RecurringDetailSheet extends ConsumerWidget {
                 ),
             ],
           ),
+          if (s.manual || s.edited) ...[
+            const SizedBox(height: Space.lg),
+            Center(
+              child: TextAction(
+                s.manual ? 'Delete subscription' : 'Undo my changes',
+                key: Key(s.manual ? 'rec_delete' : 'rec_reset'),
+                color: s.manual ? c.negative : c.textSecondary,
+                onTap: remove,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -212,6 +319,42 @@ class _HiddenSheet extends ConsumerWidget {
                   final s = series.where((s) => s.key == k).firstOrNull;
                   if (s != null)
                     ref.read(recurringChoicesProvider.notifier).choose(s, null);
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StoppedSheet extends ConsumerWidget {
+  const _StoppedSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stopped = [
+      for (final s in ref.watch(recurringSeriesProvider).value ?? const [])
+        if (s.stopped) s,
+    ];
+    return SheetScaffold(
+      title: 'Stopped',
+      subtitle: 'Kept out of your bills and totals. If one charges again, '
+          'Pulse lists it again.',
+      child: RowGroup(
+        children: [
+          for (final s in stopped)
+            ListRow(
+              key: Key('rec_stopped_${s.key}'),
+              title: s.merchant,
+              subtitle: cadenceLabel(s.cadence),
+              trailing: TextAction(
+                'Still going',
+                onTap: () async {
+                  await ref
+                      .read(recurringOverridesProvider.notifier)
+                      .setStopped(s, false);
+                  await ref.read(rescheduleSubscriptionRemindersProvider)();
                 },
               ),
             ),

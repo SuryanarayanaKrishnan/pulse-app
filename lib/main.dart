@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/theme/font_licences.dart';
 import 'bugreport/bug_log.dart';
 import 'capture/kv_store.dart';
 import 'core/analytics/analytics.dart';
@@ -48,6 +49,7 @@ List<Override> qaOverrides = const [];
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicences();
   // "Sign out" runs main again to rebuild everything: set these up only once.
   if (!_started) {
     _started = true;

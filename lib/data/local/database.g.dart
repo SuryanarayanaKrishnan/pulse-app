@@ -19236,6 +19236,635 @@ class RecurringChoicesCompanion extends UpdateCompanion<RecurringChoiceRow> {
   }
 }
 
+class $RecurringOverridesTable extends RecurringOverrides
+    with TableInfo<$RecurringOverridesTable, RecurringOverrideRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringOverridesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seriesKeyMeta = const VerificationMeta(
+    'seriesKey',
+  );
+  @override
+  late final GeneratedColumn<String> seriesKey = GeneratedColumn<String>(
+    'series_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _manualMeta = const VerificationMeta('manual');
+  @override
+  late final GeneratedColumn<bool> manual = GeneratedColumn<bool>(
+    'manual',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("manual" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cadenceMeta = const VerificationMeta(
+    'cadence',
+  );
+  @override
+  late final GeneratedColumn<String> cadence = GeneratedColumn<String>(
+    'cadence',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nextOnMeta = const VerificationMeta('nextOn');
+  @override
+  late final GeneratedColumn<String> nextOn = GeneratedColumn<String>(
+    'next_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stoppedOnMeta = const VerificationMeta(
+    'stoppedOn',
+  );
+  @override
+  late final GeneratedColumn<String> stoppedOn = GeneratedColumn<String>(
+    'stopped_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    seriesKey,
+    manual,
+    name,
+    amountMinor,
+    cadence,
+    nextOn,
+    accountId,
+    categoryId,
+    stoppedOn,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_overrides';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecurringOverrideRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('series_key')) {
+      context.handle(
+        _seriesKeyMeta,
+        seriesKey.isAcceptableOrUnknown(data['series_key']!, _seriesKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seriesKeyMeta);
+    }
+    if (data.containsKey('manual')) {
+      context.handle(
+        _manualMeta,
+        manual.isAcceptableOrUnknown(data['manual']!, _manualMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cadence')) {
+      context.handle(
+        _cadenceMeta,
+        cadence.isAcceptableOrUnknown(data['cadence']!, _cadenceMeta),
+      );
+    }
+    if (data.containsKey('next_on')) {
+      context.handle(
+        _nextOnMeta,
+        nextOn.isAcceptableOrUnknown(data['next_on']!, _nextOnMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('stopped_on')) {
+      context.handle(
+        _stoppedOnMeta,
+        stoppedOn.isAcceptableOrUnknown(data['stopped_on']!, _stoppedOnMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seriesKey};
+  @override
+  RecurringOverrideRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecurringOverrideRow(
+      seriesKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_key'],
+      )!,
+      manual: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}manual'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      ),
+      cadence: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cadence'],
+      ),
+      nextOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}next_on'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      stoppedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stopped_on'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RecurringOverridesTable createAlias(String alias) {
+    return $RecurringOverridesTable(attachedDatabase, alias);
+  }
+}
+
+class RecurringOverrideRow extends DataClass
+    implements Insertable<RecurringOverrideRow> {
+  final String seriesKey;
+  final bool manual;
+  final String? name;
+  final int? amountMinor;
+
+  /// weekly | fortnightly | monthly | quarterly | half_yearly | yearly |
+  /// `custom:<days>`
+  final String? cadence;
+
+  /// The next charge date you gave, `YYYY-MM-DD` (a calendar day in Dubai).
+  final String? nextOn;
+
+  /// The card or account it is billed to.
+  final String? accountId;
+  final String? categoryId;
+
+  /// The day you said you stopped it, `YYYY-MM-DD`.
+  final String? stoppedOn;
+  final DateTime updatedAt;
+  const RecurringOverrideRow({
+    required this.seriesKey,
+    required this.manual,
+    this.name,
+    this.amountMinor,
+    this.cadence,
+    this.nextOn,
+    this.accountId,
+    this.categoryId,
+    this.stoppedOn,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['series_key'] = Variable<String>(seriesKey);
+    map['manual'] = Variable<bool>(manual);
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    if (!nullToAbsent || amountMinor != null) {
+      map['amount_minor'] = Variable<int>(amountMinor);
+    }
+    if (!nullToAbsent || cadence != null) {
+      map['cadence'] = Variable<String>(cadence);
+    }
+    if (!nullToAbsent || nextOn != null) {
+      map['next_on'] = Variable<String>(nextOn);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || stoppedOn != null) {
+      map['stopped_on'] = Variable<String>(stoppedOn);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  RecurringOverridesCompanion toCompanion(bool nullToAbsent) {
+    return RecurringOverridesCompanion(
+      seriesKey: Value(seriesKey),
+      manual: Value(manual),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      amountMinor: amountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountMinor),
+      cadence: cadence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cadence),
+      nextOn: nextOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextOn),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      stoppedOn: stoppedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stoppedOn),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory RecurringOverrideRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecurringOverrideRow(
+      seriesKey: serializer.fromJson<String>(json['seriesKey']),
+      manual: serializer.fromJson<bool>(json['manual']),
+      name: serializer.fromJson<String?>(json['name']),
+      amountMinor: serializer.fromJson<int?>(json['amountMinor']),
+      cadence: serializer.fromJson<String?>(json['cadence']),
+      nextOn: serializer.fromJson<String?>(json['nextOn']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      stoppedOn: serializer.fromJson<String?>(json['stoppedOn']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seriesKey': serializer.toJson<String>(seriesKey),
+      'manual': serializer.toJson<bool>(manual),
+      'name': serializer.toJson<String?>(name),
+      'amountMinor': serializer.toJson<int?>(amountMinor),
+      'cadence': serializer.toJson<String?>(cadence),
+      'nextOn': serializer.toJson<String?>(nextOn),
+      'accountId': serializer.toJson<String?>(accountId),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'stoppedOn': serializer.toJson<String?>(stoppedOn),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  RecurringOverrideRow copyWith({
+    String? seriesKey,
+    bool? manual,
+    Value<String?> name = const Value.absent(),
+    Value<int?> amountMinor = const Value.absent(),
+    Value<String?> cadence = const Value.absent(),
+    Value<String?> nextOn = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> stoppedOn = const Value.absent(),
+    DateTime? updatedAt,
+  }) => RecurringOverrideRow(
+    seriesKey: seriesKey ?? this.seriesKey,
+    manual: manual ?? this.manual,
+    name: name.present ? name.value : this.name,
+    amountMinor: amountMinor.present ? amountMinor.value : this.amountMinor,
+    cadence: cadence.present ? cadence.value : this.cadence,
+    nextOn: nextOn.present ? nextOn.value : this.nextOn,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    stoppedOn: stoppedOn.present ? stoppedOn.value : this.stoppedOn,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  RecurringOverrideRow copyWithCompanion(RecurringOverridesCompanion data) {
+    return RecurringOverrideRow(
+      seriesKey: data.seriesKey.present ? data.seriesKey.value : this.seriesKey,
+      manual: data.manual.present ? data.manual.value : this.manual,
+      name: data.name.present ? data.name.value : this.name,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      cadence: data.cadence.present ? data.cadence.value : this.cadence,
+      nextOn: data.nextOn.present ? data.nextOn.value : this.nextOn,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      stoppedOn: data.stoppedOn.present ? data.stoppedOn.value : this.stoppedOn,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringOverrideRow(')
+          ..write('seriesKey: $seriesKey, ')
+          ..write('manual: $manual, ')
+          ..write('name: $name, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('cadence: $cadence, ')
+          ..write('nextOn: $nextOn, ')
+          ..write('accountId: $accountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('stoppedOn: $stoppedOn, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    seriesKey,
+    manual,
+    name,
+    amountMinor,
+    cadence,
+    nextOn,
+    accountId,
+    categoryId,
+    stoppedOn,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecurringOverrideRow &&
+          other.seriesKey == this.seriesKey &&
+          other.manual == this.manual &&
+          other.name == this.name &&
+          other.amountMinor == this.amountMinor &&
+          other.cadence == this.cadence &&
+          other.nextOn == this.nextOn &&
+          other.accountId == this.accountId &&
+          other.categoryId == this.categoryId &&
+          other.stoppedOn == this.stoppedOn &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RecurringOverridesCompanion
+    extends UpdateCompanion<RecurringOverrideRow> {
+  final Value<String> seriesKey;
+  final Value<bool> manual;
+  final Value<String?> name;
+  final Value<int?> amountMinor;
+  final Value<String?> cadence;
+  final Value<String?> nextOn;
+  final Value<String?> accountId;
+  final Value<String?> categoryId;
+  final Value<String?> stoppedOn;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const RecurringOverridesCompanion({
+    this.seriesKey = const Value.absent(),
+    this.manual = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.cadence = const Value.absent(),
+    this.nextOn = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.stoppedOn = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecurringOverridesCompanion.insert({
+    required String seriesKey,
+    this.manual = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.cadence = const Value.absent(),
+    this.nextOn = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.stoppedOn = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : seriesKey = Value(seriesKey);
+  static Insertable<RecurringOverrideRow> custom({
+    Expression<String>? seriesKey,
+    Expression<bool>? manual,
+    Expression<String>? name,
+    Expression<int>? amountMinor,
+    Expression<String>? cadence,
+    Expression<String>? nextOn,
+    Expression<String>? accountId,
+    Expression<String>? categoryId,
+    Expression<String>? stoppedOn,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (seriesKey != null) 'series_key': seriesKey,
+      if (manual != null) 'manual': manual,
+      if (name != null) 'name': name,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (cadence != null) 'cadence': cadence,
+      if (nextOn != null) 'next_on': nextOn,
+      if (accountId != null) 'account_id': accountId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (stoppedOn != null) 'stopped_on': stoppedOn,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecurringOverridesCompanion copyWith({
+    Value<String>? seriesKey,
+    Value<bool>? manual,
+    Value<String?>? name,
+    Value<int?>? amountMinor,
+    Value<String?>? cadence,
+    Value<String?>? nextOn,
+    Value<String?>? accountId,
+    Value<String?>? categoryId,
+    Value<String?>? stoppedOn,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return RecurringOverridesCompanion(
+      seriesKey: seriesKey ?? this.seriesKey,
+      manual: manual ?? this.manual,
+      name: name ?? this.name,
+      amountMinor: amountMinor ?? this.amountMinor,
+      cadence: cadence ?? this.cadence,
+      nextOn: nextOn ?? this.nextOn,
+      accountId: accountId ?? this.accountId,
+      categoryId: categoryId ?? this.categoryId,
+      stoppedOn: stoppedOn ?? this.stoppedOn,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seriesKey.present) {
+      map['series_key'] = Variable<String>(seriesKey.value);
+    }
+    if (manual.present) {
+      map['manual'] = Variable<bool>(manual.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (cadence.present) {
+      map['cadence'] = Variable<String>(cadence.value);
+    }
+    if (nextOn.present) {
+      map['next_on'] = Variable<String>(nextOn.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (stoppedOn.present) {
+      map['stopped_on'] = Variable<String>(stoppedOn.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringOverridesCompanion(')
+          ..write('seriesKey: $seriesKey, ')
+          ..write('manual: $manual, ')
+          ..write('name: $name, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('cadence: $cadence, ')
+          ..write('nextOn: $nextOn, ')
+          ..write('accountId: $accountId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('stoppedOn: $stoppedOn, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $VaultEntriesTable extends VaultEntries
     with TableInfo<$VaultEntriesTable, VaultEntryRow> {
   @override
@@ -24765,6 +25394,8 @@ abstract class _$PulseDatabase extends GeneratedDatabase {
   late final $RecurringChoicesTable recurringChoices = $RecurringChoicesTable(
     this,
   );
+  late final $RecurringOverridesTable recurringOverrides =
+      $RecurringOverridesTable(this);
   late final $VaultEntriesTable vaultEntries = $VaultEntriesTable(this);
   late final $VaultNomineesTable vaultNominees = $VaultNomineesTable(this);
   late final $InvestmentHoldingsTable investmentHoldings =
@@ -24826,6 +25457,7 @@ abstract class _$PulseDatabase extends GeneratedDatabase {
     budgetMoves,
     budgetPrefs,
     recurringChoices,
+    recurringOverrides,
     vaultEntries,
     vaultNominees,
     investmentHoldings,
@@ -37016,6 +37648,329 @@ typedef $$RecurringChoicesTableProcessedTableManager =
       RecurringChoiceRow,
       PrefetchHooks Function()
     >;
+typedef $$RecurringOverridesTableCreateCompanionBuilder =
+    RecurringOverridesCompanion Function({
+      required String seriesKey,
+      Value<bool> manual,
+      Value<String?> name,
+      Value<int?> amountMinor,
+      Value<String?> cadence,
+      Value<String?> nextOn,
+      Value<String?> accountId,
+      Value<String?> categoryId,
+      Value<String?> stoppedOn,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$RecurringOverridesTableUpdateCompanionBuilder =
+    RecurringOverridesCompanion Function({
+      Value<String> seriesKey,
+      Value<bool> manual,
+      Value<String?> name,
+      Value<int?> amountMinor,
+      Value<String?> cadence,
+      Value<String?> nextOn,
+      Value<String?> accountId,
+      Value<String?> categoryId,
+      Value<String?> stoppedOn,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$RecurringOverridesTableFilterComposer
+    extends Composer<_$PulseDatabase, $RecurringOverridesTable> {
+  $$RecurringOverridesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get seriesKey => $composableBuilder(
+    column: $table.seriesKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get manual => $composableBuilder(
+    column: $table.manual,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cadence => $composableBuilder(
+    column: $table.cadence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nextOn => $composableBuilder(
+    column: $table.nextOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stoppedOn => $composableBuilder(
+    column: $table.stoppedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RecurringOverridesTableOrderingComposer
+    extends Composer<_$PulseDatabase, $RecurringOverridesTable> {
+  $$RecurringOverridesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get seriesKey => $composableBuilder(
+    column: $table.seriesKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get manual => $composableBuilder(
+    column: $table.manual,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cadence => $composableBuilder(
+    column: $table.cadence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nextOn => $composableBuilder(
+    column: $table.nextOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stoppedOn => $composableBuilder(
+    column: $table.stoppedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RecurringOverridesTableAnnotationComposer
+    extends Composer<_$PulseDatabase, $RecurringOverridesTable> {
+  $$RecurringOverridesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get seriesKey =>
+      $composableBuilder(column: $table.seriesKey, builder: (column) => column);
+
+  GeneratedColumn<bool> get manual =>
+      $composableBuilder(column: $table.manual, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get cadence =>
+      $composableBuilder(column: $table.cadence, builder: (column) => column);
+
+  GeneratedColumn<String> get nextOn =>
+      $composableBuilder(column: $table.nextOn, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stoppedOn =>
+      $composableBuilder(column: $table.stoppedOn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$RecurringOverridesTableTableManager
+    extends
+        RootTableManager<
+          _$PulseDatabase,
+          $RecurringOverridesTable,
+          RecurringOverrideRow,
+          $$RecurringOverridesTableFilterComposer,
+          $$RecurringOverridesTableOrderingComposer,
+          $$RecurringOverridesTableAnnotationComposer,
+          $$RecurringOverridesTableCreateCompanionBuilder,
+          $$RecurringOverridesTableUpdateCompanionBuilder,
+          (
+            RecurringOverrideRow,
+            BaseReferences<
+              _$PulseDatabase,
+              $RecurringOverridesTable,
+              RecurringOverrideRow
+            >,
+          ),
+          RecurringOverrideRow,
+          PrefetchHooks Function()
+        > {
+  $$RecurringOverridesTableTableManager(
+    _$PulseDatabase db,
+    $RecurringOverridesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringOverridesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecurringOverridesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecurringOverridesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> seriesKey = const Value.absent(),
+                Value<bool> manual = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<int?> amountMinor = const Value.absent(),
+                Value<String?> cadence = const Value.absent(),
+                Value<String?> nextOn = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> stoppedOn = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringOverridesCompanion(
+                seriesKey: seriesKey,
+                manual: manual,
+                name: name,
+                amountMinor: amountMinor,
+                cadence: cadence,
+                nextOn: nextOn,
+                accountId: accountId,
+                categoryId: categoryId,
+                stoppedOn: stoppedOn,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String seriesKey,
+                Value<bool> manual = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<int?> amountMinor = const Value.absent(),
+                Value<String?> cadence = const Value.absent(),
+                Value<String?> nextOn = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> stoppedOn = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecurringOverridesCompanion.insert(
+                seriesKey: seriesKey,
+                manual: manual,
+                name: name,
+                amountMinor: amountMinor,
+                cadence: cadence,
+                nextOn: nextOn,
+                accountId: accountId,
+                categoryId: categoryId,
+                stoppedOn: stoppedOn,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecurringOverridesTable, RecurringOverrideRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$PulseDatabase,
+                    $RecurringOverridesTable,
+                    RecurringOverrideRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RecurringOverridesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PulseDatabase,
+      $RecurringOverridesTable,
+      RecurringOverrideRow,
+      $$RecurringOverridesTableFilterComposer,
+      $$RecurringOverridesTableOrderingComposer,
+      $$RecurringOverridesTableAnnotationComposer,
+      $$RecurringOverridesTableCreateCompanionBuilder,
+      $$RecurringOverridesTableUpdateCompanionBuilder,
+      (
+        RecurringOverrideRow,
+        BaseReferences<
+          _$PulseDatabase,
+          $RecurringOverridesTable,
+          RecurringOverrideRow
+        >,
+      ),
+      RecurringOverrideRow,
+      PrefetchHooks Function()
+    >;
 typedef $$VaultEntriesTableCreateCompanionBuilder =
     VaultEntriesCompanion Function({
       required String id,
@@ -39897,6 +40852,8 @@ class $PulseDatabaseManager {
       $$BudgetPrefsTableTableManager(_db, _db.budgetPrefs);
   $$RecurringChoicesTableTableManager get recurringChoices =>
       $$RecurringChoicesTableTableManager(_db, _db.recurringChoices);
+  $$RecurringOverridesTableTableManager get recurringOverrides =>
+      $$RecurringOverridesTableTableManager(_db, _db.recurringOverrides);
   $$VaultEntriesTableTableManager get vaultEntries =>
       $$VaultEntriesTableTableManager(_db, _db.vaultEntries);
   $$VaultNomineesTableTableManager get vaultNominees =>
