@@ -131,7 +131,16 @@ final _billWords = RegExp(
   // "Payment towards Credit Card", "payment towards ADCB Credit Card XXX4321",
   // "paid to your Mashreq Credit Card", "for ADCB Credit Card XXX4321 payment".
   r'|TOWARDS\s+(?:THE\s+)?(?:PAYMENT|SETTLEMENT)\s+OF\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CARD'
+  // "deducted from your account XXX456 as payment to your Card",
+  // "transferred from your account XXX456 to your credit card".
+  r'|(?:DEDUCTED|DEBITED|TRANSFERRED|PAID)\s+FROM\s+YOUR\s+(?:[A-Z]+\s+){0,3}?(?:ACCOUNT|A/C|ACCT)\b[^.]{0,40}?\bTO\s+YOUR\s+(?:[A-Z]+\s+){0,3}?CARD'
+  r'|AS\s+(?:A\s+)?PAYMENT\s+(?:TO|FOR|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CARD'
   r'|PAYMENT\s+(?:TOWARDS|FOR)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD|PAID\s+(?:TO|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CREDIT\s+CARD|CREDIT\s+CARD\s+(?:ENDING\s+)?(?:[X*]+\s?)?\d{3,4}\s+(?:PAYMENT|PMT))\b',
+  caseSensitive: false,
+);
+
+final _topUpWords = RegExp(
+  r'\b(?:TOP\s?-?UP|TOPUP|RELOAD|LOAD(?:ING)?|ADD\s+MONEY|WALLET\s+FUNDING)\b',
   caseSensitive: false,
 );
 
@@ -232,6 +241,15 @@ OwnTransferVerdict? classifyOwnTransfer({
         counterpartyId: wallet.id,
       );
     }
+    // "CAREEM PAY TOP UP" with no wallet account yet: still money moved into
+    // the person's own wallet. Its spending shows when the wallet pays.
+    final topUpOf = walletMentioned(merchant ?? '');
+    if (topUpOf != null && _topUpWords.hasMatch(merchant ?? '')) {
+      return OwnTransferVerdict(
+        OwnTransferKind.ownAccount,
+        'Money added to your ${topUpOf.name} wallet',
+      );
+    }
     // 3. A transfer that says it is to the user's own account.
     if (_transferMarker.hasMatch(body) && _ownWords.hasMatch(body)) {
       return OwnTransferVerdict(
@@ -261,7 +279,13 @@ OwnTransferVerdict? classifyOwnTransfer({
       counterpartyId: named?.id,
     );
   }
-  if (source.isCard && _paymentReceived.hasMatch(body)) {
+  // "Card payment received ... your Credit Card" on the "Card not known"
+  // placeholder: the text itself says which kind of account took it.
+  final unknownCard =
+      source.type == 'unconfirmed' &&
+      source.name == 'Card not known' &&
+      RegExp(r'\bCARD\b', caseSensitive: false).hasMatch(body);
+  if ((source.isCard || unknownCard) && _paymentReceived.hasMatch(body)) {
     return OwnTransferVerdict(
       OwnTransferKind.cardBill,
       'A payment into your ${_label(source)}',

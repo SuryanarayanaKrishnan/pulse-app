@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../theme/tokens.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../capture/capture_source.dart';
 import '../../capture/shortcut_links.dart' show SetupTestReturn;
 import '../../features/statements/gmail_fill_screen.dart';
 import '../../features/auth/session.dart';
+import '../../features/auth/auth_link.dart';
 import '../../features/backup/backup_screen.dart';
 import '../../features/privacy/learning_preview_screen.dart';
 import '../../features/plus/plus_screens.dart';
@@ -176,6 +179,12 @@ GoRouter buildRouter({
           ).toString();
         }
         if (u.host == 'review' || u.path == '/review') return Routes.review;
+        if (isAuthCallbackLink(u)) {
+          // pulse://login-callback?code=..: a sign-in email's link. The
+          // session comes from the link; the sign-in screen finishes the rest.
+          unawaited(completeAuthLink(u));
+          return session.signedIn ? Routes.home : Routes.signIn;
+        }
         if (u.host == 'voice' || u.path == '/voice') {
           // pulse://voice: Shortcuts, the Action button, Back Tap, the app
           // icon's "Log by voice". Opens over Home and starts listening.
