@@ -47,11 +47,12 @@ class ParsedTransaction {
     bool clearInstitution = false,
     double? confidence,
     String? last4,
+    String? merchantRaw,
   }) => ParsedTransaction(
     amountMinor: amountMinor,
     currency: currency,
     direction: direction,
-    merchantRaw: merchantRaw,
+    merchantRaw: merchantRaw ?? this.merchantRaw,
     last4: last4 ?? this.last4,
     postedAt: postedAt,
     institution: clearInstitution ? null : (institution ?? this.institution),
@@ -919,6 +920,13 @@ class ParserRegistry {
       if (from != null && from != parsed.last4) {
         parsed = parsed.copyWith(last4: from);
       }
+      // "Payment towards Credit Card" is a card bill, not a shop called
+      // "Credit": a name made only of card words says nothing.
+      final m = parsed.merchantRaw?.trim() ?? '';
+      if (_cardBillWording.hasMatch(text) &&
+          (m.isEmpty || _onlyCardWords.hasMatch(m))) {
+        parsed = parsed.copyWith(merchantRaw: 'Card payment');
+      }
     }
     return parsed;
   }
@@ -929,6 +937,11 @@ final _cardBillWording = RegExp(
   r'\b(?:payment|paid)\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|towards|for)\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b'
   r'|\btowards (?:the )?(?:payment|settlement) of (?:your )?(?:[a-z]+ ){0,3}?card\b'
   r'|\bcard\b(?:[^.]|\.(?=\d)){0,30}?\b(?:payment|pmt|bill)\b',
+  caseSensitive: false,
+);
+final _onlyCardWords = RegExp(
+  r'^(?:(?:your|the|my|credit|debit|covered|card|cards|visa|mastercard|'
+  r'master card|amex|bill|payment|pmt)\s*)+$',
   caseSensitive: false,
 );
 final _fromAccountDigits = RegExp(
