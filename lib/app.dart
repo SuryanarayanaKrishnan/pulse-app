@@ -374,9 +374,11 @@ class _PulseAppState extends ConsumerState<PulseApp>
     ref.watch(syncServiceProvider);
     ref.watch(householdSchedulerProvider);
     ref.watch(splitShareSchedulerProvider);
-    // The Home Screen widget exists on Android; elsewhere there is nothing to
-    // update (and tests run on the host, so this stays off there).
-    if (!kIsWeb && Platform.isAndroid) ref.watch(homeWidgetSyncProvider);
+    // The Home Screen widget exists on Android and iOS; elsewhere there is
+    // nothing to update (and tests run on the host, so this stays off there).
+    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+      ref.watch(homeWidgetSyncProvider);
+    }
     // The ledger can change under the app (leaving the demo, a restore):
     // start the new capture service and listen to the new pipeline.
     ref.listen(captureServiceProvider, (_, next) => unawaited(next.start()));

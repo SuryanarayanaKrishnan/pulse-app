@@ -46,7 +46,16 @@ GitHub repo > Actions > **iOS unsigned IPA (free sideload)** > Run workflow (bra
 - The signature **expires every 7 days**. Re-sign on a fixed day, for example every Sunday evening: plug the phone in, open Sideloadly, drag in the same (or a newer) .ipa and click Start with the same Apple ID and bundle ID. Your data stays: re-signing over the installed app does not wipe it. Don't delete the app, and don't change the bundle ID between re-signs (that installs a second, empty copy). After 7 days without re-signing the app will not open until you do. If the app does get deleted, install it again and sign in with the same email: the encrypted cloud backup (on automatically once signed in) is restored by itself, up to the last change. Use the same Apple ID and bundle ID so the phone's Keychain still holds the key; otherwise Pulse asks for the 12 words under Settings > Backup > Show recovery phrase. Sideloadly's *Auto-refresh* (keep it running on the PC, phone on the same Wi-Fi) can do this for you.
 - Free Apple IDs can have **3 sideloaded apps** at once and create about 10 new app IDs a week.
 - **Friends** can't use your signing. Each friend must sideload the .ipa themselves with their own Apple ID and computer. This is fine for one or two people, poor for a wider beta.
-- No push notifications or other special entitlements.
+- No push notifications. The Home Screen widget needs an App Group (see below).
+
+## The Home Screen widget on a free Apple ID
+The .ipa carries a WidgetKit extension (`PulseWidget.appex`) that shows safe-to-spend today, the next card bill and the best card to use. The app hands it that text through an App Group (`group.com.pulse.pulse`), and the CI build signs both with that entitlement so a re-signing tool can see it.
+- **AltStore or SideStore** register an App Group for a free Apple ID and rename it; Pulse reads the new name from `ALTAppGroups` in its Info.plist, so the widget gets its numbers. This is the route most likely to work.
+- **Sideloadly**: the app and the widget install, but whether a free Apple ID gets the App Group depends on the Sideloadly version. If the widget only says "Open Pulse to load", the App Group was not granted: use AltStore, or a paid account.
+- The widget is a second app ID, so a free Apple ID's limit of about 10 new app IDs a week counts it.
+- With a **paid** account (yours or a friend's), add the App Group in the developer portal, or let Xcode do it in route A, and the widget works fully.
+
+To add the widget again after changing the Xcode project by hand, run `ruby tool/add_ios_widget.rb` (needs `gem install xcodeproj`); it does nothing when the widget is already there.
 
 ## When to pay
 TestFlight ($99/yr) removes the 7-day expiry and lets friends install from a link. See `docs/TESTFLIGHT.md` and the TestFlight workflow, which stays ready for later.
