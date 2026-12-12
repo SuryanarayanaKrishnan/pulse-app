@@ -504,6 +504,18 @@ void main() {
     expect(turn.proposals, isEmpty);
   });
 
+  // A loan payment is a real payment; only a loan *offer* is an advert.
+  test('paid car loan proposes a payment', () async {
+    final turn = await ask('paid 2000 car loan');
+    expect(turn.proposals, hasLength(1));
+    expect(turn.proposals.single.summary, contains('2,000'));
+  });
+
+  test('a loan offer phrased as an add books nothing', () async {
+    final turn = await ask('add 80000 loan offer');
+    expect(turn.proposals, isEmpty);
+  });
+
   test(
     'move my last Starbucks payment to Groceries proposes the move',
     () async {

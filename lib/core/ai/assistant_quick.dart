@@ -333,7 +333,7 @@ Future<AssistantTurn?> quickAnswer(
           .hasMatch(t)) {
     // An offer is not a payment, however it is phrased.
     if (RegExp(
-      r'\b(offer|win|won|pre[- ]?approved|loan|bonus|cashback offer)\b',
+      r'\b(offer|win|won|pre[- ]?approved)\b',
     ).hasMatch(t)) {
       return const AssistantTurn(
         'That sounds like an offer, not a payment, so I have not added '
