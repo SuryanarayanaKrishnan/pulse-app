@@ -44,6 +44,20 @@ void main() {
         'Mashreq',
         'Shop for AED 10,000 or more on your Mashreq card ending 9988 this month and AED 1,000 will be credited to your card.',
       ),
+      // Muse #309 rebase: greeting before the condition (1/36 on main).
+      '#270 greeting then spend, will be credited (email)': () => email(
+        'alerts@emiratesnbd.com',
+        'Earn AED 500 cashback this month',
+        'Dear customer, spend AED 2,000 with your card ending 1234 and AED 500 cashback will be credited to your account. Offer valid until 31 March. Unsubscribe',
+      ),
+      'future credit, no condition stated': () => sms(
+        'FAB',
+        'AED 75.00 cashback will be credited to your card ending 1234 within 30 days.',
+      ),
+      'shop and receive cashback': () => sms(
+        'Mashreq',
+        'Shop for AED 300 this week and receive AED 30 cashback on your card ending 1234.',
+      ),
       'earn, spend, credited next month': () => sms(
         'FAB',
         'Earn AED 200 cashback: spend AED 1,000 on dining with card XXXX4321 before 31 Dec. Cashback credited next month.',
@@ -112,6 +126,24 @@ void main() {
       );
       expect(t, isNotNull);
       expect(t!.amountMinor, 3250);
+    });
+
+    test('earned cashback (past tense) still books', () {
+      final t = sms(
+        'ENBD',
+        'You earned AED 50.00 cashback. AED 50.00 has been credited to your card ending 1234.',
+      );
+      expect(t?.amountMinor, 5000);
+      expect(t?.direction, Direction.credit);
+    });
+
+    test('real purchase with a future-cashback footer books the purchase', () {
+      final t = sms(
+        'ENBD',
+        'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI. Cashback will be credited next month.',
+      );
+      expect(t?.amountMinor, 45000);
+      expect(t?.direction, Direction.debit);
     });
 
     test('a real purchase', () {

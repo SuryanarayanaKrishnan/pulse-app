@@ -39,7 +39,6 @@ dependencies:
   go_router: ^18.1.4
   dio: ^5.11.1
   supabase_flutter: ^2.18.3
-  google_fonts: ^9.0.0
   fl_chart: ^1.3.1
   flutter_animate: ^4.5.2
   posthog_flutter: ^5.61.3
@@ -109,6 +108,19 @@ flutter:
   uses-material-design: true
 
   fonts:
+    # Inter 4.1 (rsms/inter), SIL Open Font License 1.1
+    # (assets/fonts/Inter-LICENSE.txt). Free to bundle in a published app;
+    # the one face for titles, figures and body on every platform (#342).
+    - family: PulseSans
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
     # Fraunces, SIL Open Font License 1.1 (assets/fonts/OFL.txt). Free to
     # bundle; used only for titles, section headers and hero figures.
     - family: PulseDisplay
@@ -119,6 +131,8 @@ flutter:
           weight: 600
 
   assets:
+    - assets/fonts/Inter-LICENSE.txt
+    - assets/fonts/OFL.txt
     - assets/catalog/cards.json
     - assets/catalog/combos.json
     - assets/config/remote_config.json

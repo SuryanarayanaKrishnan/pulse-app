@@ -149,7 +149,8 @@ class AnalyticsEvent {
       AnalyticsEvent._('vault_exported', {'kind': kind});
 
   /// You confirm a detected recurring payment. `cadence`: weekly |
-  /// fortnightly | monthly | quarterly | yearly. Never the merchant or amount.
+  /// fortnightly | monthly | quarterly | half_yearly | yearly | custom. Never
+  /// the merchant or amount.
   factory AnalyticsEvent.recurringConfirmed(String cadence) =>
       AnalyticsEvent._('recurring_confirmed', {'cadence': cadence});
 
