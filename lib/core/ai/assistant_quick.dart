@@ -17,6 +17,7 @@ import '../../data/models.dart';
 import '../../data/splits_util.dart' show peopleBalances;
 import '../engine/voice_entry.dart';
 import 'assistant_catalog.dart';
+import 'assistant_services.dart';
 import 'assistant_tools.dart';
 
 /// A step to show while working, like "Looking at your payments".
@@ -369,7 +370,8 @@ Future<AssistantTurn?> quickAnswer(
     final until = s.nextPayday == null ? 'month end' : 'payday';
     final days = '${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} away';
     final String verdict;
-    if (s.today > 0 && amount <= s.today) {
+    final fitsToday = s.today > 0 && amount <= s.today;
+    if (fitsToday) {
       verdict = 'Yes. ${_money(amount)} fits in today\'s ${_money(s.today)}.';
     } else if (s.available > 0 && amount <= s.available) {
       final left = s.available - amount;
@@ -410,7 +412,16 @@ Future<AssistantTurn?> quickAnswer(
         }
       }
     }
-    return AssistantTurn('$verdict$card', const []);
+    // A spend that does not fit today is often paid for from savings: say
+    // what that does to the first goal, so the choice is made knowingly.
+    var goal = '';
+    if (!fitsToday) {
+      try {
+        final g = (await env.services.savingGoals()).firstOrNull;
+        if (g != null) goal = ' ${goalDelayLine(amount, g)}';
+      } catch (_) {}
+    }
+    return AssistantTurn('$verdict$card$goal', const []);
   }
 
   if (RegExp(
@@ -782,4 +793,22 @@ bool isQuestion(String text) {
       RegExp(
         r'^(why|what|whats|how|hows|which|when|where|who|is|are|am|do|does|did|was|were|should|will|tell me|explain)\b',
       ).hasMatch(t);
+}
+
+/// "Taken from your Japan trip savings instead, it would push that goal back
+/// about 3 weeks." Weeks up to two months, then months.
+String goalDelayLine(double amount, GoalBrief g) {
+  final months = amount * 100 / g.monthlyMinor;
+  final weeks = (months * 52 / 12).round();
+  final String by;
+  if (weeks <= 1) {
+    by = 'about a week';
+  } else if (weeks <= 8) {
+    by = 'about $weeks weeks';
+  } else {
+    final m = months.ceil();
+    by = 'about $m ${m == 1 ? 'month' : 'months'}';
+  }
+  return 'Taken from your ${g.name} savings instead, it would push that '
+      'goal back $by.';
 }
