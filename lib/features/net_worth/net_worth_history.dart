@@ -244,8 +244,7 @@ class AssetsVsLiabilities extends StatelessWidget {
               ], const Key('bar_assets')),
               const SizedBox(height: Space.xl),
               bar('You owe', totalL, [
-                for (final e in lEntries)
-                  (e.key, e.value, lTints[e.key]!),
+                for (final e in lEntries) (e.key, e.value, lTints[e.key]!),
               ], const Key('bar_liabilities')),
             ],
           ),

@@ -53,6 +53,11 @@ Future<void> open(
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    // Bring the range chips fully on screen too, so a taller page above
+    // never leaves them under the edge.
+    if (find.byKey(const Key('nw_ranges')).evaluate().isNotEmpty) {
+      await tester.ensureVisible(find.byKey(const Key('nw_ranges')));
+    }
     await tester.pump();
   }
 }
@@ -127,9 +132,10 @@ void main() {
     tester,
   ) async {
     await open(tester);
+    // The bars sit above the history, so scroll back up to them.
     await tester.scrollUntilVisible(
       find.byKey(const Key('assets_vs_liabilities')),
-      300,
+      -300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.byKey(const Key('assets_vs_liabilities')), findsOneWidget);

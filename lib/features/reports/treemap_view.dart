@@ -130,7 +130,12 @@ class TreemapPainter extends CustomPainter {
         t.height,
       ).deflate(gap / 2);
       final rr = RRect.fromRectAndRadius(rect, const Radius.circular(Radii.sm));
-      final color = colors[t.id] ?? fill(i, tiles.length);
+      // Big areas of colour shout, so category fills are softened toward the
+      // page; the label picks its own ink for contrast.
+      final own = colors[t.id];
+      final color = own != null
+          ? Color.lerp(own, bg, 0.3)!
+          : fill(i, tiles.length);
       canvas.drawRRect(rr, Paint()..color = color);
       if (t.id == selectedId) {
         canvas.drawRRect(

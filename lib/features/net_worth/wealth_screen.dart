@@ -357,6 +357,35 @@ class _Body extends ConsumerWidget {
               ),
             ),
           ),
+          // A key, so a colour never has to carry the name alone.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              0,
+              Space.gutter,
+              Space.lg,
+            ),
+            child: Wrap(
+              key: const Key('allocation_legend'),
+              alignment: WrapAlignment.center,
+              spacing: Space.md,
+              runSpacing: 4,
+              children: [
+                for (final k in allocated)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Dot(tints[k]!, size: 8),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
+                        style: context.tt.bodySmall,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ] else
           Padding(
             padding: const EdgeInsets.fromLTRB(

@@ -199,9 +199,11 @@ class _GroupedBarChartState extends State<GroupedBarChart> {
                         BarChartRodData(
                           toY: s.values[i] < 0 ? 0 : s.values[i],
                           width: rodWidth,
-                          color: i == _selected
-                              ? s.color
-                              : s.color.withValues(alpha: 0.35),
+                          // Every bar stays full colour so it is a visible
+                          // mark (3:1). The period being read is marked by
+                          // its bold label and the readout above, not by
+                          // fading the others below 3:1.
+                          color: s.color,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(3),
                           ),

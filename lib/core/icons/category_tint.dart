@@ -12,7 +12,8 @@ const _slots = <String, int?>{
   'blue': 0,
   'orange': 1,
   'red': 5,
-  'teal': 2,
+  // Travel's token; blue so it never meets Groceries' teal in one chart.
+  'teal': 0,
   'emerald': 2,
   'green': 2,
   'cyan': 4,
