@@ -233,8 +233,20 @@ class LocalPulseRepository
       othersShare: _aed(othersMinor),
       foreign: _fxOf(t.tags),
       refund: _isRefund(t),
+      sources: _sourcesOf(t.sources),
       edited: t.tags.contains('"$userEditedTag"'),
     );
+  }
+
+  /// The stored JSON list of channels that saw a payment; empty when the
+  /// column is unreadable (never a reason to fail the ledger).
+  static List<String> _sourcesOf(String raw) {
+    try {
+      final v = jsonDecode(raw);
+      return v is List ? [for (final s in v) '$s'] : const [];
+    } on Object {
+      return const [];
+    }
   }
 
   static final _fxTag = RegExp(r'"fx:([A-Z]{3}):(\d+):(exact|approx)"');

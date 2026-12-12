@@ -43,6 +43,7 @@ const routes = [
   '/restore',
   '/tour',
   '/apple-ingest',
+  '/everything-found',
 ];
 
 const devices = <String, Size>{

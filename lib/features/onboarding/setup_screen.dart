@@ -11,6 +11,8 @@ import '../../core/widgets/widgets.dart';
 import '../auth/session.dart';
 import '../capture/capture_setup_sheet.dart';
 import '../statements/statement_actions.dart';
+import '../../data/providers.dart' show emailConnectionsProvider;
+import 'everything_found_screen.dart' show EverythingFoundLink;
 import 'setup_steps.dart';
 
 /// The first thing a new person sees after the intro (or after leaving the
@@ -131,6 +133,7 @@ class SetupScreen extends ConsumerWidget {
                   const SizedBox(height: Space.lg),
                   if (progress != null) SetupProgressBar(progress),
                   const SizedBox(height: Space.lg),
+                  const EverythingFoundLink(onHome: false),
                   if (progress != null)
                     RowGroup(
                       padding: EdgeInsets.zero,
@@ -284,10 +287,15 @@ Future<void> openSetupStep(
     case SetupStep.cards:
       await context.push<bool>(Routes.setupCards);
     case SetupStep.history:
-      await showPulseSheet<void>(
+      final filled = await showPulseSheet<bool>(
         context,
         builder: (_) => const _HistorySheet(),
       );
+      // A statement was read: show what it found before anything else
+      // (#337). Gmail lands there from its own fill screen.
+      if (filled == true && context.mounted) {
+        await context.push<void>(Routes.everythingFound);
+      }
   }
   ref.invalidate(setupProgressProvider);
 }
@@ -317,7 +325,7 @@ class _HistorySheet extends ConsumerWidget {
             chevron: true,
             onTap: () async {
               final ok = await uploadStatement(context, ref);
-              if (ok && context.mounted) Navigator.of(context).maybePop();
+              if (ok && context.mounted) Navigator.of(context).maybePop(true);
             },
           ),
           ListRow(
@@ -331,6 +339,20 @@ class _HistorySheet extends ConsumerWidget {
               if (ok && context.mounted) Navigator.of(context).maybePop();
             },
           ),
+          // Several mailboxes are supported (Settings > Connections, "Use a
+          // different email"): once one is in, offer the same flow here.
+          if (ref.watch(emailConnectionsProvider).value?.isNotEmpty ?? false)
+            ListRow(
+              key: const Key('setup-gmail-another'),
+              leading: IconWell(Icons.alternate_email_rounded, color: c.calm),
+              title: 'Add another email',
+              subtitle: 'The Gmail your bank emails, if it is a different one.',
+              chevron: true,
+              onTap: () async {
+                final ok = await connectGmail(context, ref);
+                if (ok && context.mounted) Navigator.of(context).maybePop();
+              },
+            ),
           ListRow(
             key: const Key('setup-start-fresh'),
             leading: IconWell(Icons.today_rounded, color: c.calm),

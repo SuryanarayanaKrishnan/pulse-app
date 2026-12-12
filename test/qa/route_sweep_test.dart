@@ -31,6 +31,7 @@ const _routes = [
   '/restore',
   '/tour',
   '/apple-ingest',
+  '/everything-found',
 ];
 
 void main() {

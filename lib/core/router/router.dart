@@ -47,6 +47,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/net_worth/wealth_screen.dart';
 import '../../features/demo/demo_mode.dart';
 import '../../features/demo/make_it_yours_screen.dart';
+import '../../features/onboarding/everything_found_screen.dart';
 import '../../features/onboarding/setup_cards_screen.dart';
 import '../../features/onboarding/setup_money_screen.dart';
 import '../../features/onboarding/setup_screen.dart';
@@ -91,6 +92,9 @@ abstract class Routes {
   static const captureGuide = '/capture-guide';
   static const appleIngest = '/apple-ingest';
   static const gmailFill = '/gmail-fill';
+
+  /// What Pulse found in the history the person brought in (first run).
+  static const everythingFound = '/everything-found';
   static const categories = '/categories';
   static const budgetSetup = '/budget-setup';
   static const budgetImport = '/budget-import';
@@ -238,6 +242,7 @@ GoRouter buildRouter({
                   Routes.connect,
                   Routes.applePaySetup,
                   Routes.gmailFill,
+                  Routes.everythingFound,
                   Routes.setupCards,
                   Routes.setupVoice,
                   Routes.setupMoney,
@@ -373,6 +378,11 @@ GoRouter buildRouter({
         path: Routes.gmailFill,
         pageBuilder: (c, s) =>
             fade(s, GmailFillScreen(status: s.uri.queryParameters['status'])),
+      ),
+      GoRoute(
+        path: Routes.everythingFound,
+        name: 'everything-found',
+        pageBuilder: (c, s) => fade(s, const EverythingFoundScreen()),
       ),
       GoRoute(
         path: Routes.review,
