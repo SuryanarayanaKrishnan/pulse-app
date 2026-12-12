@@ -7,11 +7,40 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'tokens.dart';
 
+/// Font tokens (#342): one professional sans everywhere — titles, hero
+/// figures and body — in the Meta-like direction the user asked for.
+/// Meta's own Optimistic is not licensable for third-party apps, so the
+/// legally usable close match is Inter (SIL OFL 1.1, tabular `tnum`
+/// figures). Inter is fetched via Google Fonts today; [uiFamily] is the
+/// bundled-family name Duet registers when the OFL files land in
+/// assets/fonts (see assets/fonts/README.md), at which point the fetch
+/// goes away with no call-site change. Arabic text falls back to the
+/// platform Arabic face instead of tofu or a mismatched Latin cut.
+class PulseType {
+  const PulseType._();
+
+  /// Bundled Inter family name (target state; see assets/fonts/README.md).
+  static const uiFamily = 'PulseSans';
+
+  /// Fallback chain after the primary face: Latin first, then Arabic.
+  static const fallback = <String>[
+    'Inter',
+    'Noto Sans Arabic',
+    'Geeza Pro',
+    'SF Arabic',
+  ];
+
+  /// Every amount, title and label: tabular figures, always.
+  static const tabular = [FontFeature.tabularFigures()];
+}
+
 /// Builds Material themes wired with [PulseColors].
 ///
-/// Type: SF Pro (the system font) on iOS, Inter elsewhere. One scale on a 4pt
-/// rhythm: 40 / 32 / 24 / 20 / 17 / 15 / 13, plus 11 for the tab bar only.
-/// Every style uses tabular figures so numbers align and never jitter.
+/// Type: SF Pro (the system font) on iOS, Inter elsewhere, one sans for
+/// display and UI alike (#342 retired the serif display face). One scale
+/// on a 4pt rhythm: 40 / 32 / 24 / 20 / 17 / 15 / 13, plus 11 for the tab
+/// bar only. Every style uses tabular figures so numbers align and never
+/// jitter — hero figures included.
 class PulseTheme {
   const PulseTheme._();
 
@@ -22,44 +51,61 @@ class PulseTheme {
   /// register a real font under this name; unit tests leave it null).
   static String? testFontFamily;
 
-  /// Test hook for the bundled display face (screenshots and tests register
-  /// the real file under this name; when null the family from pubspec is used).
+  /// Test hook for the display face (screenshots register a real font
+  /// under this name; when null display uses the UI sans like everything
+  /// else, #342).
   static String? testDisplayFamily;
 
-  /// Bundled display face: Fraunces (SIL OFL 1.1, see assets/fonts/OFL.txt).
-  /// Used for screen titles, section headers and hero figures only; every
-  /// other style stays on the UI face.
+  /// Legacy bundled serif family (Fraunces, SIL OFL 1.1). No longer the
+  /// display face (#342); kept only so the bundled files stay addressable
+  /// as a future optional theme until Duet removes them with the binary
+  /// font change. Nothing in the default theme references it.
   static const displayFamily = 'PulseDisplay';
-
-  static const _tabular = [FontFeature.tabularFigures()];
 
   static bool get _iosSystemFont =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   static TextStyle _font(TextStyle base) {
-    final s = base.copyWith(fontFeatures: _tabular);
+    final s = base.copyWith(
+      fontFeatures: PulseType.tabular,
+      fontFamilyFallback: PulseType.fallback,
+    );
     if (!useGoogleFonts && testFontFamily != null) {
       return s.copyWith(fontFamily: testFontFamily);
     }
     if (_iosSystemFont || !useGoogleFonts) return s;
+    // GoogleFonts.inter preserves fontFeatures/fontFamilyFallback from
+    // the base style; when Inter is bundled as PulseType.uiFamily this
+    // branch is deleted and the family is set directly (assets/fonts/
+    // README.md).
     return GoogleFonts.inter(textStyle: s);
   }
 
-  /// Display style: a warm serif with real weight contrast. Weight is
-  /// clamped to the two bundled cuts (500 and 600).
+  /// Display style: the same professional sans as the UI, semibold with
+  /// tight tracking and tabular figures, so a hero amount lines up with
+  /// the list under it instead of switching voice (#342).
   static TextStyle display(
     Color color, {
     required double size,
     FontWeight weight = FontWeight.w600,
     double? height,
-  }) => TextStyle(
-    fontFamily: testDisplayFamily ?? displayFamily,
-    color: color,
-    fontSize: size,
-    fontWeight: weight.value >= 600 ? FontWeight.w600 : FontWeight.w500,
-    letterSpacing: -size * 0.012,
-    height: height ?? 1.15,
-  );
+  }) {
+    final base = TextStyle(
+      color: color,
+      fontSize: size,
+      fontWeight: weight.value >= 600 ? FontWeight.w600 : FontWeight.w500,
+      letterSpacing: _tracking(size),
+      height: height ?? 1.15,
+    );
+    if (testDisplayFamily != null) {
+      return base.copyWith(
+        fontFamily: testDisplayFamily,
+        fontFeatures: PulseType.tabular,
+        fontFamilyFallback: PulseType.fallback,
+      );
+    }
+    return _font(base);
+  }
 
   /// Largest figures (a balance, a total due) use the display face; the
   /// rest keep tabular UI figures so lists align.

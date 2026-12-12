@@ -23,3 +23,4 @@ export 'surface_card.dart';
 export 'summary_tile.dart';
 export 'currency_prefix.dart';
 export 'confirm_dialog.dart';
+export 'disclosure.dart';

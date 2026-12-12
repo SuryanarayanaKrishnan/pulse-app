@@ -260,20 +260,37 @@ class FamilySettings extends ConsumerWidget {
   }
 }
 
+/// Look and notifications, progressively disclosed (#342): the two
+/// appearance choices people actually change sit on the surface, each
+/// labelled; the set-once preferences are one tap deep behind a summary
+/// row that already shows their current values. Nothing removed —
+/// every row that was here is still here, at most one extra tap away.
 class LookSettings extends ConsumerWidget {
   const LookSettings({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    Widget labelled(String label, Widget control) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.md,
+        Space.gutter,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: context.tt.labelMedium),
+          const SizedBox(height: Space.sm),
+          control,
+        ],
+      ),
+    );
     return _Page('Look and notifications', [
       const SectionHeader('Appearance'),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Space.gutter,
-          Space.md,
-          Space.gutter,
-          0,
-        ),
-        child: Segmented<ThemeMode>(
+      labelled(
+        'Theme',
+        Segmented<ThemeMode>(
+          key: const Key('settings_theme_mode'),
           segments: const {
             ThemeMode.system: 'System',
             ThemeMode.light: 'Light',
@@ -283,14 +300,9 @@ class LookSettings extends ConsumerWidget {
           onChanged: (m) => ref.read(themeModeProvider.notifier).set(m),
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Space.gutter,
-          Space.md,
-          Space.gutter,
-          0,
-        ),
-        child: Segmented<MoodPreference>(
+      labelled(
+        'Colour mood',
+        Segmented<MoodPreference>(
           key: const Key('settings_mood'),
           segments: const {
             MoodPreference.auto: 'Auto',
@@ -301,25 +313,40 @@ class LookSettings extends ConsumerWidget {
           onChanged: (m) => ref.read(moodPreferenceProvider.notifier).set(m),
         ),
       ),
-      const SectionHeader('Preferences'),
-      RowGroup(
-        children: [
-          ListRow(
-            dense: true,
-            title: 'Currency',
-            trailing: Text('AED', style: context.tt.bodyMedium),
-          ),
-          ListRow(
-            dense: true,
-            title: 'Notifications',
-            trailing: Text('Due dates, budgets', style: context.tt.bodyMedium),
-          ),
-          ListRow(
-            dense: true,
-            title: 'Face ID',
-            trailing: Text('On', style: context.tt.bodyMedium),
-          ),
-        ],
+      const SizedBox(height: Space.lg),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        child: DisclosureSection(
+          key: const Key('settings_more_preferences'),
+          title: 'More preferences',
+          summary: 'AED · Due dates and budgets · Face ID on',
+          leading: const IconWell(Icons.tune_rounded),
+          children: [
+            RowGroup(
+              padding: EdgeInsets.zero,
+              children: [
+                ListRow(
+                  dense: true,
+                  title: 'Currency',
+                  trailing: Text('AED', style: context.tt.bodyMedium),
+                ),
+                ListRow(
+                  dense: true,
+                  title: 'Notifications',
+                  trailing: Text(
+                    'Due dates, budgets',
+                    style: context.tt.bodyMedium,
+                  ),
+                ),
+                ListRow(
+                  dense: true,
+                  title: 'Face ID',
+                  trailing: Text('On', style: context.tt.bodyMedium),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     ]);
   }

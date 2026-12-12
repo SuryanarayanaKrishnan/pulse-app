@@ -224,11 +224,15 @@ void main() {
       }
     });
 
-    test('titles use the display face; body text does not', () {
+    test('titles and body share one sans (#342 retired the serif)', () {
       final t = PulseTheme.light.textTheme;
-      expect(t.displayMedium!.fontFamily, PulseTheme.displayFamily);
-      expect(t.titleLarge!.fontFamily, PulseTheme.displayFamily);
+      expect(t.displayMedium!.fontFamily, isNot(PulseTheme.displayFamily));
+      expect(t.titleLarge!.fontFamily, isNot(PulseTheme.displayFamily));
       expect(t.bodyMedium!.fontFamily, isNot(PulseTheme.displayFamily));
+      // Tabular figures everywhere, hero titles included.
+      for (final s in [t.displayMedium, t.titleLarge, t.bodyMedium]) {
+        expect(s!.fontFeatures, contains(const FontFeature.tabularFigures()));
+      }
     });
 
     for (final size in const [Size(360, 640), Size(390, 844)]) {
