@@ -105,7 +105,10 @@ class _FoundCardPromptState extends ConsumerState<FoundCardPrompt> {
         .toSet();
     String key(List<Statement> g) => g.first.accountId ?? g.first.id;
     final fresh = groups.where((g) => !asked.contains(key(g))).firstOrNull;
-    if (fresh == null || !mounted) return;
+    // Looked again after the wait: the person may have moved to another tab
+    // meanwhile, and a sheet opening there would stop their scroll (#215).
+    // Not asked yet, so it is asked next time Home is in front.
+    if (fresh == null || !mounted || !canAutoAsk(context, ref)) return;
     asked.add(key(fresh));
     await kv.write(_askedKey, asked.join(','));
     if (mounted) await _ask(fresh);
