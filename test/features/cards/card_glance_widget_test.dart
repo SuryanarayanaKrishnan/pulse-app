@@ -34,10 +34,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: mashreq, matching: find.textContaining('left on')),
-      findsOneWidget,
-    );
+    // The cap gets its own line under the bar, said in full, so it can't be
+    // cut off mid-word the way "AED 89 left on groce..." was.
+    final cap = find.byKey(const Key('card_glance_cap_mashreq-cb'));
+    expect(cap, findsOneWidget);
+    final capText = tester.widget<Text>(cap);
+    expect(capText.data, contains('left before the'));
+    expect(capText.overflow, isNot(TextOverflow.ellipsis));
     expect(tester.takeException(), isNull);
   });
 

@@ -134,24 +134,23 @@ class _GlanceRow extends StatelessWidget {
         : g.nearCap
         ? c.warning
         : c.accent;
-    final earnLine = StringBuffer(
-      g.earnedAed > 0
-          ? '${Money.aed(g.earnedAed, decimals: false)} back'
-          : 'Nothing earned yet',
-    );
-    if (g.exhausted) {
-      earnLine.write(' · cap reached');
-    } else if (g.hasCap) {
-      earnLine.write(
-        ' · ${Money.aed(g.capLeftAed ?? 0, decimals: false)} left'
-        '${g.capLabel == null ? '' : ' on ${g.capLabel!.toLowerCase()}'}',
-      );
-    }
+    final earned = g.earnedAed > 0
+        ? '${Money.aed(g.earnedAed, decimals: false)} back'
+        : 'Nothing earned yet';
+    // What the cap bar measures, said under it in full: it used to share
+    // one cut-off line with the earnings ("AED 89 left on groce...").
+    final capText = g.exhausted
+        ? 'Cap reached'
+        : g.hasCap
+        ? '${Money.aed(g.capLeftAed ?? 0, decimals: false)} left before the '
+              '${g.capLabel == null ? '' : '${g.capLabel!.toLowerCase()} '}cap'
+        : null;
+    final earnLine = [earned, ?capText].join(". ");
     final semantics = [
       cardName(g.card),
       if (due != null)
         'due ${dueLabel(due.daysLeft)}, ${Money.aed(due.totalDue, decimals: false)}',
-      earnLine.toString(),
+      earnLine,
       if (g.bestFor.isNotEmpty) 'best for ${g.bestFor.join(', ')}',
     ].join('. ');
     return Semantics(
@@ -183,22 +182,31 @@ class _GlanceRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      earnLine.toString(),
+                      earned,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.tt.bodySmall!.copyWith(
-                        color: g.exhausted ? c.negative : null,
-                      ),
+                      style: context.tt.bodySmall,
                     ),
                     if (g.hasCap) ...[
                       const SizedBox(height: Space.xs + 2),
                       _CapBar(value: g.capUsed, color: capTone),
                     ],
+                    if (capText != null) ...[
+                      const SizedBox(height: Space.xs),
+                      Text(
+                        capText,
+                        key: Key('card_glance_cap_${g.card.id}'),
+                        maxLines: 2,
+                        style: context.tt.labelSmall!.copyWith(
+                          color: g.exhausted ? c.negative : c.textSecondary,
+                        ),
+                      ),
+                    ],
                     if (g.bestFor.isNotEmpty) ...[
                       const SizedBox(height: Space.xs + 2),
                       Text(
                         'Best for ${g.bestFor.take(3).join(', ')}',
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.labelSmall!.copyWith(
                           color: c.accent,
