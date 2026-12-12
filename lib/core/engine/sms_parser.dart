@@ -209,6 +209,18 @@ final List<Template> commonTemplates = [
     r'(?:a/c|acct|account)[^.]{0,12}?{L4} (?:has been |was )?credited (?:with|by)? ?{AMT}(?: (?:from|by) {M})?',
     _cr,
   ),
+  // "Amount of AED 33.75 from NOON has been credited to your card ending
+  // 6614" (an Emirates NBD refund email).
+  tpl(
+    r'amount of {AMT} from {M} has been credited to your (?:credit |debit )?card[^.]{0,12}?{L4}',
+    _cr,
+  ),
+  // "A cashback amount of 4.89 AED was credited to your credit card ending
+  // with 3390" (Al Hilal): a reward, money in.
+  tpl(
+    r'cashback (?:amount )?of {AMT} (?:was |has been )?credited to your [\w ]{0,20}?card[^.]{0,12}?{L4}',
+    _cr,
+  ),
   tpl(r'(?:salary|refund) (?:of )?{AMT}[^.]{0,40}?{L4}', _cr),
   tpl(
     r'payment of {AMT} (?:has been )?(?:received|credited)[^.]{0,40}?{L4}',
@@ -601,6 +613,10 @@ final SmsParser livParser = SmsParser(
 final SmsParser enbdParser = SmsParser(
   'enbd',
   [
+    tpl(
+      r'amount of {AMT} from {M} has been credited to your (?:credit |debit )?card ending {L4}',
+      _cr,
+    ),
     tpl(r'purchase of {AMT} with (?:credit|debit) card ending {L4} at {M}'),
     tpl(r'(?:credit|debit) card ending {L4} was used for {AMT} at {M}'),
     tpl(r'{AMT} has been credited to your account ending {L4}', _cr),
@@ -666,6 +682,14 @@ final SmsParser mashreqParser = SmsParser(
     tpl(
       r"(?:an )?amount of {AMT} has been debited from your mashreq (?:a/c|account)(?: no)?[:.]? ?{L4} (?:for|as) (?<merchant>[A-Za-z0-9&' \-]+?)(?= \(|\.|\s+login|\s+to view|$)",
     ),
+    // Paying another bank's card from Mashreq ("Your credit card payment has
+    // been initiated ... Amount : AED 2,500 ... Card number : ****5108 Bank
+    // name : SHARJAH ISLAMIC BANK"). The card number is the card being paid,
+    // not the paying account, so it is not read as last4: the other bank's
+    // card gets its own credit, and the two pair as one card bill.
+    tpl(
+      r"credit card payment has been initiated.{0,240}?amount ?: ?{AMT}.{0,160}?card number ?: ?[x*•]+\d{4}.{0,60}?bank name ?: ?(?<merchant>[A-Za-z&' ]{3,40}?)(?=\s*$|\s*[.,;]|\s+(?:date|status|thank|dear|transaction|reference)\b)",
+    ),
   ],
   nameHints: const ['Mashreq'],
 );
@@ -718,6 +742,34 @@ final SmsParser cbdParser = SmsParser(
   nameHints: const ['CBD', 'Commercial Bank of Dubai'],
 );
 
+final SmsParser alhilalParser = SmsParser(
+  'alhilal',
+  [
+    // "Purchase of 129.00 AED at CARREFOUR MOE Dubai AE on 05-12-2026,
+    // 18:22:09, card 3390. Limit: 6,410.25 AED." (amount first is turned
+    // round before templates run).
+    tpl(
+      r'purchase of {AMT} at {M} on [\d\-/]{8,10},? (?:[\d:]{5,8},? )?card (?:ending (?:with )?)?{L4}',
+    ),
+  ],
+  nameHints: const ['Al Hilal'],
+);
+
+/// Sharjah Islamic Bank and Standard Chartered: no house wording confirmed
+/// yet (no public sample), so the shared wordings and the generic reader
+/// apply, then on-device AI.
+final SmsParser sibParser = SmsParser(
+  'sib',
+  const [],
+  nameHints: const ['Sharjah Islamic Bank'],
+);
+
+final SmsParser scbParser = SmsParser(
+  'scb',
+  const [],
+  nameHints: const ['Standard Chartered'],
+);
+
 final SmsParser wioParser = SmsParser(
   'wio',
   [
@@ -741,6 +793,9 @@ final List<SmsParser> allBankParsers = [
   hsbcParser,
   citiParser,
   cbdParser,
+  alhilalParser,
+  sibParser,
+  scbParser,
   wioParser,
 ];
 

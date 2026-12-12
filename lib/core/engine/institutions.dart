@@ -144,7 +144,8 @@ class InstitutionRegistry {
   }
 }
 
-/// The twelve institutions the app understands (same order as the backend).
+/// The institutions the app understands (the backend's twelve, then Al Hilal,
+/// Sharjah Islamic and Standard Chartered, read on the phone).
 final institutions = InstitutionRegistry(const [
   Institution(
     key: 'enbd',
@@ -241,6 +242,30 @@ final institutions = InstitutionRegistry(const [
     smsSenders: ['LIV', 'Liv.'],
     textMarkers: ['LIV.ME', 'LIV BANKING', 'LIV'],
     emailDomains: ['liv.me'],
+  ),
+  Institution(
+    key: 'alhilal',
+    name: 'Al Hilal Bank',
+    aliases: ['Al Hilal', 'AlHilal', 'Al Hilal Islamic Bank'],
+    smsSenders: ['AlHilal', 'ALHILALBANK', 'AlHilalBank'],
+    textMarkers: ['AL HILAL'],
+    emailDomains: ['alhilalbank.ae', 'alhilal.abudhabi'],
+  ),
+  Institution(
+    key: 'sib',
+    name: 'Sharjah Islamic Bank',
+    aliases: ['SIB', 'Sharjah Islamic'],
+    smsSenders: ['SIB', 'SIBANK', 'SharjahIslamic'],
+    textMarkers: ['SHARJAH ISLAMIC BANK'],
+    emailDomains: ['sib.ae'],
+  ),
+  Institution(
+    key: 'scb',
+    name: 'Standard Chartered UAE',
+    aliases: ['Standard Chartered', 'StanChart', 'SCB'],
+    smsSenders: ['StanChart', 'StandardChartered', 'SCBank'],
+    textMarkers: ['STANDARD CHARTERED'],
+    emailDomains: ['sc.com'],
   ),
   Institution(
     key: 'wio',

@@ -1,0 +1,281 @@
+[
+ {
+  "issuer": "mashreq",
+  "from": "MashreqAlerts@mashreq.com",
+  "subject": "Transaction Confirmation on Mashreq Card",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Thank you for banking with Mashreq Bank.</p><p>Please note the details of a recent transaction on your Mashreq Card.</p><p>Your Mashreq Cashback Card ending with 4821 was used for a purchase of EUR 12.50 at SPOTIFY STOCKHOLM SE on 03-NOV-2026 09:41 PM.</p><p>Available limit is AED 14,230.55</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "debit",
+   "amt": 1250,
+   "cur": "EUR",
+   "l4": "4821",
+   "merchant": "spotify"
+  },
+  "src": "mailbox-layout",
+  "tag": "A1-fx"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "MashreqAlerts@mashreq.com",
+  "subject": "Transaction Confirmation on Mashreq Card",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Thank you for banking with Mashreq Bank.</p><p>Please note the details of a recent transaction on your Mashreq Card.</p><p>Your Mashreq Cashback Card ending with 4821 was used for a purchase of AED 86.25 at CARREFOUR CITY CENTRE DUBAI AE on 04-NOV-2026 11:05 AM.</p><p>Available limit is AED 14,144.30</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "debit",
+   "amt": 8625,
+   "cur": "AED",
+   "l4": "4821",
+   "merchant": "carrefour"
+  },
+  "src": "mailbox-layout",
+  "tag": "A1-aed"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "MashreqAlerts@mashreq.com",
+  "subject": "Transaction Notification",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Transaction notification on your Mashreq NEO Account</p><p>Amount of AED 1300.00 has been debited from your Mashreq account no. XXXXXXXX7731 for Account to Account Transfer.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "debit",
+   "amt": 130000,
+   "cur": "AED",
+   "l4": "7731"
+  },
+  "src": "mailbox-layout",
+  "tag": "A2-debit"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "MashreqAlerts@mashreq.com",
+  "subject": "Transaction Notification",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Your AC No:XXXXXXXX7731 is credited with AED 200.00 for Aani Instant Payments (Local IPP Transfer).</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "credit",
+   "amt": 20000,
+   "cur": "AED",
+   "l4": "7731"
+  },
+  "src": "mailbox-layout",
+  "tag": "A3-credit"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "MashreqAlerts@mashreq.com",
+  "subject": "Transaction Notification",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>An amount of AED 15000.00 has been credited to your Mashreq a/c no. XXXXXXXX7731 for Inward Remittance.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "credit",
+   "amt": 1500000,
+   "cur": "AED",
+   "l4": "7731"
+  },
+  "src": "mailbox-layout",
+  "tag": "A4-credit"
+ },
+ {
+  "issuer": "alhilal",
+  "from": "noreply@alhilal.abudhabi",
+  "subject": "Al Hilal Transaction Notification",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Purchase of 129.00 AED at CARREFOUR MOE Dubai AE on 05-12-2026, 18:22:09, card 3390. Limit: 6,410.25 AED.</p><p dir=\"rtl\">عزيزي العميل، تمت عملية شراء بقيمة 129.00 درهم باستخدام بطاقتك المنتهية بـ 3390.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "debit",
+   "amt": 12900,
+   "cur": "AED",
+   "l4": "3390",
+   "merchant": "carrefour"
+  },
+  "src": "mailbox-layout",
+  "tag": "A5-arabic"
+ },
+ {
+  "issuer": "alhilal",
+  "from": "noreply@alhilal.abudhabi",
+  "subject": "Al Hilal Transaction Notification",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Purchase of 1,045.50 AED at IKEA YAS ISLAND Abu Dhabi AE on 06-12-2026, 10:02:44, card 3390. Limit: 5,364.75 AED.</p><p dir=\"rtl\">عزيزي العميل، تمت عملية شراء بقيمة 1,045.50 درهم باستخدام بطاقتك المنتهية بـ 3390.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "debit",
+   "amt": 104550,
+   "cur": "AED",
+   "l4": "3390",
+   "merchant": "ikea"
+  },
+  "src": "mailbox-layout",
+  "tag": "A5-thousands"
+ },
+ {
+  "issuer": "alhilal",
+  "from": "noreply@alhilal.abudhabi",
+  "subject": "A new transaction",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>A cashback amount of 4.89 AED was credited to your credit card ending with 3390. Your available limit is now 5,725.80 AED.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "credit",
+   "amt": 489,
+   "cur": "AED",
+   "l4": "3390"
+  },
+  "src": "mailbox-layout",
+  "tag": "A6-cashback"
+ },
+ {
+  "issuer": "enbd",
+  "from": "alert@emiratesnbd.com",
+  "subject": "Credit transaction alert for your Emirates NBD Credit Card ending 6614",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Purchase amount has been refunded to your card account CIF:XXX12XXX</p><p>Dear Customer,</p><p>Amount of AED 33.75 from NOON has been credited to your card ending 6614. Available Limit is AED 18130.12</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "credit",
+   "amt": 3375,
+   "cur": "AED",
+   "l4": "6614",
+   "merchant": "noon"
+  },
+  "src": "mailbox-layout",
+  "tag": "A7-refund"
+ },
+ {
+  "issuer": "enbd",
+  "from": "alert@emiratesnbd.com",
+  "subject": "Debit transaction alert for your Emirates NBD Credit Card ending 6614",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Purchase of AED 245.00 with Credit Card ending 6614 at NAMSHI.COM, DUBAI. Avl Cr. Limit is AED 17,885.12</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "debit",
+   "amt": 24500,
+   "cur": "AED",
+   "l4": "6614",
+   "merchant": "namshi"
+  },
+  "src": "composed",
+  "tag": "enbd-purchase"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "MashreqDigital@mashreq.com",
+  "subject": "Your credit card payment has been initiated",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Your credit card payment has been initiated.</p><p>Reference number : MPMT20261201000123456</p><p>Amount : AED 2,500</p><p>Beneficiary nickname : MyCard</p><p>Card number : ****5108</p><p>Bank name : SHARJAH ISLAMIC BANK</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "log",
+   "dir": "debit",
+   "amt": 250000,
+   "cur": "AED",
+   "merchant": "sharjah islamic"
+  },
+  "src": "mailbox-layout",
+  "tag": "A8-card-bill-out"
+ },
+ {
+  "issuer": "tabby",
+  "from": "notifications@tabby.ai",
+  "subject": "Thanks! Here's your Tabby payment confirmation.",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Here's your receipt for SHEIN.</p><p>Order # 7731-0042</p><p>Paid today 52.25</p><p>Total due 52.25</p><p>Next payment 15 Dec, 2026</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "A11-tabby-plan"
+  },
+  "src": "mailbox-layout",
+  "tag": "A11-tabby-plan"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "MashreqDigital@mashreq.com",
+  "subject": "Your Credit Card Details were viewed !",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Your credit card details for card ending 4821 were viewed on Mashreq Mobile on 05-12-2026 at 10:15 AM. If this was not you, call us.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "A10-security"
+  },
+  "src": "mailbox-layout",
+  "tag": "A10-security"
+ },
+ {
+  "issuer": "tabby",
+  "from": "notifications@tabby.ai",
+  "subject": "Heads up, there's a payment coming up.",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Your next payment of 52.25 for SHEIN is due on 15 Dec, 2026.</p><p>Make sure your card has enough balance.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "A12-reminder"
+  },
+  "src": "mailbox-layout",
+  "tag": "A12-reminder"
+ },
+ {
+  "issuer": "tabby",
+  "from": "notifications@tabby.ai",
+  "subject": "Your Tabby Card payment",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Statement period 20 Oct — 19 Nov · Due on 9 December</p><p>Statement amount 1,240.00</p><p>Minimum payment 124.00</p><p>We will collect it automatically with Apple Pay.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "A13-due"
+  },
+  "src": "mailbox-layout",
+  "tag": "A13-due"
+ },
+ {
+  "issuer": "dewa",
+  "from": "noreply@dewa.gov.ae",
+  "subject": "Payment of outstanding dues for Acc. 2004XXXX19",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Your DEWA bill of AED 412.30 is due on 20 Dec 2026. Pay now to avoid disconnection.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "A14-bill-reminder"
+  },
+  "src": "mailbox-layout",
+  "tag": "A14-bill-reminder"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "MashreqAlerts@mashreq.com",
+  "subject": "Your OTP for online purchase",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Your one time password is 481920 for the purchase of AED 129.00 at NOON. Do not share it with anyone.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "otp"
+  },
+  "src": "mailbox-layout",
+  "tag": "otp"
+ },
+ {
+  "issuer": "mashreq",
+  "from": "mashreqstatements@mashreq.com",
+  "subject": "Your Mashreq Monthly Consolidated Relationship Statement",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Please find attached your consolidated statement for November 2026.</p><p>Total amount due AED 3,410.00. Minimum amount due AED 170.50 by 22-Dec-2026.</p><p>The attachment is protected with your date of birth (DDMMYYYY).</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "statement-email"
+  },
+  "src": "mailbox-layout",
+  "tag": "statement-email"
+ },
+ {
+  "issuer": "enbd",
+  "from": "statement@emiratesnbd.com",
+  "subject": "Emirates NBD statement for Skywards Infinite credit card ending with 6614",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Dear Customer,</p><p>Your credit card statement is attached.</p><p>Statement balance AED 2,145.60, minimum payment AED 107.28.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "statement-email"
+  },
+  "src": "mailbox-layout",
+  "tag": "statement-email"
+ },
+ {
+  "issuer": "enbd",
+  "from": "alert@emiratesnbd.com",
+  "subject": "Exclusive offer for you",
+  "html": "<html><head><style>p{font-family:Arial}</style></head><body><table><tr><td><img src=\"cid:logo\"></td></tr><tr><td><p>Get AED 200 off when you spend AED 1,000 on your Emirates NBD Credit Card ending 6614 this weekend.</p></td></tr></table><p>This is a system generated email. Please do not reply.</p><p>Earn AED 500 cashback when you spend AED 5,000. T&amp;C apply.</p></body></html>",
+  "expect": {
+   "outcome": "ignore",
+   "why": "promo"
+  },
+  "src": "mailbox-layout",
+  "tag": "promo"
+ }
+]
