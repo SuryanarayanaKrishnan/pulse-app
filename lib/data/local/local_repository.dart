@@ -55,6 +55,7 @@ import 'emailed_statements.dart';
 import 'fx_rows.dart';
 import 'ingest_pipeline.dart';
 import 'splits_store.dart';
+import 'split_share_store.dart' show SplitShareConfigStore;
 import '../digit_suggestion.dart';
 import 'card_assign.dart';
 import 'card_assign.dart' as assign show removeStatementPayments;
@@ -2394,6 +2395,86 @@ class LocalPulseRepository
     return out;
   }
 
+  static String? _isoDay(DateTime? d) => d == null
+      ? null
+      : '${d.year.toString().padLeft(4, '0')}-'
+            '${d.month.toString().padLeft(2, '0')}-'
+            '${d.day.toString().padLeft(2, '0')}';
+
+  static DateTime? _day(String? iso) {
+    if (iso == null) return null;
+    final d = DateTime.tryParse(iso);
+    return d == null ? null : DateTime(d.year, d.month, d.day);
+  }
+
+  @override
+  Future<LoanDetails?> loanDetails(String id) async {
+    final l = await (db.select(
+      db.liabilities,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
+    if (l == null || l.accountId != null) return null;
+    return LoanDetails(
+      kind: LoanKind.fromWire(l.kind),
+      lender: l.lender,
+      principal: l.principalMinor == null ? null : _aed(l.principalMinor!),
+      interestRatePct: l.interestRateBps == null
+          ? null
+          : l.interestRateBps! / 100,
+      monthlyPayment: l.emiMinor == null ? null : _aed(l.emiMinor!),
+      nextDueOn: _day(l.nextDueOn),
+      endDate: _day(l.endDate),
+    );
+  }
+
+  @override
+  Future<void> saveLoanDetails(String id, LoanDetails d) async {
+    for (final v in [d.principal, d.monthlyPayment, d.interestRatePct]) {
+      if (v != null && v < 0) {
+        throw const ApiException(
+          message: 'Amounts and the rate cannot be negative.',
+          code: 'invalid_loan',
+        );
+      }
+    }
+    if ((d.interestRatePct ?? 0) > 100) {
+      throw const ApiException(
+        message: 'Enter the yearly rate as a percentage, like 4.5.',
+        code: 'invalid_loan',
+      );
+    }
+    final lender = d.lender?.trim() ?? '';
+    final n =
+        await (db.update(
+          db.liabilities,
+        )..where((t) => t.id.equals(id) & t.accountId.isNull())).write(
+          LiabilitiesCompanion(
+            kind: Value(d.kind.wire),
+            lender: Value(lender.isEmpty ? null : lender),
+            principalMinor: Value(
+              d.principal == null ? null : (d.principal! * 100).round(),
+            ),
+            interestRateBps: Value(
+              d.interestRatePct == null
+                  ? null
+                  : (d.interestRatePct! * 100).round(),
+            ),
+            emiMinor: Value(
+              d.monthlyPayment == null
+                  ? null
+                  : (d.monthlyPayment! * 100).round(),
+            ),
+            nextDueOn: Value(_isoDay(d.nextDueOn)),
+            endDate: Value(_isoDay(d.endDate)),
+          ),
+        );
+    if (n == 0) {
+      throw const ApiException(
+        message: 'That loan is not here any more.',
+        code: 'not_found',
+      );
+    }
+  }
+
   @override
   Future<NetWorth> netWorth() async {
     final all = await assets();
@@ -3089,6 +3170,106 @@ class LocalPulseRepository
       'Settling up',
       (s) => s.undoSettlement(groupId, settlementId),
     );
+  }
+
+  Future<void> _ownGroup(String groupId) async {
+    if (!await _splits.hasGroup(groupId)) {
+      throw const ApiException(
+        message: 'That group is not on this phone any more.',
+        code: 'not_found',
+      );
+    }
+  }
+
+  static ApiException _invalid(Object e) => ApiException(
+    message: e is ArgumentError ? '${e.message}' : 'That did not work.',
+    code: 'invalid',
+  );
+
+  @override
+  Future<void> updateSplitGroup(
+    String groupId, {
+    required String name,
+    required String emoji,
+  }) async {
+    await _ownGroup(groupId);
+    try {
+      await _splits.updateGroup(groupId, name: name, emoji: emoji);
+    } on ArgumentError catch (e) {
+      throw _invalid(e);
+    }
+  }
+
+  @override
+  Future<void> deleteSplitGroup(String groupId) async {
+    await _ownGroup(groupId);
+    // A shared group's log would carry the deletion to everyone's phone.
+    if (await SplitShareConfigStore(db).get(groupId) != null) {
+      throw const ApiException(
+        message:
+            'This group is shared with friends, so it stays. You can rename '
+            'it or settle up instead.',
+        code: 'group_shared',
+      );
+    }
+    await _splits.deleteGroup(groupId);
+  }
+
+  @override
+  Future<void> restoreSplitGroup(String groupId) =>
+      _splits.restoreGroup(groupId);
+
+  @override
+  Future<void> renameSplitMember(
+    String groupId,
+    String memberId,
+    String name,
+  ) async {
+    await _ownGroup(groupId);
+    try {
+      await _splits.renameMember(groupId, memberId, name);
+    } on ArgumentError catch (e) {
+      throw _invalid(e);
+    }
+  }
+
+  @override
+  Future<void> removeSplitMember(String groupId, String memberId) async {
+    await _ownGroup(groupId);
+    if (memberId == 'me') {
+      throw const ApiException(
+        message: 'You are in every group you have.',
+        code: 'invalid',
+      );
+    }
+    final g = await _splits.group(groupId);
+    final m = g.member(memberId);
+    if (m == null) return;
+    if (m.onPulse) {
+      throw ApiException(
+        message: '${m.name} joined on their own phone, so they stay.',
+        code: 'member_joined',
+      );
+    }
+    final balance = groupBalances(g)[memberId] ?? 0;
+    if (balance.abs() >= 0.005) {
+      throw ApiException(
+        message:
+            '${m.name} is not settled up yet. Settle up first, then remove '
+            'them.',
+        code: 'member_unsettled',
+      );
+    }
+    final uses = await _splits.memberUses(groupId, memberId);
+    if (uses > 0) {
+      throw ApiException(
+        message:
+            '${m.name} is in $uses past ${uses == 1 ? 'entry' : 'entries'}, '
+            'so they stay and the history still adds up.',
+        code: 'member_in_history',
+      );
+    }
+    await _splits.removeMember(groupId, memberId);
   }
 
   @override
