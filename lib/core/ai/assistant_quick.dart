@@ -329,9 +329,18 @@ Future<AssistantTurn?> quickAnswer(
     r'^(add|log|record|i spent|i paid|spent|paid|i bought|bought)\b',
   ).hasMatch(t);
   if (add &&
-      RegExp(r'\d').hasMatch(t) &&
       !RegExp(r'\b(budget|category|column|rule|card|goal|group)\b')
           .hasMatch(t)) {
+    // An offer is not a payment, however it is phrased.
+    if (RegExp(
+      r'\b(offer|win|won|pre[- ]?approved)\b',
+    ).hasMatch(t)) {
+      return const AssistantTurn(
+        'That sounds like an offer, not a payment, so I have not added '
+        'anything.',
+        [],
+      );
+    }
     q.step('Reading the amount and shop');
     final cats = await env.repo.categories();
     final d = parseVoiceEntry(
@@ -345,16 +354,39 @@ Future<AssistantTurn?> quickAnswer(
     );
     final amount = d.amount;
     if (amount != null && amount > 0 && !d.income) {
+      // Never book a foreign amount as the same number of dirhams: the
+      // voice path opens the form for these, chat says so instead.
+      if (d.currency != 'AED') {
+        return AssistantTurn(
+          'I read ${d.currency} ${amount.toStringAsFixed(2)}'
+          '${d.merchant == null ? '' : ' at ${d.merchant}'}. I will not '
+          'book that as dirhams — add it with Type it using the AED amount '
+          'on your statement.',
+          const [],
+        );
+      }
       final byId = cats.where((c) => c.id == d.categoryId).firstOrNull;
       final cat =
           byId ??
           matchCategories(d.merchant ?? userText, cats).firstOrNull ??
           cats.where((c) => _norm(c.label) == 'other').firstOrNull ??
           cats.first;
+      // Carry what was said: my share of a split (not the whole bill) and
+      // the day it happened (not today), with the split kept in the note.
+      final share = d.myShare ?? amount;
+      final on = q.now.subtract(Duration(days: d.daysAgo));
       return q.propose('add_transaction', {
         'merchant': d.merchant ?? cat.label,
-        'amount': amount,
+        'amount': share,
         'category': cat.label,
+        if (d.daysAgo > 0)
+          'date':
+              '${on.year}-${on.month.toString().padLeft(2, '0')}-'
+              '${on.day.toString().padLeft(2, '0')}',
+        if (d.isSplit)
+          'note':
+              'Split with ${d.splitWith.join(', ')} '
+              '(total AED ${amount.toStringAsFixed(2)})',
       });
     }
   }
