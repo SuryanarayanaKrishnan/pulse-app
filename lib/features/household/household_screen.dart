@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/utils/money.dart';
 import '../../core/household/household_models.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -881,8 +882,8 @@ class _LimitState extends ConsumerState<JointLimitSheet> {
   }
 
   int? get _minor {
-    final v = double.tryParse(_amount.text.replaceAll(',', ''));
-    return v == null || v <= 0 ? null : (v * 100).round();
+    final v = Money.parseTyped(_amount.text);
+    return v == null ? null : (v * 100).round();
   }
 
   @override

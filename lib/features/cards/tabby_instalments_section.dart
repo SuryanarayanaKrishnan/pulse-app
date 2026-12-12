@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/money.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dues.dart' show aed;
 import '../../core/engine/tabby_instalments.dart';
@@ -200,8 +201,8 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
   }
 
   int? get _minor {
-    final v = double.tryParse(_total.text.trim().replaceAll(',', ''));
-    return v == null || v <= 0 ? null : (v * 100).round();
+    final v = Money.parseTyped(_total.text);
+    return v == null ? null : (v * 100).round();
   }
 
   Future<void> _save() async {

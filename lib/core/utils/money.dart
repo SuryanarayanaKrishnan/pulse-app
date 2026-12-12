@@ -25,4 +25,41 @@ class Money {
 
   /// "AED 1.2M".
   static String aedCompact(num value) => 'AED ${compact(value)}';
+
+  /// An amount the person typed or pasted, or null when it is not a positive
+  /// number. Reads "45,50" as 45.50 (a decimal comma, not 4,550),
+  /// "1.234,50" and "1,234.50" as 1,234.50, "1,234" as 1,234, Arabic-Indic
+  /// digits, and a currency word around the number (Muse #283). Zero only
+  /// with [allowZero]; never a negative.
+  static double? parseTyped(String text, {bool allowZero = false}) {
+    var t = text.trim().replaceAllMapped(RegExp('[٠-٩۰-۹]'), (m) {
+      final c = m[0]!.codeUnitAt(0);
+      return '${c - (c >= 0x06F0 ? 0x06F0 : 0x0660)}';
+    });
+    t = t.replaceAll('٫', '.').replaceAll('٬', ',');
+    if (t.startsWith('-') || t.startsWith('−')) return null;
+    var n = t.replaceAll(RegExp(r'[^0-9.,]'), '');
+    if (n.isEmpty || !RegExp(r'\d').hasMatch(n)) return null;
+    final comma = n.lastIndexOf(','), dot = n.lastIndexOf('.');
+    if (comma >= 0 && dot >= 0) {
+      // Whichever separator comes last is the decimal point.
+      n = comma > dot
+          ? n.replaceAll('.', '').replaceAll(',', '.')
+          : n.replaceAll(',', '');
+    } else if (comma >= 0) {
+      n = RegExp(r'^\d{1,3}(,\d{3})+$').hasMatch(n)
+          ? n.replaceAll(',', '')
+          : RegExp(r'^\d+,\d{1,2}$').hasMatch(n)
+          ? n.replaceAll(',', '.')
+          : n.replaceAll(',', '');
+    } else if ('.'.allMatches(n).length > 1) {
+      n = RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(n)
+          ? n.replaceAll('.', '')
+          : '';
+    }
+    final v = double.tryParse(n);
+    return (v == null || !v.isFinite || v < 0 || (v == 0 && !allowZero))
+        ? null
+        : v;
+  }
 }

@@ -45,8 +45,7 @@ class _MarkPaidSheetState extends ConsumerState<MarkPaidSheet> {
     _Pick.full => _due.totalDue > 0 ? _due.totalDue : null,
     _Pick.minimum => _due.minDue > 0 ? _due.minDue : null,
     _Pick.other => () {
-      final a = double.tryParse(_other.text.trim().replaceAll(',', ''));
-      return (a == null || a <= 0 || !a.isFinite) ? null : a;
+      return Money.parseTyped(_other.text);
     }(),
   };
 

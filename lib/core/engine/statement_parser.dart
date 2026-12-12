@@ -8,6 +8,7 @@
 library;
 
 import 'dates.dart';
+import 'dedupe.dart' as dd show merchantScore;
 import 'types.dart';
 
 enum StatementKind { creditCard, bankAccount }
@@ -868,6 +869,32 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
     }
   }
   if (layout.summaryTable) _extractSummaryTable(lines, stmt, layout);
+  // A bank-specific label list that found no amount due or minimum (the bank
+  // changed its wording) falls back to the common labels for those two.
+  if (stmt.closingMinor == null || stmt.minDueMinor == null) {
+    const common = Labels();
+    final closingRe = _labelRe(common.closing), minRe = _labelRe(common.minDue);
+    for (var li = 0; li < lines.length; li++) {
+      final ln = lines[li];
+      if (_rowStart.hasMatch(ln)) continue;
+      // Not a cashback or rewards box's own balance.
+      if (lines.sublist(li < 4 ? 0 : li - 4, li + 1).any(rewardRe.hasMatch)) {
+        continue;
+      }
+      if (stmt.closingMinor == null) {
+        final mm = closingRe.firstMatch(ln);
+        final v = mm == null ? null : _firstMoney(ln, mm.end);
+        if (v != null && !_labelRe(l.opening).hasMatch(ln)) {
+          stmt.closingMinor = _balance(v, ln, kind);
+        }
+      }
+      if (stmt.minDueMinor == null) {
+        final mm = minRe.firstMatch(ln);
+        final v = mm == null ? null : _firstMoney(ln, mm.end);
+        if (v != null) stmt.minDueMinor = v.abs();
+      }
+    }
+  }
   // Shapes seen in real statements whose labels are not on the same line as
   // their values. They only fire on that exact shape, so every layout runs them.
   _enbdSummary(lines, stmt);
@@ -1177,12 +1204,20 @@ void _extractSummaryTable(
     ('min_due', layout.labels.minDue),
   ];
   for (var i = 0; i < lines.length - 1; i++) {
-    final hits = <(int, String)>[];
-    for (final (name, alts) in order) {
-      final m = _labelRe(alts).firstMatch(lines[i]);
-      if (m != null) hits.add((m.start, name));
+    // Every label match, longest first, so "Previous Statement Balance" is one
+    // opening label and not also a "Statement Balance" closing label inside it.
+    final found = <(int, int, String)>[
+      for (final (name, alts) in order)
+        for (final m in _labelRe(alts).allMatches(lines[i]))
+          (m.start, m.end, name),
+    ]..sort((a, b) => (b.$2 - b.$1).compareTo(a.$2 - a.$1));
+    final taken = <(int, int, String)>[];
+    for (final f in found) {
+      final overlaps = taken.any((t) => f.$1 < t.$2 && t.$1 < f.$2);
+      if (!overlaps && !taken.any((t) => t.$3 == f.$3)) taken.add(f);
     }
-    hits.sort((a, b) => a.$1.compareTo(b.$1));
+    final hits = [for (final t in taken) (t.$1, t.$3)]
+      ..sort((a, b) => a.$1.compareTo(b.$1));
     if (hits.length < 3) continue;
     final values = [
       for (final t in RegExp(amountRe).allMatches(lines[i + 1]))
@@ -1209,7 +1244,51 @@ void _extractSummaryTable(
   }
 }
 
+final _arabicLetter = RegExp(r'[\u0600-\u06FF]');
+final _latinLetter = RegExp(r'[A-Za-z]');
+
+/// Some statements (Emirates Islamic) print a purchase twice: once in
+/// English and once more in Arabic on the line below. The Arabic copy is
+/// dropped when it has the same date, direction and amount as a Latin line
+/// and either sits right after it or names the same merchant (Muse #269).
+void _dropArabicRepeats(ParsedStatement stmt) {
+  bool arabic(String d) =>
+      _arabicLetter.allMatches(d).length > _latinLetter.allMatches(d).length;
+  final drop = <int>{};
+  for (var i = 0; i < stmt.lines.length; i++) {
+    final a = stmt.lines[i];
+    if (!arabic(a.description)) continue;
+    for (var j = 0; j < stmt.lines.length; j++) {
+      if (j == i || drop.contains(j)) continue;
+      final l = stmt.lines[j];
+      if (arabic(l.description) ||
+          l.postedOn != a.postedOn ||
+          l.direction != a.direction ||
+          l.amountMinor != a.amountMinor ||
+          (a.balanceMinor != null && a.balanceMinor != l.balanceMinor)) {
+        continue;
+      }
+      final adjacent = (j - i).abs() == 1;
+      final score = dd.merchantScore(a.description, l.description) ?? 0;
+      if (adjacent || score >= 90) {
+        drop.add(i);
+        break;
+      }
+    }
+  }
+  if (drop.isEmpty) return;
+  final kept = [
+    for (var i = 0; i < stmt.lines.length; i++)
+      if (!drop.contains(i)) stmt.lines[i],
+  ];
+  stmt.lines
+    ..clear()
+    ..addAll(kept);
+  stmt.warnings.add('${drop.length} Arabic repeat line(s) left out');
+}
+
 void _finish(ParsedStatement stmt) {
+  _dropArabicRepeats(stmt);
   final dates = [for (final l in stmt.lines) l.postedOn]..sort();
   stmt.periodEnd ??= stmt.statementDate ?? (dates.isEmpty ? null : dates.last);
   if (stmt.periodStart == null && dates.isNotEmpty) {
