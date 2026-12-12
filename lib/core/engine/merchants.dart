@@ -72,8 +72,52 @@ String cleanDescriptor(String raw) {
   return s;
 }
 
+/// Arabic spellings of merchants an Arabic alert names, mapped to the Latin
+/// name the dictionary matches, so "كارفور" and "CARREFOUR MOE" are one
+/// merchant for categories and dedupe. Whole words only.
+const _arabicBrands = <String, String>{
+  'كارفور': 'CARREFOUR',
+  'لولو': 'LULU',
+  'سبينس': 'SPINNEYS',
+  'سبينيس': 'SPINNEYS',
+  'ويتروز': 'WAITROSE',
+  'تعاونية الاتحاد': 'UNION COOP',
+  'الاتحاد التعاونية': 'UNION COOP',
+  'طلبات': 'TALABAT',
+  'ديليفرو': 'DELIVEROO',
+  'نون': 'NOON',
+  'كريم': 'CAREEM',
+  'أوبر': 'UBER',
+  'اوبر': 'UBER',
+  'سالك': 'SALIK',
+  'إينوك': 'ENOC',
+  'اينوك': 'ENOC',
+  'أدنوك': 'ADNOC',
+  'ادنوك': 'ADNOC',
+  'ديوا': 'DEWA',
+  'هيئة كهرباء ومياه دبي': 'DEWA',
+  'ستاربكس': 'STARBUCKS',
+  'ماكدونالدز': 'MCDONALDS',
+  'كنتاكي': 'KFC',
+  'أمازون': 'AMAZON',
+  'امازون': 'AMAZON',
+  'طيران الإمارات': 'EMIRATES AIRLINE',
+  'طيران الامارات': 'EMIRATES AIRLINE',
+};
+final _arabicLetter = RegExp('[\u0600-\u06FF]');
+final _arabicBrandRe = RegExp(
+  '(?<![\u0600-\u06FF])(?:${(_arabicBrands.keys.toList()..sort((a, b) => b.length - a.length)).join('|')})(?![\u0600-\u06FF])',
+);
+
+/// Replaces the Arabic merchant names in [raw] that [_arabicBrands] knows
+/// with their Latin names; anything else is left as it is.
+String latinBrands(String raw) => _arabicLetter.hasMatch(raw)
+    ? raw.replaceAllMapped(_arabicBrandRe, (m) => _arabicBrands[m[0]]!)
+    : raw;
+
 MerchantEntry? matchEntry(String? raw, [Direction? direction]) {
   if (raw == null || raw.isEmpty) return null;
+  raw = latinBrands(raw);
   final cleaned = cleanDescriptor(raw);
   final full = raw.toUpperCase().replaceAll(_ws, ' ');
   for (final e in merchantDictionary) {
