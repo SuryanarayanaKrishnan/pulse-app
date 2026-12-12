@@ -121,7 +121,7 @@ const coachSteps = <CoachScreen, List<CoachStep>>{
     CoachStep(
       'perks',
       'What Plus adds',
-      'Core budgeting stays free. Plus adds deeper card intel and AI summaries.',
+      'Core budgeting stays free. Plus adds deeper card intel and Ask Pulse.',
     ),
   ],
 };

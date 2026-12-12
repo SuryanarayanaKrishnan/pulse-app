@@ -141,6 +141,17 @@ abstract class PulseRepository {
   /// Monthly budget for [category] (this month onwards). 0 clears it.
   Future<void> setBudget(SpendCategory category, double monthly);
 
+  /// Renames a custom category. Past payments in it show the new name.
+  /// Default categories keep their names.
+  Future<SpendCategory> renameCategory(SpendCategory category, String name);
+
+  /// Hides a category from every picker and the budget plan (or shows it
+  /// again). Payments already in it keep it.
+  Future<void> setCategoryHidden(String categoryId, bool hidden);
+
+  /// The categories [setCategoryHidden] took out of [categories].
+  Future<List<SpendCategory>> hiddenCategories();
+
   // ---- automations --------------------------------------------------------
 
   Future<List<AutomationRule>> rules();
@@ -228,6 +239,30 @@ abstract class PulseRepository {
   Future<List<BestCardPick>> bestCard(SpendCategory category, double amount);
   Future<NetWorth> netWorth();
   Future<List<Asset>> assets();
+
+  /// Brings back a card taken out by [removeCard] (undo).
+  Future<void> restoreCard(String id);
+
+  /// Your own name for a card ("Travel card"). Empty or null clears it and
+  /// the card goes back to its product name.
+  Future<void> setCardNickname(String accountId, String? nickname);
+
+  /// Cards and accounts Pulse made up from alerts or statements ("Card ending
+  /// 1234") that are not in your wallet. Removing one (with [deleteAsset] on
+  /// `account:<id>`) keeps its payments.
+  Future<List<SpottedAccount>> spottedAccounts();
+
+  /// Brings back something [deleteAsset] removed (undo).
+  Future<void> restoreAsset(String id);
+
+  /// Changes a bank account's bank, kind and last four digits after it was
+  /// added. An empty [last4] clears the digits.
+  Future<void> updateBankAccount(
+    String id, {
+    required String bank,
+    required BankAccountKind kind,
+    String? last4,
+  });
 
   // ---- splits ---------------------------------------------------------------
 
@@ -382,6 +417,17 @@ abstract interface class StatementFileSource {
   Future<Uint8List> statementFile(String statementId);
 }
 
+/// A card or account Pulse made up from an alert or a statement, waiting for
+/// the person to add the real one (or remove it). [payments] counts what is
+/// on it.
+typedef SpottedAccount = ({
+  String id,
+  String name,
+  String? bank,
+  String? last4,
+  int payments,
+});
+
 /// What [PulseRepository.markCardPaid] did: the payment on the card, and
 /// whether it was already there.
 typedef MarkPaidResult = ({Transaction transaction, bool alreadyLogged});
@@ -528,6 +574,38 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> undoSettlement(String groupId, String settlementId) =>
       _unsupported('Settling up');
+
+  @override
+  Future<SpendCategory> renameCategory(SpendCategory category, String name) =>
+      _unsupported('Renaming categories');
+
+  @override
+  Future<void> setCategoryHidden(String categoryId, bool hidden) =>
+      _unsupported('Hiding categories');
+
+  @override
+  Future<List<SpendCategory>> hiddenCategories() async => const [];
+
+  @override
+  Future<void> restoreCard(String id) => _unsupported('Restoring cards');
+
+  @override
+  Future<void> setCardNickname(String accountId, String? nickname) =>
+      _unsupported('Editing cards');
+
+  @override
+  Future<List<SpottedAccount>> spottedAccounts() async => const [];
+
+  @override
+  Future<void> restoreAsset(String id) => _unsupported('Restoring');
+
+  @override
+  Future<void> updateBankAccount(
+    String id, {
+    required String bank,
+    required BankAccountKind kind,
+    String? last4,
+  }) => _unsupported('Editing accounts');
 }
 
 Future<T> _unsupported<T>(String what) => Future.error(

@@ -310,6 +310,37 @@ class MockPulseRepository
     ];
   }
 
+  /// Cards taken out with [removeCard], kept for its Undo.
+  final _removed = <String, (int, CreditCard)>{};
+
+  @override
+  Future<void> removeCard(String id) async {
+    final i = _owned.indexWhere((c) => c.id == id);
+    if (i < 0) return;
+    _removed[id] = (i, _owned[i]);
+    _owned = [..._owned]..removeAt(i);
+  }
+
+  @override
+  Future<void> restoreCard(String id) async {
+    final back = _removed.remove(id);
+    if (back == null || _owned.any((c) => c.id == id)) return;
+    final (i, card) = back;
+    _owned = [..._owned]..insert(i.clamp(0, _owned.length), card);
+  }
+
+  @override
+  Future<void> setCardNickname(String accountId, String? nickname) async {
+    final nick = nickname?.trim() ?? '';
+    _owned = [
+      for (final c in _owned)
+        if (c.id == accountId)
+          c.copyWith(nickname: nick.isEmpty ? null : nick)
+        else
+          c,
+    ];
+  }
+
   @override
   Future<List<CreditCard>> cardCatalog() => _d(_catalog);
   @override
@@ -888,10 +919,49 @@ class MockPulseRepository
     SpendCategory.rent: 6250.0,
   };
   final _custom = <SpendCategory>[];
+  final _hidden = <String>{};
 
   @override
-  Future<List<SpendCategory>> categories() =>
-      _d([...SpendCategory.defaults, ..._custom]);
+  Future<List<SpendCategory>> categories() => _d([
+    for (final c in [...SpendCategory.defaults, ..._custom])
+      if (!_hidden.contains(c.id)) c,
+  ]);
+
+  @override
+  Future<SpendCategory> renameCategory(SpendCategory category, String name) {
+    final label = name.trim();
+    final i = _custom.indexWhere((c) => c.id == category.id);
+    if (i < 0 || label.isEmpty) return _d(category);
+    final c = SpendCategory.custom(
+      category.id,
+      label,
+      kind: category.kind,
+      iconKey: category.iconKey,
+    );
+    _custom[i] = c;
+    return _d(c);
+  }
+
+  @override
+  Future<void> setCategoryHidden(String categoryId, bool hidden) async {
+    if (hidden && categoryId == SpendCategory.other.id) {
+      throw const ApiException(
+        message: 'Other catches anything unplaced, so it stays.',
+        code: 'category_required',
+      );
+    }
+    if (hidden) {
+      _hidden.add(categoryId);
+    } else {
+      _hidden.remove(categoryId);
+    }
+  }
+
+  @override
+  Future<List<SpendCategory>> hiddenCategories() => _d([
+    for (final c in [...SpendCategory.defaults, ..._custom])
+      if (_hidden.contains(c.id)) c,
+  ]);
 
   @override
   Future<SpendCategory> createCategory({

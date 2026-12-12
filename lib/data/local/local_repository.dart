@@ -1294,8 +1294,17 @@ class LocalPulseRepository
     final rows = await (db.select(
       db.categories,
     )..where((c) => c.isHidden.equals(false) & c.isCustom.equals(true))).get();
+    final hiddenDefaults = {
+      for (final r
+          in await (db.select(db.categories)..where(
+                (c) => c.isHidden.equals(true) & c.isCustom.equals(false),
+              ))
+              .get())
+        r.id,
+    };
     return [
-      ...SpendCategory.defaults,
+      for (final d in SpendCategory.defaults)
+        if (!hiddenDefaults.contains(d.id)) d,
       for (final r in rows)
         SpendCategory.custom(
           r.id,
@@ -1527,6 +1536,55 @@ class LocalPulseRepository
             ),
           );
     }
+  }
+
+  @override
+  Future<SpendCategory> renameCategory(
+    SpendCategory category,
+    String name,
+  ) async {
+    final label = name.trim();
+    if (label.isEmpty) {
+      throw const ApiException(
+        message: 'Give the category a name.',
+        code: 'invalid_name',
+      );
+    }
+    if (!category.custom) return category;
+    await (db.update(db.categories)
+          ..where((c) => c.id.equals(category.id) & c.isCustom.equals(true)))
+        .write(CategoriesCompanion(name: Value(label)));
+    return SpendCategory.custom(
+      category.id,
+      label,
+      kind: category.kind,
+      iconKey: category.iconKey,
+    );
+  }
+
+  /// "Other" is where anything unplaced lands, so it always stays pickable.
+  static const _neverHidden = {'other'};
+
+  @override
+  Future<void> setCategoryHidden(String categoryId, bool hidden) async {
+    if (hidden && _neverHidden.contains(categoryId)) {
+      throw const ApiException(
+        message: 'Other catches anything unplaced, so it stays.',
+        code: 'category_required',
+      );
+    }
+    await (db.update(db.categories)..where((c) => c.id.equals(categoryId)))
+        .write(CategoriesCompanion(isHidden: Value(hidden)));
+  }
+
+  @override
+  Future<List<SpendCategory>> hiddenCategories() async {
+    final rows =
+        await (db.select(db.categories)
+              ..where((c) => c.isHidden.equals(true))
+              ..orderBy([(c) => OrderingTerm.asc(c.sortOrder)]))
+            .get();
+    return [for (final r in rows) _spendCategory(r)];
   }
 
   // ---- automations -----------------------------------------------------------------
@@ -1839,6 +1897,7 @@ class LocalPulseRepository
     ).copyWith(
       statementDay: c.account.statementDay,
       dueDay: c.account.dueDay == 0 ? null : c.account.dueDay,
+      nickname: c.user.nickname,
     );
   }
 
@@ -2461,6 +2520,160 @@ class LocalPulseRepository
         );
     }
     return out;
+  }
+
+  @override
+  Future<void> restoreCard(String id) async {
+    final removed =
+        await (db.select(db.userCards)
+              ..where((u) => u.accountId.equals(id) & u.deletedAt.isNotNull())
+              ..orderBy([(u) => OrderingTerm.desc(u.deletedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    await db.transaction(() async {
+      if (removed != null) {
+        await (db.update(db.userCards)..where((u) => u.id.equals(removed.id)))
+            .write(const UserCardsCompanion(deletedAt: Value(null)));
+      }
+      await (db.update(db.accounts)..where((a) => a.id.equals(id))).write(
+        const AccountsCompanion(deletedAt: Value(null)),
+      );
+    });
+  }
+
+  @override
+  Future<void> setCardNickname(String accountId, String? nickname) async {
+    final nick = nickname?.trim() ?? '';
+    if (nick.length > 40) {
+      throw const ApiException(
+        message: 'Keep the name under 40 letters.',
+        code: 'invalid_name',
+      );
+    }
+    await (db.update(db.userCards)
+          ..where((u) => u.accountId.equals(accountId) & u.deletedAt.isNull()))
+        .write(UserCardsCompanion(nickname: Value(nick.isEmpty ? null : nick)));
+  }
+
+  @override
+  Future<List<SpottedAccount>> spottedAccounts() async {
+    final rows =
+        await (db.select(db.accounts)
+              ..where(
+                (a) =>
+                    a.deletedAt.isNull() &
+                    a.type.equals(IngestPipeline.unconfirmedType),
+              )
+              ..orderBy([
+                (a) => OrderingTerm.asc(a.createdAt),
+                (a) => OrderingTerm.asc(a.id),
+              ]))
+            .get();
+    final out = <SpottedAccount>[];
+    for (final a in rows) {
+      final count = db.transactions.id.count();
+      final n =
+          await (db.selectOnly(db.transactions)
+                ..addColumns([count])
+                ..where(
+                  db.transactions.accountId.equals(a.id) &
+                      db.transactions.deletedAt.isNull(),
+                ))
+              .map((r) => r.read(count) ?? 0)
+              .getSingle();
+      out.add((
+        id: a.id,
+        name: a.name,
+        bank: a.institution,
+        last4: a.last4,
+        payments: n,
+      ));
+    }
+    return out;
+  }
+
+  @override
+  Future<void> restoreAsset(String id) async {
+    const back = Value<DateTime?>(null);
+    if (id.startsWith('account:')) {
+      await (db.update(db.accounts)..where((a) => a.id.equals(id.substring(8))))
+          .write(const AccountsCompanion(deletedAt: back));
+      return;
+    }
+    final updated =
+        await (db.update(db.liabilities)..where((l) => l.id.equals(id))).write(
+          const LiabilitiesCompanion(deletedAt: back),
+        );
+    if (updated > 0) return;
+    await (db.update(db.assets)..where((a) => a.id.equals(id))).write(
+      const AssetsCompanion(deletedAt: back),
+    );
+  }
+
+  static final _savingsWord = RegExp(r'\bsavings?\b', caseSensitive: false);
+
+  @override
+  Future<void> updateBankAccount(
+    String id, {
+    required String bank,
+    required BankAccountKind kind,
+    String? last4,
+  }) async {
+    final digits = last4?.trim() ?? '';
+    if (digits.isNotEmpty && !RegExp(r'^\d{4}$').hasMatch(digits)) {
+      throw const ApiException(
+        message: 'Enter the last four digits, or leave it empty.',
+        code: 'invalid_last4',
+      );
+    }
+    final row = await (db.select(
+      db.accounts,
+    )..where((a) => a.id.equals(id))).getSingleOrNull();
+    if (row == null) {
+      throw const ApiException(
+        message: 'That account is not here any more.',
+        code: 'not_found',
+      );
+    }
+    final cash = kind == BankAccountKind.cash;
+    final provider = bank.trim();
+    if (!cash && provider.isEmpty) {
+      throw const ApiException(
+        message: 'Enter the bank or provider.',
+        code: 'invalid_bank',
+      );
+    }
+    // Savings is read from the name (see [_accountKind]), so the name follows
+    // the kind.
+    var name = row.name.trim();
+    if (kind == BankAccountKind.savings && !_savingsWord.hasMatch(name)) {
+      name = 'Savings $name'.trim();
+    } else if (kind != BankAccountKind.savings && _savingsWord.hasMatch(name)) {
+      name = name.replaceAll(_savingsWord, '').replaceAll(RegExp(r'\s+'), ' ');
+      name = name.trim();
+    }
+    // A name that only said the old kind ("Current", "Wallet") says the new one.
+    final plain = {
+      for (final k in BankAccountKind.values) k.label.toLowerCase(),
+    };
+    if (name.isEmpty ||
+        plain.contains(name.toLowerCase()) ||
+        (row.type == 'cash') != cash) {
+      name = kind.label;
+    }
+    await (db.update(db.accounts)..where((a) => a.id.equals(id))).write(
+      AccountsCompanion(
+        type: Value(switch (kind) {
+          BankAccountKind.wallet => 'wallet',
+          BankAccountKind.cash => 'cash',
+          _ => 'bank',
+        }),
+        name: Value(name),
+        institution: Value(cash ? null : provider),
+        last4: Value(cash || digits.isEmpty ? null : digits),
+      ),
+    );
+    await pipeline.reprocessPending();
   }
 
   @override

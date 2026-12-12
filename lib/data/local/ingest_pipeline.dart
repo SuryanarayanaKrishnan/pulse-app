@@ -539,16 +539,19 @@ class IngestPipeline {
   /// identical coffees arrive minutes apart. When the text carries something
   /// a second real purchase would change (a balance or limit, a time stamp, a
   /// reference number), an identical copy within [redeliveryWindowFor] is a
-  /// bank resend too. Anything older is left alone.
+  /// bank resend too. Anything older is left alone. A message id does not
+  /// tell two deliveries of such a stamped text apart: the phone gives a
+  /// resent text a new id. Plain texts with their own ids stay apart.
   Future<bool> _isRedelivery(IngestInput input, String text) async {
     final at = input.receivedAt;
-    if (input.fields != null ||
-        text.trim().isEmpty ||
-        at == null ||
-        (input.externalId ?? '').isNotEmpty) {
-      return false; // a stable id already tells two messages apart
+    if (input.fields != null || text.trim().isEmpty || at == null) {
+      return false;
     }
     final norm = text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    if ((input.externalId ?? '').isNotEmpty &&
+        redeliveryWindowFor(norm) <= const Duration(minutes: 2)) {
+      return false; // two ids and nothing unique to one purchase
+    }
     final recent =
         await (db.select(db.rawIngests)
               ..where((r) => r.channel.equals(input.channel.wire))
