@@ -158,7 +158,18 @@ final _offerOnly = RegExp(
   r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
   // Money that only arrives if something else happens first.
   r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
-  r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b',
+  r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b'
+  // Conditional cashback in the imperative, with no "if": "Spend AED 500
+  // at Carrefour this weekend and get AED 50 cashback credited to your
+  // card ending 1234", "Earn AED 500 cashback this month: spend AED 2,000
+  // and AED 500 cashback will be credited". The spend is hypothetical and
+  // the credit has not happened, however completed "credited to" sounds
+  // (Muse #270, re-measured 2/36 on main after #274).
+  r'|\b(?:spend|shop|pay|use your card)\b(?:[^.]|\.(?=\d)){0,100}?\b(?:get|earn|receive|win)\b(?:[^.]|\.(?=\d)){0,60}?\b(?:cashback|back|credit)\b'
+  r'|\b(?:get|earn|receive)\b(?:[^.]|\.(?=\d)){0,60}?\bcashback\b'
+  // A credit in the future tense has not moved money yet; the statement
+  // is the final check and adds it when it lands.
+  r'|\bwill be (?:credited|paid|added|refunded|deposited)\b',
   caseSensitive: false,
 );
 
