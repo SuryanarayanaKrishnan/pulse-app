@@ -66,12 +66,14 @@ class _AppShellState extends ConsumerState<AppShell> {
             ),
             child: SafeArea(
               top: false,
-              // The bar is a fixed 56 high: cap how far large text can grow
-              // its labels so they never overflow it.
+              // Large text grows the labels (to 1.3x) and the bar with
+              // them, instead of being clamped flat at 1.0.
               child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.0,
+                maxScaleFactor: 1.3,
                 child: SizedBox(
-                  height: 56,
+                  height:
+                      56 *
+                      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
                   child: Row(
                     children: [
                       for (var i = 0; i < _items.length; i++) ...[
@@ -113,10 +115,10 @@ class AppShellItems {
   const AppShellItems._();
   static const items = [
     (Icons.home_rounded, Icons.home_outlined, 'Home'),
-    (Icons.donut_large_rounded, Icons.donut_large_rounded, 'Budget'),
+    (Icons.pie_chart_rounded, Icons.pie_chart_outline_rounded, 'Budget'),
     (Icons.credit_card_rounded, Icons.credit_card_outlined, 'Cards'),
     (Icons.people_rounded, Icons.people_outline_rounded, 'Splits'),
-    (Icons.show_chart_rounded, Icons.show_chart_rounded, 'Wealth'),
+    (Icons.show_chart_rounded, Icons.trending_up_rounded, 'Wealth'),
   ];
 }
 
@@ -183,7 +185,7 @@ class _NavItem extends StatelessWidget {
               label,
               style: context.tt.labelSmall!.copyWith(
                 color: color,
-                fontWeight: FontWeight.w500,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ],
