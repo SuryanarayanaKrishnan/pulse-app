@@ -127,6 +127,25 @@ void main() {
         },
       );
 
+      test('"100 at nandos split 70 30 with kp": KP owes 30', () async {
+        final f = await Flow.open(now: dubai(2026, 12, 5, 9), payday: payday);
+        final s = await say(f, '100 at nandos split 70 30 with kp');
+        expect(s.myShare, 70);
+        expect((await f.c.read(budgetProvider.future)).spent, 70.0);
+        final g = (await f.repo.splitGroups()).single;
+        final kp = g.members.firstWhere((m) => m.id != 'me');
+        expect(groupBalances(g)[kp.id], -30.0, reason: 'KP owes me 30');
+      });
+
+      test('"kp owes me 30": none of it is my spending', () async {
+        final f = await Flow.open(now: dubai(2026, 12, 5, 9), payday: payday);
+        await say(f, 'kp owes me 30');
+        expect((await f.c.read(budgetProvider.future)).spent, 0.0);
+        final g = (await f.repo.splitGroups()).single;
+        final kp = g.members.firstWhere((m) => m.id != 'me');
+        expect(groupBalances(g)[kp.id], -30.0);
+      });
+
       test('Undo takes back the payment and the split', () async {
         final f = await Flow.open(now: dubai(2026, 12, 5, 9), payday: payday);
         final s = await say(f, '100 at vox split with kp');

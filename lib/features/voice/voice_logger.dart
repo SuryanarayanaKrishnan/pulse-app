@@ -23,7 +23,11 @@ class VoiceSaved {
     this.paidBy,
     this.cardId,
     this.cardLabel,
+    this.owed = const {},
   });
+
+  /// What each person in [splitWith] owes, when it was said unequally.
+  final Map<String, double> owed;
 
   /// My transaction: the payment I made, or my share when someone else paid.
   final String txId;
@@ -58,6 +62,7 @@ class VoiceSaved {
     paidBy: paidBy,
     cardId: cardId ?? this.cardId,
     cardLabel: cardLabel ?? this.cardLabel,
+    owed: owed,
   );
 
   /// "AED 50 · Carrefour · Groceries".
@@ -70,6 +75,12 @@ class VoiceSaved {
       return 'Your share ${Money.aed(myShare)} · you owe $paidBy';
     }
     final others = amount - myShare;
+    if (owed.length > 1 && owed.values.toSet().length > 1) {
+      final parts = [
+        for (final n in splitWith) '$n ${Money.aed(owed[n] ?? 0)}',
+      ];
+      return 'Your share ${Money.aed(myShare)} · owed to you: ${parts.join(', ')}';
+    }
     if (splitWith.length == 1)
       return shareLine(amount, myShare, splitWith.first);
     final each = others / splitWith.length;
@@ -117,6 +128,15 @@ Future<VoiceSaved> saveVoiceDraft(
   final groups = await repo.splitGroups();
   final (groupId, memberIds) = await _groupFor(repo, groups, d.splitWith);
   final participants = ['me', ...memberIds.values];
+  // "split 70 30 with KP", "KP owes me 30": each person's part as said.
+  final shares = d.shares.isEmpty
+      ? null
+      : <String, double>{
+          'me': d.myShare!,
+          for (final e in d.shares.entries)
+            ?memberIds[e.key.toLowerCase()]: e.value,
+        };
+  final myShare = shares?['me'] ?? amount / participants.length;
 
   if (d.paidBy == null) {
     // I paid: the whole payment is mine on the ledger, the split takes the
@@ -139,18 +159,20 @@ Future<VoiceSaved> saveVoiceDraft(
         participants: participants,
         date: tx.date,
         transactionId: tx.id,
+        shares: shares,
       ),
     );
     return VoiceSaved(
       txId: tx.id,
       amount: amount,
-      myShare: amount / participants.length,
+      myShare: myShare,
       merchant: tx.merchant,
       category: category,
       income: false,
       groupId: groupId,
       expenseId: saved.id,
       splitWith: d.splitWith,
+      owed: d.shares,
       cardId: accountId,
       cardLabel: cardLabel,
     );
@@ -168,6 +190,7 @@ Future<VoiceSaved> saveVoiceDraft(
       amount: amount,
       participants: participants,
       date: date ?? AppClock.now(),
+      shares: shares,
     ),
   );
   await repo.splitGroups();
@@ -182,7 +205,7 @@ Future<VoiceSaved> saveVoiceDraft(
   return VoiceSaved(
     txId: shareTx,
     amount: amount,
-    myShare: amount / participants.length,
+    myShare: myShare,
     merchant: merchant,
     category: category,
     income: false,
@@ -190,6 +213,7 @@ Future<VoiceSaved> saveVoiceDraft(
     expenseId: saved.id,
     splitWith: d.splitWith,
     paidBy: d.paidBy,
+    owed: d.shares,
   );
 }
 

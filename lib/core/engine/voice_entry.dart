@@ -49,6 +49,7 @@ class VoiceDraft {
     this.cardCandidates = const [],
     this.paidCash = false,
     this.repaidBy,
+    this.shares = const {},
   });
 
   final String transcript;
@@ -109,13 +110,21 @@ class VoiceDraft {
 
   bool get isSplit => splitWith.isNotEmpty;
 
+  /// What each person in [splitWith] owes, when it was said unequally
+  /// ("split 70 30 with kp", "kp owes me 30"). Empty for an equal split.
+  final Map<String, double> shares;
+
   /// Saved straight away, no form: an AED amount was heard.
   bool get ready => amount != null && amount! > 0 && currency == 'AED';
 
   /// My part of [amount].
   double? get myShare => amount == null
       ? null
-      : (isSplit ? amount! / (splitWith.length + 1) : amount);
+      : !isSplit
+      ? amount
+      : shares.isNotEmpty
+      ? amount! - shares.values.fold(0.0, (a, b) => a + b)
+      : amount! / (splitWith.length + 1);
 
   VoiceDraft copyWith({String? categoryId, bool? categoryFromWords}) =>
       VoiceDraft(
@@ -134,6 +143,7 @@ class VoiceDraft {
         cardCandidates: cardCandidates,
         paidCash: paidCash,
         repaidBy: repaidBy,
+        shares: shares,
       );
 
   @override
@@ -141,7 +151,8 @@ class VoiceDraft {
       'VoiceDraft($amount $currency, $merchant, $categoryId, income=$income, '
       'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy, card=$cardId, '
       'hint=$cardHint, cash=$paidCash'
-      '${repaidBy == null ? '' : ', repaidBy=$repaidBy'})';
+      '${repaidBy == null ? '' : ', repaidBy=$repaidBy'}'
+      '${shares.isEmpty ? '' : ', shares=$shares'})';
 }
 
 // ---- money back from a person ----------------------------------------------
@@ -1026,6 +1037,44 @@ String _normPhrase(String s) => s
 /// returns the category this person last chose for a merchant (the learning
 /// memory), or null. [knownCards] are this person's cards, so saying the
 /// card ("on my Mashreq card", "ending 1234") lands the payment on it.
+/// "50 at Carrefour and 30 at VOX": one payment for each part, but only
+/// when every part on its own is a whole payment (an amount, and where or
+/// what for). Otherwise the one reading of the whole sentence, so "Marks and
+/// Spencer" or "split with KP and Omar" stay one payment.
+List<VoiceDraft> parseVoiceEntries(
+  String text, {
+  List<String> knownPeople = const [],
+  List<String> knownMerchants = const [],
+  String? Function(String merchant)? rememberedCategory,
+  List<VoiceCardOption> knownCards = const [],
+  bool spoken = false,
+}) {
+  VoiceDraft read(String t) => parseVoiceEntry(
+    t,
+    knownPeople: knownPeople,
+    knownMerchants: knownMerchants,
+    rememberedCategory: rememberedCategory,
+    knownCards: knownCards,
+    spoken: spoken,
+  );
+  final whole = read(text);
+  final parts = text
+      .split(
+        RegExp(
+          r'\s*[,;.]?\s+\b(?:and then|and also|and|also|plus|then)\s+',
+          caseSensitive: false,
+        ),
+      )
+      .where((p) => p.trim().isNotEmpty)
+      .toList();
+  if (parts.length < 2 || parts.length > 6) return [whole];
+  final drafts = [for (final p in parts) read(p)];
+  final allWhole = drafts.every(
+    (d) => d.ready && (d.merchant != null || d.categoryId != null),
+  );
+  return allWhole ? drafts : [whole];
+}
+
 VoiceDraft parseVoiceEntry(
   String text, {
   List<String> knownPeople = const [],
@@ -1054,7 +1103,11 @@ VoiceDraft parseVoiceEntry(
   s = s.replaceAll(RegExp(r"'s\b"), 's').replaceAll("'", ' ');
   s = s.replaceAll(RegExp(r'\.(?!\d)'), ' ');
   s = _fixSpokenMerchants(' ${s.replaceAll(_ws, ' ').trim()} ');
-  s = s.replaceAll(RegExp(r'(?<=\d)k\b'), '000');
+  // "2k", "2.5k": thousands.
+  s = s.replaceAllMapped(
+    RegExp(r'\b(\d+(?:\.\d+)?)k\b'),
+    (m) => _thousands(m[1]!),
+  );
   for (final e in _currencyWords.entries) {
     s = s.replaceAll(e.key, e.value);
   }
@@ -1076,6 +1129,11 @@ VoiceDraft parseVoiceEntry(
       .replaceAll(_ws, ' ')
       .trim();
   s = _wordsToDigits(s);
+  // "one point five thousand", "1.5 thousand", "two point five k".
+  s = s.replaceAllMapped(
+    RegExp(r'\b(\d+(?:\.\d+)?) (?:thousand|k)\b'),
+    (m) => _thousands(m[1]!),
+  );
   s = _fixSpokenAed(s, spoken: spoken);
   // "45 dirhams 50 fils" is 45.50.
   s = s.replaceAllMapped(
@@ -1100,6 +1158,24 @@ VoiceDraft parseVoiceEntry(
   if (when != null) {
     daysAgo = when.daysAgo;
     s = when.rest.replaceAll(_ws, ' ').trim();
+  }
+
+  // "50 at carrefour no wait 60": the corrected amount, said last, wins.
+  s = _corrected(s);
+
+  // "split 70 30 with kp": the parts, me first. Read before the amount so
+  // they are never taken for it.
+  var splitParts = <double>[];
+  final parts = RegExp(
+    r'\bsplit(?: it)?(?: (?:as|like|by|into))? (\d+(?:\.\d+)?)(?: ?(?:percent|%))?'
+    r'((?: (?:and |by |to )?\d+(?:\.\d+)?(?: ?(?:percent|%))?)+)\b',
+  ).firstMatch(s);
+  if (parts != null) {
+    splitParts = [
+      for (final n in RegExp(r'\d+(?:\.\d+)?').allMatches(parts[0]!))
+        double.parse(n[0]!),
+    ];
+    s = s.replaceRange(parts.start, parts.end, 'split').trim();
   }
 
   // Amount: the number next to a currency word wins; else the first number.
@@ -1301,7 +1377,53 @@ VoiceDraft parseVoiceEntry(
       if (seen.add(_key(n))) n,
   ];
 
+  // "kp owes me 30": I paid and all of it is theirs. "I owe kp 30": they
+  // paid and all of it is mine.
+  var shares = <String, double>{};
+  final owesMe = RegExp(r'\b([a-z]+(?: [a-z]+)?) owes? me\b').firstMatch(rest);
+  final iOwe = RegExp(r'\bi owe ([a-z]+(?: [a-z]+)?)\b').firstMatch(rest);
+  if (splitWith.isEmpty && amount != null && (owesMe != null || iOwe != null)) {
+    final m = (owesMe ?? iOwe)!;
+    final words = m[1]!.split(' ');
+    final who = _matchPerson(
+      words.takeWhile((w) => !_notNames.contains(w)).join(' '),
+      knownPeople,
+    );
+    if (who.isNotEmpty) {
+      splitWith = [who];
+      if (owesMe != null) {
+        shares = {who: amount};
+      } else {
+        paidBy = who;
+        shares = {who: 0};
+      }
+      rest = rest.replaceRange(m.start, m.end, ' ');
+    }
+  }
+  // Unequal parts said with the split, me first, then each name in order:
+  // amounts when they add up to the total, percentages when they add up to
+  // 100, the total itself when no other amount was said.
+  if (splitParts.length == splitWith.length + 1 && splitWith.isNotEmpty) {
+    final sum = splitParts.fold(0.0, (a, b) => a + b);
+    final equal = splitParts.every((p) => p == splitParts.first);
+    List<double>? owed;
+    if (amount == null) {
+      amount = sum;
+      owed = splitParts;
+    } else if ((sum - amount).abs() < 0.01) {
+      owed = splitParts;
+    } else if ((sum - 100).abs() < 0.01) {
+      owed = [for (final p in splitParts) (amount * p).roundToDouble() / 100];
+    }
+    if (owed != null && !equal) {
+      shares = {
+        for (var i = 0; i < splitWith.length; i++) splitWith[i]: owed[i + 1],
+      };
+    }
+  }
+
   final income = _incomeWords.hasMatch(rest);
+  final refund = RegExp(r'\b(?:refund(?:ed)?|back)\b').hasMatch(rest);
   if (income) rest = rest.replaceAll(_incomeWords, ' ');
 
   // Merchant: the words after at/in/from/to, else whatever is left.
@@ -1372,7 +1494,10 @@ VoiceDraft parseVoiceEntry(
   if (categoryId == null && !income) {
     categoryId = _voiceCategory(rest.replaceAll(RegExp(r'[\d.]+'), ' '));
   }
-  if (income && categoryId == null) categoryId = 'salary';
+  // Money back from a place nobody knows is not pay.
+  if (income && categoryId == null) {
+    categoryId = refund ? 'other_income' : 'salary';
+  }
   // A merchant name that is only a category word ("coffee") is fine as the
   // name; a sentence with nothing but an amount has no merchant.
   return VoiceDraft(
@@ -1390,7 +1515,27 @@ VoiceDraft parseVoiceEntry(
     cardId: income ? null : cardId,
     cardCandidates: income ? const [] : cardCandidates,
     paidCash: paidCash,
+    shares: income ? const {} : shares,
   );
+}
+
+/// "1.5" thousand as "1500"; "2.25" as "2250".
+String _thousands(String n) {
+  final v = double.parse(n) * 1000;
+  return v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
+}
+
+/// "50 at carrefour no wait 60" -> "60 at carrefour": the amount said after
+/// a correction replaces the last amount said before it.
+String _corrected(String s) {
+  final m = RegExp(
+    r'\b(\d+(?:\.\d+)?)\b([^\d]*?) ?\b(?:no wait|wait no|no no|sorry|i mean|'
+    r'actually|correction|make that|make it|scratch that|not that)\b'
+    r'(?: (?:it was|it s|its|it is|that s|thats|it should be))?'
+    r'(?: aed)? (\d+(?:\.\d+)?)\b',
+  ).firstMatch(s);
+  if (m == null) return s;
+  return s.replaceRange(m.start, m.end, '${m[3]}${m[2]}').replaceAll(_ws, ' ');
 }
 
 /// Everyday spoken words the sheet-import aliases do not cover.
