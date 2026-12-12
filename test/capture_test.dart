@@ -283,6 +283,58 @@ void main() {
       expect(f['last4'], '1234');
       expect(p.payload['raw_text'], contains('Cafe'));
     });
+
+    // Muse #279/#277: synthetic payloads that used to book wrongly.
+    test('negative amount and refund words book as credit, never spend', () {
+      ShortcutTransaction? t(String q) =>
+          ShortcutTransaction.tryParse(Uri.parse('pulse://ingest?$q'));
+      expect(t('amount=-50&merchant=Noon')!.direction, 'credit');
+      expect(t('amount=-50&merchant=Noon')!.amountMinor, 5000);
+      expect(t('amount=50&direction=refund')!.direction, 'credit');
+      expect(t('amount=50&direction=CR')!.direction, 'credit');
+      expect(ShortcutTransaction.parseAmount('-50'), isNull);
+    });
+
+    test('currency is validated: empty/dirhams default, bogus rejected', () {
+      ShortcutTransaction? t(String q) =>
+          ShortcutTransaction.tryParse(Uri.parse('pulse://ingest?$q'));
+      expect(t('amount=50&currency=')!.currency, 'AED');
+      expect(t('amount=45%20dirhams')!.currency, 'AED');
+      expect(t('amount=20&currency=USD')!.currency, 'USD');
+      expect(t('amount=20&currency=XYZ'), isNull);
+    });
+
+    test('externalId separates refund and repeat tap, replay is stable', () {
+      ShortcutTransaction t(String q) =>
+          ShortcutTransaction.tryParse(Uri.parse('pulse://ingest?$q'))!;
+      final buy = t('amount=50&merchant=Noon&card=Visa%201234&ts=1773302400');
+      final refund = t(
+        'amount=50&merchant=Noon&card=Visa%201234&ts=1773302400&direction=credit',
+      );
+      final tap2 = t('amount=50&merchant=Noon&card=Visa%201234&ts=1773302430');
+      expect(refund.externalId, isNot(buy.externalId));
+      expect(tap2.externalId, isNot(buy.externalId));
+      expect(
+        t('amount=50&merchant=Noon&card=Visa%201234&ts=1773302400').externalId,
+        buy.externalId,
+      );
+    });
+
+    test('wallet text: balance/promo never book, refund is credit', () {
+      final now = DateTime.utc(2026, 3, 12, 8);
+      ShortcutTransaction? w(String s) =>
+          ShortcutTransaction.fromWalletText(s, now: now);
+      expect(
+        w('Available AED 5,000. Purchase AED 45 at Costa')!.amountMinor,
+        4500,
+      );
+      expect(w('Win AED 100,000 cashback offer'), isNull);
+      expect(w('Pre-approved loan AED 50,000'), isNull);
+      expect(w('Your available balance is AED 5,000'), isNull);
+      expect(w('Credit limit increased to AED 30,000'), isNull);
+      expect(w('Refund AED 50 from Noon')!.direction, 'credit');
+      expect(w('AED \u0664\u0665 at Costa')!.amountMinor, 4500);
+    });
   });
 
   test('ingest token is generated once and persisted', () async {
