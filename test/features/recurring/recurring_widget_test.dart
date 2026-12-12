@@ -120,6 +120,20 @@ void main() {
     expect(find.text('Billed to Test account'), findsOneWidget);
   });
 
+  testWidgets('a subscription says what it costs a year and how to stop it', (
+    tester,
+  ) async {
+    await open(tester, Rec());
+    await tester.tap(find.text('Subscriptions'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('FitBox Gym'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('rec_yearly')), findsOneWidget);
+    expect(find.textContaining(' a year.'), findsOneWidget);
+    expect(find.text('How to stop it'), findsOneWidget);
+    expect(find.textContaining('cancel with FitBox Gym'), findsOneWidget);
+  });
+
   testWidgets('the calendar shows a dot on due days and the day list below', (
     tester,
   ) async {
