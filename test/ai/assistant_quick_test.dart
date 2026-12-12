@@ -236,6 +236,47 @@ void main() {
     expect(turn.say, isNot(contains('owes you')));
   });
 
+  test('payday questions get the date, the days and what is free', () async {
+    for (final q in [
+      'when is my next payday',
+      'when do i get paid',
+      'how many days to payday',
+    ]) {
+      final turn = await ask(q);
+      expect(
+        turn.say,
+        anyOf(startsWith('Payday is '), contains('by calendar month')),
+        reason: q,
+      );
+      expect(
+        turn.say,
+        anyOf(contains('free after bills'), contains('already take')),
+        reason: q,
+      );
+      expect(turn.proposals, isEmpty);
+    }
+    expect(steps, contains('Checking your pay cycle'));
+  });
+
+  test(
+    'how much do I owe: one total across the cards, then each card',
+    () async {
+      for (final q in ['how much do i owe', 'what is my total card balance']) {
+        final turn = await ask(q);
+        expect(turn.say, startsWith('You owe AED'), reason: q);
+        expect(turn.say, contains('••4821'), reason: q);
+      }
+    },
+  );
+
+  test('last month is answered for last month, not this month', () async {
+    final now = await ask('what did i spend on dining this month');
+    final last = await ask('what did i spend on dining last month');
+    expect(now.say, contains('this month'));
+    expect(last.say, contains('last month'));
+    expect(last.say, isNot(contains('this month')));
+  });
+
   test('open Budget opens it', () async {
     final turn = await ask('open budget');
     expect(opened, ['budget']);
