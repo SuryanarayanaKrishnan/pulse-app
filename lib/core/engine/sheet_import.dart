@@ -1008,6 +1008,7 @@ _Ledger? _readLedger(List<List<String>> rows) {
   int? hdr;
   var dateCol = -1, amountCol = -1, debitCol = -1, creditCol = -1;
   var itemCol = -1, groupCol = -1, noteCol = -1, typeCol = -1;
+  var categoryCol = -1, descCol = -1;
   for (var r = 0; r < rows.length && r < 8; r++) {
     final h = [for (final c in rows[r]) c.trim().toLowerCase()];
     int find(List<String> words, {int skip = -1}) {
@@ -1027,17 +1028,24 @@ _Ledger? _readLedger(List<List<String>> rows) {
       amountCol = a;
       debitCol = db;
       creditCol = cr;
-      itemCol = find([
-        'item',
-        'category',
+      // A sheet with BOTH a category and a description (the usual
+      // other-app export) keeps the category as the label, verbatim, so
+      // custom categories survive the switch; the description becomes
+      // the note. Picking one column left-to-right lost the category
+      // whenever Description came first (#346).
+      categoryCol = find(['category', 'categories'], skip: d);
+      descCol = find([
         'description',
         'merchant',
         'payee',
-        'name',
         'details',
         'narration',
         'particulars',
       ], skip: d);
+      itemCol = categoryCol >= 0
+          ? categoryCol
+          : find(['item', 'name'], skip: d);
+      if (itemCol < 0) itemCol = descCol;
       groupCol = find(['group', 'bucket', 'section'], skip: itemCol);
       noteCol = find([
         'comment',
@@ -1085,18 +1093,30 @@ _Ledger? _readLedger(List<List<String>> rows) {
           caseSensitive: false,
         ).hasMatch(cell(row, typeCol)))
       income = true;
-    final label = cell(row, itemCol);
+    var label = cell(row, itemCol);
+    // Category blank on a row: fall back to its description rather than
+    // dropping the payment.
+    if (label.isEmpty && descCol >= 0 && descCol != itemCol) {
+      label = cell(row, descCol);
+    }
     if (date == null || minor == null || minor == 0 || label.isEmpty) {
       if (row.any((c) => c.trim().isNotEmpty)) skipped++;
       continue;
     }
     final group = cell(row, groupCol);
-    if (_isIncomeText(group)) income = true;
+    if (_isIncomeText(group) ||
+        (_isIncomeText(label) && !label.toLowerCase().contains('tax')))
+      income = true;
+    var note = cell(row, noteCol);
+    if (note.isEmpty && categoryCol >= 0 && descCol >= 0) {
+      final desc = cell(row, descCol);
+      if (desc.isNotEmpty && desc != label) note = desc;
+    }
     txs.add(
       SheetTx(
         date: date,
         label: label,
-        note: cell(row, noteCol),
+        note: note,
         minor: minor,
         isIncome: income,
       ),

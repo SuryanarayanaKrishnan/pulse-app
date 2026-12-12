@@ -121,6 +121,48 @@ void main() {
     test('rows with no amount are reported, not dropped silently', () {
       expect(a.warnings.single, contains('1 row had no date'));
     });
+    test(
+      'category + description: custom category kept, description is note',
+      () {
+        // Other-app export shape (#346): Category must win over Description
+        // wherever the columns sit, verbatim, or custom categories are lost.
+        final b = analyzeCsv(
+          'Date,Description,Category,Amount\n'
+          '2026-01-03,Carrefour run,Groceries,-245.50\n'
+          '2026-01-04,Weekend in Hatta,Weekend trips,-620\n'
+          "2026-01-05,Gift for mum,Mum's gifts,-150\n"
+          '2026-01-06,Metro card,Transport,-25\n'
+          '2026-01-08,Monthly pay,Salary,15000\n'
+          '2026-01-09,Tax payment,Income tax,-900\n'
+          '2026-01-10,No category row,,-40\n',
+        );
+        final labels = b.transactions.map((x) => x.label).toList();
+        expect(
+          labels,
+          containsAll([
+            'Groceries',
+            'Weekend trips',
+            "Mum's gifts",
+            'Transport',
+            'Salary',
+            'Income tax',
+            'No category row',
+          ]),
+        );
+        expect(
+          b.transactions.firstWhere((x) => x.label == 'Weekend trips').note,
+          'Weekend in Hatta',
+        );
+        expect(
+          b.transactions.firstWhere((x) => x.label == 'Salary').isIncome,
+          isTrue,
+        );
+        expect(
+          b.transactions.firstWhere((x) => x.label == 'Income tax').isIncome,
+          isFalse,
+        );
+      },
+    );
     test('salary row is income', () {
       expect(
         a.transactions.firstWhere((t) => t.label == 'Salary').isIncome,
