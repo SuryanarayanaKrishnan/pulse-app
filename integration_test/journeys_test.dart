@@ -107,6 +107,17 @@ void main() {
     // ---- 1. First run: demo, Make it yours, guided setup -------------------
     await journey('setup', () async {
       unawaited(app.main());
+      // A new install: the launch screen, then the welcome page (#214).
+      final welcome = find.byKey(const Key('welcome_demo'));
+      if (await qa.waitFor(
+        welcome,
+        max: const Duration(seconds: 60),
+        tappable: true,
+      )) {
+        await qa.wait(const Duration(seconds: 2));
+        await qa.shot('welcome');
+        await qa.tap(welcome, 'Look around the demo (welcome)');
+      }
       final first = find.byKey(const Key('demo_start'));
       final home = find.byKey(const Key('quick_add'));
       if (!await qa.waitFor(

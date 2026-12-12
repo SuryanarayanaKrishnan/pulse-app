@@ -49,6 +49,7 @@ import '../../features/onboarding/setup_money_screen.dart';
 import '../../features/onboarding/setup_screen.dart';
 import '../../features/onboarding/setup_voice_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/onboarding/welcome_screen.dart';
 import '../../features/settings/ai_screen.dart';
 import '../../features/settings/connections_screen.dart';
 import '../../features/settings/settings_screen.dart';
@@ -65,6 +66,9 @@ import 'app_shell.dart';
 
 abstract class Routes {
   static const onboarding = '/onboarding';
+
+  /// First launch: what Pulse is and that the demo is sample money (#214).
+  static const welcome = '/welcome';
   static const signIn = '/sign-in';
   static const connect = '/connect';
 
@@ -210,7 +214,16 @@ GoRouter buildRouter({
       // The demo household: the real screens on sample money, nothing asked.
       // Screens that would make something real go to "Make it yours".
       if (session.demo) {
-        if ({Routes.onboarding, Routes.signIn, Routes.connect}.contains(loc)) {
+        // A new install meets the welcome page first, then the demo.
+        if (!session.welcomed) {
+          return loc == Routes.welcome ? null : Routes.welcome;
+        }
+        if ({
+          Routes.welcome,
+          Routes.onboarding,
+          Routes.signIn,
+          Routes.connect,
+        }.contains(loc)) {
           return Routes.home;
         }
         final blocked = demoBlockedRoute(loc);
@@ -239,6 +252,7 @@ GoRouter buildRouter({
             : Routes.connect;
       }
       if ({
+        Routes.welcome,
         Routes.onboarding,
         Routes.signIn,
         Routes.connect,
@@ -253,6 +267,10 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.onboarding,
         pageBuilder: (c, s) => fade(s, const OnboardingScreen()),
+      ),
+      GoRoute(
+        path: Routes.welcome,
+        pageBuilder: (c, s) => fade(s, const WelcomeScreen()),
       ),
       GoRoute(
         path: Routes.restore,

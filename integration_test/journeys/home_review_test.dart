@@ -31,8 +31,11 @@ void main() {
   testWidgets('Home shows the review row with a count and it opens', (t) async {
     app.main();
     final row = find.byKey(const ValueKey('review-card-home'));
+    // A new install opens on the welcome page first: go on into the demo.
+    final welcome = find.byKey(const Key('welcome_demo'));
     for (var i = 0; i < 60 && row.evaluate().isEmpty; i++) {
       await t.pump(const Duration(seconds: 1));
+      if (welcome.evaluate().isNotEmpty) await t.tap(welcome);
     }
     mark('home text: ${texts(t).take(40).join(' | ')}');
     expect(row, findsOneWidget, reason: 'review row on Home');

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="pulse_splash">#05261D</color>
+    <!-- The launch screen matches the app's page colour, so the hand-over to
+         the first Flutter frame does not flash (#214). -->
+    <color name="pulse_splash">#121211</color>
+    <!-- Android 12+: the tile behind the launcher mark on the splash. -->
+    <color name="pulse_splash_icon">#0E5A42</color>
 </resources>
