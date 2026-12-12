@@ -47,6 +47,8 @@ import '../../core/engine/month_review.dart' show MonthReview;
 import 'catalog_service.dart';
 import 'database.dart';
 import 'own_transfers_store.dart';
+import '../../core/engine/own_transfers.dart'
+    show cardBillTag, handPaidWindow, origCategoryTagPrefix, ownTransferTag;
 import 'ids.dart';
 import 'emailed_statements.dart';
 import 'fx_rows.dart';
@@ -664,6 +666,87 @@ class LocalPulseRepository
           ),
         );
     return _txById(id);
+  }
+
+  @override
+  Future<MarkPaidResult> markCardPaid({
+    required String accountId,
+    required double amount,
+    DateTime? date,
+  }) async {
+    final card =
+        await (db.select(db.accounts)
+              ..where((a) => a.id.equals(accountId) & a.deletedAt.isNull()))
+            .getSingleOrNull();
+    if (card == null || card.type != 'credit_card') {
+      throw ApiException(
+        message: 'That card is no longer in Pulse.',
+        code: 'card_unavailable',
+      );
+    }
+    final minor = (amount.abs() * 100).round();
+    if (minor == 0) {
+      throw ApiException(
+        message: 'Enter how much you paid.',
+        code: 'amount_required',
+      );
+    }
+    final on = (date ?? _clock()).toUtc();
+    // Already there: the bank's text or email, a statement, or an earlier
+    // tap. Any credit of that amount on this card counts, tagged as a bill
+    // or not yet.
+    final existing =
+        await (db.select(db.transactions)
+              ..where(
+                (t) =>
+                    t.accountId.equals(card.id) &
+                    t.deletedAt.isNull() &
+                    t.direction.equals('credit') &
+                    t.amountMinor.equals(minor) &
+                    t.postedAt.isBetweenValues(
+                      on.subtract(handPaidWindow),
+                      on.add(handPaidWindow),
+                    ),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.postedAt)]))
+            .get();
+    if (existing.isNotEmpty) {
+      final closest = existing.reduce(
+        (a, b) =>
+            a.postedAt.difference(on).abs() <= b.postedAt.difference(on).abs()
+            ? a
+            : b,
+      );
+      return (transaction: await _txById(closest.id), alreadyLogged: true);
+    }
+    final cat = await (db.select(
+      db.categories,
+    )..where((c) => c.slug.equals('cc_payment'))).getSingleOrNull();
+    final id = newId();
+    await db
+        .into(db.transactions)
+        .insert(
+          TransactionsCompanion.insert(
+            id: id,
+            accountId: card.id,
+            amountMinor: minor,
+            currency: Value(card.currency),
+            direction: 'credit',
+            categoryId: Value(cat?.id),
+            merchantRaw: const Value('Card payment'),
+            merchantNormalized: const Value('Card payment'),
+            postedAt: on,
+            source: 'manual',
+            sources: const Value('["manual"]'),
+            // The bank's debit for this pays into it as the other leg.
+            tags: Value(
+              jsonEncode([ownTransferTag, cardBillTag, origCategoryTagPrefix]),
+            ),
+            excludeFromBudget: const Value(true),
+            reviewed: const Value(true),
+          ),
+        );
+    return (transaction: await _txById(id), alreadyLogged: false);
   }
 
   /// The card or account a payment was made with; cash when none is given

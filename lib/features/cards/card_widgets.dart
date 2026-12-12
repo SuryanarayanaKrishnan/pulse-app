@@ -232,8 +232,11 @@ class DueRow extends StatelessWidget {
 
 /// The selected card's statement cycle in plain rows.
 class PaymentDetails extends StatelessWidget {
-  const PaymentDetails(this.card, {super.key});
+  const PaymentDetails(this.card, {super.key, this.onMarkPaid});
   final CreditCard card;
+
+  /// "Mark as paid": shown when set (cards on a ledger that can log it).
+  final VoidCallback? onMarkPaid;
 
   @override
   Widget build(BuildContext context) {
@@ -296,6 +299,16 @@ class PaymentDetails extends StatelessWidget {
                 c.textSecondary,
               ),
             ),
+            if (onMarkPaid != null)
+              ListRow(
+                key: const Key('mark_paid'),
+                dense: true,
+                leading: IconWell(Icons.check_circle_outline, color: c.accent),
+                title: 'Mark as paid',
+                subtitle: 'Paid from another bank or in cash? Log it here',
+                chevron: true,
+                onTap: onMarkPaid,
+              ),
           ],
         ),
       ],

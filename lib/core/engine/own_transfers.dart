@@ -21,6 +21,11 @@ const ownTransferTag = 'own_transfer';
 const cardBillTag = 'card_bill';
 const ownAccountTag = 'own_account_transfer';
 
+/// A card bill marked paid by hand and the bank's own text or email for it
+/// are one payment when they are the same amount on the same card this close
+/// together: banks post a payment a day or more after it was made.
+const handPaidWindow = Duration(days: 5);
+
 /// `link:<transactionId>`: the other leg of this movement.
 const linkTagPrefix = 'link:';
 

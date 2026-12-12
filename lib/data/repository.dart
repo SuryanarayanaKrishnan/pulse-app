@@ -56,6 +56,18 @@ abstract class PulseRepository {
     String? accountId,
   });
 
+  /// Logs a card bill paid by hand: a payment into card [accountId] of
+  /// [amount] on [date] (today when null). A payment of the same amount
+  /// already on that card within five days (from a bank text, an email or
+  /// an earlier tap) is that payment, so nothing new is added and the
+  /// result says so. A text or email that arrives later for a payment
+  /// logged here merges into it instead of adding a second one.
+  Future<MarkPaidResult> markCardPaid({
+    required String accountId,
+    required double amount,
+    DateTime? date,
+  });
+
   /// Puts payments on the card or account they were paid with (one payment,
   /// many selected, or a whole statement's). Optional and undoable by setting
   /// it again. [accountId] may be [cashAccountKey]. Returns how many moved.
@@ -362,7 +374,18 @@ abstract interface class StatementFileSource {
   Future<Uint8List> statementFile(String statementId);
 }
 
+/// What [PulseRepository.markCardPaid] did: the payment on the card, and
+/// whether it was already there.
+typedef MarkPaidResult = ({Transaction transaction, bool alreadyLogged});
+
 mixin LocalOnlyFeatures implements PulseRepository {
+  @override
+  Future<MarkPaidResult> markCardPaid({
+    required String accountId,
+    required double amount,
+    DateTime? date,
+  }) => _unsupported('Marking a card paid');
+
   @override
   Future<SplitGroup> createSplitGroup({
     required String name,

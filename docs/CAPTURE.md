@@ -72,3 +72,17 @@ open, at most every 3 hours (`gmailRefillEvery`).
 | Promotions, statements-ready, due reminders, OTPs | Not payments (same rules as texts); due reminders set the card's due date |
 
 Order of trust: **statement > imported sheet (for its months) > bank email = text = tap > typed in**.
+
+## Card bills marked paid by hand
+
+A card's Payment section has **Mark as paid** (full amount, minimum or
+another amount, on a day). It writes one credit on the card, filed as a card
+bill (`cc_payment`, tags `own_transfer` and `card_bill`), outside the budget.
+
+- A credit of the same amount already on that card within five days
+  (`handPaidWindow`) is that payment: nothing is added, and the sheet says so.
+- A bank text or email that arrives later for a credit on that card, same
+  amount, within five days of exactly one hand-logged bill, merges into it
+  (its channel is added to `sources`) instead of adding a second line.
+- The bank account's debit for the same payment pairs with it as the other
+  leg of the card bill, as it does with a bank-captured credit.

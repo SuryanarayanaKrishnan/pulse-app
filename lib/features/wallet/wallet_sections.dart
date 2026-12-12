@@ -19,6 +19,7 @@ import '../../core/utils/app_clock.dart';
 import '../../data/providers.dart';
 import '../cards/card_value_widgets.dart';
 import '../cards/card_widgets.dart';
+import '../cards/mark_paid_sheet.dart';
 import '../cards/freshness_line.dart';
 import '../transactions/tx_detail_sheet.dart';
 import '../transactions/tx_tile.dart';
@@ -235,7 +236,7 @@ class CardDetailBody extends ConsumerWidget {
         _SharedCapRow(card),
         CardValueSection(card.id),
         const SectionHeader('Payment'),
-        PaymentDetails(card),
+        PaymentDetails(card, onMarkPaid: () => showMarkPaid(context, card)),
         const SectionHeader('Rewards'),
         RewardRules(card),
         const SectionHeader('Spend this month'),
