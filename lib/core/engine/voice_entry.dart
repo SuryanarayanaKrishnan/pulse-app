@@ -48,6 +48,7 @@ class VoiceDraft {
     this.cardId,
     this.cardCandidates = const [],
     this.paidCash = false,
+    this.repaidBy,
   });
 
   final String transcript;
@@ -100,6 +101,12 @@ class VoiceDraft {
   /// A card still needs choosing by tap (not said, or ambiguous).
   bool get needsCardTap => !income && !paidCash && cardId == null;
 
+  /// A person who gave me money ("got 200 back from Omar", "Omar paid me
+  /// back 150"). The draft is money in, filed as Other Income; when saved,
+  /// the app offers it against an open split with them, and only then is it
+  /// a split payback instead of income.
+  final String? repaidBy;
+
   bool get isSplit => splitWith.isNotEmpty;
 
   /// Saved straight away, no form: an AED amount was heard.
@@ -126,14 +133,91 @@ class VoiceDraft {
         cardId: cardId,
         cardCandidates: cardCandidates,
         paidCash: paidCash,
+        repaidBy: repaidBy,
       );
 
   @override
   String toString() =>
       'VoiceDraft($amount $currency, $merchant, $categoryId, income=$income, '
       'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy, card=$cardId, '
-      'hint=$cardHint, cash=$paidCash)';
+      'hint=$cardHint, cash=$paidCash'
+      '${repaidBy == null ? '' : ', repaidBy=$repaidBy'})';
 }
+
+// ---- money back from a person ----------------------------------------------
+
+final _backFrom = RegExp(
+  r'\b(?:got|get|getting|received|receive|recieved|had|took)\b(?: [a-z]+){0,2}? '
+  r'back from ([a-z]+(?: [a-z]+){0,3})',
+);
+final _receivedFrom = RegExp(
+  r'\b(?:received|recieved|got|receive)(?: aed| usd)? from ([a-z]+(?: [a-z]+){0,3})',
+);
+final _theyPaidMe = RegExp(
+  r'\b([a-z]+(?: [a-z]+)?) (?:paid|sent|gave|transferred|returned|repaid)'
+  r' (?:me back|back|me)\b',
+);
+
+/// Who is giving money back, when the words say so; null otherwise. A shop,
+/// an employer or a refund is not a person.
+String? _repaidBy(String rest) {
+  final t = ' ${rest.replaceAll(_ws, ' ').trim()} ';
+  final m = _backFrom.firstMatch(t) ?? _receivedFrom.firstMatch(t);
+  var raw = m?[1];
+  if (raw == null) {
+    final p = _theyPaidMe.firstMatch(t);
+    if (p != null) {
+      // "omar paid me back": the last word before the verb is the name
+      // ("my friend omar", "i got omar"); never "i" or "we".
+      raw = p[1]!.split(' ').last;
+    }
+  }
+  if (raw == null) return null;
+  raw = raw.replaceFirst(RegExp(r'^(?:my|our|the) '), '');
+  final names = _names(raw);
+  final n = names.firstOrNull?.trim();
+  if (n == null || n.isEmpty || n.length < 2) return null;
+  if (_notPeople.contains(n.split(' ').first)) return null;
+  if (_filler.hasMatch(n) && n.split(' ').length == 1) return null;
+  // A shop or service ("got 50 back from noon") is a refund, not a person.
+  if (matchEntry(n.toUpperCase()) != null) return null;
+  return n;
+}
+
+const _notPeople = {
+  'work',
+  'office',
+  'company',
+  'employer',
+  'client',
+  'clients',
+  'job',
+  'salary',
+  'bank',
+  'refund',
+  'cashback',
+  'insurance',
+  'government',
+  'tax',
+  'atm',
+  'account',
+  'savings',
+  'card',
+  'store',
+  'shop',
+  'airline',
+  'hotel',
+  'i',
+  'we',
+  'you',
+  'they',
+  'he',
+  'she',
+  'it',
+  'someone',
+  'friend',
+  'my',
+};
 
 // ---- numbers ------------------------------------------------------------------------
 
@@ -429,6 +513,190 @@ const _weekdays = {
   'sunday': DateTime.sunday,
 };
 
+DateTime _today() {
+  final d = toDubaiDate(AppClock.now());
+  return DateTime.utc(d.year, d.month, d.day);
+}
+
+/// "third" -> "3rd", "twenty first" -> "21st": ordinals said as words.
+String _ordinalWords(String s) {
+  const units = {
+    'first': 1,
+    'second': 2,
+    'third': 3,
+    'fourth': 4,
+    'fifth': 5,
+    'sixth': 6,
+    'seventh': 7,
+    'eighth': 8,
+    'ninth': 9,
+  };
+  const teens = {
+    'tenth': 10,
+    'eleventh': 11,
+    'twelfth': 12,
+    'thirteenth': 13,
+    'fourteenth': 14,
+    'fifteenth': 15,
+    'sixteenth': 16,
+    'seventeenth': 17,
+    'eighteenth': 18,
+    'nineteenth': 19,
+    'twentieth': 20,
+    'thirtieth': 30,
+  };
+  String suf(int n) => n % 10 == 1 && n != 11
+      ? 'st'
+      : n % 10 == 2 && n != 12
+      ? 'nd'
+      : n % 10 == 3 && n != 13
+      ? 'rd'
+      : 'th';
+  return s.replaceAllMapped(
+    RegExp(
+      '\\b(?:(twenty|thirty|20|30)[ -])?(${[...units.keys, ...teens.keys].join('|')})\\b',
+    ),
+    (m) {
+      final base = units[m[2]] ?? teens[m[2]]!;
+      final n =
+          (m[1] == 'twenty'
+              ? 20
+              : m[1] == 'thirty'
+              ? 30
+              : 0) +
+          base;
+      if (n > 31 || (m[1] != null && base >= 10)) return m[0]!;
+      return '$n${suf(n)}';
+    },
+  );
+}
+
+const _months = {
+  'jan': 1,
+  'feb': 2,
+  'mar': 3,
+  'apr': 4,
+  'may': 5,
+  'jun': 6,
+  'jul': 7,
+  'aug': 8,
+  'sep': 9,
+  'oct': 10,
+  'nov': 11,
+  'dec': 12,
+};
+const _monthRe =
+    r'(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|'
+    r'aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const _ordinal = r'(\d{1,2})(?: ?(?:st|nd|rd|th))?';
+
+/// When it happened, said in any of the usual ways, as days before today
+/// (Dubai), and the transcript without those words. Runs before the amount
+/// is read, so the numbers in "2 days ago" or "on the 3rd" are never taken
+/// for the price. A date in the future, or one more than a year back, is
+/// not a date (it was probably part of a name): it is left in.
+({int daysAgo, String rest})? spokenDate(String s, DateTime today) {
+  final t = DateTime.utc(today.year, today.month, today.day);
+  int back(DateTime d) =>
+      t.difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+  ({int daysAgo, String rest})? hit(RegExpMatch m, int days) =>
+      days < 0 || days > 366
+      ? null
+      : (daysAgo: days, rest: s.replaceRange(m.start, m.end, ' '));
+  DateTime? dayOf(int day, int? month) {
+    if (day < 1 || day > 31) return null;
+    if (month != null) {
+      if (month < 1 || month > 12) return null;
+      var d = DateTime.utc(t.year, month, day);
+      if (d.month != month) return null;
+      if (d.isAfter(t)) d = DateTime.utc(t.year - 1, month, day);
+      return d;
+    }
+    // "on the 3rd": this month, or last month when that day has not come.
+    var y = t.year, mo = t.month;
+    if (day > t.day) {
+      mo -= 1;
+      if (mo == 0) {
+        mo = 12;
+        y -= 1;
+      }
+    }
+    final d = DateTime.utc(y, mo, day);
+    return d.month == mo ? d : null;
+  }
+
+  s = s.replaceAllMapped(
+    RegExp(
+      r'\b(on (?:the )?|the )([a-z]+(?:[ -][a-z]+)?)(?= of| ' +
+          _monthRe +
+          r'\b|\b)',
+    ),
+    (m) {
+      final o = _ordinalWords(m[2]!);
+      return o == m[2] ? m[0]! : '${m[1]}$o';
+    },
+  );
+  RegExpMatch? m;
+  if ((m = RegExp(r'\b(?:the )?day before yesterday\b').firstMatch(s)) !=
+      null) {
+    return hit(m!, 2);
+  }
+  if ((m = RegExp(r'\b(?:yesterday|last night|yday|ystrdy)\b').firstMatch(s)) !=
+      null) {
+    return hit(m!, 1);
+  }
+  if ((m = RegExp(r'\b(?:today|tonight|this (?:morning|afternoon|evening))\b')
+          .firstMatch(s)) !=
+      null) {
+    return hit(m!, 0);
+  }
+  // "2 days ago", "a day ago", "3 weeks back", "a week ago".
+  m = RegExp(
+    r'\b(\d{1,3}|a|an|one|a couple of|couple of) (day|week)s? (?:ago|back|before)\b',
+  ).firstMatch(s);
+  if (m != null) {
+    final n = int.tryParse(m[1]!) ?? (m[1]!.contains('couple') ? 2 : 1);
+    return hit(m, n * (m[2] == 'week' ? 7 : 1));
+  }
+  if ((m = RegExp(r'\blast week\b').firstMatch(s)) != null) return hit(m!, 7);
+  // "last friday", "on friday", "friday".
+  m = RegExp(
+    r'\b(?:on |last |this past |past )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b',
+  ).firstMatch(s);
+  if (m != null) {
+    var days = (t.weekday - _weekdays[m[1]]!) % 7;
+    if (days == 0) days = 7;
+    return hit(m, days);
+  }
+  // "3 december", "on the 3rd of december", "december 3rd".
+  m = RegExp('\\b(?:on )?(?:the )?$_ordinal(?: of)? $_monthRe\\b')
+      .firstMatch(s);
+  if (m != null) {
+    final d = dayOf(int.parse(m[1]!), _months[m[2]!.substring(0, 3)]);
+    if (d != null) return hit(m, back(d));
+  }
+  m = RegExp('\\b(?:on )?$_monthRe (?:the )?$_ordinal\\b').firstMatch(s);
+  if (m != null) {
+    final d = dayOf(int.parse(m[2]!), _months[m[1]!.substring(0, 3)]);
+    if (d != null) return hit(m, back(d));
+  }
+  // "on 3/12", "on 03-12-2026": day first, as in the UAE.
+  m = RegExp(r'\b(?:on )?(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b')
+      .firstMatch(s);
+  if (m != null) {
+    final d = dayOf(int.parse(m[1]!), int.parse(m[2]!));
+    if (d != null) return hit(m, back(d));
+  }
+  // "on the 3rd", "on the 15th", "on 3rd".
+  m = RegExp(r'\bon (?:the )?(\d{1,2}) ?(?:st|nd|rd|th)\b|\bon the (\d{1,2})\b')
+      .firstMatch(s);
+  if (m != null) {
+    final d = dayOf(int.parse(m[1] ?? m[2]!), null);
+    if (d != null) return hit(m, back(d));
+  }
+  return null;
+}
+
 // ---- the parser ---------------------------------------------------------------------
 
 final _ws = RegExp(r'\s+');
@@ -444,7 +712,7 @@ final _filler = RegExp(
 /// Says money came in.
 final _incomeWords = RegExp(
   r'\b(?:received|receive|got paid|earned|earn|salary|income|bonus|'
-  r'credited|refund(?:ed)?)\b',
+  r'credited|refund(?:ed)?|back(?= from\b))\b',
 );
 
 /// How it was paid: "on my mashreq card", "with the enbd credit card",
@@ -759,6 +1027,16 @@ VoiceDraft parseVoiceEntry(
   // Punctuation the recogniser adds, and thousands separators.
   s = s.replaceAllMapped(RegExp(r'(\d),(\d{3})\b'), (m) => '${m[1]}${m[2]}');
   s = s.replaceAll('%', ' percent ');
+  // "9/12" and "09-12-2026" are dates, day first as in the UAE: written
+  // out ("9 dec") before punctuation goes.
+  s = s.replaceAllMapped(
+    RegExp(r'\b(\d{1,2})[/-](\d{1,2})(?:[/-](?:\d{4}|\d{2}))?\b'),
+    (m) {
+      final d = int.parse(m[1]!), mo = int.parse(m[2]!);
+      if (d < 1 || d > 31 || mo < 1 || mo > 12) return m[0]!;
+      return ' $d ${_months.keys.elementAt(mo - 1)} ';
+    },
+  );
   s = s.replaceAll(RegExp(r"[^a-z0-9.$€£₹' ]"), ' ');
   s = s.replaceAll(RegExp(r"'s\b"), 's').replaceAll("'", ' ');
   s = s.replaceAll(RegExp(r'\.(?!\d)'), ' ');
@@ -803,6 +1081,14 @@ VoiceDraft parseVoiceEntry(
   // is not the shop, nor someone to split with.
   s = s.replaceAll(_paidWith, ' ').replaceAll(_ws, ' ').trim();
 
+  // When: read first, so a date's numbers are never the amount.
+  var daysAgo = 0;
+  final when = spokenDate(' $s ', _today());
+  if (when != null) {
+    daysAgo = when.daysAgo;
+    s = when.rest.replaceAll(_ws, ' ').trim();
+  }
+
   // Amount: the number next to a currency word wins; else the first number.
   double? amount;
   var currency = 'AED';
@@ -841,6 +1127,24 @@ VoiceDraft parseVoiceEntry(
       ? s
       : s.replaceRange(amountAt, amountAt + amountText.length, ' ');
 
+  // Money a person gave me: "got 200 back from omar", "omar paid me back
+  // 150", "received 50 from sara". Money in, never a split of my own and
+  // never salary.
+  final repaid = _repaidBy(rest);
+  if (repaid != null) {
+    final who = _matchPerson(repaid, knownPeople);
+    return VoiceDraft(
+      transcript: transcript,
+      amount: amount,
+      currency: currency,
+      merchant: who,
+      categoryId: 'other_income',
+      income: true,
+      daysAgo: daysAgo,
+      repaidBy: who,
+    );
+  }
+
   // Split: "split with kp equally", "split equally between kp and ali",
   // "kp paid 100 at vox split".
   var splitWith = <String>[];
@@ -850,7 +1154,7 @@ VoiceDraft parseVoiceEntry(
       RegExp(r'\bpaid by ([a-z]+(?: [a-z]+)?)').firstMatch(rest) ??
       // "carrefour paid with cash" is how I paid, not who.
       RegExp(
-        r'\b([a-z]+) paid\b(?! (?:with|using|on|in|via|through|by card)\b)',
+        r'\b(?!got\b|get\b|getting\b)([a-z]+) paid\b(?! (?:with|using|on|in|via|through|by card)\b)',
       ).firstMatch(rest);
   if (hasSplit || paidByMatch != null) {
     final listMatch =
@@ -983,28 +1287,6 @@ VoiceDraft parseVoiceEntry(
     for (final n in splitWith)
       if (seen.add(_key(n))) n,
   ];
-
-  // Date.
-  var daysAgo = 0;
-  if (RegExp(r'\bday before yesterday\b').hasMatch(rest)) {
-    daysAgo = 2;
-    rest = rest.replaceAll(RegExp(r'\bday before yesterday\b'), ' ');
-  } else if (RegExp(r'\b(?:yesterday|last night)\b').hasMatch(rest)) {
-    daysAgo = 1;
-    rest = rest.replaceAll(RegExp(r'\b(?:yesterday|last night)\b'), ' ');
-  } else {
-    final wd = RegExp(
-      r'\b(?:on |last )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b',
-    ).firstMatch(rest);
-    if (wd != null) {
-      final today = toDubaiDate(AppClock.now());
-      final target = _weekdays[wd[1]]!;
-      final w = DateTime.utc(today.year, today.month, today.day).weekday;
-      daysAgo = (w - target) % 7;
-      if (daysAgo == 0) daysAgo = 7;
-      rest = rest.replaceFirst(wd[0]!, ' ');
-    }
-  }
 
   final income = _incomeWords.hasMatch(rest);
   if (income) rest = rest.replaceAll(_incomeWords, ' ');

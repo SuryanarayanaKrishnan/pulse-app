@@ -208,6 +208,14 @@ SpendCategory _category(VoiceDraft d, List<SpendCategory> custom) {
       if (c.id == id) return c;
     }
   }
+  // Money a person gave back is not pay, even before the categories load.
+  if (id == 'other_income') {
+    return const SpendCategory(
+      'other_income',
+      'Other Income',
+      kind: CategoryKind.income,
+    );
+  }
   return d.income ? SpendCategory.salary : SpendCategory.other;
 }
 

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/split_settle.dart' show Counterparty;
+import '../../core/engine/types.dart' show Direction;
 import '../../core/engine/voice_entry.dart';
 import '../../core/learning/learning_controller.dart';
 import '../../core/router/router.dart' show rootNavigatorKey;
@@ -22,6 +24,7 @@ import '../transactions/paid_with.dart'
     show cardLabel, cashbackLine, pickPaidWith;
 import '../transactions/tx_detail_sheet.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
+import '../splits/auto_settle.dart' show autoSettleServiceProvider;
 import '../onboarding/setup_steps.dart'
     show markVoiceUsed, setupProgressProvider;
 import 'voice_logger.dart';
@@ -220,6 +223,21 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           .track(
             AnalyticsEvent.voiceHeardBy(OfflineVoiceRecognizer.lastEngine),
           );
+      // "Got 200 back from Omar": when Omar owes me on a split, this settles
+      // it (with an Undo) and the line stops counting as income; when it is
+      // not clear, the app asks once; otherwise it stays money in.
+      final who = d.repaidBy;
+      if (who != null) {
+        unawaited(
+          ref
+              .read(autoSettleServiceProvider)
+              .handle(
+                Counterparty(name: who, direction: Direction.credit),
+                (saved.amount * 100).round(),
+                txId: saved.txId,
+              ),
+        );
+      }
       invalidateLedger(ref);
       // The voice step of setup is done the first time a payment is saved.
       await markVoiceUsed(ref.read(kvStoreProvider));
