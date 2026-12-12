@@ -11,11 +11,15 @@ import '../../core/router/router.dart' show rootNavigatorKey;
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/card_util.dart' show rankCardsFor;
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/repository.dart' show cashAccountKey;
 import '../../data/splits_util.dart';
 import '../categories/category_picker.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
+import '../transactions/paid_with.dart'
+    show cardLabel, cashbackLine, pickPaidWith;
 import '../transactions/tx_detail_sheet.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
 import '../onboarding/setup_steps.dart'
@@ -44,7 +48,7 @@ Future<void> showVoiceLog([BuildContext? context]) async {
 /// app icon shortcut arriving while the button was tapped).
 bool _open = false;
 
-enum _Stage { listening, saving, saved, check, problem }
+enum _Stage { listening, saving, saved, check, problem, askCard }
 
 class VoiceLogSheet extends ConsumerStatefulWidget {
   const VoiceLogSheet({super.key, this.autoClose = const Duration(seconds: 3)});
@@ -67,6 +71,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
   late final VoiceRecognizer _mic;
   List<String> _people = const [];
   List<String> _merchants = const [];
+  List<CreditCard> _cards = const [];
   Map<String, String> _pastCategory = const {};
 
   @override
@@ -105,6 +110,11 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     }
     _people = [for (final p in splitPeople(groups)) p.name];
     try {
+      _cards = await ref.read(repositoryProvider).myCards();
+    } on Object {
+      // No cards loaded: voice still saves, as cash, as before.
+    }
+    try {
       final txs = await ref.read(repositoryProvider).transactions();
       _merchants = frequentMerchants([for (final t in txs) t.merchant]);
       _pastCategory = voicePastCategories([
@@ -115,7 +125,11 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     }
     if (!mounted) return;
     await _mic.listen(
-      hints: voiceHints(people: _people, merchants: _merchants),
+      hints: voiceHints(
+        people: _people,
+        merchants: _merchants,
+        cards: [for (final c in _cards) '${c.issuer} ${c.name}'],
+      ),
       onHeard: _onHeard,
       onProblem: (p) {
         if (!mounted || _stage != _Stage.listening) return;
@@ -143,6 +157,15 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       t,
       knownPeople: _people,
       knownMerchants: _merchants,
+      knownCards: [
+        for (final c in _cards)
+          VoiceCardOption(
+            id: c.id,
+            issuer: c.issuer,
+            name: c.name,
+            last4: c.last4,
+          ),
+      ],
       // What they chose for this place, else what it was filed under last.
       rememberedCategory: (m) =>
           memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
@@ -158,19 +181,29 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       }
     }
     _draft = d;
-    if (d.ready) {
-      unawaited(_save(d));
+    if (d.ready && d.needsCardTap && d.paidBy == null && _cards.isNotEmpty) {
+      // Card not said, or more than one fits: one tap, never re-speak.
+      setState(() => _stage = _Stage.askCard);
+    } else if (d.ready) {
+      unawaited(_save(d, accountId: d.cardId));
     } else {
       setState(() => _stage = _Stage.check);
     }
   }
 
-  Future<void> _save(VoiceDraft d) async {
+  Future<void> _save(VoiceDraft d, {String? accountId}) async {
     setState(() => _stage = _Stage.saving);
     final repo = ref.read(repositoryProvider);
     try {
       final custom = await ref.read(repositoryProvider).categories();
-      final saved = await saveVoiceDraft(repo, d, categories: custom);
+      final card = _cards.where((c) => c.id == accountId).firstOrNull;
+      final saved = await saveVoiceDraft(
+        repo,
+        d,
+        categories: custom,
+        accountId: accountId,
+        cardLabel: card == null ? null : cardLabel(card),
+      );
       ref
           .read(analyticsProvider)
           .track(
@@ -242,18 +275,33 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     }
     invalidateLedger(ref);
     if (!mounted) return;
+    setState(() => _saved = s.copyWith(category: c));
+  }
+
+  /// Correct the card after saving, with the usual Paid-with picker.
+  Future<void> _changeCard() async {
+    _hold();
+    final s = _saved;
+    if (s == null) return;
+    final id = await pickPaidWith(
+      context,
+      current: s.cardId ?? cashAccountKey,
+      amount: s.amount,
+      category: s.category,
+    );
+    if (id == null || !mounted) return;
+    try {
+      await ref.read(repositoryProvider).setPaymentsCard([s.txId], id);
+    } on Object {
+      return;
+    }
+    invalidateLedger(ref);
+    if (!mounted) return;
+    final card = _cards.where((c) => c.id == id).firstOrNull;
     setState(
-      () => _saved = VoiceSaved(
-        txId: s.txId,
-        amount: s.amount,
-        myShare: s.myShare,
-        merchant: s.merchant,
-        category: c,
-        income: s.income,
-        groupId: s.groupId,
-        expenseId: s.expenseId,
-        splitWith: s.splitWith,
-        paidBy: s.paidBy,
+      () => _saved = s.copyWith(
+        cardId: id == cashAccountKey ? null : id,
+        cardLabel: card == null ? 'Cash' : cardLabel(card),
       ),
     );
   }
@@ -277,6 +325,20 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     );
   }
 
+  /// Tap chips, suggested best card first (cap-aware), with the cards the
+  /// words could mean ahead of the rest when it was ambiguous.
+  List<CreditCard> _orderedCards(VoiceDraft d) {
+    final cat = SpendCategory.byId(d.categoryId) ?? SpendCategory.other;
+    final ranked = rankCardsFor(_cards, cat);
+    if (d.cardCandidates.isEmpty) return ranked;
+    return [
+      for (final c in ranked)
+        if (d.cardCandidates.contains(c.id)) c,
+      for (final c in ranked)
+        if (!d.cardCandidates.contains(c.id)) c,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = switch (_stage) {
@@ -285,11 +347,17 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
         saving: _stage == _Stage.saving,
         onDone: () => _mic.stop(),
       ),
+      _Stage.askCard => _AskCard(
+        draft: _draft!,
+        cards: _orderedCards(_draft!),
+        onPick: (id) => unawaited(_save(_draft!, accountId: id)),
+      ),
       _Stage.saved => _Recorded(
         saved: _saved!,
         heard: _draft?.transcript ?? '',
         onUndo: _undo,
         onCategory: _changeCategory,
+        onCard: _changeCard,
         onAnother: () {
           _hold();
           _listen();
@@ -421,12 +489,171 @@ class _ListeningState extends State<_Listening>
 }
 
 /// The animation that says it was saved, and what was saved.
+/// Card not said, or more than one fits: big colourful one-tap chips,
+/// suggested best card first. Never make the person say it again.
+class _AskCard extends StatelessWidget {
+  const _AskCard({
+    required this.draft,
+    required this.cards,
+    required this.onPick,
+  });
+  final VoiceDraft draft;
+  final List<CreditCard> cards;
+
+  /// Chosen account id; null is cash.
+  final ValueChanged<String?> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final cat = SpendCategory.byId(draft.categoryId) ?? SpendCategory.other;
+    final amt = draft.amount ?? 0;
+    final hint = draft.cardHint;
+    return Column(
+      key: const Key('voice_ask_card'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Which card?',
+          textAlign: TextAlign.center,
+          style: context.tt.headlineMedium,
+        ),
+        const SizedBox(height: Space.sm),
+        Text(
+          '${Money.aed(amt)} · ${draft.merchant ?? cat.label}',
+          textAlign: TextAlign.center,
+          style: context.tt.titleMedium,
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          hint == null || hint == 'card'
+              ? 'Tap the card you paid with'
+              : 'You said “$hint” — tap the one you meant',
+          textAlign: TextAlign.center,
+          style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+        ),
+        const SizedBox(height: Space.lg),
+        for (final (i, card) in cards.indexed) ...[
+          _cardChip(
+            context,
+            key: Key('voice_card_${card.id}'),
+            gradient: card.gradient,
+            title: cardLabel(card),
+            subtitle: cashbackLine(card, cat, amt) ?? 'No cashback on this',
+            best: i == 0,
+            onTap: () => onPick(card.id),
+          ),
+          const SizedBox(height: Space.sm),
+        ],
+        _cardChip(
+          context,
+          key: const Key('voice_card_cash'),
+          gradient: null,
+          title: 'Cash',
+          subtitle: 'No card, no cashback',
+          best: false,
+          onTap: () => onPick(null),
+        ),
+      ],
+    );
+  }
+
+  Widget _cardChip(
+    BuildContext context, {
+    required Key key,
+    required List<Color>? gradient,
+    required String title,
+    required String subtitle,
+    required bool best,
+    required VoidCallback onTap,
+  }) {
+    final c = context.pc;
+    return Semantics(
+      button: true,
+      label: '$title, $subtitle${best ? ', best for this' : ''}',
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.lg,
+            vertical: Space.md,
+          ),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: best ? c.accent : c.border,
+              width: best ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 30,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  gradient: gradient == null || gradient.isEmpty
+                      ? null
+                      : LinearGradient(colors: gradient),
+                  color: gradient == null || gradient.isEmpty
+                      ? c.surfaceElevated
+                      : null,
+                ),
+                child: gradient == null
+                    ? Icon(Icons.payments_outlined, size: 18, color: c.calm)
+                    : null,
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: context.tt.titleMedium),
+                    Text(
+                      subtitle,
+                      style: context.tt.bodySmall?.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (best)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.sm,
+                    vertical: Space.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Best for this',
+                    style: context.tt.labelSmall?.copyWith(color: c.accent),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Recorded extends StatelessWidget {
   const _Recorded({
     required this.saved,
     this.heard = '',
     required this.onUndo,
     required this.onCategory,
+    required this.onCard,
     required this.onAnother,
   });
   final VoiceSaved saved;
@@ -435,6 +662,7 @@ class _Recorded extends StatelessWidget {
   final String heard;
   final VoidCallback onUndo;
   final VoidCallback onCategory;
+  final VoidCallback onCard;
   final VoidCallback onAnother;
 
   @override
@@ -495,11 +723,24 @@ class _Recorded extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Space.md),
-        ActionChip(
-          key: const Key('voice_category'),
-          avatar: const Icon(Icons.edit_outlined, size: 16),
-          label: Text(saved.category.label),
-          onPressed: onCategory,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Space.sm,
+          children: [
+            ActionChip(
+              key: const Key('voice_category'),
+              avatar: const Icon(Icons.edit_outlined, size: 16),
+              label: Text(saved.category.label),
+              onPressed: onCategory,
+            ),
+            if (!saved.income)
+              ActionChip(
+                key: const Key('voice_card_chip'),
+                avatar: const Icon(Icons.credit_card_rounded, size: 16),
+                label: Text(saved.cardLabel ?? 'Cash · add card'),
+                onPressed: onCard,
+              ),
+          ],
         ),
         const SizedBox(height: Space.lg),
         Row(

@@ -13,6 +13,24 @@ import 'dates.dart';
 import 'merchants.dart';
 import 'sheet_import.dart' show matchCategory;
 
+/// One of this person's cards, as spoken about: "my Mashreq Cashback",
+/// "the ENBD card", "card ending 1234", a nickname ("groceries card").
+class VoiceCardOption {
+  const VoiceCardOption({
+    required this.id,
+    required this.issuer,
+    required this.name,
+    this.last4 = '',
+    this.nickname,
+  });
+
+  final String id;
+  final String issuer;
+  final String name;
+  final String last4;
+  final String? nickname;
+}
+
 /// What was understood from one sentence.
 class VoiceDraft {
   const VoiceDraft({
@@ -26,6 +44,10 @@ class VoiceDraft {
     this.daysAgo = 0,
     this.splitWith = const [],
     this.paidBy,
+    this.cardHint,
+    this.cardId,
+    this.cardCandidates = const [],
+    this.paidCash = false,
   });
 
   final String transcript;
@@ -60,6 +82,24 @@ class VoiceDraft {
   /// Someone in [splitWith] who paid instead of me; null when I paid.
   final String? paidBy;
 
+  /// How the card was said ("mashreq cashback", "ending 1234", "tabby"),
+  /// or null when no card was mentioned.
+  final String? cardHint;
+
+  /// The one owned card the words point at, when exactly one fits.
+  final String? cardId;
+
+  /// Owned cards the words could mean, when more than one fits ("my
+  /// Mashreq card" with two Mashreq cards): ask with one-tap chips,
+  /// never guess and never make the person say it again.
+  final List<String> cardCandidates;
+
+  /// Cash was said outright: save as cash, do not ask which card.
+  final bool paidCash;
+
+  /// A card still needs choosing by tap (not said, or ambiguous).
+  bool get needsCardTap => !income && !paidCash && cardId == null;
+
   bool get isSplit => splitWith.isNotEmpty;
 
   /// Saved straight away, no form: an AED amount was heard.
@@ -82,12 +122,17 @@ class VoiceDraft {
         daysAgo: daysAgo,
         splitWith: splitWith,
         paidBy: paidBy,
+        cardHint: cardHint,
+        cardId: cardId,
+        cardCandidates: cardCandidates,
+        paidCash: paidCash,
       );
 
   @override
   String toString() =>
       'VoiceDraft($amount $currency, $merchant, $categoryId, income=$income, '
-      'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy)';
+      'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy, card=$cardId, '
+      'hint=$cardHint, cash=$paidCash)';
 }
 
 // ---- numbers ------------------------------------------------------------------------
@@ -490,17 +535,224 @@ const _letterNames = {
   'zee': 'z',
 };
 
+/// Spoken issuer names beyond the printed one, and Arabic issuer names.
+/// Keyed by a word in the printed issuer.
+const _issuerAliases = <String, List<String>>{
+  'emirates nbd': ['enbd', 'emirates nbd', 'nbd'],
+  'mashreq': ['mashreq', 'neo'],
+  'emirates islamic': ['emirates islamic', 'ei'],
+  'adcb': ['adcb', 'abu dhabi commercial'],
+  'fab': ['fab', 'first abu dhabi'],
+  'dubai first': ['dubai first'],
+  'adib': ['adib', 'abu dhabi islamic'],
+  'dib': ['dib', 'dubai islamic'],
+  'rakbank': ['rakbank', 'rak'],
+  'sharjah islamic': ['sharjah islamic', 'sib'],
+  'al hilal': ['al hilal', 'hilal'],
+  'cbd': ['cbd', 'commercial bank of dubai'],
+  'hsbc': ['hsbc'],
+  'wio': ['wio'],
+  'liv': ['liv'],
+  'noon': ['noon'],
+  'tabby': ['tabby'],
+  'tamara': ['tamara'],
+  'amex': ['amex', 'american express'],
+};
+
+const _issuerArabic = <String, List<String>>{
+  'mashreq': ['المشرق'],
+  'emirates nbd': ['الإمارات دبي الوطني', 'الامارات دبي الوطني'],
+  'adcb': ['أبوظبي التجاري', 'ابوظبي التجاري'],
+  'emirates islamic': ['الإمارات الإسلامي', 'الامارات الاسلامي'],
+  'fab': ['أبوظبي الأول', 'ابوظبي الاول'],
+  'dubai islamic': ['دبي الإسلامي', 'دبي الاسلامي'],
+  'sharjah islamic': ['الشارقة الإسلامي', 'الشارقه الاسلامي'],
+  'al hilal': ['الهلال'],
+  'rakbank': ['رأس الخيمة', 'راس الخيمه'],
+};
+
+String _normPhrase(String s) => s
+    .toLowerCase()
+    .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+    .replaceAll(_ws, ' ')
+    .trim();
+
+/// Reads which card was said, if any, and takes those words out of [s] so
+/// they never become the shop ("card ending 1234" is not a merchant).
+/// Exactly one fitting card resolves; a tie stays candidates for one-tap
+/// chips. Cash said outright means no card question at all.
+(String, String?, String?, List<String>, bool) _readCard(
+  String s,
+  String transcript,
+  List<VoiceCardOption> cards,
+) {
+  var t = ' $s ';
+  final cash = RegExp(r'\bcash\b').hasMatch(t);
+  String? hint;
+  final scores = <String, int>{};
+  final phrases = <String>[];
+  void score(String id, int v, String phrase) {
+    if (v > (scores[id] ?? 0)) scores[id] = v;
+    phrases.add(phrase);
+  }
+
+  bool inContext(String phrase, {bool anywhere = false}) {
+    final i = t.indexOf(' $phrase ');
+    if (i < 0) return false;
+    if (anywhere) return true;
+    final before = t.substring(0, i).trim().split(' ');
+    final after = t.substring(i + phrase.length + 2).trim().split(' ');
+    const prep = {'on', 'with', 'using', 'via', 'through', 'by', 'paid'};
+    if (before.reversed.take(3).any(prep.contains)) return true;
+    return after.isNotEmpty &&
+        (after.first == 'card' || after.first == 'cards');
+  }
+
+  // "ending 1234", "ending in 5678", "my 9012 card", "card 1234".
+  final last4 = RegExp(r'\b(?:ending(?: in)?|card) (\d{4})\b|\b(\d{4}) card\b')
+      .firstMatch(t);
+  if (last4 != null) {
+    final digits = last4[1] ?? last4[2]!;
+    hint = 'ending $digits';
+    for (final c in cards) {
+      if (c.last4 == digits) score(c.id, 100, last4[0]!.trim());
+    }
+    phrases.add(last4[0]!.trim());
+  }
+
+  for (final c in cards) {
+    final issuer = _normPhrase(c.issuer);
+    final name = _normPhrase(c.name);
+    final nick = c.nickname == null ? null : _normPhrase(c.nickname!);
+    final aliases = [
+      for (final e in _issuerAliases.entries)
+        if (issuer.contains(e.key)) ...e.value,
+      if (issuer.isNotEmpty) issuer,
+    ];
+    // Nickname and issuer+product are unmistakable wherever they land.
+    if (nick != null && nick.isNotEmpty && t.contains(' $nick ')) {
+      hint ??= nick;
+      score(c.id, 85, nick);
+    }
+    for (final a in aliases) {
+      final full = '$a $name'.trim();
+      if (name.isNotEmpty &&
+          t.contains(' $full ') &&
+          inContext(full, anywhere: true)) {
+        hint ??= full;
+        score(c.id, 80, full);
+      }
+      // "adcb 365": issuer plus the first word of the product name.
+      final first = name.split(' ').first;
+      final short = '$a $first';
+      if (first.length >= 2 && t.contains(' $short ') && inContext(short)) {
+        hint ??= short;
+        score(c.id, 75, short);
+      }
+      if (t.contains(' $a ') && inContext(a)) {
+        hint ??= a;
+        score(c.id, 40, a);
+      }
+    }
+    if (name.isNotEmpty && t.contains(' $name ') && inContext(name)) {
+      hint ??= name;
+      score(c.id, 60, name);
+    }
+    final first = name.split(' ').first;
+    if (first.length >= 3 && t.contains(' $first ') && inContext(first)) {
+      hint ??= first;
+      score(c.id, 55, first);
+    }
+    // Arabic issuer (the Latin pipeline above has already dropped it).
+    for (final e in _issuerArabic.entries) {
+      if (!issuer.contains(e.key)) continue;
+      for (final ar in e.value) {
+        if (!transcript.contains(ar)) continue;
+        final cashbackAr =
+            transcript.contains('كاش باك') || transcript.contains('كاشباك');
+        hint ??= ar;
+        score(c.id, cashbackAr && name.contains('cashback') ? 80 : 40, ar);
+      }
+    }
+  }
+
+  // A way of paying that is not one of the owned cards by name: still a
+  // hint, still one tap to place it, never a re-speak.
+  final generic = RegExp(
+    r'\b(tabby|tamara|apple pay|google pay|samsung pay|apple wallet)\b',
+  ).firstMatch(t);
+  if (generic != null && scores.isEmpty) hint ??= generic[1];
+  if (hint == null && RegExp(r'\bcards?\b').hasMatch(t)) hint = 'card';
+
+  String? id;
+  var candidates = <String>[];
+  if (scores.isNotEmpty) {
+    final top = scores.values.reduce((a, b) => a > b ? a : b);
+    final best = [
+      for (final c in cards)
+        if (scores[c.id] == top) c.id,
+    ];
+    if (best.length == 1) {
+      id = best.single;
+    } else {
+      candidates = best;
+    }
+  }
+
+  // Take the card words out: prep + phrase + "card", longest first.
+  phrases.sort((a, b) => b.length.compareTo(a.length));
+  for (final p in phrases.toSet()) {
+    if (p.isEmpty || RegExp(r'[^\x00-\x7F]').hasMatch(p)) continue;
+    t = t.replaceAll(
+      RegExp(
+        r'\b(?:(?:i )?paid )?(?:on|with|using|via|through|by|in)? ?'
+                r'(?:my |the |our )?' +
+            RegExp.escape(p) +
+            r'(?: (?:credit|debit|prepaid))?(?: cards?)?\b',
+      ),
+      ' ',
+    );
+  }
+  t = t.replaceAll(
+    RegExp(r'\b(?:ending(?: in)?|card) \d{4}\b|\b\d{4} card\b'),
+    ' ',
+  );
+  // Even with no owned cards loaded, "on my groceries card" is how it was
+  // paid, not the shop. Nol/Salik/gift cards are things bought, kept.
+  t = t.replaceAllMapped(
+    RegExp(
+      r'\b(?:on|with|using|via) (?:my|the|our) '
+      r'((?:[a-z0-9]+ ){0,2}[a-z0-9]+) cards?\b',
+    ),
+    (m) {
+      final words = m[1]!;
+      if (RegExp(r'\b(?:nol|salik|gift)\b').hasMatch(words)) return m[0]!;
+      if (hint == null || hint == 'card') hint = words;
+      return ' ';
+    },
+  );
+  return (
+    t.replaceAll(_ws, ' ').trim(),
+    hint,
+    id,
+    candidates,
+    cash && id == null,
+  );
+}
+
 /// Reads [text]. [knownPeople] are the names already in Splits, so "kp",
 /// "k p" and "kay pee" all land on the "KP" you split with before.
 /// [knownMerchants] are names from this person's own payments: a misheard
 /// place ("carrefore") snaps to the closest one. [rememberedCategory]
 /// returns the category this person last chose for a merchant (the learning
-/// memory), or null.
+/// memory), or null. [knownCards] are this person's cards, so saying the
+/// card ("on my Mashreq card", "ending 1234") lands the payment on it.
 VoiceDraft parseVoiceEntry(
   String text, {
   List<String> knownPeople = const [],
   List<String> knownMerchants = const [],
   String? Function(String merchant)? rememberedCategory,
+  List<VoiceCardOption> knownCards = const [],
 }) {
   final transcript = text.trim();
   var s = ' ${transcript.toLowerCase()} ';
@@ -539,6 +791,14 @@ VoiceDraft parseVoiceEntry(
     RegExp(r'\b(\d+) aed (?:and )?(\d{1,2}) (?:fils|fills|phils|fil)\b'),
     (m) => '${m[1]}.${m[2]!.padLeft(2, '0')} aed',
   );
+  // Which card was said ("on my Mashreq card", "ending 1234", a nickname):
+  // resolved against this person's cards, or left for one-tap chips.
+  final (afterCard, cardHint, cardId, cardCandidates, paidCash) = _readCard(
+    s,
+    transcript,
+    knownCards,
+  );
+  s = afterCard;
   // How it was paid ("on my mashreq card", "with cash", "using apple pay")
   // is not the shop, nor someone to split with.
   s = s.replaceAll(_paidWith, ' ').replaceAll(_ws, ' ').trim();
@@ -831,6 +1091,10 @@ VoiceDraft parseVoiceEntry(
     daysAgo: daysAgo,
     splitWith: income ? const [] : splitWith,
     paidBy: income ? null : paidBy,
+    cardHint: cardHint,
+    cardId: income ? null : cardId,
+    cardCandidates: income ? const [] : cardCandidates,
+    paidCash: paidCash,
   );
 }
 
@@ -1727,11 +1991,13 @@ const voiceMerchantHints = [
 List<String> voiceHints({
   List<String> people = const [],
   List<String> merchants = const [],
+  List<String> cards = const [],
 }) {
   final out = <String>[];
   final seen = <String>{};
   for (final h in [
     ...people,
+    ...cards,
     ...merchants,
     'AED',
     'dirhams',
