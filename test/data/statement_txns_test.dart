@@ -195,15 +195,60 @@ void main() {
         bytes: csv(['05/03/2026,Credit card payment 4455,1500.00,,4379.50']),
         filename: 'march.csv',
       );
+      // One payment: the card's credit, paid from the bank account. The
+      // statement's line for the debit points at it.
+      final pay = (await live()).single;
+      expect(pay.accountId, 'card');
+      expect(pay.excludeFromBudget, isTrue);
+      expect(jsonDecode(pay.tags), contains(ownTransferTag));
+      expect(jsonDecode(pay.tags), contains('${fromAccountTagPrefix}bank'));
+      expect(pay.categoryId, 'cc_payment');
+      expect(pay.reviewed, isFalse);
+      expect(jsonDecode(pay.sources), containsAll(['sms', 'statement']));
+      final line = (await db.select(db.statementLines).get()).single;
+      expect(line.transactionId, pay.id);
+    },
+  );
+
+  test(
+    'the bank statement for a card bill already paired by texts adds nothing',
+    () async {
+      await db
+          .into(db.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              id: 'card',
+              type: 'credit_card',
+              name: 'Sample Card',
+              institution: const Value('Sample Bank'),
+              last4: const Value('4455'),
+            ),
+          );
+      await sms(
+        150000,
+        'CREDIT CARD PAYMENT 4455',
+        DateTime.utc(2026, 3, 5, 9),
+      );
+      await sms(
+        150000,
+        'PAYMENT RECEIVED',
+        DateTime.utc(2026, 3, 6, 9),
+        direction: 'credit',
+        last4: '4455',
+      );
+      final pay = (await live()).single;
+      await svc.upload(
+        bytes: csv(['05/03/2026,Credit card payment 4455,1500.00,,4379.50']),
+        filename: 'march.csv',
+      );
       final rows = await live();
-      expect(rows, hasLength(2));
-      final bill = rows.firstWhere((r) => r.accountId == 'bank');
-      expect(bill.excludeFromBudget, isTrue);
-      expect(jsonDecode(bill.tags), contains(ownTransferTag));
-      expect(bill.categoryId, 'cc_payment');
-      expect(bill.reviewed, isFalse);
-      final card = rows.firstWhere((r) => r.accountId == 'card');
-      expect(jsonDecode(card.tags), contains('$linkTagPrefix${bill.id}'));
+      expect(rows.single.id, pay.id);
+      expect(
+        jsonDecode(rows.single.sources),
+        containsAll(['sms', 'statement']),
+      );
+      final line = (await db.select(db.statementLines).get()).single;
+      expect(line.transactionId, pay.id);
     },
   );
 

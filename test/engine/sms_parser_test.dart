@@ -71,7 +71,10 @@ void main() {
           );
         }
       }
-      expect(registry.institutionKeys, [...institutions.keys, 'tabby']..sort());
+      expect(
+        registry.institutionKeys,
+        [...institutions.keys, 'tabby', 'ewallet']..sort(),
+      );
     });
 
     test('institution hint accepts free-text names', () {

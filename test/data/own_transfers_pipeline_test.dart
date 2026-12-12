@@ -8,6 +8,7 @@ import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/own_transfers.dart';
 import 'package:pulse/core/engine/types.dart' show TxnSource;
 import 'package:pulse/data/local/card_cycles.dart';
+import 'package:pulse/data/local/card_dues_store.dart' show paidIntoCard;
 import 'package:pulse/data/local/catalog_service.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/local/ids.dart';
@@ -194,17 +195,18 @@ void main() {
         direction: 'credit',
         after: const Duration(minutes: 10),
       );
-      final rows = await live();
-      expect(rows, hasLength(2));
-      for (final r in rows) {
-        expect(r.excludeFromBudget, isTrue);
-        expect(r.categoryId, 'cc_payment');
-        expect(tagsOf(r), contains(ownTransferTag));
-      }
-      final debit = rows.firstWhere((r) => r.accountId == mashreqId);
+      // One payment: the card's credit, which remembers the account paid it.
+      final pay = (await live()).single;
+      expect(pay.accountId, mashreqCardId);
+      expect(pay.direction, 'credit');
+      expect(pay.excludeFromBudget, isTrue);
+      expect(pay.categoryId, 'cc_payment');
+      expect(tagsOf(pay), contains(ownTransferTag));
+      expect(tagsOf(pay), contains('$fromAccountTagPrefix$mashreqId'));
       // Paid from a bank account: not a wallet payment, no cashback.
-      expect(tagsOf(debit), isNot(contains(rewardableTag)));
-      expect(debit.reviewed, isFalse);
+      expect(tagsOf(pay), isNot(contains(rewardableTag)));
+      // The one question about it still waits.
+      expect(pay.reviewed, isFalse);
     },
   );
 
@@ -359,9 +361,10 @@ void main() {
     },
   );
 
-  // Coordinator 13:46: a card bill paid from an account is money moving
-  // between own accounts. The account's debit and the card's receipt are one
-  // payment: both kept (each balance moved), linked, out of spending.
+  // Coordinator 13:46 and 14:47: a card bill paid from an account and the
+  // card's receipt for it are one payment between own accounts. It is kept as
+  // the card's credit (so the card shows it paid), remembers the account it
+  // came from, and the account's debit is folded into it, in either order.
   group('a card bill from the bank texts themselves', () {
     late String eiAccount, eiCard;
     setUp(() async {
@@ -384,18 +387,35 @@ void main() {
             );
       }
     });
-    Future<IngestOutcome> text(String body, Duration after, String sender) =>
-        pipeline.ingest(
-          IngestInput(
-            channel: TxnSource.sms,
-            rawText: body,
-            sender: sender,
-            receivedAt: now.add(after),
-          ),
-        );
+    Future<IngestOutcome> text(
+      String body,
+      Duration after,
+      String sender, {
+      TxnSource channel = TxnSource.sms,
+    }) => pipeline.ingest(
+      IngestInput(
+        channel: channel,
+        externalId: 'b${n++}',
+        rawText: body,
+        sender: sender,
+        receivedAt: now.add(after),
+      ),
+    );
+    Future<List<TxRow>> all() => db.select(db.transactions).get();
+
+    void isOnePayment(TxRow pay, {required String card, required String from}) {
+      expect(pay.accountId, card);
+      expect(pay.direction, 'credit');
+      expect(pay.categoryId, 'cc_payment');
+      expect(pay.excludeFromBudget, isTrue);
+      expect(tagsOf(pay), containsAll([ownTransferTag, cardBillTag]));
+      expect(tagsOf(pay), contains('$fromAccountTagPrefix$from'));
+      // Paid from an account: no card cashback on it.
+      expect(tagsOf(pay), isNot(contains(rewardableTag)));
+    }
 
     test('Emirates Islamic: the debit is the account, the receipt the card, '
-        'one linked payment', () async {
+        'one payment', () async {
       await text(
         'Payment towards Credit Card\nCard: XXXX4521\n'
             'From Account: 0712XXXXX345\nAmount: AED 2,750.00\nDate: 28/11/2026',
@@ -408,24 +428,18 @@ void main() {
         const Duration(minutes: 20),
         'EI SMS',
       );
-      final rows = await live();
-      expect(rows, hasLength(2));
-      final debit = rows.singleWhere((r) => r.accountId == eiAccount);
-      final credit = rows.singleWhere((r) => r.accountId == eiCard);
-      expect(debit.direction, 'debit');
-      expect(credit.direction, 'credit');
-      expect(tagsOf(debit), contains('$linkTagPrefix${credit.id}'));
-      expect(tagsOf(credit), contains('$linkTagPrefix${debit.id}'));
-      for (final r in rows) {
-        expect(r.categoryId, 'cc_payment');
-        expect(r.excludeFromBudget, isTrue);
-        expect(tagsOf(r), containsAll([ownTransferTag, cardBillTag]));
-        // Paid from an account: no card cashback on it.
-        expect(tagsOf(r), isNot(contains(rewardableTag)));
-      }
+      final pay = (await live()).single;
+      isOnePayment(pay, card: eiCard, from: eiAccount);
+      expect(pay.amountMinor, 275000);
+      expect(jsonDecode(pay.sources), ['sms']);
+      // The account's debit is kept, folded into it.
+      final debit = (await all()).singleWhere((r) => r.accountId == eiAccount);
+      expect(debit.deletedAt, isNotNull);
+      expect(tagsOf(debit), contains('$mergedIntoTagPrefix${pay.id}'));
+      expect(tagsOf(pay), contains('$mergedTagPrefix${debit.id}'));
     });
 
-    test('the receipt arriving first still pairs', () async {
+    test('the receipt arriving first still makes one payment', () async {
       await text(
         'Dear Customer, we confirm receipt of your payment of AED 1,250.00 '
             'towards your credit card ending 4521.',
@@ -438,16 +452,11 @@ void main() {
         const Duration(minutes: 5),
         'EI SMS',
       );
-      final rows = await live();
-      expect(rows, hasLength(2));
-      final debit = rows.singleWhere((r) => r.accountId == eiAccount);
-      final credit = rows.singleWhere((r) => r.accountId == eiCard);
-      expect(tagsOf(debit), contains('$linkTagPrefix${credit.id}'));
-      expect(credit.excludeFromBudget, isTrue);
+      isOnePayment((await live()).single, card: eiCard, from: eiAccount);
     });
 
     test('Mashreq: "paid to your card from account" and "we have received '
-        'your payment" pair', () async {
+        'your payment" are one payment', () async {
       await text(
         'AED 1,500.00 has been paid to your Mashreq Credit Card ending 4455 '
             'from account XXXX9876.',
@@ -460,16 +469,213 @@ void main() {
         const Duration(hours: 2),
         'Mashreq',
       );
+      isOnePayment((await live()).single, card: mashreqCardId, from: mashreqId);
+    });
+
+    test('the receipt can land days after the payment', () async {
+      await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 900.00',
+        Duration.zero,
+        'EI SMS',
+      );
+      await text(
+        'We confirm receipt of your payment of AED 900.00 towards your credit '
+            'card ending 4521.',
+        const Duration(days: 4),
+        'EI SMS',
+      );
+      isOnePayment((await live()).single, card: eiCard, from: eiAccount);
+    });
+
+    test('a week apart is not the same payment', () async {
+      await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 900.00',
+        Duration.zero,
+        'EI SMS',
+      );
+      await text(
+        'We confirm receipt of your payment of AED 900.00 towards your credit '
+            'card ending 4521.',
+        const Duration(days: 8),
+        'EI SMS',
+      );
+      expect(await live(), hasLength(2));
+    });
+
+    test('another copy of the debit after the fold adds nothing', () async {
+      await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 600.00',
+        Duration.zero,
+        'EI SMS',
+      );
+      await text(
+        'We confirm receipt of your payment of AED 600.00 towards your credit '
+            'card ending 4521.',
+        const Duration(hours: 1),
+        'EI SMS',
+      );
+      final o = await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 600.00',
+        const Duration(hours: 2),
+        'alerts@emiratesislamic.ae',
+        channel: TxnSource.email,
+      );
+      final pay = (await live()).single;
+      expect(o.status, IngestStatus.merged);
+      expect(o.transactionId, pay.id);
+      expect(jsonDecode(pay.sources), containsAll(['sms', 'email']));
+    });
+
+    test('the card counts it as paid', () async {
+      await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 700.00',
+        Duration.zero,
+        'EI SMS',
+      );
+      await text(
+        'We confirm receipt of your payment of AED 700.00 towards your credit '
+            'card ending 4521.',
+        const Duration(hours: 1),
+        'EI SMS',
+      );
+      expect(
+        await paidIntoCard(db, eiCard, now.subtract(const Duration(days: 1))),
+        70000,
+      );
+    });
+
+    test('"not a transfer" brings both lines back', () async {
+      await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 800.00',
+        Duration.zero,
+        'EI SMS',
+      );
+      await text(
+        'We confirm receipt of your payment of AED 800.00 towards your credit '
+            'card ending 4521.',
+        const Duration(hours: 1),
+        'EI SMS',
+      );
+      await revertOwnTransfer(db, (await live()).single.id);
       final rows = await live();
       expect(rows, hasLength(2));
-      final debit = rows.singleWhere((r) => r.accountId == mashreqId);
-      final credit = rows.singleWhere((r) => r.accountId == mashreqCardId);
-      expect(debit.direction, 'debit');
-      expect(tagsOf(debit), contains('$linkTagPrefix${credit.id}'));
       for (final r in rows) {
-        expect(r.categoryId, 'cc_payment');
-        expect(r.excludeFromBudget, isTrue);
+        expect(tagsOf(r), isNot(contains(ownTransferTag)));
+        expect(
+          tagsOf(r).where(
+            (t) =>
+                t.startsWith(mergedTagPrefix) ||
+                t.startsWith(mergedIntoTagPrefix) ||
+                t.startsWith(fromAccountTagPrefix),
+          ),
+          isEmpty,
+        );
+        expect(r.excludeFromBudget, isFalse);
       }
     });
+  });
+
+  // The same messages with no accounts set up yet: each makes its own "Card
+  // ending" or "Account ending" placeholder, and they still pair (14:47).
+  group('a card bill on a fresh install', () {
+    late PulseDatabase fresh;
+    late IngestPipeline pipe;
+    setUp(() async {
+      fresh = PulseDatabase(NativeDatabase.memory());
+      addTearDown(fresh.close);
+      pipe = IngestPipeline(fresh, clock: () => now);
+      addTearDown(pipe.dispose);
+    });
+    Future<void> say(String sender, String body, Duration after) => pipe.ingest(
+      IngestInput(
+        channel: TxnSource.sms,
+        externalId: 'f${n++}',
+        rawText: body,
+        sender: sender,
+        receivedAt: now.add(after),
+      ),
+    );
+    Future<TxRow> onePayment() async {
+      final rows = await (fresh.select(
+        fresh.transactions,
+      )..where((t) => t.deletedAt.isNull())).get();
+      expect(rows, hasLength(1));
+      final pay = rows.single;
+      expect(pay.direction, 'credit');
+      expect(pay.excludeFromBudget, isTrue);
+      expect(tagsOf(pay), containsAll([ownTransferTag, cardBillTag]));
+      final card = await (fresh.select(
+        fresh.accounts,
+      )..where((a) => a.id.equals(pay.accountId))).getSingle();
+      expect(card.name, startsWith('Card ending'));
+      return pay;
+    }
+
+    for (final (name, msgs) in [
+      (
+        'Emirates NBD "towards payment of Credit Card", receipt 3 days later',
+        [
+          (
+            'EMIRATESNBD',
+            'AED 3,456.78 has been debited from your account 101XXXX5678 '
+                'towards payment of Credit Card ending 1234.',
+            Duration.zero,
+          ),
+          (
+            'EMIRATESNBD',
+            'We confirm receipt of your payment of AED 3,456.78 towards your '
+                'Credit Card ending 1234. Thank you.',
+            const Duration(days: 3),
+          ),
+        ],
+      ),
+      (
+        'ADCB receipt first, then "processed from account"',
+        [
+          (
+            'ADCBAlert',
+            'Thank you. We have received your payment of AED 2,000.00 for '
+                'ADCB Credit Card XXX4321.',
+            Duration.zero,
+          ),
+          (
+            'ADCBAlert',
+            'Your payment of AED2,000.00 towards ADCB Credit Card XXX4321 has '
+                'been processed from account XXX5678.',
+            const Duration(hours: 5),
+          ),
+        ],
+      ),
+      (
+        'Emirates Islamic, payment then receipt',
+        [
+          (
+            'EI SMS',
+            'Payment towards Credit Card\nCard: XXXX4521\n'
+                'From Account: 0712XXXXX345\nAmount: AED 2,750.00',
+            Duration.zero,
+          ),
+          (
+            'EI SMS',
+            'Dear Customer, we confirm receipt of your payment of AED 2,750.00 '
+                'towards your credit card ending 4521.',
+            const Duration(days: 1),
+          ),
+        ],
+      ),
+    ]) {
+      test(name, () async {
+        for (final (sender, body, after) in msgs) {
+          await say(sender, body, after);
+        }
+        await onePayment();
+      });
+    }
   });
 }

@@ -13,6 +13,7 @@ import '../../core/engine/institutions.dart';
 import '../digit_suggestion.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/own_transfers.dart';
+import '../../core/engine/wallet_parser.dart' show walletNamed;
 import '../../core/learning/global_merchant_map.dart';
 import '../../core/learning/merchant_memory.dart';
 import '../../core/engine/rewards.dart';
@@ -788,6 +789,7 @@ class IngestPipeline {
   /// once instead of being parked out of sight.
   Future<AccountRow?> _autoCard(ParsedTransaction p, String text) async {
     final last4 = p.last4;
+    if (last4 == null && _isWallet(p.institution)) return _walletAccount(p);
     if (last4 == null) return _unknownCard(create: true);
     final id = newId();
     final account = _accountWording.hasMatch(text);
@@ -800,6 +802,42 @@ class IngestPipeline {
             name: '${account ? 'Account' : 'Card'} ending $last4',
             institution: Value(p.institution),
             last4: Value(last4),
+          ),
+        );
+    return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
+  }
+
+  static bool _isWallet(String? institution) =>
+      institution == 'Wallet' || walletNamed(institution) != null;
+
+  /// An e-money wallet's own account ("e& money wallet"), made the first time
+  /// the wallet texts: it has no card number, so it is known by its name.
+  Future<AccountRow> _walletAccount(ParsedTransaction p) async {
+    final name = walletNamed(p.institution)?.name ?? 'Wallet';
+    final same =
+        (await (db.select(
+                  db.accounts,
+                )..where((a) => a.deletedAt.isNull() & a.type.equals('wallet')))
+                .get())
+            .where((a) => normName(a.institution ?? a.name) == normName(name));
+    if (same.isNotEmpty) return same.first;
+    // A wallet's text that names no wallet (forwarded with no sender) is the
+    // person's one wallet, when they have one.
+    if (name == 'Wallet') {
+      final mine = await (db.select(
+        db.accounts,
+      )..where((a) => a.deletedAt.isNull() & a.type.equals('wallet'))).get();
+      if (mine.length == 1) return mine.single;
+    }
+    final id = newId();
+    await db
+        .into(db.accounts)
+        .insert(
+          AccountsCompanion.insert(
+            id: id,
+            type: 'wallet',
+            name: name == 'Wallet' ? 'Wallet' : '$name wallet',
+            institution: Value(name),
           ),
         );
     return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
@@ -1227,7 +1265,10 @@ class IngestPipeline {
                   (scope == null
                       ? const Constant(true)
                       : t.accountId.isIn(scope)) &
-                  t.deletedAt.isNull() &
+                  // A card bill's debit folded into the card's receipt is
+                  // still that payment when another copy of it arrives.
+                  (t.deletedAt.isNull() |
+                      t.tags.like('%"$mergedIntoTagPrefix%')) &
                   t.postedAt.isBetweenValues(window, windowEnd),
             ))
             .get();
@@ -1346,6 +1387,32 @@ class IngestPipeline {
       final row = await (db.select(
         db.transactions,
       )..where((t) => t.id.equals(dupe.id))).getSingleOrNull();
+      final into = row == null ? null : mergedInto(row);
+      if (into != null) {
+        // Another copy of a card bill's debit: it is the card's payment line.
+        final keep = await (db.select(
+          db.transactions,
+        )..where((t) => t.id.equals(into))).getSingleOrNull();
+        if (keep != null) {
+          final ks = [for (final s in jsonDecode(keep.sources) as List) '$s'];
+          await (db.update(
+            db.transactions,
+          )..where((t) => t.id.isIn([into, dupe.id]))).write(
+            TransactionsCompanion(
+              sources: Value(
+                jsonEncode(
+                  {
+                    ...(ks.isEmpty ? [keep.source] : ks),
+                    channel.wire,
+                  }.toList(),
+                ),
+              ),
+            ),
+          );
+          await _markRaw(rawId, 'parsed', txId: into);
+          return IngestOutcome(IngestStatus.merged, transactionId: into);
+        }
+      }
       final up = mergeUpgrade(
         existingMerchant: dupe.merchantNormalized ?? dupe.merchantRaw,
         incomingMerchant: p.merchantRaw,
