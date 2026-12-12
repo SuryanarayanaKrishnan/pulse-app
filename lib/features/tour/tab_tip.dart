@@ -292,8 +292,13 @@ class _TipCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(
+                            // Capped so at the largest system text the tip
+                            // stays a strip above the tabs instead of
+                            // covering the screen; it is also read aloud.
                             child: Text(
                               text,
+                              textScaler: MediaQuery.textScalerOf(context)
+                                  .clamp(maxScaleFactor: 1.6),
                               style: context.tt.bodyMedium!.copyWith(color: fg),
                             ),
                           ),
