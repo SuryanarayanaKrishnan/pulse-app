@@ -120,8 +120,9 @@ class EMoneyWalletParser implements MessageParser {
     caseSensitive: false,
   );
   static final _topUp = RegExp(
-    '$_amt (?:has been |was )?(?:successfully )?(?:added|credited|loaded|'
-    'topped up|deposited) (?:to|in|into|on) $_wallet',
+    '$_amt (?:cashback )?(?:has been |was )?(?:successfully )?'
+    '(?:added|credited|loaded|topped up|deposited) '
+    '(?:to|in|into|on) $_wallet',
     caseSensitive: false,
   );
   static final _failed = RegExp(
@@ -182,7 +183,16 @@ class EMoneyWalletParser implements MessageParser {
     m = _refund.firstMatch(t);
     if (m != null) return make(m, Direction.credit);
     m = _topUp.firstMatch(t);
-    if (m != null) return make(m, Direction.credit, merchant: topUpMerchant);
+    if (m != null) {
+      // Cashback landing in a wallet is money earned, not the person's own
+      // top-up: naming it topUpMerchant would fold it as an own transfer.
+      final cashback = t.toLowerCase().contains('cashback');
+      return make(
+        m,
+        Direction.credit,
+        merchant: cashback ? 'Cashback' : topUpMerchant,
+      );
+    }
     return null;
   }
 
