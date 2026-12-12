@@ -472,6 +472,38 @@ void main() {
     expect(turn.proposals.single.summary, contains('30.00'));
   });
 
+  // Muse #281: currency/date/split used to be parsed then dropped.
+  test('foreign currency is never booked as dirhams', () async {
+    final turn = await ask('paid 20 dollars at amazon');
+    expect(turn.proposals, isEmpty);
+    expect(turn.say, contains('USD'));
+  });
+
+  test('yesterday + split proposes my share on yesterday', () async {
+    final turn = await ask('paid 100 at vox yesterday split with kp');
+    expect(turn.proposals, hasLength(1));
+    expect(turn.proposals.single.summary, contains('50.00'));
+    expect(turn.proposals.single.summary, contains('Split with'));
+    await build().apply(turn.proposals);
+    final tx = (await repo.transactions()).firstWhere(
+      (t) => t.note?.contains('Split with') ?? false,
+    );
+    expect(tx.amount, 50);
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    expect(tx.date.day, yesterday.day);
+    expect(tx.date.month, yesterday.month);
+  });
+
+  test('words-only amount proposes a payment', () async {
+    final turn = await ask('add fifty dirhams at carrefour');
+    expect(turn.proposals.single.summary, contains('50.00'));
+  });
+
+  test('an offer phrased as an add books nothing', () async {
+    final turn = await ask('add 100 cashback offer');
+    expect(turn.proposals, isEmpty);
+  });
+
   test(
     'move my last Starbucks payment to Groceries proposes the move',
     () async {

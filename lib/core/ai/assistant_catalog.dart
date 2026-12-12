@@ -432,20 +432,39 @@ final List<AssistantTool> assistantTools = [
     'add_transaction',
     'transactions',
     'Add a payment by hand.',
-    ['merchant', 'amount', 'category', 'note?'],
+    ['merchant', 'amount', 'category', 'note?', 'date?'],
     (a, e) async {
       final merchant = a.str('merchant');
       final amount = a.number('amount');
       if (amount <= 0) throw ToolError('amount must be above zero');
       final catName = a.str('category');
       final cat = _pending(e, catName) ? null : await _category(e, catName);
+      // Optional yyyy-mm-dd the payment was made on (e.g. "yesterday");
+      // absent means today. A future date is a misread, not a payment.
+      DateTime? date;
+      final dateText = a.optStr('date');
+      if (dateText != null) {
+        date = DateTime.tryParse(dateText);
+        if (date == null) throw ToolError('date must be yyyy-mm-dd');
+        final today = DateTime.now();
+        if (date.isAfter(DateTime(today.year, today.month, today.day + 1))) {
+          throw ToolError('date is in the future');
+        }
+        date = DateTime(date.year, date.month, date.day, 12);
+      }
+      final note = a.optStr('note');
+      final when = date == null
+          ? ''
+          : ' on ${date.toIso8601String().substring(0, 10)}';
       return ChangeResult(
-        'Add ${_aed(amount)} at "$merchant" under $catName',
+        'Add ${_aed(amount)} at "$merchant" under $catName$when'
+        '${note == null ? '' : ' ($note)'}',
         () async => e.repo.addManualTransaction(
           merchant: merchant,
           amount: amount,
           category: cat ?? await _category(e, catName),
-          note: a.optStr('note'),
+          date: date,
+          note: note,
         ),
       );
     },
