@@ -21,6 +21,8 @@ class VoiceSaved {
     this.expenseId,
     this.splitWith = const [],
     this.paidBy,
+    this.cardId,
+    this.cardLabel,
   });
 
   /// My transaction: the payment I made, or my share when someone else paid.
@@ -34,6 +36,29 @@ class VoiceSaved {
   final String? expenseId;
   final List<String> splitWith;
   final String? paidBy;
+
+  /// The card it was put on, when one was said or tapped.
+  final String? cardId;
+  final String? cardLabel;
+
+  VoiceSaved copyWith({
+    SpendCategory? category,
+    String? cardId,
+    String? cardLabel,
+  }) => VoiceSaved(
+    txId: txId,
+    amount: amount,
+    myShare: myShare,
+    merchant: merchant,
+    category: category ?? this.category,
+    income: income,
+    groupId: groupId,
+    expenseId: expenseId,
+    splitWith: splitWith,
+    paidBy: paidBy,
+    cardId: cardId ?? this.cardId,
+    cardLabel: cardLabel ?? this.cardLabel,
+  );
 
   /// "AED 50 · Carrefour · Groceries".
   String get headline => '${income ? '+' : ''}${Money.aed(amount)} · $merchant';
@@ -58,6 +83,10 @@ Future<VoiceSaved> saveVoiceDraft(
   PulseRepository repo,
   VoiceDraft d, {
   List<SpendCategory> categories = const [],
+
+  /// The card said or tapped; null saves as cash, as before.
+  String? accountId,
+  String? cardLabel,
 }) async {
   final amount = d.amount!;
   final category = _category(d, categories);
@@ -71,6 +100,7 @@ Future<VoiceSaved> saveVoiceDraft(
       category: category,
       date: date,
       note: _said(d),
+      accountId: d.income ? null : accountId,
     );
     return VoiceSaved(
       txId: tx.id,
@@ -79,6 +109,8 @@ Future<VoiceSaved> saveVoiceDraft(
       merchant: tx.merchant,
       category: category,
       income: d.income,
+      cardId: d.income ? null : accountId,
+      cardLabel: d.income ? null : cardLabel,
     );
   }
 
@@ -95,6 +127,7 @@ Future<VoiceSaved> saveVoiceDraft(
       category: category,
       date: date,
       note: _said(d),
+      accountId: accountId,
     );
     final saved = await repo.addSplitExpense(
       groupId,
@@ -118,6 +151,8 @@ Future<VoiceSaved> saveVoiceDraft(
       groupId: groupId,
       expenseId: saved.id,
       splitWith: d.splitWith,
+      cardId: accountId,
+      cardLabel: cardLabel,
     );
   }
 

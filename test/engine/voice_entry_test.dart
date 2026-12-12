@@ -391,4 +391,97 @@ void main() {
       ['Lulu', 'Carrefour', 'Noon'],
     );
   });
+
+  group('say the card, or tap it', () {
+    const cards = [
+      VoiceCardOption(
+        id: 'mashreq-cashback',
+        issuer: 'Mashreq',
+        name: 'Cashback',
+        last4: '1234',
+        nickname: 'groceries card',
+      ),
+      VoiceCardOption(
+        id: 'mashreq-plat',
+        issuer: 'Mashreq',
+        name: 'Platinum',
+        last4: '2468',
+      ),
+      VoiceCardOption(
+        id: 'enbd',
+        issuer: 'Emirates NBD',
+        name: 'Duo',
+        last4: '5678',
+      ),
+      VoiceCardOption(
+        id: 'adcb',
+        issuer: 'ADCB',
+        name: '365 Cashback',
+        last4: '9012',
+      ),
+      VoiceCardOption(
+        id: 'ei',
+        issuer: 'Emirates Islamic',
+        name: 'Skywards',
+        last4: '3456',
+      ),
+      VoiceCardOption(
+        id: 'fab',
+        issuer: 'FAB',
+        name: 'Cashback',
+        last4: '7890',
+      ),
+    ];
+    VoiceDraft c(String t) =>
+        parseVoiceEntry(t, knownPeople: const ['KP'], knownCards: cards);
+
+    test('issuer, product, last4, nickname and Arabic resolve', () {
+      expect(
+        c('45 dirhams coffee on my Mashreq Cashback card').cardId,
+        'mashreq-cashback',
+      );
+      expect(c('45 at costa on my mashreq platinum').cardId, 'mashreq-plat');
+      expect(c('120 at carrefour on the enbd card').cardId, 'enbd');
+      expect(c('80 at vox on my adcb 365 card').cardId, 'adcb');
+      expect(c('200 at spinneys on emirates islamic').cardId, 'ei');
+      expect(c('60 at enoc on my fab card').cardId, 'fab');
+      expect(c('45 coffee on card ending 1234').cardId, 'mashreq-cashback');
+      expect(c('45 coffee on my 9012 card').cardId, 'adcb');
+      expect(c('45 coffee on my groceries card').cardId, 'mashreq-cashback');
+      expect(c('45 coffee using my skywards card').cardId, 'ei');
+      expect(c('45 coffee on بطاقة الإمارات دبي الوطني').cardId, 'enbd');
+      expect(c('45 قهوة على بطاقة المشرق كاش باك').cardId, 'mashreq-cashback');
+    });
+
+    test('merchant stays clean and amount is the spend, not the last4', () {
+      final d = c('45 at costa on card ending 1234');
+      expect(d.amount, 45);
+      expect(d.merchant, contains('Costa'));
+      expect(c('45 coffee on my groceries card').merchant, 'Coffee');
+    });
+
+    test('ambiguous or unsaid asks by tap, never guesses', () {
+      for (final t in [
+        '45 coffee on my mashreq card',
+        '45 coffee on my cashback card',
+        '45 coffee on my card',
+        '45 coffee on apple pay',
+        '45 dirhams coffee',
+      ]) {
+        final d = c(t);
+        expect(d.cardId, isNull, reason: t);
+        expect(d.needsCardTap, isTrue, reason: t);
+      }
+      expect(c('45 coffee on my mashreq card').cardCandidates, [
+        'mashreq-cashback',
+        'mashreq-plat',
+      ]);
+    });
+
+    test('cash said outright needs no card question', () {
+      final d = c('45 coffee paid in cash');
+      expect(d.paidCash, isTrue);
+      expect(d.needsCardTap, isFalse);
+    });
+  });
 }
