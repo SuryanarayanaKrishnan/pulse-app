@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../data/best_moves.dart';
 import '../../data/providers.dart';
 import '../../features/rewards/reward_moment.dart';
+import '../../features/assistant/assistant_sheet.dart'
+    show assistantButtonClearance;
 import '../../features/tour/tab_tip.dart';
 import '../../features/tour/tour_progress.dart';
 import '../analytics/analytics.dart';
@@ -51,55 +53,75 @@ class _AppShellState extends ConsumerState<AppShell> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) shell.goBranch(0);
       },
-      child: Scaffold(
-        extendBody: true,
-        body: TipDock(
-          current: TipTab.values[shell.currentIndex],
-          bottomInset:
-              AppShellItems.barHeight(context) +
-              MediaQuery.viewPaddingOf(context).bottom,
-          child: shell,
-        ),
-        bottomNavigationBar: ClipRect(
-          child: Container(
-            decoration: BoxDecoration(
-              color: c.bg,
-              border: Border(top: BorderSide(color: c.border, width: 0.5)),
-            ),
-            child: SafeArea(
-              top: false,
-              // Large text grows the labels (to 1.3x) and the bar with
-              // them, instead of being clamped flat at 1.0.
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.3,
-                child: SizedBox(
-                  height: AppShellItems.barHeight(context),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _items.length; i++) ...[
-                        Expanded(
-                          child: _NavItem(
-                            index: i,
-                            icon: shell.currentIndex == i
-                                ? _items[i].$1
-                                : _items[i].$2,
-                            label: _items[i].$3,
-                            selected: shell.currentIndex == i,
-                            badge: i == 2 && newCombos,
-                            onTap: () {
-                              if (i != shell.currentIndex) {
-                                Haptics.tap();
-                                ref.read(analyticsProvider).screen(_names[i]);
-                              }
-                              shell.goBranch(
-                                i,
-                                initialLocation: i == shell.currentIndex,
-                              );
-                            },
+      // The floating "+" is drawn over the whole app, not here. An invisible
+      // stand-in in the floating-button slot, the same height and in the same
+      // corner, makes the Scaffold lay every floating snackbar out above it,
+      // so Undo is never under the "+".
+      child: ValueListenableBuilder<double?>(
+        valueListenable: assistantButtonClearance,
+        builder: (context, clearance, _) => Scaffold(
+          extendBody: true,
+          floatingActionButton: clearance == null
+              ? null
+              : IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: SizedBox(
+                      key: const Key('assistant_button_clearance'),
+                      width: Space.lg,
+                      height: clearance,
+                    ),
+                  ),
+                ),
+          floatingActionButtonAnimator:
+              FloatingActionButtonAnimator.noAnimation,
+          body: TipDock(
+            current: TipTab.values[shell.currentIndex],
+            bottomInset:
+                AppShellItems.barHeight(context) +
+                MediaQuery.viewPaddingOf(context).bottom,
+            child: shell,
+          ),
+          bottomNavigationBar: ClipRect(
+            child: Container(
+              decoration: BoxDecoration(
+                color: c.bg,
+                border: Border(top: BorderSide(color: c.border, width: 0.5)),
+              ),
+              child: SafeArea(
+                top: false,
+                // Large text grows the labels (to 1.3x) and the bar with
+                // them, instead of being clamped flat at 1.0.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: SizedBox(
+                    height: AppShellItems.barHeight(context),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _items.length; i++) ...[
+                          Expanded(
+                            child: _NavItem(
+                              index: i,
+                              icon: shell.currentIndex == i
+                                  ? _items[i].$1
+                                  : _items[i].$2,
+                              label: _items[i].$3,
+                              selected: shell.currentIndex == i,
+                              badge: i == 2 && newCombos,
+                              onTap: () {
+                                if (i != shell.currentIndex) {
+                                  Haptics.tap();
+                                  ref.read(analyticsProvider).screen(_names[i]);
+                                }
+                                shell.goBranch(
+                                  i,
+                                  initialLocation: i == shell.currentIndex,
+                                );
+                              },
+                            ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
