@@ -204,7 +204,7 @@ class AnswerCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              MerchantMark(tx.merchant, size: 36),
+              MerchantMark.forTx(tx, size: 36),
               const SizedBox(width: Space.md),
               Expanded(
                 child: Column(
@@ -364,7 +364,12 @@ class _RenewalRowState extends ConsumerState<RenewalRow> {
         children: [
           Row(
             children: [
-              MerchantMark(i.merchant),
+              MerchantMark(
+                merchant: i.merchant,
+                category:
+                    SpendCategory.byId(i.series?.categorySlug) ??
+                    SpendCategory.entertainment,
+              ),
               const SizedBox(width: Space.md),
               Expanded(
                 child: Column(
@@ -381,10 +386,7 @@ class _RenewalRowState extends ConsumerState<RenewalRow> {
                       '$when · ${cadenceLabel(i.cadence)}',
                       style: context.tt.bodySmall,
                     ),
-                    if (stacked) ...[
-                      const SizedBox(height: Space.xs),
-                      amount,
-                    ],
+                    if (stacked) ...[const SizedBox(height: Space.xs), amount],
                   ],
                 ),
               ),

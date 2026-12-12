@@ -54,7 +54,7 @@ extension SetupStepText on SetupStep {
     SetupStep.salary => 'So left to spend is right from today. 30 seconds.',
     SetupStep.budget => 'A full month drafted from your salary. 1 minute.',
     SetupStep.cards => 'Tap the cards you hold. Pulse picks the best one.',
-    SetupStep.history => 'From a statement, or start fresh.',
+    SetupStep.history => 'From Gmail or a statement, or start fresh.',
   };
 
   String get skipKey => name;

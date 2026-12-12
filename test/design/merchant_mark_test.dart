@@ -1,77 +1,116 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pulse/core/engine/merchant_monogram.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/core/theme/tokens.dart';
-import 'package:pulse/core/widgets/merchant_mark.dart';
+import 'package:pulse/core/widgets/widgets.dart';
+import 'package:pulse/data/models.dart';
 
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance(), lb = b.computeLuminance();
-  final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
-  return (hi + 0.05) / (lo + 0.05);
-}
+// Synthetic merchant names only.
+Widget _host(Widget child, {bool dark = false}) => MaterialApp(
+  theme: dark ? PulseTheme.dark : PulseTheme.light,
+  home: Scaffold(body: Center(child: child)),
+);
 
-/// The merchant mark (#338): initials always drawn and readable (WCAG AA,
-/// 4.5:1) on their tint in every palette, the colour stable per merchant.
 void main() {
-  setUpAll(() => PulseTheme.useGoogleFonts = false);
+  setUp(() => PulseTheme.useGoogleFonts = false);
 
-  const palettes = <String, PulseColors>{
-    'sageLight': PulseColors.sageLight,
-    'sageDark': PulseColors.sageDark,
-    'stoneLight': PulseColors.stoneLight,
-    'stoneDark': PulseColors.stoneDark,
-  };
-
-  for (final MapEntry(key: name, value: c) in palettes.entries) {
-    test('$name: initials reach 4.5:1 on every tint and surface', () {
-      for (var i = 0; i < MerchantMonogram.paletteSize; i++) {
-        for (final on in [c.bg, c.surface, c.surfaceElevated]) {
-          final (fill, ink) = MerchantMark.colours(
-            c,
-            MerchantMonogram('AB', i),
-            on: on,
-          );
-          expect(
-            _contrast(ink, fill),
-            greaterThanOrEqualTo(4.5),
-            reason: '$name colour $i',
-          );
+  group('monogram letters meet WCAG AA on every series colour', () {
+    for (final dark in [false, true]) {
+      test(dark ? 'dark' : 'light', () {
+        final c = dark ? PulseColors.dark : PulseColors.light;
+        final series = dark ? PulseColors.seriesDark : PulseColors.seriesLight;
+        for (final tint in series) {
+          final fill = tint.withValues(alpha: dark ? 0.30 : 0.20);
+          final ink = monogramInk(tint, fill, c);
+          for (final ground in [c.surface, c.bg]) {
+            expect(
+              contrastRatio(ink, Color.alphaBlend(fill, ground)),
+              greaterThanOrEqualTo(4.5),
+              reason: '$tint on $ground',
+            );
+          }
         }
-      }
-    });
-  }
-
-  Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-    MaterialApp(
-      theme: PulseTheme.light,
-      home: Scaffold(body: Center(child: child)),
-    ),
-  );
-
-  testWidgets('draws the initials and names the merchant', (tester) async {
-    await pump(tester, const MerchantMark('Vox Cinemas'));
-    expect(find.text('VC'), findsOneWidget);
-    expect(find.bySemanticsLabel('Vox Cinemas'), findsOneWidget);
+      });
+    }
   });
 
-  testWidgets('same merchant, same colour; empty name still a mark', (
+  testWidgets('a merchant payment shows its initials, not the category', (
     tester,
   ) async {
-    Color fillOf(WidgetTester t) =>
-        ((t.widget<Container>(
-                  find.descendant(
-                    of: find.byType(MerchantMark),
-                    matching: find.byType(Container),
-                  ),
-                ).decoration!
-                as BoxDecoration)
-            .color!);
-    await pump(tester, const MerchantMark('CARREFOUR MOE'));
-    final a = fillOf(tester);
-    await pump(tester, const MerchantMark('Carrefour'));
-    expect(fillOf(tester), a);
-    await pump(tester, const MerchantMark(''));
-    expect(find.text('?'), findsOneWidget);
+    await tester.pumpWidget(
+      _host(
+        const MerchantMark(
+          merchant: 'Vox Cinemas',
+          category: SpendCategory.entertainment,
+        ),
+      ),
+    );
+    expect(find.text('VC'), findsOneWidget);
+    expect(find.byType(CategoryIcon), findsNothing);
+  });
+
+  testWidgets('card bills, own transfers and unnamed rows keep the icon', (
+    tester,
+  ) async {
+    for (final mark in const [
+      MerchantMark(
+        merchant: 'Card payment',
+        category: SpendCategory.cardPayments,
+      ),
+      MerchantMark(
+        merchant: 'To savings',
+        category: SpendCategory.savings,
+        ownTransfer: true,
+      ),
+      MerchantMark(merchant: '', category: SpendCategory.other),
+    ]) {
+      await tester.pumpWidget(_host(mark));
+      expect(find.byType(CategoryIcon), findsOneWidget);
+      expect(find.byKey(const Key('merchant_mark')), findsNothing);
+    }
+  });
+
+  testWidgets('the mark is silent; the row title says the name', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        const MerchantMark(
+          merchant: 'Carrefour',
+          category: SpendCategory.groceries,
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('C'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('letters stay inside the tile at the largest text size', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PulseTheme.light,
+        home: const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(3.1)),
+          child: Scaffold(
+            body: Center(
+              child: MerchantMark(
+                merchant: 'Mall Of Wonders Cafe',
+                category: SpendCategory.dining,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final tile = tester.getRect(find.byKey(const Key('merchant_mark')));
+    final text = tester.getRect(find.text('WC'));
+    expect(
+      tile.contains(text.topLeft) && tile.contains(text.bottomRight),
+      true,
+    );
   });
 }

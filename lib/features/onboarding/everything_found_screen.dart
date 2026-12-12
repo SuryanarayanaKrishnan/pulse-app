@@ -268,7 +268,10 @@ class _TopMerchants extends StatelessWidget {
                       if (i > 0) const Hairline(indent: ListRow.leadingInset),
                       ListRow(
                         key: Key('top-${top[i].merchant}'),
-                        leading: MerchantMark(top[i].merchant),
+                        leading: MerchantMark(
+                          merchant: top[i].merchant,
+                          category: _categoryOf(top[i].categoryId, ''),
+                        ),
                         title: top[i].merchant,
                         subtitle: _share(top[i]),
                         stackTrailingOnLargeText: true,
@@ -300,6 +303,11 @@ class _TopMerchants extends StatelessWidget {
   }
 }
 
+/// A category by id: a default, else a custom one under its own label.
+SpendCategory _categoryOf(String id, String label) =>
+    SpendCategory.byId(id) ??
+    SpendCategory.custom(id, label.isEmpty ? id : label);
+
 String _share(TopMerchant t) {
   final pct = (t.shareBps / 100).round();
   final n = t.count == 1 ? '1 payment' : '${t.count} payments';
@@ -319,7 +327,11 @@ class _TopTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          MerchantMark(t.merchant, size: 36),
+          MerchantMark(
+            merchant: t.merchant,
+            category: _categoryOf(t.categoryId, ''),
+            size: 36,
+          ),
           const SizedBox(height: Space.sm),
           Text(
             t.merchant,
@@ -414,11 +426,7 @@ class _WeekSection extends StatelessWidget {
           indent: ListRow.leadingInset,
           children: [
             for (final e in week.entries)
-              FoundRow(
-                e,
-                tx: view.txById[e.id],
-                key: Key('found-row-${e.id}'),
-              ),
+              FoundRow(e, tx: view.txById[e.id], key: Key('found-row-${e.id}')),
           ],
         ),
       ],
@@ -433,9 +441,7 @@ class _CategoryCount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final category =
-        SpendCategory.byId(cat.categoryId) ??
-        SpendCategory.custom(cat.categoryId, cat.categoryLabel);
+    final category = _categoryOf(cat.categoryId, cat.categoryLabel);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -489,7 +495,15 @@ class FoundRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            MerchantMark(entry.merchant),
+            tx != null
+                ? MerchantMark.forTx(tx!)
+                : MerchantMark(
+                    merchant: entry.merchant,
+                    category: _categoryOf(
+                      entry.categoryId,
+                      entry.categoryLabel,
+                    ),
+                  ),
             const SizedBox(width: Space.md),
             Expanded(
               child: Column(

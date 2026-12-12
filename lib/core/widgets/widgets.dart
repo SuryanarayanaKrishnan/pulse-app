@@ -1,5 +1,6 @@
 export 'amount_text.dart';
 export 'category_icon.dart';
+export 'merchant_mark.dart';
 export 'async_view.dart';
 export 'charts.dart';
 export 'credit_card_visual.dart';
@@ -23,4 +24,3 @@ export 'surface_card.dart';
 export 'summary_tile.dart';
 export 'currency_prefix.dart';
 export 'confirm_dialog.dart';
-export 'merchant_mark.dart';
