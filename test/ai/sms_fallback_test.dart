@@ -12,8 +12,17 @@ const json =
     '{"is_transaction":true,"amount":"1250.75","currency":"QAR","direction":"debit","merchant":"BLUE FALCON CAFE","last4":"4821"}';
 
 void main() {
-  test('rules cannot read the odd wording (so the model is needed)', () {
-    expect(defaultParserRegistry.parse(odd), isNull);
+  // Since the generic reader (coordinator, 13:46 on 12 Dec) the rules read
+  // an unknown bank's wording too, at low confidence, so the statement check
+  // reconciles it. The model below still handles what they cannot.
+  test('rules read the odd wording only at low confidence', () {
+    final p = defaultParserRegistry.parse(odd)!;
+    expect(p.amountMinor, 125075);
+    expect(p.currency, 'QAR');
+    expect(p.direction, Direction.debit);
+    expect(p.merchantRaw, 'BLUE FALCON CAFE');
+    expect(p.last4, '4821');
+    expect(p.confidence, lessThan(0.5));
   });
 
   test(

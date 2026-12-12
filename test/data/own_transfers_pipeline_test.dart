@@ -358,4 +358,118 @@ void main() {
       expect(tagsOf(t), isNot(contains(ownTransferTag)));
     },
   );
+
+  // Coordinator 13:46: a card bill paid from an account is money moving
+  // between own accounts. The account's debit and the card's receipt are one
+  // payment: both kept (each balance moved), linked, out of spending.
+  group('a card bill from the bank texts themselves', () {
+    late String eiAccount, eiCard;
+    setUp(() async {
+      eiAccount = newId();
+      eiCard = newId();
+      for (final (id, type, name, l4) in [
+        (eiAccount, 'bank', 'EI Current', '2345'),
+        (eiCard, 'credit_card', 'EI Card', '4521'),
+      ]) {
+        await db
+            .into(db.accounts)
+            .insert(
+              AccountsCompanion.insert(
+                id: id,
+                type: type,
+                name: name,
+                institution: const Value('Emirates Islamic'),
+                last4: Value(l4),
+              ),
+            );
+      }
+    });
+    Future<IngestOutcome> text(String body, Duration after, String sender) =>
+        pipeline.ingest(
+          IngestInput(
+            channel: TxnSource.sms,
+            rawText: body,
+            sender: sender,
+            receivedAt: now.add(after),
+          ),
+        );
+
+    test('Emirates Islamic: the debit is the account, the receipt the card, '
+        'one linked payment', () async {
+      await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 2,750.00\nDate: 28/11/2026',
+        Duration.zero,
+        'EI SMS',
+      );
+      await text(
+        'Dear Customer, we acknowledge receipt of your payment of '
+            'AED 2,750.00 for card ending 4521.',
+        const Duration(minutes: 20),
+        'EI SMS',
+      );
+      final rows = await live();
+      expect(rows, hasLength(2));
+      final debit = rows.singleWhere((r) => r.accountId == eiAccount);
+      final credit = rows.singleWhere((r) => r.accountId == eiCard);
+      expect(debit.direction, 'debit');
+      expect(credit.direction, 'credit');
+      expect(tagsOf(debit), contains('$linkTagPrefix${credit.id}'));
+      expect(tagsOf(credit), contains('$linkTagPrefix${debit.id}'));
+      for (final r in rows) {
+        expect(r.categoryId, 'cc_payment');
+        expect(r.excludeFromBudget, isTrue);
+        expect(tagsOf(r), containsAll([ownTransferTag, cardBillTag]));
+        // Paid from an account: no card cashback on it.
+        expect(tagsOf(r), isNot(contains(rewardableTag)));
+      }
+    });
+
+    test('the receipt arriving first still pairs', () async {
+      await text(
+        'Dear Customer, we confirm receipt of your payment of AED 1,250.00 '
+            'towards your credit card ending 4521.',
+        Duration.zero,
+        'EI SMS',
+      );
+      await text(
+        'Payment towards Credit Card\nCard: XXXX4521\n'
+            'From Account: 0712XXXXX345\nAmount: AED 1,250.00',
+        const Duration(minutes: 5),
+        'EI SMS',
+      );
+      final rows = await live();
+      expect(rows, hasLength(2));
+      final debit = rows.singleWhere((r) => r.accountId == eiAccount);
+      final credit = rows.singleWhere((r) => r.accountId == eiCard);
+      expect(tagsOf(debit), contains('$linkTagPrefix${credit.id}'));
+      expect(credit.excludeFromBudget, isTrue);
+    });
+
+    test('Mashreq: "paid to your card from account" and "we have received '
+        'your payment" pair', () async {
+      await text(
+        'AED 1,500.00 has been paid to your Mashreq Credit Card ending 4455 '
+            'from account XXXX9876.',
+        Duration.zero,
+        'Mashreq',
+      );
+      await text(
+        'Thank you. We have received your payment of AED 1,500.00 towards '
+            'your Mashreq credit card ending 4455.',
+        const Duration(hours: 2),
+        'Mashreq',
+      );
+      final rows = await live();
+      expect(rows, hasLength(2));
+      final debit = rows.singleWhere((r) => r.accountId == mashreqId);
+      final credit = rows.singleWhere((r) => r.accountId == mashreqCardId);
+      expect(debit.direction, 'debit');
+      expect(tagsOf(debit), contains('$linkTagPrefix${credit.id}'));
+      for (final r in rows) {
+        expect(r.categoryId, 'cc_payment');
+        expect(r.excludeFromBudget, isTrue);
+      }
+    });
+  });
 }

@@ -26,6 +26,7 @@ class VoiceDraft {
     this.daysAgo = 0,
     this.splitWith = const [],
     this.paidBy,
+    this.repaidBy,
   });
 
   final String transcript;
@@ -60,6 +61,12 @@ class VoiceDraft {
   /// Someone in [splitWith] who paid instead of me; null when I paid.
   final String? paidBy;
 
+  /// A person who gave me money ("got 200 back from Omar", "Omar paid me
+  /// back 150"). The draft is money in, filed as Other Income; when saved,
+  /// the app offers it against an open split with them, and only then is it
+  /// a split payback instead of income.
+  final String? repaidBy;
+
   bool get isSplit => splitWith.isNotEmpty;
 
   /// Saved straight away, no form: an AED amount was heard.
@@ -82,13 +89,90 @@ class VoiceDraft {
         daysAgo: daysAgo,
         splitWith: splitWith,
         paidBy: paidBy,
+        repaidBy: repaidBy,
       );
 
   @override
   String toString() =>
       'VoiceDraft($amount $currency, $merchant, $categoryId, income=$income, '
-      'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy)';
+      'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy'
+      '${repaidBy == null ? '' : ', repaidBy=$repaidBy'})';
 }
+
+// ---- money back from a person ----------------------------------------------
+
+final _backFrom = RegExp(
+  r'\b(?:got|get|getting|received|receive|recieved|had|took)\b(?: [a-z]+){0,2}? '
+  r'back from ([a-z]+(?: [a-z]+){0,3})',
+);
+final _receivedFrom = RegExp(
+  r'\b(?:received|recieved|got|receive)(?: aed| usd)? from ([a-z]+(?: [a-z]+){0,3})',
+);
+final _theyPaidMe = RegExp(
+  r'\b([a-z]+(?: [a-z]+)?) (?:paid|sent|gave|transferred|returned|repaid)'
+  r' (?:me back|back|me)\b',
+);
+
+/// Who is giving money back, when the words say so; null otherwise. A shop,
+/// an employer or a refund is not a person.
+String? _repaidBy(String rest) {
+  final t = ' ${rest.replaceAll(_ws, ' ').trim()} ';
+  final m = _backFrom.firstMatch(t) ?? _receivedFrom.firstMatch(t);
+  var raw = m?[1];
+  if (raw == null) {
+    final p = _theyPaidMe.firstMatch(t);
+    if (p != null) {
+      // "omar paid me back": the last word before the verb is the name
+      // ("my friend omar", "i got omar"); never "i" or "we".
+      raw = p[1]!.split(' ').last;
+    }
+  }
+  if (raw == null) return null;
+  raw = raw.replaceFirst(RegExp(r'^(?:my|our|the) '), '');
+  final names = _names(raw);
+  final n = names.firstOrNull?.trim();
+  if (n == null || n.isEmpty || n.length < 2) return null;
+  if (_notPeople.contains(n.split(' ').first)) return null;
+  if (_filler.hasMatch(n) && n.split(' ').length == 1) return null;
+  // A shop or service ("got 50 back from noon") is a refund, not a person.
+  if (matchEntry(n.toUpperCase()) != null) return null;
+  return n;
+}
+
+const _notPeople = {
+  'work',
+  'office',
+  'company',
+  'employer',
+  'client',
+  'clients',
+  'job',
+  'salary',
+  'bank',
+  'refund',
+  'cashback',
+  'insurance',
+  'government',
+  'tax',
+  'atm',
+  'account',
+  'savings',
+  'card',
+  'store',
+  'shop',
+  'airline',
+  'hotel',
+  'i',
+  'we',
+  'you',
+  'they',
+  'he',
+  'she',
+  'it',
+  'someone',
+  'friend',
+  'my',
+};
 
 // ---- numbers ------------------------------------------------------------------------
 
@@ -583,7 +667,7 @@ final _filler = RegExp(
 /// Says money came in.
 final _incomeWords = RegExp(
   r'\b(?:received|receive|got paid|earned|earn|salary|income|bonus|'
-  r'credited|refund(?:ed)?)\b',
+  r'credited|refund(?:ed)?|back(?= from\b))\b',
 );
 
 /// How it was paid: "on my mashreq card", "with the enbd credit card",
@@ -783,6 +867,24 @@ VoiceDraft parseVoiceEntry(
       ? s
       : s.replaceRange(amountAt, amountAt + amountText.length, ' ');
 
+  // Money a person gave me: "got 200 back from omar", "omar paid me back
+  // 150", "received 50 from sara". Money in, never a split of my own and
+  // never salary.
+  final repaid = _repaidBy(rest);
+  if (repaid != null) {
+    final who = _matchPerson(repaid, knownPeople);
+    return VoiceDraft(
+      transcript: transcript,
+      amount: amount,
+      currency: currency,
+      merchant: who,
+      categoryId: 'other_income',
+      income: true,
+      daysAgo: daysAgo,
+      repaidBy: who,
+    );
+  }
+
   // Split: "split with kp equally", "split equally between kp and ali",
   // "kp paid 100 at vox split".
   var splitWith = <String>[];
@@ -792,7 +894,7 @@ VoiceDraft parseVoiceEntry(
       RegExp(r'\bpaid by ([a-z]+(?: [a-z]+)?)').firstMatch(rest) ??
       // "carrefour paid with cash" is how I paid, not who.
       RegExp(
-        r'\b([a-z]+) paid\b(?! (?:with|using|on|in|via|through|by card)\b)',
+        r'\b(?!got\b|get\b|getting\b)([a-z]+) paid\b(?! (?:with|using|on|in|via|through|by card)\b)',
       ).firstMatch(rest);
   if (hasSplit || paidByMatch != null) {
     final listMatch =

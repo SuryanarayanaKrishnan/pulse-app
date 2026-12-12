@@ -95,7 +95,7 @@ const _cases = <(String?, String, int?, String)>[
   (
     'EI SMS',
     'Dear Customer, we confirm receipt of your payment of AED 1,250.00 towards your credit card ending 4521.',
-    null,
+    125000,
     'c',
   ),
   (
@@ -682,8 +682,8 @@ const _cases = <(String?, String, int?, String)>[
   (
     'EI SMS',
     'Dear Customer, we acknowledge receipt of your payment of AED 2,750.00 for card ending 4521.',
-    null,
-    'd',
+    275000,
+    'c',
   ),
   (
     'FAB',
