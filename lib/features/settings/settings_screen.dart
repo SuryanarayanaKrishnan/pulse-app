@@ -178,28 +178,17 @@ class SettingsScreen extends ConsumerWidget {
 
 /// Signing out clears this phone completely, so ask once first.
 Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Sign out and clear this phone?'),
-      content: const Text(
+  final ok = await confirmAction(
+    context,
+    title: 'Sign out and clear this phone?',
+    message:
         'Everything stored on this phone is removed: your transactions, cards, '
         'budgets and settings. If you have a backup you can restore it after '
         'signing back in.',
-      ),
-      actions: [
-        TextButton(
-          key: const Key('sign_out_cancel'),
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          key: const Key('sign_out_confirm'),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Sign out'),
-        ),
-      ],
-    ),
+    cancel: 'Cancel',
+    confirm: 'Sign out',
+    cancelKey: const Key('sign_out_cancel'),
+    confirmKey: const Key('sign_out_confirm'),
   );
   if (ok != true) return;
   final holder = ref.read(databaseHolderProvider.notifier);
