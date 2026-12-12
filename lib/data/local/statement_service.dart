@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -97,6 +98,12 @@ class PdfrxTextExtractor implements PdfTextExtractor {
 
 // ---- locked files -------------------------------------------------------------
 
+/// How long a locked PDF waits for its password before it is deleted.
+const lockedFileMaxAge = Duration(days: 30);
+
+/// Passwords tried on one locked PDF whose bank cannot be told.
+const maxUnlockAttempts = 12;
+
 /// Keeps a locked PDF (still encrypted) until a password opens it, then it is
 /// deleted. Parsed statements keep only their numbers, never the file.
 abstract class LockedFileStore {
@@ -115,17 +122,57 @@ class MemoryLockedFileStore implements LockedFileStore {
   Future<void> remove(String id) async => _files.remove(id);
 }
 
+/// Locked PDFs live here, in the app's private folder. On iOS the folder is
+/// kept out of iCloud and computer backups (Android's backup rules already
+/// copy nothing but the recovery file). Reset deletes the folder, and a file
+/// nobody unlocked in [lockedFileMaxAge] is deleted the next time one is kept.
 class PrivateLockedFileStore implements LockedFileStore {
-  Future<File> _file(String id) async {
+  PrivateLockedFileStore({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+  final DateTime Function() _clock;
+  static const _files = MethodChannel('pulse/files');
+
+  static Future<Directory> _dir() async {
     final base = await getApplicationSupportDirectory();
-    final dir = Directory(p.join(base.path, 'locked_statements'));
-    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return Directory(p.join(base.path, 'locked_statements'));
+  }
+
+  /// Deletes every locked statement file (Reset everything).
+  static Future<void> wipeAll() async {
+    final dir = await _dir();
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  }
+
+  Future<File> _file(String id) async {
+    final dir = await _dir();
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+      if (Platform.isIOS) {
+        try {
+          await _files.invokeMethod<bool>('excludeFromBackup', {
+            'path': dir.path,
+          });
+        } on Object catch (e) {
+          debugPrint('Could not keep locked statements out of backup: $e');
+        }
+      }
+    }
     return File(p.join(dir.path, '$id.pdf'));
   }
 
+  Future<void> _pruneOld(Directory dir) async {
+    final cutoff = _clock().subtract(lockedFileMaxAge);
+    for (final f in dir.listSync().whereType<File>()) {
+      if (f.statSync().modified.isBefore(cutoff)) await f.delete();
+    }
+  }
+
   @override
-  Future<void> put(String id, Uint8List bytes) async =>
-      (await _file(id)).writeAsBytes(bytes, flush: true);
+  Future<void> put(String id, Uint8List bytes) async {
+    final f = await _file(id);
+    await _pruneOld(f.parent);
+    await f.writeAsBytes(bytes, flush: true);
+  }
 
   @override
   Future<Uint8List?> get(String id) async {
@@ -246,22 +293,36 @@ class LocalStatementService {
     if (changed) await db.putSetting(_handledKey, jsonEncode(handled.toList()));
   }
 
-  Future<List<String>> _candidates(String? institution) async {
+  /// Passwords to try on a locked PDF. A statement whose bank is known gets
+  /// only that bank's saved password and the ones its rule builds from the
+  /// user's details; another bank's password is never tried on it. Only when
+  /// the bank cannot be told are all saved passwords tried, at most
+  /// [maxUnlockAttempts] in all.
+  Future<({List<String> list, bool hadSaved})> _candidates(
+    String? institution,
+  ) async {
     final saved = await passwords.saved();
-    // Known bank: its password first. Unknown: every saved one.
-    final ordered = [
-      ...saved.where((s) => s.institution == institution),
-      ...saved.where((s) => s.institution != institution),
-    ];
-    final out = [for (final s in ordered) ?await passwords.read(s.institution)];
-    // Then the ones the user's own details give for this bank.
+    final mine = institution == null
+        ? saved
+        : saved.where((s) => s.institution == institution);
+    final out = <String>[];
+    for (final s in mine) {
+      final pw = await passwords.read(s.institution);
+      if (pw != null && pw.isNotEmpty && !out.contains(pw)) out.add(pw);
+    }
+    final hadSaved = out.isNotEmpty;
     final details = await passwords.readDetails();
     if (details != null) {
       for (final p in derivedPasswords(institution, details)) {
         if (!out.contains(p)) out.add(p);
       }
     }
-    return out;
+    return (
+      list: out.length > maxUnlockAttempts
+          ? out.sublist(0, maxUnlockAttempts)
+          : out,
+      hadSaved: hadSaved,
+    );
   }
 
   /// Reads a statement file of any supported kind (PDF, CSV, Excel .xlsx,
@@ -467,14 +528,15 @@ class LocalStatementService {
       return (e, null);
     }
 
-    final candidates = await _candidates(institution);
-    final read = await _extractor.extract(bytes, candidates);
+    final (:list, :hadSaved) = await _candidates(institution);
+    final read = await _extractor.extract(bytes, list);
     switch (read.status) {
       case PdfReadStatus.needsPassword:
         await _locked.put(id, bytes);
         await setStatus('needs_password');
         return (
-          candidates.isEmpty
+          // Only say a saved password failed when one for this bank was tried.
+          !hadSaved
               ? StatementImportException(
                   StatementProblem.passwordNeeded,
                   'This statement is locked with a password.',

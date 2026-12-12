@@ -247,8 +247,9 @@ const dataFlows = <DataFlow>[
     trigger: FlowTrigger.automaticNoPersonalData,
     leaves:
         'Nothing about you. The phone downloads the latest card catalog, '
-        'tips, bank-message wordings and feature switches. Each is checked '
-        'against a signature before it is used.',
+        'card news and combos, tips, bank-message wordings and feature '
+        'switches. Each is checked against a signature before it is used. '
+        'Opening a news source opens that page in your browser.',
     never:
         'Anything from your ledger. Whether a feature switch applies to '
         'you is decided on the phone.',
@@ -258,6 +259,7 @@ const dataFlows = <DataFlow>[
       'lib/core/packs/content_packs.dart',
       'lib/data/local/catalog_service.dart',
       'lib/features/cards/welcome_offers_section.dart',
+      'lib/features/cards/card_news_section.dart',
     ],
   ),
   DataFlow(

@@ -477,6 +477,10 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
   bool _detailsSaved = false;
   bool _showDetails = false;
 
+  /// Birth date, mobile, name and card digits build bank passwords, so they
+  /// are hidden like one until the person asks to see them.
+  bool _hideDetails = true;
+
   @override
   void initState() {
     super.initState();
@@ -555,8 +559,11 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
   Future<void> _save() async {
     if (_inst == null || _pw.text.isEmpty) return;
     setState(() => _busy = true);
+    final store = ref.read(statementPasswordStoreProvider);
+    // A mistyped new password must not cost the one that already works.
+    final previous = await store.read(_inst!);
     try {
-      await ref.read(statementPasswordStoreProvider).save(_inst!, _pw.text);
+      await store.save(_inst!, _pw.text);
       _pw.clear();
       // Locked statements waiting for this password open now.
       await ref.read(localStatementServiceProvider)?.retryLocked();
@@ -572,7 +579,11 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
         );
         if (still) {
           // Wrong password: keep the sheet open and say so, no scary error.
-          await ref.read(statementPasswordStoreProvider).remove(_inst!);
+          if (previous != null && previous.isNotEmpty) {
+            await store.save(_inst!, previous);
+          } else {
+            await store.remove(_inst!);
+          }
           ref.invalidate(statementPasswordsProvider);
           if (mounted) {
             setState(
@@ -673,6 +684,9 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
               else ...[
                 TextField(
                   key: const Key('details_dob'),
+                  obscureText: _hideDetails,
+                  enableSuggestions: false,
+                  autocorrect: false,
                   controller: _dob,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
@@ -683,6 +697,9 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                 const SizedBox(height: Space.sm),
                 TextField(
                   key: const Key('details_mobile'),
+                  obscureText: _hideDetails,
+                  enableSuggestions: false,
+                  autocorrect: false,
                   controller: _mobile,
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
@@ -693,8 +710,10 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                 const SizedBox(height: Space.sm),
                 TextField(
                   key: const Key('details_name'),
-                  controller: _first,
+                  obscureText: _hideDetails,
+                  enableSuggestions: false,
                   autocorrect: false,
+                  controller: _first,
                   decoration: const InputDecoration(
                     labelText: 'First name',
                     hintText: 'As printed on the card',
@@ -703,6 +722,9 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                 const SizedBox(height: Space.sm),
                 TextField(
                   key: const Key('details_card6'),
+                  obscureText: _hideDetails,
+                  enableSuggestions: false,
+                  autocorrect: false,
                   controller: _card6,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
@@ -710,7 +732,20 @@ class _PasswordSheetState extends ConsumerState<PasswordSheet> {
                     hintText: 'Card: last 6. Account: middle 6 of the number',
                   ),
                 ),
-                const SizedBox(height: Space.sm),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('details_show'),
+                    onPressed: () =>
+                        setState(() => _hideDetails = !_hideDetails),
+                    icon: Icon(
+                      _hideDetails
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    label: Text(_hideDetails ? 'Show details' : 'Hide details'),
+                  ),
+                ),
                 Text(
                   'All optional. Fill in only what your bank uses for the password.',
                   style: context.tt.bodySmall,

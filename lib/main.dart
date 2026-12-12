@@ -121,6 +121,8 @@ Future<void> main() async {
     'parser_rules',
     'source_status',
     'capture_setup',
+    'card_combos',
+    'card_news',
   ]);
   // Bank-text wordings from the pack (bundled or last verified download).
   applyParserRules(defaultParserRegistry, packs.pack('parser_rules'));
