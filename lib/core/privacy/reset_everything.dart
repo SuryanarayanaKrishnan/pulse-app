@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/local/database.dart';
+import '../../data/local/statement_service.dart' show PrivateLockedFileStore;
 import '../../features/auth/session.dart';
 
 /// Set by `main.dart`: starts the app again from scratch (reopens storage,
@@ -40,11 +42,13 @@ Future<void> wipeSecureStorage(FlutterSecureStorage storage) async {
 
 /// Sign out and forget everything on this phone: the account, the ledger,
 /// every preference and first-run step (so onboarding starts again), the
-/// statement passwords and household key. Then restarts the app.
+/// statement passwords, locked statement PDFs waiting for one, and the
+/// household key. Then restarts the app.
 Future<void> resetEverything({
   required SessionController session,
   PulseDatabase? db,
   FlutterSecureStorage? secure,
+  Future<void> Function()? wipeLockedFiles,
 }) async {
   try {
     await session.signOut();
@@ -53,6 +57,11 @@ Future<void> resetEverything({
   final prefs = await SharedPreferences.getInstance();
   await prefs.clear();
   await wipeSecureStorage(secure ?? const FlutterSecureStorage());
+  if (!kIsWeb) {
+    try {
+      await (wipeLockedFiles ?? PrivateLockedFileStore.wipeAll)();
+    } catch (_) {}
+  }
   final restart = appRestartHook;
   if (restart != null) await restart();
 }

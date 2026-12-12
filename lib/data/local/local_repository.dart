@@ -3062,7 +3062,8 @@ class LocalPulseRepository
     // statement PDF and its password stay here.
     if (svc == null) {
       throw const ApiException(
-        message: 'Statements are read on your phone. Open Pulse there to add one.',
+        message:
+            'Statements are read on your phone. Open Pulse there to add one.',
         code: 'statement_local_only',
       );
     }
