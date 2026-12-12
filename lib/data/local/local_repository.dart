@@ -1223,6 +1223,11 @@ class LocalPulseRepository
         MerchantTotal(e.key, e.value.$1, _aed(e.value.$2), e.value.$3),
     ]..sort((a, b) => b.total.compareTo(a.total));
 
+    final todaySpend = [
+      for (final t in spend)
+        if (toDubaiDate(t.postedAt) == today) t,
+    ];
+
     return BudgetOverview(
       planned: _aed(planned),
       spent: _aed(spent),
@@ -1235,6 +1240,10 @@ class LocalPulseRepository
       byAccount: byAccount,
       autoCaptured: spend.where((t) => txSourceFor(t.source).automatic).length,
       manual: spend.where((t) => !txSourceFor(t.source).automatic).length,
+      spentToday: _aed(
+        todaySpend.fold<int>(0, (a, t) => a + t.amountMinor).clamp(0, 1 << 40),
+      ),
+      paymentsToday: todaySpend.where((t) => t.amountMinor > 0).length,
     );
   }
 

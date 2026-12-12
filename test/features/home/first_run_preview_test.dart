@@ -41,7 +41,7 @@ void main() {
     final app = await launchApp(
       tester,
       data: QaData.empty,
-      location: '/',
+      location: '/home',
       size: const Size(786, 1704),
       dpr: 2,
     );
