@@ -136,25 +136,14 @@ class _BackupSetupScreenState extends ConsumerState<BackupSetupScreen> {
     } on BackupAlreadyExists {
       if (!mounted) return;
       _go(_Step.destination);
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('This account already has a backup'),
-          content: const Text(
+      final ok = await confirmAction(
+        context,
+        title: 'This account already has a backup',
+        message:
             'To use it on this phone, cancel and choose "Restore from backup" when setting up Pulse. '
             'Or replace it: the old cloud backup is permanently deleted and a new one starts from this phone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Replace it'),
-            ),
-          ],
-        ),
+        cancel: 'Cancel',
+        confirm: 'Replace it',
       );
       if (ok == true && mounted) await _finish(replace: true);
     } on WrongPassphrase {

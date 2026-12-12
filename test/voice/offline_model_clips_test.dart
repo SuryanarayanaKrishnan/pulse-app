@@ -67,6 +67,7 @@ void main() {
           text,
           knownPeople: _people,
           knownMerchants: merchants,
+          spoken: true,
         );
         final m = clipKey(d.merchant ?? '');
         final want = clipKey(r[3]);
@@ -111,6 +112,7 @@ void main() {
       final carrefour = parseVoiceEntry(
         r.heard['s01_us_f_clean.wav']!,
         knownPeople: _people,
+        spoken: true,
       );
       expect(carrefour.amount, 50);
       expect(carrefour.merchant, 'Carrefour');
@@ -129,6 +131,7 @@ void main() {
         r.heard['s37_in_m2_clean.wav']!,
         knownPeople: _people,
         knownMerchants: _history,
+        spoken: true,
       );
       expect(sham.amount, 100);
       expect(sham.merchant, 'Set Al Sham');
@@ -137,6 +140,7 @@ void main() {
         r.heard['s02_gb_m_noisy.wav']!,
         knownPeople: _people,
         knownMerchants: _history,
+        spoken: true,
       );
       expect(vox.amount, 100);
       expect(vox.splitWith, ['KP']);

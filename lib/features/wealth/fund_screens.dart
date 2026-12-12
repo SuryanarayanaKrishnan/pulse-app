@@ -712,22 +712,12 @@ class _FundDetailScreenState extends ConsumerState<FundDetailScreen> {
                 destructive: true,
                 secondary: true,
                 onPressed: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: Text('Delete ${f.name}?'),
-                      content: const Text('It is removed from your net worth.'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Cancel'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Delete'),
-                        ),
-                      ],
-                    ),
+                  final ok = await confirmAction(
+                    context,
+                    title: 'Delete ${f.name}?',
+                    message: 'It is removed from your net worth.',
+                    cancel: 'Cancel',
+                    confirm: 'Delete',
                   );
                   if (ok != true) return;
                   await svc.deleteFund(f.id);

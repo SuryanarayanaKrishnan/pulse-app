@@ -175,25 +175,14 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
     final flow = await _getFlow();
     if (await flow.hasExistingData()) {
       if (!mounted) return;
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Replace what is on this phone?'),
-          content: const Text(
+      final ok = await confirmAction(
+        context,
+        title: 'Replace what is on this phone?',
+        message:
             'This phone already has data in Pulse. Restoring replaces it with the backup. '
             'A safety copy of the current data is kept for 7 days.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Replace'),
-            ),
-          ],
-        ),
+        cancel: 'Cancel',
+        confirm: 'Replace',
       );
       if (ok != true) return;
     }

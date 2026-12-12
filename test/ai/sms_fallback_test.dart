@@ -143,11 +143,10 @@ void main() {
       ]),
       store: LearnedTemplateStore(MemoryKvStore()),
     );
-    // 99999.00 does appear in the text, so validation passes on the number; the
-    // review inbox shows low confidence. The guard is that numbers must be
-    // present, not that the model is right.
+    // 99999.00 does appear in the text, but the message says "spent" and the
+    // model said money came in: the direction guard throws the answer out.
     final p = await ai.parse(sms);
-    expect(p?.confidence, lessThan(0.7));
+    expect(p, isNull);
+    expect(ai.lastOutcome, SmsAiOutcome.failedChecks);
   });
 }
-
