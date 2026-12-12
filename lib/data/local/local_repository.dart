@@ -1059,11 +1059,7 @@ class LocalPulseRepository
     final raw = await db.setting(_salaryKey);
     if (raw == null || raw.isEmpty) return null;
     try {
-      final m = jsonDecode(raw) as Map;
-      final a = m['amountMinor'] as int, d = m['day'] as int;
-      return a > 0 && d >= 1 && d <= 31
-          ? ManualSalary(amountMinor: a, day: d)
-          : null;
+      return ManualSalary.fromJson(jsonDecode(raw) as Map);
     } on Object {
       return null;
     }
@@ -1073,9 +1069,7 @@ class LocalPulseRepository
   Future<void> setManualSalary(ManualSalary? salary) async {
     await db.putSetting(
       _salaryKey,
-      salary == null
-          ? ''
-          : jsonEncode({'amountMinor': salary.amountMinor, 'day': salary.day}),
+      salary == null ? '' : jsonEncode(salary.toJson()),
     );
     await _planSalary();
   }
@@ -1156,9 +1150,10 @@ class LocalPulseRepository
       if (real.amountMinor != s.amountMinor &&
           real.amountMinor >= 50000 &&
           real.currency == 'AED') {
+        // The real credit is one payday's pay: frequency and employer stay.
         await db.putSetting(
           _salaryKey,
-          jsonEncode({'amountMinor': real.amountMinor, 'day': s.day}),
+          jsonEncode(s.copyWith(amountMinor: real.amountMinor).toJson()),
         );
       }
       return;
@@ -1176,11 +1171,13 @@ class LocalPulseRepository
           TransactionsCompanion.insert(
             id: planId,
             accountId: acct.id,
-            amountMinor: s.amountMinor,
+            // Pay that is not monthly is projected as its monthly figure
+            // (the budget month is unchanged).
+            amountMinor: s.monthlyMinor,
             direction: 'credit',
             categoryId: Value(await _categoryId(SpendCategory.salary)),
-            merchantRaw: const Value('Salary'),
-            merchantNormalized: const Value('Salary'),
+            merchantRaw: Value(s.employer ?? 'Salary'),
+            merchantNormalized: Value(s.employer ?? 'Salary'),
             notes: const Value(
               'Added from the salary you entered. Replaced when the real credit arrives.',
             ),

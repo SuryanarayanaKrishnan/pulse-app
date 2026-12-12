@@ -335,13 +335,85 @@ class ForeignAmount {
   final bool approximate;
 }
 
-/// A salary the user typed in: the amount and the day of the month it lands.
+/// How often pay lands.
+enum PayFrequency {
+  weekly('Weekly', 'a week', 52),
+  fortnightly('Every two weeks', 'every two weeks', 26),
+  monthly('Monthly', 'a month', 12),
+  quarterly('Quarterly', 'a quarter', 4);
+
+  const PayFrequency(this.label, this.per, this.perYear);
+  final String label;
+
+  /// "AED 5,000 a week".
+  final String per;
+
+  /// Paydays in a year.
+  final int perYear;
+
+  static PayFrequency parse(Object? s) => switch (s) {
+    'weekly' => weekly,
+    'fortnightly' => fortnightly,
+    'quarterly' => quarterly,
+    _ => monthly,
+  };
+}
+
+/// A salary the user typed in: the amount each payday, how often it lands,
+/// the day of the month it lands and (optionally) who pays it.
 class ManualSalary {
-  const ManualSalary({required this.amountMinor, required this.day});
+  const ManualSalary({
+    required this.amountMinor,
+    required this.day,
+    this.frequency = PayFrequency.monthly,
+    this.employer,
+  });
+
+  /// What lands each payday.
   final int amountMinor;
 
-  /// 1 to 31; shorter months use their last day.
+  /// 1 to 31; shorter months use their last day. For pay that is not
+  /// monthly, a day it landed on (the budget month still starts on it).
   final int day;
+  final PayFrequency frequency;
+
+  /// Who pays it ("Example Co"). Null when not given.
+  final String? employer;
+
+  /// The same pay as a monthly figure: what income projections and the debt
+  /// burden use. AED 1,000 a week is about AED 4,333 a month.
+  int get monthlyMinor => frequency == PayFrequency.monthly
+      ? amountMinor
+      : (amountMinor * frequency.perYear / 12).round();
+
+  ManualSalary copyWith({int? amountMinor, int? day}) => ManualSalary(
+    amountMinor: amountMinor ?? this.amountMinor,
+    day: day ?? this.day,
+    frequency: frequency,
+    employer: employer,
+  );
+
+  /// As kept in the `salary.manual` setting. A monthly salary with no
+  /// employer is written exactly as before (amount and day only).
+  Map<String, Object?> toJson() => {
+    'amountMinor': amountMinor,
+    'day': day,
+    if (frequency != PayFrequency.monthly) 'frequency': frequency.name,
+    if (employer case final e? when e.trim().isNotEmpty) 'employer': e.trim(),
+  };
+
+  /// Reads [toJson], and the older `{amountMinor, day}`. Null when invalid.
+  static ManualSalary? fromJson(Map<Object?, Object?> m) {
+    final a = m['amountMinor'], d = m['day'];
+    if (a is! int || d is! int || a <= 0 || d < 1 || d > 31) return null;
+    final e = m['employer'];
+    return ManualSalary(
+      amountMinor: a,
+      day: d,
+      frequency: PayFrequency.parse(m['frequency']),
+      employer: e is String && e.trim().isNotEmpty ? e.trim() : null,
+    );
+  }
 }
 
 /// One page of a cursor-paginated transaction listing.
