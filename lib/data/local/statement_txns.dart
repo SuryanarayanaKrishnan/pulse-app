@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' as dd;
 import '../../core/engine/institutions.dart';
+import '../../core/engine/own_transfers.dart' show mergedIntoTagPrefix;
 import '../../core/engine/salary.dart';
 import '../../core/engine/statement_parser.dart';
 import '../../core/engine/superapps.dart';
@@ -233,7 +234,10 @@ Future<StatementTxnResult> importStatementTransactions(
         in await (db.select(db.transactions)..where(
               (t) =>
                   t.accountId.equals(acct.id) &
-                  t.deletedAt.isNull() &
+                  // A card bill's debit folded into the card's receipt is
+                  // still the bank's line for that payment.
+                  (t.deletedAt.isNull() |
+                      t.tags.like('%"$mergedIntoTagPrefix%')) &
                   t.statementLocked.equals(false) &
                   t.postedAt.isBetweenValues(
                     atDate(first.addDays(-dd.dateWindowDays - 1)),
@@ -336,6 +340,31 @@ Future<StatementTxnResult> importStatementTransactions(
           ),
         );
         txId = m.id;
+        // The folded debit's line links to the card's payment line.
+        final into = mergedInto(m);
+        if (into != null) {
+          final keep = await (db.select(
+            db.transactions,
+          )..where((t) => t.id.equals(into))).getSingleOrNull();
+          if (keep != null) {
+            final ks = [for (final s in jsonDecode(keep.sources) as List) '$s'];
+            await (db.update(
+              db.transactions,
+            )..where((t) => t.id.equals(into))).write(
+              TransactionsCompanion(
+                sources: Value(
+                  jsonEncode(
+                    {
+                      ...(ks.isEmpty ? [keep.source] : ks),
+                      'statement',
+                    }.toList(),
+                  ),
+                ),
+              ),
+            );
+            txId = into;
+          }
+        }
         lineTx[i] = (txId, 'linked');
         merged++;
       } else {
