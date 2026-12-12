@@ -144,12 +144,17 @@ class ImportedTransaction {
     required this.category,
     this.isIncome = false,
     this.monthlyTotal = false,
+    this.note = '',
   });
   final DateTime date;
   final String merchant;
   final int amountMinor;
   final SpendCategory category;
   final bool isIncome;
+
+  /// The sheet row's own words, preserved: comment, method, split id and
+  /// source, so nothing the user recorded is lost on the way in.
+  final String note;
 
   /// One figure for a whole month (a budget grid's Actual row), not a single
   /// payment.

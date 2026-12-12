@@ -1203,6 +1203,7 @@ class LocalPulseRepository
                 categoryId: Value(catId),
                 merchantRaw: Value(name),
                 merchantNormalized: Value(name),
+                notes: t.note.isEmpty ? const Value.absent() : Value(t.note),
                 // Noon in Dubai on the sheet's day, whatever zone the phone is in.
                 postedAt: atDate(
                   CalDate(t.date.year, t.date.month, t.date.day),
