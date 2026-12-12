@@ -148,24 +148,25 @@ final _sentenceEnd = RegExp(r'(?<=[.!?])\s+|\s*\n+\s*');
 /// Money that already moved: a spend, or a credit in the past tense
 /// ("has been credited"), never "will be credited".
 final _completedAlert = RegExp(
-  r'\b(?:purchase of|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment|(?:has been|was|is) (?:credited|refunded|reversed)|credited (?:to|with))\b',
+  r'\b(?:purchase of|refund of|thank you for using|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment|(?:has been|was|is) (?:credited|refunded|reversed)|credited (?:to|with))\b',
   caseSensitive: false,
 );
 
-/// The text without its offer sentences ([_offerOnly]), or null when nothing
-/// but offers is left. A real alert can carry an offer footer ("Purchase of
-/// AED 450.00 ... at SHARAF DG. Convert this purchase to 0% EMI: reply EMI."):
-/// the alert still books, read without the footer, and the offer never does
-/// (Muse on #274).
+/// The text without its footer sentences, or null when nothing but offers
+/// is left. A footer sentence is an offer ([_offerOnly]) or an advert or
+/// notice line that moves no money. A real alert can carry one ("Purchase of
+/// AED 450.00 ... at SHARAF DG. Convert this purchase to 0% EMI: reply
+/// EMI."): the alert still books, read without the footer, and the offer
+/// never does (Muse on #274 and #286).
 String? withoutOfferSentences(String text) {
-  if (!_offerOnly.hasMatch(text)) return text;
-  final kept = text
-      .split(_sentenceEnd)
-      .where((s) => s.trim().isNotEmpty && !_offerOnly.hasMatch(s))
-      .join(' ')
-      .trim();
-  if (kept.isEmpty || !_completedAlert.hasMatch(kept)) return null;
-  return kept;
+  final parts = text.split(_sentenceEnd).where((s) => s.trim().isNotEmpty);
+  bool footer(String s) =>
+      _offerOnly.hasMatch(s) ||
+      (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
+  if (!parts.any(footer)) return text;
+  final kept = parts.where((s) => !footer(s)).join(' ').trim();
+  if (kept.isNotEmpty && _completedAlert.hasMatch(kept)) return kept;
+  return _offerOnly.hasMatch(text) ? null : text;
 }
 
 /// Adverts, statement notices and transfers between the person's own
