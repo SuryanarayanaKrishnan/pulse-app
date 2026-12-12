@@ -182,7 +182,12 @@ class Transaction {
     this.othersShare = 0,
     this.foreign,
     this.refund = false,
+    this.edited = false,
   });
+
+  /// You changed its name, amount or day by hand. Pulse keeps your fix: a
+  /// later alert or statement line for it does not write over it.
+  final bool edited;
 
   /// Money given back for an earlier purchase (a credit tagged as a refund).
   /// It lowers that category's spending instead of counting as income.
@@ -276,12 +281,18 @@ class Transaction {
     bool clearTransfer = false,
     String? cardId,
     String? accountLabel,
+    double? amount,
+    DateTime? date,
+    bool? edited,
+
+    /// Drops [foreign] and makes the payment AED (its amount was typed in AED).
+    bool clearForeign = false,
   }) => Transaction(
     id: id,
     merchant: merchant ?? this.merchant,
-    amount: amount,
+    amount: amount ?? this.amount,
     category: category ?? this.category,
-    date: date,
+    date: date ?? this.date,
     source: source,
     cardId: cardId ?? this.cardId,
     accountLabel: accountLabel ?? this.accountLabel,
@@ -297,11 +308,21 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
-    currency: currency,
+    currency: clearForeign ? 'AED' : currency,
     othersShare: othersShare,
-    foreign: foreign,
+    foreign: clearForeign ? null : foreign,
     refund: refund,
+    edited: edited ?? this.edited,
   );
+}
+
+/// What [PulseRepository.editTransaction] needs to put a payment back exactly
+/// as it was (the Undo). [before] is the repository's own copy of the
+/// payment; only the repository that made it reads it.
+class TxEditUndo {
+  const TxEditUndo(this.txId, this.before);
+  final String txId;
+  final Object before;
 }
 
 /// A payment's original amount in another currency.
