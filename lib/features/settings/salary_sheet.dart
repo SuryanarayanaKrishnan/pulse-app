@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/money.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
@@ -37,8 +38,7 @@ class _SalarySheetState extends ConsumerState<SalarySheet> {
   }
 
   double? get _amt {
-    final a = double.tryParse(_amount.text.trim().replaceAll(',', ''));
-    return (a == null || a <= 0 || !a.isFinite) ? null : a;
+    return Money.parseTyped(_amount.text);
   }
 
   int? get _dayNum {

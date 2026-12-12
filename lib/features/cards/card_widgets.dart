@@ -82,7 +82,7 @@ class _WhichCardSheetState extends ConsumerState<WhichCardSheet> {
   Widget build(BuildContext context) {
     final c = context.pc;
     final cards = ref.watch(myCardsProvider).value ?? const [];
-    final amount = double.tryParse(_amount.text.replaceAll(',', ''));
+    final amount = Money.parseTyped(_amount.text);
     final advice = adviseCard(cards, _cat, amount: amount);
     return SheetScaffold(
       title: 'Which card should I use?',
