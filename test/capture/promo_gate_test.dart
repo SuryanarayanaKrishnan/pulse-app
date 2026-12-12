@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/engine/bank_email.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
+import 'package:pulse/core/engine/types.dart';
 
 /// Muse #268 and #270: offers that quote a purchase or a credit must never
 /// book money, and real alerts next to them still must. All text synthetic.
@@ -47,6 +48,27 @@ void main() {
         'Mashreq',
         'Cashback of AED 32.50 will be credited to your card ending 1234 if you spend AED 1,000 this month.',
       ),
+      // Muse's further variants on #274.
+      'split into instalments': () => sms(
+        'ENBD',
+        'Split your AED 1,200 purchase into 12 instalments of AED 100. Tap to activate.',
+      ),
+      'pay in easy instalments': () => sms(
+        'ENBD',
+        'Pay your AED 1,200 purchase in easy instalments of AED 100.',
+      ),
+      'cashback when you spend': () => sms(
+        'Mashreq',
+        'Cashback of AED 32.50 will be credited to your card ending 1234 when you spend AED 1,000 this month.',
+      ),
+      'eligible for personal finance': () => sms(
+        'ADCB',
+        'Your card ending 1234 is eligible for AED 80,000 personal finance. Amount credited on approval.',
+      ),
+      'offer on its own lines': () => sms(
+        'EmiratesIslamic',
+        'Convert your AED 2,000 purchase to 0% EMI\nReply YES\nEmirates Islamic',
+      ),
     };
     for (final e in ads.entries) {
       test(e.key, () => expect(e.value(), isNull));
@@ -85,6 +107,54 @@ void main() {
         'Your account ending 5678 has been credited with AED 80,000.00 (loan disbursement).',
       );
       expect(t, isNotNull);
+    });
+  });
+
+  group('a real alert with an offer footer books the alert only (Muse on #274)', () {
+    test('purchase plus EMI footer', () {
+      final t = sms(
+        'ENBD',
+        'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI. Convert this purchase to 0% EMI over 12 months: reply EMI.',
+      );
+      expect(t?.amountMinor, 45000);
+      expect(t?.direction, Direction.debit);
+      expect(t?.merchantRaw, contains('SHARAF DG'));
+    });
+
+    test('purchase plus pre-approved limit footer', () {
+      final t = sms(
+        'ENBD',
+        'Purchase of AED 120.00 with Credit Card ending 1234 at NOON.COM. You are eligible for a pre-approved limit increase to AED 40,000.',
+      );
+      expect(t?.amountMinor, 12000);
+      expect(t?.direction, Direction.debit);
+    });
+
+    test('cashback credit plus prize draw footer', () {
+      final t = sms(
+        'Mashreq',
+        'Cashback of AED 32.50 has been credited to your card ending 1234. Win AED 100,000 in our grand draw.',
+      );
+      expect(t?.amountMinor, 3250);
+      expect(t?.direction, Direction.credit);
+    });
+
+    test('footer on its own line', () {
+      final t = sms(
+        'ENBD',
+        'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI\nConvert this purchase to 0% EMI: reply EMI',
+      );
+      expect(t?.amountMinor, 45000);
+    });
+
+    test('the quoted-purchase EMI ad still books nothing', () {
+      expect(
+        sms(
+          'ENBD',
+          'Convert your purchase of AED 1,200.00 at IKEA into easy monthly instalments of AED 100 for 12 months. Reply EMI to convert.',
+        ),
+        isNull,
+      );
     });
   });
 }
