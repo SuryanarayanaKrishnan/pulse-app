@@ -39,18 +39,23 @@ void main() {
     expect(names, isNot(contains('saved')));
   });
 
-  test('splits, adjustments and investments tabs are left out, and say so', () {
-    expect(a.sheetsRead, isNot(contains('Splits')));
-    expect(a.sheetsRead, isNot(contains('Adjust')));
-    expect(a.sheetsRead, isNot(contains('Investments')));
-    expect(a.warnings.join('\n'), contains('"Splits" tab'));
-    expect(a.warnings.join('\n'), contains('"Investments" tab'));
-    // The Adjust tab's 999 must not replace the Groceries budget.
-    expect(l('groceries').budget['2026-10-01'], 80000);
-    final names = a.labels.values.map((x) => x.label.toLowerCase()).toSet();
-    expect(names, isNot(contains('index fund')));
-    expect(names, isNot(contains('dinner, alex owes me')));
-  });
+  test(
+    'splits are kept aside; adjustments and investments left out, and say so',
+    () {
+      // Splits are preserved as who-owes-whom, never counted as spending
+      // again (#340); the other tabs are left out and named.
+      expect(a.splits, isNotEmpty);
+      expect(a.sheetsRead, isNot(contains('Adjust')));
+      expect(a.sheetsRead, isNot(contains('Investments')));
+      expect(a.warnings.join('\n'), contains('"Splits" tab'));
+      expect(a.warnings.join('\n'), contains('"Investments" tab'));
+      // The Adjust tab's 999 must not replace the Groceries budget.
+      expect(l('groceries').budget['2026-10-01'], 80000);
+      final names = a.labels.values.map((x) => x.label.toLowerCase()).toSet();
+      expect(names, isNot(contains('index fund')));
+      expect(names, isNot(contains('dinner, alex owes me')));
+    },
+  );
 
   test('ledger payments are the history; two same-day parkings are two', () {
     final parking = a.transactions.where((t) => t.label == 'Parking');

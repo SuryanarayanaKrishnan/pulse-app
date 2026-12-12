@@ -40,11 +40,18 @@ class ImportResult {
     required this.categoriesCreated,
     required this.transactionsAdded,
     required this.transactionsSkipped,
+    this.splitsKept = 0,
+    this.peopleFound = 0,
+    this.methodsFound = 0,
   });
   final int limitsSet,
       categoriesCreated,
       transactionsAdded,
       transactionsSkipped;
+
+  /// Preserved from the sheet, not counted as spending: who-owes-whom
+  /// rows, and the people/methods its config tab lists.
+  final int splitsKept, peopleFound, methodsFound;
 }
 
 /// Turns a sheet analysis into Pulse categories, monthly limits and history,
@@ -100,12 +107,18 @@ class BudgetImportService {
     };
     final out = <LabelMapping>[];
     for (final l in a.orderedLabels) {
-      final own = byName[_n(l.label)];
+      // The exporting app's own category outranks guessing from the
+      // merchant name: the user already categorised this history once.
+      final filed = l.categoryLabel;
+      final own =
+          (filed.isEmpty ? null : byName[_n(filed)]) ?? byName[_n(l.label)];
       if (own != null) {
         out.add(LabelMapping(l, ExistingTarget(own), sure: true));
         continue;
       }
-      final m = matchCategory(l.label, income: l.isIncome);
+      final m =
+          (filed.isEmpty ? null : matchCategory(filed, income: l.isIncome)) ??
+          matchCategory(l.label, income: l.isIncome);
       final cat = m == null ? null : _defaultById(m.id);
       if (cat != null && !keepOwnNames) {
         out.add(LabelMapping(l, ExistingTarget(cat), sure: m!.exact));
@@ -198,6 +211,12 @@ class BudgetImportService {
             amountMinor: t.minor,
             category: cat,
             isIncome: t.isIncome || cat.isIncome,
+            note: [
+              if (t.note.isNotEmpty) t.note,
+              if (t.method.isNotEmpty) 'Method: ${t.method}',
+              if (t.splitId.isNotEmpty) 'Split: ${t.splitId}',
+              if (t.source.isNotEmpty) 'Source: ${t.source}',
+            ].join(' · '),
           ),
         );
       }
@@ -228,6 +247,9 @@ class BudgetImportService {
       categoriesCreated: newCats,
       transactionsAdded: added,
       transactionsSkipped: skipped,
+      splitsKept: a.splits.length,
+      peopleFound: a.people.length,
+      methodsFound: a.methods.length,
     );
   }
 
