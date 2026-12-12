@@ -108,10 +108,12 @@ void main() {
   group('the Google Sheets link', () {
     Future<void> open(
       WidgetTester tester,
-      Future<Uint8List> Function(String) fetch,
-    ) async {
+      Future<Uint8List> Function(String) fetch, {
+      Size size = const Size(1170, 2532),
+      double keyboard = 0,
+    }) async {
       PulseTheme.useGoogleFonts = false;
-      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -139,7 +141,22 @@ void main() {
         find.byKey(const Key('import_link')),
         'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit',
       );
-      await tester.tap(find.text('Read the sheet'));
+      if (keyboard > 0) {
+        // The on-screen keyboard came up for the link; the person taps Go.
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.testTextInput.receiveAction(TextInputAction.go);
+      } else {
+        await tester.tap(find.text('Read the sheet'));
+      }
+      // The phone puts the keyboard away once the link field lets go.
+      await tester.pump();
+      final typing = tester
+          .widgetList<EditableText>(find.byType(EditableText))
+          .any((e) => e.focusNode.hasFocus);
+      if (keyboard > 0 && !typing) {
+        tester.view.viewInsets = FakeViewPadding.zero;
+      }
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(seconds: 1));
     }
@@ -161,6 +178,36 @@ void main() {
       expect(find.byKey(const Key('import_error')), findsOneWidget);
       expect(find.textContaining('That sheet is private'), findsOneWidget);
     });
+
+    for (final (name, size) in [
+      ('large phone', const Size(1290, 2796)),
+      ('iPhone 16', const Size(1179, 2556)),
+      ('small phone', const Size(1080, 2340)),
+    ]) {
+      testWidgets(
+        'from the keyboard\'s Go, the private-sheet message shows ($name)',
+        (tester) async {
+          await open(
+            tester,
+            (_) => throw const SheetLinkException(
+              'That sheet is private. Sharing step.',
+            ),
+            size: size,
+            keyboard: 336,
+          );
+          final err = find.byKey(const Key('import_error'));
+          expect(err, findsOneWidget);
+          // The keyboard went away, and the message is on screen.
+          expect(tester.view.viewInsets.bottom, 0, reason: 'keyboard put away');
+          final box = tester.getRect(err);
+          expect(
+            box.bottom <= size.height / 3,
+            isTrue,
+            reason: 'message at $box, screen ends at ${size.height / 3}',
+          );
+        },
+      );
+    }
 
     testWidgets('a file from Files is still offered when the link fails', (
       tester,

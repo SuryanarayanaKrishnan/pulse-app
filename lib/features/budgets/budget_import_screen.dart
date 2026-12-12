@@ -28,13 +28,17 @@ class SheetLinkException implements Exception {
 /// Google's sign-in page, which is reported as private.
 Future<Uint8List> fetchSheetFromGoogle(String id) async {
   try {
-    final r = await Dio().get<List<int>>(
-      'https://docs.google.com/spreadsheets/d/$id/export?format=xlsx',
-      options: Options(
-        responseType: ResponseType.bytes,
-        receiveTimeout: const Duration(seconds: 30),
-      ),
-    );
+    final r =
+        await Dio(BaseOptions(connectTimeout: const Duration(seconds: 15)))
+            .get<List<int>>(
+              'https://docs.google.com/spreadsheets/d/$id/export?format=xlsx',
+              options: Options(
+                responseType: ResponseType.bytes,
+                // A stalled connection says so instead of spinning for ever.
+                sendTimeout: const Duration(seconds: 15),
+                receiveTimeout: const Duration(seconds: 30),
+              ),
+            );
     final bytes = Uint8List.fromList(r.data ?? const []);
     // A private sheet answers with Google's sign-in page, not a workbook.
     if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B)
@@ -137,6 +141,8 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
   }
 
   Future<void> _fromLink() async {
+    // Put the keyboard away, so the answer below the button can be seen.
+    FocusScope.of(context).unfocus();
     final id = sheetIdFromLink(_link.text);
     if (id == null) {
       setState(() => _error = 'That does not look like a Google Sheets link.');
@@ -511,6 +517,10 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
         key: const Key('import_link'),
         controller: _link,
         keyboardType: TextInputType.url,
+        // The keyboard's Go reads the sheet, and while typing the page keeps
+        // "Read the sheet" in view above the keyboard.
+        textInputAction: TextInputAction.go,
+        scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 140),
         decoration: const InputDecoration(
           hintText: 'https://docs.google.com/spreadsheets/d/…',
         ),
@@ -522,20 +532,21 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
         secondary: true,
         onPressed: _busy ? null : _fromLink,
       ),
-      const SizedBox(height: Space.sm),
-      Text(
-        'Excel and CSV files from Files work on this phone with no sign-in. A link needs a connection and the sheet shared as '
-        '"Anyone with the link can view"; Pulse reads it once and keeps no connection to it.',
-        style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
-      ),
+      // Right under the button that caused it, where the eye already is.
       if (_error != null) ...[
-        const SizedBox(height: Space.lg),
+        const SizedBox(height: Space.md),
         Text(
           _error!,
           key: const Key('import_error'),
           style: context.tt.bodyMedium!.copyWith(color: c.negative),
         ),
       ],
+      const SizedBox(height: Space.sm),
+      Text(
+        'Excel and CSV files from Files work on this phone with no sign-in. A link needs a connection and the sheet shared as '
+        '"Anyone with the link can view"; Pulse reads it once and keeps no connection to it.',
+        style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
+      ),
     ],
   );
 
