@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/engine/recurring.dart';
 import 'package:pulse/core/engine/dates.dart';
+import 'package:pulse/features/recurring/recurring_screen.dart'
+    show cadenceLabel;
 import 'package:pulse/features/recurring/stop_hint.dart';
 
 Series sub(String cadence, int amountMinor, {String merchant = 'Netflix'}) =>
@@ -33,6 +35,22 @@ void main() {
 
   test('a yearly plan costs its own amount', () {
     expect(yearlyCostMinor(sub('yearly', 39900)), 39900);
+  });
+
+  test('a half-yearly plan costs two charges a year', () {
+    expect(yearlyCostMinor(sub('half_yearly', 60000)), 120000);
+  });
+
+  test('a custom plan costs what its charges add up to in a year', () {
+    // Every 73 days is five charges a year.
+    expect(yearlyCostMinor(sub(customCadence(73), 12000)), 60000);
+  });
+
+  test('cadence labels for the new cadences', () {
+    expect(cadenceLabel('half_yearly'), 'Every 6 months');
+    expect(cadenceLabel(customCadence(10)), 'Every 10 days');
+    expect(cadenceLabel(customCadence(1)), 'Every day');
+    expect(cadenceLabel('monthly'), 'Monthly');
   });
 
   test('Apple-billed plans point to the iPhone settings', () {

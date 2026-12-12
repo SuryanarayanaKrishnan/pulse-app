@@ -136,10 +136,11 @@ Future<void> loadRealFonts() async {
     return ByteData.view(Uint8List.fromList(b).buffer);
   }
 
+  // The app's own bundled face (Inter, #342), so screenshots show what
+  // ships.
   final ui = FontLoader('PulseInter');
-  for (final f in ['Regular', 'Medium', 'Bold', 'Light', 'Black']) {
-    final path = '$dir/Roboto-$f.ttf';
-    if (File(path).existsSync()) ui.addFont(bytes(path));
+  for (final f in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    ui.addFont(bytes('assets/fonts/Inter-$f.ttf'));
   }
   await ui.load();
   final icons = FontLoader('MaterialIcons')

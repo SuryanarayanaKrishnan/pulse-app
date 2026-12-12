@@ -278,13 +278,11 @@ bool _inTier(Series s, int amountMinor) {
   return (amountMinor - ref).abs() <= ref * (fixedTolerance * 3);
 }
 
-int _perYear(String cadence) => switch (cadence) {
-  'weekly' => 52,
-  'fortnightly' => 26,
-  'monthly' => 12,
-  'quarterly' => 4,
-  _ => 1,
-};
+/// Charges a year, at least one (a custom cadence rounds).
+int _perYear(String cadence) {
+  final n = perYear(cadence).round();
+  return n < 1 ? 1 : n;
+}
 
 /// Past charges of a series, newest first (for the detail sheet).
 List<Charge> historyOf(Series s, List<Charge> charges) {

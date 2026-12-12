@@ -90,6 +90,21 @@ abstract class PulseRepository {
   /// Brings back a payment removed by [deleteTransaction] (undo).
   Future<void> restoreTransaction(String txId);
 
+  /// Fixes what Pulse captured: the name, the amount (in AED) and the day.
+  /// Only what is given changes. The payment is then marked as edited by you
+  /// (and reviewed), so a later alert, email or statement line for the same
+  /// purchase keeps your fix instead of writing over it. Returns what puts
+  /// it back ([undoTransactionEdit]). Only on-device ledgers edit.
+  Future<TxEditUndo> editTransaction(
+    String txId, {
+    String? merchant,
+    double? amount,
+    DateTime? date,
+  });
+
+  /// Undo of [editTransaction]: the payment exactly as it was before.
+  Future<void> undoTransactionEdit(TxEditUndo undo);
+
   /// The salary you entered by hand, if any. It feeds cash flow until a
   /// salary credit is detected, which then confirms or updates it.
   Future<ManualSalary?> manualSalary();
@@ -482,6 +497,18 @@ mixin LocalOnlyFeatures implements PulseRepository {
   @override
   Future<void> restoreTransaction(String txId) =>
       _unsupported('Restoring payments');
+
+  @override
+  Future<TxEditUndo> editTransaction(
+    String txId, {
+    String? merchant,
+    double? amount,
+    DateTime? date,
+  }) => _unsupported('Editing payments');
+
+  @override
+  Future<void> undoTransactionEdit(TxEditUndo undo) =>
+      _unsupported('Editing payments');
 
   @override
   Future<void> keepCapturedTransaction(String txId, {bool keep = true}) =>

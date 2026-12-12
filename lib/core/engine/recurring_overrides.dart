@@ -1,0 +1,209 @@
+/// The user's word on recurring payments: subscriptions added by hand, and
+/// edits to the ones Pulse found. Detection is a draft; what the user says
+/// wins. Pure and deterministic: the same series, overrides and date give the
+/// same list.
+library;
+
+import 'dates.dart';
+import 'recurring.dart';
+import 'types.dart' show stableSorted;
+
+/// One override, as stored on the phone. For a series Pulse found, [key] is
+/// its series key; for one added by hand it is the merchant key of its name
+/// (so the charges of that merchant count as its payments, and once Pulse
+/// finds the series too, the two are one), or `manual:<id>` when that key is
+/// taken. Null fields keep what was detected.
+class RecOverride {
+  const RecOverride({
+    required this.key,
+    this.manual = false,
+    this.name,
+    this.amountMinor,
+    this.cadence,
+    this.nextOn,
+    this.accountId,
+    this.categoryId,
+    this.stoppedOn,
+  });
+
+  final String key;
+
+  /// Added by hand.
+  final bool manual;
+  final String? name;
+  final int? amountMinor;
+
+  /// A [detect] cadence, `half_yearly`, or a [customCadence].
+  final String? cadence;
+
+  /// The next charge date the user gave.
+  final CalDate? nextOn;
+
+  /// The card or account it is billed to ([PulseRepository] ids).
+  final String? accountId;
+  final String? categoryId;
+
+  /// The day the user said they stopped it. A charge after that day means it
+  /// is running again.
+  final CalDate? stoppedOn;
+
+  RecOverride copyWith({
+    String? name,
+    int? amountMinor,
+    String? cadence,
+    CalDate? nextOn,
+    String? accountId,
+    String? categoryId,
+    CalDate? stoppedOn,
+    bool clearStopped = false,
+  }) => RecOverride(
+    key: key,
+    manual: manual,
+    name: name ?? this.name,
+    amountMinor: amountMinor ?? this.amountMinor,
+    cadence: cadence ?? this.cadence,
+    nextOn: nextOn ?? this.nextOn,
+    accountId: accountId ?? this.accountId,
+    categoryId: categoryId ?? this.categoryId,
+    stoppedOn: clearStopped ? null : (stoppedOn ?? this.stoppedOn),
+  );
+}
+
+/// [detected] with the user's [overrides] applied, plus the subscriptions
+/// added by hand, next-expected first (as [detect] sorts).
+///
+/// * An edited series takes the name, price, cadence, card and category the
+///   user gave. A next date the user gave counts until a charge lands on or
+///   after it; then the next one follows from that charge.
+/// * A hand-added subscription with no series yet starts on the date given
+///   and keeps renewing: its next date rolls forward past [today].
+/// * A stopped one (and no charge since) is `lapsed` and [Series.stopped],
+///   so it is left out of every total, list of upcoming bills and reminder.
+List<Series> applyOverrides(
+  List<Series> detected,
+  Iterable<RecOverride> overrides,
+  CalDate today,
+) {
+  final byKey = {for (final o in overrides) o.key: o};
+  final out = <Series>[];
+  final used = <String>{};
+  for (final s in detected) {
+    final o = byKey[s.key];
+    if (o == null) {
+      out.add(s);
+      continue;
+    }
+    used.add(s.key);
+    out.add(_edited(s, o, today));
+  }
+  for (final o in byKey.values) {
+    if (!o.manual || used.contains(o.key)) continue;
+    final s = _manual(o, today);
+    if (s != null) out.add(s);
+  }
+  return stableSorted(out, (a, b) {
+    final c = a.nextExpectedOn.compareTo(b.nextExpectedOn);
+    return c != 0 ? c : a.merchant.compareTo(b.merchant);
+  });
+}
+
+String _status(CalDate next, String cadence, CalDate today) {
+  if (next >= today) return 'active';
+  final grace = nominalDays(cadence) ~/ 6;
+  return today.daysSince(next) <= (grace < 3 ? 3 : grace) ? 'due' : 'lapsed';
+}
+
+Series _edited(Series s, RecOverride o, CalDate today) {
+  final cadence = o.cadence ?? s.cadence;
+  final anchor = o.nextOn?.day ?? s.anchorDay;
+  final given = o.nextOn;
+  final next = given != null && given > s.lastChargeOn
+      ? given
+      : (o.cadence == null && given == null
+            ? s.nextExpectedOn
+            : advance(s.lastChargeOn, cadence, anchor));
+  final stopped = o.stoppedOn != null && s.lastChargeOn <= o.stoppedOn!;
+  final changedTiming = o.cadence != null || given != null;
+  final status = stopped
+      ? 'lapsed'
+      : (changedTiming ? _status(next, cadence, today) : s.status);
+  final amount = o.amountMinor;
+  return Series(
+      key: s.key,
+      merchant: o.name ?? s.merchant,
+      cadence: cadence,
+      intervalDays: nominalDays(cadence),
+      amountKind: amount != null ? 'fixed' : s.amountKind,
+      typicalAmountMinor: amount ?? s.typicalAmountMinor,
+      lastAmountMinor: s.lastAmountMinor,
+      lastChargeOn: s.lastChargeOn,
+      nextExpectedOn: next,
+      occurrences: s.occurrences,
+      firstChargeOn: s.firstChargeOn,
+      categorySlug: o.categoryId ?? s.categorySlug,
+      // Added by hand as a subscription: listed with them, whether or not
+      // the merchant is a known one. An edited bill stays a bill.
+      isSubscription: s.isSubscription || o.manual,
+      status: status,
+      anchorDay: anchor,
+      manual: o.manual,
+      edited: !o.manual && _changesSomething(o),
+      stopped: stopped,
+      accountId: o.accountId,
+    )
+    // A price the user typed is the price: no "went up" hint against it.
+    ..priceIncrease = amount != null ? null : s.priceIncrease
+    ..flags.addAll(amount != null ? const [] : s.flags);
+}
+
+/// True when [o] changes more than "stopped".
+bool _changesSomething(RecOverride o) =>
+    o.name != null ||
+    o.amountMinor != null ||
+    o.cadence != null ||
+    o.nextOn != null ||
+    o.accountId != null ||
+    o.categoryId != null;
+
+Series? _manual(RecOverride o, CalDate today) {
+  final start = o.nextOn;
+  final amount = o.amountMinor;
+  final name = o.name;
+  if (start == null || amount == null || name == null) return null;
+  final cadence = o.cadence ?? 'monthly';
+  final anchor = start.day;
+  var next = start;
+  var guard = 0;
+  while (next < today && guard++ < 2000) {
+    next = advance(next, cadence, anchor);
+  }
+  final stopped = o.stoppedOn != null;
+  return Series(
+    key: o.key,
+    merchant: name,
+    cadence: cadence,
+    intervalDays: nominalDays(cadence),
+    amountKind: 'fixed',
+    typicalAmountMinor: amount,
+    lastAmountMinor: amount,
+    lastChargeOn: start,
+    nextExpectedOn: next,
+    occurrences: 0,
+    firstChargeOn: start,
+    categorySlug: o.categoryId,
+    isSubscription: true,
+    status: stopped ? 'lapsed' : 'active',
+    anchorDay: anchor,
+    manual: true,
+    stopped: stopped,
+    accountId: o.accountId,
+  );
+}
+
+/// The key a subscription added by hand is kept under: the merchant key of
+/// its name when free, so its charges and a later detected series join it.
+String manualKey(String? merchantKeyOfName, Set<String> taken, String id) {
+  final k = merchantKeyOfName;
+  if (k != null && k.isNotEmpty && !taken.contains(k)) return k;
+  return 'manual:$id';
+}

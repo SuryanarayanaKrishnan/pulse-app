@@ -221,7 +221,12 @@ class Transaction {
     this.othersShare = 0,
     this.foreign,
     this.refund = false,
+    this.edited = false,
   });
+
+  /// You changed its name, amount or day by hand. Pulse keeps your fix: a
+  /// later alert or statement line for it does not write over it.
+  final bool edited;
 
   /// Money given back for an earlier purchase (a credit tagged as a refund).
   /// It lowers that category's spending instead of counting as income.
@@ -315,12 +320,18 @@ class Transaction {
     bool clearTransfer = false,
     String? cardId,
     String? accountLabel,
+    double? amount,
+    DateTime? date,
+    bool? edited,
+
+    /// Drops [foreign] and makes the payment AED (its amount was typed in AED).
+    bool clearForeign = false,
   }) => Transaction(
     id: id,
     merchant: merchant ?? this.merchant,
-    amount: amount,
+    amount: amount ?? this.amount,
     category: category ?? this.category,
-    date: date,
+    date: date ?? this.date,
     source: source,
     cardId: cardId ?? this.cardId,
     accountLabel: accountLabel ?? this.accountLabel,
@@ -336,11 +347,21 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
-    currency: currency,
+    currency: clearForeign ? 'AED' : currency,
     othersShare: othersShare,
-    foreign: foreign,
+    foreign: clearForeign ? null : foreign,
     refund: refund,
+    edited: edited ?? this.edited,
   );
+}
+
+/// What [PulseRepository.editTransaction] needs to put a payment back exactly
+/// as it was (the Undo). [before] is the repository's own copy of the
+/// payment; only the repository that made it reads it.
+class TxEditUndo {
+  const TxEditUndo(this.txId, this.before);
+  final String txId;
+  final Object before;
 }
 
 /// A payment's original amount in another currency.
@@ -353,13 +374,85 @@ class ForeignAmount {
   final bool approximate;
 }
 
-/// A salary the user typed in: the amount and the day of the month it lands.
+/// How often pay lands.
+enum PayFrequency {
+  weekly('Weekly', 'a week', 52),
+  fortnightly('Every two weeks', 'every two weeks', 26),
+  monthly('Monthly', 'a month', 12),
+  quarterly('Quarterly', 'a quarter', 4);
+
+  const PayFrequency(this.label, this.per, this.perYear);
+  final String label;
+
+  /// "AED 5,000 a week".
+  final String per;
+
+  /// Paydays in a year.
+  final int perYear;
+
+  static PayFrequency parse(Object? s) => switch (s) {
+    'weekly' => weekly,
+    'fortnightly' => fortnightly,
+    'quarterly' => quarterly,
+    _ => monthly,
+  };
+}
+
+/// A salary the user typed in: the amount each payday, how often it lands,
+/// the day of the month it lands and (optionally) who pays it.
 class ManualSalary {
-  const ManualSalary({required this.amountMinor, required this.day});
+  const ManualSalary({
+    required this.amountMinor,
+    required this.day,
+    this.frequency = PayFrequency.monthly,
+    this.employer,
+  });
+
+  /// What lands each payday.
   final int amountMinor;
 
-  /// 1 to 31; shorter months use their last day.
+  /// 1 to 31; shorter months use their last day. For pay that is not
+  /// monthly, a day it landed on (the budget month still starts on it).
   final int day;
+  final PayFrequency frequency;
+
+  /// Who pays it ("Example Co"). Null when not given.
+  final String? employer;
+
+  /// The same pay as a monthly figure: what income projections and the debt
+  /// burden use. AED 1,000 a week is about AED 4,333 a month.
+  int get monthlyMinor => frequency == PayFrequency.monthly
+      ? amountMinor
+      : (amountMinor * frequency.perYear / 12).round();
+
+  ManualSalary copyWith({int? amountMinor, int? day}) => ManualSalary(
+    amountMinor: amountMinor ?? this.amountMinor,
+    day: day ?? this.day,
+    frequency: frequency,
+    employer: employer,
+  );
+
+  /// As kept in the `salary.manual` setting. A monthly salary with no
+  /// employer is written exactly as before (amount and day only).
+  Map<String, Object?> toJson() => {
+    'amountMinor': amountMinor,
+    'day': day,
+    if (frequency != PayFrequency.monthly) 'frequency': frequency.name,
+    if (employer case final e? when e.trim().isNotEmpty) 'employer': e.trim(),
+  };
+
+  /// Reads [toJson], and the older `{amountMinor, day}`. Null when invalid.
+  static ManualSalary? fromJson(Map<Object?, Object?> m) {
+    final a = m['amountMinor'], d = m['day'];
+    if (a is! int || d is! int || a <= 0 || d < 1 || d > 31) return null;
+    final e = m['employer'];
+    return ManualSalary(
+      amountMinor: a,
+      day: d,
+      frequency: PayFrequency.parse(m['frequency']),
+      employer: e is String && e.trim().isNotEmpty ? e.trim() : null,
+    );
+  }
 }
 
 /// One page of a cursor-paginated transaction listing.
