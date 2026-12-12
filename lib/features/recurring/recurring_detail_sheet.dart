@@ -10,6 +10,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/recurring_providers.dart';
 import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_screen.dart';
+import 'stop_hint.dart';
 
 /// Opens the detail for any item: a detected series gets its history and the
 /// confirm / not-recurring choice; a card due or a bill gets a short note.
@@ -94,6 +95,16 @@ class RecurringDetailSheet extends ConsumerWidget {
               style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
             ),
           ],
+          if (s.isSubscription &&
+              s.status != 'lapsed' &&
+              s.cadence != 'yearly') ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              'About ${Money.aed(yearlyCostMinor(s) / 100, decimals: false)} a year.',
+              key: const Key('rec_yearly'),
+              style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
+            ),
+          ],
           if (s.priceIncrease != null) ...[
             const SizedBox(height: Space.md),
             SurfaceCard(
@@ -139,6 +150,16 @@ class RecurringDetailSheet extends ConsumerWidget {
                   ? 'Show it again'
                   : 'Clear my choice',
               onPressed: () => choose(null),
+            ),
+          ],
+          if (s.isSubscription && s.status != 'lapsed') ...[
+            const SizedBox(height: Space.lg),
+            Text('How to stop it', style: context.tt.titleSmall),
+            const SizedBox(height: Space.xs),
+            Text(
+              stopHint(s.merchant),
+              key: const Key('rec_stop_hint'),
+              style: context.tt.bodyMedium,
             ),
           ],
           const SizedBox(height: Space.lg),
