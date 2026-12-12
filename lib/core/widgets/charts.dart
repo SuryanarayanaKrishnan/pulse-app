@@ -149,7 +149,7 @@ class TrendBars extends StatelessWidget {
               HorizontalLine(
                 y: planned,
                 color: c.textTertiary,
-                strokeWidth: 0.5,
+                strokeWidth: 1,
                 dashArray: [3, 3],
               ),
             ],
@@ -163,9 +163,7 @@ class TrendBars extends StatelessWidget {
                     toY: values[i],
                     width: 20,
                     borderRadius: BorderRadius.circular(Radii.sm / 2),
-                    color: i == values.length - 1
-                        ? c.accent
-                        : c.surfaceElevated,
+                    color: i == values.length - 1 ? c.accent : c.chartMuted,
                   ),
                 ],
               ),

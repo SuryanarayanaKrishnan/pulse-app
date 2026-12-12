@@ -168,7 +168,12 @@ class PulseTheme {
         contentTextStyle: text.bodyMedium!.copyWith(
           color: c.isDark ? c.textPrimary : c.bg,
         ),
-        actionTextColor: c.accent,
+        // On the dark light-mode snackbar the raw accent is only ~2.8:1;
+        // lift it toward white so the action stays AA. In dark mode the
+        // accent already passes on surfaceElevated.
+        actionTextColor: c.isDark
+            ? c.accent
+            : Color.lerp(c.accent, Colors.white, 0.5),
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.md),

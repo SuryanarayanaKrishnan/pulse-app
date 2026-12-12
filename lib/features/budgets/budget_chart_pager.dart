@@ -185,12 +185,15 @@ class _CategoryDonutState extends State<_CategoryDonut> {
     final total = lines.fold<double>(0, (a, l) => a + l.spent);
     final top = lines.take(5).toList();
     final rest = total - top.fold<double>(0, (a, l) => a + l.spent);
-    Color tint(SpendCategory cat) =>
-        categoryTint(categoryTokenFor(cat.id), dark: c.isDark);
+    // Each category wears its own palette colour; if two shown here share
+    // one, the smaller takes the next free colour so no two slices match.
+    final tints = distinctCategoryColors([
+      for (final l in top) l.category.id,
+    ], dark: c.isDark);
     final slices = [
       for (final l in top)
-        ChartSlice(l.category.label, l.spent, tint(l.category)),
-      if (rest > 0) ChartSlice('Other', rest, c.textTertiary),
+        ChartSlice(l.category.label, l.spent, tints[l.category.id]!),
+      if (rest > 0) ChartSlice('Other', rest, c.seriesOther),
     ];
     final sel = (_sel != null && _sel! < slices.length) ? _sel : null;
     final shown = sel == null ? null : slices[sel];
@@ -421,13 +424,14 @@ class _SpendPace extends ConsumerWidget {
             title: (i) => 'Day ${i + 1}',
             height: 160,
             series: [
-              ChartSeries('This month', pace.thisMonth, c.accent),
-              ChartSeries('Last month', pace.lastMonth, c.textTertiary),
+              ChartSeries('This month', pace.thisMonth, c.seriesAt(0)),
+              ChartSeries('Last month', pace.lastMonth, c.seriesOther),
+              // A target line, not a warning: plain ink, dashed.
               if (pace.budget.isNotEmpty)
                 ChartSeries(
                   'Budget pace',
                   pace.budget,
-                  c.warning,
+                  c.textSecondary,
                   dashed: true,
                 ),
             ],
@@ -449,9 +453,9 @@ class FlexVsFixedChart extends ConsumerWidget {
     final plan = ref.watch(budgetPlanProvider).value;
     if (plan == null || plan.rows.isEmpty) return const SizedBox.shrink();
     final colors = {
-      BudgetGroup.fixed: c.textTertiary,
-      BudgetGroup.flexible: c.accent,
-      BudgetGroup.nonMonthly: c.warning,
+      BudgetGroup.fixed: c.seriesAt(0),
+      BudgetGroup.flexible: c.seriesAt(1),
+      BudgetGroup.nonMonthly: c.seriesAt(2),
     };
     int spent(BudgetGroup g) =>
         plan.inGroup(g).fold(0, (a, r) => a + r.spentMinor);

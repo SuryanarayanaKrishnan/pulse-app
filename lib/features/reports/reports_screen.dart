@@ -10,6 +10,7 @@ import '../../core/engine/nw_history.dart';
 import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/spend_report.dart';
 import '../../core/household/household_engine.dart' as hh;
+import '../../core/icons/category_tint.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -230,6 +231,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       Money.aed(s.totalMinor / 100, decimals: false),
                     ),
                 ],
+                // Categories wear their own colour (the same as on Budget);
+                // members take the palette in order.
+                colors: view == ReportView.category
+                    ? distinctCategoryColors([
+                        for (final s in shown) s.id,
+                      ], dark: c.isDark)
+                    : distinctColors([
+                        for (final (i, s) in shown.indexed) (s.id, i),
+                      ], dark: c.isDark),
                 selectedId: _selected,
                 onSelect: (id) => setState(() => _selected = id),
               ),

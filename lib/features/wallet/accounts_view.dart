@@ -178,10 +178,10 @@ class AccountsView extends ConsumerWidget {
                   series: [
                     ChartSeries('In', [
                       for (final m in cf.months) m.income,
-                    ], c.textTertiary),
+                    ], c.seriesAt(0)),
                     ChartSeries('Out', [
                       for (final m in cf.months) m.spend,
-                    ], c.accent),
+                    ], c.seriesAt(1)),
                   ],
                 ),
               ),

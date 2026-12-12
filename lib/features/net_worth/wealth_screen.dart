@@ -218,13 +218,6 @@ class _Body extends ConsumerWidget {
   const _Body(this.list);
   final List<Asset> list;
 
-  /// Allocation colours: one hue family, stepped in lightness, so the chart
-  /// reads as proportion rather than a rainbow.
-  static Color _shade(PulseColors c, int i, int n) {
-    final t = n <= 1 ? 0.0 : i / (n - 1);
-    return Color.lerp(c.accent, c.surfaceElevated, t * 0.85)!;
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
@@ -244,6 +237,9 @@ class _Body extends ConsumerWidget {
       for (final k in kinds)
         if (sum(k) > 0) k,
     ];
+    // Each kind wears its own palette colour, the one its tile icon wears,
+    // never a shade picked by rank (a fading shade fell below 3:1).
+    final tints = assetKindColors(allocated, dark: c.isDark);
 
     // Gain per kind, from the views that know what was paid.
     final gold = ref.watch(jewelleryProvider).value ?? const [];
@@ -344,7 +340,7 @@ class _Body extends ConsumerWidget {
                       ChartSlice(
                         allocated[i].label,
                         sum(allocated[i]),
-                        _shade(c, i, allocated.length),
+                        tints[allocated[i]]!,
                       ),
                   ],
                   center: Column(
@@ -359,6 +355,35 @@ class _Body extends ConsumerWidget {
                   ),
                 ),
               ),
+            ),
+          ),
+          // A key, so a colour never has to carry the name alone.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              0,
+              Space.gutter,
+              Space.lg,
+            ),
+            child: Wrap(
+              key: const Key('allocation_legend'),
+              alignment: WrapAlignment.center,
+              spacing: Space.md,
+              runSpacing: 4,
+              children: [
+                for (final k in allocated)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Dot(tints[k]!, size: 8),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
+                        style: context.tt.bodySmall,
+                      ),
+                    ],
+                  ),
+              ],
             ),
           ),
         ] else
