@@ -178,7 +178,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.gutter,
-                vertical: Space.md,
+                // 60 - 2 x 8 leaves the pills their full 44pt height.
+                vertical: Space.sm,
               ),
               children: [
                 Pill(
