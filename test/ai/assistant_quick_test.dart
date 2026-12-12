@@ -10,6 +10,7 @@ import 'package:pulse/core/ai/assistant_quick.dart'
         goalDelayLine,
         goalsAnswer,
         monthCompareAnswer,
+        unusualAnswer,
         utilisationAnswer;
 import 'package:pulse/core/ai/assistant_services.dart'
     show GoalBrief, GoalStatusLine;
@@ -409,6 +410,39 @@ void main() {
       contains('Every card is under 30%'),
     );
     expect(utilisationAnswer(const []), startsWith('None of your cards'));
+  });
+
+  test('any unusual payments is a rule answer, never the model', () async {
+    final turn = await ask('any unusual payments');
+    expect(
+      turn.say,
+      anyOf(contains('worth a look'), startsWith('Nothing looks unusual')),
+    );
+    expect(steps, contains('Looking for unusual payments'));
+  });
+
+  test('unusual: a repeated charge and a payment far above the usual', () {
+    final now = DateTime(2026, 12, 12, 9);
+    final payments = <DueItem>[
+      for (var m = 1; m <= 4; m++)
+        (what: 'Carrefour', amount: 120, on: DateTime(2026, 8 + m, 3)),
+      (what: 'Carrefour', amount: 900, on: DateTime(2026, 12, 5)),
+      (what: 'Netflix', amount: 55, on: DateTime(2026, 12, 8, 10)),
+      (what: 'NETFLIX', amount: 55, on: DateTime(2026, 12, 9, 9)),
+      (what: 'Old double', amount: 20, on: DateTime(2026, 10, 1)),
+      (what: 'Old double', amount: 20, on: DateTime(2026, 10, 1)),
+    ];
+    expect(
+      unusualAnswer(payments, now),
+      '2 payments in the last 30 days are worth a look:\n'
+      'Netflix: AED 55.00 twice, on 8 Dec and 9 Dec. Worth checking it was '
+      'not charged twice.\n'
+      'Carrefour: AED 900.00 on 5 Dec, against a usual AED 120.00.',
+    );
+    expect(
+      unusualAnswer(payments.take(4).toList(), now),
+      startsWith('Nothing looks unusual'),
+    );
   });
 
   test('open Budget opens it', () async {
