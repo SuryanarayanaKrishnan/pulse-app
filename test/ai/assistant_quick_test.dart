@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/ai/ai_memory.dart';
-import 'package:pulse/core/ai/assistant_quick.dart' show goalDelayLine;
+import 'package:pulse/core/ai/assistant_quick.dart'
+    show cashbackAnswer, goalDelayLine;
 import 'package:pulse/core/ai/assistant_services.dart' show GoalBrief;
 import 'package:pulse/core/ai/assistant_tools.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
+import 'package:pulse/data/card_ranking.dart' show CardStanding;
 import 'package:pulse/data/insights.dart' show SafeToSpend;
 import 'package:pulse/data/mock_repository.dart';
 
@@ -120,6 +122,32 @@ void main() {
     expect(goalDelayLine(100, g), contains('about a week'));
     expect(goalDelayLine(1000, g), contains('about 4 weeks'));
     expect(goalDelayLine(5000, g), contains('about 5 months'));
+  });
+
+  test('how much cashback this month is answered from the cards', () async {
+    final turn = await ask('how much cashback did I earn this month');
+    expect(
+      turn.say,
+      anyOf(startsWith('You have earned about AED'), startsWith('No cashback')),
+    );
+    expect(turn.proposals, isEmpty);
+    expect(steps, contains('Adding up cashback on your cards'));
+  });
+
+  test('the cashback answer: total first, then each card', () async {
+    final cards = await repo.myCards();
+    CardStanding st(int i, double r) =>
+        CardStanding(card: cards[i], spend: 0, share: 0, rewards: r, count: 0);
+    expect(
+      cashbackAnswer([st(1, 34), st(0, 50.4)]),
+      'You have earned about AED 84 back this month: '
+      '${cards[0].name} AED 50, ${cards[1].name} AED 34.',
+    );
+    expect(
+      cashbackAnswer([st(0, 12), st(1, 0)]),
+      'You have earned about AED 12 back this month, all on ${cards[0].name}.',
+    );
+    expect(cashbackAnswer([st(0, 0)]), startsWith('No cashback yet'));
   });
 
   test('"1.5k" reads as 1,500', () async {

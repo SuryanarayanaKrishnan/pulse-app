@@ -13,6 +13,7 @@
 /// "I could not finish that" (tester report 2026-12-07, fifth try).
 library;
 
+import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
 import '../../data/splits_util.dart' show peopleBalances;
 import '../engine/voice_entry.dart';
@@ -509,6 +510,29 @@ Future<AssistantTurn?> quickAnswer(
     return AssistantTurn('Your net worth is ${_money(nw.total)}.', const []);
   }
 
+  // "How much cashback did I earn this month?": the same per-card figures
+  // as the Cards screen, for this budget month.
+  if (RegExp(r'\b(cash ?back|rewards?)\b').hasMatch(t) &&
+      RegExp(
+        r'\b(earn|earned|earning|got|get|made|make|how much|so far|total)\b',
+      ).hasMatch(t) &&
+      !RegExp(r'\b(which|best|should)\b').hasMatch(t)) {
+    q.step('Adding up cashback on your cards');
+    final cards = await env.repo.myCards();
+    if (cards.isEmpty) {
+      return const AssistantTurn(
+        'Add your cards first, then I can add up what they earn.',
+        [],
+      );
+    }
+    final txs = await q.recent(q.now.subtract(const Duration(days: 62)));
+    final payday = (await env.repo.payCycle()).payday;
+    return AssistantTurn(
+      cashbackAnswer(cardStandings(cards, txs, now: q.now, payday: payday)),
+      const [],
+    );
+  }
+
   final cardAsk = RegExp(
     r'(which|what|best) card (should i use |to use |do i use )?(at|for|on) (.+)$',
   ).firstMatch(t);
@@ -811,4 +835,25 @@ String goalDelayLine(double amount, GoalBrief g) {
   }
   return 'Taken from your ${g.name} savings instead, it would push that '
       'goal back $by.';
+}
+
+/// "You have earned about AED 84 back this month: FAB Cashback AED 50,
+/// ADCB TouchPoints AED 34." Cards that earned nothing are left out.
+String cashbackAnswer(List<CardStanding> standings) {
+  final earning = [
+    for (final s in standings)
+      if (s.rewards >= 0.5) s,
+  ]..sort((a, b) => b.rewards.compareTo(a.rewards));
+  if (earning.isEmpty) {
+    return 'No cashback yet this month. Paying with your cards earns it '
+        'from the first payment.';
+  }
+  final total = earning.fold<double>(0, (a, s) => a + s.rewards);
+  String aed(double v) => 'AED ${v.round()}';
+  if (earning.length == 1) {
+    return 'You have earned about ${aed(total)} back this month, all on '
+        '${earning.first.card.name}.';
+  }
+  return 'You have earned about ${aed(total)} back this month: '
+      '${earning.map((s) => '${s.card.name} ${aed(s.rewards)}').join(', ')}.';
 }
