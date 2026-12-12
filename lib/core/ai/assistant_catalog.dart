@@ -432,7 +432,15 @@ final List<AssistantTool> assistantTools = [
     'add_transaction',
     'transactions',
     'Add a payment by hand.',
-    ['merchant', 'amount', 'category', 'note?', 'date?'],
+    [
+      'merchant',
+      'amount',
+      'category',
+      'note?',
+      'date?',
+      'account_id?',
+      'card_label?',
+    ],
     (a, e) async {
       final merchant = a.str('merchant');
       final amount = a.number('amount');
@@ -453,11 +461,16 @@ final List<AssistantTool> assistantTools = [
         date = DateTime(date.year, date.month, date.day, 12);
       }
       final note = a.optStr('note');
+      // The card it was paid with, when one was said ("on my Mashreq
+      // card"); absent saves as cash, as before.
+      final accountId = a.optStr('account_id');
+      final cardLabel = a.optStr('card_label');
       final when = date == null
           ? ''
           : ' on ${date.toIso8601String().substring(0, 10)}';
       return ChangeResult(
         'Add ${_aed(amount)} at "$merchant" under $catName$when'
+        '${cardLabel == null ? '' : ' on $cardLabel'}'
         '${note == null ? '' : ' ($note)'}',
         () async => e.repo.addManualTransaction(
           merchant: merchant,
@@ -465,6 +478,7 @@ final List<AssistantTool> assistantTools = [
           category: cat ?? await _category(e, catName),
           date: date,
           note: note,
+          accountId: accountId,
         ),
       );
     },

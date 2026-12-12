@@ -166,4 +166,45 @@ void main() {
       await shutDown(tester);
     },
   );
+
+  testWidgets('say the card lands on it; unsaid asks with one tap', (
+    tester,
+  ) async {
+    final (app, mic) = await open(tester);
+    await qaGuard(app, () async {
+      final repo = app.container.read(repositoryProvider);
+      final card = await app.real(
+        () => repo.addCard(catalogId: 'adcb-365-cashback', last4: '4321'),
+      );
+      app.container.invalidate(myCardsProvider);
+      await app.settle();
+
+      Future<List<Transaction>> txs() => app.real(() => repo.transactions());
+
+      // Said: no question, saved on that card.
+      await tapQuickAction(tester, 'quick_voice');
+      await app.settle(6);
+      mic.say('45 at costa on my adcb card');
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_ask_card')), findsNothing);
+      expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
+      expect((await txs()).single.cardId, card.id);
+      await tester.pump(const Duration(seconds: 4));
+      await app.settle(4);
+
+      // Not said: big tap chips, best card first, one tap finishes.
+      await tapQuickAction(tester, 'quick_voice');
+      await app.settle(6);
+      mic.say('30 on coffee');
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_ask_card')), findsOneWidget);
+      expect(find.text('Which card?'), findsOneWidget);
+      expect(find.text('Best for this'), findsOneWidget);
+      await tester.tap(find.byKey(Key('voice_card_${card.id}')));
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
+      expect((await txs()).where((t) => t.cardId == card.id), hasLength(2));
+    });
+    await shutDown(tester);
+  });
 }

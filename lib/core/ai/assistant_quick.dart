@@ -329,12 +329,11 @@ Future<AssistantTurn?> quickAnswer(
     r'^(add|log|record|i spent|i paid|spent|paid|i bought|bought)\b',
   ).hasMatch(t);
   if (add &&
-      !RegExp(r'\b(budget|category|column|rule|card|goal|group)\b')
-          .hasMatch(t)) {
+      !RegExp(r'\b(budget|category|column|rule|goal|group)\b').hasMatch(t) &&
+      // "paid my card bill" is a bill payment, not a purchase on a card.
+      !RegExp(r'\bcard (bill|payment|due)\b').hasMatch(t)) {
     // An offer is not a payment, however it is phrased.
-    if (RegExp(
-      r'\b(offer|win|won|pre[- ]?approved)\b',
-    ).hasMatch(t)) {
+    if (RegExp(r'\b(offer|win|won|pre[- ]?approved)\b').hasMatch(t)) {
       return const AssistantTurn(
         'That sounds like an offer, not a payment, so I have not added '
         'anything.',
@@ -343,6 +342,7 @@ Future<AssistantTurn?> quickAnswer(
     }
     q.step('Reading the amount and shop');
     final cats = await env.repo.categories();
+    final cards = await env.repo.myCards().catchError((_) => <CreditCard>[]);
     final d = parseVoiceEntry(
       userText.replaceFirst(
         RegExp(
@@ -351,6 +351,15 @@ Future<AssistantTurn?> quickAnswer(
         ),
         '',
       ),
+      knownCards: [
+        for (final c in cards)
+          VoiceCardOption(
+            id: c.id,
+            issuer: c.issuer,
+            name: c.name,
+            last4: c.last4,
+          ),
+      ],
     );
     final amount = d.amount;
     if (amount != null && amount > 0 && !d.income) {
@@ -373,6 +382,21 @@ Future<AssistantTurn?> quickAnswer(
           cats.first;
       // Carry what was said: my share of a split (not the whole bill) and
       // the day it happened (not today), with the split kept in the note.
+      // Card said but ambiguous: ask, never guess and never book as cash
+      // silently. Not said: proposal summary shows no card, as before.
+      if (d.cardCandidates.length > 1) {
+        final names = [
+          for (final c in cards)
+            if (d.cardCandidates.contains(c.id))
+              '${c.issuer} ${c.name}${c.last4.isEmpty ? '' : ' ••${c.last4}'}',
+        ];
+        return AssistantTurn(
+          'Which card was that on — ${names.join(' or ')}? '
+          'Say it again with the card and I will add it.',
+          const [],
+        );
+      }
+      final card = cards.where((c) => c.id == d.cardId).firstOrNull;
       final share = d.myShare ?? amount;
       final on = q.now.subtract(Duration(days: d.daysAgo));
       return q.propose('add_transaction', {
@@ -383,6 +407,11 @@ Future<AssistantTurn?> quickAnswer(
           'date':
               '${on.year}-${on.month.toString().padLeft(2, '0')}-'
               '${on.day.toString().padLeft(2, '0')}',
+        if (card != null) 'account_id': card.id,
+        if (card != null)
+          'card_label':
+              '${card.issuer} ${card.name}'
+              '${card.last4.isEmpty ? '' : ' ••${card.last4}'}',
         if (d.isSplit)
           'note':
               'Split with ${d.splitWith.join(', ')} '

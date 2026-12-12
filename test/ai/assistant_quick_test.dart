@@ -494,6 +494,19 @@ void main() {
     expect(tx.date.month, yesterday.month);
   });
 
+  // Muse #307: saying the card lands the payment on it, not as cash.
+  test('paid on my mashreq card proposes it on that card', () async {
+    final turn = await ask('paid 45 at costa on my mashreq card');
+    expect(turn.proposals, hasLength(1));
+    expect(turn.proposals.single.summary, contains('Mashreq'));
+    await build().apply(turn.proposals);
+    final tx = (await repo.transactions()).firstWhere(
+      (t) => t.merchant.contains('Costa'),
+    );
+    // The person's own Mashreq card in the demo data.
+    expect(tx.cardId, 'mashreq-cb');
+  });
+
   test('words-only amount proposes a payment', () async {
     final turn = await ask('add fifty dirhams at carrefour');
     expect(turn.proposals.single.summary, contains('50.00'));
