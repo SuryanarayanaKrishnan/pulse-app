@@ -109,8 +109,17 @@ jobs:
           rm -rf Payload Pulse-unsigned.ipa
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          # The Home Screen widget ships inside the app.
+          test -d Payload/Runner.app/PlugIns/PulseWidget.appex
+          # Ad-hoc signatures carry the App Group entitlement, so Sideloadly,
+          # AltStore and SideStore see it when they re-sign with an Apple ID.
+          for f in Payload/Runner.app/Frameworks/*; do codesign --force -s - "$f"; done
+          codesign --force -s - --entitlements ios/PulseWidget/PulseWidget.entitlements Payload/Runner.app/PlugIns/PulseWidget.appex
+          codesign --force -s - --entitlements ios/Runner/Runner.entitlements Payload/Runner.app
+          codesign -d --entitlements - Payload/Runner.app/PlugIns/PulseWidget.appex 2>&1 | grep -q group.com.pulse.pulse
           zip -qry Pulse-unsigned.ipa Payload
           unzip -l Pulse-unsigned.ipa | grep -q 'Payload/Runner.app/Info.plist'
+          unzip -l Pulse-unsigned.ipa | grep -q 'PulseWidget.appex/PulseWidget'
           ls -lh Pulse-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
