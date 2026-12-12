@@ -234,6 +234,10 @@ final sessionProvider = Provider<SessionController>((ref) {
   return s;
 });
 
+/// The email this person signed in to Pulse with, as a provider so screens
+/// can be shown with one in tests.
+final signedInEmailProvider = Provider<String?>((ref) => signedInEmail());
+
 /// The email this person signed in with, or null when not signed in.
 String? signedInEmail() {
   if (!Env.hasSupabase) return null;

@@ -316,6 +316,36 @@ class EmailConnection {
   bool get active => status == 'active';
 }
 
+/// Google's consent page asks which account to use every time
+/// (`prompt=select_account`), so the Gmail that Pulse reads is a choice and
+/// never just the account the browser happens to be signed in to. Bank
+/// statements often go to another address than the one used to sign in to
+/// Pulse (#216). Other values of `prompt` (such as `consent`) are kept and
+/// every other parameter is left exactly as the server wrote it. Only
+/// Google's own consent page is changed.
+Uri withGoogleAccountChooser(Uri u) {
+  if (u.host != 'accounts.google.com') return u;
+  final prompts = <String>[];
+  final kept = <String>[];
+  for (final pair in u.query.split('&')) {
+    if (pair.isEmpty) continue;
+    final i = pair.indexOf('=');
+    final key = Uri.decodeQueryComponent(i < 0 ? pair : pair.substring(0, i));
+    if (key != 'prompt') {
+      kept.add(pair);
+      continue;
+    }
+    final value = i < 0 ? '' : Uri.decodeQueryComponent(pair.substring(i + 1));
+    for (final v in value.split(' ')) {
+      // `none` must stand alone; it would hide the chooser.
+      if (v.isNotEmpty && v != 'none' && !prompts.contains(v)) prompts.add(v);
+    }
+  }
+  if (!prompts.contains('select_account')) prompts.add('select_account');
+  kept.add('prompt=${Uri.encodeComponent(prompts.join(' '))}');
+  return u.replace(query: kept.join('&'));
+}
+
 /// A Gmail access token handed to the phone (about an hour).
 class GmailAccess {
   const GmailAccess({
