@@ -464,6 +464,9 @@ Future<StatementTxnResult> importStatementTransactions(
     final moved = await detectOwnTransfer(db, e.key, text: e.value);
     if (moved == null) await detectRemittance(db, e.key, text: e.value);
   }
+  // A message nothing could read, now shown by the bank's own statement,
+  // leaves the "Couldn't read" list.
+  await pipeline.reconcileUnreadWithStatement();
   return StatementTxnResult(
     created: created,
     merged: merged,
