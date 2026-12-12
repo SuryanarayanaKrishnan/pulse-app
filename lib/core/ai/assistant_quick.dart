@@ -790,6 +790,34 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
+  // "Compare this month to last month": to the same day of each month, so
+  // a month that has only just started is not called low.
+  if (RegExp(
+        r'\b(compare|compared|vs|versus|than last month|more than last|less than last)\b',
+      ).hasMatch(t) &&
+      RegExp(r'\b(last|previous) month\b').hasMatch(t)) {
+    q.step('Comparing this month with last month');
+    final o = await env.repo.budgetOverview();
+    final today = DateTime(q.now.year, q.now.month, q.now.day);
+    final into = (o.daysInMonth - o.daysLeft).clamp(0, 31);
+    final start = today.subtract(Duration(days: into));
+    final lastStart = DateTime(start.year, start.month - 1, start.day);
+    final sameDay = lastStart.add(Duration(days: into + 1));
+    final txs = (await q.recent(lastStart)).where(q.spend).toList();
+    double sum(DateTime from, DateTime to) => txs
+        .where((x) => !x.date.isBefore(from) && x.date.isBefore(to))
+        .fold<double>(0, (a, x) => a + x.spendAmount);
+    return AssistantTurn(
+      monthCompareAnswer(
+        thisMonth: sum(start, today.add(const Duration(days: 1))),
+        lastToSameDay: sum(lastStart, sameDay.isAfter(start) ? start : sameDay),
+        lastWhole: sum(lastStart, start),
+        days: into + 1,
+      ),
+      const [],
+    );
+  }
+
   final spendAsk =
       RegExp(r'\b(spend|spent|spending|expenses?|cost me)\b').hasMatch(t) &&
       RegExp(r'^(how much|what|whats|show|total|my)\b|\bhow much\b')
@@ -1059,4 +1087,27 @@ String categoryLeftAnswer(
       : '';
   return 'You have ${_money(left)} left in $label: ${_money(spent)} of '
       '${_money(planned)} spent this month$perDay.';
+}
+
+/// This month's spending against last month's to the same day, and last
+/// month's whole total.
+String monthCompareAnswer({
+  required double thisMonth,
+  required double lastToSameDay,
+  required double lastWhole,
+  required int days,
+}) {
+  final dayWord = days == 1 ? 'first day' : 'first $days days';
+  final head =
+      'In the $dayWord of this month you spent ${_money(thisMonth)}, '
+      'against ${_money(lastToSameDay)} by the same day last month';
+  final diff = thisMonth - lastToSameDay;
+  final verdict = lastToSameDay <= 0
+      ? '.'
+      : diff.abs() < lastToSameDay * 0.05
+      ? ', about the same.'
+      : diff > 0
+      ? ', ${_money(diff)} more.'
+      : ', ${_money(-diff)} less.';
+  return '$head$verdict Last month came to ${_money(lastWhole)} in all.';
 }

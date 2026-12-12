@@ -8,7 +8,8 @@ import 'package:pulse/core/ai/assistant_quick.dart'
         categoryLeftAnswer,
         dueSoonAnswer,
         goalDelayLine,
-        goalsAnswer;
+        goalsAnswer,
+        monthCompareAnswer;
 import 'package:pulse/core/ai/assistant_services.dart'
     show GoalBrief, GoalStatusLine;
 import 'package:pulse/core/ai/assistant_tools.dart';
@@ -331,6 +332,50 @@ void main() {
     expect(
       dueSoonAnswer(const [], now, days: 14),
       'Nothing is due in the next 14 days.',
+    );
+  });
+
+  test('compare this month to last month is a rule answer', () async {
+    for (final q in [
+      'compare this month to last month',
+      'am i spending more than last month',
+    ]) {
+      final turn = await ask(q);
+      expect(turn.say, contains('by the same day last month'), reason: q);
+      expect(turn.say, contains('Last month came to'), reason: q);
+    }
+    expect(steps, contains('Comparing this month with last month'));
+  });
+
+  test('the month comparison: more, less or about the same', () {
+    expect(
+      monthCompareAnswer(
+        thisMonth: 1200,
+        lastToSameDay: 1000,
+        lastWhole: 3000,
+        days: 12,
+      ),
+      'In the first 12 days of this month you spent AED 1,200, against '
+      'AED 1,000 by the same day last month, AED 200.00 more. Last month '
+      'came to AED 3,000 in all.',
+    );
+    expect(
+      monthCompareAnswer(
+        thisMonth: 800,
+        lastToSameDay: 1000,
+        lastWhole: 3000,
+        days: 12,
+      ),
+      contains('AED 200.00 less.'),
+    );
+    expect(
+      monthCompareAnswer(
+        thisMonth: 1010,
+        lastToSameDay: 1000,
+        lastWhole: 3000,
+        days: 1,
+      ),
+      allOf(contains('first day'), contains('about the same.')),
     );
   });
 
