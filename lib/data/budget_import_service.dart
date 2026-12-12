@@ -150,6 +150,11 @@ class BudgetImportService {
   }) async {
     // Resolve targets, creating each new category once.
     final created = <String, SpendCategory>{};
+    // A "new" category whose name already exists (a second import with the
+    // same choices) reuses it, so importing twice never makes duplicates.
+    for (final c in await repo.categories()) {
+      if (c.custom) created.putIfAbsent(_n(c.label), () => c);
+    }
     final resolved = <String, SpendCategory>{};
     var newCats = 0;
     for (final m in mappings) {
