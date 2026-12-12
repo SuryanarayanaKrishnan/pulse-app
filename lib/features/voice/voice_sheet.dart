@@ -69,6 +69,12 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
   String _words = '';
   VoiceDraft? _draft;
   VoiceSaved? _saved;
+
+  /// "50 at Carrefour and 30 at VOX": the payments still to save, in order.
+  final List<VoiceDraft> _queue = [];
+
+  /// The payments already saved from this sentence, before [_saved].
+  final List<VoiceSaved> _batch = [];
   VoiceProblem? _problem;
   Timer? _closeTimer;
   late final VoiceRecognizer _mic;
@@ -104,6 +110,8 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       _draft = null;
       _saved = null;
       _problem = null;
+      _queue.clear();
+      _batch.clear();
     });
     List<SplitGroup> groups = const [];
     try {
@@ -184,6 +192,35 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
         d = a;
       }
     }
+    // "50 at Carrefour and 30 at VOX": each one saved in turn.
+    final many = parseVoiceEntries(
+      d.transcript,
+      knownPeople: _people,
+      knownMerchants: _merchants,
+      knownCards: [
+        for (final c in _cards)
+          VoiceCardOption(
+            id: c.id,
+            issuer: c.issuer,
+            name: c.name,
+            last4: c.last4,
+          ),
+      ],
+      spoken: true,
+      rememberedCategory: (m) =>
+          memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
+    );
+    if (many.length > 1) {
+      d = many.first;
+      _queue
+        ..clear()
+        ..addAll(many.skip(1));
+    }
+    _take(d);
+  }
+
+  /// Saves [d], or asks for the card first when it is not clear.
+  void _take(VoiceDraft d) {
     _draft = d;
     if (d.ready && d.needsCardTap && d.paidBy == null && _cards.isNotEmpty) {
       // Card not said, or more than one fits: one tap, never re-speak.
@@ -244,6 +281,11 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       await markVoiceUsed(ref.read(kvStoreProvider));
       ref.invalidate(setupProgressProvider);
       if (!mounted) return;
+      if (_queue.isNotEmpty) {
+        _batch.add(saved);
+        _take(_queue.removeAt(0));
+        return;
+      }
       HapticFeedback.mediumImpact();
       setState(() {
         _saved = saved;
@@ -272,10 +314,13 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     final s = _saved;
     if (s == null) return;
     final repo = ref.read(repositoryProvider);
-    try {
-      await undoVoiceSaved(repo, s);
-    } on Object {
-      // Already gone.
+    // Everything said in that one sentence goes.
+    for (final one in [..._batch, s]) {
+      try {
+        await undoVoiceSaved(repo, one);
+      } on Object {
+        // Already gone.
+      }
     }
     invalidateLedger(ref);
     if (mounted) Navigator.of(context).maybePop();
@@ -373,7 +418,8 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       ),
       _Stage.saved => _Recorded(
         saved: _saved!,
-        heard: _draft?.transcript ?? '',
+        alsoSaved: _batch,
+        heard: _batch.isEmpty ? _draft?.transcript ?? '' : _words,
         onUndo: _undo,
         onCategory: _changeCategory,
         onCard: _changeCard,
@@ -669,6 +715,7 @@ class _AskCard extends StatelessWidget {
 class _Recorded extends StatelessWidget {
   const _Recorded({
     required this.saved,
+    this.alsoSaved = const [],
     this.heard = '',
     required this.onUndo,
     required this.onCategory,
@@ -676,6 +723,9 @@ class _Recorded extends StatelessWidget {
     required this.onAnother,
   });
   final VoiceSaved saved;
+
+  /// The payments saved before [saved] from the same sentence.
+  final List<VoiceSaved> alsoSaved;
 
   /// The words as heard, small under the result, so a mishear is visible.
   final String heard;
@@ -713,8 +763,20 @@ class _Recorded extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.lg),
-        Text('Recorded', style: context.tt.headlineMedium),
+        Text(
+          alsoSaved.isEmpty
+              ? 'Recorded'
+              : 'Recorded ${alsoSaved.length + 1} payments',
+          style: context.tt.headlineMedium,
+        ),
         const SizedBox(height: Space.sm),
+        for (final (i, one) in alsoSaved.indexed)
+          Text(
+            one.headline,
+            key: Key('voice_also_$i'),
+            textAlign: TextAlign.center,
+            style: context.tt.titleMedium,
+          ),
         Text(
           saved.headline,
           key: const Key('voice_headline'),

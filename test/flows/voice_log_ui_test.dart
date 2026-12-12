@@ -85,6 +85,30 @@ void main() {
     await shutDown(tester);
   });
 
+  testWidgets('two payments in one sentence: both saved, Undo takes both', (
+    tester,
+  ) async {
+    final (app, mic) = await open(tester);
+    await qaGuard(app, () async {
+      await tapQuickAction(tester, 'quick_voice');
+      await app.settle(6);
+      mic.say('50 at carrefour and 30 at vox');
+      await app.settle(10);
+      expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
+      expect(find.text('Recorded 2 payments'), findsOneWidget);
+      expect(find.byKey(const Key('voice_also_0')), findsOneWidget);
+      expect((await ledger(app))..sort(), [
+        'Carrefour|50.0|groceries',
+        'VOX Cinemas|30.0|entertainment',
+      ]);
+
+      await tester.tap(find.byKey(const Key('voice_undo')));
+      await app.settle(8);
+      expect(await ledger(app), isEmpty);
+    });
+    await shutDown(tester);
+  });
+
   testWidgets(
     'no amount heard: nothing saved, Type it opens the form filled in',
     (tester) async {
