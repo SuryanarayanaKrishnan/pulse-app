@@ -14,6 +14,7 @@ import 'dates.dart';
 import 'institutions.dart';
 import 'tabby_parser.dart';
 import 'types.dart';
+import 'wallet_parser.dart';
 
 class ParsedTransaction {
   const ParsedTransaction({
@@ -620,6 +621,7 @@ final _genMerchantDebit = RegExp(
   '\\b(?:at|to|towards|merchant:?|beneficiary:?)\\s+$_genMerchantBody',
   caseSensitive: false,
 );
+
 /// "settled 1,250.75 QAR with BLUE FALCON CAFE": the last place to look.
 final _genMerchantWith = RegExp(
   '\\bwith\\s+$_genMerchantBody',
@@ -776,6 +778,8 @@ class ParserRegistry {
         institutions.fromSender(s) != null ||
         institutions.resolveKey(s) != null ||
         bankFromEmailSender(s) != null ||
+        walletFromSender(s) != null ||
+        walletFromEmail(s) != null ||
         _userSenders.contains(normName(s))) {
       return false;
     }
@@ -860,6 +864,9 @@ class ParserRegistry {
     final fb = fallback;
     var parsed = identical(parser, fb) && fb is GenericParser
         ? fb.parseWith(text, receivedAt: receivedAt, trustedSender: trusted)
+        : parser is EMoneyWalletParser
+        // The wallet's sender names it when the text does not.
+        ? parser.parseFrom(text, sender: sender, receivedAt: receivedAt)
         : parser.parse(text, receivedAt: receivedAt);
     if (parsed == null && fb != null && !identical(parser, fb)) {
       // A bank parser that does not recognise the wording must not hide a
@@ -867,7 +874,11 @@ class ParserRegistry {
       parsed = fb is GenericParser
           ? fb.parseWith(text, receivedAt: receivedAt, trustedSender: trusted)
           : fb.parse(text, receivedAt: receivedAt);
-      if (parsed != null && parser.institution.isNotEmpty) {
+      if (parsed != null && parser is EMoneyWalletParser) {
+        parsed = parsed.copyWith(
+          institution: walletFromSender(sender)?.name ?? 'Wallet',
+        );
+      } else if (parsed != null && parser.institution.isNotEmpty) {
         parsed = parsed.copyWith(institution: parser.institution);
       }
     }
@@ -901,9 +912,11 @@ class ParserRegistry {
   }
 }
 
+// A dot inside an amount ("AED 2,000.00") is not the end of a sentence.
 final _cardBillWording = RegExp(
-  r'\b(?:payment|paid)\b[^.]{0,40}?\b(?:to|towards|for)\b[^.]{0,40}?\bcard\b'
-  r'|\bcard\b[^.]{0,30}?\b(?:payment|pmt|bill)\b',
+  r'\b(?:payment|paid)\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|towards|for)\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b'
+  r'|\btowards (?:the )?(?:payment|settlement) of (?:your )?(?:[a-z]+ ){0,3}?card\b'
+  r'|\bcard\b(?:[^.]|\.(?=\d)){0,30}?\b(?:payment|pmt|bill)\b',
   caseSensitive: false,
 );
 final _fromAccountDigits = RegExp(
@@ -1148,6 +1161,7 @@ ParserRegistry buildDefaultRegistry() {
   final r = ParserRegistry(fallback: GenericParser());
   allBankParsers.forEach(r.register);
   r.register(TabbyParser());
+  r.register(EMoneyWalletParser());
   return r;
 }
 
