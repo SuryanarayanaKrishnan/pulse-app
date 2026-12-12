@@ -166,6 +166,15 @@ final _offerOnly = RegExp(
   // amount is the condition, never a spend or a credit (#270 reopened).
   r'|(?:^|[.!:;]\s*|\b(?:and|then)\s+)(?:spend|shop(?: for)?|use your|pay with|transact|make (?:transactions|purchases|payments|a purchase)|buy|purchase)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:get|earn|receive|enjoy|win|(?:will|would) be (?:credited|added|given|refunded))\b'
   r'|\boffer (?:is )?valid\b|\bearn (?:up to )?(?:aed|usd|dhs?|\d)'
+  // What #297 does not cover (Muse #309 rebase, re-measured 1/36 on main):
+  // a greeting before the condition ("Dear customer, spend AED 2,000 ...
+  // and AED 500 cashback will be credited") slips past the sentence-start
+  // anchor above, and "credited to" then reads as money back. A future
+  // credit has not moved money; the statement adds it when it lands. As a
+  // footer sentence next to a real alert it is stripped, so the alert
+  // still books.
+  r'|\bwill be (?:credited|paid|added|refunded|deposited)\b'
+  r'|\b(?:get|receive)\b(?:[^.]|\.(?=\d)){0,60}?\bcashback\b'
   r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact|make|complete|order|top ?up)\b'
   // A wallet welcome credit that only lands after a first action, said in
   // the present tense: "AED 10 credited to your botim wallet on your first
