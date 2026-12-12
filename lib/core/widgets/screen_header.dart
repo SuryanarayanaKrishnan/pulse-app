@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../router/router.dart';
 import '../theme/tokens.dart';
+import '../utils/text_scale.dart';
 import '../../features/coach/coach.dart';
 import '../../features/discover/all_features_sheet.dart';
 import 'pressable.dart';
@@ -48,18 +49,26 @@ class ScreenHeader extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.9,
                   ),
-                  maxLines: 1,
+                  // Large text: the whole line, on two lines, not "FRIDAY 20 NO…".
+                  maxLines: context.largeText ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  style: context.tt.displayMedium!.copyWith(
-                    color: context.tabInk(),
+                // The 32pt title grows with the system text size up to 1.6x
+                // (51pt). Past that a short word like "Budget" no longer fits
+                // beside the actions and breaks mid-word ("Budg / et"), and
+                // a title that big says nothing more.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.6,
+                  child: Text(
+                    title,
+                    style: context.tt.displayMedium!.copyWith(
+                      color: context.tabInk(),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(height: Space.sm),

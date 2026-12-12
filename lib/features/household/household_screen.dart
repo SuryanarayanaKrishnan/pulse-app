@@ -334,26 +334,15 @@ class _Home extends ConsumerWidget {
     WidgetRef ref,
     HMember m,
   ) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Remove ${m.name}?'),
-        content: const Text(
+    final ok = await confirmAction(
+      context,
+      title: 'Remove ${m.name}?',
+      message:
           'The household moves to a new code. Everyone else has to enter it (you give it to them in person or over a chat you trust), '
           'and the person you remove can no longer read anything new. They keep what they already saw.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('remove_confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+      cancel: 'Cancel',
+      confirm: 'Remove',
+      confirmKey: const Key('remove_confirm'),
     );
     if (ok != true) return;
     final code = await ref.read(householdServiceProvider).removeMember(m.id);
@@ -368,25 +357,14 @@ class _Home extends ConsumerWidget {
   }
 
   Future<void> _confirmRotate(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Change the household code?'),
-        content: const Text(
-          'The household moves to a new code. Everyone has to enter it, and anyone holding the old code can no longer read anything new.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('rotate_confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Change'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title: 'Change the household code?',
+      message: 'The household moves to a new code. Everyone has to enter it, and anyone holding the old code can no longer read anything new.',
+      cancel: 'Cancel',
+      confirm: 'Change',
+      destructive: false,
+      confirmKey: const Key('rotate_confirm'),
     );
     if (ok != true) return;
     final code = await ref.read(householdServiceProvider).rotateKey();
@@ -401,26 +379,15 @@ class _Home extends ConsumerWidget {
   }
 
   Future<void> _confirmLeave(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Leave this household?'),
-        content: const Text(
+    final ok = await confirmAction(
+      context,
+      title: 'Leave this household?',
+      message:
           'Your shared items are withdrawn from everyone else, and this phone forgets the household. '
           'Everything of yours stays here. What others already saw cannot be taken back.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('leave_confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Leave'),
-          ),
-        ],
-      ),
+      cancel: 'Cancel',
+      confirm: 'Leave',
+      confirmKey: const Key('leave_confirm'),
     );
     if (ok != true) return;
     await ref.read(householdServiceProvider).leave();
