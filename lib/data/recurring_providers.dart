@@ -6,6 +6,7 @@ import '../core/engine/merchants.dart' show merchantKey;
 import '../core/engine/nw_history.dart';
 import '../core/engine/pay_cycle.dart';
 import '../core/engine/recurring.dart';
+import '../core/engine/recurring_overrides.dart';
 import '../core/engine/recurring_plan.dart';
 import '../core/engine/spend_report.dart';
 import '../core/engine/subscriptions.dart';
@@ -53,10 +54,93 @@ class RecurringChoicesNotifier extends AsyncNotifier<Map<String, RecChoice>> {
     if (choice == RecChoice.confirmed) {
       ref
           .read(analyticsProvider)
-          .track(AnalyticsEvent.recurringConfirmed(cadence));
+          .track(
+            AnalyticsEvent.recurringConfirmed(
+              customEveryDays(cadence) == null ? cadence : 'custom',
+            ),
+          );
     }
   }
 }
+
+/// Subscriptions added by hand and edits to detected ones, with the setters.
+/// Detection is a draft: what is saved here wins everywhere a recurring
+/// payment shows (the Recurring screen, Subscriptions, upcoming bills, Safe
+/// to spend, renewal reminders).
+class RecurringOverridesNotifier extends AsyncNotifier<List<RecOverride>> {
+  @override
+  Future<List<RecOverride>> build() =>
+      ref.watch(recurringStoreProvider).overrides();
+
+  RecurringStore get _store => ref.read(recurringStoreProvider);
+
+  Future<void> _changed() async {
+    state = AsyncData(await _store.overrides());
+    ref.invalidate(safeToSpendProvider);
+    ref.invalidate(cashflowProvider);
+  }
+
+  /// Saves [o] (a new hand-added subscription, or an edit).
+  Future<void> save(RecOverride o) async {
+    await _store.saveOverride(o);
+    await _changed();
+  }
+
+  /// Removes the override for [key]: a hand-added subscription is deleted, an
+  /// edited one goes back to what Pulse found. Returns what was there, for
+  /// Undo ([save] it again).
+  Future<RecOverride?> remove(String key) async {
+    final was = (await _store.overrides())
+        .where((o) => o.key == key)
+        .firstOrNull;
+    await _store.deleteOverride(key);
+    await _changed();
+    return was;
+  }
+
+  /// "I stopped it" (or, with [stopped] false, "it is still going") for [s].
+  /// A charge after the stop day means it is running again.
+  Future<void> setStopped(Series s, bool stopped) async {
+    final was = (await _store.overrides())
+        .where((o) => o.key == s.key)
+        .firstOrNull;
+    final today = ref.read(recurringTodayProvider);
+    final base = was ?? RecOverride(key: s.key, manual: s.manual);
+    final next = stopped
+        ? base.copyWith(stoppedOn: today)
+        : base.copyWith(clearStopped: true);
+    final empty =
+        !next.manual &&
+        next.stoppedOn == null &&
+        next.name == null &&
+        next.amountMinor == null &&
+        next.cadence == null &&
+        next.nextOn == null &&
+        next.accountId == null &&
+        next.categoryId == null;
+    if (empty) {
+      await _store.deleteOverride(s.key);
+    } else {
+      await _store.saveOverride(next);
+    }
+    await _changed();
+  }
+
+  /// The key a new hand-added subscription called [name] is kept under.
+  Future<String> keyFor(String name) async {
+    final taken = {for (final o in await _store.overrides()) o.key};
+    return manualKey(
+      merchantKey(name),
+      taken,
+      DateTime.now().microsecondsSinceEpoch.toRadixString(36),
+    );
+  }
+}
+
+final recurringOverridesProvider =
+    AsyncNotifierProvider<RecurringOverridesNotifier, List<RecOverride>>(
+      RecurringOverridesNotifier.new,
+    );
 
 final recurringChoicesProvider =
     AsyncNotifierProvider<RecurringChoicesNotifier, Map<String, RecChoice>>(
@@ -67,9 +151,15 @@ final recurringChargesProvider = FutureProvider<List<Charge>>(
   (ref) async => chargesFrom(await ref.watch(transactionsProvider.future)),
 );
 
+/// Detected series with the user's edits applied, plus the subscriptions
+/// added by hand.
 final recurringSeriesProvider = FutureProvider<List<Series>>((ref) async {
-  final charges = await ref.watch(recurringChargesProvider.future);
-  return detect(charges, ref.watch(recurringTodayProvider));
+  final (charges, overrides) = await (
+    ref.watch(recurringChargesProvider.future),
+    ref.watch(recurringOverridesProvider.future),
+  ).wait;
+  final today = ref.watch(recurringTodayProvider);
+  return applyOverrides(detect(charges, today), overrides, today);
 });
 
 /// The card or account each recurring payment was last paid from, by its
@@ -94,10 +184,12 @@ final subBilledToProvider = FutureProvider<Map<String, (String, String)>>((
 });
 
 /// The (card id, account label) a subscription was last billed to, or null.
+/// A card the user picked for it ([accountId]) comes first.
 (String, String)? billedToId(
   Map<String, (String, String)>? billed,
-  String subKey,
-) => billed?[subKey.split('#').first];
+  String subKey, {
+  String? accountId,
+}) => accountId != null ? (accountId, '') : billed?[subKey.split('#').first];
 
 /// The flat Subscriptions list: detected series, first charges and trials
 /// that turned paid, with what deserves a look.
