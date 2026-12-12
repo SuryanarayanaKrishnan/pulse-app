@@ -4,6 +4,16 @@
 /// implementation (Riverpod) is in `assistant_providers.dart`.
 library;
 
+/// A saving goal still being paid into, for answers that weigh a spend
+/// against it.
+class GoalBrief {
+  const GoalBrief({required this.name, required this.monthlyMinor});
+  final String name;
+
+  /// What goes into it each month (planned or suggested), in fils.
+  final int monthlyMinor;
+}
+
 class SubLine {
   const SubLine({
     required this.key,
@@ -96,6 +106,10 @@ abstract interface class AssistantServices {
   Future<bool> confirmBuy(String id, {double? price});
   Future<void> skipBuy(String id);
   Future<void> remindBuyTomorrow(String id);
+
+  /// Saving goals that are active, not done and have a monthly amount,
+  /// in the order the Goals screen shows them.
+  Future<List<GoalBrief>> savingGoals();
 
   // Home dashboards
   Future<List<DashboardLine>> dashboards();

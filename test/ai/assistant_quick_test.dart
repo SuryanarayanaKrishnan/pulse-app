@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/ai/ai_memory.dart';
+import 'package:pulse/core/ai/assistant_quick.dart' show goalDelayLine;
+import 'package:pulse/core/ai/assistant_services.dart' show GoalBrief;
 import 'package:pulse/core/ai/assistant_tools.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
@@ -20,6 +22,8 @@ void main() {
   late List<String> opened;
   late List<String> steps;
 
+  var goals = <GoalBrief>[];
+
   Assistant build() => Assistant(
     model: FakeLocalModel(),
     env: AssistantEnv(
@@ -27,7 +31,7 @@ void main() {
       learned: LearnedTemplateStore(MemoryKvStore()),
       registry: ParserRegistry(fallback: GenericParser()),
       navigate: opened.add,
-      services: FakeServices(),
+      services: FakeServices(goals: goals),
       memory: AiMemory(MemoryKvStore()),
     ),
   );
@@ -36,6 +40,7 @@ void main() {
     repo = MockPulseRepository(latency: Duration.zero);
     opened = [];
     steps = [];
+    goals = [];
   });
 
   Future<AssistantTurn> ask(String q) async {
@@ -91,6 +96,30 @@ void main() {
 
     final no = await ask('can i afford aed 4,000');
     expect(no.say, startsWith('Not yet. AED 4,000 is more than the AED 3,000'));
+  });
+
+  test('a spend that does not fit today says what it does to a goal', () async {
+    repo = _SafeRepo(today: 200, available: 3000, daysLeft: 11);
+    goals = [const GoalBrief(name: 'Japan trip', monthlyMinor: 100000)];
+    final yes = await ask('can I afford 150');
+    expect(yes.say, isNot(contains('Japan trip')));
+
+    final almost = await ask('can I spend 1,000');
+    expect(almost.say, startsWith('Almost.'));
+    expect(
+      almost.say,
+      endsWith(
+        'Taken from your Japan trip savings instead, it would push that '
+        'goal back about 4 weeks.',
+      ),
+    );
+  });
+
+  test('the goal delay reads in weeks, then months', () {
+    const g = GoalBrief(name: 'Car', monthlyMinor: 100000);
+    expect(goalDelayLine(100, g), contains('about a week'));
+    expect(goalDelayLine(1000, g), contains('about 4 weeks'));
+    expect(goalDelayLine(5000, g), contains('about 5 months'));
   });
 
   test('"1.5k" reads as 1,500', () async {

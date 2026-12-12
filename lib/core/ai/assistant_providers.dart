@@ -42,6 +42,16 @@ class AppAssistantServices implements AssistantServices {
   }
 
   @override
+  Future<List<GoalBrief>> savingGoals() async => [
+    for (final v in await ref.read(goalsProvider.future))
+      if (!v.isPaydown &&
+          !v.record.paused &&
+          !v.state.done &&
+          v.plannedMinor > 0)
+        GoalBrief(name: v.record.name, monthlyMinor: v.plannedMinor),
+  ];
+
+  @override
   Future<void> setSubscription(String key, String merchant, String? choice) =>
       ref
           .read(recurringChoicesProvider.notifier)

@@ -228,7 +228,13 @@ void main() {
 }
 
 class FakeServices implements AssistantServices {
+  FakeServices({this.goals = const []});
   final log = <String>[];
+  final List<GoalBrief> goals;
+
+  @override
+  Future<List<GoalBrief>> savingGoals() async => goals;
+
   var subs = [
     const SubLine(
       key: 'netflix',
