@@ -591,7 +591,7 @@ class LocalStatementService {
     await _locked.remove(id);
     if (looksScanned(read.text)) {
       if (!_pages.available) return fail(StatementImportException.scanned);
-      final pages = await _pages.readScannedPdf(bytes, candidates);
+      final pages = await _pages.readScannedPdf(bytes, list);
       final all = await _readPages(pages, institution);
       if (all.isEmpty) return fail(StatementImportException.scanned);
       return (
