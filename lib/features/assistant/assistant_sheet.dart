@@ -8,6 +8,7 @@ import '../../core/ai/assistant_providers.dart';
 import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/pulse_messenger.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
@@ -423,7 +424,8 @@ class _ConfirmBar extends ConsumerWidget {
 
 /// One floating "+" at the bottom right of every tab, where a thumb rests.
 /// It opens to Type it, Say it and Ask Pulse. It hides behind a sheet, the
-/// keyboard and the first-visit tip, and while the page scrolls.
+/// keyboard and the first-visit tip, while the page scrolls, and while a
+/// snackbar is showing.
 class AssistantButton extends ConsumerWidget {
   const AssistantButton({
     super.key,
@@ -465,22 +467,30 @@ class AssistantButton extends ConsumerWidget {
         builder: (context, child) => modals.value > 0 || coachOpen.value > 0
             ? const SizedBox.shrink()
             : child!,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: hidden ?? ValueNotifier<bool>(false),
-          builder: (context, away, child) => IgnorePointer(
-            ignoring: away,
-            child: AnimatedSlide(
-              duration: Motion.fast,
-              curve: Curves.easeOut,
-              offset: away ? const Offset(0, 1.6) : Offset.zero,
-              child: AnimatedOpacity(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([hidden, PulseMessenger.showing]),
+          // Away while the page scrolls, and while a snackbar is up so its
+          // Undo is never under the "+".
+          builder: (context, child) {
+            final away =
+                (hidden?.value ?? false) || PulseMessenger.showing.value;
+            return IgnorePointer(
+              ignoring: away,
+              child: AnimatedSlide(
                 duration: Motion.fast,
-                opacity: away ? 0 : 1,
-                child: child,
+                curve: Curves.easeOut,
+                offset: away ? const Offset(0, 1.6) : Offset.zero,
+                child: AnimatedOpacity(
+                  duration: Motion.fast,
+                  opacity: away ? 0 : 1,
+                  child: child,
+                ),
               ),
-            ),
+            );
+          },
+          child: QuickActionButtons(
+            collapse: Listenable.merge([hidden, PulseMessenger.showing]),
           ),
-          child: QuickActionButtons(collapse: hidden),
         ),
       ),
     );
