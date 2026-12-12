@@ -419,7 +419,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
                             final path = _shownPath;
                             final demo =
                                 ref.read(sessionProvider).demo &&
-                                path != Routes.makeItYours;
+                                path != Routes.makeItYours &&
+                                path != Routes.welcome;
                             return Column(
                               children: [
                                 if (demo) DemoBar(path: path),
@@ -480,6 +481,7 @@ const _fabReturnDelay = Duration(milliseconds: 450);
 /// Screens where the floating assistant button would be in the way: the
 /// first-run flow, sign-in and the tour.
 const _noAssistantOn = [
+  Routes.welcome,
   Routes.onboarding,
   Routes.signIn,
   Routes.connect,

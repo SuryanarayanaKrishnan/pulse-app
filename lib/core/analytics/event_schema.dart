@@ -763,6 +763,7 @@ abstract final class AnalyticsSchema {
     '/sync',
     '/restore',
     '/tour',
+    '/welcome',
     '/privacy',
     '/privacy/learning',
     '/review', //

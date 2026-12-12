@@ -13,6 +13,7 @@ class SessionController extends ChangeNotifier {
     this.signedIn = Env.devSkipOnboarding,
     this.connected = Env.devSkipOnboarding,
     this.demo = false,
+    this.welcomed = true,
     bool? requireSignIn,
     KvStore? store,
   }) : requireSignIn = requireSignIn ?? Env.hasSupabase,
@@ -28,6 +29,12 @@ class SessionController extends ChangeNotifier {
   /// no sign-in, no setup. Leaving it ([leaveDemo]) is the "Make it yours"
   /// step: sign-in, then the person's own (empty) ledger.
   bool demo;
+
+  /// False until a new install has seen the welcome page that comes before
+  /// the demo: what Pulse is, and that the money shown is made up (#214).
+  /// True for everyone else, including people who were already in the demo
+  /// before the welcome page existed.
+  bool welcomed;
 
   /// Set while the sign-in screen was reached by leaving the demo, so it can
   /// offer a way back before anything of the person's own exists.
@@ -70,6 +77,10 @@ class SessionController extends ChangeNotifier {
   static const _kSkipped = 'session.sign_in_skipped';
   static const _kDemo = 'session.demo';
 
+  /// '0' from the first launch until the welcome page is passed, then '1'.
+  /// Absent on installs from before the welcome page: those never see it.
+  static const _kWelcomed = 'session.welcomed';
+
   /// Reads the remembered steps. A storage failure leaves the defaults.
   static Future<SessionController> load(
     KvStore store, {
@@ -80,6 +91,7 @@ class SessionController extends ChangeNotifier {
         c = Env.devSkipOnboarding;
     var skipped = false;
     String? demo;
+    String? welcomed;
     var readOk = false;
     try {
       skipped = await store.read(_kSkipped) == '1';
@@ -87,21 +99,29 @@ class SessionController extends ChangeNotifier {
       s = s || await store.read(_kSignedIn) == '1';
       c = c || await store.read(_kConnected) == '1';
       demo = await store.read(_kDemo);
+      welcomed = await store.read(_kWelcomed);
       readOk = true;
     } catch (_) {}
     // A brand-new install (nothing remembered at all) opens on the demo. Once
     // the demo is left, `session.demo` is '0' and it never comes back.
     final firstRun = readOk && !o && !s && !c && !skipped && demo == null;
     final inDemo = demoOnFirstRun && (demo == '1' || firstRun);
+    // The welcome page shows on a new install, and again if the app was
+    // closed on it before it was passed.
+    final welcome = inDemo && (firstRun || welcomed == '0');
     final session = SessionController(
       onboarded: o,
       signedIn: s,
       connected: c,
       demo: inDemo,
+      welcomed: !welcome,
       requireSignIn: requireSignIn,
       store: store,
     ).._signInSkipped = skipped;
-    if (firstRun && inDemo) session._remember(_kDemo, true);
+    if (firstRun && inDemo) {
+      session._remember(_kDemo, true);
+      store.write(_kWelcomed, '0').catchError((Object _) {});
+    }
     return session;
   }
 
@@ -118,10 +138,22 @@ class SessionController extends ChangeNotifier {
     cameFromDemo = true;
     onboarded = true;
     _remember(_kOnboarded, true);
+    if (!welcomed) {
+      welcomed = true;
+      _remember(_kWelcomed, true);
+    }
     _store?.write(_kDemo, '0').catchError((Object _) {});
     // Setup always comes first (surya, 2026-12-07: "the first thing a budget
     // app should do is make me set up"). The tapped feature opens after it.
     if (next != null) _next = next;
+    notifyListeners();
+  }
+
+  /// Past the welcome page: it is not shown again.
+  void finishWelcome() {
+    if (welcomed) return;
+    welcomed = true;
+    _remember(_kWelcomed, true);
     notifyListeners();
   }
 
