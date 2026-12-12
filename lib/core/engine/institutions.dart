@@ -140,8 +140,16 @@ class InstitutionRegistry {
     for (final e in _remoteSenders.entries) {
       if (e.value.contains(n)) return e.key;
     }
+    // The bank's id with an alert suffix ("ADCBAlert", "ENBD-SMS",
+    // "MashreqAlerts").
+    final bare = n.replaceFirst(_alertSuffix, '');
+    if (bare != n && bare.length >= 3) return fromSender(bare);
     return null;
   }
+
+  static final _alertSuffix = RegExp(
+    r'(?:alerts?|sms|info|notify|notifications?|txn|banking)$',
+  );
 }
 
 /// The institutions the app understands (the backend's twelve, then Al Hilal,

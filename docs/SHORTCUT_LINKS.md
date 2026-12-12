@@ -24,6 +24,23 @@ app shows the hand-built guide (5 steps + test).
    variable and tell us (the in-app test then can't feed it text).
 4. Name it exactly `Pulse Wallet Payment`. Share > Copy iCloud Link.
 
+What Pulse reads from the wallet tap, from now on: labelled lines, so the
+order never matters. The Shortcut's text should be
+
+```
+Merchant: <Shortcut Input's Merchant>
+Amount: <Shortcut Input's Amount>
+Card: <Shortcut Input's Card or Pass>
+```
+
+Apple's own names (`Transaction`, `Card or Pass`, `Name`) are read too, one
+field per line or separated by `;`. An amount starting with `-` is a refund.
+Older Shortcuts that pass the bare notification text still work: the card's
+name (the notification's title, such as "Emirates NBD Visa Platinum"), the
+shop (its subtitle) and the amount (its body), in any order; a line naming a
+card or a bank is never taken for the shop
+(`ShortcutTransaction.fromWalletText`, `lib/capture/apple_shortcut.dart`).
+
 `Pulse Bank SMS`
 1. New shortcut, Message automation trigger: Sender empty, Message Contains
    `AED`, Run Immediately.

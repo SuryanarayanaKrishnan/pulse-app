@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../capture/kv_store.dart';
 import '../../core/env/env.dart';
+import 'auth_link.dart';
 
 /// App session state used by router redirects. Mock-friendly: when Supabase is
 /// not configured, sign-in succeeds locally.
@@ -211,7 +212,7 @@ class SessionController extends ChangeNotifier {
     // A request that never answers must end in an error the person can act
     // on, not a spinner that runs for ten minutes.
     await Supabase.instance.client.auth
-        .signInWithOtp(email: email)
+        .signInWithOtp(email: email, emailRedirectTo: authRedirectUrl)
         .timeout(authTimeout);
   }
 

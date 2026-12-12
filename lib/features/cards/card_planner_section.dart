@@ -39,32 +39,39 @@ class CardPlannerSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SectionHeader('Your next card'),
-          SurfaceCard(
-            key: const Key('planner_needs_spend'),
-            padding: const EdgeInsets.all(Space.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'See which card to apply for next',
-                  style: context.tt.titleMedium,
-                ),
-                const SizedBox(height: Space.xs),
-                Text(
-                  'Pulse needs two full months of your spending, or a figure '
-                  'from you, to know which welcome bonuses you can reach.',
-                  style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
-                ),
-                const SizedBox(height: Space.md),
-                PrimaryButton(
-                  label: 'Enter my monthly spend',
-                  expand: false,
-                  onPressed: () => showPulseSheet<void>(
-                    context,
-                    builder: (_) => const _SpendSheet(),
+          // Inset to the page gutter like every other card on the tab; it
+          // used to run to the screen edge with its text 12pt in.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+            child: SurfaceCard(
+              key: const Key('planner_needs_spend'),
+              padding: const EdgeInsets.all(Space.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'See which card to apply for next',
+                    style: context.tt.titleMedium,
                   ),
-                ),
-              ],
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    'Pulse needs two full months of your spending, or a figure '
+                    'from you, to know which welcome bonuses you can reach.',
+                    style: context.tt.bodySmall!.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: Space.md),
+                  PrimaryButton(
+                    label: 'Enter my monthly spend',
+                    expand: false,
+                    onPressed: () => showPulseSheet<void>(
+                      context,
+                      builder: (_) => const _SpendSheet(),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

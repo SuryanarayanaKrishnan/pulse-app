@@ -73,23 +73,13 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
   }
 
   Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this payment?'),
-        content: const Text('It is removed from your totals and budgets.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep'),
-          ),
-          TextButton(
-            key: const Key('tx_delete_confirm'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title: 'Delete this payment?',
+      message: 'It is removed from your totals and budgets.',
+      cancel: 'Keep',
+      confirm: 'Delete',
+      confirmKey: const Key('tx_delete_confirm'),
     );
     if (ok != true || !mounted) return;
     try {

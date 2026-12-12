@@ -25,7 +25,7 @@ class ProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    return SizedBox(
+    final ring = SizedBox(
       width: size,
       height: size,
       child: TweenAnimationBuilder<double>(
@@ -42,6 +42,13 @@ class ProgressRing extends StatelessWidget {
           child: Center(child: child),
         ),
       ),
+    );
+    // A bare ring is heard as its share ("40%"); a ring with a centre says
+    // its own words.
+    if (child != null) return ring;
+    return Semantics(
+      value: '${(progress.clamp(0, 1) * 100).round()}%',
+      child: ring,
     );
   }
 }

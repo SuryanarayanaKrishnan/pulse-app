@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/ai/assistant_providers.dart';
 import '../../core/router/router.dart';
+import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
@@ -450,10 +451,12 @@ class AssistantButton extends ConsumerWidget {
     if (keyboard) return const SizedBox.shrink();
     // A first-visit tip sits just above the tab bar: stay clear of it.
     final tip = onTab && ref.watch(tipControllerProvider).shown != null;
+    // The tip's words grow with large text, and so does its card.
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0);
     final bottom =
         MediaQuery.viewPaddingOf(context).bottom +
-        (onTab ? 56 + Space.lg : Space.lg) +
-        (tip ? 84 : 0);
+        (onTab ? AppShellItems.barHeight(context) + Space.lg : Space.lg) +
+        (tip ? 84 * textScale : 0);
     return Positioned(
       right: Space.lg,
       bottom: bottom,

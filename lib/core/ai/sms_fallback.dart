@@ -21,6 +21,7 @@ import 'dart:convert';
 import '../../capture/kv_store.dart';
 import '../engine/sms_parser.dart';
 import '../engine/types.dart';
+import '../engine/unread_message.dart' show directionFromWords;
 import 'local_model.dart';
 
 const _maxChars = 600;
@@ -191,6 +192,14 @@ ParsedTransaction? validateReading(
   if (minor == null || minor <= 0) return null;
   if (!RegExp(r'^[A-Z]{3}$').hasMatch(cur)) return null;
   if (!_containsAmount(t, minor) || !_currencyInText(t, cur)) return null;
+  // The direction must agree with the message's own words ("debited",
+  // "credited"): a model that turns a spend into income is not trusted.
+  final said = directionFromWords(t);
+  if (said != null && said != dir) return null;
+  // The rules' verdict on adverts, notices and failed payments is final.
+  if (isNonTransactionNotice(t) || isNoMoneyMoved(t) || isOtpMessage(t)) {
+    return null;
+  }
   String? last4 = r.last4;
   if (last4 != null &&
       (!RegExp(r'^\d{4}$').hasMatch(last4) || !t.contains(last4))) {

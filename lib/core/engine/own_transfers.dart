@@ -15,6 +15,8 @@ library;
 import 'institutions.dart';
 import 'split_settle.dart' show extractTransferIds;
 import 'types.dart';
+import 'wallet_parser.dart'
+    show EMoneyWalletParser, walletMentioned, walletNamed;
 
 /// Tags written on a transaction (the `tags` JSON list).
 const ownTransferTag = 'own_transfer';
@@ -28,6 +30,19 @@ const handPaidWindow = Duration(days: 5);
 
 /// `link:<transactionId>`: the other leg of this movement.
 const linkTagPrefix = 'link:';
+
+/// A card bill paid from a bank account and the card's receipt for it are one
+/// payment, kept as the card's credit. The bank's debit is folded into it:
+/// `merged:<id>` on the line that stays, `merged_into:<id>` on the one folded
+/// away (soft-deleted, so a later copy of it still finds the payment), and
+/// `from:<accountId>` for the account the money left.
+const mergedTagPrefix = 'merged:';
+const mergedIntoTagPrefix = 'merged_into:';
+const fromAccountTagPrefix = 'from:';
+
+/// How far apart a card bill payment and the card's receipt for it may land:
+/// banks post a payment a few days after it was made.
+const cardBillWindow = handPaidWindow;
 
 /// `orig_cat:<categoryId>`: what the line was before it was seen as a movement,
 /// so "not a transfer" can put it back. Empty id means it had no category.
@@ -112,13 +127,34 @@ final _ownWords = RegExp(
 );
 
 final _billWords = RegExp(
-  r'\b(?:CREDIT\s*CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL)|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD)\b',
+  r'\b(?:CREDIT\s*CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CARD\s*(?:PAYMENT|PMT|BILL|SETTLEMENT|REPAYMENT)|CC\s*(?:PAYMENT|PMT|BILL)|PAYMENT\s+TO\s+(?:MY\s+)?(?:CREDIT\s+)?CARD|PAY(?:ING)?\s+(?:CREDIT\s+)?CARD\s+BILL|BILL\s+PAYMENT\s+(?:TO\s+)?(?:CREDIT\s+)?CARD'
+  // "Payment towards Credit Card", "payment towards ADCB Credit Card XXX4321",
+  // "paid to your Mashreq Credit Card", "for ADCB Credit Card XXX4321 payment".
+  r'|TOWARDS\s+(?:THE\s+)?(?:PAYMENT|SETTLEMENT)\s+OF\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CARD'
+  // "deducted from your account XXX456 as payment to your Card",
+  // "transferred from your account XXX456 to your credit card".
+  r'|(?:DEDUCTED|DEBITED|TRANSFERRED|PAID)\s+FROM\s+YOUR\s+(?:[A-Z]+\s+){0,3}?(?:ACCOUNT|A/C|ACCT)\b[^.]{0,40}?\bTO\s+YOUR\s+(?:[A-Z]+\s+){0,3}?CARD'
+  r'|AS\s+(?:A\s+)?PAYMENT\s+(?:TO|FOR|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CARD'
+  r'|PAYMENT\s+(?:TOWARDS|FOR)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD|PAID\s+(?:TO|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CREDIT\s+CARD|CREDIT\s+CARD\s+(?:ENDING\s+)?(?:[X*]+\s?)?\d{3,4}\s+(?:PAYMENT|PMT))\b',
+  caseSensitive: false,
+);
+
+final _topUpWords = RegExp(
+  r'\b(?:TOP\s?-?UP|TOPUP|RELOAD|LOAD(?:ING)?|ADD\s+MONEY|WALLET\s+FUNDING)\b',
   caseSensitive: false,
 );
 
 /// A credit on a card account that says it is a payment, not a refund.
 final _paymentReceived = RegExp(
-  r'\b(?:PAYMENT\s+RECEIVED|PAYMENT\s*-?\s*THANK\s*YOU|THANK\s+YOU\s+FOR\s+YOUR\s+PAYMENT|AUTOPAY|CARD\s+PAYMENT|SUCCESSFUL\s+PAYMENT|PAYMENT\s+OF)\b',
+  r'\b(?:RECEIPT\s+OF\s+(?:YOUR\s+)?PAYMENT|RECEIVED\s+YOUR\s+PAYMENT|PAYMENT\s+(?:OF\s+)?(?:AED|USD|DHS?)?\s?[\d,.]+\s+(?:HAS\s+BEEN\s+|WAS\s+)?(?:RECEIVED|POSTED|CREDITED)|POSTED\s+TO\s+YOUR|PAID\s+TO\s+YOUR|PAYMENT\s+TOWARDS|CARD\s+PAYMENT\s+RECEIVED|PAYMENT\s+RECEIVED|PAYMENT\s*-?\s*THANK\s*YOU|THANK\s+YOU\s+FOR\s+YOUR\s+PAYMENT|AUTOPAY|CARD\s+PAYMENT|SUCCESSFUL\s+PAYMENT|PAYMENT\s+OF)\b',
+  caseSensitive: false,
+);
+
+/// A shop giving money back onto a card: "Refund of AED 120 from NOON",
+/// "A credit of AED 1,250 at NOON DUBAI has been posted to your card"
+/// (#221). It reads like a payment into the card, but it is a refund.
+final _shopCredit = RegExp(
+  r'\b(?:REFUND(?:ED)?|REVERS(?:AL|ED)|CREDIT\s+OF\s+(?:AED|USD|DHS?)?\s?[\d,.]+\s+(?:AT|FROM|BY)\s+(?!YOUR\b))',
   caseSensitive: false,
 );
 
@@ -203,6 +239,25 @@ OwnTransferVerdict? classifyOwnTransfer({
         counterpartyId: card.id,
       );
     }
+    // 2b. Topping up one of the user's own e-money wallets from a card or
+    // account ("E& MONEY TOP UP"): the spending shows when the wallet pays.
+    final wallet = m.isEmpty ? null : _walletNamed(others, merchant ?? '');
+    if (wallet != null) {
+      return OwnTransferVerdict(
+        OwnTransferKind.ownAccount,
+        'Money added to your ${_label(wallet)}',
+        counterpartyId: wallet.id,
+      );
+    }
+    // "CAREEM PAY TOP UP" with no wallet account yet: still money moved into
+    // the person's own wallet. Its spending shows when the wallet pays.
+    final topUpOf = walletMentioned(merchant ?? '');
+    if (topUpOf != null && _topUpWords.hasMatch(merchant ?? '')) {
+      return OwnTransferVerdict(
+        OwnTransferKind.ownAccount,
+        'Money added to your ${topUpOf.name} wallet',
+      );
+    }
     // 3. A transfer that says it is to the user's own account.
     if (_transferMarker.hasMatch(body) && _ownWords.hasMatch(body)) {
       return OwnTransferVerdict(
@@ -223,7 +278,24 @@ OwnTransferVerdict? classifyOwnTransfer({
   }
 
   // Credits.
-  if (source.isCard && _paymentReceived.hasMatch(body)) {
+  // Money added to a wallet came from the person's own card or account.
+  if (source.type == 'wallet' &&
+      (merchant ?? '').trim() == EMoneyWalletParser.topUpMerchant) {
+    return OwnTransferVerdict(
+      OwnTransferKind.ownAccount,
+      'Money added to your ${_label(source)}',
+      counterpartyId: named?.id,
+    );
+  }
+  // "Card payment received ... your Credit Card" on the "Card not known"
+  // placeholder: the text itself says which kind of account took it.
+  final unknownCard =
+      source.type == 'unconfirmed' &&
+      source.name == 'Card not known' &&
+      RegExp(r'\bCARD\b', caseSensitive: false).hasMatch(body);
+  if ((source.isCard || unknownCard) &&
+      _paymentReceived.hasMatch(body) &&
+      !_shopCredit.hasMatch(body)) {
     return OwnTransferVerdict(
       OwnTransferKind.cardBill,
       'A payment into your ${_label(source)}',
@@ -244,6 +316,15 @@ OwnTransferVerdict? classifyOwnTransfer({
         counterpartyId: named.id,
       );
     }
+  }
+  return null;
+}
+
+OwnAccountRef? _walletNamed(List<OwnAccountRef> others, String merchant) {
+  final w = walletMentioned(merchant);
+  if (w == null) return null;
+  for (final a in others) {
+    if (a.type == 'wallet' && walletNamed(a.institution) == w) return a;
   }
   return null;
 }
@@ -297,7 +378,11 @@ const pairWindow = Duration(days: 2);
 /// The other leg of [leg]: opposite direction, another account, same amount
 /// and currency, close in time, not yet paired. [candidates] are everything
 /// nearby. The nearest in time wins; on a tie the flagged one does.
-TransferLeg? findOtherLeg(TransferLeg leg, Iterable<TransferLeg> candidates) {
+TransferLeg? findOtherLeg(
+  TransferLeg leg,
+  Iterable<TransferLeg> candidates, {
+  Duration window = pairWindow,
+}) {
   TransferLeg? best;
   Duration? bestGap;
   for (final c in candidates) {
@@ -310,7 +395,7 @@ TransferLeg? findOtherLeg(TransferLeg leg, Iterable<TransferLeg> candidates) {
       continue;
     }
     final gap = c.postedAt.difference(leg.postedAt).abs();
-    if (gap > pairWindow) continue;
+    if (gap > window) continue;
     if (best == null ||
         gap < bestGap! ||
         (gap == bestGap && c.flagged && !best.flagged)) {

@@ -72,24 +72,12 @@ class _Body extends ConsumerWidget {
   final PulseColors c;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this goal?'),
-        content: const Text(
-          'Its history goes too. Money in your accounts is not touched.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep it'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await confirmAction(
+      context,
+      title: 'Delete this goal?',
+      message: 'Its history goes too. Money in your accounts is not touched.',
+      cancel: 'Keep it',
+      confirm: 'Delete',
     );
     if (ok != true) return;
     await ref.read(goalServiceProvider).delete(v.id);

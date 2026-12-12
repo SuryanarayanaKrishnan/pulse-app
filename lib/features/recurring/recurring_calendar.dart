@@ -23,6 +23,24 @@ class RecurringCalendar extends ConsumerStatefulWidget {
 
 class _RecurringCalendarState extends ConsumerState<RecurringCalendar> {
   int? _day;
+  final _dayListKey = GlobalKey();
+
+  /// On a short screen the day list sits below the fold; bring it into
+  /// view when a day is tapped so the tap visibly does something (#301).
+  void _pick(int d) {
+    setState(() => _day = d);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _dayListKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.15,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
 
   int _initialDay(CalDate today) {
     final m = widget.month;
@@ -64,7 +82,7 @@ class _RecurringCalendarState extends ConsumerState<RecurringCalendar> {
               '${DateFormat('d MMMM').format(DateTime(m.month.year, m.month.month, d))}'
               '${byDay[d] == null ? '' : ', ${byDay[d]!.length} due'}',
           child: Pressable(
-            onTap: () => setState(() => _day = d),
+            onTap: () => _pick(d),
             child: Container(
               key: Key('cal_day_$d'),
               margin: const EdgeInsets.all(2),
@@ -155,6 +173,7 @@ class _RecurringCalendarState extends ConsumerState<RecurringCalendar> {
         SectionHeader(
           DateFormat('EEEE d MMMM')
               .format(DateTime(m.month.year, m.month.month, selected)),
+          key: _dayListKey,
           top: Space.lg,
         ),
         if (items.isEmpty)

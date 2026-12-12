@@ -64,9 +64,17 @@ void main() {
         final p = phrases[clip.split('_').first];
         if (p == null) continue;
         // The reading that makes the most whole payment, as the sheet picks.
-        var d = parseVoiceEntry(heard[clip]!.first, knownPeople: phrasePeople);
+        var d = parseVoiceEntry(
+          heard[clip]!.first,
+          knownPeople: phrasePeople,
+          spoken: true,
+        );
         for (final alt in heard[clip]!.skip(1)) {
-          final a = parseVoiceEntry(alt, knownPeople: phrasePeople);
+          final a = parseVoiceEntry(
+            alt,
+            knownPeople: phrasePeople,
+            spoken: true,
+          );
           if (voiceDraftScore(a) > voiceDraftScore(d)) d = a;
         }
         final bad = p.check(d);

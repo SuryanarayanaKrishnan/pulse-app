@@ -242,12 +242,48 @@ void main() {
         'ONE HUNDRED ADSET AL-SHEM',
         'ONE HUNDRED ATSET AL-SHEM',
       ]) {
-        final d = parseVoiceEntry(heard, knownMerchants: const ['Set Al Sham']);
+        final d = parseVoiceEntry(
+          heard,
+          knownMerchants: const ['Set Al Sham'],
+          spoken: true,
+        );
         expect(d.amount, 100, reason: heard);
         if (!heard.contains('Saal')) {
           expect(d.merchant, 'Set Al Sham', reason: heard);
         }
       }
+    });
+
+    test('a share of a cost from someone is money in', () {
+      for (final said in [
+        'rent share from flatmate 1500',
+        'got 1500 rent share from flatmate',
+        '1500 my half from sara',
+      ]) {
+        final d = parseVoiceEntry(said);
+        expect(d.income, isTrue, reason: said);
+        expect(d.amount, 1500, reason: said);
+      }
+    });
+
+    test('typed amounts ending in 8 stay as typed', () {
+      for (final typed in [
+        '208 spinneys yesterday',
+        '208 spinneys',
+        '108 set al sham',
+        '1,208 carrefour',
+        '2008 carrefour',
+        '158 noon',
+      ]) {
+        final d = parseVoiceEntry(typed);
+        final want = double.parse(
+          RegExp(r'[\d,]+').firstMatch(typed)![0]!.replaceAll(',', ''),
+        );
+        expect(d.amount, want, reason: typed);
+      }
+      final d = parseVoiceEntry('208 spinneys yesterday');
+      expect(d.merchant, 'Spinneys');
+      expect(d.daysAgo, 1);
     });
 
     test('AED heard as "eight", "a ed", "aid"', () {

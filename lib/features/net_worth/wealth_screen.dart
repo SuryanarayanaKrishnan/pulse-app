@@ -477,6 +477,7 @@ class WealthSectionScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(title),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.popOrHome(Routes.wealth),
         ),

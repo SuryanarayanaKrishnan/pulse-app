@@ -1,3 +1,4 @@
+import '../core/engine/unread_message.dart';
 import '../core/ai/ai_providers.dart';
 import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/pay_cycle.dart';
@@ -608,6 +609,13 @@ final budgetProvider = FutureProvider<BudgetOverview>((ref) {
 final digitSuggestionsProvider = FutureProvider<List<DigitSuggestion>>(
   (ref) => ref.watch(repositoryProvider).digitSuggestions(),
 );
+
+/// Bank and wallet messages nothing could read, waiting for one tap
+/// ("Couldn't read, tap to review"). Empty with no on-device pipeline.
+final unreadMessagesProvider = FutureProvider<List<UnreadMessage>>((ref) async {
+  final p = ref.watch(ingestPipelineProvider);
+  return p == null ? const [] : p.unreadMessages();
+});
 final myCardsProvider = FutureProvider<List<CreditCard>>(
   (ref) => ref.watch(repositoryProvider).myCards(),
 );
@@ -754,6 +762,7 @@ final List<ProviderOrFamily> _ledgerProviders = [
   splitGroupsProvider,
   budgetPlanProvider,
   digitSuggestionsProvider,
+  unreadMessagesProvider,
   budgetProvider,
   currentFlexPlanProvider,
   cashflowProvider,

@@ -53,6 +53,21 @@ int? merchantScore(String? a, String? b) {
   return (s > p ? s : p).truncate();
 }
 
+/// [merchantScore] for two captures of one payment through different
+/// channels. A wallet tap that gave no shop name is stored as "Apple Pay":
+/// that says nothing about the shop, so it neither matches nor rules out a
+/// merchant. Statement matching keeps the plain score.
+int? captureMerchantScore(String? a, String? b) {
+  if (a != null && _noShopName.hasMatch(a.trim())) return null;
+  if (b != null && _noShopName.hasMatch(b.trim())) return null;
+  return merchantScore(a, b);
+}
+
+final _noShopName = RegExp(
+  r'^(?:apple pay|google pay|samsung pay|wallet tap|wallet)$',
+  caseSensitive: false,
+);
+
 class StatementLine {
   const StatementLine({
     required this.postedOn,
@@ -358,7 +373,7 @@ List<StoredTxn> _findCapture(
     }
     final seen = t.sources.isEmpty ? [t.source.wire] : t.sources;
     if (seen.contains(channel.wire)) continue;
-    final score = merchantScore(
+    final score = captureMerchantScore(
       merchant,
       t.merchantNormalized ?? t.merchantRaw,
     );

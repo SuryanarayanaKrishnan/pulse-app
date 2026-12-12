@@ -145,25 +145,14 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   }
 
   Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Remove from the vault?'),
-        content: const Text(
+    final ok = await confirmAction(
+      context,
+      title: 'Remove from the vault?',
+      message:
           'This only removes the note. Nothing changes at the bank or insurer.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(c).pop(false),
-            child: const Text('Keep it'),
-          ),
-          TextButton(
-            key: const Key('vault_confirm_delete'),
-            onPressed: () => Navigator.of(c).pop(true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+      cancel: 'Keep it',
+      confirm: 'Remove',
+      confirmKey: const Key('vault_confirm_delete'),
     );
     if (ok != true) return;
     await ref.read(vaultServiceProvider).deleteEntry(widget.initial!.id);
