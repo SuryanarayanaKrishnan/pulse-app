@@ -136,6 +136,65 @@ const cases = <(String?, String, int?, String, String?, String?)>[
     null,
     null,
   ),
+  // Welcome credits that only land after a first action, present tense:
+  // offers, never a top-up (muse, #314 wallet surface).
+  (
+    'botim',
+    'AED 10 credited to your botim wallet on your first transfer. Apply now, terms and conditions apply.',
+    null,
+    'd',
+    null,
+    null,
+  ),
+  (
+    'CareemPay',
+    'AED 20 credited to your Careem Pay wallet on your first order.',
+    null,
+    'd',
+    null,
+    null,
+  ),
+  (
+    'PAYIT',
+    'AED 25 added to your Payit wallet when you make your first payment.',
+    null,
+    'd',
+    null,
+    null,
+  ),
+  (
+    'e& money',
+    'AED 50 credited to your e& money wallet upon completing your first top-up.',
+    null,
+    'd',
+    null,
+    null,
+  ),
+  // Cashback that has landed is money earned, not an own top-up.
+  (
+    'CareemPay',
+    'AED 15.00 cashback has been credited to your Careem Pay wallet',
+    1500,
+    'c',
+    'Cashback',
+    'Careem Pay',
+  ),
+  (
+    'CareemPay',
+    'Cashback of AED 15.00 has been credited to your Careem Pay wallet',
+    1500,
+    'c',
+    'Cashback',
+    'Careem Pay',
+  ),
+  (
+    'PAYIT',
+    'AED 15.00 has been credited to your Payit wallet as cashback',
+    1500,
+    'c',
+    'Cashback',
+    'Payit',
+  ),
 ];
 
 void main() {

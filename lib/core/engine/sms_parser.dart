@@ -166,7 +166,13 @@ final _offerOnly = RegExp(
   // amount is the condition, never a spend or a credit (#270 reopened).
   r'|(?:^|[.!:;]\s*|\b(?:and|then)\s+)(?:spend|shop(?: for)?|use your|pay with|transact|make (?:transactions|purchases|payments|a purchase)|buy|purchase)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:get|earn|receive|enjoy|win|(?:will|would) be (?:credited|added|given|refunded))\b'
   r'|\boffer (?:is )?valid\b|\bearn (?:up to )?(?:aed|usd|dhs?|\d)'
-  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
+  r'|\b(?:if|when|once) you (?:spend|use|pay|shop|transact|make|complete|order|top ?up)\b'
+  // A wallet welcome credit that only lands after a first action, said in
+  // the present tense: "AED 10 credited to your botim wallet on your first
+  // transfer", "AED 50 credited ... upon completing your first top-up"
+  // (#314 wallet surface). Past-tense credits with no condition still book.
+  r'|\b(?:credited|added|loaded|deposited)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:on|for) your first\b'
+  r'|\bupon (?:completing|making|your first)\b|\b(?:on|upon|subject to) (?:approval|eligibility)\b|\bpre-?approved\b|\byou are eligible\b'
   r'|\beligible for\b(?:[^.]|\.(?=\d)){0,40}?\b(?:loan|finance|financing|limit|credit|card|offer|cashback)\b',
   caseSensitive: false,
 );
