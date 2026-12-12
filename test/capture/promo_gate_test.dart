@@ -27,6 +27,49 @@ void main() {
         'EmiratesIslamic',
         'Convert your AED 2,000 purchase to 0% EMI over 12 months. Reply YES. Emirates Islamic.',
       ),
+      '#270 reopened: spend and get cashback (SMS)': () => sms(
+        'ENBD',
+        'Spend AED 500 at Carrefour this weekend and get AED 50 cashback credited to your card ending 1234. Offer valid till 31 Mar.',
+      ),
+      '#270 reopened: earn cashback when you spend (email)': () => email(
+        'alerts@emiratesnbd.com',
+        'Earn AED 500 cashback this month',
+        'Spend AED 2,000 with your card ending 1234 and AED 500 cashback will be credited to your account. Offer valid until 31 March.',
+      ),
+      'spend-and-get at a shop': () => sms(
+        'ADCB',
+        'Spend AED 1,500 at IKEA with your ADCB card ending 4321 and get AED 300 back as cashback.',
+      ),
+      'shop for and it will be credited': () => sms(
+        'Mashreq',
+        'Shop for AED 10,000 or more on your Mashreq card ending 9988 this month and AED 1,000 will be credited to your card.',
+      ),
+      // Muse #309 rebase: greeting before the condition (1/36 on main).
+      '#270 greeting then spend, will be credited (email)': () => email(
+        'alerts@emiratesnbd.com',
+        'Earn AED 500 cashback this month',
+        'Dear customer, spend AED 2,000 with your card ending 1234 and AED 500 cashback will be credited to your account. Offer valid until 31 March. Unsubscribe',
+      ),
+      'future credit, no condition stated': () => sms(
+        'FAB',
+        'AED 75.00 cashback will be credited to your card ending 1234 within 30 days.',
+      ),
+      'shop and receive cashback': () => sms(
+        'Mashreq',
+        'Shop for AED 300 this week and receive AED 30 cashback on your card ending 1234.',
+      ),
+      'earn, spend, credited next month': () => sms(
+        'FAB',
+        'Earn AED 200 cashback: spend AED 1,000 on dining with card XXXX4321 before 31 Dec. Cashback credited next month.',
+      ),
+      'use your card and receive': () => sms(
+        'RAKBANK',
+        'Use your RAKBANK card ending 1234 for AED 750 at noon.com and receive AED 75 credited to your card within 30 days.',
+      ),
+      'transact to enjoy': () => sms(
+        'DIB',
+        'Make transactions worth AED 3,000 on card ending 7712 to enjoy AED 150 cashback. T and C.',
+      ),
       '#270.1 ENBD EMI conversion': () => sms(
         'ENBD',
         'Convert your purchase of AED 1,200.00 at IKEA into easy monthly instalments of AED 100 for 12 months. Reply EMI to convert.',
@@ -69,25 +112,6 @@ void main() {
         'EmiratesIslamic',
         'Convert your AED 2,000 purchase to 0% EMI\nReply YES\nEmirates Islamic',
       ),
-      // Muse #270 re-measured on main after #274: these two still booked
-      // the spend amount as a credit (2/36 false positives).
-      '#270.6 ENBD spend-and-get cashback SMS': () => sms(
-        'ENBD',
-        'Spend AED 500 at Carrefour this weekend and get AED 50 cashback credited to your card ending 1234. Offer valid till 31 Mar.',
-      ),
-      '#270.7 ENBD earn cashback email': () => email(
-        'alerts@emiratesnbd.com',
-        'Earn AED 500 cashback this month',
-        'Dear customer, spend AED 2,000 with your card ending 1234 and AED 500 cashback will be credited to your account. Offer valid until 31 March. Unsubscribe',
-      ),
-      'shop and receive cashback': () => sms(
-        'Mashreq',
-        'Shop for AED 300 this week and receive AED 30 cashback on your card ending 1234.',
-      ),
-      'future credit, no condition stated': () => sms(
-        'FAB',
-        'AED 75.00 cashback will be credited to your card ending 1234 within 30 days.',
-      ),
     };
     for (final e in ads.entries) {
       test(e.key, () => expect(e.value(), isNull));
@@ -104,6 +128,24 @@ void main() {
       expect(t!.amountMinor, 3250);
     });
 
+    test('earned cashback (past tense) still books', () {
+      final t = sms(
+        'ENBD',
+        'You earned AED 50.00 cashback. AED 50.00 has been credited to your card ending 1234.',
+      );
+      expect(t?.amountMinor, 5000);
+      expect(t?.direction, Direction.credit);
+    });
+
+    test('real purchase with a future-cashback footer books the purchase', () {
+      final t = sms(
+        'ENBD',
+        'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI. Cashback will be credited next month.',
+      );
+      expect(t?.amountMinor, 45000);
+      expect(t?.direction, Direction.debit);
+    });
+
     test('a real purchase', () {
       final t = sms(
         'ENBD',
@@ -118,24 +160,6 @@ void main() {
         'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI. Avl Cr. Limit is AED 9,550.00',
       );
       expect(t?.amountMinor, 45000);
-    });
-
-    test('earned cashback (past tense) still books', () {
-      final t = sms(
-        'ENBD',
-        'You earned AED 50.00 cashback. AED 50.00 has been credited to your card ending 1234.',
-      );
-      expect(t?.amountMinor, 5000);
-      expect(t?.direction, Direction.credit);
-    });
-
-    test('a real purchase with a spend-and-get footer books the purchase', () {
-      final t = sms(
-        'ENBD',
-        'Purchase of AED 450.00 with Credit Card ending 1234 at SHARAF DG, DUBAI. Spend AED 500 this weekend and get AED 50 cashback credited to your card.',
-      );
-      expect(t?.amountMinor, 45000);
-      expect(t?.direction, Direction.debit);
     });
 
     test('a real loan disbursement credit still books', () {
