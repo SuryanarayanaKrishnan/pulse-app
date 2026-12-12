@@ -436,16 +436,41 @@ class _LineRow extends StatelessWidget {
                         ),
                       ),
                       if (onCover != null)
-                        Pressable(
-                          key: Key('cover_line_${l.category.id}'),
-                          onTap: onCover,
-                          child: Semantics(
-                            button: true,
-                            child: Text(
-                              'Cover it',
-                              style: context.tt.bodySmall!.copyWith(
-                                color: c.accent,
-                                fontWeight: FontWeight.w600,
+                        // A real button: a visible pill inside a 44pt hit
+                        // area (HIG), so it can't be missed or mis-tapped.
+                        Semantics(
+                          button: true,
+                          label: 'Cover ${l.category.label}',
+                          excludeSemantics: true,
+                          child: Pressable(
+                            key: Key('cover_line_${l.category.id}'),
+                            onTap: onCover,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: 44,
+                                minWidth: 44,
+                              ),
+                              child: Center(
+                                widthFactor: 1,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: Space.md,
+                                    vertical: Space.xs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: c.border),
+                                    borderRadius: BorderRadius.circular(
+                                      Radii.pill,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Cover it',
+                                    style: context.tt.labelMedium!.copyWith(
+                                      color: c.textPrimary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
