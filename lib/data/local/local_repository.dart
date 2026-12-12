@@ -155,11 +155,26 @@ class LocalPulseRepository
     _ => CategoryKind.expense,
   };
 
+  static const _otherIncome = SpendCategory(
+    'other_income',
+    'Other Income',
+    kind: CategoryKind.income,
+  );
+
   static SpendCategory _spendCategory(CategoryRow? c, {bool income = false}) {
-    if (c == null) return income ? SpendCategory.income : SpendCategory.other;
+    // Money in with no category, and "Other Income", are not pay: they
+    // show as Other Income, never Salary (#221).
+    if (c == null) return income ? _otherIncome : SpendCategory.other;
     final known = SpendCategory.byId(c.id);
     if (known != null) return known;
-    if (c.id == 'other_income') return SpendCategory.income;
+    if (c.id == 'other_income') {
+      return SpendCategory.custom(
+        c.id,
+        c.name,
+        kind: CategoryKind.income,
+        iconKey: c.iconKey,
+      );
+    }
     if (c.id == 'transfer') return SpendCategory.cardPayments;
     return SpendCategory.custom(
       c.id,

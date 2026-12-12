@@ -139,7 +139,7 @@ bool isPaymentReminder(String text) =>
     _dueReminder.hasMatch(text) && !_spentWords.hasMatch(text);
 
 final _noticeWords = RegExp(
-  r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|\b(?:daily|monthly|transaction|transfer|spending|cash|withdrawal|card|credit) limit\b[^.]{0,40}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'
+  r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|(?<!\b(?:available|avail\.?|avl\.?) )\b(?:daily|monthly|transaction|transfer|spending|cash|withdrawal|card|credit) limit\b[^.]{0,40}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'
   r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
   caseSensitive: false,
 );
@@ -434,6 +434,12 @@ final List<Template> commonTemplates = [
   // 6614" (an Emirates NBD refund email).
   tpl(
     r'amount of {AMT} from {M} has been credited to your (?:credit |debit )?card[^.]{0,12}?{L4}',
+    _cr,
+  ),
+  // "A credit of AED 1,250.00 at NOON DUBAI has been posted to your Emirates
+  // NBD noon Credit Card ending 1234": a shop giving money back (#221).
+  tpl(
+    r'(?:a )?credit of {AMT} (?:at|from|by) {M} (?:has been |was |is )?(?:posted|credited|applied|added) to your [\w ]{0,30}?card[^.]{0,12}?{L4}',
     _cr,
   ),
   // "A cashback amount of 4.89 AED was credited to your credit card ending
