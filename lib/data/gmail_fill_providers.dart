@@ -74,6 +74,15 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
         // history from any of them, not just the last one read.
         totalAdded += state?.added ?? 0;
       }
+      // App receipts from the same mailboxes (#404): match/hold against the
+      // charges the bank fill just brought in, never double-counted.
+      try {
+        await ref.read(receiptServiceProvider)?.scan();
+        ref.invalidate(receiptsWaitingProvider);
+        ref.invalidate(heldReceiptsDueProvider);
+      } on Object {
+        // Receipts retry on the next fill; bank mail already landed.
+      }
       // History came in: "Everything found" is offered for 30 days.
       if (totalAdded > 0) {
         await markHistoryFound(

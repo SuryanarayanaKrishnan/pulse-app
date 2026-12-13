@@ -207,7 +207,8 @@ void main() {
       final home = t.getRect(find.text('Home'));
       expect(add.center.dx, greaterThan(300), reason: '$tab: right side');
       expect(add.bottom, lessThan(home.top), reason: '$tab: above the tab bar');
-      expect(find.text('Add'), findsWidgets);
+      // Split pill (#302): the main segment is the 1-tap shortcut.
+      expect(find.text('Say it'), findsWidgets);
       await openQuickActions(t);
       final ask = t.getRect(find.byKey(const Key('assistant_button')));
       final say = t.getRect(find.byKey(const Key('quick_voice')));
@@ -220,15 +221,18 @@ void main() {
         greaterThan(t.view.physicalSize.height / t.view.devicePixelRatio / 3),
         reason: '$tab: the open stack stays in the lower part',
       );
+      expect(add.height, 56, reason: '$tab: split pill is 56 tall');
       expect(
         add.height,
-        greaterThan(ask.height),
-        reason: '$tab: "+" is bigger',
+        greaterThanOrEqualTo(ask.height),
+        reason: '$tab: pill at least as tall as a choice',
       );
-      for (final w in ['Ask Pulse', 'Say it', 'Type it']) {
+      for (final w in ['Ask Pulse', 'Type it']) {
         expect(find.text(w), findsOneWidget, reason: '$tab: $w');
       }
-      // A second tap on the "+" closes the choices.
+      // Say it is both the 1-tap main segment and a chevron choice.
+      expect(find.text('Say it'), findsNWidgets(2), reason: '$tab: Say it');
+      // A second tap on the chevron closes the choices.
       await t.tap(find.byKey(const Key('quick_add')));
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('quick_voice')), findsNothing);

@@ -15,10 +15,14 @@ final _day = DateFormat('d MMM');
 /// Welcome offers about to end are left out here because the welcome offers
 /// list below already shows every deadline.
 class CardNewsSection extends ConsumerWidget {
-  const CardNewsSection({super.key, this.limit = 4});
+  const CardNewsSection({super.key, this.limit = 4, this.disclosure = false});
 
   /// Rows shown before "See all".
   final int limit;
+
+  /// On the Offers pane news is secondary to the planner: one summary row
+  /// that says how many items and how new, opened in one tap (#399).
+  final bool disclosure;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,34 +32,60 @@ class CardNewsSection extends ConsumerWidget {
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     final shown = items.take(limit).toList();
+    final rows = RowGroup(
+      children: [
+        for (final n in shown) CardNewsRow(n),
+        if (items.length > shown.length)
+          ListRow(
+            key: const Key('card_news_all'),
+            title: 'See all ${items.length}',
+            chevron: true,
+            onTap: () => showPulseSheet<void>(
+              context,
+              builder: (_) => SheetScaffold(
+                title: 'Card news',
+                child: RowGroup(
+                  children: [for (final n in items) CardNewsRow(n)],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+    if (disclosure) {
+      return Padding(
+        key: const Key('card_news_section'),
+        padding: const EdgeInsets.only(top: Space.sm),
+        child: DisclosureSection(
+          key: const Key('card_news_disclosure'),
+          storageKey: 'cards.offers.news',
+          headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          leading: const IconWell(Icons.campaign_outlined),
+          title: 'Card news',
+          summary: cardNewsSummary(items),
+          children: [rows],
+        ),
+      );
+    }
     return Column(
       key: const Key('card_news_section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Card news'),
-        RowGroup(
-          children: [
-            for (final n in shown) CardNewsRow(n),
-            if (items.length > shown.length)
-              ListRow(
-                key: const Key('card_news_all'),
-                title: 'See all ${items.length}',
-                chevron: true,
-                onTap: () => showPulseSheet<void>(
-                  context,
-                  builder: (_) => SheetScaffold(
-                    title: 'Card news',
-                    child: RowGroup(
-                      children: [for (final n in items) CardNewsRow(n)],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ],
+      children: [const SectionHeader('Card news'), rows],
     );
   }
+}
+
+/// "3 offer changes and bonuses · newest 12 Dec".
+String cardNewsSummary(List<CardNewsItem> items) {
+  final n = items.length;
+  final dates = [
+    for (final i in items)
+      if (i.date != null) i.date!,
+  ]..sort();
+  return [
+    '$n offer ${n == 1 ? 'change or bonus' : 'changes and bonuses'}',
+    if (dates.isNotEmpty) 'newest ${_day.format(dates.last)}',
+  ].join(' · ');
 }
 
 String cardNewsSubtitle(CardNewsItem n) {

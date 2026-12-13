@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/tokens.dart';
 import 'haptics.dart';
@@ -20,6 +21,8 @@ class DisclosureSection extends StatefulWidget {
     required this.children,
     this.leading,
     this.initiallyExpanded = false,
+    this.storageKey,
+    this.headerPadding = EdgeInsets.zero,
   });
 
   final String title;
@@ -30,12 +33,69 @@ class DisclosureSection extends StatefulWidget {
   final List<Widget> children;
   final bool initiallyExpanded;
 
+  /// When set, open or closed is remembered on this phone per section
+  /// (`disclosure.<storageKey>` in shared preferences), so a section a
+  /// person opened stays open next time. Wiped with every other preference
+  /// by "Sign out and clear this phone".
+  final String? storageKey;
+
+  /// Insets for the header row only, so a section can sit at the page
+  /// gutter while its children (row groups, cards) keep their own insets.
+  final EdgeInsetsGeometry headerPadding;
+
+  /// Open or closed per [storageKey] for this run of the app, so a section
+  /// that a long list rebuilds as it scrolls back into view comes back as
+  /// it was on its first frame, with no jump while the stored value loads.
+  static final Map<String, bool> _session = {};
+
+  /// Forgets every remembered section (with "Sign out and clear this
+  /// phone", which also clears the stored copies).
+  static void forgetAll() => _session.clear();
+
   @override
   State<DisclosureSection> createState() => _DisclosureSectionState();
 }
 
 class _DisclosureSectionState extends State<DisclosureSection> {
-  late bool _expanded = widget.initiallyExpanded;
+  late bool _expanded =
+      DisclosureSection._session[widget.storageKey] ?? widget.initiallyExpanded;
+
+  /// Set once the person taps, so a slow read never undoes their tap.
+  bool _touched = false;
+
+  String? get _prefKey =>
+      widget.storageKey == null ? null : 'disclosure.${widget.storageKey}';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final key = _prefKey;
+    if (key == null) return;
+    if (DisclosureSection._session.containsKey(widget.storageKey)) return;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final v = p.getBool(key);
+      if (v == null || _touched) return;
+      DisclosureSection._session[widget.storageKey!] = v;
+      if (mounted && v != _expanded) setState(() => _expanded = v);
+    } catch (_) {
+      // No storage (tests, private mode): keep the default.
+    }
+  }
+
+  Future<void> _save(bool v) async {
+    final key = _prefKey;
+    if (key == null) return;
+    DisclosureSection._session[widget.storageKey!] = v;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(key, v);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,14 +112,17 @@ class _DisclosureSectionState extends State<DisclosureSection> {
           child: Pressable(
             onTap: () {
               Haptics.tap();
+              _touched = true;
               setState(() => _expanded = !_expanded);
+              _save(_expanded);
             },
             child: ConstrainedBox(
               // Same 52pt row rhythm as ListRow; comfortably over the
               // 44pt minimum target.
               constraints: const BoxConstraints(minHeight: 52),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.md),
+                padding: const EdgeInsets.symmetric(vertical: Space.md)
+                    .add(widget.headerPadding),
                 child: Row(
                   children: [
                     if (widget.leading != null) ...[

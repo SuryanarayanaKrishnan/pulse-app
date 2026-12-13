@@ -1,8 +1,10 @@
-# Email receipts (noon, Talabat, Careem)
+# Email receipts (app, subscription and marketplace)
 
-Status: engine, matcher, storage and settings row are built. **Gmail access is
-NOT configured**, so the Settings > Connected sources > Email receipts row is
-off and disabled.
+Status: live on the existing Gmail connection (#404). The bank-email fill's
+short-lived read-only token is reused — no second OAuth — and the receipt
+scan runs on the same connect/resume cadence (at most every 3h). First scan
+looks back 183 days, later scans a 14-day overlap; seen message ids and
+content resends across inboxes never double-count.
 
 ## What it does
 
@@ -33,29 +35,17 @@ emails is cashback, not a charge, and is kept separately.
 * No paid services; nothing leaves the phone except the read-only Gmail
   request itself.
 
-## Gmail: what the owner must do
+## Gmail
 
-`GmailReceiptSource` (`receipt_source.dart`) is a stub. To make it real:
-
-1. Create a Google Cloud project and an OAuth client (Android and iOS) with
-   only the scope `https://www.googleapis.com/auth/gmail.readonly`.
-2. The app stays in Google's **testing** mode: only listed test users (max 100)
-   can sign in, and refresh tokens expire after 7 days. Public use needs
-   Google's restricted-scope verification and a security assessment, which is
-   not planned.
-3. Pass the client id at build time (`--dart-define=GMAIL_OAUTH_CLIENT_ID=...`).
-   Never commit it with a secret; tokens must go in the platform keystore, not
-   in code or the database.
-4. Implement sign-in and `fetch` (list with `gmailReceiptQuery`, get each
-   message, build `ReceiptMessage`) and set `isConfigured`; then call
-   `ReceiptService.scan()` (not scheduled yet) and build a review screen for
-   `dueForReview()`.
-
-Search query (narrow on purpose; nothing else in the mailbox is read):
-
-    (from:noon.com OR from:talabat.com OR from:careem.com)
-    (subject:order OR subject:receipt OR subject:shipment OR subject:invoice)
-    after:YYYY/MM/DD -category:promotions
+`GmailBackedReceiptSource` (`lib/data/local/gmail_receipt_source.dart`)
+searches every active connected mailbox with the narrow query and skips a
+mailbox that needs re-auth. Search query (nothing else in the mailbox is
+read): known receipt senders (noon, Talabat, Careem, Amazon, Anthropic,
+OpenAI, Netflix, Spotify, Apple, Tesla, Google, Microsoft, Adobe, YouTube,
+PayPal, Stripe, Deliveroo) with receipt-like subjects
+(order/receipt/shipment/invoice/subscription/payment/renewal),
+`after:YYYY/MM/DD -category:promotions -filename:pdf`.
+Generic parsing needs payment evidence plus a total; promos never confirm.
 
 ## Fixtures and what is verified
 

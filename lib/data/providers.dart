@@ -9,7 +9,9 @@ import '../core/engine/freshness.dart';
 import '../core/packs/card_news.dart';
 import '../core/packs/tips.dart';
 import '../core/remote_config/remote_config.dart';
+import '../core/engine/receipts/receipt_inbox.dart' show HeldReceipt;
 import '../core/engine/receipts/receipt_source.dart';
+import 'local/gmail_receipt_source.dart';
 import '../features/splits/auto_settle.dart';
 import 'digit_suggestion.dart';
 import 'local/receipt_service.dart';
@@ -828,11 +830,16 @@ void invalidateWalletIn(ProviderContainer container) {
   invalidateLedgerIn(container);
 }
 
-/// Where receipt emails come from. Gmail is a stub until the owner creates an
-/// OAuth client (docs/RECEIPTS.md), so this is not configured today.
-final receiptSourceProvider = Provider<ReceiptSource>(
-  (ref) => GmailReceiptSource.fromEnvironment(),
-);
+/// Where receipt emails come from: every connected Gmail, reusing the
+/// bank-fill token (#404) — no second OAuth. With no Gmail connected the
+/// fetch returns nothing.
+final receiptSourceProvider = Provider<ReceiptSource>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return GmailBackedReceiptSource(
+    connections: repo.emailConnections,
+    access: repo.gmailAccess,
+  );
+});
 
 /// Links receipt emails to card charges on this device; null with demo data
 /// or no database.
@@ -849,6 +856,14 @@ final receiptServiceProvider = Provider<ReceiptService?>((ref) {
 /// Held receipts still waiting for their card charge.
 final receiptsWaitingProvider = FutureProvider<int>(
   (ref) async => await ref.watch(receiptServiceProvider)?.waitingCount() ?? 0,
+);
+
+/// Held receipts that waited long enough and still have no matching charge:
+/// these surface in Review for a pick or a dismiss (#404). A receipt alone
+/// never counts as spend, so until one is linked it changes no totals.
+final heldReceiptsDueProvider = FutureProvider<List<HeldReceipt>>(
+  (ref) async =>
+      await ref.watch(receiptServiceProvider)?.dueForReview() ?? const [],
 );
 
 // ---- Family vault ----------------------------------------------------------

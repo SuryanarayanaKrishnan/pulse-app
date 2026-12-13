@@ -31,6 +31,7 @@ import '../discover/all_features_sheet.dart';
 import '../onboarding/start_choice.dart';
 import '../tour/nudges.dart';
 import '../tour/tour_progress.dart';
+import '../assistant/quick_button.dart';
 
 /// A settings sub-page: a title and a few grouped rows.
 class _Page extends StatelessWidget {
@@ -76,43 +77,10 @@ class MoneySettings extends ConsumerWidget {
     final rules = ref.watch(rulesProvider).value;
     final statements = ref.watch(statementsProvider).value;
     final attention = statements?.where((s) => s.needsAttention).length ?? 0;
+    final skipped = ref.watch(dismissedDigitsProvider);
+    final hidden =
+        ref.watch(dismissedUpsellsProvider).value ?? const <String>{};
     return _Page('Money', [
-      if (ref.watch(dismissedDigitsProvider).isNotEmpty) ...[
-        const SectionHeader('Card digits you skipped'),
-        RowGroup(
-          indent: ListRow.leadingInset,
-          children: [
-            for (final d in ref.watch(dismissedDigitsProvider).toList()..sort())
-              ListRow(
-                leading: const IconWell(Icons.undo_rounded),
-                title: 'Ask again about ••$d',
-                subtitle: 'You said these alerts are not yours',
-                onTap: () {
-                  ref.read(dismissedDigitsProvider.notifier).restore(d);
-                  ref.invalidate(digitSuggestionsProvider);
-                },
-              ),
-          ],
-        ),
-      ],
-      if ((ref.watch(dismissedUpsellsProvider).value ?? const <String>{})
-          .isNotEmpty) ...[
-        const SectionHeader('Card suggestions'),
-        RowGroup(
-          indent: ListRow.leadingInset,
-          children: [
-            ListRow(
-              key: const Key('settings_hidden_suggestions'),
-              leading: const IconWell(Icons.undo_rounded),
-              title: 'Hidden card suggestions',
-              subtitle:
-                  '${ref.watch(dismissedUpsellsProvider).value!.length} hidden. Tap to show any again.',
-              chevron: true,
-              onTap: () => showHiddenSuggestions(context),
-            ),
-          ],
-        ),
-      ],
       const SectionHeader('Money'),
       RowGroup(
         indent: ListRow.leadingInset,
@@ -173,6 +141,60 @@ class MoneySettings extends ConsumerWidget {
           ),
         ],
       ),
+      // Things you hid or skipped are for undoing, not daily use: one
+      // summary row with the counts, the rows one tap away (#399).
+      if (skipped.isNotEmpty || hidden.isNotEmpty) ...[
+        const SizedBox(height: Space.lg),
+        DisclosureSection(
+          key: const Key('settings_hidden_skipped'),
+          storageKey: 'settings.money.hidden',
+          headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          leading: const IconWell(Icons.undo_rounded),
+          title: 'Hidden and skipped',
+          summary: [
+            if (skipped.isNotEmpty)
+              '${skipped.length} card ${skipped.length == 1 ? 'digit' : 'digits'} skipped',
+            if (hidden.isNotEmpty)
+              '${hidden.length} card ${hidden.length == 1 ? 'suggestion' : 'suggestions'} hidden',
+          ].join(' · '),
+          children: [
+            if (skipped.isNotEmpty) ...[
+              const SectionHeader('Card digits you skipped'),
+              RowGroup(
+                indent: ListRow.leadingInset,
+                children: [
+                  for (final d in skipped.toList()..sort())
+                    ListRow(
+                      leading: const IconWell(Icons.undo_rounded),
+                      title: 'Ask again about ••$d',
+                      subtitle: 'You said these alerts are not yours',
+                      onTap: () {
+                        ref.read(dismissedDigitsProvider.notifier).restore(d);
+                        ref.invalidate(digitSuggestionsProvider);
+                      },
+                    ),
+                ],
+              ),
+            ],
+            if (hidden.isNotEmpty) ...[
+              const SectionHeader('Card suggestions'),
+              RowGroup(
+                indent: ListRow.leadingInset,
+                children: [
+                  ListRow(
+                    key: const Key('settings_hidden_suggestions'),
+                    leading: const IconWell(Icons.undo_rounded),
+                    title: 'Hidden card suggestions',
+                    subtitle: '${hidden.length} hidden. Tap to show any again.',
+                    chevron: true,
+                    onTap: () => showHiddenSuggestions(context),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ],
     ]);
   }
 }
@@ -303,6 +325,42 @@ class LookSettings extends ConsumerWidget {
           onChanged: (m) => ref.read(moodPreferenceProvider.notifier).set(m),
         ),
       ),
+      const SectionHeader('Quick button'),
+      ValueListenableBuilder<QuickButtonState>(
+        valueListenable: quickButtonState,
+        builder: (context, qb, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            labelled(
+              'One tap on the pill',
+              Segmented<QuickShortcut>(
+                key: const Key('settings_quick_shortcut'),
+                segments: const {
+                  QuickShortcut.say: 'Say it',
+                  QuickShortcut.type: 'Type it',
+                  QuickShortcut.ask: 'Ask Pulse',
+                  QuickShortcut.askEachTime: 'Ask each time',
+                },
+                value: qb.shortcut,
+                onChanged: setQuickShortcut,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.sm,
+                Space.gutter,
+                0,
+              ),
+              child: TextButton(
+                key: const Key('settings_quick_coach_replay'),
+                onPressed: replayQuickCoach,
+                child: const Text('Show the quick-button tip again'),
+              ),
+            ),
+          ],
+        ),
+      ),
       if (MerchantLogos.available) ...[
         const SizedBox(height: Space.md),
         const ShopLogosRow(),
@@ -350,6 +408,10 @@ class HelpSettings extends ConsumerWidget {
   const HelpSettings({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final analytics =
+        Env.hasPosthog && ref.watch(privacyControllerProvider).sharing
+        ? 'PostHog'
+        : 'Off';
     return _Page('Help and about', [
       const SectionHeader('Explore'),
       RowGroup(
@@ -390,68 +452,94 @@ class HelpSettings extends ConsumerWidget {
             ),
         ],
       ),
-      const SectionHeader('Tour'),
-      RowGroup(
-        indent: ListRow.leadingInset,
+      // Tour and tips are for coming back to, not daily use: one summary
+      // row, every row one tap away (#399). Search and bug reports stay out.
+      const SizedBox(height: Space.lg),
+      DisclosureSection(
+        key: const Key('settings_tour_disclosure'),
+        storageKey: 'settings.help.tour',
+        headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        leading: const IconWell(Icons.play_circle_outline_rounded),
+        title: 'Tour and tips',
+        summary: 'Every feature, replay the tour, walkthroughs, tab tips',
         children: [
-          ListRow(
-            key: const Key('what_pulse_can_do'),
-            leading: const IconWell(Icons.auto_awesome_outlined),
-            title: 'What Pulse can do',
-            subtitle: 'Every feature in one list, with search',
-            chevron: true,
-            onTap: () => showAllFeaturesSheet(context),
-          ),
-          ListRow(
-            leading: const IconWell(Icons.play_circle_outline_rounded),
-            title: 'Replay the tour',
-            subtitle: 'Four short moments, about 20 seconds',
-            chevron: true,
-            onTap: () => context.push(Routes.tour),
-          ),
-          ListRow(
-            key: const Key('replay_walkthroughs'),
-            leading: const IconWell(Icons.tour_outlined),
-            title: 'Replay walkthroughs',
-            subtitle: 'Show the guide on every screen again',
-            onTap: () async {
-              await ref.read(coachProgressProvider.notifier).resetAll();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Walkthroughs will show again on each screen'),
-                ),
-              );
-            },
-          ),
-          ListRow(
-            leading: const IconWell(Icons.lightbulb_outline_rounded),
-            title: 'Reset tips',
-            subtitle: 'Show the first-visit tip on each tab again',
-            onTap: () async {
-              await ref.read(tourProgressProvider.notifier).resetTips();
-              await ref.read(nudgeProvider.notifier).resetAll();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Tips will show again on each tab'),
-                ),
-              );
-            },
+          RowGroup(
+            indent: ListRow.leadingInset,
+            children: [
+              ListRow(
+                key: const Key('what_pulse_can_do'),
+                leading: const IconWell(Icons.auto_awesome_outlined),
+                title: 'What Pulse can do',
+                subtitle: 'Every feature in one list, with search',
+                chevron: true,
+                onTap: () => showAllFeaturesSheet(context),
+              ),
+              ListRow(
+                leading: const IconWell(Icons.play_circle_outline_rounded),
+                title: 'Replay the tour',
+                subtitle: 'Four short moments, about 20 seconds',
+                chevron: true,
+                onTap: () => context.push(Routes.tour),
+              ),
+              ListRow(
+                key: const Key('replay_walkthroughs'),
+                leading: const IconWell(Icons.tour_outlined),
+                title: 'Replay walkthroughs',
+                subtitle: 'Show the guide on every screen again',
+                onTap: () async {
+                  await ref.read(coachProgressProvider.notifier).resetAll();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Walkthroughs will show again on each screen',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListRow(
+                leading: const IconWell(Icons.lightbulb_outline_rounded),
+                title: 'Reset tips',
+                subtitle: 'Show the first-visit tip on each tab again',
+                onTap: () async {
+                  await ref.read(tourProgressProvider.notifier).resetTips();
+                  await ref.read(nudgeProvider.notifier).resetAll();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Tips will show again on each tab'),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),
       if (ref.watch(packTipsProvider).isNotEmpty) ...[
-        const SectionHeader('Tips from Pulse'),
-        RowGroup(
+        const SizedBox(height: Space.md),
+        DisclosureSection(
+          key: const Key('settings_pack_tips_disclosure'),
+          storageKey: 'settings.help.pack_tips',
+          headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          leading: const IconWell(Icons.lightbulb_outline_rounded),
+          title: 'Tips from Pulse',
+          summary: packTipsSummary([
+            for (final t in ref.watch(packTipsProvider).take(5)) t.title,
+          ]),
           children: [
-            for (final t in ref.watch(packTipsProvider).take(5))
-              ListRow(
-                key: Key('pack_tip_${t.id}'),
-                leading: const IconWell(Icons.lightbulb_outline_rounded),
-                title: t.title,
-                subtitle: t.body,
-              ),
+            RowGroup(
+              children: [
+                for (final t in ref.watch(packTipsProvider).take(5))
+                  ListRow(
+                    key: Key('pack_tip_${t.id}'),
+                    leading: const IconWell(Icons.lightbulb_outline_rounded),
+                    title: t.title,
+                    subtitle: t.body,
+                  ),
+              ],
+            ),
           ],
         ),
       ],
@@ -495,37 +583,59 @@ class HelpSettings extends ConsumerWidget {
           ),
         ],
       ),
-      const SectionHeader('About'),
-      RowGroup(
+      const SizedBox(height: Space.lg),
+      DisclosureSection(
+        key: const Key('settings_about_disclosure'),
+        storageKey: 'settings.help.about',
+        headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        leading: const IconWell(Icons.info_outline_rounded),
+        title: 'About',
+        // The Logo.dev credit is named here too, so it never hides.
+        summary: [
+          '${Env.appName} beta',
+          'Friends & family',
+          if (MerchantLogos.available) 'Logos by Logo.dev',
+          'Analytics ${analytics == 'Off' ? 'off' : 'on'}',
+        ].join(' · '),
         children: [
-          ListRow(
-            dense: true,
-            title: '${Env.appName} beta',
-            trailing: Text('Friends & family', style: context.tt.bodyMedium),
-          ),
-          if (MerchantLogos.available)
-            ListRow(
-              dense: true,
-              title: 'Shop logos',
-              trailing: Text(
-                'Logos provided by Logo.dev',
-                style: context.tt.bodyMedium,
+          RowGroup(
+            children: [
+              ListRow(
+                dense: true,
+                title: '${Env.appName} beta',
+                trailing: Text(
+                  'Friends & family',
+                  style: context.tt.bodyMedium,
+                ),
               ),
-            ),
-          ListRow(
-            dense: true,
-            title: 'Analytics',
-            trailing: Text(
-              Env.hasPosthog && ref.watch(privacyControllerProvider).sharing
-                  ? 'PostHog'
-                  : 'Off',
-              style: context.tt.bodyMedium,
-            ),
+              if (MerchantLogos.available)
+                ListRow(
+                  dense: true,
+                  title: 'Shop logos',
+                  trailing: Text(
+                    'Logos provided by Logo.dev',
+                    style: context.tt.bodyMedium,
+                  ),
+                ),
+              ListRow(
+                dense: true,
+                title: 'Analytics',
+                trailing: Text(analytics, style: context.tt.bodyMedium),
+              ),
+            ],
           ),
         ],
       ),
     ]);
   }
+}
+
+/// "3 tips, starting with Pay in full before the due date": how many, and
+/// the first, so the summary says what is inside.
+String packTipsSummary(List<String> titles) {
+  final n = titles.length;
+  if (n == 0) return 'None right now';
+  return n == 1 ? titles.first : '$n tips, starting with ${titles.first}';
 }
 
 /// "Shop logos": real logos for well-known shops instead of their initials.

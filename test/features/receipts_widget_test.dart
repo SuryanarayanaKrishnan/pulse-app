@@ -21,22 +21,22 @@ Transaction _tx({String? notes, String? ref}) => Transaction(
 
 void main() {
   testWidgets(
-    'Settings > Connections shows Email receipts: off, explained, disabled',
+    'Settings > Connections shows Email receipts: on with Gmail, explained',
     (tester) async {
       await pumpApp(tester, Rig(), '/settings/connections');
       final row = find.byKey(const Key('settings_email_receipts'));
       await reveal(tester, row);
       expect(find.text('Reading your money'), findsOneWidget);
       expect(find.text('Email receipts'), findsOneWidget);
-      expect(find.textContaining('Not available yet'), findsOneWidget);
+      expect(find.textContaining('On with Gmail'), findsOneWidget);
       final sw = tester.widget<Switch>(
         find.byKey(const Key('settings_email_receipts_switch')),
       );
-      expect(sw.value, isFalse);
+      expect(sw.value, isTrue);
       expect(
         sw.onChanged,
         isNull,
-        reason: 'disabled until Gmail is configured',
+        reason: 'follows the Gmail connection; disconnect Gmail to stop',
       );
     },
   );

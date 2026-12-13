@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/receipts/receipt_category.dart';
+import '../../core/engine/receipts/receipt_inbox.dart';
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
 import '../../core/engine/types.dart';
@@ -205,6 +207,54 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
     ref.invalidate(unreadMessagesProvider);
   }
 
+  /// A held receipt was linked or dismissed: refresh the receipt queues and
+  /// the ledger (a link adds notes/category to the charge; amounts never
+  /// change), then let the usual inbox-zero check run only if no receipt is
+  /// still due.
+  Future<void> _afterReceiptChange(String message) async {
+    ref.invalidate(heldReceiptsDueProvider);
+    ref.invalidate(receiptsWaitingProvider);
+    invalidateLedger(ref);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(persist: false, content: Text(message)));
+    final left = await ref.read(heldReceiptsDueProvider.future);
+    if (left.isEmpty) await _afterChange();
+  }
+
+  /// The person picked which charge a held receipt belongs to. Linking only
+  /// enriches that charge; it never creates or re-counts spend.
+  Future<void> _linkReceipt(HeldReceipt held, Transaction tx) async {
+    final svc = ref.read(receiptServiceProvider);
+    if (svc == null || _busy) return;
+    _busy = true;
+    Haptics.light();
+    try {
+      final ok = await svc.linkManually(held.receipt.messageId, tx.id);
+      await _afterReceiptChange(
+        ok
+            ? 'Receipt linked. The amount has not changed.'
+            : 'That charge already has a receipt.',
+      );
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _dismissReceipt(HeldReceipt held) async {
+    final svc = ref.read(receiptServiceProvider);
+    if (svc == null || _busy) return;
+    _busy = true;
+    Haptics.light();
+    try {
+      await svc.dismiss(held.receipt.messageId);
+      await _afterReceiptChange('Receipt dismissed. No payment was changed.');
+    } finally {
+      _busy = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
@@ -225,7 +275,11 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
     }
     final unread =
         ref.watch(unreadMessagesProvider).value ?? const <UnreadMessage>[];
-    final total = checks.length + decisions.length + unread.length;
+    final heldDue =
+        ref.watch(heldReceiptsDueProvider).value ?? const <HeldReceipt>[];
+    final receiptsWaiting = ref.watch(receiptsWaitingProvider).value ?? 0;
+    final total =
+        checks.length + decisions.length + unread.length + heldDue.length;
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
@@ -265,7 +319,7 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
             Expanded(
               child: items == null
                   ? const SizedBox.shrink()
-                  : total == 0
+                  : total == 0 && receiptsWaiting == 0
                   ? _Zero(
                       streak: streakLabel(streak),
                       onDone: () => Navigator.of(context).maybePop(),
@@ -281,6 +335,19 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
                               u,
                               onAdd: () => _addUnread(u),
                               onDismiss: () => _dismissUnread(u),
+                            ),
+                        ],
+                        if (heldDue.isNotEmpty) ...[
+                          const _Heading('Receipts with no matching charge'),
+                          for (final h in heldDue)
+                            _HeldReceiptRow(
+                              key: ValueKey(
+                                'review-receipt-${h.receipt.messageId}',
+                              ),
+                              h,
+                              byId,
+                              onLink: (tx) => _linkReceipt(h, tx),
+                              onDismiss: () => _dismissReceipt(h),
                             ),
                         ],
                         if (decisions.isNotEmpty) ...[
@@ -311,6 +378,10 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
                                 builder: (_) => TxDetailSheet(tx: tx),
                               ),
                             ),
+                        ],
+                        if (receiptsWaiting > 0) ...[
+                          const _Heading('Still waiting for a charge'),
+                          _ReceiptsWaitingNote(receiptsWaiting),
                         ],
                       ],
                     ),
@@ -575,6 +646,243 @@ class _UnreadRow extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An app receipt whose card charge never arrived (or fitted two charges
+/// equally well). It is honest about the money: not counted anywhere until
+/// it is linked to a charge, and linking never changes an amount. With
+/// ambiguous candidates the person picks the charge; otherwise the only
+/// action is dismissing the receipt, which touches no payment.
+class _HeldReceiptRow extends StatelessWidget {
+  const _HeldReceiptRow(
+    this.held,
+    this.byId, {
+    super.key,
+    required this.onLink,
+    required this.onDismiss,
+  });
+  final HeldReceipt held;
+  final Map<String, Transaction> byId;
+  final ValueChanged<Transaction> onLink;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final r = held.receipt;
+    final name = (r.venue?.isNotEmpty ?? false) ? r.venue! : r.merchantName;
+    final amount = r.totalMinor == null
+        ? 'No amount on receipt'
+        : r.currency == 'AED'
+        ? Money.aed(r.totalMinor! / 100)
+        : '${r.currency} ${(r.totalMinor! / 100).toStringAsFixed(2)}';
+    final when = DateFormat('d MMM, HH:mm').format(r.when.toLocal());
+    final via = name == r.merchantName ? '' : ' via ${r.merchantName}';
+    final card = r.cardLast4 == null ? '' : ' · card ····${r.cardLast4}';
+    final category =
+        SpendCategory.byId(categoryFromReceipt(r)) ??
+        (r.dining ? SpendCategory.dining : SpendCategory.shopping);
+    final candidates = [
+      for (final id in held.ambiguousWith)
+        if (byId[id] != null) byId[id]!,
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.gutter,
+        vertical: Space.sm,
+      ),
+      child: SurfaceCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                MerchantMark(merchant: name, category: category, size: 40),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: context.tt.titleSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$when$via$card',
+                        style: context.tt.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Space.md),
+                Flexible(
+                  child: Text(
+                    amount,
+                    style: PulseTheme.amount(c.textPrimary),
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Space.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.receipt_long_rounded, size: 18, color: c.warning),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    candidates.isEmpty
+                        ? 'No matching charge yet, so this receipt is not '
+                              'counted in your spending.'
+                        : 'This receipt fits more than one charge, so it is '
+                              'not counted yet. Pick the charge it belongs to.',
+                    style: context.tt.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+            if (candidates.isNotEmpty) ...[
+              const SizedBox(height: Space.md),
+              for (final tx in candidates) ...[
+                _ReceiptCandidate(
+                  key: ValueKey('review-receipt-link-${r.messageId}-${tx.id}'),
+                  tx,
+                  onTap: () => onLink(tx),
+                ),
+                const SizedBox(height: Space.sm),
+              ],
+            ] else
+              const SizedBox(height: Space.md),
+            PrimaryButton(
+              key: ValueKey('review-receipt-dismiss-${r.messageId}'),
+              label: 'Dismiss receipt',
+              secondary: true,
+              onPressed: onDismiss,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One charge a held receipt could belong to: tap to link. At least 52pt
+/// tall so the pick is an easy, accessible target.
+class _ReceiptCandidate extends StatelessWidget {
+  const _ReceiptCandidate(this.tx, {super.key, required this.onTap});
+  final Transaction tx;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final when = DateFormat('d MMM, HH:mm').format(tx.date);
+    return Semantics(
+      button: true,
+      label:
+          'Link this receipt to ${tx.merchant}, ${Money.aed(tx.amount)}, $when',
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
+          decoration: BoxDecoration(
+            color: c.surfaceElevated,
+            borderRadius: BorderRadius.circular(Radii.md),
+          ),
+          child: Row(
+            children: [
+              MerchantMark.forTx(tx),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      tx.merchant,
+                      style: context.tt.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '$when · ${tx.accountLabel}',
+                      style: context.tt.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    Money.aed(tx.amount),
+                    style: PulseTheme.amount(c.textPrimary),
+                  ),
+                  Text(
+                    'Link',
+                    style: context.tt.labelLarge!.copyWith(color: c.accent),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Receipts still inside their hold window: nothing to decide yet, but the
+/// person can see they exist and that they are not counted.
+class _ReceiptsWaitingNote extends StatelessWidget {
+  const _ReceiptsWaitingNote(this.count);
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.gutter,
+        vertical: Space.sm,
+      ),
+      child: SurfaceCard(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.schedule_rounded, size: 20, color: c.accent),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Text(
+                count == 1
+                    ? '1 receipt is waiting for its card charge. It is not '
+                          'counted in your spending, and Pulse will ask '
+                          'here if no charge arrives.'
+                    : '$count receipts are waiting for their card charges. '
+                          'They are not counted in your spending, and Pulse '
+                          'will ask here if no charge arrives.',
+                style: context.tt.bodySmall,
+              ),
             ),
           ],
         ),
