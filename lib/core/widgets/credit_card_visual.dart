@@ -175,10 +175,12 @@ class CreditCardVisual extends StatelessWidget {
     required this.card,
     this.compact = false,
     this.elevated = false,
+    this.stackedHeader = false,
   });
   final CreditCard card;
   final bool compact;
   final bool elevated;
+  final bool stackedHeader;
 
   static CardArtSpec artFor(CreditCard card) =>
       card.art ??
@@ -221,6 +223,7 @@ class CreditCardVisual extends StatelessWidget {
     name: card.name,
     compact: compact,
     elevated: elevated,
+    stackedHeader: stackedHeader,
   );
 }
 
