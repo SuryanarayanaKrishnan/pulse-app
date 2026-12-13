@@ -117,6 +117,7 @@ jobs:
           codesign --force -s - --entitlements ios/PulseWidget/PulseWidget.entitlements Payload/Runner.app/PlugIns/PulseWidget.appex
           codesign --force -s - --entitlements ios/Runner/Runner.entitlements Payload/Runner.app
           codesign -d --entitlements - Payload/Runner.app/PlugIns/PulseWidget.appex 2>&1 | grep -q group.com.pulse.pulse
+          codesign -d --entitlements - Payload/Runner.app 2>&1 | grep -q group.com.pulse.pulse
           zip -qry Pulse-unsigned.ipa Payload
           unzip -l Pulse-unsigned.ipa | grep -q 'Payload/Runner.app/Info.plist'
           unzip -l Pulse-unsigned.ipa | grep -q 'PulseWidget.appex/PulseWidget'
@@ -137,7 +138,8 @@ jobs:
           else
             log="$(git log --no-merges --format='- %s' -10)"
           fi
-          printf 'sha: %s\n\nWhat changed:\n%s\n\nInstall: download Pulse-unsigned.ipa and sideload with Sideloadly (Windows) using your Apple ID. Free Apple ID installs expire after 7 days: re-run Sideloadly (or use SideStore/AltStore auto-refresh, see docs/CD.md).\n' "$sha" "$log" > notes.md
+          ipa_sha256="$(shasum -a 256 Pulse-unsigned.ipa | cut -d' ' -f1)"
+          printf 'sha: %s\nPulse-unsigned.ipa SHA-256: %s\n\nWhat changed:\n%s\n\nInstall: download Pulse-unsigned.ipa and sideload with Sideloadly (Windows) using your Apple ID. Free Apple ID installs expire after 7 days: re-run Sideloadly (or use SideStore/AltStore auto-refresh, see docs/CD.md).\n' "$sha" "$ipa_sha256" "$log" > notes.md
           gh release delete ios-latest --cleanup-tag -y 2>/dev/null || true
           gh release create ios-latest Pulse-unsigned.ipa --target "$sha" --prerelease \
             --title "Pulse iOS (build $(git rev-parse --short "$sha"))" --notes-file notes.md
