@@ -51,6 +51,7 @@ RecOverride overrideFromRow(RecurringOverrideRow r) => RecOverride(
   accountId: r.accountId,
   categoryId: r.categoryId,
   stoppedOn: _day(r.stoppedOn),
+  pausedUntil: _day(r.pausedUntil),
 );
 
 RecurringOverridesCompanion overrideToRow(RecOverride o) =>
@@ -64,6 +65,7 @@ RecurringOverridesCompanion overrideToRow(RecOverride o) =>
       accountId: Value(o.accountId),
       categoryId: Value(o.categoryId),
       stoppedOn: Value(o.stoppedOn?.toIso()),
+      pausedUntil: Value(o.pausedUntil?.toIso()),
       updatedAt: Value(DateTime.now().toUtc()),
     );
 

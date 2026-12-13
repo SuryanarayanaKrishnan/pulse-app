@@ -14,6 +14,10 @@ import '../../data/widget_snapshot.dart' show nextCardBill;
 import '../../core/widgets/widgets.dart';
 import '../../data/best_moves.dart';
 import '../../data/card_ranking.dart';
+import '../../data/cap_providers.dart' show capSnapshotProvider;
+import '../../data/card_face_summary.dart';
+import '../../data/card_glance.dart';
+import 'card_face_strip.dart';
 import '../../data/card_util.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -230,19 +234,53 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                 onAction: () => context.pushOnce(Routes.cardsRanked),
               ),
               const SizedBox(height: Space.sm),
-              WalletStack(
-                count: list.length,
-                faceBuilder: (_, i) => CaptureDotBadge(
-                  cardId: list[i].id,
-                  child: CreditCardVisual(card: list[i], elevated: true),
-                ),
-                heroTag: (i) => 'card-${list[i].id}',
-                semanticLabel: (i) => cardName(list[i]),
-                onTap: (i) {
-                  ref
-                      .read(analyticsProvider)
-                      .track(AnalyticsEvent.cardRecommendationViewed('detail'));
-                  openCardDetail(context, list, i);
+              Builder(
+                builder: (context) {
+                  // Stack faces carry the money: due pill, minimum and the
+                  // cashback cap ring on each card's visible top edge, from
+                  // the same glance data as the list below.
+                  final glances = {
+                    for (final g in cardGlances(
+                      cards: list,
+                      caps:
+                          ref.watch(capSnapshotProvider).value?.cards ??
+                          const [],
+                      best: ref.watch(bestByCategoryProvider).value ?? const [],
+                    ))
+                      g.card.id: g,
+                  };
+                  CardFaceSummary summaryFor(int i) => cardFaceSummary(
+                    glances[list[i].id] ??
+                        CardGlance(card: list[i], earnedAed: 0),
+                    cardLabel: cardName(list[i]),
+                  );
+                  return WalletStack(
+                    count: list.length,
+                    faceBuilder: (_, i) => CaptureDotBadge(
+                      cardId: list[i].id,
+                      child: Stack(
+                        children: [
+                          CreditCardVisual(card: list[i], elevated: true),
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: CardFaceStrip(summary: summaryFor(i)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    heroTag: (i) => 'card-${list[i].id}',
+                    semanticLabel: (i) => summaryFor(i).semantics,
+                    onTap: (i) {
+                      ref
+                          .read(analyticsProvider)
+                          .track(
+                            AnalyticsEvent.cardRecommendationViewed('detail'),
+                          );
+                      openCardDetail(context, list, i);
+                    },
+                  );
                 },
               ),
               CardGlanceSection(

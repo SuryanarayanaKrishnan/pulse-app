@@ -212,6 +212,13 @@ void main() {
     await pumpHome(tester);
     await customise(tester);
     expect(stored().active.widgets.first.size, WidgetSize.regular);
+    // The size pill is a full 44pt target, not the old 32pt.
+    expect(
+      tester
+          .getSize(find.bySemanticsLabel(RegExp('^Safe to spend size')))
+          .height,
+      greaterThanOrEqualTo(44),
+    );
     await tester.tap(find.bySemanticsLabel(RegExp('^Safe to spend size')));
     await tester.pumpAndSettle();
     expect(stored().active.widgets.first.size, WidgetSize.compact);

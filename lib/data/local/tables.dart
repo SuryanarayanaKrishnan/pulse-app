@@ -812,6 +812,10 @@ class RecurringOverrides extends Table {
 
   /// The day you said you stopped it, `YYYY-MM-DD`.
   TextColumn get stoppedOn => text().nullable()();
+
+  /// With [stoppedOn]: paused, not stopped. The day it starts again,
+  /// `YYYY-MM-DD`.
+  TextColumn get pausedUntil => text().nullable()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override

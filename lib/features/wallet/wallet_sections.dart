@@ -11,6 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/cap_providers.dart';
+import '../../data/card_face_summary.dart';
 import '../../household/household_providers.dart' show jointDataProvider;
 import '../../data/capture_health.dart';
 import '../../data/card_ranking.dart';
@@ -144,27 +145,68 @@ class SpendByCategory extends StatelessWidget {
   }
 }
 
-class _Recent extends StatelessWidget {
+/// Card transactions with merchant logos, filterable: everything, spend
+/// only, or credits (refunds, cashback, payments received).
+class _Recent extends StatefulWidget {
   const _Recent(this.txs);
   final List<Transaction> txs;
   @override
+  State<_Recent> createState() => _RecentState();
+}
+
+class _RecentState extends State<_Recent> {
+  CardTxFilter _filter = CardTxFilter.all;
+  @override
   Widget build(BuildContext context) {
-    if (txs.isEmpty) {
+    final txs = filterCardTxs(widget.txs, _filter);
+    if (widget.txs.isEmpty) {
       return Padding(
         padding: screenPad,
         child: Text('Nothing yet.', style: context.tt.bodyMedium),
       );
     }
-    return RowGroup(
-      indent: ListRow.leadingInset,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final t in txs.take(6))
-          TxTile(
-            t,
-            onTap: () => showPulseSheet<void>(
-              context,
-              builder: (_) => TxDetailSheet(tx: t),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            0,
+            Space.gutter,
+            Space.sm,
+          ),
+          child: Segmented<CardTxFilter>(
+            key: const Key('card_tx_filter'),
+            segments: const {
+              CardTxFilter.all: 'All',
+              CardTxFilter.spent: 'Spent',
+              CardTxFilter.credits: 'Credits',
+            },
+            value: _filter,
+            onChanged: (v) => setState(() => _filter = v),
+          ),
+        ),
+        if (txs.isEmpty)
+          Padding(
+            padding: screenPad,
+            child: Text(
+              'Nothing in this view yet.',
+              style: context.tt.bodyMedium,
             ),
+          )
+        else
+          RowGroup(
+            indent: ListRow.leadingInset,
+            children: [
+              for (final t in txs.take(10))
+                TxTile(
+                  t,
+                  onTap: () => showPulseSheet<void>(
+                    context,
+                    builder: (_) => TxDetailSheet(tx: t),
+                  ),
+                ),
+            ],
           ),
       ],
     );
@@ -249,7 +291,7 @@ class CardDetailBody extends ConsumerWidget {
         RewardRules(card),
         const SectionHeader('Spend this month'),
         SpendByCategory(month),
-        const SectionHeader('Recent'),
+        const SectionHeader('Transactions'),
         _Recent(txs),
       ],
     );
