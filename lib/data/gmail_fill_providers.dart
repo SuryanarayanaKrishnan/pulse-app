@@ -67,11 +67,15 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
                     now.difference(last[c.id]!) >= gmailRefillEvery)
                   c,
             ];
+      var totalAdded = 0;
       for (final conn in due) {
         await _read(svc, conn);
+        // Each mailbox replaces the progress state; the offer below is for
+        // history from any of them, not just the last one read.
+        totalAdded += state?.added ?? 0;
       }
       // History came in: "Everything found" is offered for 30 days.
-      if ((state?.added ?? 0) > 0) {
+      if (totalAdded > 0) {
         await markHistoryFound(
           ref.read(kvStoreProvider),
           toDubaiDate(AppClock.now()),
