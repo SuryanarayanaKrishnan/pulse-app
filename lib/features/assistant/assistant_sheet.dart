@@ -1066,8 +1066,7 @@ class _ConfirmBar extends ConsumerWidget {
   }
 }
 
-/// How tall the floating "+" stands above the tab bar (its own height, plus
-/// the lift when a first-visit tip sits under it), or null while it is not
+/// How tall the floating "+" stands above the tab bar, or null while it is not
 /// on screen. The tab bar's Scaffold gives its floating-button slot an
 /// invisible stand-in of this height, and a floating snackbar is laid out
 /// above that slot, so every Undo lands clear of the "+" instead of under it.
@@ -1118,16 +1117,17 @@ class AssistantButton extends ConsumerWidget {
       _publishClearance(null);
       return const SizedBox.shrink();
     }
-    // A first-visit tip sits just above the tab bar: stay clear of it.
-    final tip = onTab && ref.watch(tipControllerProvider).shown != null;
-    // The tip's words grow with large text, and so does its card.
-    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0);
+    // A first-visit tip takes its own space above the tab bar and TipDock
+    // reserves this pill's band under the tip card, so the pill stays in
+    // its usual corner and never has to lift over the page. Lifting it
+    // over the tip put it across amounts and card names (Budget legend,
+    // Home best-card rows) in the 1c2a568 goldens.
     final bottom =
         MediaQuery.viewPaddingOf(context).bottom +
-        (onTab ? AppShellItems.barHeight(context) + Space.lg : Space.lg) +
-        (tip ? 84 * textScale : 0);
+        AppShellItems.barHeight(context) +
+        Space.lg;
     // A little air between a snackbar and the "+" under it.
-    _publishClearance(_addButtonHeight + Space.sm + (tip ? 84 * textScale : 0));
+    _publishClearance(_addButtonHeight + Space.sm);
     final button = Positioned(
       right: Space.lg,
       bottom: bottom,
@@ -1151,7 +1151,19 @@ class AssistantButton extends ConsumerWidget {
               ),
             ),
           ),
-          child: QuickActionButtons(collapse: hidden, open: quickMenuOpen),
+          child: QuickActionButtons(
+            collapse: hidden,
+            open: quickMenuOpen,
+            // One teaching card at a time: while a first-visit tab tip is
+            // up, the quick-button coach waits its turn instead of
+            // stacking a second black card over the tip and the page.
+            suppressCoach:
+                ref.watch(tipControllerProvider).shown != null ||
+                // At large text the coach card grows over the rows it
+                // floats above; the pill's long-press and Settings still
+                // teach customising without covering the page.
+                MediaQuery.textScalerOf(context).scale(1) > 1.3,
+          ),
         ),
       ),
     );
@@ -1214,10 +1226,14 @@ class QuickActionButtons extends StatefulWidget {
     this.collapse,
     this.open,
     this.onAction,
+    this.suppressCoach = false,
   });
 
   /// Test seam: when set, actions report here instead of opening sheets.
   final ValueChanged<QuickShortcut>? onAction;
+
+  /// True while another teaching card (the tab tip) is showing.
+  final bool suppressCoach;
 
   /// Fires when the page scrolls or the buttons slide away: close the choices.
   final Listenable? collapse;
@@ -1378,7 +1394,8 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
     ];
     final qb = quickButtonState.value;
     final suggestion = _open ? null : quickButtonSuggestion(qb);
-    final showCoach = !_open && qb.loaded && !qb.coachSeen;
+    final showCoach =
+        !_open && !widget.suppressCoach && qb.loaded && !qb.coachSeen;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
