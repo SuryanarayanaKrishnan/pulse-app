@@ -99,7 +99,10 @@ void main() {
     );
     await _pause(tester, 800);
     await tester.tap(find.text('Read the sheet'));
-    await _until(tester, find.byKey(const Key('import_error')), seconds: 40);
+    // Google answers in seconds; a stalled connection gives up after 15 s
+    // and a slow answer after 30 s, each with its own message, so 50 s is
+    // always enough to see which one happened.
+    await _until(tester, find.byKey(const Key('import_error')), seconds: 50);
     final err = tester
         .widget<Text>(find.byKey(const Key('import_error')))
         .data!;
