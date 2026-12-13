@@ -48,9 +48,18 @@ void main() {
           find.byKey(const Key('pick_line_stacked_Groceries')),
           findsWidgets,
         );
-        // Label and amount share one line: "Card dues ... AED 14,950".
-        final label = tester.getRect(find.text('Card dues').first);
-        final amount = tester.getRect(find.text('AED 14,950').first);
+        // Label and amount share one line: "Card dues ... AED 14,950". The
+        // demo's figures follow today's date, so the amount is the one in
+        // the label's own row, whatever it is today.
+        final dues = find.text('Card dues').first;
+        final row = find.ancestor(of: dues, matching: find.byType(Row)).first;
+        final amountText = find.descendant(
+          of: row,
+          matching: find.textContaining('AED'),
+        );
+        expect(amountText, findsOneWidget);
+        final label = tester.getRect(dues);
+        final amount = tester.getRect(amountText);
         expect(amount.left, greaterThan(label.right));
       });
       await shutDown(tester);
