@@ -1,14 +1,28 @@
 // UI audit thread D (Settings/connections/statements/sync/privacy): the
 // empty and off states must say so honestly and always offer a next step.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/data/providers.dart';
+import 'package:pulse/features/statements/statements_screen.dart';
 
 import 'household/household_widget_test.dart' show Rig, pumpApp, reveal;
 
 void main() {
   testWidgets('empty statements: no Close button, no false "all match"',
       (tester) async {
-    await pumpApp(tester, Rig(), '/statements');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [statementsProvider.overrideWith((ref) async => [])],
+        child: MaterialApp(
+          theme: PulseTheme.light,
+          home: const StatementsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('No statements yet.'), findsOneWidget);
     expect(find.byKey(const Key('statements_empty_close_note')),
         findsOneWidget);
@@ -16,6 +30,8 @@ void main() {
     expect(
         find.text('Every statement matches what Pulse captured.'),
         findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('sync without backup offers the backup step, not a dead end',
