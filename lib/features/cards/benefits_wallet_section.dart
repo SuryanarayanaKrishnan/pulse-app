@@ -423,7 +423,7 @@ class _BenefitFormState extends ConsumerState<_BenefitForm> {
             if (widget.cardLabels.length > 1) ...[
               const SizedBox(height: Space.md),
               DropdownButtonFormField<String>(
-                value: _cardLabel.isEmpty ? null : _cardLabel,
+                initialValue: _cardLabel.isEmpty ? null : _cardLabel,
                 decoration: const InputDecoration(labelText: 'Card'),
                 items: [
                   for (final label in widget.cardLabels)
