@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../capture/providers.dart' show kvStoreProvider;
 import '../../core/engine/everything_found.dart';
+import '../../core/logos/merchant_logos.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -143,6 +144,7 @@ class _Body extends ConsumerWidget {
           )
         else ...[
           _Summary(view),
+          const _ShopLogosPrompt(),
           NeedsALookSection(view),
           const RenewalsCard(),
           if (m.topMerchants.isNotEmpty) _TopMerchants(m.topMerchants),
@@ -675,6 +677,84 @@ class EverythingFoundLink extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One-tap shop-logo opt-in where the logos would first be seen, instead of
+/// buried in Settings. Consent stays explicit and off by default: only the
+/// shop's website is sent to Logo.dev, never amounts/dates/cards/messages.
+/// Answering either way hides it for good; Settings keeps the switch.
+class _ShopLogosPrompt extends StatelessWidget {
+  const _ShopLogosPrompt();
+
+  @override
+  Widget build(BuildContext context) {
+    final logos = MerchantLogos.instance;
+    return ListenableBuilder(
+      listenable: logos,
+      builder: (context, _) {
+        if (!logos.showPrompt) return const SizedBox.shrink();
+        final c = context.pc;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.lg,
+            Space.gutter,
+            0,
+          ),
+          child: SurfaceCard(
+            key: const Key('found-shop-logos-prompt'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.storefront_rounded, size: 22, color: c.accent),
+                    const SizedBox(width: Space.sm),
+                    Expanded(
+                      child: Text(
+                        'Show shop logos?',
+                        style: context.tt.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Space.sm),
+                Text(
+                  'Real logos for well-known shops, instead of initials. '
+                  'Only the shop\'s website is sent, to Logo.dev — never '
+                  'amounts, dates or cards. Change it any time in Settings.',
+                  style: context.tt.bodyMedium!.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: Space.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PrimaryButton(
+                        key: const Key('found-shop-logos-on'),
+                        label: 'Turn on logos',
+                        onPressed: () => logos.setEnabled(true),
+                      ),
+                    ),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: PrimaryButton(
+                        key: const Key('found-shop-logos-not-now'),
+                        label: 'Not now',
+                        secondary: true,
+                        onPressed: logos.dismissPrompt,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
