@@ -110,7 +110,7 @@ void main() {
 
         await shot('tip-${tab.toLowerCase()}');
         if (tab == 'Home') {
-          await tester.tap(find.text('Safe to spend today'));
+          await tester.tap(find.text('Safe pace per day'));
           await tester.pump(const Duration(milliseconds: 100));
           await tester.pump(const Duration(milliseconds: 600));
           await shot('safe-to-spend-sheet');

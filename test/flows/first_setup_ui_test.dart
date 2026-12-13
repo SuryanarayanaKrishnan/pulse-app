@@ -223,7 +223,7 @@ void main() {
           findsNothing,
           reason: 'every step is done or skipped',
         );
-        expect(find.text('Safe to spend today'), findsOneWidget);
+        expect(find.text('Safe pace per day'), findsOneWidget);
         expect(
           find.byKey(const Key('quick_add')),
           findsOneWidget,
@@ -294,8 +294,8 @@ void main() {
       SetupState.todo,
     );
     expect(setupStepsFor(iphone: true).take(2), [
-      SetupStep.salary,
-      SetupStep.budget,
+      SetupStep.history,
+      SetupStep.cards,
     ]);
     expect(setupStepsFor(iphone: false), isNot(contains(SetupStep.walletTaps)));
   });

@@ -51,7 +51,7 @@ void main() {
   ) async {
     await _pump(tester, '/home');
     expect(find.text('Let us set up your money'), findsOneWidget);
-    expect(find.text('Safe to spend today'), findsNothing);
+    expect(find.text('Safe pace per day'), findsNothing);
     await tester.tap(find.text('Add an account or card'));
     await tester.pumpAndSettle();
     expect(find.text('Credit card'), findsOneWidget);

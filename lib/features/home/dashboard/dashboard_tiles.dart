@@ -158,7 +158,7 @@ class SafeToSpendTile extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              'Safe to spend today',
+                              'Safe pace per day',
                               style: context.tt.bodyLarge,
                             ),
                           ),
@@ -176,13 +176,13 @@ class SafeToSpendTile extends ConsumerWidget {
                 : Pressable(
                     onTap: open,
                     child: HeroNumber(
-                      label: 'Safe to spend today',
+                      label: 'Safe pace per day',
                       value: v.today,
                       onTap: open,
                       color: none ? c.warning : null,
                       caption: none
-                          ? 'Bills, card dues and goals take what is left until ${v.nextPayday == null ? 'month end' : 'payday'}'
-                          : '${Money.aed(v.available, decimals: false)} free ${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} (${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})'}, after bills, card dues and goals',
+                          ? 'No safe pace left until ${v.nextPayday == null ? 'month end' : 'payday'} — bills, dues or goals use it all.'
+                          : '${Money.aed(v.available, decimals: false)} for ${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'}${v.nextPayday == null ? '' : ', until payday on ${DateFormat('d MMM').format(v.nextPayday!)}'}. Tap for the maths.',
                       footer: _HeroFooter(v),
                     ),
                   ),

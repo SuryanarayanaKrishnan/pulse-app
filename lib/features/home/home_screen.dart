@@ -92,10 +92,6 @@ class HomeScreen extends ConsumerWidget {
                       : null,
                 ),
                 const CalmOfferHost(),
-                const LockedStatementPrompt(),
-                const FoundCardPrompt(),
-                // First 30 days: back to what Pulse found in the history.
-                const EverythingFoundLink(),
                 if (empty && !setupLeft)
                   const _GetStarted()
                 else if (empty) ...[
@@ -119,6 +115,11 @@ class HomeScreen extends ConsumerWidget {
                           const ReviewTile(),
                         TodaySlot(skip: {for (final w in widgets) w.kind}),
                         const WhichCardRow(),
+                        // Prompts never bury the lead number: they queue
+                        // below it, after the one-glance answers.
+                        const LockedStatementPrompt(),
+                        const FoundCardPrompt(),
+                        const EverythingFoundLink(),
                       ],
                     ],
                     if (widgets.isEmpty) ...[
