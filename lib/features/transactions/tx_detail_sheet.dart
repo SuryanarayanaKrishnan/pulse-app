@@ -285,6 +285,13 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Identity first, same hero mark as Review (#388): the shop's
+          // logo when logos are on, its monogram otherwise.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: MerchantMark.forTx(tx, size: 48),
+          ),
+          const SizedBox(height: Space.md),
           AmountText(
             tx.signed,
             size: 40,
