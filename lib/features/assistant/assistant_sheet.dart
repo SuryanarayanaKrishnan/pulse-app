@@ -11,6 +11,7 @@ import '../../data/models.dart' show SpendCategory;
 import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
@@ -845,6 +846,7 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
             ),
           ),
           const SizedBox(height: Space.xs),
+          Text(card.headline, style: tt.titleMedium),
           AmountText(card.totalMinorFor(f) / 100, size: 34, animate: false),
           if (card.filters.length > 1) ...[
             const SizedBox(height: Space.md),
@@ -881,11 +883,18 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
                           ],
                         ),
                 ),
-                MerchantMark(
-                  merchant: r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                  category: const SpendCategory('bills', 'Bills'),
-                  size: 36,
-                ),
+                if (r.kind == AnswerRowKind.bank)
+                  BankMark(
+                    issuer:
+                        r.issuer ?? r.name.replaceAll(RegExp(r' ••\d+$'), ''),
+                    size: 36,
+                  )
+                else
+                  MerchantMark(
+                    merchant: r.name.replaceAll(RegExp(r' ••\d+$'), ''),
+                    category: const SpendCategory('bills', 'Bills'),
+                    size: 36,
+                  ),
                 const SizedBox(width: Space.md),
                 Expanded(
                   child: Column(
@@ -909,7 +918,7 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
             children: [
               Expanded(
                 child: Text(
-                  '${card.totalLabel.toUpperCase()} · ${rows.length} PAYMENT${rows.length == 1 ? '' : 'S'}',
+                  '${card.totalLabel.toUpperCase()} · ${rows.length} ${card.rowNoun.toUpperCase()}${rows.length == 1 ? '' : 'S'}',
                   style: tt.labelSmall?.copyWith(
                     color: c.textSecondary,
                     letterSpacing: 1.1,
@@ -921,7 +930,7 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
           ),
           const SizedBox(height: Space.sm),
           Text(
-            card.provenance,
+            '${card.provenance} · ${card.confidence}',
             style: tt.bodySmall?.copyWith(color: c.textSecondary),
           ),
         ],
