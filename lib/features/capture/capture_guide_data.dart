@@ -126,6 +126,12 @@ class GuideStep {
 /// Text a person can send themselves to prove the bank SMS automation runs.
 const bankSmsTestText = 'Purchase of AED 12.00 at TEST using card ending 0000';
 
+/// Said up front in both guides: an automation cannot read the past, so
+/// history has to come from a statement or Gmail ("Fill past months").
+const guideFromNow =
+    'This logs payments from now on: past ones cannot be read back. '
+    'Fill past months with a statement or Gmail in setup.';
+
 /// Hint under every guide: iOS wording changes between versions.
 const guideLooksDifferent =
     'Looks different on your phone? Shake it to send us a screenshot.';
@@ -168,7 +174,7 @@ List<GuideStep> guideFor(CaptureSource source, {bool oneLink = false}) =>
 GuideStep _addStep(String what, String covers) => GuideStep(
   'Add the $what shortcut',
   'Tap the button below. Shortcuts opens with ${Env.appName}\'s ready-made '
-      'automation. Tap Add Shortcut. $covers',
+      'automation. Tap Add Shortcut. $covers $guideFromNow',
   action: GuideAction.addShortcut,
   mock: const MockSpec(
     title: 'Add Shortcut',
@@ -227,7 +233,7 @@ final _wallet = <GuideStep>[
   GuideStep(
     'Start a new automation',
     '$_start Then tap Transaction (some iPhones call it Wallet). About a '
-        'minute, once.',
+        'minute, once. $guideFromNow',
     action: GuideAction.createAutomation,
     mock: MockSpec(title: 'New Automation', rows: _triggerRows('Transaction')),
   ),
@@ -311,7 +317,8 @@ final _wallet = <GuideStep>[
 final _sms = <GuideStep>[
   GuideStep(
     'Start a new automation',
-    '$_start Then tap Message. One automation covers every bank, once.',
+    '$_start Then tap Message. One automation covers every bank, once. '
+        '$guideFromNow',
     action: GuideAction.createAutomation,
     mock: MockSpec(title: 'New Automation', rows: _triggerRows('Message')),
   ),

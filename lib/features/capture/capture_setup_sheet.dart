@@ -204,7 +204,8 @@ class _CapturePermissionListState extends ConsumerState<CapturePermissionList>
           title: 'Wallet notifications',
           why:
               'Picks up tap-to-pay alerts from Google Wallet, Google Pay, Samsung Wallet and '
-              'bank apps. Android asks you to switch this on in system settings.',
+              'bank apps, from now on: past taps cannot be read back, so fill past months '
+              'with a statement or Gmail. Android asks you to switch this on in system settings.',
           statusLabel: s.notificationAccess ? 'On' : 'Off',
           granted: s.notificationAccess,
           actionLabel: s.notificationAccess ? 'Manage' : 'Open settings',

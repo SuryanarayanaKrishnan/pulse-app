@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,8 +13,11 @@ import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/everything_found_providers.dart';
 import '../../data/models.dart';
+import '../../data/providers.dart' show emailConnectionsProvider;
 import '../../data/recurring_providers.dart' show recurringTodayProvider;
 import '../auth/session.dart';
+import '../statements/statement_actions.dart'
+    show connectGmail, uploadStatement;
 import '../transactions/tx_detail_sheet.dart';
 import 'found_cards.dart';
 
@@ -85,12 +89,12 @@ class _EverythingFoundScreenState extends ConsumerState<EverythingFoundScreen> {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends ConsumerWidget {
   const _Body(this.view);
   final FoundView view;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final m = view.model;
     return ListView(
       key: const Key('found-list'),
@@ -104,8 +108,38 @@ class _Body extends StatelessWidget {
             title: 'Nothing found yet',
             message:
                 'Payments from the last ${view.lookbackDays} days appear here '
-                'once Pulse reads a statement, your bank emails or texts. '
+                '${defaultTargetPlatform == TargetPlatform.iOS ? 'once Pulse reads a statement or your bank emails. Bank texts and Wallet taps only log from when you set them up, so they cannot fill the past.' : 'once Pulse reads a statement, your bank emails or your bank texts (the last 90 days of texts come in once). Wallet taps only log from when you set them up.'} '
                 'All of it is read on this phone.',
+            // No dead end: the two ways to bring history in, right here.
+            // A statement read lands on this screen in place; Gmail lands
+            // back here from its fill screen. A second mailbox (bank email
+            // vs app email) is offered once one is connected.
+            action: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrimaryButton(
+                  key: const Key('found-empty-statement'),
+                  label: 'Add a statement',
+                  icon: Icons.upload_file_rounded,
+                  onPressed: () async {
+                    final ok = await uploadStatement(context, ref);
+                    if (ok) ref.invalidate(everythingFoundProvider);
+                  },
+                ),
+                const SizedBox(height: Space.md),
+                PrimaryButton(
+                  key: const Key('found-empty-gmail'),
+                  label:
+                      (ref.watch(emailConnectionsProvider).value?.isNotEmpty ??
+                          false)
+                      ? 'Add another email'
+                      : 'Connect Gmail',
+                  icon: Icons.mail_rounded,
+                  secondary: true,
+                  onPressed: () => connectGmail(context, ref),
+                ),
+              ],
+            ),
           )
         else ...[
           _Summary(view),

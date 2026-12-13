@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,8 +50,15 @@ extension SetupStepText on SetupStep {
 
   String get why => switch (this) {
     SetupStep.voice => 'Say "50 at Carrefour" and it is saved. 30 seconds.',
-    SetupStep.walletTaps => 'Every tap-to-pay logs itself. About 1 minute.',
-    SetupStep.bankTexts => 'Every bank alert logs itself. About 1 minute.',
+    SetupStep.walletTaps =>
+      'Tap-to-pay logs itself from now on. About 1 minute.',
+    // iPhone automations only see texts from now on; Android reads the
+    // last 90 days of bank texts once (add_bank_sheet.dart).
+    SetupStep.bankTexts =>
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? 'New bank alerts log themselves from now on. About 1 minute.'
+          : 'Bank alerts log themselves, and the last 90 days come in once. '
+                'About 1 minute.',
     SetupStep.salary => 'So left to spend is right from today. 30 seconds.',
     SetupStep.budget => 'A full month drafted from your salary. 1 minute.',
     SetupStep.cards => 'Tap the cards you hold. Pulse picks the best one.',
