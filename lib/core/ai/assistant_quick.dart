@@ -18,6 +18,7 @@ import '../../data/models.dart';
 import '../../data/splits_util.dart' show peopleBalances;
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
+import 'answer_card.dart';
 import 'assistant_catalog.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
@@ -534,19 +535,25 @@ Future<AssistantTurn?> quickAnswer(
         r"\b(what('?s| is| are)? (due|coming up|coming out)|bills? (coming|due)|upcoming (bills|payments|charges)|due (this|next) week|what bills|coming up this week)\b",
       ).hasMatch(t) &&
       !RegExp(r'\bcards?\b').hasMatch(t)) {
-    q.step('Checking what comes off soon');
     final week = RegExp(r'\bweek\b').hasMatch(t);
+    final days = week ? 7 : 14;
+    q.step('Checking your cards');
+    final cards = await env.repo.myCards();
+    q.step('Checking your subscriptions');
+    final subs = await env.services.subscriptions();
     final items = <DueItem>[
-      for (final c in await env.repo.myCards())
+      for (final c in cards)
         if (c.hasDueDate && c.balance > 0)
           (what: '${c.name} ••${c.last4}', amount: c.balance, on: c.dueDate),
-      for (final sub in await env.services.subscriptions())
+      for (final sub in subs)
         if (DateTime.tryParse(sub.nextOn) case final on?)
           (what: sub.merchant, amount: sub.amountMinor / 100, on: on),
     ];
+    q.step('Adding up what is due');
     return AssistantTurn(
-      dueSoonAnswer(items, q.now, days: week ? 7 : 14),
+      dueSoonAnswer(items, q.now, days: days),
       const [],
+      card: dueSoonCard(items, q.now, days: days),
     );
   }
 
@@ -1285,4 +1292,67 @@ String unusualAnswer(List<DueItem> payments, DateTime now) {
         'days ${lines.length == 1 ? 'is' : 'are'} worth a look:',
     ...lines.take(5),
   ].join('\n');
+}
+
+const _mon = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// The due-soon answer as a structured card: date/logo/name/amount rows,
+/// All + Due-this-week filters, summed total, provenance. Null when empty
+/// (the plain sentence is clearer than an empty table).
+AnswerCard? dueSoonCard(
+  List<DueItem> items,
+  DateTime now, {
+  required int days,
+}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final end = today.add(Duration(days: days));
+  final soon = [
+    for (final i in items)
+      if (!i.on.isBefore(today) && !i.on.isAfter(end)) i,
+  ]..sort((a, b) => a.on.compareTo(b.on));
+  if (soon.isEmpty) return null;
+  final sameDay = soon.every(
+    (i) => i.on.day == soon.first.on.day && i.on.month == soon.first.on.month,
+  );
+  return AnswerCard(
+    eyebrow:
+        'DUE · ${today.day} ${_mon[today.month - 1].toUpperCase()} – ${end.day} ${_mon[end.month - 1].toUpperCase()}',
+    headline: soon.length == 1
+        ? '1 payment on ${_date(soon.first.on)}'
+        : '${soon.length} payments${sameDay ? ', all on ${_date(soon.first.on)}' : ''}',
+    rows: [
+      for (final i in soon)
+        AnswerRow(
+          name: i.what,
+          amountMinor: (i.amount * 100).round(),
+          date: i.on,
+          kind: i.what.contains('••')
+              ? AnswerRowKind.bank
+              : AnswerRowKind.merchant,
+        ),
+    ],
+    provenance: 'From your cards + subscriptions · checked on this phone',
+    asOf: now,
+    filters: const [
+      AnswerFilter('All', null),
+      AnswerFilter('Due this week', 7),
+    ],
+    followUps: const [
+      'Which subscriptions can I cancel?',
+      'What is my cashback so far?',
+    ],
+  );
 }

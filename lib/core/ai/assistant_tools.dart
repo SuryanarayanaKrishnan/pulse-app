@@ -19,6 +19,7 @@ import 'dart:convert';
 import '../../data/repository.dart';
 import '../engine/sms_parser.dart';
 import 'ai_memory.dart';
+import 'answer_card.dart';
 import 'assistant_catalog.dart';
 import 'assistant_quick.dart';
 import 'assistant_services.dart';
@@ -36,9 +37,13 @@ class ProposedChange {
 }
 
 class AssistantTurn {
-  const AssistantTurn(this.say, this.proposals);
+  const AssistantTurn(this.say, this.proposals, {this.card});
   final String say;
   final List<ProposedChange> proposals;
+
+  /// Structured table/card answer when rules built one from real records.
+  /// [say] stays as the plain-text/accessibility fallback.
+  final AnswerCard? card;
 }
 
 /// What a tool run produces.
