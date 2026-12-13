@@ -124,6 +124,7 @@ GmailFillService _service(
   FakeGmail gmail, {
   Object? accessError,
   int batch = 4,
+  int maxMessages = gmailMaxMessages,
 }) => GmailFillService(
   db: f.db,
   pipeline: f.c.read(ingestPipelineProvider)!,
@@ -137,6 +138,7 @@ GmailFillService _service(
   },
   readerFor: (_) => gmail,
   batchSize: batch,
+  maxMessages: maxMessages,
 );
 
 Future<List<GmailFillProgress>> _fill(
@@ -476,6 +478,27 @@ void main() {
       expect(steps.last.phase, GmailFillPhase.needsSignIn);
       f.refresh();
       expect(await _txs(f), isEmpty);
+    },
+  );
+
+  test(
+    'a mailbox over the per-fill cap says truncated and keeps the old mark',
+    () async {
+      final f = await _open(dubai(2026, 12, 2, 9));
+      final gmail = FakeGmail()
+        ..add(_mail('m1', dubai(2026, 12, 1), _alert(45, 'CARREFOUR')))
+        ..add(_mail('m2', dubai(2026, 11, 20), _alert(120, 'NOON.COM')))
+        ..add(_mail('m3', dubai(2026, 11, 10), _alert(80, 'ENOC')));
+      final svc = _service(f, gmail, maxMessages: 2);
+      final steps = await svc.run(_conn).toList();
+      expect(steps.last.phase, GmailFillPhase.done);
+      expect(steps.last.truncated, isTrue);
+      expect(steps.last.found, 2, reason: 'newest two read, oldest left');
+      expect(
+        await svc.lastFilled(_conn.email),
+        isNull,
+        reason: 'mark must not advance past unread history',
+      );
     },
   );
 }
