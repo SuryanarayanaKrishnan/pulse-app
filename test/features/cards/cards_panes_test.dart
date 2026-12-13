@@ -7,7 +7,7 @@ import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/theme/theme.dart';
-import 'package:pulse/core/widgets/widgets.dart';
+import 'package:pulse/core/widgets/disclosure.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/core/engine/catalog.dart';
 import 'package:pulse/core/engine/welcome_offers.dart';
@@ -47,7 +47,20 @@ Future<void> pumpCards(
   await tester.pump(const Duration(seconds: 3));
 }
 
+/// Scrolls until [f] can actually be tapped: on screen and not under the
+/// tab bar or the floating button.
+Future<void> _reveal(WidgetTester tester, Finder f) async {
+  await tester.scrollUntilVisible(
+    f.hitTestable(),
+    100,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
+  setUp(DisclosureSection.forgetAll);
+
   testWidgets('Cards opens on the wallet; combos and credit are one tap away', (
     tester,
   ) async {
@@ -108,8 +121,21 @@ void main() {
     );
     await tester.tap(find.text('Offers'));
     await tester.pump(const Duration(seconds: 2));
+    // Secondary to the planner: one summary row that says what is inside,
+    // the list one tap away (#399).
+    final header = find.byKey(const Key('welcome_offers_disclosure'));
+    expect(header, findsOneWidget);
+    expect(
+      find.textContaining('1 open on cards you do not hold · next ends 30 Dec'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Apply by'), findsNothing);
+    await _reveal(tester, find.text('Welcome offers'));
+    await tester.tap(find.text('Welcome offers'));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Apply by'), findsWidgets);
-    await tester.tap(find.byType(ListRow).first);
+    await _reveal(tester, find.byKey(const Key('offer-x-card')));
+    await tester.tap(find.byKey(const Key('offer-x-card')));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Source'), findsOneWidget);
     expect(find.text('Deadline'), findsOneWidget);

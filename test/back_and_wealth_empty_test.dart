@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/core/widgets/widgets.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
@@ -48,10 +49,25 @@ Future<void> _pump(
 }
 
 void main() {
+  // Open or closed is remembered for the run; start each test closed.
+  setUp(DisclosureSection.forgetAll);
+
   testWidgets('a zero-balance asset gets no allocation row, just a hint', (
     tester,
   ) async {
     await _pump(tester, _ZeroCash(), '/wealth');
+    expect(find.text('0%'), findsNothing);
+    // The allocation hint sits behind its summary row (#399); open it.
+    expect(find.text('Nothing to split yet'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Allocation'),
+      find.byType(ListView).first,
+      const Offset(0, -300),
+    );
+    await tester.ensureVisible(find.text('Allocation'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Allocation'));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('0%'), findsNothing);
     expect(
       find.textContaining('to see how your money is split'),
