@@ -121,12 +121,14 @@ class ConnectionsScreen extends ConsumerWidget {
                 key: const Key('settings_email_receipts'),
                 leading: const IconWell(Icons.receipt_long_outlined),
                 title: 'Email receipts',
-                subtitle:
-                    'On with Gmail. Receipts matched to charges, '
-                    'never counted twice.',
-                trailing: const Switch(
-                  key: Key('settings_email_receipts_switch'),
-                  value: true,
+                subtitle: gmail.any((g) => g.active)
+                    ? 'On with Gmail. Receipts matched to charges, '
+                          'never counted twice.'
+                    : 'Off until Gmail is connected above. Then receipts '
+                          'are matched to charges, never counted twice.',
+                trailing: Switch(
+                  key: const Key('settings_email_receipts_switch'),
+                  value: gmail.any((g) => g.active),
                   // Follows the Gmail connection above; disconnect Gmail to stop.
                   onChanged: null,
                 ),

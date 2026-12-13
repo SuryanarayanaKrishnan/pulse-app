@@ -70,6 +70,7 @@ class PrivacyScreen extends ConsumerWidget {
                     leading: const IconWell(Icons.phone_iphone_rounded),
                     title: s.title,
                     subtitle: s.text,
+                    subtitleMaxLines: 5,
                   ),
               ],
             ),
