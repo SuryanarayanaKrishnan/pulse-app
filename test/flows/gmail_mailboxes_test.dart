@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/rendering.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Flow;
@@ -13,6 +15,7 @@ import 'package:pulse/data/statements.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/settings/connections_screen.dart';
 
+import '../qa/harness.dart' show loadRealFonts;
 import 'flow_harness.dart';
 
 /// Issue #216: "I signed in with the wrong email. My other email gets the
@@ -284,8 +287,11 @@ void main() {
           _conn('c1', 'surya@pulse.app'),
           _conn('c2', 'statements@example.com'),
         ]);
-        expect(find.text('surya@pulse.app'), findsOneWidget);
-        expect(find.text('statements@example.com'), findsOneWidget);
+        expect(find.text(mailboxTitle('surya@pulse.app')), findsOneWidget);
+        expect(
+          find.text(mailboxTitle('statements@example.com')),
+          findsOneWidget,
+        );
         expect(
           find.textContaining('You sign in to Pulse as surya@pulse.app.'),
           findsOneWidget,
@@ -301,9 +307,44 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(repo.stopped, ['c1']);
-        expect(find.text('surya@pulse.app'), findsNothing);
-        expect(find.text('statements@example.com'), findsOneWidget);
+        expect(find.text(mailboxTitle('surya@pulse.app')), findsNothing);
+        expect(
+          find.text(mailboxTitle('statements@example.com')),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('connection_gmail_other')), findsOneWidget);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets(
+      'a long address on a small phone wraps after the @, not mid-word',
+      (tester) async {
+        // The real typeface: where a line breaks depends on its widths.
+        await tester.runAsync(loadRealFonts);
+        final family = PulseTheme.testFontFamily;
+        PulseTheme.testFontFamily = 'PulseInter';
+        addTearDown(() => PulseTheme.testFontFamily = family);
+        tester.view.physicalSize = const Size(375, 667) * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        const email = 'bank.statements.uae@example.com';
+        await _pumpConnections(tester, [
+          _conn('c1', 'surya@pulse.app'),
+          _conn('c2', email),
+        ]);
+        final p = tester.renderObject<RenderParagraph>(
+          find.text(mailboxTitle(email)),
+        );
+        final t = p.text.toPlainText();
+        int lineOf(int i) =>
+            p.getOffsetForCaret(TextPosition(offset: i), Rect.zero).dy.round();
+        final at = t.indexOf('@');
+        // Wrapped at all: the start and the end are on different lines.
+        expect(lineOf(t.length - 1), greaterThan(lineOf(0)));
+        // The name up to the @ on one line, the whole domain on the next.
+        expect(lineOf(at), lineOf(0));
+        expect(lineOf(at + 2), lineOf(t.length - 1));
         await tester.pump(const Duration(seconds: 5));
       },
     );
