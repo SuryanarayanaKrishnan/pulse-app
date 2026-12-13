@@ -60,6 +60,7 @@ class ListRow extends StatelessWidget {
     this.subtitleColor,
     this.dense = false,
     this.stackTrailingOnLargeText = false,
+    this.subtitleMaxLines = 2,
   });
 
   final String title;
@@ -76,6 +77,10 @@ class ListRow extends StatelessWidget {
   /// of beside it, so the title gets the full width and a name like
   /// "Starbucks" is not broken mid-word. Off for chevrons, switches and rings.
   final bool stackTrailingOnLargeText;
+
+  /// Lines the subtitle may use before it ellipsises. Trust copy (Privacy)
+  /// passes more so nothing is silently cut off.
+  final int subtitleMaxLines;
 
   /// Leading width + gap, for hairline indents.
   static const leadingInset = 32.0 + Space.md;
@@ -115,7 +120,9 @@ class ListRow extends StatelessWidget {
                       style: context.tt.bodySmall!.copyWith(
                         color: subtitleColor,
                       ),
-                      maxLines: context.largeText ? null : (stacked ? 3 : 2),
+                      maxLines: context.largeText
+                          ? null
+                          : (stacked ? 3 : subtitleMaxLines),
                       overflow: context.largeText
                           ? TextOverflow.visible
                           : TextOverflow.ellipsis,
