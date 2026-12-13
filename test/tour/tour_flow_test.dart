@@ -33,10 +33,12 @@ ProviderContainer _container(KvStore kv) {
 
 void main() {
   group('TourFlow', () {
-    test('advances through four moments then completes', () {
+    test('advances through five moments, Ask Pulse second then completes', () {
       final a = RecordingAnalytics();
       final f = TourFlow(a)..start();
       expect(f.step, TourStep.safeToSpend);
+      expect(f.advance(), isFalse);
+      expect(f.step, TourStep.askPulse);
       expect(f.advance(), isFalse);
       expect(f.advance(), isFalse);
       expect(f.advance(), isFalse);
@@ -46,6 +48,7 @@ void main() {
       expect(a.events, [
         'tour_started',
         'tour_step_viewed:safe_to_spend',
+        'tour_step_viewed:ask_pulse',
         'tour_step_viewed:right_card',
         'tour_step_viewed:auto_capture',
         'tour_step_viewed:net_worth',
@@ -62,7 +65,7 @@ void main() {
       f.complete();
       expect(f.status, TourStatus.skipped);
       expect(a.events.where((e) => e.startsWith('tour_skipped')), [
-        'tour_skipped:right_card',
+        'tour_skipped:ask_pulse',
       ]);
       expect(a.events.contains('tour_completed'), isFalse);
     });
