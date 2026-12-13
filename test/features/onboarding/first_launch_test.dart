@@ -209,12 +209,12 @@ void main() {
     testWidgets('one list of the basics; Later goes home', (tester) async {
       final session = await toSetup(tester);
       expect(find.text('Set up Pulse'), findsOneWidget);
-      expect(find.text('Start: Your salary and payday'), findsOneWidget);
+      expect(find.text('Start: See your last month'), findsOneWidget);
       for (final s in [
         'Log a payment by voice',
         'Your budget and categories',
         'Your cards',
-        'Fill past months',
+        'See your last month',
       ]) {
         await tester.ensureVisible(find.text(s));
         expect(find.text(s), findsOneWidget);
