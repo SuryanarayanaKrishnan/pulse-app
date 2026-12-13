@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/merchants.dart' show guessCategorySlug;
 import '../../core/engine/provenance.dart' show Sureness;
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -534,6 +535,8 @@ class AddManualTxSheet extends ConsumerStatefulWidget {
     this.initialMerchant,
     this.initialCategory,
     this.initialNote,
+    this.initialPaidWith,
+    this.initialDate,
   });
 
   /// Filled in from a spoken payment that needs a look (another currency,
@@ -542,6 +545,12 @@ class AddManualTxSheet extends ConsumerStatefulWidget {
   final String? initialMerchant;
   final SpendCategory? initialCategory;
   final String? initialNote;
+
+  /// Card/account id it was paid with (a scanned receipt's last4 match).
+  /// Null preselects the last-used/best card for an expense, named in the
+  /// row; Cash is one tap away and never a silent default (#427).
+  final String? initialPaidWith;
+  final DateTime? initialDate;
 
   @override
   ConsumerState<AddManualTxSheet> createState() => _AddManualTxSheetState();
@@ -556,8 +565,15 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
   DateTime _date = DateTime.now();
   bool _busy = false;
 
-  /// The card it was paid with. Optional: null saves it as cash.
+  /// The card it was paid with. Null saves it as cash.
   String? _paidWith;
+
+  /// True once the person picks Paid with themselves (Cash included):
+  /// preselection never overrides their choice.
+  bool _paidWithTouched = false;
+
+  /// True once the person taps a category: merchant suggestion stops.
+  bool _catTouched = false;
 
   /// "Split with": the friend this payment is shared with, half each. Null
   /// when it is all yours. [_newPerson] is on when typing a new name.
@@ -587,6 +603,37 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     if (cat != null) {
       _cat = cat;
       _income = cat.isIncome;
+      _catTouched = true;
+    }
+    _paidWith = widget.initialPaidWith;
+    _paidWithTouched = widget.initialPaidWith != null;
+    final d = widget.initialDate;
+    if (d != null && !d.isAfter(DateTime.now())) _date = d;
+  }
+
+  /// Merchant-first (#427): a known shop sets its category (and the mark
+  /// beside the field shows its logo/monogram) until the person picks a
+  /// category themselves.
+  void _merchantChanged(String v) {
+    if (!_income && !_catTouched) {
+      final slug = guessCategorySlug(v.trim());
+      final suggested = SpendCategory.byId(slug);
+      if (suggested != null && !suggested.isIncome) _cat = suggested;
+    }
+    setState(() {});
+  }
+
+  /// Preselect last-used/best card once cards arrive, named in the row.
+  void _preselect(List<CreditCard> cards, List<Transaction> txs) {
+    if (_income || _paidWithTouched || _paidWith != null) return;
+    final id = preselectedPaidWith(cards, txs, _cat);
+    if (id != null) {
+      // Build-time call: schedule, never setState mid-build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_paidWithTouched && _paidWith == null) {
+          setState(() => _paidWith = id);
+        }
+      });
     }
   }
 
@@ -608,6 +655,8 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
     setState(() {
       _income = income;
       _cat = income ? SpendCategory.salary : SpendCategory.dining;
+      _catTouched = false;
+      if (income && !_paidWithTouched) _paidWith = null;
       _splitWith = null;
       _newPerson = false;
     });
@@ -720,21 +769,27 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
       category: _income ? null : _cat,
     );
     if (id != null && mounted) {
-      setState(() => _paidWith = id == cashAccountKey ? null : id);
+      setState(() {
+        _paidWithTouched = true;
+        _paidWith = id == cashAccountKey ? null : id;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final inQuick = _quick.any((q) => q.id == _cat.id);
-    final card = _card(ref.watch(myCardsProvider).value);
+    final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
+    _preselect(cards, ref.watch(transactionsProvider).value ?? const []);
+    final card = _card(cards);
     final amt = _parsed;
     final back = card == null || amt == null || _income
         ? null
         : cashbackLine(card, _cat, amt);
+    final merchant = _merchant.text.trim();
     return SheetScaffold(
       title: 'Add a payment',
-      subtitle: 'Most spending is saved for you. Add cash, or anything Pulse could not see.',
+      subtitle: 'Cash, or anything Pulse missed.',
       // Always in reach, also when "Split with" makes the form taller.
       footer: PrimaryButton(
         label: 'Save',
@@ -760,15 +815,52 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             ],
           ),
           const SizedBox(height: Space.md),
+          // Merchant first (#427): typing a known shop shows its mark and
+          // sets the category below, before any chip is tapped.
           TextField(
+            key: const Key('manual_merchant'),
+            controller: _merchant,
+            autofocus: widget.initialMerchant == null,
+            textInputAction: TextInputAction.next,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              hintText: _income ? 'From (optional)' : 'Paid to',
+              prefixIcon: merchant.isEmpty
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: MerchantMark(
+                        merchant: merchant,
+                        category: _cat,
+                        size: 28,
+                      ),
+                    ),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 44,
+                minHeight: 44,
+              ),
+            ),
+            onChanged: _merchantChanged,
+          ),
+          const SizedBox(height: Space.md),
+          // The amount is the hero number, not a plain field.
+          TextField(
+            key: const Key('manual_amount'),
             controller: _amount,
-            autofocus: true,
+            autofocus: widget.initialMerchant != null,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textInputAction: TextInputAction.next,
+            style: context.tt.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
             decoration: const InputDecoration(
-              hintText: 'Amount',
+              hintText: '0',
               prefixIcon: CurrencyPrefix('AED'),
               prefixIconConstraints: kCurrencyPrefixConstraints,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.md,
+              ),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -781,15 +873,20 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
                 ChoiceChip(
                   label: Text(SpendCategory.salary.label),
                   selected: _cat.id == SpendCategory.salary.id,
-                  onSelected: (_) =>
-                      setState(() => _cat = SpendCategory.salary),
+                  onSelected: (_) => setState(() {
+                    _catTouched = true;
+                    _cat = SpendCategory.salary;
+                  }),
                 )
               else
                 for (final q in [..._quick, if (!inQuick) _cat])
                   ChoiceChip(
                     label: Text(q.label),
                     selected: _cat.id == q.id,
-                    onSelected: (_) => setState(() => _cat = q),
+                    onSelected: (_) => setState(() {
+                      _catTouched = true;
+                      _cat = q;
+                    }),
                   ),
               if (_income && _cat.id != SpendCategory.salary.id)
                 ChoiceChip(
@@ -805,20 +902,32 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
                     selected: _cat,
                     includeIncome: _income,
                   );
-                  if (c != null) setState(() => _cat = c);
+                  if (c != null) {
+                    setState(() {
+                      _catTouched = true;
+                      _cat = c;
+                    });
+                  }
                 },
               ),
             ],
           ),
           const SizedBox(height: Space.md),
-          TextField(
-            controller: _merchant,
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              hintText: _income ? 'From (optional)' : 'Paid to (optional)',
+          ListRow(
+            key: const Key('manual_paid_with'),
+            dense: true,
+            title: _income ? 'Paid into' : 'Paid with',
+            subtitle: back ?? (_paidWith == null ? null : 'Tap to change'),
+            trailing: Text(
+              paidWithLabel(ref, _paidWith),
+              style: context.tt.bodyMedium,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              maxLines: 1,
             ),
+            chevron: true,
+            onTap: _pickPaidWith,
           ),
-          const SizedBox(height: Space.md),
           ListRow(
             key: const Key('manual_date'),
             dense: true,
@@ -829,21 +938,6 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             ),
             chevron: true,
             onTap: _pickDate,
-          ),
-          ListRow(
-            key: const Key('manual_paid_with'),
-            dense: true,
-            title: _income ? 'Paid into' : 'Paid with',
-            subtitle: back,
-            trailing: Text(
-              paidWithLabel(ref, _paidWith),
-              style: context.tt.bodyMedium,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              maxLines: 1,
-            ),
-            chevron: true,
-            onTap: _pickPaidWith,
           ),
           const SizedBox(height: Space.sm),
           TextField(

@@ -86,28 +86,31 @@ bool _enabled(WidgetTester tester, String label) {
 }
 
 void main() {
-  testWidgets('cash expense: amount, one category tap, save (note optional)', (
-    tester,
-  ) async {
-    final spy = await _open(tester, const AddManualTxSheet());
-    await tester.tap(find.text('Save'), warnIfMissed: false);
-    await tester.pump();
-    expect(spy.calls, isEmpty, reason: 'Save does nothing without an amount');
-    await tester.enterText(find.byType(TextField).first, '25');
-    await tester.pump();
-    await tester.tap(find.text('Groceries'));
-    await tester.pump();
-    await tester.tap(find.text('Save'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(spy.calls, ['tx Groceries 25.0 groceries']);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'expense: amount, one category tap, save on the named preselected card',
+    (tester) async {
+      final spy = await _open(tester, const AddManualTxSheet());
+      await tester.tap(find.text('Save'), warnIfMissed: false);
+      await tester.pump();
+      expect(spy.calls, isEmpty, reason: 'Save does nothing without an amount');
+      await tester.enterText(find.byKey(const Key('manual_amount')), '25');
+      await tester.pump();
+      await tester.tap(find.text('Groceries'));
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pump(const Duration(milliseconds: 300));
+      // #427: no silent Cash for a card holder — the last-used/best card is
+      // preselected and named in the Paid with row.
+      expect(spy.calls.single, startsWith('tx Groceries 25.0 groceries on '));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Paid with is optional and, when picked, goes with the payment', (
     tester,
   ) async {
     final spy = await _open(tester, const AddManualTxSheet());
-    await tester.enterText(find.byType(TextField).first, '40');
+    await tester.enterText(find.byKey(const Key('manual_amount')), '40');
     await tester.pump();
     final card = (await spy.myCards()).first;
     await tester.ensureVisible(find.byKey(const Key('manual_paid_with')));
@@ -136,7 +139,7 @@ void main() {
   ) async {
     final spy = await _open(tester, const AddManualTxSheet());
     for (final bad in ['0', '-5', 'abc', 'Infinity', 'NaN']) {
-      await tester.enterText(find.byType(TextField).first, bad);
+      await tester.enterText(find.byKey(const Key('manual_amount')), bad);
       await tester.pump();
       await tester.tap(find.text('Save'), warnIfMissed: false);
       await tester.pump();

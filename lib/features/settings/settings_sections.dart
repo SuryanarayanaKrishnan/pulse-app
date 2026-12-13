@@ -332,18 +332,27 @@ class LookSettings extends ConsumerWidget {
         builder: (context, qb, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            labelled(
-              'One tap on the pill',
-              Segmented<QuickShortcut>(
+            // Five choices (Scan joined in #427) no longer fit a segmented
+            // control without ellipsising at large text: one row naming
+            // the current shortcut, opening the same picker as long-press.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.md,
+                Space.gutter,
+                0,
+              ),
+              child: ListRow(
                 key: const Key('settings_quick_shortcut'),
-                segments: const {
-                  QuickShortcut.say: 'Say it',
-                  QuickShortcut.type: 'Type it',
-                  QuickShortcut.ask: 'Ask Pulse',
-                  QuickShortcut.askEachTime: 'Ask each time',
-                },
-                value: qb.shortcut,
-                onChanged: setQuickShortcut,
+                leading: IconWell(qb.shortcut.icon, color: context.pc.accent),
+                title: 'One tap on the pill',
+                subtitle: 'Chevron shows Scan, Type it, Say it, Ask Pulse',
+                trailing: Text(
+                  qb.shortcut.choiceName,
+                  style: context.tt.bodyMedium,
+                ),
+                chevron: true,
+                onTap: () => showQuickCustomise(context),
               ),
             ),
             Padding(

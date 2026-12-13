@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ai/answer_card.dart';
+import '../../core/ai/ask_prompts.dart';
+import '../../data/providers.dart' show myCardsProvider;
 import '../../core/ai/ask_history.dart';
 import '../../core/ai/assistant_providers.dart';
 import '../../data/models.dart' show SpendCategory;
@@ -15,6 +17,7 @@ import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
+import '../transactions/scan_receipt_sheet.dart' show ScanReceiptSheet;
 import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 import '../../core/ai/assistant_routes.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
@@ -485,7 +488,7 @@ class _Gate extends StatelessWidget {
   }
 }
 
-class _Chat extends StatelessWidget {
+class _Chat extends ConsumerWidget {
   const _Chat({
     required this.chat,
     required this.scroll,
@@ -502,7 +505,7 @@ class _Chat extends StatelessWidget {
   final void Function(AskChatRecord) onResume;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final tt = context.tt;
     if (chat.lines.isEmpty) {
@@ -512,22 +515,47 @@ class _Chat extends StatelessWidget {
           : hour < 18
           ? 'Good afternoon'
           : 'Good evening';
-      final prompts = <(IconData, String)>[
-        (Icons.event_note_rounded, "What's due in the next 14 days?"),
-        (Icons.credit_card_rounded, 'Which card should I use for dining?'),
-        (Icons.savings_rounded, 'How much cashback did I earn this month?'),
-        (Icons.flight_takeoff_rounded, 'Do I have any lounge visits left?'),
-        (Icons.receipt_long_rounded, 'Add AED 45 at Example Cafe'),
-        (Icons.subscriptions_rounded, 'Which subscriptions should I look at?'),
+      // First prompt is personal when a bill is due soon or a cap is
+      // nearly hit (#427); the rest stay generic. Six prompts either way.
+      final contextual = contextualAskPrompt(
+        ref.watch(myCardsProvider).value ?? const [],
+        DateTime.now(),
+      );
+      final prompts = <(IconData, String, String?)>[
+        if (contextual != null)
+          (Icons.event_note_rounded, contextual.prompt, contextual.why)
+        else
+          (Icons.event_note_rounded, "What's due in the next 14 days?", null),
+        (
+          Icons.credit_card_rounded,
+          'Which card should I use for dining?',
+          null,
+        ),
+        (
+          Icons.savings_rounded,
+          'How much cashback did I earn this month?',
+          null,
+        ),
+        (
+          Icons.flight_takeoff_rounded,
+          'Do I have any lounge visits left?',
+          null,
+        ),
+        (Icons.receipt_long_rounded, 'Add AED 45 at Example Cafe', null),
+        (
+          Icons.subscriptions_rounded,
+          'Which subscriptions should I look at?',
+          null,
+        ),
       ];
       return ListView(
         padding: const EdgeInsets.all(Space.gutter),
         children: [
-          Text(greeting, style: tt.titleLarge),
-          const SizedBox(height: Space.xs),
+          // One heading only: the sheet title above already says Ask
+          // Pulse, so the greeting is a quiet context line, not a rival
+          // title (#427).
           Text(
-            'Ask about your money, or tell Pulse to add a spend. '
-            'It runs on this phone and shows its working.',
+            '$greeting. Ask about your money, or tell Pulse to add a spend.',
             style: tt.bodyMedium?.copyWith(color: c.textSecondary),
           ),
           if (chat.history.isNotEmpty) ...[
@@ -591,24 +619,54 @@ class _Chat extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Space.sm),
-          for (final (icon, prompt) in prompts)
+          for (final (icon, prompt, why) in prompts)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.sm),
               child: InkWell(
+                key: why == null ? null : const Key('ask_contextual_prompt'),
                 borderRadius: BorderRadius.circular(Radii.md),
                 onTap: () => onPick(prompt),
                 child: Container(
+                  constraints: const BoxConstraints(minHeight: 52),
                   padding: const EdgeInsets.all(Space.md),
                   decoration: BoxDecoration(
-                    color: c.surface,
-                    border: Border.all(color: c.border, width: 0.5),
+                    // The personal prompt is the one hero card; the rest
+                    // stay calm so hierarchy is obvious at a glance.
+                    color: why == null ? c.surface : c.surfaceElevated,
+                    border: Border.all(
+                      color: why == null ? c.border : c.accent,
+                      width: why == null ? 0.5 : 1.2,
+                    ),
                     borderRadius: BorderRadius.circular(Radii.md),
                   ),
                   child: Row(
                     children: [
                       Icon(icon, size: 20, color: c.accent),
                       const SizedBox(width: Space.md),
-                      Expanded(child: Text(prompt, style: tt.bodyMedium)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (why != null)
+                              Text(
+                                why.toUpperCase(),
+                                style: tt.labelSmall?.copyWith(
+                                  color: c.accent,
+                                  letterSpacing: 1.1,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            Text(
+                              prompt,
+                              style: why == null
+                                  ? tt.bodyMedium
+                                  : tt.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
                       Icon(
                         Icons.north_east_rounded,
                         size: 16,
@@ -1198,7 +1256,7 @@ final quickMenuOpen = ValueNotifier<bool>(false);
 
 /// One split pill at the bottom right (#302). The main segment runs the
 /// user's 1-tap shortcut (Say it by default); the chevron opens three
-/// choices above it: type a payment, say it, or Ask Pulse. A second
+/// choices above it: scan a receipt, type a payment, say it, or Ask Pulse. A second
 /// chevron tap, a choice, or any scroll closes them again, so the stack
 /// never covers the page for long. Long-press either segment customises
 /// the shortcut; a one-time coach and a quiet most-used suggestion sit
@@ -1206,8 +1264,8 @@ final quickMenuOpen = ValueNotifier<bool>(false);
 /// hides the whole stack then).
 ///
 /// Keys: `quick_shortcut` is the main segment, `quick_add` the chevron;
-/// `quick_add_manual`, `quick_voice` and `assistant_button` are the
-/// three choices.
+/// `quick_add_manual`, `quick_voice`, `quick_scan` and
+/// `assistant_button` are the four choices.
 class QuickActionButtons extends StatefulWidget {
   const QuickActionButtons({
     super.key,
@@ -1285,6 +1343,7 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
     if (action == _ask) recordQuickUse(QuickShortcut.ask);
     if (action == _addByHand) recordQuickUse(QuickShortcut.type);
     if (action == showVoiceLog) recordQuickUse(QuickShortcut.say);
+    if (action == _scan) recordQuickUse(QuickShortcut.scan);
     action();
   }
 
@@ -1308,6 +1367,8 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
         showVoiceLog();
       case QuickShortcut.type:
         _addByHand();
+      case QuickShortcut.scan:
+        _scan();
       case QuickShortcut.ask:
         _ask();
       case QuickShortcut.askEachTime:
@@ -1335,6 +1396,14 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
     }
   }
 
+  void _scan() {
+    final root = rootNavigatorKey.currentContext;
+    if (root != null && demoTakesOver(root, DemoAction.addPayment)) return;
+    if (root != null) {
+      showPulseSheet<void>(root, builder: (_) => const ScanReceiptSheet());
+    }
+  }
+
   void _ask() {
     final root = rootNavigatorKey.currentContext;
     if (root != null) showAssistant(root);
@@ -1357,6 +1426,15 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
         fill: context.pc.seriesAt(3),
         ink: Colors.white,
         onTap: () => _pick(_ask),
+      ),
+      // Paper receipt: scan, review, save. Never auto-books (#427).
+      _Fab(
+        key: const Key('quick_scan'),
+        label: 'Scan a receipt, read on this phone',
+        caption: 'Scan',
+        icon: Icons.document_scanner_rounded,
+        height: 48,
+        onTap: () => _pick(_scan),
       ),
       // Say it instead of typing: one tap, speak, done.
       _Fab(
