@@ -9,15 +9,45 @@ final class HomeWidgetPlugin: NSObject, FlutterPlugin {
   static let fallbackGroup = "group.com.pulse.pulse"
   static let snapshotKey = "pulse.widget.snapshot"
 
-  /// AltStore and SideStore give a free Apple ID its own group id and list
-  /// it in Info.plist; the widget reads the same key.
-  static var groupId: String {
-    if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
-      let first = groups.first(where: { $0.hasPrefix("group.") })
-    {
-      return first
+  /// Which App Group to use, in order:
+  /// 1. ALTAppGroups in Info.plist (AltStore and SideStore write the group
+  ///    they registered for a free Apple ID there);
+  /// 2. the groups in this bundle's embedded provisioning profile (Xcode's
+  ///    automatic signing and Sideloadly can register a renamed group, which
+  ///    only the profile names);
+  /// 3. the fixed name in our entitlements.
+  /// The first one iOS actually grants a container for wins, so the app and
+  /// the widget land on the same group whichever tool signed them.
+  static let groupId: String = resolveGroup(fallback: fallbackGroup)
+
+  static func resolveGroup(fallback: String) -> String {
+    var candidates: [String] = []
+    if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+      candidates += groups.filter { $0.hasPrefix("group.") }
     }
-    return fallbackGroup
+    candidates += profileGroups()
+    candidates.append(fallback)
+    for group in candidates
+    where FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil {
+      return group
+    }
+    return candidates.first ?? fallback
+  }
+
+  /// `com.apple.security.application-groups` from embedded.mobileprovision.
+  /// The profile is a signed envelope around a plain XML plist; we only read
+  /// the plist part, and skip wildcard entries.
+  static func profileGroups() -> [String] {
+    guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+      let data = try? Data(contentsOf: url),
+      let start = data.range(of: Data("<?xml".utf8)),
+      let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+      let plist = try? PropertyListSerialization.propertyList(
+        from: data.subdata(in: start.lowerBound..<end.upperBound), format: nil) as? [String: Any],
+      let entitlements = plist["Entitlements"] as? [String: Any],
+      let groups = entitlements["com.apple.security.application-groups"] as? [String]
+    else { return [] }
+    return groups.filter { $0.hasPrefix("group.") && !$0.contains("*") }
   }
 
   static func register(with registrar: FlutterPluginRegistrar) {
