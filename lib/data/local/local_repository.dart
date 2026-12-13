@@ -46,6 +46,8 @@ import 'card_cycles.dart'
     as cc
     show separateCapCatalogs, setCapShared, partnerCapCatalogs, setPartnerHolds;
 import 'card_value_report.dart';
+import 'found_missed_data.dart';
+import '../../core/engine/found_missed.dart' show FoundMissed;
 import 'month_review_data.dart';
 import '../../core/engine/month_review.dart' show MonthReview;
 import 'catalog_service.dart';
@@ -3337,6 +3339,11 @@ class LocalPulseRepository
   /// Rewards, benefits, rings and hints per owned card, all on the device.
   Future<CardValueReport> cardValueReport() async =>
       buildCardValueReport(db, _today, fx: await fxBook());
+
+  /// Left on the table for the card payments found from [from] to [to]
+  /// ("Everything found", #337).
+  Future<FoundMissed> foundMissed(CalDate from, CalDate to) async =>
+      buildFoundMissedData(db, from, to, fx: await fxBook());
 
   /// Cashback earned and missed in the month containing [anyDay].
   Future<MonthReview> monthReview(CalDate anyDay) async => buildMonthReviewData(

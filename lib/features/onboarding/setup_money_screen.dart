@@ -5,13 +5,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
 import '../../core/engine/pay_cycle.dart';
+import '../../core/engine/recurring_plan.dart' show RecChoice;
+import '../../core/engine/subscriptions.dart' show SubItem;
 import '../../core/env/env.dart';
+import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/recurring_providers.dart' show recurringChoicesProvider;
 import '../../data/repository.dart';
+import '../../data/setup_prefill.dart';
+import '../recurring/recurring_screen.dart' show cadenceLabel;
+import '../settings/pay_cycle_sheet.dart' show ordinalDay;
 
 /// Setup's first step: the three answers that make "left to spend" right on
 /// day one (surya, 2026-12-08: "I don't have any money to spend" on a fresh
@@ -19,6 +27,12 @@ import '../../data/repository.dart';
 /// month), and roughly how much is in the bank now (the ceiling until bank
 /// texts keep it current). Saved together, then setup goes straight on to
 /// Build my budget with the salary filled in.
+///
+/// When history Pulse already read shows a salary, the first thing asked is
+/// "We found salary of AED X on the 25th, right?" (#337): one tap fills the
+/// answers in, still editable, or "No" leaves them to type. Subscriptions it
+/// found come with keep / remove switches. Nothing is saved until the save
+/// button; going back saves nothing.
 class SetupMoneyScreen extends ConsumerStatefulWidget {
   const SetupMoneyScreen({super.key});
   @override
@@ -38,6 +52,19 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
   /// The salary already saved, if any (its frequency and employer stay).
   ManualSalary? _saved;
 
+  /// The salary the ledger shows, offered for one-tap confirmation.
+  DetectedSalary? _found;
+
+  /// The answer to "right?": null until tapped.
+  bool? _foundRight;
+
+  /// Subscriptions found and not answered yet, with keep (true) / remove.
+  List<SubItem> _subs = const [];
+  final Map<String, bool> _keep = {};
+
+  /// Asking "right?" now: something was found, nothing saved, not answered.
+  bool get _asking => _found != null && _saved == null && _foundRight == null;
+
   CalDate get _today => toDubaiDate(AppClock.now());
 
   @override
@@ -45,9 +72,24 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     super.initState();
     ref.read(manualSalaryProvider.future).then((s) {
       if (!mounted || s == null || _salary.text.isNotEmpty) return;
-      _saved = s;
       // The question is monthly: pay that lands weekly shows as a month.
-      setState(() => _salary.text = _plain(s.monthlyMinor));
+      setState(() {
+        _saved = s;
+        _salary.text = _plain(s.monthlyMinor);
+      });
+    }, onError: (_) {});
+    ref.read(detectedSalaryProvider.future).then((d) {
+      if (!mounted || d == null) return;
+      setState(() => _found = d);
+    }, onError: (_) {});
+    ref.read(setupSubscriptionsProvider.future).then((subs) {
+      if (!mounted || subs.isEmpty) return;
+      setState(() {
+        _subs = subs.take(8).toList();
+        for (final i in _subs) {
+          _keep[i.key] = true;
+        }
+      });
     }, onError: (_) {});
     ref.read(bankAccountsProvider.future).then((accounts) {
       if (!mounted) return;
@@ -76,7 +118,19 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     return (a == null || !a.isFinite || a < 0) ? null : a;
   }
 
+  /// "Yes, that's right": the answers are filled in, still editable.
+  void _useFound() {
+    final f = _found;
+    if (f == null) return;
+    setState(() {
+      _foundRight = true;
+      _salary.text = _plain(f.amountMinor);
+      _lastPaid = f.lastPaid;
+    });
+  }
+
   bool get _ready {
+    if (_asking) return false;
     final s = _amount(_salary);
     return s != null &&
         s > 0 &&
@@ -100,9 +154,22 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
             : ManualSalary(
                 amountMinor: salaryMinor,
                 day: _lastPaid!.day,
-                employer: saved?.employer,
+                employer:
+                    saved?.employer ??
+                    (_foundRight == true ? _found?.employer : null),
               ),
       );
+      // The subscriptions as left on the switches: kept ones are confirmed,
+      // removed ones stop showing as bills.
+      final choices = ref.read(recurringChoicesProvider.notifier);
+      for (final i in _subs) {
+        await choices.chooseKey(
+          i.key,
+          i.merchant,
+          (_keep[i.key] ?? true) ? RecChoice.confirmed : RecChoice.ignored,
+          cadence: i.cadence,
+        );
+      }
       if (!_hasBank) {
         await _setMoneyNow(repo, _amount(_balance)!);
       }
@@ -152,6 +219,12 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     final fmt = DateFormat('d MMM');
     String show(CalDate d) => fmt.format(DateTime(d.year, d.month, d.day));
     final first = today.addDays(-45);
+    final asking = _asking;
+    var n = 0;
+    String q(String text) => '${++n}. $text';
+    final salaryQ = asking ? null : q('Your monthly salary');
+    final balanceQ = _hasBank ? null : q('Money in your bank right now');
+    final paidQ = asking ? null : q('When did it last come in?');
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -167,6 +240,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
           children: [
             Expanded(
               child: ListView(
+                key: const Key('setup-money-list'),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
@@ -189,24 +263,44 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                     ),
                   ),
                   const SizedBox(height: Space.xl),
-                  const _Question('1. Your monthly salary'),
-                  TextField(
-                    key: const Key('setup-money-salary'),
-                    controller: _salary,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  if (asking) ...[
+                    _FoundSalaryCard(
+                      found: _found!,
+                      onYes: _useFound,
+                      onNo: () => setState(() => _foundRight = false),
                     ),
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
-                      hintText: 'After deductions, as it lands',
-                      prefixIcon: CurrencyPrefix('AED'),
-                      prefixIconConstraints: kCurrencyPrefixConstraints,
+                    const SizedBox(height: Space.xl),
+                  ] else if (_foundRight == true) ...[
+                    Text(
+                      'Filled in from the salary ${Env.appName} found. '
+                      'Change anything below.',
+                      key: const Key('setup-money-found-used'),
+                      style: context.tt.bodyMedium!.copyWith(
+                        color: c.textSecondary,
+                      ),
                     ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: Space.xl),
-                  if (!_hasBank) ...[
-                    _Question('2. Money in your bank right now'),
+                    const SizedBox(height: Space.lg),
+                  ],
+                  if (salaryQ != null) ...[
+                    _Question(salaryQ),
+                    TextField(
+                      key: const Key('setup-money-salary'),
+                      controller: _salary,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      textInputAction: TextInputAction.done,
+                      decoration: const InputDecoration(
+                        hintText: 'After deductions, as it lands',
+                        prefixIcon: CurrencyPrefix('AED'),
+                        prefixIconConstraints: kCurrencyPrefixConstraints,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: Space.xl),
+                  ],
+                  if (balanceQ != null) ...[
+                    _Question(balanceQ),
                     TextField(
                       key: const Key('setup-money-balance'),
                       controller: _balance,
@@ -230,37 +324,46 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: Space.xl),
-                  _Question(
-                    _hasBank
-                        ? '2. When did it last come in?'
-                        : '3. When did it last come in?',
-                  ),
-                  Text(
-                    paid == null
-                        ? 'Tap the day on the calendar.'
-                        : 'Last paid ${show(paid)}. Your month runs '
-                              '${show(cycle!.start)} to ${show(cycle.end)}, '
-                              '${cycle.daysLeft(today)} days left.',
-                    key: const Key('setup-money-cycle'),
-                    style: context.tt.bodyMedium!.copyWith(
-                      color: paid == null ? c.textTertiary : c.textSecondary,
+                  if (paidQ != null) ...[
+                    const SizedBox(height: Space.xl),
+                    _Question(paidQ),
+                    Text(
+                      paid == null
+                          ? 'Tap the day on the calendar.'
+                          : 'Last paid ${show(paid)}. Your month runs '
+                                '${show(cycle!.start)} to ${show(cycle.end)}, '
+                                '${cycle.daysLeft(today)} days left.',
+                      key: const Key('setup-money-cycle'),
+                      style: context.tt.bodyMedium!.copyWith(
+                        color: paid == null ? c.textTertiary : c.textSecondary,
+                      ),
                     ),
-                  ),
-                  CalendarDatePicker(
-                    key: const Key('setup-money-calendar'),
-                    initialDate: paid == null
-                        ? null
-                        : DateTime(paid.year, paid.month, paid.day),
-                    currentDate: DateTime(today.year, today.month, today.day),
-                    firstDate: DateTime(first.year, first.month, first.day),
-                    lastDate: DateTime(today.year, today.month, today.day),
-                    // A day picked on a calendar is already a calendar day.
-                    onDateChanged: (d) => setState(
-                      () =>
-                          _lastPaid = CalDate(d.year, d.month, d.day), // local
+                    CalendarDatePicker(
+                      key: const Key('setup-money-calendar'),
+                      initialDate: paid == null
+                          ? null
+                          : DateTime(paid.year, paid.month, paid.day),
+                      currentDate: DateTime(today.year, today.month, today.day),
+                      firstDate: DateTime(first.year, first.month, first.day),
+                      lastDate: DateTime(today.year, today.month, today.day),
+                      // A day picked on a calendar is already a calendar day.
+                      onDateChanged: (d) => setState(
+                        () => _lastPaid = CalDate(
+                          d.year,
+                          d.month,
+                          d.day,
+                        ), // local
+                      ),
                     ),
-                  ),
+                  ],
+                  if (_subs.isNotEmpty) ...[
+                    const SizedBox(height: Space.xl),
+                    _FoundSubscriptions(
+                      subs: _subs,
+                      keep: _keep,
+                      onChanged: (key, v) => setState(() => _keep[key] = v),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -294,4 +397,130 @@ class _Question extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: Space.sm),
     child: Text(text, style: context.tt.titleMedium),
   );
+}
+
+/// "We found salary of AED X on the 25th, right?"
+class _FoundSalaryCard extends StatelessWidget {
+  const _FoundSalaryCard({
+    required this.found,
+    required this.onYes,
+    required this.onNo,
+  });
+  final DetectedSalary found;
+  final VoidCallback onYes, onNo;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final who = found.employer;
+    return SurfaceCard(
+      key: const Key('setup-money-found'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 20, color: c.accent),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text(
+                  'We found salary of '
+                  '${Money.aed(found.amountMinor / 100, decimals: false)} '
+                  'on the ${ordinalDay(found.day)}. Right?',
+                  key: const Key('setup-money-found-text'),
+                  style: context.tt.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          Text(
+            who == null
+                ? 'From the salary credits in your history. Nothing is saved '
+                      'until you say so.'
+                : 'From $who in your history. Nothing is saved until you say '
+                      'so.',
+            style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: Space.md),
+          PrimaryButton(
+            key: const Key('setup-money-found-yes'),
+            label: 'Yes, that\'s right',
+            onPressed: onYes,
+          ),
+          const SizedBox(height: Space.sm),
+          PrimaryButton(
+            key: const Key('setup-money-found-no'),
+            label: 'No, I\'ll type it',
+            secondary: true,
+            onPressed: onNo,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Subscriptions found, each with a keep / remove switch. Saved with the
+/// salary; until then nothing changes.
+class _FoundSubscriptions extends StatelessWidget {
+  const _FoundSubscriptions({
+    required this.subs,
+    required this.keep,
+    required this.onChanged,
+  });
+  final List<SubItem> subs;
+  final Map<String, bool> keep;
+  final void Function(String key, bool keep) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final fmt = DateFormat('d MMM');
+    return Column(
+      key: const Key('setup-money-subs'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Subscriptions we found', style: context.tt.titleMedium),
+        const SizedBox(height: Space.xs),
+        Text(
+          'Keep the ones you pay for. Removed ones stop showing as bills. '
+          'Saved with your salary.',
+          style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+        ),
+        const SizedBox(height: Space.sm),
+        for (final i in subs)
+          MergeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.xs),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(i.merchant, style: context.tt.bodyLarge),
+                        Text(
+                          '${Money.aed(i.amountMinor / 100)} '
+                          '${cadenceLabel(i.cadence).toLowerCase()} · next '
+                          '${fmt.format(DateTime(i.nextOn.year, i.nextOn.month, i.nextOn.day))}'
+                          '${(keep[i.key] ?? true) ? '' : ' · removed'}',
+                          style: PulseTheme.amount(c.textSecondary, size: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    key: Key('setup-sub-${i.key}'),
+                    value: keep[i.key] ?? true,
+                    onChanged: (v) => onChanged(i.key, v),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }

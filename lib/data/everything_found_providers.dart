@@ -4,7 +4,9 @@ import '../capture/kv_store.dart';
 import '../capture/providers.dart' show kvStoreProvider;
 import '../core/engine/dates.dart';
 import '../core/engine/everything_found.dart';
+import '../core/engine/found_missed.dart';
 import '../core/engine/subscriptions.dart';
+import 'local/local_repository.dart';
 import 'models.dart';
 import 'providers.dart';
 import 'recurring_providers.dart';
@@ -101,6 +103,20 @@ FoundView buildFoundView(List<Transaction> txs, {required CalDate today}) {
 final everythingFoundProvider = FutureProvider<FoundView>((ref) async {
   final txs = await ref.watch(transactionsProvider.future);
   return buildFoundView(txs, today: ref.watch(recurringTodayProvider));
+});
+
+/// "Left on the table": what the best card the person holds would have
+/// added over the found window. Nothing off the device (demo data) and
+/// nothing when the window is empty, so the tile never shows a made-up
+/// figure.
+final foundMissedProvider = FutureProvider<FoundMissed>((ref) async {
+  final view = await ref.watch(everythingFoundProvider.future);
+  final repo = ref.watch(repositoryProvider);
+  if (repo is! LocalPulseRepository || view.model.isEmpty) {
+    return FoundMissed.none;
+  }
+  final today = ref.watch(recurringTodayProvider);
+  return repo.foundMissed(today.addDays(-(view.lookbackDays - 1)), today);
 });
 
 /// Subscriptions renewing in the next 7 days, soonest first.
