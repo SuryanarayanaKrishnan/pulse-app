@@ -128,6 +128,7 @@ const List<OverlayEntry> merchantOverlay = [
   ('Yango', 'transport', ['YANGO']),
   ('Parkonic', 'transport', ['PARKONIC']),
   ('Tesla', 'transport', ['TESLA']),
+  ('Grab', 'transport', ['GRAB.COM', 'GRAB']),
   ('TfL', 'transport', ['TRANSPORT FOR LONDON', 'TFL']),
   // Utilities, telecom, housing
   ('Tabreed', 'utilities', ['TABREED']),

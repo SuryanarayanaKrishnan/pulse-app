@@ -99,6 +99,7 @@ const brandDomains = <String, List<String>>{
   'rta.ae': ['RTA', 'ROADS AND TRANSPORT AUTHORITY', 'NOL'],
   'dubaitaxi.ae': ['DUBAI TAXI', 'DUBAI TAXI COMPANY'],
   'careem.com': ['CAREEM'],
+  'grab.com': ['GRAB.COM', 'GRAB'],
   'uber.com': ['UBER'],
   'bolt.eu': ['BOLT.EU', 'BOLT'],
   'yango.com': ['YANGO'],

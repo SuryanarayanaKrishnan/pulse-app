@@ -29,6 +29,8 @@ void main() {
       'نستو هايبر ماركت': 'groceries',
       'البيك': 'dining',
       'باركن': 'transport',
+      'WWW.GRAB.COM': 'transport',
+      'DEPARTMENT 5 STORE JLT': 'shopping',
       'سيفورا': 'shopping',
     };
     test('top UAE merchants categorise', () {

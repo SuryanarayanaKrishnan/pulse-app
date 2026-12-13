@@ -161,6 +161,12 @@ MerchantEntry? matchEntry(String? raw, [Direction? direction]) {
     }
     if (e.pattern.hasMatch(cleaned) || e.pattern.hasMatch(full)) return e;
   }
+  // Generic shop-type words a bank descriptor spells out, with a branch
+  // number or city between them ("DEPARTMENT 5 STORE"): the type itself
+  // is the category, no brand is invented.
+  if (RegExp(r'\bDEPARTMENT\b.*\bSTORE\b').hasMatch(cleaned)) {
+    return MerchantEntry('Department Store', 'shopping', RegExp(r'.'), null);
+  }
   return null;
 }
 
