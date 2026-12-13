@@ -614,9 +614,34 @@ void main() {
           'the listening sheet ($what)',
         );
         await qa.shot('listening-$what');
-        final done = await qa.waitFor(
-          find.byKey(const Key('voice_recorded')),
+        // Since "say the card or tap it" (#349), a payment that names no
+        // card asks "Which card?" with one-tap chips: tap the suggested one.
+        final recorded = find.byKey(const Key('voice_recorded'));
+        final askCard = find.byKey(const Key('voice_ask_card'));
+        await qa.waitFor(
+          find.byWidgetPredicate(
+            (w) =>
+                w.key == const Key('voice_recorded') ||
+                w.key == const Key('voice_ask_card'),
+          ),
           max: const Duration(seconds: 45),
+        );
+        if (askCard.evaluate().isNotEmpty && recorded.evaluate().isEmpty) {
+          await qa.shot('which-card-$what');
+          final chips = find.descendant(
+            of: askCard,
+            matching: find.byWidgetPredicate((w) {
+              final k = w.key;
+              return k is ValueKey<String> &&
+                  k.value.startsWith('voice_card_') &&
+                  k.value != 'voice_card_chip';
+            }),
+          );
+          await qa.tap(chips.first, 'the suggested card ($what)');
+        }
+        final done = await qa.waitFor(
+          recorded,
+          max: const Duration(seconds: 20),
         );
         final words = _text(t, 'voice_words');
         final head = _text(t, 'voice_headline');
