@@ -16,6 +16,15 @@ void main() {
     expect(bankLogoDomain('Al Hilal Bank'), 'alhilalbank.ae');
     expect(bankLogoDomain('Wio'), 'wio.io');
     expect(bankLogoDomain('Tabby'), 'tabby.ai');
+    expect(bankLogoDomain('Dubai First'), 'dubaifirst.com');
+    expect(bankLogoDomain('Al Masraf'), 'almasraf.ae');
+    expect(bankLogoDomain('Mawarid'), 'mawarid.ae');
+    expect(bankLogoDomain('NBF'), 'nbf.ae');
+    expect(bankLogoDomain('National Bank of Umm Al Quwain'), 'nbq.ae');
+    expect(bankLogoDomain('Invest Bank'), 'investbank.ae');
+    expect(bankLogoDomain('Ruya Bank'), 'ruya.ae');
+    // No verified domain: monogram, never a wrong logo.
+    expect(bankLogoDomain('Deem Finance'), isNull);
   });
 
   test('card labels resolve by longest issuer prefix, unknown falls back', () {
@@ -34,6 +43,6 @@ void main() {
         .where((c) => bankLogoDomain(c.issuer) != null)
         .length;
     // Unconfirmed issuers keep the monogram rather than risk a wrong logo.
-    expect(covered, greaterThan(catalog.cards.length * 0.85));
+    expect(covered, greaterThan(catalog.cards.length * 0.95));
   });
 }

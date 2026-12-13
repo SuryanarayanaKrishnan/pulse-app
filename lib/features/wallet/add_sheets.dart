@@ -1,8 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/card_scan.dart';
+import '../../core/engine/catalog.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/bank_mark.dart';
+import '../../data/local/attachments.dart' show PhotoSource;
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
@@ -147,6 +153,80 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
     super.dispose();
   }
 
+  bool _scanned = false;
+
+  /// Scan/photo add (user, 2026-12-13): on-device OCR only, image deleted
+  /// immediately after, parser keeps issuer/product/last4/expiry only.
+  /// Confirm/correct happens on the normal picked/custom form — scan
+  /// never saves anything by itself.
+  Future<void> _scan(PhotoSource source) async {
+    final ocr = ref.read(ocrServiceProvider);
+    if (!ocr.available || _busy) return;
+    setState(() => _busy = true);
+    String? path;
+    try {
+      path = await ref.read(photoPickerProvider).pick(source);
+      if (path == null) return;
+      final text = await ocr.read(path);
+      final list = await ref.read(catalogProvider.future);
+      final result = parseCardScan(
+        text,
+        CardCatalog(
+          version: 0,
+          updatedOn: '',
+          cards: [
+            for (final k in list)
+              CatalogCard(
+                id: k.catalogId ?? k.id,
+                issuer: k.issuer,
+                name: k.name,
+                network: null,
+                annualFeeMinor: 0,
+                minSalaryMinor: null,
+                rewardStructure: const {},
+                perks: const {},
+              ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _scanned = true;
+        if (result.last4 != null) _last4.text = result.last4!;
+        final matchId = result.catalogCard?.id;
+        final match = list.where((k) => (k.catalogId ?? k.id) == matchId);
+        if (match.isNotEmpty) {
+          _picked = match.first;
+          _custom = false;
+        } else if (result.issuerGuess != null) {
+          _customIssuer.text = result.issuerGuess!;
+          _search.text = result.issuerGuess!;
+          _query = result.issuerGuess!.toLowerCase();
+          _error =
+              'We read the bank but not the exact card. Pick it below, '
+              'or add it yourself.';
+        } else {
+          _error =
+              "Couldn't read that card. Try the front in good light, "
+              'or search below.';
+        }
+      });
+    } on Object {
+      if (mounted) {
+        setState(() => _error = "Couldn't read that photo. Search below.");
+      }
+    } finally {
+      if (path != null) {
+        try {
+          await File(path).delete();
+        } on Object {
+          // Temp picker file; OS reclaims it.
+        }
+      }
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _createCustom() async {
     setState(() => _busy = true);
     try {
@@ -267,6 +347,45 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (ref.watch(ocrServiceProvider).available) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: PrimaryButton(
+                      key: const Key('scan_card'),
+                      label: _busy ? 'Reading…' : 'Scan card',
+                      onPressed: _busy ? null : () => _scan(PhotoSource.camera),
+                    ),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('scan_card_photo'),
+                      onPressed: _busy
+                          ? null
+                          : () => _scan(PhotoSource.gallery),
+                      child: const Text('Use a photo'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.sm),
+              Text(
+                'Read on this phone only. The photo is deleted straight '
+                'after; only the bank, card and last 4 are kept.',
+                style: context.tt.bodySmall,
+              ),
+              const SizedBox(height: Space.md),
+            ],
+            if (_error != null) ...[
+              Text(
+                _error!,
+                style: context.tt.bodySmall!.copyWith(
+                  color: context.pc.warning,
+                ),
+              ),
+              const SizedBox(height: Space.md),
+            ],
             TextField(
               controller: _search,
               decoration: const InputDecoration(
@@ -339,6 +458,21 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              BankMark(issuer: picked.issuer, size: 40),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Text(
+                  _scanned
+                      ? 'Check this is your card — correct anything below.'
+                      : '${picked.issuer} ${picked.name}',
+                  style: context.tt.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.md),
           TextField(
             key: const Key('add_card_last4'),
             controller: _last4,
