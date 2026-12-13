@@ -13,6 +13,7 @@ import '../../backup/backup_state.dart';
 import '../../household/household_providers.dart';
 import '../../sync/sync_providers.dart';
 import '../sync/sync_screen.dart';
+import '../../core/logos/merchant_logos.dart';
 import '../../core/analytics/privacy_controller.dart';
 import '../../core/env/env.dart';
 import '../../core/router/router.dart';
@@ -302,6 +303,10 @@ class LookSettings extends ConsumerWidget {
           onChanged: (m) => ref.read(moodPreferenceProvider.notifier).set(m),
         ),
       ),
+      if (MerchantLogos.available) ...[
+        const SizedBox(height: Space.md),
+        const ShopLogosRow(),
+      ],
       const SizedBox(height: Space.lg),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
@@ -498,6 +503,15 @@ class HelpSettings extends ConsumerWidget {
             title: '${Env.appName} beta',
             trailing: Text('Friends & family', style: context.tt.bodyMedium),
           ),
+          if (MerchantLogos.available)
+            ListRow(
+              dense: true,
+              title: 'Shop logos',
+              trailing: Text(
+                'Logos provided by Logo.dev',
+                style: context.tt.bodyMedium,
+              ),
+            ),
           ListRow(
             dense: true,
             title: 'Analytics',
@@ -511,5 +525,36 @@ class HelpSettings extends ConsumerWidget {
         ],
       ),
     ]);
+  }
+}
+
+/// "Shop logos": real logos for well-known shops instead of their initials.
+/// Off by default, because turning it on asks Logo.dev for each shop's logo
+/// (only the shop's website is sent; see the Privacy screen).
+class ShopLogosRow extends StatelessWidget {
+  const ShopLogosRow({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final logos = MerchantLogos.instance;
+    return ListenableBuilder(
+      listenable: logos,
+      builder: (context, _) => RowGroup(
+        children: [
+          ListRow(
+            key: const Key('settings_shop_logos'),
+            leading: const IconWell(Icons.storefront_outlined),
+            title: 'Shop logos',
+            subtitle:
+                'Show real logos for well-known shops. Only the shop\'s '
+                'website is sent, to Logo.dev.',
+            trailing: Switch(
+              key: const Key('settings_shop_logos_switch'),
+              value: logos.enabled,
+              onChanged: logos.setEnabled,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -66,6 +66,7 @@ void main() {
       'usage',
       'learning',
       'splits',
+      'merchant_logos',
     };
     for (final f in dataFlows.where((f) => mustBeOptIn.contains(f.id))) {
       expect(f.trigger, FlowTrigger.optIn, reason: f.id);

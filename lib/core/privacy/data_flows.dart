@@ -300,6 +300,21 @@ const dataFlows = <DataFlow>[
     ],
   ),
   DataFlow(
+    id: 'merchant_logos',
+    title: 'Shop logos',
+    trigger: FlowTrigger.optIn,
+    leaves:
+        'The website of a well-known shop you paid (for example '
+        'carrefouruae.com), sent to Logo.dev to get its logo. Each logo is '
+        'kept on the phone and asked for again about once a month.',
+    never:
+        'Amounts, dates, cards, bank messages or anything about you. Shops '
+        'Pulse does not recognise, and pharmacies and clinics, are never '
+        'asked about.',
+    offline: 'Rows show the shop\'s initials instead.',
+    code: ['lib/core/logos/merchant_logos.dart'],
+  ),
+  DataFlow(
     id: 'platform',
     title: 'Plumbing that carries the flows above',
     trigger: FlowTrigger.automaticNoPersonalData,

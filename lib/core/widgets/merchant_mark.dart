@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models.dart';
 import '../engine/merchant_monogram.dart';
+import '../logos/merchant_domains.dart';
+import '../logos/merchant_logos.dart';
 import '../theme/tokens.dart';
 import 'category_icon.dart';
 
@@ -9,11 +13,13 @@ import 'category_icon.dart';
 /// of payments reads merchant by merchant the way a statement does, not as a
 /// column of identical category icons.
 ///
-/// Built on the phone from the merchant name ([merchantMonogram]); nothing is
-/// fetched, so merchant names never leave the device and no logo service is
-/// paid for. Moves of money between the person's own accounts, card bill
-/// payments and rows with no usable name keep their category icon, because
-/// there the category says more than a name does.
+/// Built on the phone from the merchant name ([merchantMonogram]). When the
+/// person turns on "Shop logos", a well-known shop shows its real logo
+/// instead ([MerchantLogos]), and the initials stay as the fallback while it
+/// loads, offline, or when the shop has none. Moves of money between the
+/// person's own accounts, card bill payments and rows with no usable name
+/// keep their category icon, because there the category says more than a
+/// name does.
 ///
 /// The colour is one of the eight validated series colours, fixed per
 /// merchant. It is decoration only: the initials carry the identity and the
@@ -57,6 +63,52 @@ class MerchantMark extends StatelessWidget {
     if (!showsMonogram(merchant, category, ownTransfer: ownTransfer)) {
       return CategoryIcon.well(category, size: size);
     }
+    final domain = merchantLogoDomain(merchant, category);
+    if (domain == null) return _monogram(context);
+    final logos = MerchantLogos.instance;
+    return ListenableBuilder(
+      listenable: logos,
+      builder: (context, _) {
+        final bytes = logos.logoFor(domain);
+        if (bytes == null) return _monogram(context);
+        return _logo(context, bytes);
+      },
+    );
+  }
+
+  /// A shop's own logo on a white tile, the way wallets and banks show them:
+  /// logos are drawn for a light ground, so the tile stays white in the dark
+  /// theme too, with a hairline so it keeps its edge on a white page.
+  Widget _logo(BuildContext context, Uint8List bytes) {
+    final c = context.pc;
+    final radius = BorderRadius.circular(size * 0.3);
+    return ExcludeSemantics(
+      child: Container(
+        key: const Key('merchant_logo'),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFFFF),
+          borderRadius: radius,
+          border: Border.all(color: c.border, width: 0.5),
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Image.memory(
+            bytes,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (context, _, _) => _monogram(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _monogram(BuildContext context) {
     final c = context.pc;
     final m = merchantMonogram(merchant);
     final series = c.isDark ? PulseColors.seriesDark : PulseColors.seriesLight;
