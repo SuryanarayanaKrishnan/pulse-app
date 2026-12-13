@@ -250,7 +250,7 @@ void main() {
       find.bySemanticsLabel('Say it, log a payment by voice'),
     );
     expect(
-      node.customSemanticsActionIds,
+      node.getSemanticsData().customSemanticsActionIds,
       isNotEmpty,
       reason: 'Change quick-button shortcut custom action',
     );

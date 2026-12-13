@@ -793,14 +793,10 @@ class _Fab extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.height,
-    this.turned = false,
     this.fill,
     this.ink,
   });
   final String label;
-
-  /// The "+" turns into an "x" while the choices are open.
-  final bool turned;
 
   /// Overrides for the headline choice (Ask Pulse); null = accent/onAccent.
   final Color? fill;
@@ -848,11 +844,7 @@ class _Fab extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedRotation(
-                turns: turned ? 0.125 : 0,
-                duration: Motion.fast,
-                child: Icon(icon, size: big ? 28 : 20, color: fg),
-              ),
+              Icon(icon, size: big ? 28 : 20, color: fg),
               if (caption != null) ...[
                 const SizedBox(width: Space.sm),
                 Text(

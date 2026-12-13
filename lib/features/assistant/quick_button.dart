@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
@@ -383,66 +382,82 @@ class QuickCoachCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final tt = context.tt;
-    return Container(
+    // Only the X takes taps: the card floats over content (and snackbars)
+    // and must never block what is behind it.
+    return ConstrainedBox(
       key: const Key('quick_coach'),
       constraints: const BoxConstraints(maxWidth: 300),
-      padding: const EdgeInsets.fromLTRB(
-        Space.lg,
-        Space.md,
-        Space.sm,
-        Space.md,
-      ),
-      decoration: BoxDecoration(
-        color: c.textPrimary,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.textPrimary,
+                  borderRadius: BorderRadius.circular(Radii.lg),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.md,
+              Space.sm,
+              Space.md,
+            ),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Tap ${shortcut.caption} to log.',
-                  style: tt.titleSmall?.copyWith(
-                    color: c.bg,
-                    fontWeight: FontWeight.w700,
+                Flexible(
+                  child: IgnorePointer(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Tap ${shortcut.caption} to log.',
+                          style: tt.titleSmall?.copyWith(
+                            color: c.bg,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'The chevron has Type it and Ask Pulse. '
+                          'Long-press to change your shortcut.',
+                          style: tt.bodySmall?.copyWith(
+                            color: c.bg.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'The chevron has Type it and Ask Pulse. '
-                  'Long-press to change your shortcut.',
-                  style: tt.bodySmall?.copyWith(
-                    color: c.bg.withValues(alpha: 0.85),
+                Semantics(
+                  button: true,
+                  label: 'Dismiss quick-button tip',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    key: const Key('quick_coach_dismiss'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onDismiss,
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(Icons.close_rounded, size: 20, color: c.bg),
+                    ),
                   ),
                 ),
               ],
-            ),
-          ),
-          Semantics(
-            button: true,
-            label: 'Dismiss quick-button tip',
-            excludeSemantics: true,
-            child: GestureDetector(
-              key: const Key('quick_coach_dismiss'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onDismiss,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(Icons.close_rounded, size: 20, color: c.bg),
-              ),
             ),
           ),
         ],
@@ -469,49 +484,64 @@ class QuickSuggestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final tt = context.tt;
-    return Container(
+    // Only the two actions take taps; the card never blocks content or a
+    // snackbar behind it.
+    return ConstrainedBox(
       key: const Key('quick_suggestion'),
       constraints: const BoxConstraints(maxWidth: 300),
-      padding: const EdgeInsets.fromLTRB(
-        Space.lg,
-        Space.md,
-        Space.md,
-        Space.sm,
-      ),
-      decoration: BoxDecoration(
-        color: c.surfaceElevated,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: c.border, width: 0.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
         children: [
-          Text(
-            'Make ${action.choiceName} your 1-tap shortcut?',
-            style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(Radii.lg),
+                  border: Border.all(color: c.border, width: 0.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton(
-                key: const Key('quick_suggestion_accept'),
-                onPressed: onAccept,
-                child: const Text('Make it so'),
-              ),
-              TextButton(
-                key: const Key('quick_suggestion_dismiss'),
-                onPressed: onDismiss,
-                child: const Text('Not now'),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.lg,
+              Space.md,
+              Space.md,
+              Space.sm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Make ${action.choiceName} your 1-tap shortcut?',
+                  style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                // Wrap, not Row: at large text sizes the two actions stack
+                // instead of overflowing the card.
+                Wrap(
+                  children: [
+                    TextButton(
+                      key: const Key('quick_suggestion_accept'),
+                      onPressed: onAccept,
+                      child: const Text('Make it so'),
+                    ),
+                    TextButton(
+                      key: const Key('quick_suggestion_dismiss'),
+                      onPressed: onDismiss,
+                      child: const Text('Not now'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
