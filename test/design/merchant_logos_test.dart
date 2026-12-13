@@ -79,6 +79,54 @@ void main() {
       expect(merchantLogoDomain('Careem', SpendCategory.cardPayments), isNull);
     });
 
+    test('UAE shops beyond the dictionary resolve by alias', () {
+      expect(
+        merchantLogoDomain('AL BAIK DUBAI MALL', SpendCategory.dining),
+        'albaik.com',
+      );
+      expect(
+        merchantLogoDomain('SEPHORA MOE', SpendCategory.shopping),
+        'sephora.ae',
+      );
+      expect(
+        merchantLogoDomain('PARKIN PARKING', SpendCategory.transport),
+        'parkin.ae',
+      );
+      expect(
+        merchantLogoDomain('DUBAI TAXI', SpendCategory.transport),
+        'dtc.gov.ae',
+      );
+      expect(
+        merchantLogoDomain('YOUTUBE PREMIUM', SpendCategory.other),
+        'youtube.com',
+      );
+      expect(merchantLogoDomain('البيك', SpendCategory.dining), 'albaik.com');
+      expect(
+        merchantLogoDomain('FEWA BILL', SpendCategory.utilities),
+        'fewa.gov.ae',
+      );
+    });
+
+    test('lookalikes never wear another shop logo', () {
+      expect(merchantLogoDomain('COSTA CRUISES', SpendCategory.travel), isNull);
+      expect(
+        merchantLogoDomain('SUBWAY STATION KIOSK', SpendCategory.dining),
+        isNull,
+      );
+      expect(
+        merchantLogoDomain('APPLEBEES MOE', SpendCategory.dining),
+        'applebees.com',
+      );
+      expect(
+        merchantLogoDomain('AMAZON WEB SERVICES', SpendCategory.other),
+        'aws.amazon.com',
+      );
+      expect(
+        merchantLogoDomain('LULU EXCHANGE', SpendCategory.other),
+        'luluexchange.com',
+      );
+    });
+
     test('every entry is a real dictionary name and a bare website', () {
       final names = {for (final e in rawMerchantDictionary) e.$1};
       final host = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');

@@ -858,7 +858,7 @@ class _TxFace extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: Space.xl),
-            CategoryIcon.well(tx.category, size: 48),
+            MerchantMark.forTx(tx, size: 48),
             const SizedBox(height: Space.xl),
             Text(
               tx.merchant,
