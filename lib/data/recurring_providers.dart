@@ -13,6 +13,7 @@ import '../core/engine/subscriptions.dart';
 import '../core/engine/valuation.dart' show notificationIdFor;
 import '../core/household/household_engine.dart' show billShares;
 import '../household/household_providers.dart';
+import 'field_origins.dart' show txWires;
 import 'providers.dart';
 import 'recurring_service.dart';
 import 'repository.dart';
@@ -195,6 +196,22 @@ final subBilledToProvider = FutureProvider<Map<String, (String, String)>>((
       latest[key] = t.date;
       out[key] = (t.cardId, t.accountLabel);
     }
+  }
+  return out;
+});
+
+/// The channels (stored wire names) that saw each merchant's payments, by
+/// merchant key: where a subscription was found ("From a bank text").
+final subSourcesProvider = FutureProvider<Map<String, Set<String>>>((
+  ref,
+) async {
+  final txs = await ref.watch(transactionsProvider.future);
+  final out = <String, Set<String>>{};
+  for (final t in txs) {
+    if (t.isIncome) continue;
+    final key = merchantKey(t.merchant);
+    if (key == null) continue;
+    (out[key] ??= <String>{}).addAll(txWires(t));
   }
   return out;
 });

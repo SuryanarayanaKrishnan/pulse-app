@@ -235,7 +235,21 @@ class LocalPulseRepository
       refund: _isRefund(t),
       sources: _sourcesOf(t.sources),
       edited: t.tags.contains('"$userEditedTag"'),
+      categoryByYou: t.tags.contains('"$editedCategoryTag"'),
     );
+  }
+
+  /// A row's stored tag list with "the person picked this category" set to
+  /// [byYou]. An unreadable list starts empty (never a reason to fail).
+  static String _categoryByYouTags(String raw, {required bool byYou}) {
+    List<String> tags;
+    try {
+      final v = jsonDecode(raw);
+      tags = v is List ? [for (final t in v) '$t'] : <String>[];
+    } on Object {
+      tags = <String>[];
+    }
+    return jsonEncode(tagsWithCategoryByYou(tags, byYou: byYou));
   }
 
   /// The stored JSON list of channels that saw a payment; empty when the
@@ -418,6 +432,7 @@ class LocalPulseRepository
     String txId,
     SpendCategory category, {
     bool remember = false,
+    bool byYou = true,
   }) async {
     final catId = await _categoryId(category);
     final row = await (db.select(
@@ -427,6 +442,7 @@ class LocalPulseRepository
       TransactionsCompanion(
         categoryId: Value(catId),
         reviewed: const Value(true),
+        tags: Value(_categoryByYouTags(row.tags, byYou: byYou)),
       ),
     );
     if (remember) {
@@ -521,15 +537,21 @@ class LocalPulseRepository
         TransactionsCompanion(
           categoryId: Value(catId),
           reviewed: const Value(true),
+          tags: Value(_categoryByYouTags(row.tags, byYou: true)),
         ),
       );
+      final wasByYou = row.tags.contains('"$editedCategoryTag"');
       final key = recategoriseKey(
         normalized: row.merchantNormalized,
         raw: row.merchantRaw,
         direction: Direction.tryParse(row.direction),
       );
       if (scope == RecategoriseScope.once || key == null) {
-        return RecatUndo(txId: txId, txCategoryId: row.categoryId);
+        return RecatUndo(
+          txId: txId,
+          txCategoryId: row.categoryId,
+          txCategoryByYou: wasByYou,
+        );
       }
       final label =
           row.merchantNormalized ?? normalizeMerchant(row.merchantRaw) ?? key;
@@ -598,6 +620,7 @@ class LocalPulseRepository
       return RecatUndo(
         txId: txId,
         txCategoryId: row.categoryId,
+        txCategoryByYou: wasByYou,
         createdRuleId: replaced == null ? ruleId : null,
         replacedRule: replaced == null ? null : {'id': ruleId, ...replaced},
         pastBefore: before,
@@ -617,8 +640,19 @@ class LocalPulseRepository
         ),
       );
     }
-    await (db.update(db.transactions)..where((t) => t.id.equals(undo.txId)))
-        .write(TransactionsCompanion(categoryId: Value(undo.txCategoryId)));
+    final tx = await (db.select(
+      db.transactions,
+    )..where((t) => t.id.equals(undo.txId))).getSingleOrNull();
+    await (db.update(
+      db.transactions,
+    )..where((t) => t.id.equals(undo.txId))).write(
+      TransactionsCompanion(
+        categoryId: Value(undo.txCategoryId),
+        tags: tx == null
+            ? const Value.absent()
+            : Value(_categoryByYouTags(tx.tags, byYou: undo.txCategoryByYou)),
+      ),
+    );
     final created = undo.createdRuleId;
     if (created != null) {
       await (db.update(db.transactions)

@@ -160,6 +160,7 @@ class ApiPulseRepository
     String txId,
     SpendCategory category, {
     bool remember = false,
+    bool byYou = true,
   }) async {
     final (accounts, categories) = await (_accounts(), _categories()).wait;
     final target = _categoryFor(category, categories.values);
