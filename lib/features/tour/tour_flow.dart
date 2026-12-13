@@ -1,9 +1,11 @@
 import '../../core/analytics/analytics.dart';
 
-/// The four moments of the first-launch tour, in order. [key] is what
-/// analytics reports as `step`.
+/// The moments of the first-launch tour, in order. [key] is what
+/// analytics reports as `step`. Ask Pulse sits second: the on-device AI is
+/// the headline, not a footnote after the money screens.
 enum TourStep {
   safeToSpend('safe_to_spend'),
+  askPulse('ask_pulse'),
   rightCard('right_card'),
   autoCapture('auto_capture'),
   netWorth('net_worth');

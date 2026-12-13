@@ -481,6 +481,7 @@ class _ListeningState extends State<_Listening>
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final heard = widget.words.trim();
     return Column(
       key: const Key('voice_listening'),
@@ -499,16 +500,27 @@ class _ListeningState extends State<_Listening>
             child: AnimatedBuilder(
               animation: _pulse,
               builder: (context, child) {
-                final t = Curves.easeInOut.transform(_pulse.value);
-                return Container(
-                  width: 96 + 24 * t,
-                  height: 96 + 24 * t,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: c.accent.withValues(alpha: 0.10 + 0.08 * t),
+                // Fixed 120 stage: the halo breathes inside it, so the
+                // words and Done below never jump up and down, and
+                // reduced motion holds a still halo.
+                final t = reduced
+                    ? 0.5
+                    : Curves.easeInOut.transform(_pulse.value);
+                return SizedBox(
+                  width: 120,
+                  height: 120,
+                  child: Center(
+                    child: Container(
+                      width: 96 + 24 * t,
+                      height: 96 + 24 * t,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: c.accent.withValues(alpha: 0.10 + 0.08 * t),
+                      ),
+                      child: child,
+                    ),
                   ),
-                  child: child,
                 );
               },
               child: Container(

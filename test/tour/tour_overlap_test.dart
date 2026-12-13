@@ -59,6 +59,7 @@ const _palettes = {
 
 final _moments = <String, Widget Function(double t)>{
   'safe to spend': (t) => SafeToSpendMoment(t: t),
+  'ask pulse': (t) => AskPulseMoment(t: t),
   'right card': (t) => RightCardMoment(t: t),
   'auto capture': (t) => AutoCaptureMoment(t: t),
   'net worth': (t) => NetWorthMoment(t: t),
@@ -186,7 +187,7 @@ void main() {
             size.width,
             size.height - insets.bottom,
           );
-          for (var step = 0; step < 4; step++) {
+          for (var step = 0; step < 5; step++) {
             expect(tester.takeException(), isNull, reason: 'step $step');
             final page = find.byType(PageView);
             final pageRect = tester.getRect(page);
@@ -201,8 +202,8 @@ void main() {
             final moment = tester.getRect(find.byType(LoopingMoment).last);
             final controls = [
               tester.getRect(find.text('Skip')),
-              if (find.text('Tap anywhere to continue').evaluate().isNotEmpty)
-                tester.getRect(find.text('Tap anywhere to continue')),
+              if (find.text('Next').evaluate().isNotEmpty)
+                tester.getRect(find.text('Next')),
               if (find.text('Get started').evaluate().isNotEmpty)
                 tester.getRect(find.text('Get started')),
             ];
