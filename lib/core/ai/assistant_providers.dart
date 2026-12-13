@@ -11,6 +11,9 @@ import '../engine/recurring_plan.dart';
 import '../engine/sms_parser.dart';
 import '../entitlement/entitlement.dart';
 import 'ai_providers.dart';
+import '../../capture/providers.dart' show kvStoreProvider;
+import 'answer_card.dart';
+import 'ask_history.dart';
 import 'ai_review_providers.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
@@ -238,11 +241,29 @@ final assistantAccessProvider = Provider<AssistantAccess>((ref) {
 /// One line in the conversation.
 @immutable
 class ChatLine {
-  const ChatLine.me(this.text) : mine = true, proposals = const [];
-  const ChatLine.bot(this.text, [this.proposals = const []]) : mine = false;
+  const ChatLine.me(this.text)
+    : mine = true,
+      proposals = const [],
+      card = null,
+      checks = const [],
+      elapsed = null;
+  const ChatLine.bot(
+    this.text, [
+    this.proposals = const [],
+    this.card,
+    this.checks = const [],
+    this.elapsed,
+  ]) : mine = false;
   final bool mine;
   final String text;
   final List<ProposedChange> proposals;
+
+  /// Structured table/card answer, when rules built one.
+  final AnswerCard? card;
+
+  /// Real steps that ran for this answer, in order (never invented).
+  final List<String> checks;
+  final Duration? elapsed;
 }
 
 @immutable
@@ -252,12 +273,20 @@ class AssistantChat {
     this.busy = false,
     this.pending = const [],
     this.step,
+    this.stepsDone = const [],
+    this.history = const [],
   });
   final List<ChatLine> lines;
   final bool busy;
 
   /// What it is doing right now ("Looking at your payments"), while busy.
   final String? step;
+
+  /// Steps already finished this turn, for the live checklist.
+  final List<String> stepsDone;
+
+  /// Past chats on this phone, newest first.
+  final List<AskChatRecord> history;
 
   /// Changes proposed and not yet confirmed or dropped.
   final List<ProposedChange> pending;
@@ -267,8 +296,23 @@ class AssistantChatController extends Notifier<AssistantChat> {
   /// Set by the sheet: opens a screen by route.
   void Function(String route)? navigator;
 
+  AskHistory get _history => AskHistory(ref.read(kvStoreProvider));
+
   @override
-  AssistantChat build() => const AssistantChat();
+  AssistantChat build() {
+    Future.microtask(() async {
+      final history = await _history.all();
+      if (ref.mounted && history.isNotEmpty) {
+        state = AssistantChat(
+          lines: state.lines,
+          busy: state.busy,
+          pending: state.pending,
+          history: history,
+        );
+      }
+    });
+    return const AssistantChat();
+  }
 
   Assistant _assistant() => Assistant(
     model: ref.read(aiLocalModelProvider),
@@ -282,25 +326,49 @@ class AssistantChatController extends Notifier<AssistantChat> {
     ),
   );
 
+  int _turn = 0;
+
+  /// Stop waiting for the current answer. The local work may finish in the
+  /// background, but its result is dropped, never shown late.
+  void cancelAsk() {
+    if (!state.busy) return;
+    _turn++;
+    state = AssistantChat(
+      lines: [...state.lines, const ChatLine.bot('Stopped. Nothing changed.')],
+      history: state.history,
+    );
+  }
+
   Future<void> send(String text) async {
     final t = text.trim();
     if (t.isEmpty || state.busy) return;
+    final turnId = ++_turn;
+    final sw = Stopwatch()..start();
+    final done = <String>[];
+    String? current;
     state = AssistantChat(
       lines: [...state.lines, ChatLine.me(t)],
       busy: true,
       pending: const [],
+      history: state.history,
     );
     AssistantTurn turn;
     try {
       turn = await _assistant().ask(
         t,
         onStep: (s) {
-          if (!ref.mounted || !state.busy) return;
+          if (!ref.mounted || !state.busy || turnId != _turn) return;
+          if (current != null && current != s && !done.contains(current)) {
+            done.add(current!);
+          }
+          current = s;
           state = AssistantChat(
             lines: state.lines,
             busy: true,
             pending: state.pending,
+            history: state.history,
             step: s,
+            stepsDone: List.of(done),
           );
         },
       );
@@ -308,10 +376,16 @@ class AssistantChatController extends Notifier<AssistantChat> {
       debugPrint('assistant failed: $e');
       turn = const AssistantTurn('Something went wrong. Try again.', []);
     }
-    if (!ref.mounted) return;
+    sw.stop();
+    if (!ref.mounted || turnId != _turn) return;
+    if (current != null && !done.contains(current)) done.add(current!);
     state = AssistantChat(
-      lines: [...state.lines, ChatLine.bot(turn.say, turn.proposals)],
+      lines: [
+        ...state.lines,
+        ChatLine.bot(turn.say, turn.proposals, turn.card, done, sw.elapsed),
+      ],
       pending: turn.proposals,
+      history: state.history,
     );
   }
 
@@ -342,7 +416,43 @@ class AssistantChatController extends Notifier<AssistantChat> {
     );
   }
 
-  void clear() => state = const AssistantChat();
+  /// Start a new chat, keeping the current one in on-device history.
+  Future<void> clear() async {
+    var history = state.history;
+    if (state.lines.any((l) => l.mine)) {
+      history = await _history.add(
+        AskChatRecord(
+          id: '${DateTime.now().microsecondsSinceEpoch}',
+          at: DateTime.now(),
+          lines: [for (final l in state.lines) (l.mine, l.text)],
+        ),
+      );
+    }
+    if (ref.mounted) state = AssistantChat(history: history);
+  }
+
+  void restore(AskChatRecord chat) {
+    if (state.busy) return;
+    state = AssistantChat(
+      lines: [
+        for (final (mine, text) in chat.lines)
+          mine ? ChatLine.me(text) : ChatLine.bot(text),
+      ],
+      history: state.history,
+    );
+  }
+
+  Future<void> deleteHistory(String id) async {
+    final history = await _history.delete(id);
+    if (ref.mounted) {
+      state = AssistantChat(
+        lines: state.lines,
+        busy: state.busy,
+        pending: state.pending,
+        history: history,
+      );
+    }
+  }
 
   void _refreshScreens() {
     ref
