@@ -18,7 +18,7 @@ typedef LogoFetch = Future<Uint8List?> Function(String domain);
 /// Off until the person turns on "Shop logos" in Settings, and hidden when the
 /// build has no Logo.dev key. A request carries one thing: the website of a
 /// well-known shop Pulse already recognised on the phone (see
-/// [merchantDomains]). Never an amount, a date, a card or a raw bank message.
+/// brand_domains.dart). Never an amount, a date, a card or a raw bank message.
 ///
 /// Each logo is saved in the app's own folder and reused for 30 days, so a
 /// shop is asked for about once a month whatever the size of the list. A shop
