@@ -9,7 +9,11 @@ import '../../core/engine/pay_cycle.dart';
 import '../../data/providers.dart';
 import '../capture/capture_guide_screen.dart' show guideDoneKey;
 
-/// The basics that make Pulse usable, in the order a new person does them.
+/// The basics that make Pulse usable, history first (#426): past months from
+/// Gmail or a statement give an instant result (Everything found, with
+/// logos and categories) before any form-filling; cards next (confirm what
+/// history found), then salary and the budget drafted from it, then the
+/// from-now capture automations, voice last.
 /// Each one is done when the thing it sets up exists (a salary, a budget, a
 /// card), not when a screen was visited, so the list is always true and
 /// picks up where the person left off, even after a reinstall.
@@ -62,7 +66,8 @@ extension SetupStepText on SetupStep {
     SetupStep.salary => 'So left to spend is right from today. 30 seconds.',
     SetupStep.budget => 'A full month drafted from your salary. 1 minute.',
     SetupStep.cards => 'Tap the cards you hold. Pulse picks the best one.',
-    SetupStep.history => 'From Gmail or a statement, or start fresh.',
+    SetupStep.history =>
+      'See last month from Gmail or a statement, sorted for you.',
   };
 
   String get skipKey => name;
@@ -115,13 +120,13 @@ const setupVoiceKey = 'setup.voice_done';
 /// The steps for this phone. iPhone has two capture automations; Android has
 /// one permission sheet that covers texts and wallet notifications.
 List<SetupStep> setupStepsFor({required bool iphone}) => [
+  SetupStep.history,
+  SetupStep.cards,
   SetupStep.salary,
   SetupStep.budget,
   if (iphone) SetupStep.walletTaps,
   SetupStep.bankTexts,
   SetupStep.voice,
-  SetupStep.cards,
-  SetupStep.history,
 ];
 
 /// Pure: a step's state from what exists. Kept apart for unit tests.

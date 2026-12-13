@@ -209,7 +209,7 @@ void main() {
     testWidgets('one list of the basics; Later goes home', (tester) async {
       final session = await toSetup(tester);
       expect(find.text('Set up Pulse'), findsOneWidget);
-      expect(find.text('Start: Your salary and payday'), findsOneWidget);
+      expect(find.text('Start: Fill past months'), findsOneWidget);
       for (final s in [
         'Log a payment by voice',
         'Your budget and categories',
@@ -262,7 +262,23 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           expect(find.byKey(const Key('setup-next')), findsOneWidget);
+          // History is the first step (#426): its sheet must fit too.
           await tester.tap(find.byKey(const Key('setup-next')));
+          await settle(tester);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Fill past months?'), findsOneWidget);
+          await tester.ensureVisible(
+            find.byKey(const Key('setup-start-fresh')),
+          );
+          await settle(tester);
+          await tester.tap(find.byKey(const Key('setup-start-fresh')));
+          await settle(tester);
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(
+            find.byKey(const Key('setup-step-salary')),
+          );
+          await settle(tester);
+          await tester.tap(find.byKey(const Key('setup-step-salary')));
           await settle(tester);
           expect(tester.takeException(), isNull);
           expect(find.text('Your salary and payday'), findsOneWidget);
