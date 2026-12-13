@@ -100,8 +100,13 @@ class ListRow extends StatelessWidget {
                   Text(
                     title,
                     style: titleStyle ?? context.tt.bodyLarge,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    // Large text wraps in full: truncating the words a
+                    // person enlarged to read defeats the setting (Home
+                    // preview subtitles ended "Needs y…" at 1.6x).
+                    maxLines: context.largeText ? null : 2,
+                    overflow: context.largeText
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
@@ -110,8 +115,10 @@ class ListRow extends StatelessWidget {
                       style: context.tt.bodySmall!.copyWith(
                         color: subtitleColor,
                       ),
-                      maxLines: stacked ? 3 : 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: context.largeText ? null : (stacked ? 3 : 2),
+                      overflow: context.largeText
+                          ? TextOverflow.visible
+                          : TextOverflow.ellipsis,
                     ),
                   ],
                   if (stacked) ...[const SizedBox(height: Space.xs), trailing!],
