@@ -188,7 +188,8 @@ Future<void> seedDemoHousehold(PulseDatabase db) async {
       );
       final id = out.transactionId;
       final want = cats[cat];
-      if (id != null && want != null) await repo.recategorise(id, want);
+      if (id != null && want != null)
+        await repo.recategorise(id, want, byYou: false);
     }
 
     final flat = await repo.createSplitGroup(

@@ -101,6 +101,7 @@ class GmailFillProgress {
     this.newCards = const [],
     this.newestDay,
     this.oldestDay,
+    this.truncated = false,
   });
 
   final GmailFillPhase phase;
@@ -119,6 +120,11 @@ class GmailFillProgress {
   final List<String> newCards;
   final CalDate? newestDay, oldestDay;
 
+  /// More bank emails matched than one fill reads: the oldest were left
+  /// unread and the "read up to" mark was not advanced, so the next fill
+  /// tries the same window again instead of silently skipping history.
+  final bool truncated;
+
   bool get running =>
       phase == GmailFillPhase.connecting ||
       phase == GmailFillPhase.searching ||
@@ -136,6 +142,7 @@ class GmailFillProgress {
     List<String>? newCards,
     CalDate? newestDay,
     CalDate? oldestDay,
+    bool? truncated,
   }) => GmailFillProgress(
     phase: phase ?? this.phase,
     found: found ?? this.found,
@@ -146,6 +153,7 @@ class GmailFillProgress {
     newCards: newCards ?? this.newCards,
     newestDay: newestDay ?? this.newestDay,
     oldestDay: oldestDay ?? this.oldestDay,
+    truncated: truncated ?? this.truncated,
   );
 }
 
@@ -165,8 +173,10 @@ const gmailMaxMessages = 3000;
 /// whichever way it arrived. Newest emails first: this month is on screen
 /// within seconds while older months keep filling in.
 ///
-/// What it never does: store or upload an email body (the parser gets the
-/// subject and the top of the body, then it is dropped); add a payment to a
+/// What it never does: upload an email body, or keep more than the alert
+/// text (subject plus the top of the body, footers cut) that the ingest
+/// pipeline stores on this phone only, never synced, so a payment is never
+/// counted twice; add a payment to a
 /// stretch the person imported from a sheet or a statement; pop a "Logged"
 /// banner for history.
 class GmailFillService {
@@ -178,6 +188,7 @@ class GmailFillService {
     readerFor,
     this.batchSize = 25,
     this.concurrency = 6,
+    this.maxMessages = gmailMaxMessages,
   }) : _readerFor = readerFor ?? ((t) => HttpGmailReader(t));
 
   final PulseDatabase db;
@@ -185,7 +196,7 @@ class GmailFillService {
   final Future<GmailAccess?> Function(String connectionId) access;
   final GmailReader Function(Future<String> Function({bool fresh}) token)
   _readerFor;
-  final int batchSize, concurrency;
+  final int batchSize, concurrency, maxMessages;
 
   static String syncedKey(String email) =>
       'gmail.filled.${email.toLowerCase()}';
@@ -261,7 +272,13 @@ class GmailFillService {
         page = r.next;
         p = p.copyWith(found: ids.length);
         emit(p);
-      } while (page != null && ids.length < gmailMaxMessages);
+      } while (page != null && ids.length < maxMessages);
+      if (page != null || ids.length > maxMessages) {
+        // Newest first: the cap drops the oldest. Say so and keep the old
+        // mark below, rather than advancing past unread history.
+        if (ids.length > maxMessages) ids.length = maxMessages;
+        p = p.copyWith(truncated: true);
+      }
     } on Object catch (e) {
       debugPrint('Gmail search failed: $e');
       emit(p.copyWith(phase: _phaseFor(e)));
@@ -350,7 +367,7 @@ class GmailFillService {
 
     // 3. Done. A run with failed messages keeps the old mark, so they are
     // tried again next time (messages already read are skipped by their id).
-    if (failures == 0) {
+    if (failures == 0 && !p.truncated) {
       await db.putSetting(
         syncedKey(conn.email),
         started.toUtc().toIso8601String(),

@@ -66,8 +66,15 @@ MerchantMonogram merchantMonogram(String raw) {
       .split(RegExp(r'[^A-Z0-9]+'))
       .where((w) => w.isNotEmpty && !_noise.contains(w))
       .toList();
+  final arabic = cleaned
+      .split(RegExp(r'[^\u0600-\u06FF]+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
   final String initials;
-  if (words.isEmpty) {
+  if (words.isEmpty && arabic.isNotEmpty) {
+    // An Arabic name wears its own first letters, never '?'.
+    initials = arabic.take(2).map((w) => w.substring(0, 1)).join();
+  } else if (words.isEmpty) {
     initials = '?';
   } else if (words.length == 1) {
     initials = words.first.substring(0, 1);

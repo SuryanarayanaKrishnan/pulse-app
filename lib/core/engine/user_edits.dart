@@ -14,6 +14,20 @@ const editedMerchantTag = 'edited_merchant';
 const editedAmountTag = 'edited_amount';
 const editedDateTag = 'edited_date';
 
+/// On a payment whose category the user picked by hand. Separate from
+/// [userEditedTag] (name, amount or day) so each detail can say whose it is.
+const editedCategoryTag = 'edited_category';
+
+/// [tags] with [editedCategoryTag] on when [byYou], off otherwise.
+List<String> tagsWithCategoryByYou(List<String> tags, {required bool byYou}) {
+  final out = [
+    for (final t in tags)
+      if (t != editedCategoryTag) t,
+  ];
+  if (byYou) out.add(editedCategoryTag);
+  return out;
+}
+
 /// What the payment was captured as, kept the first time it is edited, so a
 /// later alert or statement line for the same purchase can still be matched
 /// to it: `edit_orig_amount:<minor>:<currency>` and

@@ -775,9 +775,14 @@ class MockPulseRepository
     String txId,
     SpendCategory category, {
     bool remember = false,
+    bool byYou = true,
   }) async {
     final i = _tx.indexWhere((e) => e.id == txId);
-    _tx[i] = _tx[i].copyWith(category: category, reviewed: true);
+    _tx[i] = _tx[i].copyWith(
+      category: category,
+      reviewed: true,
+      categoryByYou: byYou,
+    );
     if (remember) {
       await saveRule(suggestMerchantRule(_tx[i], category));
     }
@@ -1129,9 +1134,13 @@ class MockPulseRepository
     final i = _tx.indexWhere((e) => e.id == txId);
     final t = _tx[i];
     final key = _key(t);
-    _tx[i] = t.copyWith(category: to, reviewed: true);
+    _tx[i] = t.copyWith(category: to, reviewed: true, categoryByYou: true);
     if (scope == RecategoriseScope.once || key == null) {
-      return RecatUndo(txId: txId, txCategoryId: t.category.id);
+      return RecatUndo(
+        txId: txId,
+        txCategoryId: t.category.id,
+        txCategoryByYou: t.categoryByYou,
+      );
     }
     // Only future captures: add the rule without applying it to history.
     final rule = suggestMerchantRule(t, to).copyWith(id: _id('rule'));
@@ -1148,6 +1157,7 @@ class MockPulseRepository
     return RecatUndo(
       txId: txId,
       txCategoryId: t.category.id,
+      txCategoryByYou: t.categoryByYou,
       createdRuleId: rule.id,
       pastBefore: before,
     );
@@ -1161,6 +1171,10 @@ class MockPulseRepository
     }.entries) {
       final j = _tx.indexWhere((t) => t.id == e.key);
       if (j >= 0) _tx[j] = _tx[j].copyWith(category: _cat(e.value.$1));
+    }
+    final k = _tx.indexWhere((t) => t.id == undo.txId);
+    if (k >= 0) {
+      _tx[k] = _tx[k].copyWith(categoryByYou: undo.txCategoryByYou);
     }
     if (undo.createdRuleId != null) await deleteRule(undo.createdRuleId!);
   }

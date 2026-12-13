@@ -426,11 +426,51 @@ String computeExternalHash(
 /// limit on a real second purchase within the hour is merged into one row;
 /// the statement check is the backstop that brings the second one back.
 Duration redeliveryWindowFor(String normalisedText) =>
-    _uniqueToOnePurchase.hasMatch(normalisedText)
-    ? const Duration(hours: 12)
-    : _balanceLeft.hasMatch(normalisedText)
-    ? const Duration(hours: 1)
-    : const Duration(minutes: 2);
+    switch (alertMarkerFor(normalisedText)) {
+      AlertMarker.unique => const Duration(hours: 12),
+      AlertMarker.balance => const Duration(hours: 1),
+      AlertMarker.plain => const Duration(minutes: 2),
+    };
+
+/// How strongly an alert's own words identify one purchase. [unique] carries
+/// a clock time or reference; [balance] carries the balance/limit left after
+/// it; [plain] could describe a genuine repeat purchase word for word.
+enum AlertMarker { unique, balance, plain }
+
+AlertMarker alertMarkerFor(String text) {
+  final norm = text.trim().replaceAll(_ws, ' ').toLowerCase();
+  if (_uniqueToOnePurchase.hasMatch(norm)) return AlertMarker.unique;
+  if (_balanceLeft.hasMatch(norm)) return AlertMarker.balance;
+  return AlertMarker.plain;
+}
+
+/// How long an identical alert that was *not* auto-collapsed stays worth a
+/// human look. Past the redelivery window it may be a genuine repeat (two
+/// coffees, a stale balance), so it is kept and only flagged: the person
+/// taps Same payment / Keep both, and the statement count is the backstop.
+/// A unique marker (time/reference) is still suspicious days later; plain
+/// and balance wordings are only flagged within a day, after which a repeat
+/// purchase is the likelier story and flagging would be noise.
+Duration possibleDuplicateWindowFor(AlertMarker marker) => switch (marker) {
+  AlertMarker.unique => const Duration(days: 7),
+  AlertMarker.balance || AlertMarker.plain => const Duration(hours: 24),
+};
+
+/// Identity of one alert's words on one channel from one sender, as a hash
+/// so review logic never needs the raw text. Null for empty text. Two
+/// deliveries of the same alert share a key; a genuine repeat with a changed
+/// balance, time or reference does not.
+String? identicalAlertKey({
+  required String channel,
+  String? sender,
+  required String text,
+}) {
+  final norm = text.trim().replaceAll(_ws, ' ').toLowerCase();
+  if (norm.isEmpty) return null;
+  return sha256
+      .convert(utf8.encode('identical|$channel|${sender ?? ''}|$norm'))
+      .toString();
+}
 
 final _uniqueToOnePurchase = RegExp(
   // 14:32, 9:29pm, 9:29PM, 12:05:00. No \b after the minutes: "9:29PM".

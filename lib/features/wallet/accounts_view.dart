@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -123,6 +124,26 @@ class AccountsView extends ConsumerWidget {
               ),
               const SizedBox(height: Space.sm),
               stack,
+              RowGroup(
+                indent: ListRow.leadingInset,
+                children: [
+                  for (var i = 0; i < list.length; i++)
+                    ListRow(
+                      key: Key('account-row-${list[i].id}'),
+                      leading: BankMark(issuer: list[i].bank),
+                      title: list[i].label,
+                      subtitle: list[i].last4 == null
+                          ? list[i].kind.label
+                          : '${list[i].kind.label} · •• ${list[i].last4}',
+                      trailing: Text(
+                        Money.aed(list[i].balance, decimals: false),
+                        style: context.tt.titleSmall,
+                      ),
+                      chevron: true,
+                      onTap: () => openAccountDetail(context, list, i),
+                    ),
+                ],
+              ),
             ],
           );
         }
@@ -160,6 +181,26 @@ class AccountsView extends ConsumerWidget {
             const SectionHeader('Your accounts'),
             const SizedBox(height: Space.sm),
             stack,
+            RowGroup(
+              indent: ListRow.leadingInset,
+              children: [
+                for (var i = 0; i < list.length; i++)
+                  ListRow(
+                    key: Key('account-row-${list[i].id}'),
+                    leading: BankMark(issuer: list[i].bank),
+                    title: list[i].label,
+                    subtitle: list[i].last4 == null
+                        ? list[i].kind.label
+                        : '${list[i].kind.label} · •• ${list[i].last4}',
+                    trailing: Text(
+                      Money.aed(list[i].balance, decimals: false),
+                      style: context.tt.titleSmall,
+                    ),
+                    chevron: true,
+                    onTap: () => openAccountDetail(context, list, i),
+                  ),
+              ],
+            ),
             if (cf != null && cf.months.isNotEmpty) ...[
               const SectionHeader('Money in and out'),
               Padding(

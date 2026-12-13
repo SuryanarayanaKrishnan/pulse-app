@@ -314,7 +314,15 @@ void main() {
       final turn = await ask(q);
       expect(turn.say, anyOf(contains('is due'), startsWith('Nothing is due')));
     }
-    expect(steps, contains('Checking what comes off soon'));
+    // The real steps, in order, for each question (#402 transparency).
+    expect(steps, [
+      'Checking your cards',
+      'Checking your subscriptions',
+      'Adding up what is due',
+      'Checking your cards',
+      'Checking your subscriptions',
+      'Adding up what is due',
+    ]);
   });
 
   test('the due soon answer: total, then soonest first, in the window', () {

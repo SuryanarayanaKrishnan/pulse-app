@@ -57,7 +57,7 @@ String merchantKeyForLogo(String merchant) {
 String brandKey(String s) => s
     .toUpperCase()
     .replaceAll(RegExp("['’`]"), '')
-    .replaceAll(RegExp(r'[*_/\\|·:;()\[\]#,"-]+'), ' ')
+    .replaceAll(RegExp(r'[*_/\\|·:;()\[\]#,"%-]+'), ' ')
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
@@ -106,6 +106,8 @@ const _exactOnly = {
   'PRET',
   'PSN',
   'PUMA',
+  'SKI',
+  'SPLASH',
   'SSS',
   'SUBWAY',
   'TESLA',
@@ -134,7 +136,8 @@ final Set<String> _everydayWordDomains = {
 /// part of a group with its own logo we could not confirm.
 final _notTheBrand = RegExp(
   r'^(?:COSTA CRUISES?|SUBWAY STATION|METRO STATION|PARKIN|'
-  r'AMAZON WEB SERVICES|AWS)\b',
+  r'AMAZON WEB SERVICES|AWS|BOOTS SHOES|MAX RESTAURANT|VIVA TELECOM|'
+  r'APPLE PHARMACY|LULU EXCHANGE)\b',
 );
 
 /// Categories whose rows never ask for a logo.

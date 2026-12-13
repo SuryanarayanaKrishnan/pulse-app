@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../capture/providers.dart';
@@ -5,6 +8,8 @@ import '../../core/ai/ai_review.dart';
 import '../../core/ai/ai_review_providers.dart';
 import '../../core/ai/local_model.dart';
 import '../../core/engine/dates.dart';
+import '../../core/engine/dedupe.dart'
+    show AlertMarker, alertMarkerFor, identicalAlertKey;
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
 import '../../data/capture_health_providers.dart';
@@ -29,6 +34,7 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
   final txs = await ref.watch(transactionsProvider.future);
   final kv = ref.read(kvStoreProvider);
   final distinct = decodeDistinct(await kv.read(_distinctKey));
+  final identical = await _identicalAlerts(ref);
   final pairs = findPossibleDuplicates([
     for (final t in txs)
       DupCandidate(
@@ -42,6 +48,7 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         reviewed: t.reviewed,
         confidence: t.confidence,
         skip: t.isOwnTransfer || t.pendingHold || t.excluded,
+        identicalAlerts: identical[t.id] ?? const {},
       ),
   ], distinct: distinct);
   final radar = await ref.watch(subRadarProvider.future);
@@ -324,3 +331,42 @@ final statementReviewItemsProvider = FutureProvider<List<ReviewItem>>((
   }
   return out;
 });
+
+/// Word-identical alert hashes per transaction, from the on-device raw
+/// ingests (never synced). Only recent rows: an identical repeat older than
+/// a week is left to the statement check, and the raw text itself is hashed
+/// here and never leaves this function.
+Future<Map<String, Map<String, AlertMarker>>> _identicalAlerts(Ref ref) async {
+  final db = ref.read(localDatabaseProvider);
+  if (db == null) return const {};
+  final since = ref
+      .read(reviewClockProvider)()
+      .subtract(const Duration(days: 8));
+  final rows =
+      await (db.select(db.rawIngests)
+            ..where(
+              (r) =>
+                  r.transactionId.isNotNull() &
+                  r.createdAt.isBiggerThanValue(since),
+            )
+            ..orderBy([(r) => OrderingTerm.desc(r.createdAt)])
+            ..limit(2000))
+          .get();
+  final out = <String, Map<String, AlertMarker>>{};
+  for (final r in rows) {
+    try {
+      final p = jsonDecode(r.payload) as Map;
+      final text = '${p['raw_text'] ?? ''}';
+      final key = identicalAlertKey(
+        channel: r.channel,
+        sender: p['sender'] as String?,
+        text: text,
+      );
+      if (key == null) continue;
+      (out[r.transactionId!] ??= {})[key] = alertMarkerFor(text);
+    } on Object {
+      continue;
+    }
+  }
+  return out;
+}

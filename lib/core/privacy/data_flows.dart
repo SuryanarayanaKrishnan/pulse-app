@@ -199,7 +199,8 @@ const dataFlows = <DataFlow>[
         'with a password saved here.',
     never:
         'Your other email (only bank addresses are searched). Nothing is '
-        'sent or deleted in your mailbox. Email text is never stored.',
+        'sent or deleted in your mailbox. The alert text Pulse read is '
+        'kept on this phone only, never synced, so nothing counts twice.',
     offline: 'Payments already on the phone stay. New emails wait.',
     code: [
       'lib/features/statements/statement_actions.dart',

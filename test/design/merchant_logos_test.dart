@@ -123,6 +123,42 @@ void main() {
       expect(d('SUBWAY'), 'subway.com');
     });
 
+    test('UAE shops #391 did not carry resolve by alias (#388)', () {
+      expect(d('PICKL JLT', SpendCategory.dining), 'eatpickl.com');
+      expect(d('CINNABON MIRDIF', SpendCategory.dining), 'cinnabon.com');
+      expect(d('WAGAMAMA DUBAI MALL', SpendCategory.dining), 'wagamama.com');
+      expect(
+        d('WEST ZONE SUPERMARKET', SpendCategory.groceries),
+        'westzonegroup.com',
+      );
+      expect(d('NESTO HYPERMARKET', SpendCategory.groceries), 'nestogroup.com');
+      expect(d('SHARJAH COOP', SpendCategory.groceries), 'sharjahcoop.ae');
+      expect(
+        d('SPLASH FASHIONS', SpendCategory.shopping),
+        'splashfashions.com',
+      );
+      expect(d('SPLASH', SpendCategory.shopping), 'splashfashions.com');
+      expect(d('SPLASH PARK', SpendCategory.entertainment), isNull);
+      expect(d('HALA TAXI', SpendCategory.transport), 'halaride.com');
+      // EPPCO wore ENOC's logo before; it is its own brand.
+      expect(d('EPPCO', SpendCategory.transport), 'eppco.com');
+      expect(d('CAFU', SpendCategory.transport), 'cafu.com');
+      expect(d('DUOLINGO'), 'duolingo.com');
+      expect(d('SKI DUBAI', SpendCategory.entertainment), 'skidxb.com');
+      expect(d('ATLANTIS THE PALM', SpendCategory.travel), 'atlantis.com');
+      expect(d('ناندوز', SpendCategory.dining), 'nandos.com');
+      expect(d('سيفورا', SpendCategory.shopping), 'sephora.com');
+      expect(d('أديداس', SpendCategory.shopping), 'adidas.com');
+    });
+
+    test('more lookalikes keep their initials (#388)', () {
+      expect(d('BOOTS SHOES', SpendCategory.shopping), isNull);
+      expect(d('MAX RESTAURANT', SpendCategory.dining), isNull);
+      expect(d('MAX FASHION', SpendCategory.shopping), 'maxfashion.com');
+      expect(d('VIVA TELECOM', SpendCategory.utilities), isNull);
+      expect(d('LULU EXCHANGE'), isNull);
+    });
+
     test('every brand website is a bare host', () {
       final host = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');
       for (final MapEntry(:key, :value) in brandDomains.entries) {
@@ -294,6 +330,29 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('merchant_mark')), findsOneWidget);
       expect(service.asked, isEmpty);
+    });
+  });
+
+  group('Everything found prompt', () {
+    test('shows once until answered, consent stays explicit', () async {
+      final s = store();
+      expect(s.showPrompt, isTrue);
+      expect(s.enabled, isFalse);
+      await s.dismissPrompt();
+      expect(s.showPrompt, isFalse);
+      expect(s.enabled, isFalse);
+    });
+
+    test('turning on answers the prompt', () async {
+      final s = store();
+      await s.setEnabled(true);
+      expect(s.showPrompt, isFalse);
+      expect(s.enabled, isTrue);
+    });
+
+    test('no prompt without a key', () {
+      MerchantLogos.debugAvailable = false;
+      expect(store().showPrompt, isFalse);
     });
   });
 

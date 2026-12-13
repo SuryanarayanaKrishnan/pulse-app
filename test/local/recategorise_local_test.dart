@@ -170,4 +170,50 @@ void main() {
     final rules = await r.rules();
     expect(rules.single.category, SpendCategory.entertainment);
   });
+
+  group('a category the person picks is theirs (#340)', () {
+    Future<Transaction> byId(LocalPulseRepository r, String id) async =>
+        (await r.transactions()).firstWhere((t) => t.id == id);
+
+    test('a found payment starts as Pulse\'s, a pick makes it yours', () async {
+      final r = await _repo();
+      final tx = (await r.transactions()).firstWhere(
+        (t) => t.merchant.contains('Starbucks'),
+      );
+      expect(tx.categoryByYou, isFalse);
+      await r.recategorise(tx.id, SpendCategory.groceries);
+      final after = await byId(r, tx.id);
+      expect(after.categoryByYou, isTrue);
+      expect(after.reviewed, isTrue);
+      // An automatic change (or an Undo back to the found category) is not.
+      await r.recategorise(tx.id, SpendCategory.dining, byYou: false);
+      expect((await byId(r, tx.id)).categoryByYou, isFalse);
+    });
+
+    test(
+      'a scoped pick is yours too, and Undo puts it back as found',
+      () async {
+        final r = await _repo();
+        final tx = (await r.transactions()).firstWhere(
+          (t) => t.merchant.contains('Carrefour'),
+        );
+        final undo = await r.recategoriseScoped(
+          tx.id,
+          SpendCategory.entertainment,
+          RecategoriseScope.all,
+        );
+        expect((await byId(r, tx.id)).categoryByYou, isTrue);
+        // Only the one the person touched is "set by you"; the others moved
+        // by the rule.
+        final others = (await r.transactions()).where(
+          (t) => t.merchant.contains('Carrefour') && t.id != tx.id,
+        );
+        expect(others.every((t) => !t.categoryByYou), isTrue);
+        await r.undoRecategorise(undo);
+        final back = await byId(r, tx.id);
+        expect(back.categoryByYou, isFalse);
+        expect(back.category, tx.category);
+      },
+    );
+  });
 }

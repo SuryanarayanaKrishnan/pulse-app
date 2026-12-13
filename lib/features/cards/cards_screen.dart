@@ -41,6 +41,7 @@ import 'suggestion_widgets.dart';
 import 'card_news_section.dart';
 import 'card_planner_section.dart';
 import 'welcome_offers_section.dart';
+import 'benefits_wallet_section.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
@@ -313,6 +314,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               ),
             ],
             if (_pane == _CardsPane.offers) ...const [
+              BenefitsWalletSection(),
               CardPlannerSection(),
               CardNewsSection(),
               WelcomeOffersSection(),
