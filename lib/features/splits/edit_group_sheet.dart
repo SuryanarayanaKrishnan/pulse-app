@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart' show SplitLedger;
 import '../../data/splits_util.dart';
+import '../../share/split_share_providers.dart';
 import 'create_group_sheet.dart' show groupEmojis;
 
 /// What [EditGroupSheet] pops with when the group was deleted, so the group's
@@ -33,8 +34,9 @@ void _undoNote(
     );
 }
 
-/// Rename a group, change its emoji, or delete it (with Undo). Only on the
-/// phone's own ledger ([SplitLedger]).
+/// Rename a group, change its emoji, or delete it (with Undo). A group
+/// shared with friends is left instead (with Undo), and only whoever made it
+/// can delete it for everyone. Only on the phone's own ledger ([SplitLedger]).
 class EditGroupSheet extends ConsumerStatefulWidget {
   const EditGroupSheet({super.key, required this.group});
   final SplitGroup group;
@@ -115,8 +117,90 @@ class _EditGroupSheetState extends ConsumerState<EditGroupSheet> {
     });
   }
 
+  Future<void> _leave() async {
+    final g = widget.group;
+    final open = groupBalances(g)['me'];
+    final owes = open != null && open.abs() >= 0.005;
+    final sure = await confirmAction(
+      context,
+      title: 'Leave ${g.name}?',
+      message: owes
+          ? 'You are not settled up in it yet. It goes from your list; the '
+                'others keep the group and what is owed, as it is.'
+          : 'It goes from your list. The others keep the group, its '
+                'expenses and who owes what, as it is.',
+      cancel: 'Stay',
+      confirm: 'Leave',
+      confirmKey: const Key('confirm_leave_group'),
+    );
+    if (sure != true || !mounted) return;
+    final ledger = _ledger;
+    final container = ProviderScope.containerOf(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _busy = true);
+    try {
+      await ledger.leaveSplitGroup(g.id);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = _message(e);
+        });
+      }
+      return;
+    }
+    invalidateLedger(ref);
+    if (mounted) Navigator.of(context).pop(groupDeleted);
+    _undoNote(messenger, 'You left ${g.name}', () async {
+      await ledger.restoreSplitGroup(g.id);
+      invalidateLedgerIn(container);
+    });
+  }
+
+  Future<void> _deleteForEveryone() async {
+    final g = widget.group;
+    final sure = await confirmAction(
+      context,
+      title: 'Delete ${g.name} for everyone?',
+      message:
+          'It goes from every phone in the group, with its expenses and '
+          'who owes what. This cannot be undone. Your own payments stay in '
+          'Activity.',
+      cancel: 'Keep',
+      confirm: 'Delete for everyone',
+      confirmKey: const Key('confirm_delete_group_all'),
+    );
+    if (sure != true || !mounted) return;
+    final svc = ref.read(splitShareServiceProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (svc == null || !svc.available) throw StateError('Sharing is off');
+      await svc.deleteForEveryone(g.id);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error =
+              "Couldn't reach the others just now, so nothing was deleted. "
+              'Check your connection and try again.';
+        });
+      }
+      return;
+    }
+    invalidateLedger(ref);
+    if (mounted) Navigator.of(context).pop(groupDeleted);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('${g.name} deleted for everyone')));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final share = ref.watch(splitShareConfigProvider(widget.group.id)).value;
     final emojis = [
       ...groupEmojis,
       if (!groupEmojis.contains(widget.group.emoji)) widget.group.emoji,
@@ -166,14 +250,34 @@ class _EditGroupSheetState extends ConsumerState<EditGroupSheet> {
             onPressed: _name.text.trim().isEmpty ? null : _save,
           ),
           const SizedBox(height: Space.sm),
-          TextButton(
-            key: const Key('edit-group-delete'),
-            onPressed: _busy ? null : _delete,
-            child: Text(
-              'Delete group',
-              style: TextStyle(color: context.pc.negative),
+          if (share == null)
+            TextButton(
+              key: const Key('edit-group-delete'),
+              onPressed: _busy ? null : _delete,
+              child: Text(
+                'Delete group',
+                style: TextStyle(color: context.pc.negative),
+              ),
+            )
+          else ...[
+            TextButton(
+              key: const Key('edit-group-leave'),
+              onPressed: _busy ? null : _leave,
+              child: Text(
+                'Leave group',
+                style: TextStyle(color: context.pc.negative),
+              ),
             ),
-          ),
+            if (share.made)
+              TextButton(
+                key: const Key('edit-group-delete-all'),
+                onPressed: _busy ? null : _deleteForEveryone,
+                child: Text(
+                  'Delete for everyone',
+                  style: TextStyle(color: context.pc.negative),
+                ),
+              ),
+          ],
         ],
       ),
     );
