@@ -31,6 +31,7 @@ import '../discover/all_features_sheet.dart';
 import '../onboarding/start_choice.dart';
 import '../tour/nudges.dart';
 import '../tour/tour_progress.dart';
+import '../assistant/quick_button.dart';
 
 /// A settings sub-page: a title and a few grouped rows.
 class _Page extends StatelessWidget {
@@ -322,6 +323,42 @@ class LookSettings extends ConsumerWidget {
           },
           value: ref.watch(moodPreferenceProvider),
           onChanged: (m) => ref.read(moodPreferenceProvider.notifier).set(m),
+        ),
+      ),
+      const SectionHeader('Quick button'),
+      ValueListenableBuilder<QuickButtonState>(
+        valueListenable: quickButtonState,
+        builder: (context, qb, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            labelled(
+              'One tap on the pill',
+              Segmented<QuickShortcut>(
+                key: const Key('settings_quick_shortcut'),
+                segments: const {
+                  QuickShortcut.say: 'Say it',
+                  QuickShortcut.type: 'Type it',
+                  QuickShortcut.ask: 'Ask Pulse',
+                  QuickShortcut.askEachTime: 'Ask each time',
+                },
+                value: qb.shortcut,
+                onChanged: setQuickShortcut,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.sm,
+                Space.gutter,
+                0,
+              ),
+              child: TextButton(
+                key: const Key('settings_quick_coach_replay'),
+                onPressed: replayQuickCoach,
+                child: const Text('Show the quick-button tip again'),
+              ),
+            ),
+          ],
         ),
       ),
       if (MerchantLogos.available) ...[

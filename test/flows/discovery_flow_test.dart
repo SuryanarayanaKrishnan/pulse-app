@@ -37,14 +37,19 @@ void main() {
     await app.settle(3);
   }
 
-  testWidgets('the bottom buttons say Add and Ask in words', (tester) async {
+  testWidgets('the split pill says Say it, chevron reveals the rest', (
+    tester,
+  ) async {
     final app = await open(tester);
     await qaGuard(app, () async {
-      expect(find.text('Add'), findsOneWidget);
+      // Collapsed: main segment is the 1-tap shortcut (#302).
+      expect(find.text('Say it'), findsOneWidget);
       await openQuickActions(tester);
-      for (final w in ['Type it', 'Say it', 'Ask Pulse']) {
+      for (final w in ['Type it', 'Ask Pulse']) {
         expect(find.text(w), findsOneWidget, reason: w);
       }
+      // Say it: main segment plus its chevron choice.
+      expect(find.text('Say it'), findsNWidgets(2));
     });
     await shutDown(tester);
   });

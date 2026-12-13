@@ -104,6 +104,10 @@ void main() {
         findsOneWidget,
         reason: 'tab bar is usable before',
       );
+      // Lift the row clear of the floating split pill before tapping:
+      // the pill is wider than the old + Add and covers this row's centre.
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -160));
+      await t.pumpAndSettle();
       await t.tap(find.text('Which card should I use?'));
       await t.pumpAndSettle();
       expect(find.byType(SheetScaffold), findsOneWidget);
