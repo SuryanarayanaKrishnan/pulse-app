@@ -49,7 +49,8 @@ void main() {
     final t = tester.widget<Text>(
       find.textContaining('never uploaded').first,
     );
-    expect(t.maxLines, greaterThanOrEqualTo(5),
+    // Null maxLines means unlimited (#442): stronger than the old 5-line cap.
+    expect(t.maxLines == null || t.maxLines! >= 5, isTrue,
         reason: 'trust copy must render in full, not ellipsise at 2 lines');
   });
 
