@@ -122,8 +122,8 @@ class ConnectionsScreen extends ConsumerWidget {
                 leading: const IconWell(Icons.receipt_long_outlined),
                 title: 'Email receipts',
                 subtitle: ref.watch(receiptSourceProvider).isConfigured
-                    ? 'Off. Adds item details from noon, Talabat and Careem receipts, matched on this phone.'
-                    : 'Off. Adds item details from noon, Talabat and Careem receipts. Not available yet.',
+                    ? 'Off. Item details from noon, Talabat and Careem, matched on this phone.'
+                    : 'Off. Item details from noon, Talabat and Careem. Not available yet.',
                 trailing: Switch(
                   key: const Key('settings_email_receipts_switch'),
                   value: false,
@@ -162,6 +162,11 @@ class ConnectionsScreen extends ConsumerWidget {
 
 /// One connected Gmail: the address itself, big enough to check at a glance,
 /// and a switch that stops reading it.
+/// A mailbox address as a row title. A long address may only wrap after its
+/// "@", so "bank.statements@example.com" never ends on a lone "m" (#216).
+@visibleForTesting
+String mailboxTitle(String email) => email.replaceFirst('@', '@\u200B');
+
 class _MailboxRow extends ConsumerWidget {
   const _MailboxRow(this.conn, {required this.first});
   final EmailConnection conn;
@@ -176,7 +181,7 @@ class _MailboxRow extends ConsumerWidget {
           ? const Key('connection_gmail')
           : Key('connection_gmail_${conn.id}'),
       leading: const IconWell(Icons.mail_outline_rounded),
-      title: conn.email.isEmpty ? 'Gmail' : conn.email,
+      title: conn.email.isEmpty ? 'Gmail' : mailboxTitle(conn.email),
       subtitle: needsAgain
           ? 'Gmail. Sign in again to keep reading.'
           : 'Gmail. Reading statement and alert emails.',
