@@ -46,6 +46,7 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
       appBar: AppBar(
         title: const Text('Check my statements'),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.popOrHome(),
         ),

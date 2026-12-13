@@ -483,7 +483,7 @@ class AssistantButton extends ConsumerWidget {
         (tip ? 84 * textScale : 0);
     // A little air between a snackbar and the "+" under it.
     _publishClearance(_addButtonHeight + Space.sm + (tip ? 84 * textScale : 0));
-    return Positioned(
+    final button = Positioned(
       right: Space.lg,
       bottom: bottom,
       child: ListenableBuilder(
@@ -506,12 +506,50 @@ class AssistantButton extends ConsumerWidget {
               ),
             ),
           ),
-          child: QuickActionButtons(collapse: hidden),
+          child: QuickActionButtons(collapse: hidden, open: quickMenuOpen),
         ),
+      ),
+    );
+    // While the three choices are open, a light veil dims the page behind
+    // them so they read at any text size. A tap or a drag on it closes them
+    // without also pressing whatever sits underneath.
+    return Positioned.fill(
+      child: ValueListenableBuilder<bool>(
+        valueListenable: quickMenuOpen,
+        builder: (context, open, child) => Stack(
+          children: [
+            if (open)
+              Positioned.fill(
+                child: Semantics(
+                  label: 'Close the menu',
+                  button: true,
+                  onTap: () => quickMenuOpen.value = false,
+                  child: GestureDetector(
+                    key: const Key('quick_scrim'),
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (_) => quickMenuOpen.value = false,
+                    onVerticalDragStart: (_) => quickMenuOpen.value = false,
+                    onHorizontalDragStart: (_) => quickMenuOpen.value = false,
+                    child: ColoredBox(
+                      color: Colors.black.withValues(
+                        alpha: context.pc.isDark ? 0.45 : 0.28,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            // Keyed, so the veil coming and going never rebuilds the buttons.
+            KeyedSubtree(key: const ValueKey('quick_buttons'), child: child!),
+          ],
+        ),
+        child: button,
       ),
     );
   }
 }
+
+/// True while the "+" shows its three choices; the veil behind them follows.
+final quickMenuOpen = ValueNotifier<bool>(false);
 
 /// One round "+" at the bottom right. A tap opens three choices above it:
 /// type a payment, say it, or Ask Pulse. A second tap, a choice, or any
@@ -520,21 +558,27 @@ class AssistantButton extends ConsumerWidget {
 /// Keys: `quick_add` is the "+" itself; `quick_add_manual`, `quick_voice`
 /// and `assistant_button` are the three choices.
 class QuickActionButtons extends StatefulWidget {
-  const QuickActionButtons({super.key, this.collapse});
+  const QuickActionButtons({super.key, this.collapse, this.open});
 
   /// Fires when the page scrolls or the buttons slide away: close the choices.
   final Listenable? collapse;
+
+  /// Shared open flag, so a veil behind the choices can show and close them.
+  final ValueNotifier<bool>? open;
 
   @override
   State<QuickActionButtons> createState() => _QuickActionButtonsState();
 }
 
 class _QuickActionButtonsState extends State<QuickActionButtons> {
-  bool _open = false;
+  late ValueNotifier<bool> _flag = widget.open ?? ValueNotifier<bool>(false);
+  bool get _open => _flag.value;
+  set _open(bool v) => _flag.value = v;
 
   @override
   void initState() {
     super.initState();
+    _flag.addListener(_rebuild);
     widget.collapse?.addListener(_close);
   }
 
@@ -545,20 +589,35 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
       old.collapse?.removeListener(_close);
       widget.collapse?.addListener(_close);
     }
+    if (old.open != widget.open) {
+      _flag.removeListener(_rebuild);
+      _flag = widget.open ?? ValueNotifier<bool>(false);
+      _flag.addListener(_rebuild);
+    }
   }
 
   @override
   void dispose() {
     widget.collapse?.removeListener(_close);
+    _flag.removeListener(_rebuild);
+    // The veil must not outlive the button (a sheet or another screen).
+    if (_flag.value) {
+      final flag = _flag;
+      WidgetsBinding.instance.addPostFrameCallback((_) => flag.value = false);
+    }
     super.dispose();
   }
 
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
   void _close() {
-    if (_open && mounted) setState(() => _open = false);
+    if (_open && mounted) _open = false;
   }
 
   void _pick(VoidCallback action) {
-    setState(() => _open = false);
+    _open = false;
     action();
   }
 
@@ -633,7 +692,7 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
           icon: Icons.add,
           turned: _open,
           height: _addButtonHeight,
-          onTap: () => setState(() => _open = !_open),
+          onTap: () => _open = !_open,
         ),
       ],
     );
