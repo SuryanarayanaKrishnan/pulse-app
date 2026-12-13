@@ -15,6 +15,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/best_moves.dart';
 import '../../data/card_ranking.dart';
 import '../../data/cap_providers.dart' show capSnapshotProvider;
+import '../../core/engine/benefits_wallet.dart' show benefitsWallet;
 import '../../data/benefits_providers.dart' show benefitsItemsProvider;
 import '../../data/card_face_summary.dart';
 import '../../data/card_glance.dart';
@@ -214,7 +215,18 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                     _CardsPane.credit: 'Credit',
                   },
                   value: _pane,
-                  badges: {if (fresh.isNotEmpty) _CardsPane.combos},
+                  badges: {
+                    if (fresh.isNotEmpty) _CardsPane.combos,
+                    // A benefit dying this week is visible from Wallet,
+                    // not only after opening Offers.
+                    if (benefitsWallet(
+                      ref.watch(benefitsItemsProvider).value ?? const [],
+                      now: AppClock.now(),
+                    ).expiringSoon.any(
+                      (b) => (b.daysLeft(AppClock.now()) ?? 99) <= 7,
+                    ))
+                      _CardsPane.offers,
+                  },
                   onChanged: (v) {
                     setState(() => _pane = v);
                     // Opening Combos counts as seeing what is new there.

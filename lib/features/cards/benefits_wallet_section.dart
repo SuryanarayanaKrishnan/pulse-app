@@ -104,13 +104,55 @@ class BenefitsWalletSection extends ConsumerWidget {
                 'Add a voucher you already have to start.',
           )
         else ...[
-          if (wallet.ready.isNotEmpty) ...[
-            const SectionHeader('Ready to use'),
-            _rows(context, ref, wallet.ready.take(5).toList(), now),
+          // Use-it-or-lose-it leads, and its rows are not repeated in
+          // Ready/Close below: one benefit, one row, calmest first read.
+          if (wallet.expiringSoon.isNotEmpty) ...[
+            const SectionHeader('Use it or lose it'),
+            if (wallet.valueAtRiskMinor > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  0,
+                  Space.gutter,
+                  Space.xs,
+                ),
+                child: Text(
+                  'At least AED ${(wallet.valueAtRiskMinor / 100).round()} '
+                  'of known value expires in the next $expiringSoonDays days.',
+                  style: context.tt.bodySmall?.copyWith(
+                    color: context.pc.warning,
+                  ),
+                ),
+              ),
+            _rows(context, ref, wallet.expiringSoon.take(5).toList(), now),
           ],
-          if (wallet.close.isNotEmpty) ...[
+          if (wallet.ready
+              .where((b) => !wallet.expiringSoon.contains(b))
+              .isNotEmpty) ...[
+            const SectionHeader('Ready to use'),
+            _rows(
+              context,
+              ref,
+              wallet.ready
+                  .where((b) => !wallet.expiringSoon.contains(b))
+                  .take(5)
+                  .toList(),
+              now,
+            ),
+          ],
+          if (wallet.close
+              .where((b) => !wallet.expiringSoon.contains(b))
+              .isNotEmpty) ...[
             const SectionHeader('Close to unlocking'),
-            _rows(context, ref, wallet.close.take(5).toList(), now),
+            _rows(
+              context,
+              ref,
+              wallet.close
+                  .where((b) => !wallet.expiringSoon.contains(b))
+                  .take(5)
+                  .toList(),
+              now,
+            ),
           ],
           if (!_single && wallet.lounge.isNotEmpty) ...[
             const SectionHeader('Lounge'),

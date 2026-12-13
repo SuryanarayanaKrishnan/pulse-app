@@ -16,6 +16,7 @@ library;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
 import '../../data/splits_util.dart' show peopleBalances;
+import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
 import 'answer_card.dart';
@@ -641,6 +642,40 @@ Future<AssistantTurn?> quickAnswer(
     q.step('Adding up what you own and owe');
     final nw = await env.repo.netWorth();
     return AssistantTurn('Your net worth is ${_money(nw.total)}.', const []);
+  }
+
+  // "Do I have any lounge visits left?" / "any vouchers expiring?" /
+  // "which card gives me lounge?": the Benefits wallet's own items,
+  // answered by rules. This prompt sat on Ask home with no route behind
+  // it, so it fell to the small model, which cannot see benefits at all.
+  // Before cashback/my-cards: "how much cashback cap is left" and
+  // "which card gives me lounge" are benefits questions, not earnings
+  // or best-card ones. Changes (add/hide a voucher) go to the model.
+  final benefitKind = benefitKindFor(t);
+  final expiringAsk = RegExp(
+    r'\b(expiring|expires?|expiry|use it or lose it|about to lose|losing)\b',
+  ).hasMatch(t);
+  if ((benefitKind != null || expiringAsk) &&
+      !RegExp(r'\b(add|hide|delete|remove|edit|correct|cancel|book|buy)\b')
+          .hasMatch(t)) {
+    q.step('Checking your card benefits');
+    final items = await env.services.benefits();
+    return AssistantTurn(
+      benefitAnswer(
+        items,
+        // BenefitKind.other is the route's word for "all benefits".
+        kind: benefitKind == BenefitKind.other ? null : benefitKind,
+        expiringOnly: expiringAsk && benefitKind == null,
+        now: q.now,
+      ),
+      const [],
+      card: benefitsCard(
+        items,
+        kind: benefitKind,
+        expiringOnly: expiringAsk && benefitKind == null,
+        now: q.now,
+      ),
+    );
   }
 
   // "How much cashback did I earn this month?": the same per-card figures
@@ -1535,5 +1570,158 @@ AnswerCard? spendByCategoryCard(List<BudgetLine> lines, DateTime now) {
     ],
     totalLabel: shown.length < spent.length ? 'Top ${shown.length}' : 'Total',
     rowNoun: 'category',
+  );
+}
+
+/// The benefit kind a question names, or null. Dining/travel alone are
+/// spend categories, not benefits, so they need a perk word beside them;
+/// "which card should I use for dining" must stay a best-card question.
+BenefitKind? benefitKindFor(String t) {
+  if (RegExp(r'\b(lounge|airport lounge)\b').hasMatch(t)) {
+    return BenefitKind.lounge;
+  }
+  if (RegExp(r'\b(vouchers?|coupons?|gift cards?)\b').hasMatch(t)) {
+    return BenefitKind.voucher;
+  }
+  if (RegExp(r'\b(cinema|movie tickets?|bogo)\b').hasMatch(t)) {
+    return BenefitKind.cinema;
+  }
+  if (RegExp(r'\bgolf\b').hasMatch(t)) return BenefitKind.golf;
+  if (RegExp(r'\b(valet|free parking)\b').hasMatch(t)) {
+    return BenefitKind.valet;
+  }
+  if (RegExp(r'\b(welcome (offer|bonus)|sign.?up bonus)\b').hasMatch(t)) {
+    return BenefitKind.welcome;
+  }
+  if (RegExp(r'\b(cash ?back|rewards?) cap\b|\bcap (left|remaining)\b')
+      .hasMatch(t)) {
+    return BenefitKind.cashback;
+  }
+  if (RegExp(r'\b(points|miles) (balance|left|expiring)\b').hasMatch(t)) {
+    return BenefitKind.points;
+  }
+  if (RegExp(r'\b(benefits?|perks?|privileges?)\b').hasMatch(t)) {
+    return BenefitKind.other;
+  }
+  return null;
+}
+
+/// Benefits as a structured card: bank rows, soonest expiry first, the
+/// trailing label carries the point ("3 left", "expires in 5d",
+/// "4 per year") instead of a made-up AED figure. Null when empty (the
+/// plain sentence is clearer). [BenefitKind.other] means "all benefits".
+AnswerCard? benefitsCard(
+  List<BenefitItem> items, {
+  BenefitKind? kind,
+  bool expiringOnly = false,
+  required DateTime now,
+}) {
+  final all = kind == null || kind == BenefitKind.other;
+  final live =
+      [
+        for (final b in items)
+          if ((all || b.kind == kind) &&
+              b.state(now) != BenefitState.expired &&
+              b.state(now) != BenefitState.usedUp &&
+              (!expiringOnly ||
+                  (b.daysLeft(now) != null &&
+                      b.daysLeft(now)! >= 0 &&
+                      b.daysLeft(now)! <= expiringSoonDays)))
+            b,
+      ]..sort((a, b) {
+        final ad = a.daysLeft(now), bd = b.daysLeft(now);
+        if (ad != bd) {
+          if (ad == null) return 1;
+          if (bd == null) return -1;
+          return ad.compareTo(bd);
+        }
+        return a.cardLabel.compareTo(b.cardLabel);
+      });
+  if (live.isEmpty) return null;
+  final shown = live.take(6).toList();
+  final soon = live.first.daysLeft(now);
+  final atRisk = live
+      .where(
+        (b) => b.daysLeft(now) != null && b.daysLeft(now)! <= expiringSoonDays,
+      )
+      .fold<int>(0, (a, b) => a + (b.valueMinor ?? 0));
+  String trailing(BenefitItem b) {
+    final days = b.daysLeft(now);
+    if (days != null && days <= expiringSoonDays) {
+      return days == 0
+          ? 'expires today'
+          : days == 1
+          ? 'expires tomorrow'
+          : 'expires in ${days}d';
+    }
+    final left = b.countLeft;
+    if (left != null) return '$left left';
+    if (b.countTotal != null) {
+      return '${b.countTotal} per ${b.countPeriod ?? 'period'}';
+    }
+    final spendLeft = b.spendLeftMinor;
+    if (spendLeft != null && spendLeft > 0) {
+      return '${_money(spendLeft / 100)} to unlock';
+    }
+    if (b.valueMinor != null && b.valueMinor! > 0) {
+      return _money(b.valueMinor! / 100);
+    }
+    return 'ready';
+  }
+
+  return AnswerCard(
+    eyebrow: expiringOnly
+        ? 'BENEFITS · EXPIRING IN $expiringSoonDays DAYS'
+        : all
+        ? 'BENEFITS · YOUR CARDS'
+        : 'BENEFITS · ${benefitKindTitle(kind).toUpperCase()}',
+    headline: soon != null && soon <= 7
+        ? 'Use it or lose it: ${live.first.title} '
+              '${soon == 0
+                  ? 'expires today'
+                  : soon == 1
+                  ? 'expires tomorrow'
+                  : 'expires in $soon days'}'
+              '${atRisk > 0 ? ' · at least ${_money(atRisk / 100)} at risk' : ''}'
+        : '${live.length} ${all ? 'benefit' : benefitKindTitle(kind).toLowerCase()}'
+              '${live.length == 1 ? '' : 's'} on your cards'
+              '${live.length > shown.length ? ' · showing ${shown.length}' : ''}',
+    rows: [
+      for (final b in shown)
+        AnswerRow(
+          name: b.title,
+          amountMinor: b.valueMinor ?? 0,
+          date: b.expiresOn,
+          kind: AnswerRowKind.bank,
+          issuer: b.cardLabel,
+          detail: [
+            b.cardLabel,
+            if (b.countLeft != null)
+              '${b.countLeft} of ${b.countTotal} left'
+            else if (b.countTotal != null)
+              '${b.countTotal} per ${b.countPeriod ?? 'period'}, '
+                  'used not tracked yet'
+            else if (b.detail.isNotEmpty)
+              b.detail,
+            if (b.isStale(now)) 'check with your bank',
+          ].join(' · '),
+          trailingLabel: trailing(b),
+          trailingUrgent: b.daysLeft(now) != null && b.daysLeft(now)! <= 7,
+        ),
+    ],
+    provenance: 'From your Benefits wallet · checked on this phone',
+    asOf: now,
+    filters: const [
+      AnswerFilter('All', null),
+      AnswerFilter('Expiring in 30 days', expiringSoonDays),
+    ],
+    followUps: const [
+      'Any vouchers expiring?',
+      'Do I have any lounge visits left?',
+    ],
+    totalLabel: 'Benefits',
+    rowNoun: 'benefit',
+    showTotal: false,
+    confidence: 'Catalog perks can change — stale ones say check your bank',
   );
 }

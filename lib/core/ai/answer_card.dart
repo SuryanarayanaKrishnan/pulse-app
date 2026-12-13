@@ -16,6 +16,8 @@ class AnswerRow {
     this.detail,
     this.issuer,
     this.categoryId,
+    this.trailingLabel,
+    this.trailingUrgent = false,
   });
   final String name;
 
@@ -34,6 +36,12 @@ class AnswerRow {
   /// every merchant and every category row as Bills, which could also pick
   /// the wrong shop logo domain).
   final String? categoryId;
+
+  /// Shown instead of the amount when the row's point is not money
+  /// (a benefit: "3 left", "expires in 5d"). Null = show the amount.
+  /// Never put a made-up AED figure where this belongs.
+  final String? trailingLabel;
+  final bool trailingUrgent;
 }
 
 class AnswerFilter {
@@ -58,6 +66,7 @@ class AnswerCard {
     this.rowNoun = 'payment',
     this.confidence = 'Exact from your records',
     this.sumRows = true,
+    this.showTotal = true,
   });
 
   /// e.g. "DUE · 13–27 DEC"
@@ -84,6 +93,10 @@ class AnswerCard {
   /// False for ranked answers (best card): the big number is the top
   /// row, never a sum of alternatives.
   final bool sumRows;
+
+  /// False when there is no honest money total (benefits): the headline
+  /// is the hero and no AED 0 total/footer is printed.
+  final bool showTotal;
 
   List<AnswerRow> rowsFor(AnswerFilter? f) {
     if (f?.withinDays == null) return rows;
