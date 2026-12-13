@@ -79,6 +79,7 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
       try {
         await ref.read(receiptServiceProvider)?.scan();
         ref.invalidate(receiptsWaitingProvider);
+        ref.invalidate(heldReceiptsDueProvider);
       } on Object {
         // Receipts retry on the next fill; bank mail already landed.
       }
