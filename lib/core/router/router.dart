@@ -260,6 +260,8 @@ GoRouter buildRouter({
                   Routes.setupVoice,
                   Routes.setupMoney,
                   Routes.budgetSetup,
+                  // "Move from a sheet or another app" in Fill past months.
+                  Routes.budgetImport,
                 }.contains(loc) ||
                 loc.startsWith('${Routes.captureGuide}/')
             ? null
