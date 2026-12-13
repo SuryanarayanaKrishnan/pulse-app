@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ai/ai_memory.dart';
@@ -9,6 +10,7 @@ import '../../core/ai/ai_settings.dart';
 import '../../core/ai/model_catalog.dart';
 import '../../core/ai/sms_fallback.dart';
 import '../../core/engine/sms_parser.dart';
+import '../../core/entitlement/entitlement.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
@@ -129,7 +131,32 @@ class _ModelSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tt = context.tt;
     final ctl = ref.read(aiModelProvider.notifier);
+    final plus = ref.watch(canUseProvider(PlusFeature.aiSummaries));
     switch (state) {
+      // Without Plus, the model is not offered: send them to Plus first, and
+      // the download comes after (Surya, 2026-12-13).
+      case AiNotInstalled() || AiFailed() when !plus:
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'The on-device AI comes with Pulse Plus. Once you have Plus, '
+                'download it here, once, over Wi-Fi. Bank texts, emails, '
+                'statements and voice all work without it.',
+                key: const Key('ai_needs_plus'),
+                style: tt.bodyMedium,
+              ),
+              const SizedBox(height: Space.md),
+              PrimaryButton(
+                key: const Key('ai_see_plus'),
+                label: 'See Plus',
+                onPressed: () => context.push(Routes.plus),
+              ),
+            ],
+          ),
+        );
       case AiInstalled(:final option):
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,7 +168,10 @@ class _ModelSection extends ConsumerWidget {
                   key: const Key('ai_model_installed'),
                   leading: const IconWell(Icons.check_circle_outline_rounded),
                   title: option.label,
-                  subtitle: 'Downloaded, ${option.sizeMb} MB',
+                  subtitle: plus
+                      ? 'Downloaded, ${option.sizeMb} MB'
+                      : 'Downloaded, ${option.sizeMb} MB. Starts working '
+                            'with Plus.',
                   trailing: TextButton(
                     key: const Key('ai_remove'),
                     onPressed: ctl.remove,

@@ -6,6 +6,7 @@ import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/ai/ai_providers.dart';
 import 'package:pulse/core/ai/ai_settings.dart';
+import 'package:pulse/core/entitlement/entitlement.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
@@ -13,7 +14,11 @@ import 'package:pulse/features/auth/session.dart';
 
 import 'ai_providers_test.dart' show FakeRuntime, big, tiny;
 
-Future<ProviderContainer> open(WidgetTester tester, DeviceProfile p) async {
+Future<ProviderContainer> open(
+  WidgetTester tester,
+  DeviceProfile p, {
+  bool plus = true,
+}) async {
   PulseTheme.useGoogleFonts = false;
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -27,6 +32,7 @@ Future<ProviderContainer> open(WidgetTester tester, DeviceProfile p) async {
           MockPulseRepository(latency: Duration.zero),
         ),
         kvStoreProvider.overrideWithValue(MemoryKvStore()),
+        canUseProvider(PlusFeature.aiSummaries).overrideWithValue(plus),
         modelRuntimeProvider.overrideWithValue(rt),
         deviceProfileProvider.overrideWith((ref) async => p),
         sessionProvider.overrideWith(
@@ -91,5 +97,16 @@ void main() {
     expect(c.read(aiPreferenceProvider), AiPreference.off);
     expect(c.read(aiAllowedProvider), isFalse);
     expect(find.byKey(const Key('ai_model_installed')), findsNothing);
+  });
+
+  testWidgets('without Plus: no download, a way to Plus instead', (
+    tester,
+  ) async {
+    final c = await open(tester, big, plus: false);
+    expect(find.byKey(const Key('ai_needs_plus')), findsOneWidget);
+    expect(find.byKey(const Key('ai_see_plus')), findsOneWidget);
+    expect(find.byKey(const Key('ai_download_qwen2.5-1.5b')), findsNothing);
+    expect(find.byKey(const Key('ai_download_qwen2.5-0.5b')), findsNothing);
+    expect(c.read(aiAllowedProvider), isFalse);
   });
 }

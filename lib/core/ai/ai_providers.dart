@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../bugreport/bug_log.dart';
 import '../../capture/providers.dart';
+import '../entitlement/entitlement.dart';
 import 'ai_settings.dart';
 import 'engine/edge_engine.dart';
 import 'gated_model.dart';
@@ -185,13 +186,18 @@ final aiModelProvider = NotifierProvider<AiModelController, AiModelState>(
   AiModelController.new,
 );
 
-/// The one yes/no: switch, phone and model all agree.
+/// The one yes/no: Plus, switch, phone and model all agree. The on-device
+/// AI is a Plus feature (Surya, 2026-12-13): without Plus it is not offered
+/// for download, and a model already on the phone waits unused until Plus.
+/// Everything else (bank texts, emails, statements, voice) works without it.
 final aiAllowedProvider = Provider<bool>(
-  (ref) => aiAllowed(
-    preference: ref.watch(aiPreferenceProvider),
-    tier: ref.watch(aiTierProvider),
-    modelInstalled: ref.watch(aiModelProvider) is AiInstalled,
-  ),
+  (ref) =>
+      ref.watch(canUseProvider(PlusFeature.aiSummaries)) &&
+      aiAllowed(
+        preference: ref.watch(aiPreferenceProvider),
+        tier: ref.watch(aiTierProvider),
+        modelInstalled: ref.watch(aiModelProvider) is AiInstalled,
+      ),
 );
 
 /// The model the app uses. Asks the switch on every call.

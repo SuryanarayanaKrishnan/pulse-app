@@ -153,7 +153,11 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
             child: switch (access) {
               AssistantAccess.needsPlus => _Gate(
                 key: const Key('assistant_needs_plus'),
-                text: 'The assistant is part of Pulse Plus. In this beta the payment is a test and nothing is charged.',
+                text:
+                    'Ask Pulse is part of Pulse Plus. With Plus, Pulse downloads '
+                    'its on-device AI once, and your questions never leave your '
+                    'phone. In this beta the payment is a test and nothing is '
+                    'charged.',
                 label: 'See Plus',
                 onTap: () => _open(Routes.plus),
               ),
