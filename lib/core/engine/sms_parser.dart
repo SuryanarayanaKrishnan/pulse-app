@@ -141,7 +141,7 @@ bool isPaymentReminder(String text) =>
 
 final _noticeWords = RegExp(
   r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|(?<!\b(?:available|avail\.?|avl\.?) )\b(?:daily|monthly|transaction|transfer|spending|cash|withdrawal|card|credit) limit\b[^.]{0,40}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'
-  r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
+  r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe|exchange rates?|fx rates?|send money home)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
   caseSensitive: false,
 );
 
@@ -266,7 +266,19 @@ final _cameBack = RegExp(
 /// True when the alert names an amount but no money moved.
 /// Read sentence by sentence: a real alert with a line about later
 /// ("Cashback will be credited next month") still books.
+final _futureReflect = RegExp(
+  r'\b(?:funds|amount|money|it) will (?:reflect|be reflected|appear|be credited)\b|\bwill reflect in\b',
+  caseSensitive: false,
+);
+
 bool isNoMoneyMoved(String text) {
+  // A reversal whose funds "will reflect in 3-5 days" has not landed yet:
+  // booking the credit now invents money if the purchase never booked.
+  // The statement adds it when it lands (thread C held-out).
+  if (_futureReflect.hasMatch(text) &&
+      RegExp(r'\brevers(?:ed|al)\b', caseSensitive: false).hasMatch(text)) {
+    return true;
+  }
   if (!_noMoneyMoved.hasMatch(text) || _cameBack.hasMatch(text)) return false;
   final parts = text.split(_sentenceEnd);
   return !parts.any(
@@ -386,6 +398,22 @@ final List<Template> commonTemplates = [
   // ASCII and AED first (normaliseArabicAlert).
   tpl(
     '(?:عملية )?شراء[^\\d]{0,40}?{AMT}[^\\d]{0,60}?(?:المنتهية|المنتهي|رقم)[^\\d]{0,12}{L4}\\s*(?:لدى|عند|في|من)\\s+$_arMerchant',
+  ),
+  // "تم خصم مبلغ AED 250.00 من بطاقتك المنتهية بـ 1234 لدى لولو" (a debit
+  // said as a deduction, no "purchase" word; thread C held-out).
+  tpl(
+    '(?:تم )?خصم (?:مبلغ )?{AMT}[^\\d]{0,60}?(?:المنتهية|المنتهي|رقم)[^\\d]{0,12}{L4}\\s*(?:لدى|عند|في|من)\\s+$_arMerchant',
+  ),
+  // "تم إيداع مبلغ AED 5,000.00 في حسابك المنتهي بـ 5678" (a deposit).
+  tpl(
+    '(?:تم )?(?:إيداع|ايداع|إضافة|اضافة) (?:مبلغ )?{AMT}[^\\d]{0,60}?(?:المنتهية|المنتهي|رقم)[^\\d]{0,12}{L4}',
+    _cr,
+  ),
+  // A fee names its own amount first and the VAT slice second ("Late
+  // payment fee of AED 230.00 plus VAT AED 11.50 charged to card ending
+  // 1234"): read the fee, never the VAT part (thread C held-out).
+  tpl(
+    r'(?:late payment |annual |monthly |card |service |processing |foreign transaction )?fee of {AMT}(?:[^.]{0,60}?(?:card|account|a/c)[^.]{0,20}?{L4})?',
   ),
   // "Your debit card XXX1234 linked to acc. XXX5678 was used for AED25.00 on
   // Mar 12 2026 09:30 at SPINNEYS,AE" (ADCB).

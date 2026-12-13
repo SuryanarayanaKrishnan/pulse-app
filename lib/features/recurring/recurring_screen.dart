@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
-import '../../core/engine/recurring.dart' show customEveryDays;
+import '../../core/engine/recurring.dart' show Series, customEveryDays;
 import '../../core/engine/recurring_plan.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
@@ -434,7 +434,7 @@ class _StoppedRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stopped = [
+    final stopped = <Series>[
       for (final s in ref.watch(recurringSeriesProvider).value ?? const [])
         if (s.stopped) s,
     ];
@@ -447,7 +447,7 @@ class _StoppedRow extends ConsumerWidget {
             key: const Key('rec_stopped'),
             leading: const IconWell(Icons.block_outlined),
             title: 'Stopped',
-            subtitle: '${stopped.length} you stopped',
+            subtitle: _stoppedLine(stopped),
             chevron: true,
             onTap: () => showStoppedRecurring(context),
           ),
@@ -455,4 +455,14 @@ class _StoppedRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// "2 you stopped", "1 paused", "2 you stopped, 1 paused".
+String _stoppedLine(List<Series> stopped) {
+  final paused = stopped.where((s) => s.pausedUntil != null).length;
+  final gone = stopped.length - paused;
+  return [
+    if (gone > 0) '$gone you stopped',
+    if (paused > 0) '$paused paused',
+  ].join(', ');
 }

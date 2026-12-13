@@ -282,7 +282,8 @@ class AiReviewer {
         continue;
       }
       try {
-        await repo.recategorise(t.id, to);
+        // Pulse's own pick, not the person's: it stays open to detection.
+        await repo.recategorise(t.id, to, byYou: false);
       } on Object {
         skipped++;
         continue;

@@ -160,6 +160,92 @@ void main() {
     expect(back.single.status, 'active');
   });
 
+  test('paused: out of totals until the day it starts again', () {
+    const pause = RecOverride(
+      key: 'example stream',
+      stoppedOn: CalDate(2026, 11, 10),
+      pausedUntil: CalDate(2027, 1, 10),
+    );
+    expect(pause.paused, isTrue);
+    final s = applyOverrides(detected, const [pause], _today).single;
+    expect(s.stopped, isTrue);
+    expect(s.status, 'lapsed');
+    expect(s.pausedUntil, const CalDate(2027, 1, 10));
+    expect(s.nextExpectedOn, const CalDate(2027, 1, 10));
+    expect(s.edited, isFalse);
+    final radar = buildRadar(series: [s], candidates: const [], today: _today);
+    expect(radar.items, isEmpty);
+    final month = planMonth(
+      series: [s],
+      charges: _stream(),
+      today: _today,
+      anyDay: const CalDate(2026, 12, 1),
+    );
+    expect(month.items, isEmpty);
+
+    // The day it starts again: back, next charge that day.
+    final back = applyOverrides(detected, const [
+      pause,
+    ], const CalDate(2027, 1, 10)).single;
+    expect(back.stopped, isFalse);
+    expect(back.pausedUntil, isNull);
+    expect(back.status, 'active');
+    expect(back.nextExpectedOn, const CalDate(2027, 1, 10));
+
+    // Long after, with no charge seen: the next one rolls on from that day.
+    final later = applyOverrides(detected, const [
+      pause,
+    ], const CalDate(2027, 2, 12)).single;
+    expect(later.stopped, isFalse);
+    expect(later.nextExpectedOn, const CalDate(2027, 3, 10));
+
+    // A charge during the pause ends it early.
+    final charged = detect([
+      ..._stream(),
+      _c(const CalDate(2026, 12, 3), 3900, 'example stream'),
+    ], const CalDate(2026, 12, 5));
+    final early = applyOverrides(charged, const [
+      pause,
+    ], const CalDate(2026, 12, 5)).single;
+    expect(early.stopped, isFalse);
+    expect(early.pausedUntil, isNull);
+    expect(early.status, 'active');
+  });
+
+  test('a hand-added one can be paused too', () {
+    const o = RecOverride(
+      key: 'example gym',
+      manual: true,
+      name: 'Example Gym',
+      amountMinor: 25000,
+      nextOn: CalDate(2026, 10, 1),
+      stoppedOn: CalDate(2026, 11, 10),
+      pausedUntil: CalDate(2027, 2, 1),
+    );
+    final s = applyOverrides(const [], const [o], _today).single;
+    expect(s.stopped, isTrue);
+    expect(s.pausedUntil, const CalDate(2027, 2, 1));
+    final back = applyOverrides(const [], const [
+      o,
+    ], const CalDate(2027, 2, 3)).single;
+    expect(back.stopped, isFalse);
+    expect(back.nextExpectedOn, const CalDate(2027, 3, 1));
+  });
+
+  test('stopping or resuming clears a pause', () {
+    const o = RecOverride(
+      key: 'k',
+      stoppedOn: CalDate(2026, 11, 10),
+      pausedUntil: CalDate(2027, 1, 10),
+    );
+    expect(o.copyWith(clearStopped: true).pausedUntil, isNull);
+    final stopped = o
+        .copyWith(clearStopped: true)
+        .copyWith(stoppedOn: const CalDate(2026, 11, 12));
+    expect(stopped.paused, isFalse);
+    expect(stopped.stoppedOn, const CalDate(2026, 11, 12));
+  });
+
   test('hand-added ones show in the month, the radar and the reminders', () {
     final series = applyOverrides(detected, const [
       RecOverride(
@@ -175,7 +261,11 @@ void main() {
     final gym = month.upcoming.where((i) => i.title == 'Example Gym');
     expect(gym.single.amountMinor, 25000);
     expect(gym.single.dueOn, const CalDate(2026, 11, 20));
-    final radar = buildRadar(series: series, candidates: const [], today: _today);
+    final radar = buildRadar(
+      series: series,
+      candidates: const [],
+      today: _today,
+    );
     expect(radar.items.map((i) => i.merchant), contains('Example Gym'));
     final reminders = renewalReminders(
       radar,
@@ -187,10 +277,8 @@ void main() {
 
   test('a typed price clears the price-rise hint', () {
     final rising = detect([
-      for (final m in [7, 8, 9])
-        _c(CalDate(2026, m, 3), 1200, 'example cloud'),
-      for (final m in [10, 11])
-        _c(CalDate(2026, m, 3), 1500, 'example cloud'),
+      for (final m in [7, 8, 9]) _c(CalDate(2026, m, 3), 1200, 'example cloud'),
+      for (final m in [10, 11]) _c(CalDate(2026, m, 3), 1500, 'example cloud'),
     ], _today);
     expect(rising.single.priceIncrease, isNotNull);
     final s = applyOverrides(rising, const [

@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai/answer_card.dart';
+import '../../core/ai/ask_history.dart';
 import '../../core/ai/assistant_providers.dart';
+import '../../data/models.dart' show SpendCategory;
 import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
@@ -44,6 +47,7 @@ class AssistantSheet extends ConsumerStatefulWidget {
 }
 
 class _AssistantSheetState extends ConsumerState<AssistantSheet> {
+  bool _showHistory = false;
   final _text = TextEditingController();
   final _scroll = ScrollController();
   late final AssistantChatController _chat;
@@ -133,12 +137,21 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                     ],
                   ),
                 ),
+                IconButton(
+                  key: const Key('assistant_history'),
+                  tooltip: 'Past chats',
+                  icon: const Icon(Icons.history_rounded),
+                  onPressed: () => setState(() => _showHistory = !_showHistory),
+                ),
                 if (chat.lines.isNotEmpty)
                   IconButton(
                     key: const Key('assistant_clear'),
-                    tooltip: 'Start over',
-                    icon: const Icon(Icons.refresh_rounded),
-                    onPressed: ref.read(assistantChatProvider.notifier).clear,
+                    tooltip: 'New chat',
+                    icon: const Icon(Icons.edit_square),
+                    onPressed: () {
+                      setState(() => _showHistory = false);
+                      ref.read(assistantChatProvider.notifier).clear();
+                    },
                   ),
                 IconButton(
                   tooltip: 'Close',
@@ -167,6 +180,20 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                 label: 'Set up on-device AI',
                 onTap: () => _open(Routes.ai),
               ),
+              AssistantAccess.ready when _showHistory => _History(
+                chat: chat,
+                onRestore: (r) {
+                  setState(() => _showHistory = false);
+                  ref.read(assistantChatProvider.notifier).restore(r);
+                },
+                onDelete: ref
+                    .read(assistantChatProvider.notifier)
+                    .deleteHistory,
+                onNew: () {
+                  setState(() => _showHistory = false);
+                  ref.read(assistantChatProvider.notifier).clear();
+                },
+              ),
               AssistantAccess.ready => _Chat(
                 chat: chat,
                 scroll: _scroll,
@@ -174,6 +201,10 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                   _text.text = s;
                   _send();
                 },
+                onCancel: ref.read(assistantChatProvider.notifier).cancelAsk,
+                onCorrect: () => _text.text = 'That is not right: ',
+                onResume: (r) =>
+                    ref.read(assistantChatProvider.notifier).restore(r),
               ),
             },
           ),
@@ -224,6 +255,133 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
   }
 }
 
+/// Past chats: grouped, searchable, swipe or long-press to delete.
+/// On this phone only, kept 30 days, never synced.
+class _History extends StatefulWidget {
+  const _History({
+    required this.chat,
+    required this.onRestore,
+    required this.onDelete,
+    required this.onNew,
+  });
+  final AssistantChat chat;
+  final void Function(AskChatRecord) onRestore;
+  final void Function(String) onDelete;
+  final VoidCallback onNew;
+  @override
+  State<_History> createState() => _HistoryState();
+}
+
+class _HistoryState extends State<_History> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final tt = context.tt;
+    final now = DateTime.now();
+    final chats = [
+      for (final r in widget.chat.history)
+        if (r.matches(_query)) r,
+    ];
+    final groups = <String, List<AskChatRecord>>{};
+    for (final r in chats) {
+      groups.putIfAbsent(askHistoryGroup(r.at, now), () => []).add(r);
+    }
+    return ListView(
+      padding: const EdgeInsets.all(Space.gutter),
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Past chats', style: tt.titleMedium)),
+            Pill('New chat', icon: Icons.add_rounded, onTap: widget.onNew),
+          ],
+        ),
+        const SizedBox(height: Space.sm),
+        Text(
+          'Kept on this phone only for 30 days. Never synced or sent anywhere.',
+          style: tt.bodySmall?.copyWith(color: c.textSecondary),
+        ),
+        const SizedBox(height: Space.md),
+        TextField(
+          key: const Key('assistant_history_search'),
+          onChanged: (v) => setState(() => _query = v),
+          decoration: const InputDecoration(
+            hintText: 'Search past chats',
+            prefixIcon: Icon(Icons.search_rounded),
+          ),
+        ),
+        if (chats.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xl),
+            child: Text(
+              _query.isEmpty ? 'No past chats yet.' : 'Nothing matches that.',
+              style: tt.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
+          ),
+        for (final group in groups.entries) ...[
+          const SizedBox(height: Space.lg),
+          Text(
+            group.key.toUpperCase(),
+            style: tt.labelSmall?.copyWith(
+              color: c.textSecondary,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          for (final r in group.value)
+            Dismissible(
+              key: Key('assistant_history_${r.id}'),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: Space.lg),
+                color: c.negative.withValues(alpha: 0.14),
+                child: Icon(Icons.delete_outline_rounded, color: c.negative),
+              ),
+              onDismissed: (_) => widget.onDelete(r.id),
+              child: InkWell(
+                onTap: () => widget.onRestore(r),
+                onLongPress: () => widget.onDelete(r.id),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.md),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              r.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              r.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.bodySmall?.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: c.textTertiary),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
 class _Gate extends StatelessWidget {
   const _Gate({
     super.key,
@@ -254,47 +412,130 @@ class _Gate extends StatelessWidget {
   );
 }
 
-const _suggestions = [
-  'Move my last Starbucks payment to Eating out',
-  'Which subscriptions should I look at?',
-  'Add a Pets category and set its budget to 300',
-  'Show me the Budget screen',
-];
-
 class _Chat extends StatelessWidget {
-  const _Chat({required this.chat, required this.scroll, required this.onPick});
+  const _Chat({
+    required this.chat,
+    required this.scroll,
+    required this.onPick,
+    required this.onCancel,
+    required this.onCorrect,
+    required this.onResume,
+  });
   final AssistantChat chat;
   final ScrollController scroll;
   final void Function(String) onPick;
+  final VoidCallback onCancel;
+  final VoidCallback onCorrect;
+  final void Function(AskChatRecord) onResume;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
     final tt = context.tt;
     if (chat.lines.isEmpty) {
+      final hour = DateTime.now().hour;
+      final greeting = hour < 12
+          ? 'Good morning'
+          : hour < 18
+          ? 'Good afternoon'
+          : 'Good evening';
+      final prompts = <(IconData, String)>[
+        (Icons.event_note_rounded, "What's due in the next 14 days?"),
+        (Icons.credit_card_rounded, 'Which card should I use for dining?'),
+        (Icons.savings_rounded, 'How much cashback did I earn this month?'),
+        (Icons.flight_takeoff_rounded, 'Do I have any lounge visits left?'),
+        (Icons.receipt_long_rounded, 'Add AED 45 at Example Cafe'),
+        (Icons.subscriptions_rounded, 'Which subscriptions should I look at?'),
+      ];
       return ListView(
         padding: const EdgeInsets.all(Space.gutter),
         children: [
+          Text(greeting, style: tt.titleLarge),
+          const SizedBox(height: Space.xs),
           Text(
-            'Try one of these',
-            style: tt.labelLarge?.copyWith(color: c.textSecondary),
+            'Ask about your money, or tell Pulse to add a spend. '
+            'It runs on this phone and shows its working.',
+            style: tt.bodyMedium?.copyWith(color: c.textSecondary),
+          ),
+          if (chat.history.isNotEmpty) ...[
+            const SizedBox(height: Space.lg),
+            Text(
+              'PICK UP WHERE YOU LEFT OFF',
+              style: tt.labelSmall?.copyWith(
+                color: c.textSecondary,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: Space.sm),
+            InkWell(
+              borderRadius: BorderRadius.circular(Radii.md),
+              onTap: () => onResume(chat.history.first),
+              child: Container(
+                padding: const EdgeInsets.all(Space.md),
+                decoration: BoxDecoration(
+                  color: c.surfaceElevated,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.history_rounded, color: c.accent),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            chat.history.first.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tt.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            chat.history.first.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tt.bodySmall?.copyWith(
+                              color: c.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: c.textTertiary),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.lg),
+          Text(
+            'TRY ASKING',
+            style: tt.labelSmall?.copyWith(
+              color: c.textSecondary,
+              letterSpacing: 1.2,
+            ),
           ),
           const SizedBox(height: Space.sm),
-          for (final s in _suggestions)
+          for (final (icon, prompt) in prompts)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.sm),
               child: InkWell(
                 borderRadius: BorderRadius.circular(Radii.md),
-                onTap: () => onPick(s),
+                onTap: () => onPick(prompt),
                 child: Container(
                   padding: const EdgeInsets.all(Space.md),
                   decoration: BoxDecoration(
-                    color: c.surfaceElevated,
+                    color: c.surface,
+                    border: Border.all(color: c.border, width: 0.5),
                     borderRadius: BorderRadius.circular(Radii.md),
                   ),
                   child: Row(
                     children: [
-                      Expanded(child: Text(s, style: tt.bodyMedium)),
+                      Icon(icon, size: 20, color: c.accent),
+                      const SizedBox(width: Space.md),
+                      Expanded(child: Text(prompt, style: tt.bodyMedium)),
                       Icon(
                         Icons.north_east_rounded,
                         size: 16,
@@ -305,6 +546,20 @@ class _Chat extends StatelessWidget {
                 ),
               ),
             ),
+          const SizedBox(height: Space.sm),
+          Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, size: 16, color: c.positive),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text(
+                  'On-device AI. Questions and chats stay on this phone; '
+                  'Pulse asks before changing anything.',
+                  style: tt.bodySmall?.copyWith(color: c.textSecondary),
+                ),
+              ),
+            ],
+          ),
         ],
       );
     }
@@ -312,44 +567,122 @@ class _Chat extends StatelessWidget {
       controller: scroll,
       padding: const EdgeInsets.all(Space.lg),
       children: [
-        for (final l in chat.lines) _Bubble(line: l),
-        if (chat.busy)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.sm),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: c.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: Space.sm),
-                Expanded(
-                  child: Text(
-                    '${chat.step ?? 'Thinking on this phone'}…',
-                    key: const Key('assistant_step'),
-                    style: tt.bodySmall?.copyWith(color: c.textSecondary),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        for (final l in chat.lines)
+          _Bubble(line: l, onPick: onPick, onCorrect: onCorrect),
+        if (chat.busy) _Working(chat: chat, onCancel: onCancel),
       ],
     );
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.line});
-  final ChatLine line;
+/// Live, honest progress: only steps that really ran, ticked as they
+/// finish, current step spinning, then a skeleton of the answer card.
+/// No invented percentages, no fake steps.
+class _Working extends StatelessWidget {
+  const _Working({required this.chat, required this.onCancel});
+  final AssistantChat chat;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
     final tt = context.tt;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    Widget row(Widget mark, String label, {bool dim = false}) => Padding(
+      padding: const EdgeInsets.only(bottom: Space.sm),
+      child: Row(
+        children: [
+          SizedBox(width: 20, height: 20, child: Center(child: mark)),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Text(
+              label,
+              style: tt.bodyMedium?.copyWith(
+                color: dim ? c.textSecondary : c.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      liveRegion: true,
+      label: chat.step ?? 'Thinking on this phone',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final done in chat.stepsDone)
+            row(
+              Icon(Icons.check_circle_rounded, size: 18, color: c.positive),
+              done,
+              dim: true,
+            ),
+          row(
+            reduced
+                ? Icon(Icons.more_horiz_rounded, size: 18, color: c.accent)
+                : SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: c.accent,
+                    ),
+                  ),
+            '${chat.step ?? 'Thinking on this phone'}…',
+          ),
+          const SizedBox(height: Space.sm),
+          // Skeleton of the coming answer card (static if reduced motion
+          // is on: Skeleton shimmers, so show plain blocks instead).
+          if (reduced)
+            Container(
+              height: 120,
+              decoration: BoxDecoration(
+                color: c.surfaceElevated,
+                borderRadius: BorderRadius.circular(Radii.lg),
+              ),
+            )
+          else
+            const Skeleton(height: 120, radius: Radii.lg),
+          const SizedBox(height: Space.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Pill('Stop', icon: Icons.stop_rounded, onTap: onCancel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({
+    required this.line,
+    required this.onPick,
+    required this.onCorrect,
+  });
+  final ChatLine line;
+  final void Function(String) onPick;
+  final VoidCallback onCorrect;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final tt = context.tt;
+    if (!line.mine && line.card != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: Space.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(line.card!.headline, style: tt.titleMedium),
+            const SizedBox(height: Space.sm),
+            _AnswerCardView(card: line.card!),
+            _HowWorked(line: line),
+            _FollowUps(card: line.card!, onPick: onPick, onCorrect: onCorrect),
+          ],
+        ),
+      );
+    }
     return Align(
       alignment: line.mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -384,8 +717,214 @@ class _Bubble extends StatelessWidget {
                 ],
               ),
             ],
+            if (!line.mine) _HowWorked(line: line),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "How I worked this out · N checks · Ts" — expandable, real steps only.
+class _HowWorked extends StatelessWidget {
+  const _HowWorked({required this.line});
+  final ChatLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    if (line.checks.isEmpty) return const SizedBox.shrink();
+    final secs = line.elapsed == null
+        ? ''
+        : ' · ${(line.elapsed!.inMilliseconds / 1000).toStringAsFixed(line.elapsed!.inMilliseconds < 10000 ? 1 : 0)}s';
+    return DisclosureSection(
+      title: 'How I worked this out',
+      summary:
+          '${line.checks.length} check${line.checks.length == 1 ? '' : 's'}$secs · on this phone',
+      children: [
+        for (final check in line.checks)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xs),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 16,
+                  color: context.pc.positive,
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(child: Text(check, style: context.tt.bodySmall)),
+              ],
+            ),
+          ),
+        Text(
+          'Numbers come from your records on this phone, not the model. '
+          'If a row looks wrong, tap “That’s not right”.',
+          style: context.tt.bodySmall?.copyWith(
+            color: context.pc.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FollowUps extends StatelessWidget {
+  const _FollowUps({
+    required this.card,
+    required this.onPick,
+    required this.onCorrect,
+  });
+  final AnswerCard card;
+  final void Function(String) onPick;
+  final VoidCallback onCorrect;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.sm),
+    child: Wrap(
+      spacing: Space.sm,
+      runSpacing: Space.sm,
+      children: [
+        for (final f in card.followUps) Pill(f, onTap: () => onPick(f)),
+        Pill('That’s not right', icon: Icons.flag_outlined, onTap: onCorrect),
+      ],
+    ),
+  );
+}
+
+const _monthsShort = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+];
+
+/// The structured answer: eyebrow, big total, filter chips, then a
+/// date | logo | name | amount table with a summed total footer.
+class _AnswerCardView extends StatefulWidget {
+  const _AnswerCardView({required this.card});
+  final AnswerCard card;
+  @override
+  State<_AnswerCardView> createState() => _AnswerCardViewState();
+}
+
+class _AnswerCardViewState extends State<_AnswerCardView> {
+  int _filter = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final tt = context.tt;
+    final card = widget.card;
+    final f = card.filters.isEmpty ? null : card.filters[_filter];
+    final rows = card.rowsFor(f);
+    return Container(
+      key: const Key('assistant_answer_card'),
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: c.border, width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            card.eyebrow,
+            style: tt.labelSmall?.copyWith(
+              color: c.textSecondary,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          AmountText(card.totalMinorFor(f) / 100, size: 34, animate: false),
+          if (card.filters.length > 1) ...[
+            const SizedBox(height: Space.md),
+            Wrap(
+              spacing: Space.sm,
+              children: [
+                for (var i = 0; i < card.filters.length; i++)
+                  Pill(
+                    '${card.filters[i].label} ${card.rowsFor(card.filters[i]).length}',
+                    selected: i == _filter,
+                    onTap: () => setState(() => _filter = i),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: Space.md),
+          for (final r in rows) ...[
+            Row(
+              children: [
+                SizedBox(
+                  width: 40,
+                  child: r.date == null
+                      ? const SizedBox.shrink()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${r.date!.day}', style: tt.titleMedium),
+                            Text(
+                              _monthsShort[r.date!.month - 1],
+                              style: tt.labelSmall?.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+                MerchantMark(
+                  merchant: r.name.replaceAll(RegExp(r' ••\d+$'), ''),
+                  category: const SpendCategory('bills', 'Bills'),
+                  size: 36,
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(r.name, style: tt.bodyMedium),
+                      if (r.detail != null)
+                        Text(
+                          r.detail!,
+                          style: tt.bodySmall?.copyWith(color: c.textSecondary),
+                        ),
+                    ],
+                  ),
+                ),
+                AmountText(r.amountMinor / 100, size: 16, animate: false),
+              ],
+            ),
+            Divider(height: Space.lg, color: c.border),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${card.totalLabel.toUpperCase()} · ${rows.length} PAYMENT${rows.length == 1 ? '' : 'S'}',
+                  style: tt.labelSmall?.copyWith(
+                    color: c.textSecondary,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ),
+              AmountText(card.totalMinorFor(f) / 100, size: 17, animate: false),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            card.provenance,
+            style: tt.bodySmall?.copyWith(color: c.textSecondary),
+          ),
+        ],
       ),
     );
   }
@@ -641,12 +1180,19 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
   @override
   Widget build(BuildContext context) {
     final choices = <Widget>[
+      // The local AI is the headline, so inside the one expandable button
+      // Ask Pulse is the distinct choice: taller, indigo (series slot 3,
+      // white on it 7.7:1 light / 4.9:1 dark), and named for where it runs.
+      // Type it / Say it stay the calm accent. No second floating entry:
+      // the user chose one button that expands.
       _Fab(
         key: const Key('assistant_button'),
-        label: 'Ask Pulse',
+        label: 'Ask Pulse, on this phone',
         caption: 'Ask Pulse',
         icon: Icons.auto_awesome_rounded,
-        height: 48,
+        height: 56,
+        fill: context.pc.seriesAt(3),
+        ink: Colors.white,
         onTap: () => _pick(_ask),
       ),
       // Say it instead of typing: one tap, speak, done.
@@ -712,11 +1258,17 @@ class _Fab extends StatelessWidget {
     required this.onTap,
     required this.height,
     this.turned = false,
+    this.fill,
+    this.ink,
   });
   final String label;
 
   /// The "+" turns into an "x" while the choices are open.
   final bool turned;
+
+  /// Overrides for the headline choice (Ask Pulse); null = accent/onAccent.
+  final Color? fill;
+  final Color? ink;
 
   /// Null for a round, icon-only button.
   final String? caption;
@@ -728,7 +1280,7 @@ class _Fab extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final big = height >= 56;
-    final fg = c.onAccent;
+    final fg = ink ?? c.onAccent;
     return Semantics(
       button: true,
       label: label,
@@ -746,7 +1298,7 @@ class _Fab extends StatelessWidget {
               ? EdgeInsets.zero
               : EdgeInsets.symmetric(horizontal: big ? 22 : 16),
           decoration: BoxDecoration(
-            color: c.accent,
+            color: fill ?? c.accent,
             borderRadius: BorderRadius.circular(height / 2),
             boxShadow: [
               BoxShadow(

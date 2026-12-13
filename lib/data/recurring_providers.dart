@@ -13,6 +13,7 @@ import '../core/engine/subscriptions.dart';
 import '../core/engine/valuation.dart' show notificationIdFor;
 import '../core/household/household_engine.dart' show billShares;
 import '../household/household_providers.dart';
+import 'field_origins.dart' show txWires;
 import 'providers.dart';
 import 'recurring_service.dart';
 import 'repository.dart';
@@ -107,7 +108,8 @@ class RecurringOverridesNotifier extends AsyncNotifier<List<RecOverride>> {
     final today = ref.read(recurringTodayProvider);
     final base = was ?? RecOverride(key: s.key, manual: s.manual);
     final next = stopped
-        ? base.copyWith(stoppedOn: today)
+        // Stopped for good: a pause on it ends.
+        ? base.copyWith(clearStopped: true).copyWith(stoppedOn: today)
         : base.copyWith(clearStopped: true);
     final empty =
         !next.manual &&
@@ -123,6 +125,21 @@ class RecurringOverridesNotifier extends AsyncNotifier<List<RecOverride>> {
     } else {
       await _store.saveOverride(next);
     }
+    await _changed();
+  }
+
+  /// Pauses [s] from today until [until], when it starts again: it leaves
+  /// totals, upcoming bills and reminders until then. Resume early with
+  /// [setStopped] false.
+  Future<void> setPaused(Series s, CalDate until) async {
+    final was = (await _store.overrides())
+        .where((o) => o.key == s.key)
+        .firstOrNull;
+    final today = ref.read(recurringTodayProvider);
+    final base = was ?? RecOverride(key: s.key, manual: s.manual);
+    await _store.saveOverride(
+      base.copyWith(stoppedOn: today, pausedUntil: until),
+    );
     await _changed();
   }
 
@@ -179,6 +196,22 @@ final subBilledToProvider = FutureProvider<Map<String, (String, String)>>((
       latest[key] = t.date;
       out[key] = (t.cardId, t.accountLabel);
     }
+  }
+  return out;
+});
+
+/// The channels (stored wire names) that saw each merchant's payments, by
+/// merchant key: where a subscription was found ("From a bank text").
+final subSourcesProvider = FutureProvider<Map<String, Set<String>>>((
+  ref,
+) async {
+  final txs = await ref.watch(transactionsProvider.future);
+  final out = <String, Set<String>>{};
+  for (final t in txs) {
+    if (t.isIncome) continue;
+    final key = merchantKey(t.merchant);
+    if (key == null) continue;
+    (out[key] ??= <String>{}).addAll(txWires(t));
   }
   return out;
 });

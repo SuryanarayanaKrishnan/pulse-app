@@ -58,6 +58,11 @@ void main() {
       expect(used.length, greaterThanOrEqualTo(6));
     });
 
+    test('Arabic names wear Arabic initials, never ?', () {
+      expect(merchantMonogram('بيت المندي').initials, 'با');
+      expect(merchantMonogram('البيك').initials, 'ا');
+    });
+
     test('descriptor noise does not change identity', () {
       expect(
         merchantMonogram('POS CARREFOUR DUBAI AE 0123'),

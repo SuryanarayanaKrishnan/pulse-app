@@ -176,7 +176,11 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             label: 'Undo',
             onPressed: () async {
               for (final t in changed) {
-                await repo.recategorise(t.id, t.category);
+                await repo.recategorise(
+                  t.id,
+                  t.category,
+                  byYou: t.categoryByYou,
+                );
               }
               await repo.setReviewed([
                 for (final t in changed)
