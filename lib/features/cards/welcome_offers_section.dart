@@ -31,24 +31,63 @@ String deadlineText(WelcomeOffer o) {
   return 'Apply by ${_day.format(until)} ($when)';
 }
 
+/// "6 open on cards you do not hold · next ends 20 Dec · 1 reminder".
+String welcomeOffersSummary(List<WelcomeOffer> offers, int reminders) {
+  if (offers.isEmpty) return 'None open on cards you do not hold';
+  final ends = [
+    for (final o in offers)
+      if (o.validUntil != null) o.validUntil!,
+  ]..sort();
+  return [
+    '${offers.length} open on cards you do not hold',
+    if (ends.isNotEmpty) 'next ends ${DateFormat('d MMM').format(ends.first)}',
+    if (reminders > 0)
+      '$reminders ${reminders == 1 ? 'reminder' : 'reminders'}',
+  ].join(' · ');
+}
+
 /// Welcome bonuses by card, soonest deadline first, each with the bank source
 /// and the date it was last checked. Cards you already hold are left out.
 class WelcomeOffersSection extends ConsumerWidget {
-  const WelcomeOffersSection({super.key});
+  const WelcomeOffersSection({super.key, this.disclosure = false});
+
+  /// On the Offers pane the list sits behind one summary row (how many are
+  /// open, the next deadline), opened in one tap (#399).
+  final bool disclosure;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.pc;
     final offers = ref.watch(welcomeOffersProvider).value;
     final watched = ref.watch(watchedOffersProvider).value ?? const {};
     if (offers == null) return const SizedBox.shrink();
-    if (offers.isEmpty) {
-      return const EmptyState(
-        icon: Icons.card_giftcard_outlined,
-        title: 'No open offers',
-        message: 'No welcome bonus is open on a card you do not hold.',
-      );
-    }
+    final Widget body = offers.isEmpty
+        ? const EmptyState(
+            icon: Icons.card_giftcard_outlined,
+            title: 'No open offers',
+            message: 'No welcome bonus is open on a card you do not hold.',
+          )
+        : _list(context, offers, watched);
+    if (!disclosure) return body;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.sm),
+      child: DisclosureSection(
+        key: const Key('welcome_offers_disclosure'),
+        storageKey: 'cards.offers.welcome',
+        headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        leading: const IconWell(Icons.card_giftcard_outlined),
+        title: 'Welcome offers',
+        summary: welcomeOffersSummary(offers, watched.length),
+        children: [body],
+      ),
+    );
+  }
+
+  Widget _list(
+    BuildContext context,
+    List<WelcomeOffer> offers,
+    Set<String> watched,
+  ) {
+    final c = context.pc;
     final checked = [
       for (final o in offers)
         if (o.evidence != OfferEvidence.unverified) o,

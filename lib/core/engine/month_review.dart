@@ -53,6 +53,7 @@ class ReviewSpend {
 
 class MissedSpend {
   const MissedSpend({
+    this.cardId = '',
     required this.date,
     required this.merchant,
     required this.paidTitle,
@@ -60,6 +61,9 @@ class MissedSpend {
     required this.spendMinor,
     required this.missedMinor,
   });
+
+  /// Held-card id the spend was paid on ('' in older fixtures).
+  final String cardId;
   final CalDate date;
   final String merchant, paidTitle, bestTitle;
   final int spendMinor, missedMinor;
@@ -150,6 +154,7 @@ MonthReview reviewMonth({
               estimated || card.unverified || byId[best.card.id]!.unverified;
           missed.add(
             MissedSpend(
+              cardId: s.cardId,
               date: s.date,
               merchant: s.merchant,
               paidTitle: card.title,

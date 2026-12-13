@@ -1,3 +1,4 @@
+import '../core/engine/benefits_wallet.dart';
 import 'card_glance.dart';
 import 'models.dart';
 
@@ -145,3 +146,26 @@ List<Transaction> filterCardTxs(List<Transaction> txs, CardTxFilter f) {
     ],
   };
 }
+
+/// Card keys (held-card id or catalog id) with a benefit ready to use
+/// right now — the stack-face dot (#397). Only real perks count: derived
+/// points/cap rows and hidden/expired/used-up/locked items never light
+/// the dot, and nothing is claimed from an unknown-state entry.
+Set<String> benefitReadyCardKeys(List<BenefitItem> items, DateTime now) => {
+  for (final b in items)
+    if (!b.hidden &&
+        b.state(now) == BenefitState.ready &&
+        b.kind != BenefitKind.points &&
+        b.kind != BenefitKind.cashback)
+      b.cardKey,
+};
+
+/// Cashback left on the table on one card this month, in fils, from the
+/// month review's missed spends. Zero when nothing was missed or the
+/// card was never compared — the detail row hides rather than invent.
+int missedOnCardMinor(
+  List<({String cardId, int missedMinor})> missed,
+  String cardId,
+) => missed
+    .where((m) => m.cardId == cardId)
+    .fold(0, (a, m) => a + m.missedMinor);

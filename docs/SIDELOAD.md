@@ -57,7 +57,7 @@ The .ipa carries a WidgetKit extension (`PulseWidget.appex`) that shows safe-to-
 
 To add the widget to the Home Screen: open Pulse once first, then long-press an empty spot > **Edit** > **Add Widget** > search **Pulse** > small (safe-to-spend) or medium (adds next card bill and best-card picks). Lock Screen rectangle and inline sizes are available too. If Pulse is not in the widget list, the IPA predates the widget or its extension was removed during signing.
 
-Known gap on the Xcode route (route A): both Swift sides look for `ALTAppGroups` first and otherwise fall back to the fixed `group.com.pulse.pulse`. Xcode does not inject `ALTAppGroups`, so if automatic signing registers a different App Group under your team (or cannot register `group.com.pulse.pulse` because another team owns it), the app and widget will not share a container and the widget stays on "Open Pulse". Reading the granted group from the provisioning profile would fix this; until then AltStore/SideStore is the route most likely to show widget numbers on a free Apple ID.
+App Group resolution (both Swift sides): `ALTAppGroups` first (AltStore/SideStore), then the application-groups entitlement in the embedded provisioning profile (Xcode/Sideloadly routes), then fixed `group.com.pulse.pulse` last — first group with a real container wins, so app and widget land on the same group whichever tool signed them. Device verification on a free Apple ID is still the final-build check (#374).
 
 To add the widget target again after changing the Xcode project by hand, run `ruby tool/add_ios_widget.rb` (needs `gem install xcodeproj`); it does nothing when the widget is already there.
 

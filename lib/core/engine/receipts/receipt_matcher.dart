@@ -6,6 +6,16 @@
 /// above it for tip and VAT; the date is within [matchWindowDays]; and the
 /// merchant looks alike. A receipt that fits two charges equally well is
 /// ambiguous and is never auto-linked.
+///
+/// Cross-currency (#404): an app receipt in USD/EUR/GBP/SAR/… against the
+/// AED charge the bank actually booked is matched on the amount *ratio*
+/// against an approximate known rate band (see [approxAedPerUnit]), widened
+/// for the bank's FX markup and the same tip/VAT allowance as same-currency.
+/// Every other gate (merchant similarity, date window, last-4 agreement,
+/// tie = ambiguous) applies unchanged, an unknown currency never matches
+/// across currencies, and a receipt with no amount never matches across
+/// currencies — there is no ratio to check. Matching only ever links to an
+/// existing charge; it never creates a transaction.
 library;
 
 import '../fuzzy.dart';
@@ -19,6 +29,53 @@ const tipVatAllowance = 0.15;
 
 /// Rounding tolerance either way, in fils (AED 1).
 const amountToleranceMinor = 100;
+
+/// Approximate AED per one unit of a currency, with the fractional drift
+/// the centre may be off by when the charge posts. Pegged Gulf currencies
+/// (and USD, which the dirham is pegged to) barely move, so their bands
+/// are tight; floating currencies get a wider drift so a rate that moved
+/// since this table was written still matches — but never so wide that a
+/// different purchase of a different size fits. These are matching bands,
+/// not prices: nothing is ever converted for display or booked from them.
+/// A currency absent here never matches across currencies.
+const approxAedPerUnit = <String, ({double rate, double drift})>{
+  'AED': (rate: 1, drift: 0),
+  'USD': (rate: 3.6725, drift: 0.002),
+  'SAR': (rate: 0.979, drift: 0.003),
+  'QAR': (rate: 1.008, drift: 0.004),
+  'BHD': (rate: 9.74, drift: 0.003),
+  'OMR': (rate: 9.54, drift: 0.003),
+  'KWD': (rate: 11.95, drift: 0.03),
+  'EUR': (rate: 4.25, drift: 0.08),
+  'GBP': (rate: 4.90, drift: 0.08),
+  'CHF': (rate: 4.60, drift: 0.08),
+  'DKK': (rate: 0.57, drift: 0.08),
+  'SEK': (rate: 0.39, drift: 0.10),
+  'NOK': (rate: 0.365, drift: 0.10),
+  'PLN': (rate: 1.01, drift: 0.10),
+  'CAD': (rate: 2.62, drift: 0.08),
+  'AUD': (rate: 2.42, drift: 0.08),
+  'NZD': (rate: 2.13, drift: 0.08),
+  'SGD': (rate: 2.85, drift: 0.06),
+  'HKD': (rate: 0.47, drift: 0.01),
+  'CNY': (rate: 0.515, drift: 0.06),
+  'INR': (rate: 0.0415, drift: 0.08),
+  'PKR': (rate: 0.0131, drift: 0.12),
+  'PHP': (rate: 0.0625, drift: 0.08),
+  'BDT': (rate: 0.030, drift: 0.10),
+  'LKR': (rate: 0.0122, drift: 0.10),
+  'EGP': (rate: 0.077, drift: 0.15),
+  'TRY': (rate: 0.086, drift: 0.15),
+  'ZAR': (rate: 0.215, drift: 0.10),
+};
+
+/// Bank FX markup over spot a converted charge may carry before any tip.
+const fxFeeAllowance = 0.035;
+
+String _normCurrency(String c) {
+  final u = c.trim().toUpperCase();
+  return (u == 'DH' || u == 'DHS') ? 'AED' : u;
+}
 
 class Charge {
   const Charge({
@@ -120,6 +177,52 @@ double _amountScore(ParsedReceipt r, int charge) {
   return best;
 }
 
+/// Amount score when receipt and charge are in different known currencies:
+/// the charge must sit at the receipt total converted at the approximate
+/// rate, allowing the band's drift, up to [fxFeeAllowance] of bank FX
+/// markup, and on top of that the usual tip/VAT allowance. Below the band
+/// (a cheaper different purchase, or a part-payment) and above it never
+/// match. Closer to spot-plus-a-typical-markup scores higher, so between
+/// two candidate charges the plausible conversion wins and only a genuine
+/// tie is ambiguous.
+double _fxAmountScore(ParsedReceipt r, Charge c) {
+  final from = approxAedPerUnit[_normCurrency(r.currency)];
+  final to = approxAedPerUnit[_normCurrency(c.currency)];
+  if (from == null || to == null) return 0;
+  // Drift of a ratio is roughly the sum of both sides' drifts.
+  final drift = from.drift + to.drift;
+  var best = 0.0;
+  for (final a in r.chargeCandidates) {
+    if (a <= 0) continue;
+    final expected = a * from.rate / to.rate;
+    if (expected <= 0) continue;
+    final ratio = c.amountMinor / expected;
+    // Small charges round (and may carry a minimum fee) in absolute fils,
+    // but capped: on a tiny converted amount (INR 100 ≈ AED 4) a flat
+    // AED 1 of slack would widen the band enough to fit a different
+    // purchase half again as large.
+    final rawSlack = amountToleranceMinor / expected;
+    final slack = rawSlack > 0.04 ? 0.04 : rawSlack;
+    final low = 1 - drift - 0.01 - slack;
+    final feeCeil = 1 + drift + fxFeeAllowance + slack;
+    final high = feeCeil * (1 + tipVatAllowance);
+    double s;
+    if (ratio < low || ratio > high) {
+      s = 0;
+    } else if (ratio <= feeCeil) {
+      // Spot plus a typical ~1.5% markup is the most likely booking.
+      final off = (ratio - 1.015).abs() / (drift + fxFeeAllowance + slack);
+      s = 1 - (off > 1 ? 1 : off) * 0.25;
+    } else {
+      // Converted, marked up, and tipped: plausible, scores like a tip.
+      final into = (ratio - feeCeil) / (high - feeCeil);
+      s = 0.65 - into * 0.15;
+    }
+    if (s > best) best = s;
+  }
+  return best;
+}
+
 double _dayDistance(DateTime a, DateTime b) {
   final x = DateTime(a.year, a.month, a.day),
       y = DateTime(b.year, b.month, b.day);
@@ -128,7 +231,8 @@ double _dayDistance(DateTime a, DateTime b) {
 
 /// Scores one charge; null when it cannot be the one.
 double? scoreCharge(ParsedReceipt r, Charge c) {
-  if (!c.isDebit || c.currency != r.currency) return null;
+  if (!c.isDebit) return null;
+  final sameCurrency = _normCurrency(c.currency) == _normCurrency(r.currency);
   final days = _dayDistance(r.when, c.postedAt);
   if (days > matchWindowDays) return null;
   final sim = merchantSimilarity(r, c.merchant);
@@ -140,10 +244,14 @@ double? scoreCharge(ParsedReceipt r, Charge c) {
       : 0.0;
   final dateScore = 1 - days * 0.15;
   if (r.hasAmount) {
-    final a = _amountScore(r, c.amountMinor);
+    final a = sameCurrency
+        ? _amountScore(r, c.amountMinor)
+        : _fxAmountScore(r, c);
     if (a == 0) return null;
     return a * 0.5 + dateScore * 0.2 + (sim / 100) * 0.15 + cardBonus + 0.0;
   }
+  // No amount means no ratio to check, so currencies must agree exactly.
+  if (!sameCurrency) return null;
   // No amount in the email (restaurant "order accepted"): time and merchant
   // only, and only within the same day.
   if (days > 1) return null;

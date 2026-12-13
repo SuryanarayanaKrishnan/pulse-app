@@ -1,0 +1,96 @@
+import '../../core/engine/bank_email.dart';
+import '../../core/engine/receipts/receipt_models.dart';
+import '../../core/engine/receipts/receipt_source.dart';
+import '../../core/utils/app_clock.dart';
+import '../statements.dart';
+import 'gmail_fill.dart';
+
+/// App/receipt emails from every connected Gmail (#404), reusing the same
+/// short-lived read-only token as the bank-email fill — no second OAuth.
+/// The narrow [gmailReceiptQuery] is the only search run; bodies are handed
+/// to the parser and dropped, extracted fields only are kept downstream.
+/// A mailbox that needs re-auth is skipped; the others still read.
+class GmailBackedReceiptSource implements ReceiptSource {
+  GmailBackedReceiptSource({
+    required this.connections,
+    required this.access,
+    GmailReader Function(Future<String> Function({bool fresh}) token)?
+    readerFor,
+    this.maxPerMailbox = 500,
+  }) : _readerFor = readerFor ?? ((t) => HttpGmailReader(t));
+
+  final Future<List<EmailConnection>> Function() connections;
+  final Future<GmailAccess?> Function(String connectionId) access;
+  final GmailReader Function(Future<String> Function({bool fresh}) token)
+  _readerFor;
+  final int maxPerMailbox;
+
+  /// Configured whenever the app can hold a Gmail connection; with none
+  /// connected [fetch] simply returns nothing.
+  @override
+  bool get isConfigured => true;
+
+  @override
+  Future<List<ReceiptMessage>> fetch({required DateTime since}) async {
+    final out = <ReceiptMessage>[];
+    for (final conn in await connections()) {
+      if (!conn.active) continue;
+      try {
+        out.addAll(await _fetchMailbox(conn, since));
+      } on Object {
+        // Needs re-auth / offline for this mailbox: skip it this run.
+        continue;
+      }
+    }
+    out.sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
+    return out;
+  }
+
+  Future<List<ReceiptMessage>> _fetchMailbox(
+    EmailConnection conn,
+    DateTime since,
+  ) async {
+    GmailAccess? current;
+    Future<String> token({bool fresh = false}) async {
+      final c = current;
+      if (!fresh && c != null && c.expiresAt.isAfter(AppClock.now())) {
+        return c.token;
+      }
+      final next = await access(conn.id);
+      if (next == null) throw StateError('Gmail is not available');
+      current = next;
+      return next.token;
+    }
+
+    final reader = _readerFor(token);
+    final ids = <String>[];
+    String? page;
+    do {
+      final r = await reader.search(gmailReceiptQuery(since), pageToken: page);
+      ids.addAll(r.ids);
+      page = r.next;
+    } while (page != null && ids.length < maxPerMailbox);
+
+    final out = <ReceiptMessage>[];
+    for (final id in ids.take(maxPerMailbox)) {
+      try {
+        final mail = bankEmailFromGmail(await reader.message(id));
+        if (mail == null) continue;
+        out.add(
+          ReceiptMessage(
+            // Mailbox-scoped: the same receipt in two inboxes is two
+            // messages; the service collapses the resend by content.
+            id: 'gmail:${conn.id}:${mail.id}',
+            from: mail.from,
+            subject: mail.subject,
+            body: mail.body,
+            receivedAt: mail.receivedAt,
+          ),
+        );
+      } on Object {
+        continue; // one unreadable message never blocks the rest
+      }
+    }
+    return out;
+  }
+}
