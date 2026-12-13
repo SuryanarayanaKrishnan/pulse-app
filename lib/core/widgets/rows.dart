@@ -78,9 +78,10 @@ class ListRow extends StatelessWidget {
   /// "Starbucks" is not broken mid-word. Off for chevrons, switches and rings.
   final bool stackTrailingOnLargeText;
 
-  /// Lines the subtitle may use before it ellipsises. Trust copy (Privacy)
-  /// passes more so nothing is silently cut off.
-  final int subtitleMaxLines;
+  /// Lines the subtitle may use before it ellipsises. Null for rows whose
+  /// subtitle is the explanation itself (Privacy, what Plus adds), which
+  /// must never end in "…" — a fixed cap still cuts trust copy at large text.
+  final int? subtitleMaxLines;
 
   /// Leading width + gap, for hairline indents.
   static const leadingInset = 32.0 + Space.md;
@@ -115,8 +116,12 @@ class ListRow extends StatelessWidget {
                       style: context.tt.bodySmall!.copyWith(
                         color: subtitleColor,
                       ),
-                      maxLines: stacked ? 3 : subtitleMaxLines,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: subtitleMaxLines == null
+                          ? null
+                          : (stacked ? subtitleMaxLines! + 1 : subtitleMaxLines),
+                      overflow: subtitleMaxLines == null
+                          ? null
+                          : TextOverflow.ellipsis,
                     ),
                   ],
                   if (stacked) ...[const SizedBox(height: Space.xs), trailing!],
