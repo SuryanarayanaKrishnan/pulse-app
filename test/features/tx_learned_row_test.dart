@@ -81,4 +81,11 @@ void main() {
     await _pump(t, _tx(learned: false), Brightness.light, 1);
     expect(find.byKey(const Key('tx_learned_row')), findsNothing);
   });
+
+  testWidgets('detail hero leads with the merchant mark (#388)', (t) async {
+    await _pump(t, _tx(learned: false), Brightness.light, 1);
+    // Logos off in tests: the monogram tile stands in for the shop logo.
+    expect(find.byKey(const Key('merchant_mark')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }
