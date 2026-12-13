@@ -393,7 +393,12 @@ class AssistantChatController extends Notifier<AssistantChat> {
   Future<void> confirm() async {
     final todo = state.pending;
     if (todo.isEmpty || state.busy) return;
-    state = AssistantChat(lines: state.lines, busy: true, pending: todo);
+    state = AssistantChat(
+      lines: state.lines,
+      busy: true,
+      pending: todo,
+      history: state.history,
+    );
     String msg;
     try {
       final n = await _assistant().apply(todo);
@@ -406,13 +411,17 @@ class AssistantChatController extends Notifier<AssistantChat> {
     }
     if (!ref.mounted) return;
     _refreshScreens();
-    state = AssistantChat(lines: [...state.lines, ChatLine.bot(msg)]);
+    state = AssistantChat(
+      lines: [...state.lines, ChatLine.bot(msg)],
+      history: state.history,
+    );
   }
 
   void cancel() {
     if (state.pending.isEmpty) return;
     state = AssistantChat(
       lines: [...state.lines, const ChatLine.bot('Okay, nothing changed.')],
+      history: state.history,
     );
   }
 
