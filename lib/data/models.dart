@@ -223,6 +223,7 @@ class Transaction {
     this.refund = false,
     this.sources = const [],
     this.edited = false,
+    this.categoryByYou = false,
   });
 
   /// Every channel that saw this payment, as stored wire names
@@ -234,6 +235,10 @@ class Transaction {
   /// You changed its name, amount or day by hand. Pulse keeps your fix: a
   /// later alert or statement line for it does not write over it.
   final bool edited;
+
+  /// You picked this payment's category yourself (a fix, not Pulse's guess).
+  /// It is shown as yours and later detection does not write over it.
+  final bool categoryByYou;
 
   /// Money given back for an earlier purchase (a credit tagged as a refund).
   /// It lowers that category's spending instead of counting as income.
@@ -330,6 +335,7 @@ class Transaction {
     double? amount,
     DateTime? date,
     bool? edited,
+    bool? categoryByYou,
 
     /// Drops [foreign] and makes the payment AED (its amount was typed in AED).
     bool clearForeign = false,
@@ -360,6 +366,7 @@ class Transaction {
     refund: refund,
     sources: sources,
     edited: edited ?? this.edited,
+    categoryByYou: categoryByYou ?? this.categoryByYou,
   );
 }
 

@@ -17,6 +17,7 @@ class RecatUndo {
   const RecatUndo({
     required this.txId,
     required this.txCategoryId,
+    this.txCategoryByYou = false,
     this.createdRuleId,
     this.replacedRule,
     this.pastBefore = const {},
@@ -24,6 +25,10 @@ class RecatUndo {
 
   final String txId;
   final String? txCategoryId;
+
+  /// Whether the person had set the payment's category before this change,
+  /// so Undo puts "You set this" back exactly as it was.
+  final bool txCategoryByYou;
 
   /// Rule created by this change (deleted on undo).
   final String? createdRuleId;

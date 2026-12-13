@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/dates.dart' show CalDate;
+import '../../core/engine/price_history.dart';
+import '../../core/engine/provenance.dart' show FieldOrigin;
 import '../../core/engine/recurring.dart';
 import '../../core/engine/recurring_plan.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/field_origins.dart';
 import '../../data/recurring_providers.dart';
 import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_screen.dart';
@@ -64,6 +68,25 @@ class RecurringDetailSheet extends ConsumerWidget {
     final charges =
         ref.watch(recurringChargesProvider).value ?? const <Charge>[];
     final history = historyOf(s, charges);
+    // A bill that moves every month (power, water) has no "price" to track.
+    final steps = priceHistory(history);
+    final prices =
+        s.isSubscription ||
+            s.amountKind == 'fixed' ||
+            s.priceIncrease != null ||
+            pricesStep(steps)
+        ? steps
+        : const <PricePoint>[];
+    final override = (ref.watch(recurringOverridesProvider).value ?? const [])
+        .where((o) => o.key == s.key)
+        .firstOrNull;
+    final origins = seriesOrigins(
+      s,
+      wires:
+          ref.watch(subSourcesProvider).value?[s.key.split('#').first] ??
+          const <String>{},
+      override: override,
+    );
     final billed = billedToId(
       ref.watch(subBilledToProvider).value,
       s.key,
@@ -190,7 +213,26 @@ class RecurringDetailSheet extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: Space.xl),
+          const SizedBox(height: Space.md),
+          DisclosureSection(
+            key: const Key('rec_origin'),
+            title: 'Where this came from',
+            summary: origins.summary(s),
+            children: [
+              RowGroup(
+                padding: EdgeInsets.zero,
+                children: [
+                  _OriginRow('Price', origins.price, id: 'price'),
+                  _OriginRow('How often', origins.cadence, id: 'cadence'),
+                  if (s.status != 'lapsed')
+                    _OriginRow('Next charge', origins.next, id: 'next'),
+                  if (billedTo != null)
+                    _OriginRow('Card', origins.card, id: 'card'),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.lg),
           PrimaryButton(
             key: const Key('rec_edit'),
             secondary: true,
@@ -252,6 +294,10 @@ class RecurringDetailSheet extends ConsumerWidget {
               style: context.tt.bodyMedium,
             ),
           ],
+          if (prices.isNotEmpty) ...[
+            const SizedBox(height: Space.lg),
+            _PriceHistory(prices),
+          ],
           const SizedBox(height: Space.lg),
           Text('History', style: context.tt.titleSmall),
           const SizedBox(height: Space.xs),
@@ -291,6 +337,119 @@ class RecurringDetailSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// One detail of a subscription and where it came from: "From a bank text ·
+/// sure", or "You set this" once the person changed it.
+class _OriginRow extends StatelessWidget {
+  const _OriginRow(this.label, this.origin, {required this.id});
+  final String label;
+  final FieldOrigin origin;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = origin.words;
+    return ListRow(
+      key: Key('rec_origin_$id'),
+      dense: true,
+      title: label,
+      trailing: Text(
+        words ?? 'Found by Pulse',
+        style: context.tt.bodyMedium!.copyWith(
+          color: origin.byYou ? context.pc.accent : context.pc.textSecondary,
+        ),
+        textAlign: TextAlign.right,
+      ),
+    );
+  }
+}
+
+/// "Price history": each price it charged, from when, and the change from
+/// the one before, newest first. Three rows show; the rest fold away.
+class _PriceHistory extends StatelessWidget {
+  const _PriceHistory(this.prices);
+  final List<PricePoint> prices;
+
+  static const _shown = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    if (prices.length == 1) {
+      final p = prices.single;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Price history', style: context.tt.titleSmall),
+          const SizedBox(height: Space.xs),
+          Text(
+            'Same price, ${_money(p.amountMinor)}, since '
+            '${_day(p.since)}.',
+            key: const Key('rec_price_same'),
+            style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
+          ),
+        ],
+      );
+    }
+    final rest = prices.skip(_shown).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Price history', style: context.tt.titleSmall),
+        const SizedBox(height: Space.xs),
+        RowGroup(
+          key: const Key('rec_price_history'),
+          children: [for (final p in prices.take(_shown)) _row(context, p)],
+        ),
+        if (rest.isNotEmpty)
+          DisclosureSection(
+            key: const Key('rec_price_more'),
+            title: 'Earlier prices',
+            summary: rest.length == 1 ? '1 more' : '${rest.length} more',
+            children: [
+              RowGroup(children: [for (final p in rest) _row(context, p)]),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, PricePoint p) {
+    final c = context.pc;
+    final change = p.changeMinor;
+    final pct = p.changePct;
+    final (words, color) = switch (change) {
+      null => ('First seen', c.textSecondary),
+      0 => ('No change', c.textSecondary),
+      > 0 => (
+        'Up ${_money(change)}${pct == null ? '' : ' · ${_pct(pct)}'}',
+        c.warning,
+      ),
+      _ => (
+        'Down ${_money(-change)}${pct == null ? '' : ' · ${_pct(-pct)}'}',
+        c.positive,
+      ),
+    };
+    return ListRow(
+      key: Key('rec_price_${p.since.year}_${p.since.month}_${p.since.day}'),
+      dense: true,
+      title: _money(p.amountMinor),
+      subtitle: 'Since ${_day(p.since)}',
+      trailing: Text(
+        words,
+        style: context.tt.bodyMedium!.copyWith(color: color),
+      ),
+    );
+  }
+
+  static String _money(int minor) =>
+      Money.aed(minor / 100, decimals: minor % 100 != 0);
+
+  static String _pct(double v) =>
+      '${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1)}%';
+
+  static String _day(CalDate d) => '${dayLabel(d)} ${d.year}';
 }
 
 class _HiddenSheet extends ConsumerWidget {
@@ -339,7 +498,8 @@ class _StoppedSheet extends ConsumerWidget {
     ];
     return SheetScaffold(
       title: 'Stopped',
-      subtitle: 'Kept out of your bills and totals. If one charges again, '
+      subtitle:
+          'Kept out of your bills and totals. If one charges again, '
           'Pulse lists it again.',
       child: RowGroup(
         children: [

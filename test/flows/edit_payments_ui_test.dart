@@ -98,7 +98,35 @@ void main() {
       await app.go('/activity');
       await tester.tap(find.text('Example Market'));
       await app.settle();
-      expect(find.text('Edited by you'), findsOneWidget);
+      expect(find.text('You set this'), findsOneWidget);
+    });
+    await shutDown(tester);
+  });
+
+  testWidgets('a category you pick says "You set this" and is kept as yours', (
+    tester,
+  ) async {
+    final (app, txs) = await open(tester);
+    await qaGuard(app, () async {
+      await app.go('/activity');
+      await tester.tap(find.text('Example Cafe'));
+      await app.settle();
+      // Typed by hand: every detail is the person's from the start.
+      expect(find.text('Added by you'), findsNWidgets(2));
+      await tester.tap(find.byKey(const Key('tx_category')));
+      await app.settle();
+      final shopping = find.text('Shopping').last;
+      await tester.ensureVisible(shopping);
+      await tester.tap(shopping);
+      await app.settle();
+      // "Just this one" is already chosen on the scope sheet.
+      expect(find.byKey(const ValueKey('scope-once')), findsOneWidget);
+      await tester.tap(find.text('Apply'));
+      await app.settle(8);
+      expect(find.text('You set this'), findsOneWidget);
+      final picked = (await reload(app, txs[1].id))!;
+      expect(picked.category, SpendCategory.shopping);
+      expect(picked.categoryByYou, isTrue);
     });
     await shutDown(tester);
   });
