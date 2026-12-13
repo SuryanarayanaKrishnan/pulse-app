@@ -143,6 +143,13 @@ class EMoneyWalletParser implements MessageParser {
       '\\b(?:payment|purchase|transaction) of $_amt (?:to|at) $_m',
       caseSensitive: false,
     ),
+    // "Careem Pay: AED 22.50 paid for your ride. Wallet balance AED 77.50"
+    // (the wallet is the merchant; thread C held-out).
+    RegExp(
+      '$_amt (?:has been |was |is )?(?:successfully )?paid for '
+      '(?:your )?(?:ride|trip|order|booking|delivery)\\b',
+      caseSensitive: false,
+    ),
     // "Payment successful: AED 15.86 at SALIK. Paid from du Pay balance."
     RegExp(
       '\\b(?:payment|purchase|transaction) (?:was |is )?(?:successful|'
