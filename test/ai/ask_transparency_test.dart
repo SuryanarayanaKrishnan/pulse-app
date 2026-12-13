@@ -1,8 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/ai/answer_card.dart';
 import 'package:pulse/core/ai/ask_history.dart';
 import 'package:pulse/core/ai/assistant_quick.dart';
+import 'package:pulse/core/ai/assistant_services.dart' show SubLine;
+import 'package:pulse/data/card_ranking.dart' show CardStanding;
+import 'package:pulse/data/models.dart'
+    show BestCardPick, BudgetLine, CardNetwork, CreditCard, SpendCategory;
 
 void main() {
   final now = DateTime(2026, 12, 13, 12);
@@ -81,6 +86,117 @@ void main() {
       expect((await h.all()).map((c) => c.id), ['new']);
       expect(await h.delete('new'), isEmpty);
       expect(await h.all(), isEmpty);
+    });
+  });
+
+  group('structured remainder cards (synthetic)', () {
+    test('subscriptions: monthly equivalents sum, flags in detail', () {
+      final card = subscriptionsCard([
+        const SubLine(
+          key: 'a',
+          merchant: 'Streamly',
+          cadence: 'monthly',
+          amountMinor: 5900,
+          nextOn: '2026-12-17',
+        ),
+        const SubLine(
+          key: 'b',
+          merchant: 'Gymly',
+          cadence: 'yearly',
+          amountMinor: 120000,
+          nextOn: '2027-06-01',
+          flags: ['priceRise'],
+        ),
+      ], now)!;
+      // 59 + 1200/12 = 159 a month.
+      expect(card.totalMinor, 15900);
+      expect(card.rows.first.name, 'Gymly');
+      expect(card.rows.first.detail, contains('price went up'));
+      expect(card.rowsFor(card.filters[1]).map((r) => r.name), ['Streamly']);
+      expect(subscriptionsCard(const [], now), isNull);
+    });
+
+    CreditCard fakeCard(String name, String issuer) => CreditCard(
+      id: name,
+      issuer: issuer,
+      name: name,
+      last4: '1234',
+      network: CardNetwork.visa,
+      gradient: const [Color(0xFF123456), Color(0xFF654321)],
+      limit: 10000,
+      balance: 0,
+      dueDate: now,
+      minDue: 0,
+      rewardsLabel: '',
+      rewardPoints: 0,
+      rewardValueAed: 0,
+      categoryRates: const {},
+    );
+
+    test('cashback: bank rows, issuer for BankMark, total summed', () {
+      final card = cashbackCard([
+        CardStanding(
+          card: fakeCard('Example Cashback', 'Example Bank'),
+          spend: 2000,
+          share: 0.8,
+          rewards: 50,
+          count: 9,
+        ),
+        CardStanding(
+          card: fakeCard('Other Card', 'Other Bank'),
+          spend: 500,
+          share: 0.2,
+          rewards: 0,
+          count: 2,
+        ),
+      ], now)!;
+      expect(card.rows.length, 1);
+      expect(card.rows.single.kind, AnswerRowKind.bank);
+      expect(card.rows.single.issuer, 'Example Bank');
+      expect(card.totalMinor, 5000);
+      expect(card.confidence, contains('Estimate'));
+    });
+
+    test('best card: ranked, big number is top row never a sum', () {
+      final card = bestCardCard(
+        [
+          const BestCardPick(name: 'Example Bank Dining', ratePct: 5),
+          const BestCardPick(
+            name: 'Other Bank Dining',
+            ratePct: 2,
+            hitsCap: true,
+          ),
+          const BestCardPick(name: 'Zero Bank', ratePct: 0),
+        ],
+        'Dining',
+        now,
+      )!;
+      expect(card.rows.length, 2);
+      expect(card.totalMinor, 500); // AED 5 back per AED 100, not 700
+      expect(card.rows[1].detail, contains('near its monthly cap'));
+    });
+
+    test('spend by category: biggest first, budget detail, summed', () {
+      final card = spendByCategoryCard([
+        const BudgetLine(
+          category: SpendCategory('dining', 'Dining'),
+          planned: 800,
+          spent: 900,
+        ),
+        const BudgetLine(
+          category: SpendCategory('groceries', 'Groceries'),
+          planned: 1500,
+          spent: 600,
+        ),
+        const BudgetLine(
+          category: SpendCategory('travel', 'Travel'),
+          planned: 0,
+          spent: 0,
+        ),
+      ], now)!;
+      expect(card.rows.map((r) => r.name), ['Dining', 'Groceries']);
+      expect(card.totalMinor, 150000);
+      expect(card.rows.first.detail, contains('over its'));
     });
   });
 }

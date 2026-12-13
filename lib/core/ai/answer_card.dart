@@ -14,6 +14,7 @@ class AnswerRow {
     this.date,
     this.kind = AnswerRowKind.merchant,
     this.detail,
+    this.issuer,
   });
   final String name;
 
@@ -22,6 +23,10 @@ class AnswerRow {
   final DateTime? date;
   final AnswerRowKind kind;
   final String? detail;
+
+  /// Issuer for bank rows, so the sheet shows the bank's own logo
+  /// (BankMark) instead of a merchant mark. Falls back to [name].
+  final String? issuer;
 }
 
 class AnswerFilter {
@@ -43,6 +48,9 @@ class AnswerCard {
     this.filters = const [],
     this.followUps = const [],
     this.totalLabel = 'Total',
+    this.rowNoun = 'payment',
+    this.confidence = 'Exact from your records',
+    this.sumRows = true,
   });
 
   /// e.g. "DUE · 13–27 DEC"
@@ -59,6 +67,17 @@ class AnswerCard {
   final List<String> followUps;
   final String totalLabel;
 
+  /// What one row is, for the footer count ("3 subscriptions").
+  final String rowNoun;
+
+  /// How sure the numbers are, in plain words: exact records vs an
+  /// estimate from card rates. Never a model-stated percentage.
+  final String confidence;
+
+  /// False for ranked answers (best card): the big number is the top
+  /// row, never a sum of alternatives.
+  final bool sumRows;
+
   List<AnswerRow> rowsFor(AnswerFilter? f) {
     if (f?.withinDays == null) return rows;
     final end = DateTime(
@@ -72,8 +91,11 @@ class AnswerCard {
     ];
   }
 
-  int totalMinorFor(AnswerFilter? f) =>
-      rowsFor(f).fold(0, (a, r) => a + r.amountMinor);
+  int totalMinorFor(AnswerFilter? f) {
+    final rs = rowsFor(f);
+    if (!sumRows) return rs.isEmpty ? 0 : rs.first.amountMinor;
+    return rs.fold(0, (a, r) => a + r.amountMinor);
+  }
 
   int get totalMinor => totalMinorFor(null);
 }

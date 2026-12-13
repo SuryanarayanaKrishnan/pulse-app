@@ -603,6 +603,7 @@ Future<AssistantTurn?> quickAnswer(
           ? 'I have not found any subscriptions yet.'
           : 'Your subscriptions: $text',
       const [],
+      card: subscriptionsCard(await env.services.subscriptions(), q.now),
     );
   }
 
@@ -659,9 +660,11 @@ Future<AssistantTurn?> quickAnswer(
     }
     final txs = await q.recent(q.now.subtract(const Duration(days: 62)));
     final payday = (await env.repo.payCycle()).payday;
+    final standings = cardStandings(cards, txs, now: q.now, payday: payday);
     return AssistantTurn(
-      cashbackAnswer(cardStandings(cards, txs, now: q.now, payday: payday)),
+      cashbackAnswer(standings),
       const [],
+      card: cashbackCard(standings, q.now),
     );
   }
 
@@ -708,6 +711,7 @@ Future<AssistantTurn?> quickAnswer(
       '${p.ratePct.toStringAsFixed(1)}% back${p.hitsCap ? ' (it is near its monthly cap)' : ''}.'
       '${picks.length > 1 ? ' Next best: ${picks[1].name}, ${picks[1].ratePct.toStringAsFixed(1)}%.' : ''}',
       const [],
+      card: bestCardCard(picks, cat.label, q.now),
     );
   }
 
@@ -886,6 +890,7 @@ Future<AssistantTurn?> quickAnswer(
           'Biggest payment: ${txs.first.merchant} ${_money(txs.first.spendAmount)} on ${_date(txs.first.date)}.',
       ].join(' '),
       const [],
+      card: spendByCategoryCard(o.lines, q.now),
     );
   }
 
@@ -1354,5 +1359,180 @@ AnswerCard? dueSoonCard(
       'Which subscriptions can I cancel?',
       'What is my cashback so far?',
     ],
+  );
+}
+
+/// Monthly equivalent of a subscription charge, so mixed cadences add up
+/// honestly. Unknown/custom cadence counts as monthly (its next date and
+/// per-charge price still show in the row detail).
+int subMonthlyMinor(SubLine s) {
+  final f = switch (s.cadence) {
+    'weekly' => 52 / 12,
+    'fortnightly' => 26 / 12,
+    'quarterly' => 1 / 3,
+    'half_yearly' => 1 / 6,
+    'yearly' => 1 / 12,
+    _ => 1.0,
+  };
+  return (s.amountMinor * f).round();
+}
+
+String _flagWords(String f) => switch (f) {
+  'priceRise' => 'price went up',
+  'trialEnding' => 'free trial ending',
+  'unused' => 'not used lately',
+  _ => f,
+};
+
+/// Subscriptions as a structured card: merchant logo, monthly-equivalent
+/// amount, next date, cadence + flags in the detail. Total is per month.
+AnswerCard? subscriptionsCard(List<SubLine> subs, DateTime now) {
+  if (subs.isEmpty) return null;
+  final sorted = [...subs]
+    ..sort((a, b) => subMonthlyMinor(b).compareTo(subMonthlyMinor(a)));
+  final flagged = subs.where((s) => s.flags.isNotEmpty).length;
+  return AnswerCard(
+    eyebrow: 'SUBSCRIPTIONS · PER MONTH',
+    headline:
+        '${subs.length} subscription${subs.length == 1 ? '' : 's'}'
+        '${flagged > 0 ? ', $flagged to look at' : ''}',
+    rows: [
+      for (final s in sorted)
+        AnswerRow(
+          name: s.merchant,
+          amountMinor: subMonthlyMinor(s),
+          date: DateTime.tryParse(s.nextOn),
+          detail:
+              '${_money(s.amountMinor / 100)} ${s.cadence.replaceAll('_', ' ')}'
+              '${s.flags.isEmpty ? '' : ' · ${s.flags.map(_flagWords).join(', ')}'}',
+        ),
+    ],
+    provenance: 'From your detected subscriptions · checked on this phone',
+    asOf: now,
+    filters: const [
+      AnswerFilter('All', null),
+      AnswerFilter('Due this week', 7),
+      AnswerFilter('Due in 30 days', 30),
+    ],
+    followUps: const [
+      'Which subscriptions can I cancel?',
+      'What is due this week?',
+    ],
+    totalLabel: 'Per month',
+    rowNoun: 'subscription',
+    confidence: 'Detected from your payments — check anything flagged',
+  );
+}
+
+/// Cashback earned this month per card, bank logo rows, biggest first.
+/// Cards that earned nothing are left out, same as the plain answer.
+AnswerCard? cashbackCard(List<CardStanding> standings, DateTime now) {
+  final earning = [
+    for (final s in standings)
+      if (s.rewards >= 0.5) s,
+  ]..sort((a, b) => b.rewards.compareTo(a.rewards));
+  if (earning.isEmpty) return null;
+  return AnswerCard(
+    eyebrow: 'CASHBACK · THIS MONTH',
+    headline: earning.length == 1
+        ? 'All on ${earning.first.card.name}'
+        : 'Across ${earning.length} cards',
+    rows: [
+      for (final s in earning)
+        AnswerRow(
+          name: '${s.card.name} ••${s.card.last4}',
+          amountMinor: (s.rewards * 100).round(),
+          kind: AnswerRowKind.bank,
+          issuer: s.card.issuer,
+          detail:
+              'on ${_money(s.spend)} spent · ${s.count} payment${s.count == 1 ? '' : 's'}',
+        ),
+    ],
+    provenance: 'From your card rates + payments · checked on this phone',
+    asOf: now,
+    followUps: const [
+      'Which card should I use for groceries?',
+      'What is due this week?',
+    ],
+    totalLabel: 'Earned',
+    rowNoun: 'card',
+    confidence: 'Estimate from your card rates and caps',
+  );
+}
+
+/// Best-card picks as a card: bank rows ranked, amount = estimated back
+/// per AED 100 so rows compare like for like; rate in the detail.
+AnswerCard? bestCardCard(
+  List<BestCardPick> picks,
+  String categoryLabel,
+  DateTime now,
+) {
+  final ranked = [
+    for (final p in picks)
+      if (p.ratePct > 0) p,
+  ]..sort((a, b) => b.ratePct.compareTo(a.ratePct));
+  if (ranked.isEmpty) return null;
+  return AnswerCard(
+    eyebrow: 'BEST CARD · ${categoryLabel.toUpperCase()}',
+    headline: 'Use ${ranked.first.name}',
+    rows: [
+      for (final p in ranked.take(4))
+        AnswerRow(
+          name: p.name,
+          // Estimated back per AED 100 at this rate.
+          amountMinor: (p.ratePct * 100).round(),
+          kind: AnswerRowKind.bank,
+          issuer: p.name,
+          detail:
+              '${p.ratePct.toStringAsFixed(1)}% back'
+              '${p.hitsCap ? ' · near its monthly cap' : ''}'
+              '${p.verified ? ' · rate verified' : ''}',
+        ),
+    ],
+    provenance: 'From your cards and their rates · checked on this phone',
+    asOf: now,
+    followUps: const ['What is my cashback so far?', 'What is due this week?'],
+    totalLabel: 'Back per AED 100, best',
+    rowNoun: 'card',
+    sumRows: false,
+    confidence: ranked.first.verified
+        ? 'Rates verified against the card terms'
+        : 'Estimate from saved card rates — caps can change it',
+  );
+}
+
+/// Spend by category this month: biggest first, budget in the detail,
+/// total summed from the rows shown.
+AnswerCard? spendByCategoryCard(List<BudgetLine> lines, DateTime now) {
+  final spent = [
+    for (final l in lines)
+      if (l.spent > 0) l,
+  ]..sort((a, b) => b.spent.compareTo(a.spent));
+  if (spent.isEmpty) return null;
+  final shown = spent.take(6).toList();
+  return AnswerCard(
+    eyebrow: 'SPENDING · THIS MONTH',
+    headline: 'Most went to ${shown.first.category.label}',
+    rows: [
+      for (final l in shown)
+        AnswerRow(
+          name: l.category.label,
+          amountMinor: (l.spent * 100).round(),
+          kind: AnswerRowKind.other,
+          detail: l.planned <= 0
+              ? 'no budget set'
+              : l.spent > l.planned
+              ? 'over its ${_money(l.planned)} budget'
+              : 'of ${_money(l.planned)} budget',
+        ),
+    ],
+    provenance: 'From your payments this month · checked on this phone',
+    asOf: now,
+    followUps: const [
+      'Compare this month to last month',
+      'What is due this week?',
+    ],
+    totalLabel: shown.length < spent.length ? 'Top ${shown.length}' : 'Total',
+    rowNoun: 'category',
   );
 }
