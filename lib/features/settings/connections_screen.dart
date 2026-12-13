@@ -122,8 +122,8 @@ class ConnectionsScreen extends ConsumerWidget {
                 leading: const IconWell(Icons.receipt_long_outlined),
                 title: 'Email receipts',
                 subtitle: ref.watch(receiptSourceProvider).isConfigured
-                    ? 'Off. Item details from noon, Talabat and Careem receipts, matched on this phone.'
-                    : 'Off. Item details from noon, Talabat and Careem receipts. Not available yet.',
+                    ? 'Off. Item details from noon, Talabat and Careem, matched on this phone.'
+                    : 'Off. Item details from noon, Talabat and Careem. Not available yet.',
                 trailing: Switch(
                   key: const Key('settings_email_receipts_switch'),
                   value: false,

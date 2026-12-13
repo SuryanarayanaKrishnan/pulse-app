@@ -345,6 +345,13 @@ void main() {
         // The name up to the @ on one line, the whole domain on the next.
         expect(lineOf(at), lineOf(0));
         expect(lineOf(at + 2), lineOf(t.length - 1));
+        // No row on the screen is cut short with "...".
+        final cut = [
+          for (final e in find.byType(RichText).evaluate())
+            if ((e.renderObject! as RenderParagraph).didExceedMaxLines)
+              (e.widget as RichText).text.toPlainText(),
+        ];
+        expect(cut, isEmpty);
         await tester.pump(const Duration(seconds: 5));
       },
     );
