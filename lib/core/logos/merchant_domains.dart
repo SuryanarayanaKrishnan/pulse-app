@@ -1,229 +1,206 @@
 import '../../data/models.dart';
 import '../engine/merchants.dart';
+import 'brand_domains.dart';
 
-/// The website of each well-known shop Pulse recognises, used only to fetch
-/// its logo. The key is the merchant dictionary's display name, so a payment
-/// is matched on the phone first; a shop Pulse does not recognise has no
-/// entry, sends nothing and keeps its initials mark.
+/// The website whose logo stands for [merchant], or null when the row should
+/// keep its initials: an unknown or local shop, a person, a move of money, a
+/// pharmacy or clinic, or a name too unsure to call.
 ///
-/// Health merchants (pharmacies, clinics, hospitals) are left out on
-/// purpose: asking a logo service for a clinic's logo would tell it where
-/// someone gets care. Generic entries (Salary, Transfer, Bank fees) and names
-/// that are ambiguous worldwide (Zoom, Viva, Ejari) are left out too.
-const merchantDomains = <String, String>{
-  // Rides, roads and fuel
-  'Careem Food': 'careem.com',
-  'Careem': 'careem.com',
-  'Uber Eats': 'ubereats.com',
-  'Uber': 'uber.com',
-  'Salik': 'salik.ae',
-  'RTA': 'rta.ae',
-  'ENOC': 'enoc.com',
-  'ADNOC': 'adnoc.ae',
-  'Emarat': 'emarat.ae',
-  // Utilities and phone
-  'DEWA': 'dewa.gov.ae',
-  'SEWA': 'sewa.gov.ae',
-  'FEWA': 'fewa.gov.ae',
-  'AADC': 'aadc.ae',
-  'Empower': 'empower.ae',
-  'e&': 'eand.com',
-  'du': 'du.ae',
-  'Virgin Mobile': 'virginmobile.ae',
-  'Dubai Municipality': 'dm.gov.ae',
-  // Pay later
-  'Tabby': 'tabby.ai',
-  'Tamara': 'tamara.co',
-  // Groceries
-  'Carrefour': 'carrefouruae.com',
-  'Lulu': 'luluhypermarket.com',
-  'Spinneys': 'spinneys.com',
-  'Waitrose': 'waitrose.ae',
-  'Choithrams': 'choithrams.com',
-  'Union Coop': 'unioncoop.ae',
-  'Al Maya': 'almaya.ae',
-  'Kibsons': 'kibsons.com',
-  'InstaShop': 'instashop.com',
-  'Grandiose': 'grandiose.ae',
-  // Food and coffee
-  'Talabat': 'talabat.com',
-  'Deliveroo': 'deliveroo.ae',
-  'Noon Food': 'noon.com',
-  'Zomato': 'zomato.com',
-  'Starbucks': 'starbucks.com',
-  "McDonald's": 'mcdonalds.com',
-  'KFC': 'kfc.com',
-  'Burger King': 'bk.com',
-  'Costa Coffee': 'costa.co.uk',
-  'Tim Hortons': 'timhortons.com',
-  "Dunkin'": 'dunkindonuts.com',
-  'Pizza Hut': 'pizzahut.com',
-  "Domino's": 'dominos.com',
-  'Shake Shack': 'shakeshack.com',
-  'Subway': 'subway.com',
-  // Subscriptions
-  'Netflix': 'netflix.com',
-  'Spotify': 'spotify.com',
-  'Apple': 'apple.com',
-  'Google': 'google.com',
-  'Shahid': 'shahid.mbc.net',
-  'OSN+': 'osnplus.com',
-  'Anghami': 'anghami.com',
-  'Disney+': 'disneyplus.com',
-  'Amazon Prime': 'primevideo.com',
-  'OpenAI': 'openai.com',
-  'Microsoft': 'microsoft.com',
-  'Adobe': 'adobe.com',
-  // Shopping
-  'Noon': 'noon.com',
-  'Amazon.ae': 'amazon.ae',
-  'Namshi': 'namshi.com',
-  'IKEA': 'ikea.com',
-  'Home Centre': 'homecentre.com',
-  'Sharaf DG': 'sharafdg.com',
-  'Jumbo Electronics': 'jumbo.ae',
-  'H&M': 'hm.com',
-  'Zara': 'zara.com',
-  'Max Fashion': 'maxfashion.com',
-  'Centrepoint': 'centrepointstores.com',
-  'Ounass': 'ounass.ae',
-  'Shein': 'shein.com',
-  'AliExpress': 'aliexpress.com',
-  // Travel and going out
-  'Emirates Airline': 'emirates.com',
-  'Etihad Airways': 'etihad.com',
-  'flydubai': 'flydubai.com',
-  'Air Arabia': 'airarabia.com',
-  'Booking.com': 'booking.com',
-  'Airbnb': 'airbnb.com',
-  'Agoda': 'agoda.com',
-  'Expedia': 'expedia.com',
-  'VOX Cinemas': 'voxcinemas.com',
-  'Reel Cinemas': 'reelcinemas.com',
-  'Platinumlist': 'platinumlist.net',
-  'Dubai Parks': 'dubaiparksandresorts.com',
-  // School
-  'GEMS Education': 'gemseducation.com',
-};
-
-/// Well-known UAE shops the category dictionary does not carry yet, matched
-/// on the cleaned descriptor by whole phrase. Logo-only: this never changes
-/// a payment's category or name, it only chooses whose logo a row shows.
-/// Longest phrase wins, so "DUBAI TAXI" beats the dictionary's RTA and
-/// "PARKIN" is not RTA. Health merchants stay out (privacy, above).
-const merchantLogoAliases = <String, String>{
-  'AL BAIK': 'albaik.com',
-  'NANDOS': 'nandos.com',
-  "NANDO'S": 'nandos.com',
-  'FIVE GUYS': 'fiveguys.com',
-  'PICKL': 'eatpickl.com',
-  'CHEESECAKE FACTORY': 'thecheesecakefactory.com',
-  'KRISPY KREME': 'krispykreme.com',
-  'CINNABON': 'cinnabon.com',
-  'BASKIN ROBBINS': 'baskinrobbins.com',
-  'HARDEES': 'hardees.com',
-  "HARDEE'S": 'hardees.com',
-  'TEXAS CHICKEN': 'texaschicken.com',
-  'WAGAMAMA': 'wagamama.com',
-  'DIN TAI FUNG': 'dintaifung.com',
-  'PAUL CAFE': 'paul.fr',
-  'ARABICA': 'arabica.coffee',
-  'WEST ZONE': 'westzonegroup.com',
-  'NESTO': 'nestogroup.com',
-  'GEANT': 'geant.ae',
-  'ASWAAQ': 'aswaaq.ae',
-  'AL ADIL': 'aladilgroup.com',
-  'SHARJAH COOP': 'sharjahcoop.ae',
-  'ABU DHABI COOP': 'adcoop.com',
-  'SEPHORA': 'sephora.ae',
-  'ADIDAS': 'adidas.ae',
-  'NIKE': 'nike.ae',
-  'MANGO': 'mango.com',
-  'SPLASH': 'splashfashions.com',
-  'REDTAG': 'redtagstores.com',
-  'BRANDS FOR LESS': 'brandsforless.com',
-  'DAISO': 'daiso.com',
-  'MINISO': 'miniso.com',
-  'VIRGIN MEGASTORE': 'virginmegastore.ae',
-  'DECATHLON': 'decathlon.ae',
-  'ACE HARDWARE': 'aceuae.com',
-  'DANUBE HOME': 'danubehome.com',
-  'PAN HOME': 'panhomestores.com',
-  'PARKIN': 'parkin.ae',
-  'DUBAI TAXI': 'dtc.gov.ae',
-  'HALA TAXI': 'halaride.com',
-  'BOLT': 'bolt.eu',
-  'EPPCO': 'eppco.com',
-  'CAFU': 'cafu.com',
-  'WASHMEN': 'washmen.com',
-  'JUSTLIFE': 'justlife.com',
-  'YOUTUBE': 'youtube.com',
-  'ANTHROPIC': 'anthropic.com',
-  'CANVA': 'canva.com',
-  'NOTION': 'notion.so',
-  'DUOLINGO': 'duolingo.com',
-  'GYMNATION': 'gymnation.com',
-  'FITNESS FIRST': 'fitnessfirst.com',
-  'TESLA': 'tesla.com',
-  'WISE': 'wise.com',
-  'BOTIM': 'botim.me',
-  'EMIRATES NBD': 'emiratesnbd.com',
-  'MASHREQ': 'mashreq.com',
-  'WIO': 'wio.io',
-  'POSTPAY': 'postpay.io',
-  'SPOTII': 'spotii.com',
-  'DUBAI DUTY FREE': 'dubaidutyfree.com',
-  'GLOBAL VILLAGE': 'globalvillage.ae',
-  'IMG WORLDS': 'imgworlds.com',
-  'SKI DUBAI': 'skidubai.com',
-  'ATLANTIS': 'atlantis.com',
-  'EMAAR': 'emaar.com',
-  'NAKHEEL': 'nakheel.com',
-  'DAMAC': 'damacproperties.com',
-  'AL FUTTAIM': 'alfuttaim.com',
-  'AGMC': 'agmc.com',
-  'APPLEBEES': 'applebees.com',
-  "APPLEBEE'S": 'applebees.com',
-  'LULU EXCHANGE': 'luluexchange.com',
-  'AMAZON WEB SERVICES': 'aws.amazon.com',
-  'ZOOM VIDEO': 'zoom.com',
-  'البيك': 'albaik.com',
-  'ناندوز': 'nandos.com',
-  'سيفورا': 'sephora.ae',
-  'أديداس': 'adidas.ae',
-  'اديداس': 'adidas.ae',
-};
-
-/// Lookalikes that must never wear another shop's logo: a wrong logo is
-/// worse than initials. Checked before aliases and the dictionary.
-const _logoTraps = <String>[
-  'COSTA CRUISES',
-  'SUBWAY STATION',
-  'BOOTS SHOES',
-  'MAX RESTAURANT',
-  'VIVA TELECOM',
-  'APPLE PHARMACY',
-];
-
-bool _wholePhrase(String text, String phrase) =>
-    RegExp('(?<![A-Z0-9])${RegExp.escape(phrase)}(?![A-Z0-9])').hasMatch(text);
-
-/// The website whose logo stands for [merchant], or null when there is none
-/// to fetch: an unknown shop, a health merchant, or a move of money.
+/// Works on the merchant name as Pulse shows it or as the bank wrote it
+/// ("CARREFOUR MOE DUBAI AE", "TALABAT*ORDER 8812", "SQ *SHAKE SHACK",
+/// "A payment to Five Guys", "Virgin Megastore - Mirdif", "كارفور"). It runs
+/// on the phone; only the returned website is ever sent anywhere.
 String? merchantLogoDomain(String merchant, SpendCategory category) {
-  if (category.isTransfer || category.id == 'health') return null;
-  final cleaned = cleanDescriptor(latinBrands(merchant));
-  if (_logoTraps.any((t) => _wholePhrase(cleaned, t))) return null;
-  String? best;
-  var bestLen = 0;
-  for (final e in merchantLogoAliases.entries) {
-    if (e.key.length > bestLen && _wholePhrase(cleaned, e.key)) {
-      best = e.value;
-      bestLen = e.key.length;
-    }
+  if (category.isTransfer || _skippedCategories.contains(category.id)) {
+    return null;
   }
-  if (best != null) return best;
   final entry = matchEntry(merchant);
-  if (entry == null || entry.category == 'health') return null;
-  return merchantDomains[entry.name];
+  if (entry != null &&
+      (_skippedCategories.contains(entry.category) ||
+          _noLogoEntries.contains(entry.name))) {
+    return null;
+  }
+  final key = merchantKeyForLogo(merchant);
+  if (_careWords.hasMatch(key) || _notTheBrand.hasMatch(key)) return null;
+  // The cleaned name itself is the most specific answer: "YOUTUBE PREMIUM"
+  // is YouTube even though the dictionary files it under Google.
+  final own = _lookup(key);
+  if (own != null) return own;
+  if (entry == null) return null;
+  final hit = _lookup(brandKey(entry.name));
+  // A brand whose name is also an everyday word ("COSTA", "SUBWAY") is only
+  // trusted when the cleaned name says so, never from a word inside a longer
+  // name: "COSTA CRUISES" and "SUBWAY STATION KIOSK" keep their initials.
+  if (hit == null || _everydayWordDomains.contains(hit)) return null;
+  return hit;
 }
+
+/// [merchant] cleaned the way brand names in [brandDomains] are written:
+/// Arabic brand names in Latin letters, upper-case, payment wording,
+/// gateway prefixes, store numbers and UAE place names taken off.
+String merchantKeyForLogo(String merchant) {
+  var s = _latin(merchant);
+  s = brandKey(cleanDescriptor(s));
+  for (var i = 0; i < 2; i++) {
+    s = s.replaceFirst(_leadingWords, '');
+  }
+  String? prev;
+  while (prev != s) {
+    prev = s;
+    s = s.replaceFirst(_trailingPlace, '').trim();
+  }
+  return s;
+}
+
+/// Upper-case, apostrophes dropped, separators turned into spaces, so
+/// "Nando's", "NANDOS" and "NANDO'S - CITY WALK" all start "NANDOS".
+String brandKey(String s) => s
+    .toUpperCase()
+    .replaceAll(RegExp("['’`]"), '')
+    .replaceAll(RegExp(r'[*_/\\|·:;()\[\]#,"%-]+'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+String? _lookup(String key) {
+  if (key.isEmpty) return null;
+  final exact = _exact[key];
+  if (exact != null) return exact;
+  for (final (alias, domain) in _prefixes) {
+    if (key.length > alias.length &&
+        key.startsWith(alias) &&
+        key[alias.length] == ' ') {
+      return domain;
+    }
+    if (key == alias) return domain;
+  }
+  return null;
+}
+
+/// Names that are also everyday words or other businesses' names. These
+/// match only when they are the whole name: "MANGO" is the fashion shop,
+/// "MANGO TREE RESTAURANT" is not.
+const _exactOnly = {
+  'ACE',
+  'APPLE',
+  'BOLT',
+  'CARIBOU',
+  'COSTA',
+  'CRF',
+  'DDF',
+  'DU',
+  'DUNKIN',
+  'GAP',
+  'GEMS',
+  'GOOGLE',
+  'INDIGO',
+  'JARIR',
+  'JUMBO',
+  'LULU',
+  'LUSH',
+  'MANGO',
+  'MUJI',
+  'NOL',
+  'NOON',
+  'NOTION',
+  'OSN',
+  'PRET',
+  'PSN',
+  'PUMA',
+  'SKI',
+  'SPLASH',
+  'SSS',
+  'SUBWAY',
+  'TESLA',
+  'VOX',
+  'XBOX',
+};
+
+final Map<String, String> _exact = {
+  for (final MapEntry(key: domain, value: names) in brandDomains.entries)
+    for (final n in names) brandKey(n): domain,
+};
+
+final List<(String, String)> _prefixes = [
+  for (final MapEntry(key: domain, value: names) in brandDomains.entries)
+    for (final n in names)
+      if (!_exactOnly.contains(brandKey(n))) (brandKey(n), domain),
+]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
+
+/// Websites of brands with a name that is also an everyday word.
+final Set<String> _everydayWordDomains = {
+  for (final MapEntry(key: domain, value: names) in brandDomains.entries)
+    if (names.any((n) => _exactOnly.contains(brandKey(n)))) domain,
+};
+
+/// Names that look like a known brand but are a different business, or a
+/// part of a group with its own logo we could not confirm.
+final _notTheBrand = RegExp(
+  r'^(?:COSTA CRUISES?|SUBWAY STATION|METRO STATION|PARKIN|'
+  r'AMAZON WEB SERVICES|AWS|BOOTS SHOES|MAX RESTAURANT|VIVA TELECOM|'
+  r'APPLE PHARMACY|LULU EXCHANGE)\b',
+);
+
+/// Categories whose rows never ask for a logo.
+const _skippedCategories = {
+  'health',
+  'salary',
+  'income',
+  'transfer',
+  'cc_payment',
+  'fees',
+  'family',
+  'savings',
+  'car_loan',
+  'home_loan',
+};
+
+/// Dictionary entries that are kinds of payment, not shops.
+const _noLogoEntries = {
+  'Salary',
+  'Card Payment',
+  'Bank Fees',
+  'ATM Withdrawal',
+  'Remittance',
+  'Transfer',
+  'Car Loan',
+  'Home Loan',
+  'Insurance',
+  'Ejari',
+};
+
+/// Never ask about care: a shop with one of these words keeps its initials.
+final _careWords = RegExp(
+  r'\b(?:PHARMACY|PHARMA|CLINIC|HOSPITAL|MEDICAL|MEDICARE|MEDCARE|DENTAL|'
+  r'DENTIST|HEALTH|HEALTHCARE|LAB|LABORATORY|DIAGNOSTIC|OPTICAL|OPTICIAN|'
+  r'PHYSIO|THERAPY|IVF|FERTILITY)\b',
+);
+
+/// Wording a bank puts before the shop's name.
+final _leadingWords = RegExp(
+  r'^(?:A PAYMENT TO|PAYMENT TO|PAYMENT AT|PURCHASE AT|PAID TO|SPENT AT|AT|'
+  r'TO|MAF|POS|ECOM|APPLE PAY|GOOGLE PAY|SAMSUNG PAY) ',
+);
+
+/// UAE areas, malls and airports a bank adds after the shop's name, plus
+/// store numbers.
+final _trailingPlace = RegExp(
+  r' (?:\d+|T[123]|DXB|AUH|SHJ|DUBAI|ABU DHABI|SHARJAH|AJMAN|AL AIN|RAK|'
+  r'FUJAIRAH|AE|UAE|ARE|MIRDIF|AL BARSHA|BARSHA|BUSINESS BAY|CITY WALK|'
+  r'SATWA|IBN BATTUTA|DUBAI MALL|THE DUBAI MALL|MALL OF THE EMIRATES|MOE|'
+  r'JBR|MARINA|DUBAI MARINA|DEIRA|BUR DUBAI|AL QUOZ|AL SEEF|JLT|DIFC|'
+  r'DOWNTOWN|KARAMA|AL KARAMA|AL WASL|SILICON OASIS|DSO|MOTOR CITY|JVC|'
+  r'ARABIAN RANCHES|AL NAHDA|QUSAIS|AL QUSAIS|MUHAISNAH|FESTIVAL CITY|'
+  r'DUBAI FESTIVAL CITY|DFC|NAKHEEL MALL|DUBAI HILLS|DUBAI HILLS MALL|'
+  r'YAS MALL|YAS ISLAND|AL WAHDA|MARINA MALL|CITY CENTRE|CITY CENTER|'
+  r'DEIRA CITY CENTRE|MIRDIF CITY CENTRE|TERMINAL [123]|AIRPORT|LLC|L L C|'
+  r'FZ LLC|FZE|FZCO|BR|BRANCH)$',
+);
+
+final _arabicName = RegExp(
+  '(?<![؀-ۿ])(?:${(arabicBrandNames.keys.toList()..sort((a, b) => b.length - a.length)).join('|')})(?![؀-ۿ])',
+);
+final _arabicLetter = RegExp('[؀-ۿ]');
+
+String _latin(String s) => _arabicLetter.hasMatch(s)
+    ? s.replaceAllMapped(_arabicName, (m) => arabicBrandNames[m[0]]!)
+    : s;
