@@ -40,21 +40,26 @@ void main() {
     );
   });
 
-  Future<void> pay(String last4, int minor, String merchant, String id) =>
-      pipeline.ingest(
-        IngestInput(
-          channel: TxnSource.googleWallet,
-          externalId: id,
-          receivedAt: now,
-          appName: 'Wallet',
-          fields: IngestFields(
-            amountMinor: minor,
-            merchant: merchant,
-            last4: last4,
-            postedAt: now,
-          ),
-        ),
-      );
+  Future<void> pay(
+    String last4,
+    int minor,
+    String merchant,
+    String id, {
+    DateTime? at,
+  }) => pipeline.ingest(
+    IngestInput(
+      channel: TxnSource.googleWallet,
+      externalId: id,
+      receivedAt: at ?? now,
+      appName: 'Wallet',
+      fields: IngestFields(
+        amountMinor: minor,
+        merchant: merchant,
+        last4: last4,
+        postedAt: at ?? now,
+      ),
+    ),
+  );
 
   test('groceries on the wrong card: the AED left on the table, by '
       'category, with the card that earns more', () async {
@@ -68,8 +73,17 @@ void main() {
       last4: '2222',
       limit: 20000,
     );
+    // Wrong card first, then the right one: caps fill in posting order,
+    // and the Lulu groceries cap (1,000 units) is exactly one AED 500
+    // shop, so the order decides whether the miss is real.
     await pay('2222', 50000, 'Carrefour', 'w1');
-    await pay('1111', 50000, 'Carrefour', 'r1');
+    await pay(
+      '1111',
+      50000,
+      'Carrefour',
+      'r1',
+      at: now.add(const Duration(hours: 1)),
+    );
 
     final m = await repo.foundMissed(from, today);
     expect(m.show, isTrue);

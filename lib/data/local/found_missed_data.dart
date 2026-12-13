@@ -36,7 +36,10 @@ Future<FoundMissed> buildFoundMissedData(
   String label(String? id) =>
       SpendCategory.byId(id)?.label ?? names[id] ?? 'Other';
 
-  final spends = <FoundCardSpend>[];
+  // Replay in the order payments actually posted, across all cards: caps
+  // fill in that order, so grouping by card would let a later payment on
+  // the better card erase an earlier miss (or invent one).
+  final spends = <(DateTime, String, FoundCardSpend)>[];
   for (final c in cards) {
     final raw =
         await (db.select(db.transactions)
@@ -62,7 +65,9 @@ Future<FoundMissed> buildFoundMissedData(
       final d = toDubaiDate(t.postedAt);
       if (d < earliest || d > to) continue;
       final name = t.merchantNormalized ?? t.merchantRaw ?? '';
-      spends.add(
+      spends.add((
+        t.postedAt,
+        t.id,
         FoundCardSpend(
           cardId: c.account.id,
           date: d,
@@ -74,7 +79,7 @@ Future<FoundMissed> buildFoundMissedData(
           categoryId: t.categoryId ?? 'other',
           categoryLabel: label(t.categoryId),
         ),
-      );
+      ));
     }
   }
   return foundMissedCashback(
@@ -89,7 +94,14 @@ Future<FoundMissed> buildFoundMissedData(
           unverified: c.catalog.verifiedOn == null,
         ),
     ],
-    spends: spends,
+    spends: [
+      for (final s
+          in spends..sort((a, b) {
+            final t = a.$1.compareTo(b.$1);
+            return t != 0 ? t : a.$2.compareTo(b.$2);
+          }))
+        s.$3,
+    ],
     from: from,
     to: to,
   );
