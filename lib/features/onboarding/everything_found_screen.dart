@@ -21,6 +21,7 @@ import '../statements/statement_actions.dart'
     show connectGmail, uploadStatement;
 import '../transactions/tx_detail_sheet.dart';
 import 'found_cards.dart';
+import 'found_missed_tile.dart';
 
 /// "Everything found": the first look at what Pulse read from the history
 /// the person brought in (Gmail, a statement, a sheet). The last 30 days by
@@ -148,6 +149,7 @@ class _Body extends ConsumerWidget {
           NeedsALookSection(view),
           const RenewalsCard(),
           if (m.topMerchants.isNotEmpty) _TopMerchants(m.topMerchants),
+          MissedCashbackTile(lookbackDays: view.lookbackDays),
           for (final w in m.weeks) _WeekSection(w, view),
         ],
       ],

@@ -266,6 +266,23 @@ void main() {
           await settle(tester);
           expect(tester.takeException(), isNull);
           expect(find.text('Your salary and payday'), findsOneWidget);
+          // The seeded history holds salary credits, so setup asks to
+          // confirm them first (#337); saying no shows the typed
+          // questions. Both states must fit.
+          expect(find.byKey(const Key('setup-money-found')), findsOneWidget);
+          await tester.ensureVisible(
+            find.byKey(const Key('setup-money-found-no')),
+          );
+          await settle(tester);
+          await tester.tap(find.byKey(const Key('setup-money-found-no')));
+          await settle(tester);
+          expect(tester.takeException(), isNull);
+          // Back to the top: the typed questions start at 1.
+          await tester.drag(
+            find.byKey(const Key('setup-money-list')),
+            const Offset(0, 800),
+          );
+          await settle(tester);
           expect(find.text('1. Your monthly salary'), findsOneWidget);
         },
       );
