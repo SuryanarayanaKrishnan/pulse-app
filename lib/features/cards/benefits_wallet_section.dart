@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/engine/benefits_wallet.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/app_clock.dart';
+import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/benefits_providers.dart';
 import '../../data/providers.dart';
@@ -157,14 +158,7 @@ class BenefitsWalletSection extends ConsumerWidget {
         for (final b in items)
           ListRow(
             key: Key('benefit-${b.id}'),
-            leading: Icon(
-              benefitIcon(b.kind),
-              color: switch (b.state(now)) {
-                BenefitState.ready => c.positive,
-                BenefitState.close => c.warning,
-                _ => c.textSecondary,
-              },
-            ),
+            leading: BankMark(issuer: b.cardLabel),
             title: b.title,
             subtitle: benefitStatus(b, now),
             subtitleColor:
