@@ -43,7 +43,7 @@ class CardFaceStrip extends StatelessWidget {
           Row(
             children: [
               if (issuer != null) ...[
-                BankMark(issuer: issuer!, size: 26),
+                BankPlate(issuer: issuer!, height: 26),
                 const SizedBox(width: Space.sm),
               ],
               Flexible(

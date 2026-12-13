@@ -885,10 +885,10 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
                         ),
                 ),
                 if (r.kind == AnswerRowKind.bank)
-                  BankMark(
+                  BankPlate(
                     issuer:
                         r.issuer ?? r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                    size: 36,
+                    height: 30,
                   )
                 else
                   MerchantMark(

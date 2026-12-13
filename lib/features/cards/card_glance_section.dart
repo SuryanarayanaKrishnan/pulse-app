@@ -166,10 +166,7 @@ class _GlanceRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: _leading,
-                child: BankMark(issuer: g.card.issuer, size: _leading),
-              ),
+              BankPlate(issuer: g.card.issuer, height: 30),
               const SizedBox(width: Space.md),
               Expanded(
                 child: Column(

@@ -458,7 +458,7 @@ Future<void> openCardDetail(
       Positioned(
         top: Space.sm,
         left: Space.md,
-        child: BankMark(issuer: cards[i].issuer, size: 30),
+        child: BankPlate(issuer: cards[i].issuer, height: 30),
       ),
     ],
   ),

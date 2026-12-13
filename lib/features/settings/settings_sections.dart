@@ -663,6 +663,19 @@ class ShopLogosRow extends StatelessWidget {
               onChanged: logos.setEnabled,
             ),
           ),
+          ListRow(
+            key: const Key('settings_bank_logos'),
+            leading: const IconWell(Icons.account_balance_outlined),
+            title: 'Bank logos',
+            subtitle:
+                "Show each bank's logo on its card plate. Only the "
+                "bank's public website is sent, to Logo.dev.",
+            trailing: Switch(
+              key: const Key('settings_bank_logos_switch'),
+              value: logos.bankEnabled,
+              onChanged: logos.setBankEnabled,
+            ),
+          ),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/merchant_monogram.dart';
+import '../logos/bank_brand.dart';
 import '../logos/bank_domains.dart';
 import '../logos/merchant_logos.dart';
 import '../theme/tokens.dart';
@@ -28,7 +29,7 @@ class BankMark extends StatelessWidget {
     return ListenableBuilder(
       listenable: logos,
       builder: (context, _) {
-        final bytes = logos.logoFor(domain);
+        final bytes = logos.logoFor(domain, bank: true);
         if (bytes == null) return _monogram(context);
         return _logo(context, bytes);
       },
@@ -87,6 +88,110 @@ class BankMark extends StatelessWidget {
             fontWeight: FontWeight.w600,
             height: 1,
             color: monogramInk(tint, fill, c),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The issuer plate: how a bank actually brands a card, not an avatar.
+///
+/// A wide white plate — like the printed bank name on a real card — with
+/// a thin spine in the bank's own colour, its Logo.dev mark, and its
+/// short wordmark typeset beside it. Wide, left-aligned, height-fixed:
+/// it sits in the card face's identity band, heads a which-card row, or
+/// labels a benefits shelf without ever reading as a circular profile
+/// picture. When no logo has arrived (offline, bank logos off, unknown
+/// domain) the plate still carries the typeset wordmark — never bare
+/// initials. Silent to screen readers: nearby text names the bank.
+class BankPlate extends StatelessWidget {
+  const BankPlate({super.key, required this.issuer, this.height = 28});
+
+  final String issuer;
+
+  /// Plate height; width follows the wordmark (capped, ellipsised).
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = bankBrand(issuer);
+    final domain = bankLogoDomain(issuer);
+    final logos = MerchantLogos.instance;
+    return ListenableBuilder(
+      listenable: logos,
+      builder: (context, _) => _plate(
+        context,
+        brand,
+        domain == null ? null : logos.logoFor(domain, bank: true),
+      ),
+    );
+  }
+
+  Widget _plate(BuildContext context, BankBrand brand, Uint8List? bytes) {
+    final c = context.pc;
+    return ExcludeSemantics(
+      child: Container(
+        key: const Key('bank_plate'),
+        height: height,
+        constraints: const BoxConstraints(maxWidth: 168),
+        decoration: BoxDecoration(
+          // Always a light plate, even in dark mode / on dark card art:
+          // bank wordmarks are drawn for white, like the real card.
+          color: const Color(0xFFFFFFFF),
+          borderRadius: BorderRadius.circular(height * 0.28),
+          border: Border.all(color: c.border, width: 0.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.10),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(height * 0.28),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // The issuer colour spine: identity at a glance in a stack.
+              Container(
+                key: const Key('bank_plate_spine'),
+                width: 4,
+                color: brand.colour,
+              ),
+              const SizedBox(width: 7),
+              if (bytes != null) ...[
+                Image.memory(
+                  bytes,
+                  key: const Key('bank_plate_logo'),
+                  height: height * 0.62,
+                  width: height * 0.62,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (context, _, _) => const SizedBox.shrink(),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  brand.shortName,
+                  key: const Key('bank_plate_name'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    fontSize: height * 0.46,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    height: 1,
+                    color: const Color(0xFF17211B),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+            ],
           ),
         ),
       ),
