@@ -15,6 +15,7 @@ import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 import '../../core/ai/assistant_routes.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../voice/voice_sheet.dart' show showVoiceLog;
+import 'quick_button.dart';
 
 const _tabRoutes = {
   Routes.home,
@@ -432,8 +433,8 @@ class _ConfirmBar extends ConsumerWidget {
 /// above that slot, so every Undo lands clear of the "+" instead of under it.
 final assistantButtonClearance = ValueNotifier<double?>(null);
 
-/// The "+" is 60 tall; see [QuickActionButtons].
-const _addButtonHeight = 60.0;
+/// The split pill is 56 tall; see [QuickActionButtons].
+const _addButtonHeight = QuickSplitPill.height;
 
 void _publishClearance(double? v) {
   if (assistantButtonClearance.value == v) return;
@@ -555,14 +556,28 @@ class AssistantButton extends ConsumerWidget {
 /// True while the "+" shows its three choices; the veil behind them follows.
 final quickMenuOpen = ValueNotifier<bool>(false);
 
-/// One round "+" at the bottom right. A tap opens three choices above it:
-/// type a payment, say it, or Ask Pulse. A second tap, a choice, or any
-/// scroll closes them again, so the stack never covers the page for long.
+/// One split pill at the bottom right (#302). The main segment runs the
+/// user's 1-tap shortcut (Say it by default); the chevron opens three
+/// choices above it: type a payment, say it, or Ask Pulse. A second
+/// chevron tap, a choice, or any scroll closes them again, so the stack
+/// never covers the page for long. Long-press either segment customises
+/// the shortcut; a one-time coach and a quiet most-used suggestion sit
+/// above the pill, never over a sheet, keyboard or scroll (the caller
+/// hides the whole stack then).
 ///
-/// Keys: `quick_add` is the "+" itself; `quick_add_manual`, `quick_voice`
-/// and `assistant_button` are the three choices.
+/// Keys: `quick_shortcut` is the main segment, `quick_add` the chevron;
+/// `quick_add_manual`, `quick_voice` and `assistant_button` are the
+/// three choices.
 class QuickActionButtons extends StatefulWidget {
-  const QuickActionButtons({super.key, this.collapse, this.open});
+  const QuickActionButtons({
+    super.key,
+    this.collapse,
+    this.open,
+    this.onAction,
+  });
+
+  /// Test seam: when set, actions report here instead of opening sheets.
+  final ValueChanged<QuickShortcut>? onAction;
 
   /// Fires when the page scrolls or the buttons slide away: close the choices.
   final Listenable? collapse;
@@ -582,6 +597,8 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
   @override
   void initState() {
     super.initState();
+    loadQuickButton();
+    quickButtonState.addListener(_rebuild);
     _flag.addListener(_rebuild);
     widget.collapse?.addListener(_close);
   }
@@ -603,6 +620,7 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
   @override
   void dispose() {
     widget.collapse?.removeListener(_close);
+    quickButtonState.removeListener(_rebuild);
     _flag.removeListener(_rebuild);
     // The veil must not outlive the button (a sheet or another screen).
     if (_flag.value) {
@@ -622,7 +640,51 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
 
   void _pick(VoidCallback action) {
     _open = false;
+    // Count uses for the suggestion prompt, without touching the choices:
+    // identity tells which action this is.
+    if (action == _ask) recordQuickUse(QuickShortcut.ask);
+    if (action == _addByHand) recordQuickUse(QuickShortcut.type);
+    if (action == showVoiceLog) recordQuickUse(QuickShortcut.say);
     action();
+  }
+
+  /// The main segment: 1 tap to the shortcut. "Ask each time" keeps the
+  /// old behaviour — the tap opens the choices instead.
+  void _runShortcut() {
+    final shortcut = quickButtonState.value.shortcut;
+    if (shortcut == QuickShortcut.askEachTime) {
+      _toggleChoices();
+      return;
+    }
+    recordQuickUse(shortcut);
+    _open = false;
+    final onAction = widget.onAction;
+    if (onAction != null) {
+      onAction(shortcut);
+      return;
+    }
+    switch (shortcut) {
+      case QuickShortcut.say:
+        showVoiceLog();
+      case QuickShortcut.type:
+        _addByHand();
+      case QuickShortcut.ask:
+        _ask();
+      case QuickShortcut.askEachTime:
+        break;
+    }
+  }
+
+  void _toggleChoices() {
+    // Using the chevron is the coach's lesson learned: never show it again.
+    dismissQuickCoach();
+    _open = !_open;
+  }
+
+  void _customise() {
+    dismissQuickCoach();
+    _open = false;
+    showQuickCustomise(context);
   }
 
   void _addByHand() {
@@ -674,12 +736,28 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
         onTap: () => _pick(_addByHand),
       ),
     ];
+    final qb = quickButtonState.value;
+    final suggestion = _open ? null : quickButtonSuggestion(qb);
+    final showCoach = !_open && qb.loaded && !qb.coachSeen;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
+        if (showCoach) ...[
+          QuickCoachCard(shortcut: qb.shortcut, onDismiss: dismissQuickCoach),
+          const SizedBox(height: Space.sm),
+        ] else if (suggestion != null) ...[
+          QuickSuggestionCard(
+            action: suggestion,
+            onAccept: () => setQuickShortcut(suggestion),
+            onDismiss: () => dismissQuickSuggestion(suggestion),
+          ),
+          const SizedBox(height: Space.sm),
+        ],
         AnimatedSize(
-          duration: Motion.fast,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : Motion.fast,
           curve: Curves.easeOut,
           alignment: Alignment.bottomRight,
           child: _open
@@ -695,15 +773,12 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
                 )
               : const SizedBox(width: 60),
         ),
-        _Fab(
-          key: const Key('quick_add'),
-          label: _open ? 'Close' : 'Log a payment or ask Pulse',
-          caption: _open ? 'Close' : 'Add',
-          // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
-          icon: Icons.add,
-          turned: _open,
-          height: _addButtonHeight,
-          onTap: () => _open = !_open,
+        QuickSplitPill(
+          shortcut: qb.shortcut,
+          open: _open,
+          onMain: _runShortcut,
+          onChevron: _toggleChoices,
+          onCustomise: _customise,
         ),
       ],
     );
