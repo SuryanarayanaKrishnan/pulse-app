@@ -726,10 +726,12 @@ class _HeldReceiptRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.md),
-                Text(
-                  amount,
-                  style: PulseTheme.amount(c.textPrimary),
-                  textAlign: TextAlign.end,
+                Flexible(
+                  child: Text(
+                    amount,
+                    style: PulseTheme.amount(c.textPrimary),
+                    textAlign: TextAlign.end,
+                  ),
                 ),
               ],
             ),
