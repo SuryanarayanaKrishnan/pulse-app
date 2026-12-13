@@ -38,7 +38,7 @@ const bankDomains = <String, String>{
   'standard chartered': 'sc.com',
   'american express': 'americanexpress.com',
   'amex': 'americanexpress.com',
-  'al masraf': 'al-masraf.ae',
+  'al masraf': 'almasraf.ae',
   'united arab bank': 'uab.ae',
   'uab': 'uab.ae',
   'aafaq islamic finance': 'aafaq.ae',
@@ -47,6 +47,19 @@ const bankDomains = <String, String>{
   'wio bank': 'wio.io',
   'liv': 'liv.me',
   'tabby': 'tabby.ai',
+  // Verified against Logo.dev 2026-12-13 (contact-sheet spot-check, #388):
+  // each domain returns that issuer's own mark. Deem Finance is absent on
+  // purpose: deemfinance.com returns an unrelated logo, so it keeps its
+  // monogram rather than wear a wrong one.
+  'dubai first': 'dubaifirst.com',
+  'mawarid': 'mawarid.ae',
+  'nbf': 'nbf.ae',
+  'national bank of fujairah': 'nbf.ae',
+  'nbq': 'nbq.ae',
+  'national bank of umm al quwain': 'nbq.ae',
+  'invest bank': 'investbank.ae',
+  'ruya': 'ruya.ae',
+  'ruya bank': 'ruya.ae',
 };
 
 String _normalise(String issuer) => issuer

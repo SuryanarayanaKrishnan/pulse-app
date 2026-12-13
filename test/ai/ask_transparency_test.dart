@@ -43,6 +43,34 @@ void main() {
     test('empty window is no card, not an empty table', () {
       expect(dueSoonCard(const [], now, days: 14), isNull);
     });
+
+    test('due-this-week filter excludes rows already past', () {
+      final stale = subscriptionsCard([
+        const SubLine(
+          key: 'old',
+          merchant: 'Oldly',
+          cadence: 'monthly',
+          amountMinor: 1000,
+          nextOn: '2026-12-01',
+        ),
+        const SubLine(
+          key: 'soon',
+          merchant: 'Streamly',
+          cadence: 'monthly',
+          amountMinor: 5900,
+          nextOn: '2026-12-17',
+        ),
+      ], now)!;
+      expect(stale.rowsFor(stale.filters[1]).map((r) => r.name), ['Streamly']);
+      expect(stale.totalMinorFor(stale.filters[1]), 5900);
+      // Follow-up chips must be questions the rules answer themselves.
+      expect(stale.followUps, contains('What is due this week?'));
+      expect(
+        stale.followUps.any((f) => f.contains('cancel')),
+        isFalse,
+        reason: 'cancel wording falls through to the model',
+      );
+    });
   });
 
   group('ask history', () {

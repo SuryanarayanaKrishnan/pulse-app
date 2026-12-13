@@ -112,13 +112,27 @@ class BenefitsWalletSection extends ConsumerWidget {
             const SectionHeader('Close to unlocking'),
             _rows(context, ref, wallet.close.take(5).toList(), now),
           ],
-          if (!_single && wallet.lounge.isNotEmpty) ...[
+          // Lounge/voucher shelves show what the lead shelves did not —
+          // the same row three times is clutter, not a wallet.
+          if (!_single &&
+              wallet.lounge.where((b) => !_shown(wallet, b)).isNotEmpty) ...[
             const SectionHeader('Lounge'),
-            _rows(context, ref, wallet.lounge, now),
+            _rows(
+              context,
+              ref,
+              wallet.lounge.where((b) => !_shown(wallet, b)).toList(),
+              now,
+            ),
           ],
-          if (!_single && wallet.vouchers.isNotEmpty) ...[
+          if (!_single &&
+              wallet.vouchers.where((b) => !_shown(wallet, b)).isNotEmpty) ...[
             const SectionHeader('Vouchers'),
-            _rows(context, ref, wallet.vouchers, now),
+            _rows(
+              context,
+              ref,
+              wallet.vouchers.where((b) => !_shown(wallet, b)).toList(),
+              now,
+            ),
           ],
           if (wallet.pointsAndCashback.isNotEmpty) ...[
             const SectionHeader('Points and cashback cap'),
@@ -145,6 +159,10 @@ class BenefitsWalletSection extends ConsumerWidget {
     );
   }
 
+  bool _shown(BenefitsWallet wallet, BenefitItem b) =>
+      wallet.ready.take(5).any((x) => x.id == b.id) ||
+      wallet.close.take(5).any((x) => x.id == b.id);
+
   Widget _rows(
     BuildContext context,
     WidgetRef ref,
@@ -158,7 +176,7 @@ class BenefitsWalletSection extends ConsumerWidget {
         for (final b in items)
           ListRow(
             key: Key('benefit-${b.id}'),
-            leading: BankMark(issuer: b.cardLabel),
+            leading: BankPlate(issuer: b.cardLabel, height: 26),
             title: b.title,
             subtitle: benefitStatus(b, now),
             subtitleColor:

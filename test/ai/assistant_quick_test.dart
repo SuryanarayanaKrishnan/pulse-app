@@ -138,6 +138,13 @@ void main() {
   });
 
   test('how much cashback this month is answered from the cards', () async {
+    // The answer-card follow-up chip wording must route by rules too
+    // (FakeLocalModel throws if the model is asked).
+    final chip = await ask('What is my cashback so far?');
+    expect(
+      chip.say,
+      anyOf(startsWith('You have earned about AED'), startsWith('No cashback')),
+    );
     final turn = await ask('how much cashback did I earn this month');
     expect(
       turn.say,
