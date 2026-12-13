@@ -9,6 +9,8 @@ import '../../core/engine/pay_cycle.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/engine/dates.dart' show CalDate;
+import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/cap_providers.dart';
 import '../../data/card_face_summary.dart';
@@ -228,6 +230,14 @@ class CardDetailBody extends ConsumerWidget {
     final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
     final month = txs.where((t) => _thisMonth(t, payday) && _spend(t)).toList();
     final earned = earnedOn(card, month);
+    final now = AppClock.now();
+    final review = ref
+        .watch(monthReviewProvider(CalDate(now.year, now.month, 1)))
+        .value;
+    final missedMinor = missedOnCardMinor([
+      for (final m in review?.missed ?? const [])
+        (cardId: m.cardId, missedMinor: m.missedMinor),
+    ], card.id);
     final u = card.utilisation;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,6 +255,36 @@ class CardDetailBody extends ConsumerWidget {
             earned > 0 ? c.positive : null,
           ),
         ]),
+        const SectionHeader('Bill & statement'),
+        PaymentDetails(card, onMarkPaid: () => showMarkPaid(context, card)),
+        const SectionHeader('Cashback'),
+        RewardRules(card),
+        if (missedMinor > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              0,
+              Space.gutter,
+              Space.sm,
+            ),
+            child: Text(
+              'AED ${(missedMinor / 100).toStringAsFixed(0)} left on the '
+              'table this month — a better card in your wallet would have '
+              'earned more on some spends.',
+              key: const Key('card_cashback_missed'),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: c.warning),
+            ),
+          ),
+        BenefitsWalletSection(
+          cardKeys: {card.id, ?card.catalogId},
+          cardLabel: card.nickname ?? '${card.issuer} ${card.name}',
+        ),
+        CardValueSection(card.id),
+        const SectionHeader('Transactions'),
+        _Recent(txs),
+        const SectionHeader('Spend this month'),
+        SpendByCategory(month),
         CaptureHealthRow(
           capture: evaluateCaptureHealth(
             txs: txs,
@@ -285,19 +325,6 @@ class CardDetailBody extends ConsumerWidget {
           ],
         ),
         _SharedCapRow(card),
-        BenefitsWalletSection(
-          cardKeys: {card.id, ?card.catalogId},
-          cardLabel: card.nickname ?? '${card.issuer} ${card.name}',
-        ),
-        CardValueSection(card.id),
-        const SectionHeader('Payment'),
-        PaymentDetails(card, onMarkPaid: () => showMarkPaid(context, card)),
-        const SectionHeader('Rewards'),
-        RewardRules(card),
-        const SectionHeader('Spend this month'),
-        SpendByCategory(month),
-        const SectionHeader('Transactions'),
-        _Recent(txs),
       ],
     );
   }
@@ -425,7 +452,16 @@ Future<void> openCardDetail(
   context,
   count: cards.length,
   initial: index,
-  faceBuilder: (_, i) => CreditCardVisual(card: cards[i]),
+  faceBuilder: (_, i) => Stack(
+    children: [
+      CreditCardVisual(card: cards[i]),
+      Positioned(
+        top: Space.sm,
+        left: Space.md,
+        child: BankMark(issuer: cards[i].issuer, size: 30),
+      ),
+    ],
+  ),
   heroTag: (i) => 'card-${cards[i].id}',
   title: (i) => cardName(cards[i]),
   sections: (_, i) => [CardDetailBody(cards[i])],
