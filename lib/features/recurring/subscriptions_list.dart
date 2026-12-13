@@ -84,19 +84,10 @@ class SubscriptionsList extends ConsumerWidget {
             for (final i in radar.items)
               ListRow(
                 key: Key('sub_${i.key}'),
-                // A subscription that needs a look keeps its warning mark;
-                // the rest wear the merchant's own monogram.
-                leading: i.needsLook
-                    ? const IconWell(Icons.priority_high_rounded)
-                    : MerchantMark.showsMonogram(
-                        i.merchant,
-                        SpendCategory.other,
-                      )
-                    ? MerchantMark(
-                        merchant: i.merchant,
-                        category: SpendCategory.other,
-                      )
-                    : const IconWell(Icons.autorenew_rounded),
+                // Identity first: the merchant's logo/monogram always shows;
+                // "needs a look" is a small badge on it, never a replacement
+                // (a column of warning icons says nothing about who charges).
+                leading: _SubMark(i),
                 title: i.merchant,
                 subtitle: subtitleOf(i),
                 subtitleColor: i.needsLook ? c.warning : null,
@@ -184,6 +175,46 @@ class _CandidateSheet extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Merchant mark with an optional needs-a-look badge tucked at its corner,
+/// clear of the title text.
+class _SubMark extends StatelessWidget {
+  const _SubMark(this.item);
+  final SubItem item;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final mark = MerchantMark.showsMonogram(item.merchant, SpendCategory.other)
+        ? MerchantMark(merchant: item.merchant, category: SpendCategory.other)
+        : const IconWell(Icons.autorenew_rounded);
+    if (!item.needsLook) return mark;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        mark,
+        Positioned(
+          right: -3,
+          bottom: -3,
+          child: Container(
+            key: const Key('sub_needs_look_badge'),
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: c.warning,
+              shape: BoxShape.circle,
+              border: Border.all(color: c.surface, width: 1.5),
+            ),
+            child: const Icon(
+              Icons.priority_high_rounded,
+              size: 9,
+              color: Color(0xFF1A1A1A),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

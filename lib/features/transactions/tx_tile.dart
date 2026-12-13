@@ -137,7 +137,9 @@ class TxTile extends ConsumerWidget {
         // stays what was charged.
         if (tx.othersShare > 0.005)
           'Your share ${Money.aed(tx.amount - tx.othersShare)}'
-        else
+        // Provenance only when Pulse captured it automatically; repeating
+        // "Manual" on every hand-entered row is noise, not information.
+        else if (tx.source.automatic)
           tx.source.label,
         if (selected != null) tx.accountLabel,
         if (tx.pendingHold)
