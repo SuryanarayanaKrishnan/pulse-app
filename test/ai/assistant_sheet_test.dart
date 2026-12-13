@@ -265,6 +265,19 @@ void main() {
       );
       await openQuickActions(t);
       expect(find.byKey(const Key('quick_voice')), findsOneWidget);
+      // With the choices open, a veil covers the page: a drag on it closes
+      // the choices without scrolling or pressing what sits underneath.
+      final veil = await t.startGesture(
+        t.getCenter(find.byType(Scrollable).first),
+      );
+      await veil.moveBy(const Offset(0, -40));
+      await veil.up();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const Key('quick_voice')),
+        findsNothing,
+        reason: 'a drag on the veil closes the choices',
+      );
       final ignoring = find.ancestor(
         of: find.byKey(const Key('quick_add')),
         matching: find.byType(IgnorePointer),
@@ -279,11 +292,6 @@ void main() {
         await t.pump(const Duration(milliseconds: 16));
       }
       expect(away(), isTrue, reason: 'slid away while scrolling down');
-      expect(
-        find.byKey(const Key('quick_voice')),
-        findsNothing,
-        reason: 'a scroll closes the choices',
-      );
       for (var i = 0; i < 5; i++) {
         await g.moveBy(const Offset(0, 40));
         await t.pump(const Duration(milliseconds: 16));
