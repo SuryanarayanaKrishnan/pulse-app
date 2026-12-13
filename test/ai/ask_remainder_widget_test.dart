@@ -68,7 +68,11 @@ void main() {
     expect(find.text('TRY ASKING'), findsOneWidget);
     expect(find.text("What's due in the next 14 days?"), findsOneWidget);
     expect(find.text('Which card should I use for dining?'), findsOneWidget);
-    expect(find.textContaining('stay on this phone'), findsWidgets);
+    // Header trust line (the longer footer copy is below the fold).
+    expect(
+      find.text('Runs on this phone. Asks before it changes anything.'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('assistant_input')), findsOneWidget);
   });
 
