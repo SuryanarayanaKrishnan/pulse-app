@@ -15,17 +15,24 @@ String? merchantLogoDomain(String merchant, SpendCategory category) {
     return null;
   }
   final entry = matchEntry(merchant);
-  if (entry != null) {
-    if (_skippedCategories.contains(entry.category) ||
-        _noLogoEntries.contains(entry.name)) {
-      return null;
-    }
-    final hit = _lookup(brandKey(entry.name));
-    if (hit != null) return hit;
+  if (entry != null &&
+      (_skippedCategories.contains(entry.category) ||
+          _noLogoEntries.contains(entry.name))) {
+    return null;
   }
   final key = merchantKeyForLogo(merchant);
-  if (key.isEmpty || _careWords.hasMatch(key)) return null;
-  return _lookup(key);
+  if (_careWords.hasMatch(key) || _notTheBrand.hasMatch(key)) return null;
+  // The cleaned name itself is the most specific answer: "YOUTUBE PREMIUM"
+  // is YouTube even though the dictionary files it under Google.
+  final own = _lookup(key);
+  if (own != null) return own;
+  if (entry == null) return null;
+  final hit = _lookup(brandKey(entry.name));
+  // A brand whose name is also an everyday word ("COSTA", "SUBWAY") is only
+  // trusted when the cleaned name says so, never from a word inside a longer
+  // name: "COSTA CRUISES" and "SUBWAY STATION KIOSK" keep their initials.
+  if (hit == null || _everydayWordDomains.contains(hit)) return null;
+  return hit;
 }
 
 /// [merchant] cleaned the way brand names in [brandDomains] are written:
@@ -116,6 +123,19 @@ final List<(String, String)> _prefixes = [
     for (final n in names)
       if (!_exactOnly.contains(brandKey(n))) (brandKey(n), domain),
 ]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
+
+/// Websites of brands with a name that is also an everyday word.
+final Set<String> _everydayWordDomains = {
+  for (final MapEntry(key: domain, value: names) in brandDomains.entries)
+    if (names.any((n) => _exactOnly.contains(brandKey(n)))) domain,
+};
+
+/// Names that look like a known brand but are a different business, or a
+/// part of a group with its own logo we could not confirm.
+final _notTheBrand = RegExp(
+  r'^(?:COSTA CRUISES?|SUBWAY STATION|METRO STATION|PARKIN|'
+  r'AMAZON WEB SERVICES|AWS)\b',
+);
 
 /// Categories whose rows never ask for a logo.
 const _skippedCategories = {

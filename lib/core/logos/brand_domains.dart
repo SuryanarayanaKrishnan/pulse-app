@@ -85,6 +85,7 @@ const brandDomains = <String, List<String>>{
   'emarat.ae': ['EMARAT'],
   'salik.ae': ['SALIK'],
   'rta.ae': ['RTA', 'ROADS AND TRANSPORT AUTHORITY', 'NOL'],
+  'dubaitaxi.ae': ['DUBAI TAXI', 'DUBAI TAXI COMPANY'],
   'careem.com': ['CAREEM'],
   'uber.com': ['UBER'],
   'bolt.eu': ['BOLT.EU', 'BOLT'],
@@ -237,6 +238,7 @@ const brandDomains = <String, List<String>>{
 /// Arabic spellings an Arabic alert uses, mapped to a name in [brandDomains].
 /// Whole words only.
 const arabicBrandNames = <String, String>{
+  'البيك': 'AL BAIK',
   'كارفور': 'CARREFOUR',
   'لولو': 'LULU',
   'سبينس': 'SPINNEYS',

@@ -106,6 +106,23 @@ void main() {
       },
     );
 
+    test('a more specific name wins over the group it belongs to', () {
+      expect(d('YOUTUBE PREMIUM'), 'youtube.com');
+      expect(d('DUBAI TAXI'), 'dubaitaxi.ae');
+      expect(d('AL BAIK DUBAI MALL'), 'albaik.com');
+      expect(d('البيك'), 'albaik.com');
+    });
+
+    test('lookalikes never wear another business logo', () {
+      expect(d('COSTA CRUISES'), isNull);
+      expect(d('SUBWAY STATION KIOSK'), isNull);
+      expect(d('AMAZON WEB SERVICES'), isNull);
+      expect(d('PARKIN PARKING'), isNull);
+      expect(d('APPLE PHARMACY'), isNull);
+      expect(d('COSTA COFFEE MOE'), 'costa.co.uk');
+      expect(d('SUBWAY'), 'subway.com');
+    });
+
     test('every brand website is a bare host', () {
       final host = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');
       for (final MapEntry(:key, :value) in brandDomains.entries) {
