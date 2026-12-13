@@ -88,7 +88,7 @@ const List<OverlayEntry> merchantOverlay = [
   ('Pinkberry', 'dining', ['PINKBERRY']),
   ("Auntie Anne's", 'dining', ['AUNTIE ANNES', 'AUNTIE ANNE']),
   ('Al Baik', 'dining', ['AL BAIK', 'ALBAIK']),
-  ("Nando's", 'dining', ['NANDOS']),
+  ('Nandos', 'dining', ['NANDOS']),
   ('Five Guys', 'dining', ['FIVE GUYS', '5 GUYS']),
   ('Pret A Manger', 'dining', ['PRET A MANGER']),
   ('Paul Bakery', 'dining', ['PAUL BAKERY', 'PAUL CAFE', 'PAUL RESTAURANT']),
