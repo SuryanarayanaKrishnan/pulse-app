@@ -5,6 +5,7 @@ import 'package:pulse/core/ai/ask_prompts.dart';
 import 'package:pulse/core/engine/receipts/receipt_parsers.dart';
 import 'package:pulse/core/router/router.dart' show rootNavigatorKey;
 import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/core/widgets/widgets.dart' show showPulseSheet;
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
@@ -221,12 +222,25 @@ void main() {
     testWidgets('scan review prefills Type-it; nothing saves before Save', (
       t,
     ) async {
+      // Presented as a real sheet route, as in the app: review pops it
+      // and opens Type-it on the root navigator.
       await host(
         t,
-        const ScanReceiptSheet(
-          initialText: 'CARREFOUR MOE\n12/12/2026\nTOTAL 45.00\nCard ****4242',
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showPulseSheet<void>(
+              context,
+              builder: (_) => const ScanReceiptSheet(
+                initialText:
+                    'CARREFOUR MOE\n12/12/2026\nTOTAL 45.00\nCard ****4242',
+              ),
+            ),
+            child: const Text('open scan'),
+          ),
         ),
       );
+      await t.tap(find.text('open scan'));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('scan_found')), findsOneWidget);
       expect(find.text('AED 45.00'), findsOneWidget);
       await t.tap(find.byKey(const Key('scan_review')));
