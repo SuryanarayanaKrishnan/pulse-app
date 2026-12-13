@@ -161,15 +161,17 @@ class _NeedsALookSectionState extends State<NeedsALookSection> {
             ),
             child: AnswerCard(entry: e, tx: tx),
           ),
-        if (items.length > shown.length)
+        if (items.length > 3)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
             child: Align(
               alignment: Alignment.centerLeft,
+              // Disclosure goes both ways: expanding a long queue must
+              // not trap the rest of the screen below it.
               child: TextAction(
-                'Show all ${items.length}',
+                _all ? 'Show fewer' : 'Show all ${items.length}',
                 key: const Key('found-needs-all'),
-                onTap: () => setState(() => _all = true),
+                onTap: () => setState(() => _all = !_all),
               ),
             ),
           ),
