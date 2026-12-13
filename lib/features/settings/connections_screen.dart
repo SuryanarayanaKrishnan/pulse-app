@@ -122,8 +122,8 @@ class ConnectionsScreen extends ConsumerWidget {
                 leading: const IconWell(Icons.receipt_long_outlined),
                 title: 'Email receipts',
                 subtitle:
-                    'On with Gmail. App and subscription receipts matched to '
-                    'your charges on this phone, never counted twice.',
+                    'On with Gmail. Receipts matched to charges, '
+                    'never counted twice.',
                 trailing: const Switch(
                   key: Key('settings_email_receipts_switch'),
                   value: true,
