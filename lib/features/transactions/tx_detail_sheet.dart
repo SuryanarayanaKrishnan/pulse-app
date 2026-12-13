@@ -8,10 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/provenance.dart' show Sureness;
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
+import '../../data/field_origins.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/local/remittance_store.dart';
@@ -275,6 +277,8 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
   Widget build(BuildContext context) {
     final tx = widget.tx;
     final c = context.pc;
+    final details = txDetailsOrigin(tx);
+    final category = txCategoryOrigin(tx, changedHere: _cat != tx.category);
     return SheetScaffold(
       title: tx.merchant,
       subtitle: DateFormat('EEEE d MMMM, HH:mm').format(tx.date),
@@ -302,15 +306,23 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                   color: c.textSecondary,
                 ),
                 title: 'Name, amount or date',
-                subtitle: tx.edited ? 'Edited by you' : null,
+                subtitle: details.words,
+                subtitleColor: details.byYou ? c.accent : null,
                 trailing: Text('Edit', style: context.tt.bodyMedium),
                 chevron: true,
                 onTap: _edit,
               ),
               ListRow(
+                key: const Key('tx_category'),
                 dense: true,
                 leading: CategoryIcon(_cat, size: 22),
                 title: 'Category',
+                subtitle: category.words,
+                subtitleColor: category.byYou
+                    ? c.accent
+                    : category.sureness == Sureness.check
+                    ? c.warning
+                    : null,
                 trailing: Text(_cat.label, style: context.tt.bodyLarge),
                 chevron: true,
                 onTap: _pick,

@@ -28,10 +28,15 @@ abstract class PulseRepository {
 
   /// Sets the category of one transaction. [remember] also creates a
   /// merchant rule server-side; the UI asks first and uses [saveRule].
+  /// [byYou] says the person chose it (the default): it is then shown as
+  /// theirs ("You set this") and later detection keeps it. An automatic
+  /// change (on-device review, demo data) or an Undo back to a detected
+  /// category passes false.
   Future<Transaction> recategorise(
     String txId,
     SpendCategory category, {
     bool remember = false,
+    bool byYou = true,
   });
 
   /// Marks transactions reviewed (or not). Repositories without a ledger of
