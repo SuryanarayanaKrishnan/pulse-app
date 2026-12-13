@@ -141,8 +141,6 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
   }
 
   Future<void> _fromLink() async {
-    // Put the keyboard away, so the answer below the button can be seen.
-    FocusScope.of(context).unfocus();
     final id = sheetIdFromLink(_link.text);
     if (id == null) {
       setState(() => _error = 'That does not look like a Google Sheets link.');
