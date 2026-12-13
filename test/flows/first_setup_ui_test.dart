@@ -195,7 +195,7 @@ void main() {
         // Cards were added earlier in the new order, so voice asks which
         // card; one tap finishes (never force re-speaking).
         if (find.byKey(const Key('voice_ask_card')).evaluate().isNotEmpty) {
-          await tapKey(app, 'voice_card_cash');
+          await tapKey(app, 'voice_card_cash', settle: 12);
         }
         expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
         await tester.pump(const Duration(seconds: 4));
