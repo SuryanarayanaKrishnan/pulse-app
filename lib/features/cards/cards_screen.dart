@@ -274,10 +274,12 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                       ),
               ),
             ],
+            // The planner (and its one action) leads; news and welcome
+            // offers are one summary row each, open in one tap (#399).
             if (_pane == _CardsPane.offers) ...const [
               CardPlannerSection(),
-              CardNewsSection(),
-              WelcomeOffersSection(),
+              CardNewsSection(disclosure: true),
+              WelcomeOffersSection(disclosure: true),
             ],
             if (_pane == _CardsPane.credit) ...[
               SummaryGrid(

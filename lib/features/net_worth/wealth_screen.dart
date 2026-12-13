@@ -197,22 +197,60 @@ bool _inSections(Asset a) =>
     a.id.startsWith('fund:') ||
     a.id.startsWith('stock:');
 
-/// Upcoming dates, jewellery, funds and documents.
-class WealthSections extends StatelessWidget {
+/// Goals, then upcoming dates, jewellery, funds, stocks, the investing plan
+/// and documents. Before anything is added the six holdings sections sit
+/// behind one summary row (#399): "Add to Wealth" above already adds every
+/// one of them, and each section's own Add is one tap away inside.
+class WealthSections extends ConsumerWidget {
   const WealthSections({super.key});
   @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      GoalsSection(),
-      UpcomingSection(),
-      JewellerySection(),
-      FundsSection(),
-      InvestmentsSection(),
-      InvestingPlanSection(),
-      DocumentsSection(),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final docs = (ref.watch(documentsProvider).value ?? const []).length;
+    final rules = (ref.watch(ruleViewsProvider).value ?? const []).length;
+    final upcoming = (ref.watch(upcomingProvider).value ?? const []).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const GoalsSection(),
+        const SizedBox(height: Space.md),
+        DisclosureSection(
+          key: const Key('wealth_more_sections'),
+          storageKey: 'wealth.more',
+          headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          leading: const IconWell(Icons.add_chart_rounded),
+          title: 'More you can track',
+          summary: wealthMoreSummary(
+            upcoming: upcoming,
+            rules: rules,
+            docs: docs,
+          ),
+          children: const [
+            UpcomingSection(),
+            JewellerySection(),
+            FundsSection(),
+            InvestmentsSection(),
+            InvestingPlanSection(),
+            DocumentsSection(),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// What sits inside "More you can track", with counts where there are any:
+/// "Gold, funds, stocks, investing plan, papers".
+String wealthMoreSummary({
+  required int upcoming,
+  required int rules,
+  required int docs,
+}) {
+  final kinds = [
+    'Gold, funds, stocks',
+    rules > 0 ? 'investing plan ($rules)' : 'investing plan',
+    docs > 0 ? 'papers ($docs)' : 'papers',
+  ].join(', ');
+  return upcoming > 0 ? '$upcoming coming up · $kinds' : kinds;
 }
 
 /// Wealth overview: how the money is split, then a grid of tiles. Each tile
@@ -322,87 +360,105 @@ class _Body extends ConsumerWidget {
           ],
         ),
         AssetsVsLiabilities(list),
-        const SectionHeader('Allocation'),
-        if (allocated.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
-              Space.md,
-              Space.gutter,
-              Space.lg,
-            ),
-            child: Center(
-              child: Semantics(
-                label:
-                    'Allocation of ${Money.aed(totalAssets, decimals: false)} in assets',
-                child: DonutChart(
-                  size: 160,
-                  thickness: 18,
-                  slices: [
-                    for (var i = 0; i < allocated.length; i++)
-                      ChartSlice(
-                        allocated[i].label,
-                        sum(allocated[i]),
-                        tints[allocated[i]]!,
+        const SizedBox(height: Space.lg),
+        // The split is secondary to the tiles above, which already show each
+        // kind's share: one summary row, the chart one tap away (#399).
+        DisclosureSection(
+          key: const Key('wealth_allocation'),
+          storageKey: 'wealth.allocation',
+          headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          leading: const IconWell(Icons.donut_large_rounded),
+          title: 'Allocation',
+          summary: allocated.isEmpty
+              ? 'Nothing to split yet'
+              : [
+                  for (final k in allocated.take(3))
+                    '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
+                  if (allocated.length > 3) '${allocated.length - 3} more',
+                ].join(' · '),
+          children: [
+            if (allocated.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  Space.md,
+                  Space.gutter,
+                  Space.lg,
+                ),
+                child: Center(
+                  child: Semantics(
+                    label:
+                        'Allocation of ${Money.aed(totalAssets, decimals: false)} in assets',
+                    child: DonutChart(
+                      size: 160,
+                      thickness: 18,
+                      slices: [
+                        for (var i = 0; i < allocated.length; i++)
+                          ChartSlice(
+                            allocated[i].label,
+                            sum(allocated[i]),
+                            tints[allocated[i]]!,
+                          ),
+                      ],
+                      center: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('You own', style: context.tt.bodySmall),
+                          Text(
+                            Money.aedCompact(totalAssets),
+                            style: PulseTheme.amount(c.textPrimary, size: 22),
+                          ),
+                        ],
                       ),
-                  ],
-                  center: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('You own', style: context.tt.bodySmall),
-                      Text(
-                        Money.aedCompact(totalAssets),
-                        style: PulseTheme.amount(c.textPrimary, size: 22),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          // A key, so a colour never has to carry the name alone.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
-              0,
-              Space.gutter,
-              Space.lg,
-            ),
-            child: Wrap(
-              key: const Key('allocation_legend'),
-              alignment: WrapAlignment.center,
-              spacing: Space.md,
-              runSpacing: 4,
-              children: [
-                for (final k in allocated)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Dot(tints[k]!, size: 8),
-                      const SizedBox(width: 5),
-                      Text(
-                        '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
-                        style: context.tt.bodySmall,
+              // A key, so a colour never has to carry the name alone.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  0,
+                  Space.gutter,
+                  Space.lg,
+                ),
+                child: Wrap(
+                  key: const Key('allocation_legend'),
+                  alignment: WrapAlignment.center,
+                  spacing: Space.md,
+                  runSpacing: 4,
+                  children: [
+                    for (final k in allocated)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Dot(tints[k]!, size: 8),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
+                            style: context.tt.bodySmall,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ] else
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
-              Space.lg,
-              Space.gutter,
-              Space.lg,
-            ),
-            child: Text(
-              'Add an asset or an account balance to see how your money is split.',
-              style: context.tt.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ),
+                  ],
+                ),
+              ),
+            ] else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  Space.lg,
+                  Space.gutter,
+                  Space.lg,
+                ),
+                child: Text(
+                  'Add an asset or an account balance to see how your money is split.',
+                  style: context.tt.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+        ),
         const SectionHeader('Plans and papers'),
         SummaryGrid(
           key: const Key('wealth-grid-plans'),
@@ -564,49 +620,65 @@ class _LiveValues extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     if (nw.prices.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Live values'),
-        RowGroup(
-          children: [
-            for (final p in nw.prices)
-              ListRow(
-                dense: true,
-                title: p.name,
-                subtitle: '${p.source} · ${ago(p.updatedAt)}',
-                trailing: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      p.value,
-                      style: PulseTheme.amount(c.textPrimary, size: 15),
-                    ),
-                    if (p.changePct != 0)
+    final newest = nw.prices
+        .map((p) => p.updatedAt)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    final names = [for (final p in nw.prices.take(2)) p.name];
+    final more = nw.prices.length - names.length;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.md),
+      // Reference prices, not something to act on: one summary row that
+      // names them and how fresh they are, the list one tap away (#399).
+      child: DisclosureSection(
+        key: const Key('wealth_live_values'),
+        storageKey: 'wealth.live_values',
+        headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        leading: const IconWell(Icons.show_chart_rounded),
+        title: 'Live values',
+        summary:
+            '${names.join(', ')}${more > 0 ? ' and $more more' : ''}'
+            ' · updated ${ago(newest)}',
+        children: [
+          RowGroup(
+            children: [
+              for (final p in nw.prices)
+                ListRow(
+                  dense: true,
+                  title: p.name,
+                  subtitle: '${p.source} · ${ago(p.updatedAt)}',
+                  trailing: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                       Text(
-                        '${p.changePct > 0 ? '+' : '−'}${p.changePct.abs().toStringAsFixed(1)}%',
-                        style: context.tt.bodySmall!.copyWith(
-                          color: p.changePct > 0 ? c.positive : c.negative,
-                        ),
+                        p.value,
+                        style: PulseTheme.amount(c.textPrimary, size: 15),
                       ),
-                  ],
+                      if (p.changePct != 0)
+                        Text(
+                          '${p.changePct > 0 ? '+' : '−'}${p.changePct.abs().toStringAsFixed(1)}%',
+                          style: context.tt.bodySmall!.copyWith(
+                            color: p.changePct > 0 ? c.positive : c.negative,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.gutter,
-            Space.sm,
-            Space.gutter,
-            0,
+            ],
           ),
-          child: Text(
-            'Gold, property and foreign holdings revalue themselves as these move.',
-            style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.sm,
+              Space.gutter,
+              0,
+            ),
+            child: Text(
+              'Gold, property and foreign holdings revalue themselves as these move.',
+              style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

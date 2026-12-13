@@ -16,6 +16,7 @@ import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/analytics/privacy_controller.dart';
 import 'package:pulse/core/learning/learning_controller.dart';
 import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/core/widgets/disclosure.dart';
 import 'package:pulse/data/local/catalog_service.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/providers.dart';
@@ -173,6 +174,7 @@ Future<QaApp> launchApp(
   PulseTheme.testFontFamily = 'PulseInter';
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   SharedPreferences.setMockInitialValues({});
+  DisclosureSection.forgetAll();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = dpr;
   tester.platformDispatcher.platformBrightnessTestValue = dark
