@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/router.dart';
+import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -67,7 +68,9 @@ class WealthScreen extends ConsumerWidget {
         body: SafeArea(
           bottom: false,
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 120),
+            padding: EdgeInsets.only(
+              bottom: AppShellItems.scrollClearance(context),
+            ),
             children: [
               ScreenHeader(
                 showSettings: true,
@@ -116,11 +119,16 @@ class WealthScreen extends ConsumerWidget {
                           : c.negative,
                     ),
                   ),
-                  const PriceStatusLine(),
+                  // No gold, funds or stocks yet: a price-estimate line
+                  // and refresh button under "AED 0" explain nothing.
+                  if (assets.value?.isNotEmpty ?? false)
+                    const PriceStatusLine(),
                 ],
                 // How the total moved sits right under the total, so the
                 // number and its trend read together.
-                if (nw != null) ...[
+                // No assets yet: a flat "AED 0" history chart is noise
+                // above the empty state that actually helps.
+                if (nw != null && (assets.value?.isNotEmpty ?? false)) ...[
                   NetWorthHistorySection(
                     title: 'Over time',
                     fallback:
@@ -341,7 +349,9 @@ class _Body extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('What you own'),
+        // The grid includes the "You owe" tile, so it cannot sit under
+        // "What you own"; the own/owe split has its own header below.
+        const SectionHeader('Your money by type'),
         SummaryGrid(
           key: const Key('wealth-grid'),
           tiles: [
