@@ -91,6 +91,7 @@ class SplitShareService {
         key: BackupCrypto.randomBytes(32),
         me: 'm${BackupCrypto.hex(BackupCrypto.randomBytes(16))}',
         myName: name,
+        made: true,
       );
     } else if (cfg.myName != name) {
       cfg = cfg.copyWith(myName: name);
@@ -183,6 +184,49 @@ class SplitShareService {
     if (st is ClearableStateStore) await st.clear();
   }
 
+  /// How long a group I left stays in the log on this phone, so Undo can
+  /// bring it back exactly as it was. After that the phone stops sharing it.
+  static const leaveUndoWindow = Duration(seconds: 10);
+
+  /// Deletes [groupId] on every phone in it. Only the phone that made the
+  /// group can ([SplitShareConfig.made]). The others are told first; if that
+  /// does not reach the server, nothing is deleted and this throws.
+  Future<void> deleteForEveryone(String groupId) async {
+    final cfg = await configs.get(groupId);
+    final tf = transportFor, sf = stateStoreFor;
+    if (cfg == null || !cfg.made) {
+      throw StateError('Only whoever made the group can delete it');
+    }
+    if (tf == null || sf == null) throw StateError('Sharing is off');
+    final source = DriftSplitShareSource(db, cfg, closing: true);
+    await _engine(cfg, source, tf, sf).sync();
+    await _remove(groupId);
+  }
+
+  /// Takes a group off this phone and stops sharing it.
+  Future<void> _remove(String groupId) async {
+    await (db.update(db.splitGroups)..where((t) => t.id.equals(groupId))).write(
+      SplitGroupsCompanion(deletedAt: Value(AppClock.now().toUtc())),
+    );
+    await leave(groupId);
+    if (!_changes.isClosed) _changes.add(groupId);
+  }
+
+  SyncEngine _engine(
+    SplitShareConfig cfg,
+    DriftSplitShareSource source,
+    SyncTransport Function(String channel, List<int> key) tf,
+    SyncStateStore Function(String groupId) sf,
+  ) => SyncEngine(
+    bridge: SplitShareBridge(source),
+    transport: tf(cfg.channel, cfg.key),
+    store: sf(cfg.groupId),
+    dataKey: Uint8List.fromList(cfg.key),
+    namespace: splitNamespace,
+    keyPurpose: splitKeyPurpose,
+    nowMs: _nowMs,
+  );
+
   /// Syncs every shared group. Errors of one group do not stop the others.
   Future<void> syncAll() async {
     for (final cfg in await configs.all()) {
@@ -207,21 +251,27 @@ class SplitShareService {
     final g = await (db.select(
       db.splitGroups,
     )..where((t) => t.id.equals(groupId))).getSingleOrNull();
-    if (g == null || g.deletedAt != null) {
+    if (g == null) {
       await leave(groupId);
       return const SplitShareResult();
     }
+    final gone = g.deletedAt;
+    if (gone != null) {
+      // I left it. Within the Undo window it can still come back as it was;
+      // after that, stop sharing it (the others keep theirs, untouched).
+      final age = AppClock.now().toUtc().difference(gone.toUtc());
+      if (age >= leaveUndoWindow) await leave(groupId);
+      return const SplitShareResult();
+    }
     final source = DriftSplitShareSource(db, cfg);
-    final engine = SyncEngine(
-      bridge: SplitShareBridge(source),
-      transport: tf(cfg.channel, cfg.key),
-      store: sf(groupId),
-      dataKey: Uint8List.fromList(cfg.key),
-      namespace: splitNamespace,
-      keyPurpose: splitKeyPurpose,
-      nowMs: _nowMs,
-    );
-    final r = await engine.sync();
+    final r = await _engine(cfg, source, tf, sf).sync();
+    if (source.closedForAll) {
+      await _remove(groupId);
+      return SplitShareResult(
+        sent: r.pushedChanges,
+        received: r.appliedChanges,
+      );
+    }
     if (source.changed) {
       await ledger?.syncSharedShares(
         groupId,

@@ -43,7 +43,8 @@ abstract final class STable {
 
 /// Columns that may be written to the log, per table.
 const splitColumns = <String, Set<String>>{
-  STable.group: {'name', 'emoji'},
+  // `closed`: whoever made the group deleted it for everyone.
+  STable.group: {'name', 'emoji', 'closed'},
   STable.members: {'name', 'color', 'joined'},
   STable.expenses: {
     'title',
@@ -71,6 +72,7 @@ class SplitShareConfig {
     required this.key,
     required this.me,
     required this.myName,
+    this.made = false,
   });
 
   final String groupId;
@@ -87,6 +89,10 @@ class SplitShareConfig {
   /// My name as the others see it.
   final String myName;
 
+  /// This phone made the group and sent the first invite. Only then can it
+  /// delete the group for everyone; a phone that joined can only leave.
+  final bool made;
+
   String abs(String local) => local == 'me' ? me : local;
   String loc(String absolute) => absolute == me ? 'me' : absolute;
 
@@ -96,6 +102,7 @@ class SplitShareConfig {
     key: key,
     me: me,
     myName: myName ?? this.myName,
+    made: made,
   );
 
   Map<String, Object?> toJson() => {
@@ -104,6 +111,7 @@ class SplitShareConfig {
     'key': base64.encode(key),
     'me': me,
     'my_name': myName,
+    if (made) 'made': true,
   };
 
   static SplitShareConfig fromJson(Map<String, dynamic> j) => SplitShareConfig(
@@ -112,6 +120,7 @@ class SplitShareConfig {
     key: Uint8List.fromList(base64.decode(j['key'] as String)),
     me: j['me'] as String,
     myName: j['my_name'] as String? ?? '',
+    made: j['made'] == true,
   );
 }
 

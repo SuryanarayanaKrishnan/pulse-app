@@ -435,8 +435,14 @@ abstract interface class SplitLedger {
   /// A group shared with friends is not deleted here.
   Future<void> deleteSplitGroup(String groupId);
 
-  /// Undo of [deleteSplitGroup].
+  /// Undo of [deleteSplitGroup] and [leaveSplitGroup].
   Future<void> restoreSplitGroup(String groupId);
+
+  /// Takes a group shared with friends off this phone. Nothing is sent: the
+  /// others keep the group, its expenses and who owes what, as they are.
+  /// [restoreSplitGroup] brings it back (sharing stops once the short Undo
+  /// window has passed).
+  Future<void> leaveSplitGroup(String groupId);
 
   /// Renames a person in a group (not you).
   Future<void> renameSplitMember(String groupId, String memberId, String name);

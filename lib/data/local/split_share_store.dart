@@ -56,8 +56,15 @@ class SplitShareConfigStore {
 
 /// One shared group's rows on the on-device database, for the log.
 class DriftSplitShareSource implements SplitShareSource {
-  DriftSplitShareSource(this.db, this.config);
+  DriftSplitShareSource(this.db, this.config, {this.closing = false});
   final PulseDatabase db;
+
+  /// This run tells every phone the group is deleted (only its maker sends
+  /// that, from [SplitShareService.deleteForEveryone]).
+  final bool closing;
+
+  /// The group's maker deleted it for everyone; seen in this run.
+  bool closedForAll = false;
 
   @override
   final SplitShareConfig config;
@@ -78,7 +85,7 @@ class DriftSplitShareSource implements SplitShareSource {
     final out = <String, Map<String, Map<String, Object?>>>{};
     if (g == null || g.deletedAt != null) return out;
     out[STable.group] = {
-      _g: {'name': g.name, 'emoji': g.emoji},
+      _g: {'name': g.name, 'emoji': g.emoji, if (closing) 'closed': true},
     };
     out[STable.members] = {
       for (final m in await (db.select(
@@ -126,6 +133,12 @@ class DriftSplitShareSource implements SplitShareSource {
     switch (table) {
       case STable.group:
         if (v == null) return; // a group is left, never deleted remotely
+        if (v['closed'] == true) {
+          // Its maker deleted it for everyone: the service takes it off
+          // this phone after the run.
+          closedForAll = true;
+          return;
+        }
         await db
             .into(db.splitGroups)
             .insert(

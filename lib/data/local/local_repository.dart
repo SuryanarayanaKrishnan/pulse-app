@@ -3609,6 +3609,12 @@ class LocalPulseRepository
       _splits.restoreGroup(groupId);
 
   @override
+  Future<void> leaveSplitGroup(String groupId) async {
+    await _ownGroup(groupId);
+    await _splits.deleteGroup(groupId);
+  }
+
+  @override
   Future<void> renameSplitMember(
     String groupId,
     String memberId,
