@@ -197,11 +197,14 @@ class _PulseAppState extends ConsumerState<PulseApp>
 
   /// The address on screen. Read from the delegate: after a redirect the
   /// information provider still holds the old address until the next frame.
+  /// A screen pushed on top of a tab (Budget > Import my sheet) keeps the
+  /// tab's address in the URL, so this reads the top screen's own location:
+  /// otherwise the "+" sat over the pushed screen.
   String get _shownPath {
     final config = _router.routerDelegate.currentConfiguration;
-    return config.isEmpty
-        ? _router.routeInformationProvider.value.uri.path
-        : config.uri.path;
+    if (config.isEmpty) return _router.routeInformationProvider.value.uri.path;
+    final top = config.last.matchedLocation;
+    return top.isEmpty ? config.uri.path : Uri.parse(top).path;
   }
 
   String? _fabPath;
