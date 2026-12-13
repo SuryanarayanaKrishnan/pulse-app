@@ -23,6 +23,11 @@ final _moments = <_Copy>[
     (t) => SafeToSpendMoment(t: t),
   ),
   _Copy(
+    'Ask Pulse, on this phone',
+    'Ask what is due, which card to use or where the money went. The AI runs on this phone, so your questions never leave it.',
+    (t) => AskPulseMoment(t: t),
+  ),
+  _Copy(
     'Always the right card',
     'After you pay, a soft buzz tells you if another card would have earned more.',
     (t) => RightCardMoment(t: t),
@@ -39,8 +44,10 @@ final _moments = <_Copy>[
   ),
 ];
 
-/// First-launch tour: four short moments. Tap anywhere (or swipe) to move on,
-/// Skip leaves at any time. [onFinished] gets `true` if the user reached the
+/// First-launch tour: short moments, Ask Pulse second. Next (or tap
+/// anywhere, or swipe) moves on; Skip leaves at any time. A visible Next
+/// matters: tap-anywhere alone is undiscoverable and has no screen-reader
+/// button. [onFinished] gets `true` if the user reached the
 /// end and `false` if they skipped.
 class TourScreen extends ConsumerStatefulWidget {
   const TourScreen({super.key, required this.onFinished});
@@ -202,14 +209,10 @@ class _TourScreenState extends ConsumerState<TourScreen> {
                             label: 'Get started',
                             onPressed: _advance,
                           )
-                        : Center(
-                            key: const ValueKey('hint'),
-                            child: Text(
-                              'Tap anywhere to continue',
-                              style: context.tt.bodySmall!.copyWith(
-                                color: c.textTertiary,
-                              ),
-                            ),
+                        : PrimaryButton(
+                            key: const ValueKey('tour-next'),
+                            label: 'Next',
+                            onPressed: _advance,
                           ),
                   ),
                 ),
