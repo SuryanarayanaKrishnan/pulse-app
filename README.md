@@ -4,6 +4,12 @@ Premium personal-finance app for the UAE (iOS + Android, Flutter): automated bud
 
 > The product name lives in one constant: `Env.appName` in `lib/core/env/env.dart`. Change it there (and the platform display names in `android/` / `ios/`) to rename.
 
+## Install on a phone (free, no developer account)
+
+Android APK and iPhone sideloading with a free Apple ID (Sideloadly /
+AltStore, 7-day re-sign, Home Screen widget): see
+[docs/SIDELOAD.md](docs/SIDELOAD.md). iOS 16 or newer.
+
 ## Run
 
 ```bash
