@@ -119,11 +119,18 @@ void main() {
           reason: 'content is pushed, not covered',
         );
 
-        // And none of the key widgets on this tab is under it.
+        // And none of the key widgets on this tab is visibly under it.
+        // A row below the scroll fold is clipped at the body edge, not
+        // covered by the tip, even though its layout rect extends into
+        // the dock's reserved pill band (UI audit A).
         for (final f in keys()) {
           for (final e in f.evaluate()) {
             final r = tester.getRect(find.byElementPredicate((x) => x == e));
-            expect(r.overlaps(tip), isFalse, reason: '$f at $r vs tip $tip');
+            expect(
+              r.overlaps(tip) && r.top < body.bottom,
+              isFalse,
+              reason: '$f at $r vs tip $tip, body ends ${body.bottom}',
+            );
           }
         }
         // The tab bar is not covered either, and the tip points at its tab.

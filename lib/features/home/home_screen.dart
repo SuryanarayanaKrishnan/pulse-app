@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
 import '../cards/card_widgets.dart';
@@ -71,7 +72,7 @@ class HomeScreen extends ConsumerWidget {
             child: ListView(
               padding: EdgeInsets.only(
                 top: MediaQuery.paddingOf(context).top,
-                bottom: 120,
+                bottom: AppShellItems.scrollClearance(context),
               ),
               children: [
                 ScreenHeader(
