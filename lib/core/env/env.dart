@@ -21,9 +21,15 @@ class Env {
   );
 
   /// Logo.dev publishable key (pk_…, safe to ship in the app) for real shop
-  /// logos. Empty: the "Shop logos" switch is hidden and every row keeps its
-  /// initials mark, so nothing is fetched (docs in lib/core/logos/).
-  static const logoDevKey = String.fromEnvironment('LOGO_DEV_KEY');
+  /// logos. The publishable default mirrors deploy/app.defines.json (parity
+  /// guarded by release_defines_test) so a build path that forgets
+  /// --dart-define-from-file — TestFlight today (#388) — still shows logos
+  /// instead of silently hiding the switch. A define overrides it; rotate
+  /// both together. Never put a secret key here.
+  static const logoDevKey = String.fromEnvironment(
+    'LOGO_DEV_KEY',
+    defaultValue: 'pk_Jzyg_728Seu17Z_WaFaz2g',
+  );
 
   /// Base64 Ed25519 public key that verifies `/v1/config`. Empty means
   /// unsigned configs are accepted (dev only; release builds need a key).

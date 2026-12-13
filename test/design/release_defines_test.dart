@@ -36,4 +36,19 @@ void main() {
       );
     }
   });
+
+  test('Env publishable default mirrors release defines (#388)', () {
+    // TestFlight builds without --dart-define-from-file; the Env default
+    // is what keeps logos alive there. Parity here means key rotation
+    // cannot update one place and silently strand the other.
+    final defines = jsonDecode(
+      File('deploy/app.defines.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final env = File('lib/core/env/env.dart').readAsStringSync();
+    final match = RegExp(
+      r"'LOGO_DEV_KEY',\s*defaultValue: '([^']+)'",
+    ).firstMatch(env);
+    expect(match, isNotNull, reason: 'Env logoDevKey needs a default');
+    expect(match!.group(1), defines['LOGO_DEV_KEY']);
+  });
 }
