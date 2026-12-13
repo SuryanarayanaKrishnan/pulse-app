@@ -34,6 +34,12 @@ const brandDomains = <String, List<String>>{
   'godiva.com': ['GODIVA'],
   'lindt.com': ['LINDT'],
   'migros.com.tr': ['MIGROS'],
+  'westzonegroup.com': ['WEST ZONE'],
+  'nestogroup.com': ['NESTO'],
+  'aswaaq.ae': ['ASWAAQ'],
+  'aladilgroup.com': ['AL ADIL'],
+  'sharjahcoop.ae': ['SHARJAH COOP', 'SHARJAH COOPERATIVE'],
+  'adcoop.com': ['ABU DHABI COOP', 'ABU DHABI COOPERATIVE'],
 
   // ---- Food delivery, cafes and restaurants --------------------------------
   'talabat.com': ['TALABAT'],
@@ -78,6 +84,12 @@ const brandDomains = <String, List<String>>{
   'eataly.com': ['EATALY'],
   'albaik.com': ['ALBAIK', 'AL BAIK'],
   'zaatarwzeit.net': ['ZAATAR W ZEIT', 'ZAATAR WA ZEIT'],
+  'eatpickl.com': ['PICKL'],
+  'cinnabon.com': ['CINNABON'],
+  'texaschicken.com': ['TEXAS CHICKEN'],
+  'wagamama.com': ['WAGAMAMA'],
+  'dintaifung.com': ['DIN TAI FUNG'],
+  'arabica.coffee': ['ARABICA'],
 
   // ---- Fuel, roads, rides and parking --------------------------------------
   'enoc.com': ['ENOC'],
@@ -91,6 +103,9 @@ const brandDomains = <String, List<String>>{
   'bolt.eu': ['BOLT.EU', 'BOLT'],
   'yango.com': ['YANGO'],
   'parkonic.com': ['PARKONIC'],
+  'halaride.com': ['HALA TAXI', 'HALA RIDE'],
+  'eppco.com': ['EPPCO'],
+  'cafu.com': ['CAFU'],
   'tfl.gov.uk': ['TFL', 'TRANSPORT FOR LONDON'],
   'tesla.com': ['TESLA'],
 
@@ -158,6 +173,12 @@ const brandDomains = <String, List<String>>{
   'potterybarn.com': ['POTTERY BARN'],
   'westelm.com': ['WEST ELM'],
   'daraz.pk': ['DARAZ'],
+  'splashfashions.com': ['SPLASH FASHIONS', 'SPLASH'],
+  'redtagstores.com': ['REDTAG'],
+  'brandsforless.com': ['BRANDS FOR LESS'],
+  'daiso.com': ['DAISO'],
+  'miniso.com': ['MINISO'],
+  'panhomestores.com': ['PAN HOME', 'PANHOME'],
 
   // ---- Subscriptions and apps ----------------------------------------------
   'netflix.com': ['NETFLIX'],
@@ -189,6 +210,10 @@ const brandDomains = <String, List<String>>{
   'playstation.com': ['PLAYSTATION', 'PSN', 'SONY PLAYSTATION'],
   'xbox.com': ['XBOX'],
   'nintendo.com': ['NINTENDO'],
+  'duolingo.com': ['DUOLINGO'],
+  'botim.me': ['BOTIM'],
+  'washmen.com': ['WASHMEN'],
+  'justlife.com': ['JUSTLIFE', 'JUST LIFE'],
 
   // ---- Travel and stays ----------------------------------------------------
   'emirates.com': ['EMIRATES AIRLINE', 'EMIRATES AIRLINES', 'EMIRATES.COM'],
@@ -224,7 +249,13 @@ const brandDomains = <String, List<String>>{
   'platinumlist.net': ['PLATINUMLIST', 'PLATINUM LIST'],
   'dubaiparksandresorts.com': ['DUBAI PARKS', 'DUBAI PARKS AND RESORTS'],
   'imgworlds.com': ['IMG WORLDS', 'IMG WORLD'],
-  'skidxb.com': ['SKI DUBAI'],
+  'skidxb.com': ['SKI DUBAI', 'SKI DXB', 'SKI'],
+  'atlantis.com': ['ATLANTIS'],
+  'emaar.com': ['EMAAR'],
+  'nakheel.com': ['NAKHEEL'],
+  'damacproperties.com': ['DAMAC'],
+  'alfuttaim.com': ['AL FUTTAIM'],
+  'agmc.com': ['AGMC'],
   'globalvillage.ae': ['GLOBAL VILLAGE'],
   'fitnessfirstme.com': ['FITNESS FIRST'],
   'gymnation.com': ['GYMNATION', 'GYM NATION'],
@@ -289,4 +320,8 @@ const arabicBrandNames = <String, String>{
   'فوكس سينما': 'VOX CINEMAS',
   'جرير': 'JARIR',
   'سوق دبي الحرة': 'DUBAI DUTY FREE',
+  'ناندوز': 'NANDOS',
+  'سيفورا': 'SEPHORA',
+  'أديداس': 'ADIDAS',
+  'اديداس': 'ADIDAS',
 };
