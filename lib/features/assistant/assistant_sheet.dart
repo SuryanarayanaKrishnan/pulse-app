@@ -641,12 +641,19 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
   @override
   Widget build(BuildContext context) {
     final choices = <Widget>[
+      // The local AI is the headline, so inside the one expandable button
+      // Ask Pulse is the distinct choice: taller, indigo (series slot 3,
+      // white on it 7.7:1 light / 4.9:1 dark), and named for where it runs.
+      // Type it / Say it stay the calm accent. No second floating entry:
+      // the user chose one button that expands.
       _Fab(
         key: const Key('assistant_button'),
-        label: 'Ask Pulse',
+        label: 'Ask Pulse, on this phone',
         caption: 'Ask Pulse',
         icon: Icons.auto_awesome_rounded,
-        height: 48,
+        height: 56,
+        fill: context.pc.seriesAt(3),
+        ink: Colors.white,
         onTap: () => _pick(_ask),
       ),
       // Say it instead of typing: one tap, speak, done.
@@ -712,11 +719,17 @@ class _Fab extends StatelessWidget {
     required this.onTap,
     required this.height,
     this.turned = false,
+    this.fill,
+    this.ink,
   });
   final String label;
 
   /// The "+" turns into an "x" while the choices are open.
   final bool turned;
+
+  /// Overrides for the headline choice (Ask Pulse); null = accent/onAccent.
+  final Color? fill;
+  final Color? ink;
 
   /// Null for a round, icon-only button.
   final String? caption;
@@ -728,7 +741,7 @@ class _Fab extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final big = height >= 56;
-    final fg = c.onAccent;
+    final fg = ink ?? c.onAccent;
     return Semantics(
       button: true,
       label: label,
@@ -746,7 +759,7 @@ class _Fab extends StatelessWidget {
               ? EdgeInsets.zero
               : EdgeInsets.symmetric(horizontal: big ? 22 : 16),
           decoration: BoxDecoration(
-            color: c.accent,
+            color: fill ?? c.accent,
             borderRadius: BorderRadius.circular(height / 2),
             boxShadow: [
               BoxShadow(
