@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../capture/providers.dart' show kvStoreProvider;
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/budget_file.dart';
 import '../../core/engine/sheet_import.dart';
@@ -14,8 +15,11 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/budget_import_service.dart';
+import '../../data/everything_found_providers.dart'
+    show foundOfferOpenProvider, markHistoryFound;
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/recurring_providers.dart' show recurringTodayProvider;
 
 /// A Google Sheets link that could not be read, with what to do about it.
 class SheetLinkException implements Exception {
@@ -299,7 +303,18 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
           ),
         ),
       );
-      context.pop();
+      if (r.transactionsAdded > 0) {
+        // History was brought in: Home/setup offer "Everything found" for
+        // the next 30 days, as after a Gmail fill or a statement.
+        await markHistoryFound(
+          ref.read(kvStoreProvider),
+          ref.read(recurringTodayProvider),
+        );
+        ref.invalidate(foundOfferOpenProvider);
+      }
+      if (!mounted) return;
+      // True when payments came in, so onboarding can show what was found.
+      context.pop(r.transactionsAdded > 0);
     } on Object {
       if (!mounted) return;
       setState(() {

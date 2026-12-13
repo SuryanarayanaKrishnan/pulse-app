@@ -147,7 +147,10 @@ class _ApplePaySetupScreenState extends ConsumerState<ApplePaySetupScreen>
                 '${Env.appName} works fully without this. Auto-capture just '
                 'saves you typing: payments appear on their own. Apple makes '
                 'you build each one yourself, so every path has a short '
-                'guide with pictures. Everything stays on this phone.',
+                'guide with pictures. Everything stays on this phone. '
+                'These log payments from now on: past taps and texts '
+                'cannot be read back, so fill past months with a '
+                'statement or Gmail in setup.',
                 style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
               ),
             ),

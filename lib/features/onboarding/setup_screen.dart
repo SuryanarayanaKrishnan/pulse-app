@@ -360,8 +360,12 @@ class _HistorySheet extends ConsumerWidget {
             subtitle: 'Excel, Google Sheets, CSV or a budget app export.',
             chevron: true,
             onTap: () async {
-              await context.push<void>(Routes.budgetImport);
-              if (context.mounted) Navigator.of(context).maybePop();
+              // Imported payments are history too: like a statement, they
+              // land straight on "Everything found" (openSetupStep).
+              final filled = await context.push<bool>(Routes.budgetImport);
+              if (context.mounted) {
+                Navigator.of(context).maybePop(filled == true ? true : null);
+              }
             },
           ),
           ListRow(
