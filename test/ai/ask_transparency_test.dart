@@ -197,6 +197,8 @@ void main() {
       expect(card.rows.map((r) => r.name), ['Dining', 'Groceries']);
       expect(card.totalMinor, 150000);
       expect(card.rows.first.detail, contains('over its'));
+      // The row mark is the real category, never a guessed Bills mark.
+      expect(card.rows.map((r) => r.categoryId), ['dining', 'groceries']);
     });
   });
 }

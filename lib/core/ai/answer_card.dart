@@ -15,6 +15,7 @@ class AnswerRow {
     this.kind = AnswerRowKind.merchant,
     this.detail,
     this.issuer,
+    this.categoryId,
   });
   final String name;
 
@@ -27,6 +28,12 @@ class AnswerRow {
   /// Issuer for bank rows, so the sheet shows the bank's own logo
   /// (BankMark) instead of a merchant mark. Falls back to [name].
   final String? issuer;
+
+  /// Spend-category id for the row's mark, when known. Null means the sheet
+  /// must use a neutral mark — never guess a category (it used to render
+  /// every merchant and every category row as Bills, which could also pick
+  /// the wrong shop logo domain).
+  final String? categoryId;
 }
 
 class AnswerFilter {
