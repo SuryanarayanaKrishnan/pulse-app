@@ -57,6 +57,7 @@ Future<void> _advance(WidgetTester tester) async {
 
 const _headlines = [
   'Your number for today',
+  'Ask Pulse, on this phone',
   'Always the right card',
   'It fills itself in',
   'Everything adds up',
@@ -80,6 +81,11 @@ void main() {
     for (var i = 0; i < _headlines.length; i++) {
       expect(find.text(_headlines[i]), findsOneWidget, reason: 'step $i');
       expect(find.text('Skip'), findsOneWidget);
+      // A visible way on, not tap-anywhere alone.
+      expect(
+        find.text(i == _headlines.length - 1 ? 'Get started' : 'Next'),
+        findsOneWidget,
+      );
       // Every moment is a looping animation of 5 seconds or less.
       await tester.pump(const Duration(milliseconds: 2400));
       if (i < _headlines.length - 1) {
@@ -93,7 +99,7 @@ void main() {
     expect(result, isTrue);
     expect(a.events.first, 'tour_started');
     expect(a.events.last, 'tour_completed');
-    expect(a.events.where((e) => e.startsWith('tour_step_viewed')).length, 4);
+    expect(a.events.where((e) => e.startsWith('tour_step_viewed')).length, 5);
   });
 
   testWidgets('skip leaves at once and reports the step', (tester) async {
@@ -112,7 +118,7 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pump();
     expect(result, isFalse);
-    expect(a.events.last, 'tour_skipped:right_card');
+    expect(a.events.last, 'tour_skipped:ask_pulse');
   });
 
   testWidgets('swiping moves between moments', (tester) async {
@@ -149,7 +155,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
     expect(find.text(_headlines[1]), findsOneWidget);
-    expect(find.text('Next time: earn AED 9.30'), findsOneWidget);
+    expect(find.text('Worked out on this phone'), findsOneWidget);
   });
 
   testWidgets('settled frames show the final figures', (tester) async {
@@ -158,7 +164,7 @@ void main() {
       _app(TourScreen(onFinished: (_) {}), kv: MemoryKvStore(), reduced: true),
     );
     await tester.pumpAndSettle();
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       await tester.tapAt(const Offset(200, 500));
       await tester.pumpAndSettle();
     }

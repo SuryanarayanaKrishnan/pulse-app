@@ -8,10 +8,12 @@ import '../auth/session.dart';
 import '../demo/demo_mode.dart';
 
 /// The first thing a new install shows after the launch screen (#214): the
-/// Pulse logo, one line on what Pulse does, and a plain note that what comes
-/// next is a demo on made-up money. One button opens the demo; with a
-/// backend, a quiet link goes straight to sign-in for people who already have
-/// an account. Shown once: a returning launch opens on Home.
+/// Pulse logo, one line on what Pulse does, and two plain notes: setup starts
+/// with past months from email or a statement, and Ask Pulse runs on the
+/// phone. The main button starts with the person's own money (setup comes
+/// first, surya 2026-12-07); the demo on made-up money is the second choice
+/// (#426). With a backend, a quiet link goes straight to sign-in for people
+/// who already have an account. Shown once: a returning launch opens on Home.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -67,13 +69,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     ref.read(sessionProvider).finishWelcome();
   }
 
-  Future<void> _startMine() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    Haptics.tap();
-    await leaveDemo(ref, DemoAction.start);
-    if (mounted) setState(() => _busy = false);
-  }
+  /// Straight to the person's own money: setup, or sign-in first when this
+  /// build has accounts.
+  Future<void> _start() => _signIn();
 
   Future<void> _signIn() async {
     if (_busy) return;
@@ -151,16 +149,16 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   PrimaryButton(
-                                    key: const Key('welcome_start_mine'),
+                                    key: const Key('welcome_start'),
                                     label: 'Start with my money',
-                                    onPressed: _busy ? null : _startMine,
+                                    onPressed: _busy ? null : _start,
                                   ),
                                   const SizedBox(height: Space.sm),
-                                  PrimaryButton(
+                                  TextAction(
+                                    'Look around the demo first',
                                     key: const Key('welcome_demo'),
-                                    label: 'Look around the demo',
-                                    secondary: true,
-                                    onPressed: _lookAround,
+                                    color: c.accent,
+                                    onTap: _busy ? null : _lookAround,
                                   ),
                                   if (session.requireSignIn) ...[
                                     const SizedBox(height: Space.sm),
@@ -215,38 +213,74 @@ class _Words extends StatelessWidget {
           style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
         ),
         const SizedBox(height: Space.xl),
-        Container(
+        _Note(
+          key: const Key('welcome_history_note'),
+          icon: Icons.mail_outline_rounded,
+          title: 'See where last month went',
+          body:
+              'In setup, add your bank emails or a statement, and '
+              '$appName shows where your money went. Texts and Wallet taps '
+              'log themselves from then on.',
+        ),
+        const SizedBox(height: Space.md),
+        _Note(
+          key: const Key('welcome_ai_note'),
+          icon: Icons.auto_awesome_rounded,
+          title: 'Ask Pulse, on your phone',
+          body:
+              'With Pulse Plus, ask anything about your spending. The AI '
+              'runs on this phone, not on a server.',
+        ),
+        const SizedBox(height: Space.md),
+        Text(
+          'Want to look first? The demo uses made-up sample money, and '
+          'nothing in it is yours.',
           key: const Key('welcome_demo_note'),
-          padding: const EdgeInsets.all(Space.lg),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: c.border, width: 0.5),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: 20, color: c.accent),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('See your last month first', style: context.tt.titleSmall),
-                    const SizedBox(height: Space.xs),
-                    Text(
-                      'Connect Gmail or add a statement and $appName finds, '
-                      'categorises and logos your payments. Or look around '
-                      'made-up sample money first.',
-                      style: context.tt.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
         ),
       ],
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: c.border, width: 0.5),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(child: Icon(icon, size: 20, color: c.accent)),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.tt.titleSmall),
+                const SizedBox(height: Space.xs),
+                Text(body, style: context.tt.bodyMedium),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -158,7 +158,7 @@ class BenefitsWalletSection extends ConsumerWidget {
         for (final b in items)
           ListRow(
             key: Key('benefit-${b.id}'),
-            leading: BankMark(issuer: b.cardLabel),
+            leading: BankPlate(issuer: b.cardLabel, height: 26),
             title: b.title,
             subtitle: benefitStatus(b, now),
             subtitleColor:

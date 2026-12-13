@@ -1519,6 +1519,7 @@ AnswerCard? spendByCategoryCard(List<BudgetLine> lines, DateTime now) {
           name: l.category.label,
           amountMinor: (l.spent * 100).round(),
           kind: AnswerRowKind.other,
+          categoryId: l.category.id,
           detail: l.planned <= 0
               ? 'no budget set'
               : l.spent > l.planned

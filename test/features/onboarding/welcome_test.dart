@@ -26,6 +26,7 @@ Future<PulseDatabase> _demo() async {
 
 final _welcome = find.byKey(const Key('welcome_title'));
 final _lookAround = find.byKey(const Key('welcome_demo'));
+final _start = find.byKey(const Key('welcome_start'));
 final _demoBar = find.byKey(const Key('demo_start'));
 
 Future<QaApp> _launch(
@@ -58,7 +59,7 @@ void main() {
     await qaGuard(app, () async {
       expect(_welcome, findsOneWidget, reason: 'first launch: welcome first');
       expect(find.textContaining('made-up sample money'), findsOneWidget);
-      expect(find.byKey(const Key('welcome_start_mine')), findsOneWidget);
+      expect(find.byKey(const Key('welcome_start')), findsOneWidget);
       expect(_demoBar, findsNothing, reason: 'the demo starts after it');
       expect(find.text('Safe pace per day'), findsNothing);
       expect(find.byKey(const Key('quick_add')), findsNothing);
@@ -85,6 +86,34 @@ void main() {
       expect(_welcome, findsNothing);
       expect(_demoBar, findsOneWidget);
       expect(find.text('Safe pace per day'), findsOneWidget);
+    });
+    await shutDown(tester);
+  });
+
+  testWidgets('the main button starts with my own money: setup opens, '
+      'with past months first on the page and the demo as the second '
+      'choice (#426)', (tester) async {
+    final store = MemoryKvStore();
+    final app = await _launch(tester, store);
+    await qaGuard(app, () async {
+      expect(_start, findsOneWidget);
+      expect(
+        tester.getRect(_start).top,
+        lessThan(tester.getRect(_lookAround).top),
+        reason: 'my own money is the first choice, the demo the second',
+      );
+      expect(find.byKey(const Key('welcome_history_note')), findsOneWidget);
+      expect(find.byKey(const Key('welcome_ai_note')), findsOneWidget);
+      expect(find.textContaining('runs on this phone'), findsOneWidget);
+
+      await tester.tap(_start);
+      await app.settle(10);
+      expect(_welcome, findsNothing);
+      expect(_demoBar, findsNothing, reason: 'not the demo');
+      expect(find.text('Set up Pulse'), findsOneWidget);
+      expect(store.data['session.demo'], '0');
+      expect(store.data['session.welcomed'], '1');
+      expect(app.errors.drain(), isEmpty);
     });
     await shutDown(tester);
   });
@@ -163,11 +192,22 @@ void main() {
             await app.settle(2);
             final button = tester.getRect(_lookAround);
             expect(button.bottom, lessThanOrEqualTo(size.height));
+            expect(
+              tester.getRect(_start).bottom,
+              lessThanOrEqualTo(button.top),
+            );
             final words = [
               _welcome,
+              find.byKey(const Key('welcome_history_note')),
+              find.byKey(const Key('welcome_ai_note')),
               find.byKey(const Key('welcome_demo_note')),
             ];
             for (final w in words) {
+              expect(
+                tester.getRect(w).overlaps(tester.getRect(_start)),
+                isFalse,
+                reason: 'the start button covers text',
+              );
               expect(
                 tester.getRect(w).overlaps(button),
                 isFalse,

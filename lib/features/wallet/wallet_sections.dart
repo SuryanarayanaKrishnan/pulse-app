@@ -10,7 +10,6 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/engine/dates.dart' show CalDate;
-import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/cap_providers.dart';
 import '../../data/card_face_summary.dart';
@@ -452,16 +451,9 @@ Future<void> openCardDetail(
   context,
   count: cards.length,
   initial: index,
-  faceBuilder: (_, i) => Stack(
-    children: [
-      CreditCardVisual(card: cards[i]),
-      Positioned(
-        top: Space.sm,
-        left: Space.md,
-        child: BankMark(issuer: cards[i].issuer, size: 30),
-      ),
-    ],
-  ),
+  // The card's own art names the bank; a logo drawn over it covered the
+  // card's name (#397).
+  faceBuilder: (_, i) => CreditCardVisual(card: cards[i]),
   heroTag: (i) => 'card-${cards[i].id}',
   title: (i) => cardName(cards[i]),
   sections: (_, i) => [CardDetailBody(cards[i])],

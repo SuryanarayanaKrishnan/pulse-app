@@ -109,7 +109,7 @@ BoxDecoration _panel(PulseColors c) => BoxDecoration(
 String _n(num v) => Money.number(v);
 
 // ---------------------------------------------------------------------------
-// (a) Safe to spend today
+// (a) Safe pace per day
 // ---------------------------------------------------------------------------
 
 /// Hero number settling as bills, card dues and goals come off.
@@ -162,7 +162,7 @@ class SafeToSpendMoment extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Safe to spend today', style: context.tt.bodyMedium),
+              Text('Safe pace per day', style: context.tt.bodyMedium),
               const SizedBox(height: Space.xs),
               Text(
                 'AED ${_n(value.round())}',
@@ -761,6 +761,150 @@ class NetWorthMoment extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ask Pulse: the on-device AI, shown as a question answered from records
+// ---------------------------------------------------------------------------
+
+/// A question, then a structured answer card with its total — the same shape
+/// Ask Pulse really returns, on the indigo the quick pill uses for it.
+class AskPulseMoment extends StatelessWidget {
+  const AskPulseMoment({super.key, required this.t});
+  final double t;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final pq = seg(t, .06, .2);
+    final pa = seg(t, .3, .48);
+    final pr = seg(t, .52, .7);
+    Widget row(String name, String amount, double p) => _Appear(
+      p,
+      dy: 6,
+      child: SizedBox(
+        height: 34,
+        child: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: c.surfaceElevated,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.credit_card_rounded,
+                size: 15,
+                color: c.textSecondary,
+              ),
+            ),
+            const SizedBox(width: Space.md),
+            Expanded(child: Text(name, style: context.tt.bodyMedium)),
+            Text(amount, style: PulseTheme.amount(c.textPrimary, size: 15)),
+          ],
+        ),
+      ),
+    );
+    return _Stage(
+      child: Align(
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Appear(
+              pq,
+              dy: 8,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.lg,
+                    vertical: Space.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.seriesAt(3),
+                    borderRadius: BorderRadius.circular(Radii.lg),
+                  ),
+                  child: Text(
+                    'What is due this week?',
+                    style: context.tt.bodyLarge!.copyWith(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.md),
+            _Appear(
+              pa,
+              dy: 10,
+              child: Container(
+                padding: const EdgeInsets.all(Space.lg),
+                decoration: _panel(c),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 18,
+                          color: c.seriesAt(3),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        Expanded(
+                          child: Text(
+                            '2 payments, both on Friday',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tt.titleSmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      'AED 1,150',
+                      style: PulseTheme.amount(
+                        c.textPrimary,
+                        size: 32,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: Space.sm),
+                    row('Example Bank ••1234', 'AED 900', pr),
+                    row('Example Music', 'AED 250', seg(t, .62, .8)),
+                    const SizedBox(height: Space.xs),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 14,
+                          color: c.positive,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Worked out on this phone',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tt.bodySmall!.copyWith(
+                              color: c.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

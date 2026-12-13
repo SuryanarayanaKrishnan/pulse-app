@@ -169,6 +169,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
             child: switch (access) {
               AssistantAccess.needsPlus => _Gate(
                 key: const Key('assistant_needs_plus'),
+                title: 'Ask Pulse, on this phone',
                 text:
                     'Ask Pulse is part of Pulse Plus. With Plus, Pulse downloads '
                     'its on-device AI once, and your questions never leave your '
@@ -179,6 +180,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
               ),
               AssistantAccess.needsModel => _Gate(
                 key: const Key('assistant_needs_model'),
+                title: 'Turn on the on-device AI',
                 text: 'The assistant needs the on-device AI. Turn it on and download the model (about a few hundred MB, once) in Settings. It never leaves your phone.',
                 label: 'Set up on-device AI',
                 onTap: () => _open(Routes.ai),
@@ -336,6 +338,9 @@ class _HistoryState extends State<_History> {
             Dismissible(
               key: Key('assistant_history_${r.id}'),
               direction: DismissDirection.endToStart,
+              // A stray swipe or long-press must not silently destroy a
+              // chat: deleting always asks first.
+              confirmDismiss: (_) => _confirmDelete(context, r.title),
               background: Container(
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: Space.lg),
@@ -345,7 +350,11 @@ class _HistoryState extends State<_History> {
               onDismissed: (_) => widget.onDelete(r.id),
               child: InkWell(
                 onTap: () => widget.onRestore(r),
-                onLongPress: () => widget.onDelete(r.id),
+                onLongPress: () async {
+                  if (await _confirmDelete(context, r.title)) {
+                    widget.onDelete(r.id);
+                  }
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: Space.md),
                   child: Row(
@@ -385,34 +394,96 @@ class _HistoryState extends State<_History> {
   }
 }
 
+Future<bool> _confirmDelete(BuildContext context, String title) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Delete this chat?'),
+      content: Text('“$title” will be removed from this phone.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Keep it'),
+        ),
+        TextButton(
+          key: const Key('assistant_history_delete_confirm'),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
+/// The Plus / model gate: the local AI is the headline, so it gets an icon,
+/// a title and one clear action — not a centred wall of small text in an
+/// empty sheet.
 class _Gate extends StatelessWidget {
   const _Gate({
     super.key,
+    required this.title,
     required this.text,
     required this.label,
     required this.onTap,
   });
-  final String text, label;
+  final String title, text, label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(Space.gutter),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: context.tt.bodyMedium?.copyWith(
-            color: context.pc.textSecondary,
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Space.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: Space.xl),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: c.seriesAt(3),
+                borderRadius: BorderRadius.circular(Radii.lg),
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                size: 28,
+                color: Colors.white,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: Space.lg),
-        PrimaryButton(label: label, onPressed: onTap),
-      ],
-    ),
-  );
+          const SizedBox(height: Space.lg),
+          Semantics(
+            header: true,
+            child: Text(title, style: context.tt.headlineMedium),
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            text,
+            style: context.tt.bodyLarge?.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: Space.md),
+          Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, size: 16, color: c.positive),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text(
+                  'Questions and chats stay on this phone.',
+                  style: context.tt.bodySmall?.copyWith(color: c.textSecondary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xl),
+          PrimaryButton(label: label, onPressed: onTap),
+        ],
+      ),
+    );
+  }
 }
 
 class _Chat extends StatelessWidget {
@@ -675,6 +746,8 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // The card carries its own headline; printing it again above
+            // the card read as a stutter.
             _AnswerCardView(card: line.card!),
             _HowWorked(line: line),
             _FollowUps(card: line.card!, onPick: onPick, onCorrect: onCorrect),
@@ -882,15 +955,27 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
                         ),
                 ),
                 if (r.kind == AnswerRowKind.bank)
-                  BankMark(
+                  BankPlate(
                     issuer:
                         r.issuer ?? r.name.replaceAll(RegExp(r' ••\d+$'), ''),
+                    height: 30,
+                  )
+                else if (r.kind == AnswerRowKind.other)
+                  // A category row (spend by category) shows that
+                  // category's own icon, not a merchant monogram.
+                  CategoryIcon.well(
+                    SpendCategory.byId(r.categoryId ?? '') ??
+                        SpendCategory.other,
                     size: 36,
                   )
                 else
                   MerchantMark(
                     merchant: r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                    category: const SpendCategory('bills', 'Bills'),
+                    // Neutral when unknown: guessing Bills could also
+                    // resolve the wrong shop-logo domain.
+                    category:
+                        SpendCategory.byId(r.categoryId ?? '') ??
+                        SpendCategory.other,
                     size: 36,
                   ),
                 const SizedBox(width: Space.md),
@@ -898,10 +983,17 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(r.name, style: tt.bodyMedium),
+                      Text(
+                        r.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.bodyMedium,
+                      ),
                       if (r.detail != null)
                         Text(
                           r.detail!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: tt.bodySmall?.copyWith(color: c.textSecondary),
                         ),
                     ],
@@ -917,6 +1009,8 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
               Expanded(
                 child: Text(
                   '${card.totalLabel.toUpperCase()} · ${rows.length} ${card.rowNoun.toUpperCase()}${rows.length == 1 ? '' : 'S'}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: tt.labelSmall?.copyWith(
                     color: c.textSecondary,
                     letterSpacing: 1.1,

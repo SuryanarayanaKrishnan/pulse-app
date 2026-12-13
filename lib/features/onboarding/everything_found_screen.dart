@@ -77,6 +77,9 @@ class _EverythingFoundScreenState extends ConsumerState<EverythingFoundScreen> {
           child: PrimaryButton(
             key: const Key('found-continue'),
             label: 'Continue',
+            // Empty: Add a statement / Connect Gmail are the actions;
+            // Continue must not compete as a second primary.
+            secondary: found.value?.model.isEmpty ?? false,
             onPressed: () => context.popOrHome(),
           ),
         ),

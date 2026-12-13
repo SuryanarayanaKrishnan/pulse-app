@@ -14,6 +14,7 @@ import '../../household/household_providers.dart';
 import '../../sync/sync_providers.dart';
 import '../sync/sync_screen.dart';
 import '../../core/logos/merchant_logos.dart';
+import '../../core/privacy/app_lock.dart';
 import '../../core/analytics/privacy_controller.dart';
 import '../../core/env/env.dart';
 import '../../core/router/router.dart';
@@ -368,36 +369,50 @@ class LookSettings extends ConsumerWidget {
       const SizedBox(height: Space.lg),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-        child: DisclosureSection(
-          key: const Key('settings_more_preferences'),
-          title: 'More preferences',
-          summary: 'AED · Due dates and budgets · Face ID on',
-          leading: const IconWell(Icons.tune_rounded),
-          children: [
-            RowGroup(
-              padding: EdgeInsets.zero,
+        child: ListenableBuilder(
+          listenable: ref.watch(appLockProvider),
+          builder: (context, _) {
+            final lockOn = ref.read(appLockProvider).enabled;
+            return DisclosureSection(
+              key: const Key('settings_more_preferences'),
+              title: 'More preferences',
+              summary:
+                  'AED · Due dates and budgets · App lock ${lockOn ? 'on' : 'off'}',
+              leading: const IconWell(Icons.tune_rounded),
               children: [
-                ListRow(
-                  dense: true,
-                  title: 'Currency',
-                  trailing: Text('AED', style: context.tt.bodyMedium),
-                ),
-                ListRow(
-                  dense: true,
-                  title: 'Notifications',
-                  trailing: Text(
-                    'Due dates, budgets',
-                    style: context.tt.bodyMedium,
-                  ),
-                ),
-                ListRow(
-                  dense: true,
-                  title: 'Face ID',
-                  trailing: Text('On', style: context.tt.bodyMedium),
+                RowGroup(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    ListRow(
+                      dense: true,
+                      title: 'Currency',
+                      trailing: Text('AED', style: context.tt.bodyMedium),
+                    ),
+                    ListRow(
+                      dense: true,
+                      title: 'Notifications',
+                      trailing: Text(
+                        'Due dates, budgets',
+                        style: context.tt.bodyMedium,
+                      ),
+                    ),
+                    ListRow(
+                      key: const Key('settings_app_lock_row'),
+                      dense: true,
+                      title: 'App lock',
+                      subtitle: 'Face ID, fingerprint or passcode',
+                      trailing: Text(
+                        lockOn ? 'On' : 'Off',
+                        style: context.tt.bodyMedium,
+                      ),
+                      chevron: true,
+                      onTap: () => context.push(Routes.privacy),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     ]);
@@ -661,6 +676,19 @@ class ShopLogosRow extends StatelessWidget {
               key: const Key('settings_shop_logos_switch'),
               value: logos.enabled,
               onChanged: logos.setEnabled,
+            ),
+          ),
+          ListRow(
+            key: const Key('settings_bank_logos'),
+            leading: const IconWell(Icons.account_balance_outlined),
+            title: 'Bank logos',
+            subtitle:
+                "Show each bank's logo on its card plate. Only the "
+                "bank's public website is sent, to Logo.dev.",
+            trailing: Switch(
+              key: const Key('settings_bank_logos_switch'),
+              value: logos.bankEnabled,
+              onChanged: logos.setBankEnabled,
             ),
           ),
         ],
