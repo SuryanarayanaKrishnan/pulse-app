@@ -668,7 +668,7 @@ const _ordinal = r'(\d{1,2})(?: ?(?:st|nd|rd|th))?';
       null) {
     return hit(m!, 1);
   }
-  if ((m = RegExp(r'\b(?:today|tonight|this (?:morning|afternoon|evening))\b')
+  if ((m = RegExp(r'\b(?:today|tonight|(?:this|in the) (?:morning|afternoon|evening))\b')
           .firstMatch(s)) !=
       null) {
     return hit(m!, 0);
@@ -1530,7 +1530,7 @@ String _thousands(String n) {
 String _corrected(String s) {
   final m = RegExp(
     r'\b(\d+(?:\.\d+)?)\b([^\d]*?) ?\b(?:no wait|wait no|no no|sorry|i mean|'
-    r'actually|correction|make that|make it|scratch that|not that)\b'
+    r'actually|correction|make that|make it|scratch that|not that|no)\b'
     r'(?: (?:it was|it s|its|it is|that s|thats|it should be))?'
     r'(?: aed)? (\d+(?:\.\d+)?)\b',
   ).firstMatch(s);
@@ -1968,7 +1968,6 @@ const _spokenAnywhere = <String, List<String>>{
   'wingstop': ['wing stopped', 'wing stop', 'wings stop'],
   'shawarma': ['shawama', 'shwarma', 'shawarmah'],
   'recharge': ['we charge', 'richarge'],
-  'on noon': ['unknown'],
   'on clothes': ['unclosed'],
   'today': ['to day'],
   'by card': ['bicarden', 'by carden', 'by card in'],
