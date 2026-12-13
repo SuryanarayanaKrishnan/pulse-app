@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/theme/font_licences.dart';
+import 'core/logos/merchant_logos.dart';
 import 'bugreport/bug_log.dart';
 import 'capture/kv_store.dart';
 import 'core/analytics/analytics.dart';
@@ -104,6 +105,9 @@ Future<void> main() async {
   } catch (e) {
     debugPrint('Analytics init failed: $e');
   }
+
+  // Shop logos stay off unless the person turned them on (Settings).
+  unawaited(MerchantLogos.instance.load());
 
   // Feature flags: bundled/cached first, a signed refresh in the background.
   final remoteConfig = RemoteConfigService(

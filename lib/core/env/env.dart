@@ -20,6 +20,11 @@ class Env {
     defaultValue: 'https://eu.i.posthog.com',
   );
 
+  /// Logo.dev publishable key (pk_…, safe to ship in the app) for real shop
+  /// logos. Empty: the "Shop logos" switch is hidden and every row keeps its
+  /// initials mark, so nothing is fetched (docs in lib/core/logos/).
+  static const logoDevKey = String.fromEnvironment('LOGO_DEV_KEY');
+
   /// Base64 Ed25519 public key that verifies `/v1/config`. Empty means
   /// unsigned configs are accepted (dev only; release builds need a key).
   static const configPublicKey = String.fromEnvironment('CONFIG_PUBLIC_KEY');
