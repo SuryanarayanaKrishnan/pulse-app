@@ -133,8 +133,9 @@ final Set<String> _everydayWordDomains = {
 /// Names that look like a known brand but are a different business, or a
 /// part of a group with its own logo we could not confirm.
 final _notTheBrand = RegExp(
-  r'^(?:COSTA CRUISES?|SUBWAY STATION|METRO STATION|PARKIN|'
-  r'AMAZON WEB SERVICES|AWS)\b',
+  r'^(?:COSTA CRUISES?|SUBWAY STATION|METRO STATION|BOOTS (?:SHOES|FOOTWEAR)|'
+  r'MAX (?:RESTAURANT|CAFE)|VIVA (?:TELECOM|BAHRAIN|KUWAIT)|MANGO TREE|'
+  r'LULU EXCHANGE|AMAZON WEB SERVICES|AWS)\b',
 );
 
 /// Categories whose rows never ask for a logo.

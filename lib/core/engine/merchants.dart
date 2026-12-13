@@ -8,6 +8,7 @@
 library;
 
 import 'merchant_dictionary.dart';
+import 'merchant_overlay.dart';
 import 'types.dart';
 
 final _ws = RegExp(r'\s+');
@@ -16,7 +17,9 @@ final _leadingNoise = RegExp(
   r'(?:\s+(?:PURCHASE|PAYMENT|TXN|TRANSACTION))?[\s:*\-]+)+',
 );
 final _gatewayPrefix = RegExp(
-  r'^(?:PAYFORT|PAYPAL|SQ|SQU|TST|CKO|CHECKOUT\.COM|STRIPE|PAY\.GOV|WWW|HTTPS?://)[\s*:\-/]+',
+  r'^(?:PAYFORT|PAYPAL|PAYTABS|TELR|NETWORK(?:\s+INTL)?|CCAVENUE|2CHECKOUT|'
+  r'ADYEN|WORLDPAY|NGENIUS|MASHREQ\s+PAY|FAB\s+PAY|SQ|SQU|TST|CKO|'
+  r'CHECKOUT\.COM|STRIPE|PAY\.GOV|WWW|HTTPS?://)[\s*:\-/]+',
 );
 const _cities =
     r'DUBAI|ABU\s?DHABI|SHARJAH|AJMAN|RAS\s?AL\s?KHAIMAH|RAK|FUJAIRAH|AL\s?AIN|UMM\s?AL\s?QUWAIN|UAQ|'
@@ -37,9 +40,21 @@ class MerchantEntry {
   final Direction? direction;
 }
 
+MerchantEntry _overlayEntry(OverlayEntry e) {
+  final aliases = [...e.$3]..sort((a, b) => b.length.compareTo(a.length));
+  final pattern =
+      '(?<![A-Z0-9])(?:${aliases.map(RegExp.escape).join('|')})(?![A-Z0-9])';
+  return MerchantEntry(e.$1, e.$2, RegExp(pattern), null);
+}
+
+/// Traps first, then the generated dictionary, then the hand overlay:
+/// a lookalike beats the brand it resembles, and a generated entry keeps
+/// winning over the overlay where both know a merchant.
 final List<MerchantEntry> merchantDictionary = [
+  for (final e in merchantTraps) _overlayEntry(e),
   for (final (name, category, pattern, direction) in rawMerchantDictionary)
     MerchantEntry(name, category, RegExp(pattern), direction),
+  for (final e in merchantOverlay) _overlayEntry(e),
 ];
 
 String _stripSet(String s, String chars) {
@@ -103,6 +118,26 @@ const _arabicBrands = <String, String>{
   'امازون': 'AMAZON',
   'طيران الإمارات': 'EMIRATES AIRLINE',
   'طيران الامارات': 'EMIRATES AIRLINE',
+  'نستو': 'NESTO',
+  'البيك': 'AL BAIK',
+  'باركن': 'PARKIN',
+  'سيفورا': 'SEPHORA',
+  'هيئة الطرق والمواصلات': 'RTA',
+  'اتصالات': 'ETISALAT',
+  'برجر كنج': 'BURGER KING',
+  'بيتزا هت': 'PIZZA HUT',
+  'كوستا': 'COSTA COFFEE',
+  'نمشي': 'NAMSHI',
+  'ايكيا': 'IKEA',
+  'هوم سنتر': 'HOME CENTRE',
+  'شرف دي جي': 'SHARAF DG',
+  'زارا': 'ZARA',
+  'تابي': 'TABBY',
+  'تمارا': 'TAMARA',
+  'نتفليكس': 'NETFLIX',
+  'فلاي دبي': 'FLYDUBAI',
+  'العربية للطيران': 'AIR ARABIA',
+  'جرير': 'JARIR',
 };
 final _arabicLetter = RegExp('[\u0600-\u06FF]');
 final _arabicBrandRe = RegExp(
