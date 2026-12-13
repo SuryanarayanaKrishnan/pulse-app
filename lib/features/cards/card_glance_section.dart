@@ -168,7 +168,21 @@ class _GlanceRow extends StatelessWidget {
             children: [
               SizedBox(
                 width: _leading,
-                child: BankMark(issuer: g.card.issuer, size: _leading),
+                child: BankMark(
+                  issuer: g.card.issuer,
+                  size: _leading,
+                  fallback: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                        width: 0.5,
+                      ),
+                    ),
+                    child: CreditCardVisual(card: g.card, compact: true),
+                  ),
+                ),
               ),
               const SizedBox(width: Space.md),
               Expanded(

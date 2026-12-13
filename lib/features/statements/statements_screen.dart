@@ -119,24 +119,38 @@ class _StatementsScreenState extends ConsumerState<StatementsScreen> {
                 RowGroup(children: [for (final s in earlier) _StatementRow(s)]),
               ],
               const SizedBox(height: Space.xxl),
-              Padding(
-                padding: screenPad,
-                child: PrimaryButton(
-                  label: _closed
-                      ? '$monthName closed'
-                      : (needs.isEmpty
-                            ? 'Close $monthName'
-                            : 'Close $monthName · ${needs.length} left'),
-                  secondary: needs.isNotEmpty || _closed,
-                  onPressed: needs.isEmpty && !_closed
-                      ? () {
-                          Haptics.success();
-                          setState(() => _closed = true);
-                        }
-                      : null,
+              if (current.isEmpty)
+                Padding(
+                  padding: screenPad,
+                  child: Text(
+                    'Nothing to close yet. Add a statement above and '
+                    'Pulse will check every line against what it captured.',
+                    key: const Key('statements_empty_close_note'),
+                    style: context.tt.bodySmall!.copyWith(
+                      color: c.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                Padding(
+                  padding: screenPad,
+                  child: PrimaryButton(
+                    label: _closed
+                        ? '$monthName closed'
+                        : (needs.isEmpty
+                              ? 'Close $monthName'
+                              : 'Close $monthName · ${needs.length} left'),
+                    secondary: needs.isNotEmpty || _closed,
+                    onPressed: needs.isEmpty && !_closed
+                        ? () {
+                            Haptics.success();
+                            setState(() => _closed = true);
+                          }
+                        : null,
+                  ),
                 ),
-              ),
-              if (needs.isEmpty && !_closed)
+              if (current.isNotEmpty && needs.isEmpty && !_closed)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     Space.gutter,

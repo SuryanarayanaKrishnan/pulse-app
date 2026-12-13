@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/router/router.dart';
 
@@ -73,13 +74,20 @@ class SyncScreen extends ConsumerWidget {
                   style: context.tt.bodyMedium,
                 ),
                 const SizedBox(height: Space.lg),
-                if (!s.available)
+                if (!s.available) ...[
                   const Callout(
                     icon: Icons.lock_outline_rounded,
                     title: 'Backup comes first',
                     text: 'Sync uses your backup recovery key. Turn on encrypted backup (signed in), then come back.',
-                  )
-                else ...[
+                  ),
+                  const SizedBox(height: Space.lg),
+                  PrimaryButton(
+                    key: const Key('sync_turn_on_backup'),
+                    label: 'Turn on encrypted backup',
+                    icon: Icons.lock_outline_rounded,
+                    onPressed: () => context.push(Routes.backup),
+                  ),
+                ] else ...[
                   Text(
                     s.running
                         ? 'Syncing...'
