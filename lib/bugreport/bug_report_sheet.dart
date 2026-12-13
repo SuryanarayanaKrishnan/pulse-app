@@ -409,27 +409,35 @@ class _BugReportSheetState extends State<BugReportSheet> {
                   button: true,
                   child: GestureDetector(
                     key: Key('bug-color-$i'),
+                    behavior: HitTestBehavior.opaque,
                     onTap: () =>
                         _ann.setColor(AnnotationController.penColors[i]),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: AnnotationController.penColors[i],
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          width:
-                              _ann.penColor ==
-                                      AnnotationController.penColors[i] &&
-                                  _ann.tool == AnnotateTool.pen
-                              ? 3
-                              : 1,
-                          color:
-                              _ann.penColor ==
-                                      AnnotationController.penColors[i] &&
-                                  _ann.tool == AnnotateTool.pen
-                              ? c.textPrimary
-                              : c.border,
+                    // 28pt swatch, 44pt target (HIG minimum).
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: AnnotationController.penColors[i],
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              width:
+                                  _ann.penColor ==
+                                          AnnotationController.penColors[i] &&
+                                      _ann.tool == AnnotateTool.pen
+                                  ? 3
+                                  : 1,
+                              color:
+                                  _ann.penColor ==
+                                          AnnotationController.penColors[i] &&
+                                      _ann.tool == AnnotateTool.pen
+                                  ? c.textPrimary
+                                  : c.border,
+                            ),
+                          ),
                         ),
                       ),
                     ),

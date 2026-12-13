@@ -551,12 +551,16 @@ class AssistantButton extends ConsumerWidget {
 /// True while the "+" shows its three choices; the veil behind them follows.
 final quickMenuOpen = ValueNotifier<bool>(false);
 
-/// One round "+" at the bottom right. A tap opens three choices above it:
+/// Bottom right: a labelled Ask Pulse pill (the on-device AI, one tap,
+/// #302) beside the round "+". A tap on "+" opens three choices above it:
 /// type a payment, say it, or Ask Pulse. A second tap, a choice, or any
 /// scroll closes them again, so the stack never covers the page for long.
+/// The pill steps aside while the choices are open (Ask is one of them),
+/// and both hide on scroll, under a sheet, and off the five tabs.
 ///
-/// Keys: `quick_add` is the "+" itself; `quick_add_manual`, `quick_voice`
-/// and `assistant_button` are the three choices.
+/// Keys: `ask_pulse_pill` is the one-tap pill; `quick_add` is the "+"
+/// itself; `quick_add_manual`, `quick_voice` and `assistant_button` are
+/// the three choices.
 class QuickActionButtons extends StatefulWidget {
   const QuickActionButtons({super.key, this.collapse, this.open});
 
@@ -684,15 +688,37 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
                 )
               : const SizedBox(width: 60),
         ),
-        _Fab(
-          key: const Key('quick_add'),
-          label: _open ? 'Close' : 'Log a payment or ask Pulse',
-          caption: _open ? 'Close' : 'Add',
-          // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
-          icon: Icons.add,
-          turned: _open,
-          height: _addButtonHeight,
-          onTap: () => _open = !_open,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            // The local AI is the headline, not a menu item: labelled,
+            // colourful (the indigo series hue; white on it is 7.7:1
+            // light, 4.9:1 dark) and one tap from every tab.
+            if (!_open) ...[
+              _Fab(
+                key: const Key('ask_pulse_pill'),
+                label: 'Ask Pulse, on this phone',
+                caption: 'Ask Pulse',
+                icon: Icons.auto_awesome_rounded,
+                height: 48,
+                fill: context.pc.seriesAt(3),
+                onFill: Colors.white,
+                onTap: _ask,
+              ),
+              const SizedBox(width: Space.sm),
+            ],
+            _Fab(
+              key: const Key('quick_add'),
+              label: _open ? 'Close' : 'Log a payment or ask Pulse',
+              caption: _open ? 'Close' : 'Add',
+              // Icons.add (not add_rounded) so it is never mistaken for a screen's own "+".
+              icon: Icons.add,
+              turned: _open,
+              height: _addButtonHeight,
+              onTap: () => _open = !_open,
+            ),
+          ],
         ),
       ],
     );
@@ -708,8 +734,14 @@ class _Fab extends StatelessWidget {
     required this.onTap,
     required this.height,
     this.turned = false,
+    this.fill,
+    this.onFill,
   });
   final String label;
+
+  /// Fill and its ink; the accent and [PulseColors.onAccent] by default.
+  final Color? fill;
+  final Color? onFill;
 
   /// The "+" turns into an "x" while the choices are open.
   final bool turned;
@@ -724,7 +756,7 @@ class _Fab extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final big = height >= 56;
-    final fg = c.isDark ? c.bg : Colors.white;
+    final fg = onFill ?? c.onAccent;
     return Semantics(
       button: true,
       label: label,
@@ -742,7 +774,7 @@ class _Fab extends StatelessWidget {
               ? EdgeInsets.zero
               : EdgeInsets.symmetric(horizontal: big ? 22 : 16),
           decoration: BoxDecoration(
-            color: c.accent,
+            color: fill ?? c.accent,
             borderRadius: BorderRadius.circular(height / 2),
             boxShadow: [
               BoxShadow(
@@ -765,6 +797,13 @@ class _Fab extends StatelessWidget {
                 const SizedBox(width: Space.sm),
                 Text(
                   caption!,
+                  // Like the tab bar and Segmented: the fixed-height pill
+                  // grows its words to 1.3x at most, so Ask + Add still
+                  // fit a narrow screen at the largest text sizes. The
+                  // semantics label above is never shortened.
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.3),
+                  maxLines: 1,
                   style: (big ? context.tt.titleMedium : context.tt.labelLarge)!
                       .copyWith(color: fg, fontWeight: FontWeight.w700),
                 ),

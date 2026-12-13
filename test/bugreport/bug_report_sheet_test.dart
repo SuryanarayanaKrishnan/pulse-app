@@ -176,6 +176,11 @@ void main() {
       canvas.topLeft + const Offset(100, 200),
     );
 
+    // The 28pt swatch sits in a 44pt target.
+    expect(
+      tester.getSize(find.byKey(const Key('bug-color-1'))),
+      const Size(44, 44),
+    );
     await tester.tap(find.byKey(const Key('bug-color-1')));
     await tester.pump();
     await _drag(

@@ -168,6 +168,23 @@ void main() {
     },
   );
 
+  testWidgets('Ask Pulse is a labelled one-tap pill beside Add (#302)', (
+    t,
+  ) async {
+    await open(t, access: AssistantAccess.ready, openSheet: false);
+    // No menu to open first: the pill is already there, 48pt tall, and
+    // Type it / Say it still wait behind the "+".
+    final pill = find.byKey(const Key('ask_pulse_pill'));
+    expect(pill, findsOneWidget);
+    expect(t.getSize(pill).height, greaterThanOrEqualTo(44));
+    expect(find.byKey(const Key('quick_voice')), findsNothing);
+    expect(find.byKey(const Key('quick_add')), findsOneWidget);
+    await t.tap(pill);
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('assistant_input')), findsOneWidget);
+  });
+
   testWidgets('a sheet hides Add and Ask; drill-down screens have none', (
     t,
   ) async {
@@ -183,6 +200,7 @@ void main() {
     expect(find.byType(AddManualTxSheet), findsOneWidget);
     expect(find.byKey(const Key('quick_add')), findsNothing);
     expect(find.byKey(const Key('assistant_button')), findsNothing);
+    expect(find.byKey(const Key('ask_pulse_pill')), findsNothing);
 
     await open(
       t,
@@ -191,6 +209,7 @@ void main() {
       location: '/activity',
     );
     expect(find.byKey(const Key('quick_add')), findsNothing);
+    expect(find.byKey(const Key('ask_pulse_pill')), findsNothing);
   });
 
   testWidgets('on every tab Add and Ask float bottom right, above the bar', (
