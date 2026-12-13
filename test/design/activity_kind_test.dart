@@ -12,10 +12,21 @@ Transaction _tx(
   bool income = false,
   String? transfer,
   String merchant = 'Sample Shop',
+  double amount = 100,
+  bool excluded = false,
+  bool refund = false,
+  bool pendingHold = false,
+  String currency = 'AED',
+  double othersShare = 0,
 }) => Transaction(
-  id: '${category.id}-$income-$transfer',
+  id: '${category.id}-$income-$transfer-$amount-$excluded-$refund',
   merchant: merchant,
-  amount: 100,
+  amount: amount,
+  excluded: excluded,
+  refund: refund,
+  pendingHold: pendingHold,
+  currency: currency,
+  othersShare: othersShare,
   category: category,
   date: DateTime(2026, 11, 20),
   source: TxSource.sms,
@@ -87,6 +98,54 @@ void main() {
     });
   });
 
+  group('activityNet day total', () {
+    test('spending day is negative, payday positive, refund nets back', () {
+      expect(
+        activityNet([
+          _tx(SpendCategory.groceries, amount: 50),
+          _tx(SpendCategory.dining, amount: 30),
+        ]),
+        -80,
+      );
+      expect(
+        activityNet([
+          _tx(SpendCategory.salary, income: true, amount: 5000),
+          _tx(SpendCategory.groceries, amount: 50),
+        ]),
+        4950,
+      );
+      expect(
+        activityNet([
+          _tx(SpendCategory.shopping, amount: 100),
+          _tx(SpendCategory.shopping, amount: 40, refund: true),
+        ]),
+        -60,
+      );
+    });
+
+    test('excluded, own moves, holds and non-AED never count', () {
+      expect(
+        activityNet([
+          _tx(SpendCategory.groceries, amount: 50),
+          _tx(SpendCategory.shopping, amount: 999, excluded: true),
+          _tx(SpendCategory.other, amount: 2000, transfer: 'own'),
+          _tx(SpendCategory.dining, amount: 70, pendingHold: true),
+          _tx(SpendCategory.shopping, amount: 80, currency: 'USD'),
+        ]),
+        -50,
+      );
+    });
+
+    test('a split counts only your share', () {
+      expect(
+        activityNet([
+          _tx(SpendCategory.dining, amount: 200, othersShare: 150),
+        ]),
+        -50,
+      );
+    });
+  });
+
   group('Activity filters', () {
     setUp(() => AppClock.source = () => DateTime(2026, 11, 20, 10));
     tearDown(() => AppClock.source = DateTime.now);
@@ -101,6 +160,18 @@ void main() {
       );
       await app.settle(6);
       expect(find.byKey(const Key('activity_kind_spent')), findsOneWidget);
+      // Each day is headed by its net total (designer gap vs
+      // Monzo/Revolut/Copilot), keyed by the day label.
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith(
+                'activity_day_total_',
+              ),
+        ),
+        findsWidgets,
+      );
       final rows = find.byType(ListTile).evaluate().length;
 
       await tester.tap(find.byKey(const Key('activity_kind_moneyIn')));

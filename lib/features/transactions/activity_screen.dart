@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -428,7 +429,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                           Space.gutter,
                           0,
                         ),
-                        child: Text(e.key, style: context.tt.bodySmall),
+                        child: _DayHeader(e.key, e.value),
                       ),
                       RowGroup(
                         indent: ListRow.leadingInset,
@@ -454,6 +455,48 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One Activity day: the date on the left, the day's net on the right,
+/// the way Monzo/Revolut/Copilot head each day. The total follows the
+/// active search/filter, so filtering to Groceries answers "what did
+/// groceries cost that day" without mental arithmetic. A day whose
+/// lines are all excluded/moved/held shows no total rather than a
+/// misleading AED 0.
+class _DayHeader extends StatelessWidget {
+  const _DayHeader(this.label, this.txs);
+  final String label;
+  final List<Transaction> txs;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final net = activityNet(txs);
+    final show = net.abs() >= 0.005;
+    return Semantics(
+      header: true,
+      label: show
+          ? '$label, ${Money.aed(net.abs())} ${net > 0 ? 'in' : 'out'}'
+          : label,
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: context.tt.bodySmall)),
+            if (show)
+              Text(
+                Money.aed(net, sign: true),
+                key: Key('activity_day_total_$label'),
+                style: context.tt.bodySmall!.copyWith(
+                  color: net > 0 ? c.positive : c.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

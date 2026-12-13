@@ -57,3 +57,21 @@ ActivityKind activityKindOf(Transaction tx) {
   if (billCategoryIds.contains(tx.category.id)) return ActivityKind.bills;
   return ActivityKind.spent;
 }
+
+/// Net money for one Activity day header, in AED: money in minus money
+/// out, so a normal spending day is negative and payday is positive.
+///
+/// Honest-total rules, matching the rest of the app: excluded lines,
+/// moves between your own accounts, pending holds and non-AED lines do
+/// not count; a split counts only your share; a refund nets back
+/// against spending. Pure and on-device.
+double activityNet(Iterable<Transaction> txs) {
+  var net = 0.0;
+  for (final t in txs) {
+    if (t.excluded || t.isOwnTransfer || t.pendingHold) continue;
+    if (t.currency != 'AED') continue;
+    // spendAmount already nets refunds and split shares for money out.
+    net += t.isIncome ? t.amount : -t.spendAmount;
+  }
+  return net;
+}
