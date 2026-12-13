@@ -37,6 +37,7 @@ class MerchantLogos extends ChangeNotifier {
   static MerchantLogos instance = MerchantLogos();
 
   static const prefsKey = 'merchant_logos.enabled';
+  static const bankPrefsKey = 'bank_logos.enabled';
   static const promptPrefsKey = 'merchant_logos.prompt_seen';
   static const keep = Duration(days: 30);
   static const keepMiss = Duration(days: 7);
@@ -57,6 +58,7 @@ class MerchantLogos extends ChangeNotifier {
   final DateTime Function() _now;
 
   bool _on = false;
+  bool _bankOn = true;
   bool _promptSeen = false;
   final _memory = <String, Uint8List>{};
   final _misses = <String>{};
@@ -64,8 +66,15 @@ class MerchantLogos extends ChangeNotifier {
   final _loading = <String, Future<void>>{};
   Dio? _dio;
 
-  /// Whether rows should show logos.
+  /// Whether rows should show shop logos (opt-in: a shop domain can
+  /// reveal where someone spends).
   bool get enabled => _on && available;
+
+  /// Whether bank plates may fetch bank logos. On by default: the only
+  /// thing sent is a bank's public website, for a bank whose card the
+  /// person already added — no shop, amount or account. Settings can
+  /// turn it off, which stops fetching and shows typeset wordmarks.
+  bool get bankEnabled => _bankOn && available;
 
   /// One-tap opt-in on Everything found: only when this build can fetch
   /// logos, they are still off, and the person has not answered before.
@@ -77,9 +86,11 @@ class MerchantLogos extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       final v = p.getBool(prefsKey) ?? false;
+      final bank = p.getBool(bankPrefsKey) ?? true;
       final seen = p.getBool(promptPrefsKey) ?? false;
-      if (v != _on || seen != _promptSeen) {
+      if (v != _on || bank != _bankOn || seen != _promptSeen) {
         _on = v;
+        _bankOn = bank;
         _promptSeen = seen;
         notifyListeners();
       }
@@ -106,11 +117,21 @@ class MerchantLogos extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Turns bank logos on or off (default on; see [bankEnabled]).
+  Future<void> setBankEnabled(bool on) async {
+    _bankOn = on;
+    notifyListeners();
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(bankPrefsKey, on);
+    } catch (_) {}
+  }
+
   /// The logo for [domain] if it is ready. When it is not, starts getting it
   /// (from the phone first, then the service) and returns null; listeners
   /// hear when it arrives.
-  Uint8List? logoFor(String domain) {
-    if (!enabled) return null;
+  Uint8List? logoFor(String domain, {bool bank = false}) {
+    if (!(bank ? bankEnabled : enabled)) return null;
     final hit = _memory[domain];
     if (hit != null) return hit;
     if (_misses.contains(domain) || _loading.containsKey(domain)) return null;
@@ -118,7 +139,7 @@ class MerchantLogos extends ChangeNotifier {
     if (wait != null && _now().isBefore(wait)) return null;
     // A block, not an arrow: an arrow would hand whenComplete the removed
     // future (this one), which would then wait on itself.
-    _loading[domain] = _get(domain).whenComplete(() {
+    _loading[domain] = _get(domain, bank: bank).whenComplete(() {
       _loading.remove(domain);
     });
     return null;
@@ -128,7 +149,7 @@ class MerchantLogos extends ChangeNotifier {
   @visibleForTesting
   Future<void> settle() => Future.wait(_loading.values.toList());
 
-  Future<void> _get(String domain) async {
+  Future<void> _get(String domain, {bool bank = false}) async {
     final dir = await _safeDir();
     final file = dir == null ? null : File('${dir.path}/$domain.png');
     final missFile = dir == null ? null : File('${dir.path}/$domain.none');
@@ -136,7 +157,7 @@ class MerchantLogos extends ChangeNotifier {
     try {
       if (file != null && file.existsSync()) {
         final bytes = await file.readAsBytes();
-        if (_fresh(file, keep)) return _found(domain, bytes);
+        if (_fresh(file, keep)) return _found(domain, bytes, bank: bank);
         stale = bytes;
       } else if (missFile != null &&
           missFile.existsSync() &&
@@ -149,7 +170,7 @@ class MerchantLogos extends ChangeNotifier {
     }
     try {
       final bytes = await (_fetchOverride ?? _fetch)(domain);
-      if (!_on) return;
+      if (!(bank ? _bankOn : _on)) return;
       if (bytes == null || !_looksLikePng(bytes)) {
         _misses.add(domain);
         await _write(missFile, Uint8List(0));
@@ -158,17 +179,17 @@ class MerchantLogos extends ChangeNotifier {
       }
       await _write(file, bytes);
       await _delete(missFile);
-      _found(domain, bytes);
+      _found(domain, bytes, bank: bank);
     } catch (_) {
       // Offline or the service failed: keep an older logo if there is one,
       // otherwise the initials, and try again later.
       _waitUntil[domain] = _now().add(retryAfterError);
-      if (stale != null) _found(domain, stale);
+      if (stale != null) _found(domain, stale, bank: bank);
     }
   }
 
-  void _found(String domain, Uint8List bytes) {
-    if (!_on) return;
+  void _found(String domain, Uint8List bytes, {bool bank = false}) {
+    if (!(bank ? _bankOn : _on)) return;
     _memory[domain] = bytes;
     notifyListeners();
   }
