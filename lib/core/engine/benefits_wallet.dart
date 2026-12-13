@@ -1,0 +1,536 @@
+/// Benefits wallet: every perk a held card gives, in one place.
+///
+/// The catalog stores benefits as a map keyed by kind
+/// (`perks.benefits: {"lounge": {"text": "...", "count_per_year": 4}}`),
+/// plus `perks.welcome_offer` and `perks.deals`. Older documents used a
+/// list of `{name, value_aed_year}`; both shapes parse here. The user's own
+/// vouchers/benefits (added or edited by hand) merge over the catalog by
+/// id, so a correction always wins and can hide a wrong catalog entry.
+///
+/// Pure Dart, no network: the catalog itself is backend-updatable, and
+/// anything the catalog does not know is labelled unknown/stale rather
+/// than invented. Counts left are only claimed when a total and a used
+/// count are both known.
+library;
+
+import 'catalog.dart';
+
+enum BenefitKind {
+  lounge,
+  voucher,
+  cinema,
+  golf,
+  valet,
+  dining,
+  insurance,
+  points,
+  cashback,
+  welcome,
+  deal,
+  other,
+}
+
+enum BenefitState { ready, close, locked, expired, usedUp, unknown }
+
+enum BenefitSource { catalog, user, derived }
+
+class BenefitItem {
+  const BenefitItem({
+    required this.id,
+    required this.cardKey,
+    required this.cardLabel,
+    required this.kind,
+    required this.title,
+    this.detail = '',
+    this.conditions,
+    this.source = BenefitSource.catalog,
+    this.countTotal,
+    this.countUsed,
+    this.countPeriod,
+    this.code,
+    this.expiresOn,
+    this.spendTargetMinor,
+    this.spendSoFarMinor,
+    this.valueMinor,
+    this.checkedOn,
+    this.lowConfidence = false,
+    this.hidden = false,
+  });
+
+  /// Stable id: `<catalogId>:<kind>` for catalog perks, `user:<n>` for
+  /// hand-added ones. A user item with a catalog id overrides it.
+  final String id;
+
+  /// Catalog id of the card, or the held card's id for user/derived items.
+  final String cardKey;
+  final String cardLabel;
+  final BenefitKind kind;
+  final String title;
+
+  /// The catalog's own words, e.g. "4 visits/yr; guests USD 32".
+  final String detail;
+  final String? conditions;
+  final BenefitSource source;
+
+  /// Visits/tickets included per [countPeriod] (`year`/`month`), when the
+  /// catalog states a number. Null = unlimited or not captured; the UI
+  /// must say which only from [detail], never guess a count.
+  final int? countTotal;
+
+  /// How many the user has used this period; null = not tracked yet.
+  final int? countUsed;
+  final String? countPeriod;
+
+  /// Voucher code, for user-added vouchers.
+  final String? code;
+  final DateTime? expiresOn;
+
+  /// Spend-to-unlock progress (welcome bonus, voucher threshold, lounge
+  /// activation), in fils.
+  final int? spendTargetMinor;
+  final int? spendSoFarMinor;
+
+  /// Estimated worth in fils, when known.
+  final int? valueMinor;
+
+  /// When the catalog entry was last checked against the issuer.
+  final DateTime? checkedOn;
+  final bool lowConfidence;
+
+  /// User hid this catalog entry (wrong for their card variant).
+  final bool hidden;
+
+  int? get countLeft {
+    final total = countTotal, used = countUsed;
+    if (total == null || used == null) return null;
+    final left = total - used;
+    return left < 0 ? 0 : left;
+  }
+
+  int? daysLeft(DateTime now) {
+    final e = expiresOn;
+    if (e == null) return null;
+    return DateTime(
+      e.year,
+      e.month,
+      e.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
+  }
+
+  double? get progress {
+    final t = spendTargetMinor, s = spendSoFarMinor;
+    if (t == null || t <= 0 || s == null) return null;
+    return (s / t).clamp(0, 1).toDouble();
+  }
+
+  int? get spendLeftMinor {
+    final t = spendTargetMinor, s = spendSoFarMinor;
+    if (t == null || s == null) return null;
+    final left = t - s;
+    return left < 0 ? 0 : left;
+  }
+
+  /// Catalog figures older than this are flagged for re-checking, matching
+  /// the welcome-offer staleness bar.
+  static const staleAfterDays = 45;
+
+  bool isStale(DateTime now) {
+    final c = checkedOn;
+    if (source != BenefitSource.catalog) return false;
+    if (c == null) return true;
+    return now.difference(DateTime(c.year, c.month, c.day)).inDays >
+        staleAfterDays;
+  }
+
+  BenefitState state(DateTime now) {
+    final left = daysLeft(now);
+    if (left != null && left < 0) return BenefitState.expired;
+    if (countLeft == 0) return BenefitState.usedUp;
+    final p = progress;
+    if (p != null && p < 1) {
+      return p >= 0.5 ? BenefitState.close : BenefitState.locked;
+    }
+    if (detail.isEmpty && code == null && countTotal == null) {
+      return BenefitState.unknown;
+    }
+    return BenefitState.ready;
+  }
+
+  BenefitItem copyWith({
+    String? title,
+    String? detail,
+    String? code,
+    int? countUsed,
+    bool? hidden,
+    DateTime? expiresOn,
+  }) => BenefitItem(
+    id: id,
+    cardKey: cardKey,
+    cardLabel: cardLabel,
+    kind: kind,
+    title: title ?? this.title,
+    detail: detail ?? this.detail,
+    conditions: conditions,
+    source: source,
+    countTotal: countTotal,
+    countUsed: countUsed ?? this.countUsed,
+    countPeriod: countPeriod,
+    code: code ?? this.code,
+    expiresOn: expiresOn ?? this.expiresOn,
+    spendTargetMinor: spendTargetMinor,
+    spendSoFarMinor: spendSoFarMinor,
+    valueMinor: valueMinor,
+    checkedOn: checkedOn,
+    lowConfidence: lowConfidence,
+    hidden: hidden ?? this.hidden,
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'card_key': cardKey,
+    'card_label': cardLabel,
+    'kind': kind.name,
+    'title': title,
+    'detail': detail,
+    if (conditions != null) 'conditions': conditions,
+    'source': source.name,
+    if (countTotal != null) 'count_total': countTotal,
+    if (countUsed != null) 'count_used': countUsed,
+    if (countPeriod != null) 'count_period': countPeriod,
+    if (code != null) 'code': code,
+    if (expiresOn != null)
+      'expires_on': expiresOn!.toIso8601String().substring(0, 10),
+    if (spendTargetMinor != null) 'spend_target_minor': spendTargetMinor,
+    if (spendSoFarMinor != null) 'spend_so_far_minor': spendSoFarMinor,
+    if (valueMinor != null) 'value_minor': valueMinor,
+    if (hidden) 'hidden': true,
+  };
+
+  static BenefitItem? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final m = Map<String, Object?>.from(raw);
+    final id = m['id'], title = m['title'];
+    if (id is! String || id.isEmpty || title is! String || title.isEmpty) {
+      return null;
+    }
+    BenefitKind kind = BenefitKind.other;
+    for (final k in BenefitKind.values) {
+      if (k.name == m['kind']) kind = k;
+    }
+    return BenefitItem(
+      id: id,
+      cardKey: (m['card_key'] as String?) ?? '',
+      cardLabel: (m['card_label'] as String?) ?? '',
+      kind: kind,
+      title: title,
+      detail: (m['detail'] as String?) ?? '',
+      conditions: m['conditions'] as String?,
+      source: BenefitSource.user,
+      countTotal: (m['count_total'] as num?)?.toInt(),
+      countUsed: (m['count_used'] as num?)?.toInt(),
+      countPeriod: m['count_period'] as String?,
+      code: m['code'] as String?,
+      expiresOn: DateTime.tryParse('${m['expires_on'] ?? ''}'),
+      spendTargetMinor: (m['spend_target_minor'] as num?)?.toInt(),
+      spendSoFarMinor: (m['spend_so_far_minor'] as num?)?.toInt(),
+      valueMinor: (m['value_minor'] as num?)?.toInt(),
+      hidden: m['hidden'] == true,
+    );
+  }
+}
+
+BenefitKind _kindOf(String key) => switch (key) {
+  'lounge' => BenefitKind.lounge,
+  'voucher' || 'vouchers' => BenefitKind.voucher,
+  'cinema' => BenefitKind.cinema,
+  'golf' => BenefitKind.golf,
+  'valet' => BenefitKind.valet,
+  'dining' => BenefitKind.dining,
+  'insurance' => BenefitKind.insurance,
+  'points' => BenefitKind.points,
+  'cashback' => BenefitKind.cashback,
+  _ => BenefitKind.other,
+};
+
+String benefitKindTitle(BenefitKind kind) => switch (kind) {
+  BenefitKind.lounge => 'Airport lounge',
+  BenefitKind.voucher => 'Voucher',
+  BenefitKind.cinema => 'Cinema',
+  BenefitKind.golf => 'Golf',
+  BenefitKind.valet => 'Valet parking',
+  BenefitKind.dining => 'Dining',
+  BenefitKind.insurance => 'Insurance',
+  BenefitKind.points => 'Points',
+  BenefitKind.cashback => 'Cashback',
+  BenefitKind.welcome => 'Welcome offer',
+  BenefitKind.deal => 'Partner deal',
+  BenefitKind.other => 'Benefit',
+};
+
+/// Every benefit one catalog card carries: the benefits map (or legacy
+/// list), partner deals, and its welcome offer as a spend-to-unlock item.
+/// [spendSoFarMinor] fills welcome progress for a held card when known.
+List<BenefitItem> catalogBenefits(
+  CatalogCard card, {
+  int? welcomeSpendSoFarMinor,
+}) {
+  final label = '${card.issuer} ${card.name}';
+  final low = card.perks['confidence'] == 'low';
+  final out = <BenefitItem>[];
+  BenefitItem item(
+    BenefitKind kind,
+    String title,
+    String detail, {
+    String? conditions,
+    int? countTotal,
+    String? countPeriod,
+    int? spendTargetMinor,
+    int? spendSoFarMinor,
+    int? valueMinor,
+    DateTime? expiresOn,
+    String? idSuffix,
+  }) => BenefitItem(
+    id: '${card.id}:${idSuffix ?? kind.name}',
+    cardKey: card.id,
+    cardLabel: label,
+    kind: kind,
+    title: title,
+    detail: detail,
+    conditions: conditions,
+    countTotal: countTotal,
+    countPeriod: countPeriod,
+    spendTargetMinor: spendTargetMinor,
+    spendSoFarMinor: spendSoFarMinor,
+    valueMinor: valueMinor,
+    expiresOn: expiresOn,
+    checkedOn: card.verifiedOn,
+    lowConfidence: low,
+  );
+
+  final benefits = card.perks['benefits'];
+  if (benefits is Map) {
+    for (final e in benefits.entries) {
+      final kind = _kindOf('${e.key}');
+      final v = e.value;
+      if (v is! Map) continue;
+      final text = (v['text'] as String?)?.trim() ?? '';
+      final perYear = (v['count_per_year'] as num?)?.toInt();
+      final perMonth = (v['count_per_month'] as num?)?.toInt();
+      out.add(
+        item(
+          kind,
+          benefitKindTitle(kind),
+          text,
+          conditions: (v['conditions'] as String?)?.trim(),
+          countTotal: perYear ?? perMonth,
+          countPeriod: perYear != null
+              ? 'year'
+              : perMonth != null
+              ? 'month'
+              : null,
+        ),
+      );
+    }
+  } else if (benefits is List) {
+    for (final raw in benefits) {
+      if (raw is! Map) continue;
+      final name = raw['name'];
+      if (name is! String || name.isEmpty) continue;
+      final aed = (raw['value_aed_year'] as num?)?.toDouble();
+      out.add(
+        item(
+          _kindOf(name.toLowerCase()),
+          name,
+          '',
+          valueMinor: aed == null ? null : (aed * 100).round(),
+          idSuffix: name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-'),
+        ),
+      );
+    }
+  }
+
+  final deals = card.perks['deals'];
+  if (deals is List) {
+    for (var i = 0; i < deals.length; i++) {
+      final d = deals[i];
+      if (d is! Map) continue;
+      final name = (d['name'] as String?)?.trim();
+      if (name == null || name.isEmpty) continue;
+      out.add(
+        item(
+          BenefitKind.deal,
+          name,
+          (d['note'] as String?)?.trim() ?? '',
+          conditions: (d['conditions'] as String?)?.trim(),
+          idSuffix: 'deal-$i',
+        ),
+      );
+    }
+  }
+
+  final welcome = card.perks['welcome_offer'];
+  if (welcome is Map) {
+    final text = (welcome['text'] as String?)?.trim() ?? '';
+    if (text.isNotEmpty) {
+      final value = (welcome['value_aed_est'] as num?)?.toDouble();
+      out.add(
+        item(
+          BenefitKind.welcome,
+          'Welcome offer',
+          text,
+          spendTargetMinor: (welcome['min_spend_minor'] as num?)?.toInt(),
+          spendSoFarMinor: welcomeSpendSoFarMinor,
+          valueMinor: value == null ? null : (value * 100).round(),
+          expiresOn: DateTime.tryParse('${welcome['valid_until'] ?? ''}'),
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+/// Catalog items with the user's own merged over them: a user item with a
+/// catalog id replaces it (edit), `hidden` removes it, new ids append.
+List<BenefitItem> mergeBenefits(
+  List<BenefitItem> catalog,
+  List<BenefitItem> user,
+) {
+  final byId = {for (final b in catalog) b.id: b};
+  for (final u in user) {
+    byId[u.id] = u;
+  }
+  return [
+    for (final b in byId.values)
+      if (!b.hidden) b,
+  ];
+}
+
+/// The hub's sections. Ready and close-to-unlocking lead (what can I use,
+/// what am I nearly at); lounge and vouchers get their own shelves; the
+/// rest groups by card behind disclosure. Expired/used-up sink out of
+/// every shelf except by-card, where they stay visible but last.
+class BenefitsWallet {
+  const BenefitsWallet({
+    required this.ready,
+    required this.close,
+    required this.lounge,
+    required this.vouchers,
+    required this.pointsAndCashback,
+    required this.byCard,
+  });
+  final List<BenefitItem> ready;
+  final List<BenefitItem> close;
+  final List<BenefitItem> lounge;
+  final List<BenefitItem> vouchers;
+  final List<BenefitItem> pointsAndCashback;
+
+  /// Card label -> its benefits, ready first.
+  final Map<String, List<BenefitItem>> byCard;
+
+  bool get isEmpty => byCard.isEmpty;
+}
+
+int _rank(BenefitItem b, DateTime now) => switch (b.state(now)) {
+  BenefitState.ready => 0,
+  BenefitState.close => 1,
+  BenefitState.locked => 2,
+  BenefitState.unknown => 3,
+  BenefitState.usedUp => 4,
+  BenefitState.expired => 5,
+};
+
+BenefitsWallet benefitsWallet(
+  List<BenefitItem> items, {
+  required DateTime now,
+}) {
+  final sorted = [...items]
+    ..sort((a, b) {
+      final r = _rank(a, now).compareTo(_rank(b, now));
+      if (r != 0) return r;
+      // Soonest expiry first among equals; no expiry last.
+      final ad = a.daysLeft(now), bd = b.daysLeft(now);
+      if (ad != bd) {
+        if (ad == null) return 1;
+        if (bd == null) return -1;
+        return ad.compareTo(bd);
+      }
+      final c = a.cardLabel.compareTo(b.cardLabel);
+      return c != 0 ? c : a.title.compareTo(b.title);
+    });
+  bool live(BenefitItem b) =>
+      b.state(now) != BenefitState.expired &&
+      b.state(now) != BenefitState.usedUp;
+  final byCard = <String, List<BenefitItem>>{};
+  for (final b in sorted) {
+    byCard.putIfAbsent(b.cardLabel, () => []).add(b);
+  }
+  return BenefitsWallet(
+    ready: [
+      for (final b in sorted)
+        if (b.state(now) == BenefitState.ready) b,
+    ],
+    close: [
+      for (final b in sorted)
+        if (b.state(now) == BenefitState.close ||
+            b.state(now) == BenefitState.locked)
+          b,
+    ],
+    lounge: [
+      for (final b in sorted)
+        if (b.kind == BenefitKind.lounge && live(b)) b,
+    ],
+    vouchers: [
+      for (final b in sorted)
+        if (b.kind == BenefitKind.voucher && live(b)) b,
+    ],
+    pointsAndCashback: [
+      for (final b in sorted)
+        if ((b.kind == BenefitKind.points || b.kind == BenefitKind.cashback) &&
+            live(b))
+          b,
+    ],
+    byCard: byCard,
+  );
+}
+
+/// Expiry reminders: 09:00 a week before and the day before, future only —
+/// the same cadence as welcome-offer reminders.
+List<DateTime> benefitReminderTimes(BenefitItem b, DateTime now) {
+  final e = b.expiresOn;
+  if (e == null) return const [];
+  return [
+    for (final back in const [7, 1])
+      if (DateTime(e.year, e.month, e.day - back, 9).isAfter(now))
+        DateTime(e.year, e.month, e.day - back, 9),
+  ];
+}
+
+/// One-line plain answer for Ask Pulse ("which card gives me lounge?",
+/// "any vouchers expiring?"), built only from known items.
+String benefitAnswer(
+  List<BenefitItem> items, {
+  BenefitKind? kind,
+  required DateTime now,
+}) {
+  final live = [
+    for (final b in items)
+      if ((kind == null || b.kind == kind) &&
+          b.state(now) != BenefitState.expired &&
+          b.state(now) != BenefitState.usedUp)
+        b,
+  ];
+  if (live.isEmpty) {
+    return kind == null
+        ? 'No card benefits on file yet. Add a voucher or check a card '
+              'against the catalog and I will track them here.'
+        : 'No ${benefitKindTitle(kind).toLowerCase()} benefit on file '
+              'for your cards yet.';
+  }
+  final parts = [
+    for (final b in live.take(4))
+      '${b.cardLabel}: ${b.title}'
+          '${b.countLeft != null ? ', ${b.countLeft} left' : ''}'
+          '${b.daysLeft(now) != null ? ', ${b.daysLeft(now)} days left' : ''}',
+  ];
+  return parts.join('; ');
+}
