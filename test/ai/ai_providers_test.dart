@@ -6,6 +6,7 @@ import 'package:pulse/core/ai/ai_providers.dart';
 import 'package:pulse/core/ai/ai_settings.dart';
 import 'package:pulse/core/ai/model_catalog.dart';
 import 'package:pulse/core/ai/runtime.dart';
+import 'package:pulse/core/entitlement/entitlement.dart';
 
 class FakeRuntime implements ModelRuntime {
   FakeRuntime({this.answer = ''});
@@ -50,9 +51,17 @@ class FakeRuntime implements ModelRuntime {
   void retry() => lastError = null;
 }
 
-ProviderContainer make(FakeRuntime rt, DeviceProfile p, [KvStore? kv]) {
+ProviderContainer make(
+  FakeRuntime rt,
+  DeviceProfile p, [
+  KvStore? kv,
+  bool plus = true,
+]) {
   final c = ProviderContainer(
     overrides: [
+      // The on-device AI is a Plus feature; these tests are about the phone
+      // and the model, so they run with Plus unless they say otherwise.
+      canUseProvider(PlusFeature.aiSummaries).overrideWithValue(plus),
       modelRuntimeProvider.overrideWithValue(rt),
       kvStoreProvider.overrideWithValue(kv ?? MemoryKvStore()),
       deviceProfileProvider.overrideWith((ref) async => p),
@@ -86,6 +95,19 @@ void main() {
       expect(c.read(aiAllowedProvider), isTrue);
       expect(await c.read(aiSmsFallbackProvider).parse(odd), isNotNull);
       expect(rt.generated, 1);
+    },
+  );
+
+  test(
+    'without Plus the AI never runs, even when installed and switched on',
+    () async {
+      final rt = FakeRuntime(answer: json)..installed.add(qwen05.id);
+      final c = make(rt, big, null, false);
+      await c.read(deviceProfileProvider.future);
+      await c.read(aiPreferenceProvider.notifier).set(AiPreference.on);
+      expect(c.read(aiAllowedProvider), isFalse);
+      expect(await c.read(aiSmsFallbackProvider).parse(odd), isNull);
+      expect(rt.generated, 0);
     },
   );
 

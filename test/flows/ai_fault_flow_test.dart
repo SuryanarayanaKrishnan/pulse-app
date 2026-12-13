@@ -5,6 +5,7 @@ import 'package:pulse/app.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/capture/providers.dart';
 import 'package:pulse/core/ai/ai_providers.dart';
+import 'package:pulse/core/entitlement/entitlement.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
@@ -35,6 +36,8 @@ void main() {
             MockPulseRepository(latency: Duration.zero),
           ),
           kvStoreProvider.overrideWithValue(MemoryKvStore()),
+          // The on-device AI comes with Plus (Dec 13).
+          canUseProvider(PlusFeature.aiSummaries).overrideWithValue(true),
           modelRuntimeProvider.overrideWithValue(rt),
           deviceProfileProvider.overrideWith((ref) async => big),
           sessionProvider.overrideWith(
