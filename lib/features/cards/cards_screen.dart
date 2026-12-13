@@ -15,6 +15,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/best_moves.dart';
 import '../../data/card_ranking.dart';
 import '../../data/cap_providers.dart' show capSnapshotProvider;
+import '../../data/benefits_providers.dart' show benefitsItemsProvider;
 import '../../data/card_face_summary.dart';
 import '../../data/card_glance.dart';
 import 'card_face_strip.dart';
@@ -250,9 +251,16 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                     ))
                       g.card.id: g,
                   };
+                  final readyKeys = benefitReadyCardKeys(
+                    ref.watch(benefitsItemsProvider).value ?? const [],
+                    DateTime.now(),
+                  );
                   CardFaceSummary summaryFor(int i) => cardFaceSummary(
                     glances[list[i].id] ??
                         CardGlance(card: list[i], earnedAed: 0),
+                    benefitReady:
+                        readyKeys.contains(list[i].id) ||
+                        readyKeys.contains(list[i].catalogId),
                     cardLabel: cardName(list[i]),
                   );
                   return WalletStack(
@@ -266,7 +274,11 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                             top: 0,
                             left: 0,
                             right: 0,
-                            child: CardFaceStrip(summary: summaryFor(i)),
+                            child: CardFaceStrip(
+                              summary: summaryFor(i),
+                              issuer: list[i].issuer,
+                              expanded: i == list.length - 1,
+                            ),
                           ),
                         ],
                       ),
