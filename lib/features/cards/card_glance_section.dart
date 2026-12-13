@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/cap_providers.dart';
 import '../../data/card_glance.dart';
@@ -167,7 +168,7 @@ class _GlanceRow extends StatelessWidget {
             children: [
               SizedBox(
                 width: _leading,
-                child: CreditCardVisual(card: g.card, compact: true),
+                child: BankMark(issuer: g.card.issuer, size: _leading),
               ),
               const SizedBox(width: Space.md),
               Expanded(
