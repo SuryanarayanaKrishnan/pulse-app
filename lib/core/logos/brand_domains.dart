@@ -267,7 +267,6 @@ const brandDomains = <String, List<String>>{
 
   // ---- More UAE merchants (logo/category coverage, 2026-12-13) -------------
   // Only domains known for certain; an unsure brand keeps its initials.
-  'westzoneuae.com': ['WEST ZONE SUPERMARKET', 'WEST ZONE', 'WESTZONE'],
   'viva-uae.com': ['VIVA SUPERMARKET', 'VIVA SUPER MARKET'],
   'barakatfresh.ae': ['BARAKAT FRESH', 'BARAKAT'],
   'organicfoodsandcafe.com': ['ORGANIC FOODS AND CAFE', 'ORGANIC FOODS'],
