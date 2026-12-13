@@ -639,8 +639,9 @@ String packTipsSummary(List<String> titles) {
 }
 
 /// "Shop logos": real logos for well-known shops instead of their initials.
-/// Off by default, because turning it on asks Logo.dev for each shop's logo
-/// (only the shop's website is sent; see the Privacy screen).
+/// On by default so logos are correct from minute one; turning it off
+/// stops Logo.dev requests and deletes saved logos (only a shop/bank
+/// website is ever sent; see the Privacy screen).
 class ShopLogosRow extends StatelessWidget {
   const ShopLogosRow({super.key});
   @override

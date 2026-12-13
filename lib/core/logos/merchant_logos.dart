@@ -15,8 +15,9 @@ typedef LogoFetch = Future<Uint8List?> Function(String domain);
 
 /// Real shop logos, fetched from Logo.dev and kept on the phone.
 ///
-/// Off until the person turns on "Shop logos" in Settings, and hidden when the
-/// build has no Logo.dev key. A request carries one thing: the website of a
+/// On by default when the build has a Logo.dev key (logos correct from
+/// minute one); the person can turn "Shop logos" off in Settings, which
+/// deletes the cache. Hidden when the build has no key. A request carries one thing: the website of a
 /// well-known shop Pulse already recognised on the phone (see
 /// brand_domains.dart). Never an amount, a date, a card or a raw bank message.
 ///
@@ -56,7 +57,7 @@ class MerchantLogos extends ChangeNotifier {
   final Future<Directory?> Function() _cacheDir;
   final DateTime Function() _now;
 
-  bool _on = false;
+  bool _on = true;
   bool _promptSeen = false;
   final _memory = <String, Uint8List>{};
   final _misses = <String>{};
@@ -67,16 +68,15 @@ class MerchantLogos extends ChangeNotifier {
   /// Whether rows should show logos.
   bool get enabled => _on && available;
 
-  /// One-tap opt-in on Everything found: only when this build can fetch
-  /// logos, they are still off, and the person has not answered before.
-  /// Consent stays explicit; Settings keeps the switch either way.
+  /// Legacy opt-in prompt: logos are default-on, so it never shows unless
+  /// a future build returns to opt-in. Settings keeps the switch.
   bool get showPrompt => available && !_on && !_promptSeen;
 
   /// Reads the saved choice. Safe to call without storage.
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final v = p.getBool(prefsKey) ?? false;
+      final v = p.getBool(prefsKey) ?? true;
       final seen = p.getBool(promptPrefsKey) ?? false;
       if (v != _on || seen != _promptSeen) {
         _on = v;

@@ -269,7 +269,11 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                       cardId: list[i].id,
                       child: Stack(
                         children: [
-                          CreditCardVisual(card: list[i], elevated: true),
+                          CreditCardVisual(
+                            card: list[i],
+                            elevated: true,
+                            reservedHeader: true,
+                          ),
                           Positioned(
                             top: 0,
                             left: 0,
@@ -277,6 +281,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                             child: CardFaceStrip(
                               summary: summaryFor(i),
                               issuer: list[i].issuer,
+                              product: list[i].name,
                               expanded: i == list.length - 1,
                             ),
                           ),

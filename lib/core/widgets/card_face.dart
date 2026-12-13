@@ -39,6 +39,7 @@ class CardFace extends StatefulWidget {
     this.compact = false,
     this.elevated = false,
     this.tilt,
+    this.reservedHeader = false,
   });
   final CardArtSpec art;
 
@@ -61,6 +62,11 @@ class CardFace extends StatefulWidget {
   /// Override for the highlight position (e.g. a pager offset). Defaults to
   /// device tilt, and to a still pose under tests or reduced motion.
   final ValueListenable<Offset>? tilt;
+
+  /// Stack/detail faces reserve the top zone for a header row (bank logo,
+  /// issuer, due) rendered by the caller: printed bank/product/tier text
+  /// is suppressed and the chip moves down, so nothing ever overlaps.
+  final bool reservedHeader;
 
   @override
   State<CardFace> createState() => _CardFaceState();
@@ -130,6 +136,7 @@ class _CardFaceState extends State<CardFace> {
                       holder: widget.holder,
                       expiry: widget.expiry,
                       base: base,
+                      reservedHeader: widget.reservedHeader,
                     ),
                 ],
               ),
@@ -173,6 +180,7 @@ class _Content extends StatelessWidget {
     required this.holder,
     required this.expiry,
     required this.base,
+    this.reservedHeader = false,
   });
   final CardArtSpec art;
   final String? last4;
@@ -180,6 +188,7 @@ class _Content extends StatelessWidget {
   final String? holder;
   final String? expiry;
   final TextStyle base;
+  final bool reservedHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -210,8 +219,9 @@ class _Content extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Bank wordmark and product, top left.
-          Positioned(
+          // Bank wordmark and product, top left (suppressed when the
+          // caller reserves the header zone: no overlay overlap, ever).
+          if (!reservedHeader) Positioned(
             left: 0,
             top: 0,
             right: 100,
@@ -257,7 +267,7 @@ class _Content extends StatelessWidget {
             ),
           ),
           // Tier, top right, small.
-          if (art.tier.isNotEmpty)
+          if (!reservedHeader && art.tier.isNotEmpty)
             Positioned(
               right: 0,
               top: 2,
@@ -279,7 +289,7 @@ class _Content extends StatelessWidget {
           // EMV chip with the contactless symbol beside it.
           Positioned(
             left: 0,
-            top: 56,
+            top: reservedHeader ? 78 : 56,
             child: CustomPaint(
               size: const Size(46, 35),
               painter: _ChipPainter(art.chip),
@@ -288,7 +298,7 @@ class _Content extends StatelessWidget {
           if (art.contactless)
             Positioned(
               left: 60,
-              top: 58,
+              top: reservedHeader ? 80 : 58,
               child: CustomPaint(
                 size: const Size(26, 30),
                 painter: _ContactlessPainter(fg.withValues(alpha: 0.88)),
@@ -298,7 +308,7 @@ class _Content extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: 104,
+            top: reservedHeader ? 122 : 104,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,

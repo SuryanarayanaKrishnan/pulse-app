@@ -302,12 +302,14 @@ const dataFlows = <DataFlow>[
   ),
   DataFlow(
     id: 'merchant_logos',
-    title: 'Shop logos',
-    trigger: FlowTrigger.optIn,
+    title: 'Shop and bank logos',
+    trigger: FlowTrigger.automaticNoPersonalData,
     leaves:
-        'The website of a well-known shop you paid (for example '
-        'carrefouruae.com), sent to Logo.dev to get its logo. Each logo is '
-        'kept on the phone and asked for again about once a month.',
+        'The website of a well-known shop you paid or a bank whose card you '
+        'added (for example carrefouruae.com), sent to Logo.dev to get its '
+        'logo. Each logo is kept on the phone and asked for again about '
+        'once a month. Turn Shop logos off in Settings to stop this and '
+        'delete saved logos.',
     never:
         'Amounts, dates, cards, bank messages or anything about you. Shops '
         'Pulse does not recognise, and pharmacies and clinics, are never '

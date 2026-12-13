@@ -106,7 +106,7 @@ Future<void> main() async {
     debugPrint('Analytics init failed: $e');
   }
 
-  // Shop logos stay off unless the person turned them on (Settings).
+  // Logos are on by default; load() restores an explicit opt-out.
   unawaited(MerchantLogos.instance.load());
 
   // Feature flags: bundled/cached first, a signed refresh in the background.

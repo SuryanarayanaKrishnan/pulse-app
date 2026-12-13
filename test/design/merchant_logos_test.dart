@@ -182,9 +182,19 @@ void main() {
   });
 
   group('the logo store', () {
-    test('off by default: nothing is fetched', () async {
+    test('on by default: logos correct from minute one', () async {
       final s = store();
       await s.load();
+      expect(s.enabled, isTrue);
+      expect(s.logoFor('talabat.com'), isNull); // fetching
+      await s.settle();
+      expect(service.asked, ['talabat.com']);
+      expect(s.logoFor('talabat.com'), isNotNull);
+    });
+
+    test('turning off stops fetching and deletes the cache', () async {
+      final s = store();
+      await s.setEnabled(false);
       expect(s.enabled, isFalse);
       expect(s.logoFor('talabat.com'), isNull);
       await s.settle();
@@ -334,13 +344,13 @@ void main() {
   });
 
   group('Everything found prompt', () {
-    test('shows once until answered, consent stays explicit', () async {
+    test('default-on: no opt-in prompt, switch is the control', () async {
       final s = store();
-      expect(s.showPrompt, isTrue);
-      expect(s.enabled, isFalse);
+      expect(s.showPrompt, isFalse);
+      expect(s.enabled, isTrue);
       await s.dismissPrompt();
       expect(s.showPrompt, isFalse);
-      expect(s.enabled, isFalse);
+      expect(s.enabled, isTrue);
     });
 
     test('turning on answers the prompt', () async {
@@ -370,7 +380,7 @@ void main() {
       await shutDown(tester);
     });
 
-    testWidgets('with a key, Shop logos is a switch that starts off', (
+    testWidgets('with a key, Shop logos is a switch that starts on', (
       tester,
     ) async {
       final s = store();
@@ -383,11 +393,11 @@ void main() {
       await app.settle(4);
       final sw = find.byKey(const Key('settings_shop_logos_switch'));
       expect(sw, findsOneWidget);
-      expect(tester.widget<Switch>(sw).value, isFalse);
+      expect(tester.widget<Switch>(sw).value, isTrue);
       await tester.tap(sw);
       await app.settle(2);
-      expect(tester.widget<Switch>(sw).value, isTrue);
-      expect(s.enabled, isTrue);
+      expect(tester.widget<Switch>(sw).value, isFalse);
+      expect(s.enabled, isFalse);
       expect(app.errors.drain(), isEmpty);
       await shutDown(tester);
     });

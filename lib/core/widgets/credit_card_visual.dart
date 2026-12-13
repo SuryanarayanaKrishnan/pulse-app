@@ -175,8 +175,10 @@ class CreditCardVisual extends StatelessWidget {
     required this.card,
     this.compact = false,
     this.elevated = false,
+    this.reservedHeader = false,
   });
   final CreditCard card;
+  final bool reservedHeader;
   final bool compact;
   final bool elevated;
 
@@ -221,6 +223,7 @@ class CreditCardVisual extends StatelessWidget {
     name: card.name,
     compact: compact,
     elevated: elevated,
+    reservedHeader: reservedHeader,
   );
 }
 
