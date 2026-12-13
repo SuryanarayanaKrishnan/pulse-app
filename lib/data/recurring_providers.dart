@@ -107,7 +107,8 @@ class RecurringOverridesNotifier extends AsyncNotifier<List<RecOverride>> {
     final today = ref.read(recurringTodayProvider);
     final base = was ?? RecOverride(key: s.key, manual: s.manual);
     final next = stopped
-        ? base.copyWith(stoppedOn: today)
+        // Stopped for good: a pause on it ends.
+        ? base.copyWith(clearStopped: true).copyWith(stoppedOn: today)
         : base.copyWith(clearStopped: true);
     final empty =
         !next.manual &&
@@ -123,6 +124,21 @@ class RecurringOverridesNotifier extends AsyncNotifier<List<RecOverride>> {
     } else {
       await _store.saveOverride(next);
     }
+    await _changed();
+  }
+
+  /// Pauses [s] from today until [until], when it starts again: it leaves
+  /// totals, upcoming bills and reminders until then. Resume early with
+  /// [setStopped] false.
+  Future<void> setPaused(Series s, CalDate until) async {
+    final was = (await _store.overrides())
+        .where((o) => o.key == s.key)
+        .firstOrNull;
+    final today = ref.read(recurringTodayProvider);
+    final base = was ?? RecOverride(key: s.key, manual: s.manual);
+    await _store.saveOverride(
+      base.copyWith(stoppedOn: today, pausedUntil: until),
+    );
     await _changed();
   }
 

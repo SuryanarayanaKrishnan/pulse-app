@@ -22,7 +22,37 @@ const newWithinDays = 60;
 /// Renews within this many days: "renews soon".
 const renewsSoonDays = 7;
 
-enum SubFlag { priceRise, trialEnded, newSub, forgotten, renewsSoon }
+enum SubFlag {
+  priceRise,
+  trialEnded,
+  newSub,
+  forgotten,
+  renewsSoon,
+
+  /// Another subscription does the same job ([overlapGroups]).
+  overlap,
+}
+
+/// Services that do the same job: most people keep one of each. Matched
+/// against merchant keys, like [subscriptionMerchants]. Video is left out
+/// on purpose: two or three streaming services is a common, happy choice.
+const overlapGroups = <String, List<String>>{
+  'music': ['spotify', 'anghami', 'apple music', 'youtube music', 'deezer'],
+  'cloud storage': ['icloud', 'google one', 'dropbox', 'onedrive'],
+  'food delivery': ['talabat pro', 'deliveroo plus', 'careem plus', 'noon one'],
+};
+
+/// The [overlapGroups] name for [key], or null.
+String? overlapGroupOf(String seriesKey) {
+  final k = subMerchantKey(seriesKey);
+  for (final MapEntry(:key, :value) in overlapGroups.entries) {
+    if (value.any(k.contains)) return key;
+  }
+  return null;
+}
+
+/// The merchant part of a series key (`netflix#55` is `netflix`).
+String subMerchantKey(String seriesKey) => seriesKey.split('#').first;
 
 /// A subscription merchant with fewer charges than [detect] needs to call it
 /// a series: a first charge, or a trial followed by a full price.
@@ -145,6 +175,7 @@ class SubItem {
     required this.confirmed,
     this.series,
     this.candidate,
+    this.overlapWith,
   });
   final String key, merchant, cadence;
   final int amountMinor;
@@ -154,11 +185,28 @@ class SubItem {
   final Series? series;
   final SubCandidate? candidate;
 
+  /// With [SubFlag.overlap]: the other one ("Spotify").
+  final String? overlapWith;
+
   bool get needsLook => flags.any(
     (f) =>
         f == SubFlag.priceRise ||
         f == SubFlag.trialEnded ||
-        f == SubFlag.forgotten,
+        f == SubFlag.forgotten ||
+        f == SubFlag.overlap,
+  );
+
+  SubItem _withOverlap(String other) => SubItem(
+    key: key,
+    merchant: merchant,
+    cadence: cadence,
+    amountMinor: amountMinor,
+    nextOn: nextOn,
+    flags: [...flags, SubFlag.overlap],
+    confirmed: confirmed,
+    series: series,
+    candidate: candidate,
+    overlapWith: other,
   );
 
   int get monthlyMinor => monthlyCostMinor(
@@ -253,12 +301,35 @@ SubRadar buildRadar({
     );
   }
   return SubRadar(
-    stableSorted(items, (a, b) {
+    stableSorted(_overlaps(items), (a, b) {
       if (a.needsLook != b.needsLook) return a.needsLook ? -1 : 1;
       final c = a.nextOn.compareTo(b.nextOn);
       return c != 0 ? c : a.merchant.compareTo(b.merchant);
     }),
   );
+}
+
+/// [items] with [SubFlag.overlap] on each one that another in the same
+/// [overlapGroups] group does the job of (Spotify and Anghami). A pair the
+/// user confirmed both of ("Yes, this is recurring") is their answer, and is
+/// left alone.
+List<SubItem> _overlaps(List<SubItem> items) {
+  final other = <int, String>{};
+  for (var i = 0; i < items.length; i++) {
+    for (var j = i + 1; j < items.length; j++) {
+      final a = items[i], b = items[j];
+      if (a.confirmed && b.confirmed) continue;
+      if (subMerchantKey(a.key) == subMerchantKey(b.key)) continue;
+      final group = overlapGroupOf(a.key);
+      if (group == null || group != overlapGroupOf(b.key)) continue;
+      other.putIfAbsent(i, () => b.merchant);
+      other.putIfAbsent(j, () => a.merchant);
+    }
+  }
+  return [
+    for (var i = 0; i < items.length; i++)
+      if (other[i] case final o?) items[i]._withOverlap(o) else items[i],
+  ];
 }
 
 /// A renewal reminder to schedule on the phone.

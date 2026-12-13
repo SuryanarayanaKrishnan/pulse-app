@@ -154,6 +154,38 @@ void main() {
     expect(again.items.where((i) => i.title == 'FitBox Gym'), isNotEmpty);
   });
 
+  testWidgets('"I paused it": out until the day it starts again', (
+    tester,
+  ) async {
+    await open(tester, Rec());
+    await reveal(tester, find.text('FitBox Gym'));
+    await tester.tap(find.text('FitBox Gym'));
+    await settle(tester);
+    await tester.ensureVisible(find.byKey(const Key('rec_pause')));
+    await tester.tap(find.byKey(const Key('rec_pause')));
+    await settle(tester);
+    expect(find.textContaining('How long is'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('rec_pause_2')));
+    await settle(tester);
+    expect(find.textContaining('Paused until'), findsWidgets);
+    expect(find.text('It started again'), findsOneWidget);
+    final c = container(tester);
+    final gym = (await c.read(recurringSeriesProvider.future))
+        .singleWhere((s) => s.merchant == 'FitBox Gym');
+    expect(gym.stopped, isTrue);
+    expect(gym.pausedUntil, isNotNull);
+    final month = await c.read(recurringMonthProvider.future);
+    expect(month.items.where((i) => i.title == 'FitBox Gym'), isEmpty);
+
+    // It started again early: back in what is to come, no pause kept.
+    await tester.tap(find.byKey(const Key('rec_resume')));
+    await settle(tester);
+    final back = (await c.read(recurringSeriesProvider.future))
+        .singleWhere((s) => s.merchant == 'FitBox Gym');
+    expect(back.stopped, isFalse);
+    expect(back.pausedUntil, isNull);
+  });
+
   testWidgets('the Stopped row lists what you stopped', (tester) async {
     await open(tester, Rec());
     final c = container(tester);

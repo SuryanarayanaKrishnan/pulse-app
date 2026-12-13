@@ -24,6 +24,7 @@ class RecOverride {
     this.accountId,
     this.categoryId,
     this.stoppedOn,
+    this.pausedUntil,
   });
 
   final String key;
@@ -47,6 +48,14 @@ class RecOverride {
   /// is running again.
   final CalDate? stoppedOn;
 
+  /// With [stoppedOn]: paused on that day, not stopped. It starts again on
+  /// this day: left out of totals until then, then back with its next
+  /// charge on this day. A charge between the two ends the pause early.
+  final CalDate? pausedUntil;
+
+  /// Paused rather than stopped.
+  bool get paused => stoppedOn != null && pausedUntil != null;
+
   RecOverride copyWith({
     String? name,
     int? amountMinor,
@@ -55,6 +64,7 @@ class RecOverride {
     String? accountId,
     String? categoryId,
     CalDate? stoppedOn,
+    CalDate? pausedUntil,
     bool clearStopped = false,
   }) => RecOverride(
     key: key,
@@ -66,6 +76,8 @@ class RecOverride {
     accountId: accountId ?? this.accountId,
     categoryId: categoryId ?? this.categoryId,
     stoppedOn: clearStopped ? null : (stoppedOn ?? this.stoppedOn),
+    // Stopping or resuming clears a pause; a new pause sets it again.
+    pausedUntil: clearStopped ? null : (pausedUntil ?? this.pausedUntil),
   );
 }
 
@@ -117,14 +129,22 @@ Series _edited(Series s, RecOverride o, CalDate today) {
   final cadence = o.cadence ?? s.cadence;
   final anchor = o.nextOn?.day ?? s.anchorDay;
   final given = o.nextOn;
-  final next = given != null && given > s.lastChargeOn
+  var next = given != null && given > s.lastChargeOn
       ? given
       : (o.cadence == null && given == null
             ? s.nextExpectedOn
             : advance(s.lastChargeOn, cadence, anchor));
-  final stopped = o.stoppedOn != null && s.lastChargeOn <= o.stoppedOn!;
-  final changedTiming = o.cadence != null || given != null;
-  final status = stopped
+  final held = o.stoppedOn != null && s.lastChargeOn <= o.stoppedOn!;
+  // A pause that has run its course: running again, next charge on the
+  // day it starts again (or the one after, if that day has passed).
+  final resumeOn = o.paused ? o.pausedUntil! : null;
+  final pausedNow = held && resumeOn != null && today < resumeOn;
+  final stopped = held && resumeOn == null;
+  final resumed = held && resumeOn != null && !pausedNow;
+  if (resumed) next = _rollForward(resumeOn, cadence, today);
+  if (pausedNow) next = resumeOn;
+  final changedTiming = o.cadence != null || given != null || resumed;
+  final status = stopped || pausedNow
       ? 'lapsed'
       : (changedTiming ? _status(next, cadence, today) : s.status);
   final amount = o.amountMinor;
@@ -148,7 +168,8 @@ Series _edited(Series s, RecOverride o, CalDate today) {
       anchorDay: anchor,
       manual: o.manual,
       edited: !o.manual && _changesSomething(o),
-      stopped: stopped,
+      stopped: stopped || pausedNow,
+      pausedUntil: pausedNow ? resumeOn : null,
       accountId: o.accountId,
     )
     // A price the user typed is the price: no "went up" hint against it.
@@ -172,12 +193,15 @@ Series? _manual(RecOverride o, CalDate today) {
   if (start == null || amount == null || name == null) return null;
   final cadence = o.cadence ?? 'monthly';
   final anchor = start.day;
-  var next = start;
-  var guard = 0;
-  while (next < today && guard++ < 2000) {
-    next = advance(next, cadence, anchor);
-  }
-  final stopped = o.stoppedOn != null;
+  final resumeOn = o.paused ? o.pausedUntil! : null;
+  final pausedNow = resumeOn != null && today < resumeOn;
+  var next = _rollForward(
+    resumeOn != null && resumeOn > start ? resumeOn : start,
+    cadence,
+    today,
+  );
+  if (pausedNow) next = resumeOn;
+  final stopped = o.stoppedOn != null && resumeOn == null;
   return Series(
     key: o.key,
     merchant: name,
@@ -192,10 +216,11 @@ Series? _manual(RecOverride o, CalDate today) {
     firstChargeOn: start,
     categorySlug: o.categoryId,
     isSubscription: true,
-    status: stopped ? 'lapsed' : 'active',
+    status: stopped || pausedNow ? 'lapsed' : 'active',
     anchorDay: anchor,
     manual: true,
-    stopped: stopped,
+    stopped: stopped || pausedNow,
+    pausedUntil: pausedNow ? resumeOn : null,
     accountId: o.accountId,
   );
 }
@@ -206,4 +231,17 @@ String manualKey(String? merchantKeyOfName, Set<String> taken, String id) {
   final k = merchantKeyOfName;
   if (k != null && k.isNotEmpty && !taken.contains(k)) return k;
   return 'manual:$id';
+}
+
+/// [from], moved on by [cadence] until it is today or later.
+/// The first charge day on or after [today], counting from [from] on
+/// [from]'s own day of the month: after a pause the bill restarts that day.
+CalDate _rollForward(CalDate from, String cadence, CalDate today) {
+  final anchor = from.day;
+  var next = from;
+  var guard = 0;
+  while (next < today && guard++ < 2000) {
+    next = advance(next, cadence, anchor);
+  }
+  return next;
 }

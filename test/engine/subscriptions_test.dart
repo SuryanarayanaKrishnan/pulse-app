@@ -67,7 +67,7 @@ void main() {
       ...monthly('spotify', 3, 2000, lastMonth: 9),
       c(const CalDate(2026, 10, 15), 2500, 'spotify'),
       c(const CalDate(2026, 11, 15), 2500, 'spotify'),
-      ...monthly('anghami', 3, 1500),
+      ...monthly('netflix', 3, 1500),
     ];
     final r = radarOf(ch);
     expect(r.items.first.merchant, 'SPOTIFY');
@@ -169,6 +169,72 @@ void main() {
         renewalReminders(radarOf(weekly), today: today, now: now),
         isEmpty,
       );
+    });
+  });
+
+  group('overlap', () {
+    test('two music services: each points at the other, both first', () {
+      final r = radarOf([
+        ...monthly('spotify', 4, 2199),
+        ...monthly('anghami', 4, 1999),
+        ...monthly('netflix', 4, 4500),
+      ]);
+      final spotify = r.items.firstWhere((i) => i.key == 'spotify');
+      final anghami = r.items.firstWhere((i) => i.key == 'anghami');
+      expect(spotify.flags, contains(SubFlag.overlap));
+      expect(spotify.overlapWith, 'ANGHAMI');
+      expect(anghami.overlapWith, 'SPOTIFY');
+      expect(spotify.needsLook, isTrue);
+      expect(
+        r.attention.map((i) => i.key),
+        containsAll(['spotify', 'anghami']),
+      );
+      // Video is not a group: Netflix next to them is fine.
+      final netflix = r.items.firstWhere((i) => i.key == 'netflix');
+      expect(netflix.flags, isNot(contains(SubFlag.overlap)));
+    });
+
+    test('two video services, or one of each group, are no overlap', () {
+      final r = radarOf([
+        ...monthly('netflix', 4, 4500),
+        ...monthly('shahid', 4, 2900),
+        ...monthly('spotify', 4, 2199),
+        ...monthly('icloud', 4, 399),
+      ]);
+      expect(r.items.where((i) => i.flags.contains(SubFlag.overlap)), isEmpty);
+    });
+
+    test('confirmed both: their answer, left alone', () {
+      final ch = [
+        ...monthly('icloud', 4, 399),
+        ...monthly('google one', 4, 899),
+      ];
+      final series = detect(ch, today);
+      final flagged = buildRadar(
+        series: series,
+        candidates: const [],
+        today: today,
+      );
+      expect(flagged.attention, hasLength(2));
+      final calm = buildRadar(
+        series: series,
+        candidates: const [],
+        today: today,
+        choices: const {
+          'icloud': RecChoice.confirmed,
+          'google one': RecChoice.confirmed,
+        },
+      );
+      expect(
+        calm.items.where((i) => i.flags.contains(SubFlag.overlap)),
+        isEmpty,
+      );
+    });
+
+    test('overlapGroupOf reads the merchant part of a series key', () {
+      expect(overlapGroupOf('spotify#22'), 'music');
+      expect(overlapGroupOf('talabat pro'), 'food delivery');
+      expect(overlapGroupOf('netflix'), isNull);
     });
   });
 }

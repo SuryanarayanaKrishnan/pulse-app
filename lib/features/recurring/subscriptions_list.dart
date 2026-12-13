@@ -24,6 +24,8 @@ String flagText(SubItem i) {
       'New, first charge ${dayLabel(c!.lastOn)}'
     else if (i.flags.contains(SubFlag.priceRise))
       'Price went up ${i.series!.priceIncrease!.pct.toStringAsFixed(0)}%'
+    else if (i.flags.contains(SubFlag.overlap))
+      'You also pay for ${i.overlapWith}'
     else if (i.flags.contains(SubFlag.forgotten))
       'Still using it?',
     'renews ${dayLabel(i.nextOn)}',
