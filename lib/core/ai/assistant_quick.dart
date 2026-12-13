@@ -1356,7 +1356,7 @@ AnswerCard? dueSoonCard(
       AnswerFilter('Due this week', 7),
     ],
     followUps: const [
-      'Which subscriptions can I cancel?',
+      'Which subscriptions should I look at?',
       'What is my cashback so far?',
     ],
   );
@@ -1415,7 +1415,7 @@ AnswerCard? subscriptionsCard(List<SubLine> subs, DateTime now) {
       AnswerFilter('Due in 30 days', 30),
     ],
     followUps: const [
-      'Which subscriptions can I cancel?',
+      'Which subscriptions should I look at?',
       'What is due this week?',
     ],
     totalLabel: 'Per month',
