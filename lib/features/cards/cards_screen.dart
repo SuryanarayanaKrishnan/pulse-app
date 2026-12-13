@@ -276,7 +276,6 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                             right: 0,
                             child: CardFaceStrip(
                               summary: summaryFor(i),
-                              issuer: list[i].issuer,
                               expanded: i == list.length - 1,
                             ),
                           ),

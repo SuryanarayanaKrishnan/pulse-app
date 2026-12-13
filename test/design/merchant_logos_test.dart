@@ -117,7 +117,15 @@ void main() {
       expect(d('COSTA CRUISES'), isNull);
       expect(d('SUBWAY STATION KIOSK'), isNull);
       expect(d('AMAZON WEB SERVICES'), isNull);
-      expect(d('PARKIN PARKING'), isNull);
+      expect(d('PARKIN PARKING'), 'parkin.ae');
+      expect(d('BOOTS SHOES'), isNull);
+      expect(d('MAX RESTAURANT'), isNull);
+      expect(d('VIVA TELECOM'), isNull);
+      expect(d('LULU EXCHANGE'), isNull);
+      expect(d('NESTO HYPERMARKET AL NAHDA'), 'nestogroup.com');
+      expect(d('نستو هايبر ماركت'), 'nestogroup.com');
+      expect(d('PAYTABS*SPINNEYS JUMEIRAH'), 'spinneys.com');
+      expect(d('SEPHORA DUBAI MALL'), 'sephora.com');
       expect(d('APPLE PHARMACY'), isNull);
       expect(d('COSTA COFFEE MOE'), 'costa.co.uk');
       expect(d('SUBWAY'), 'subway.com');
