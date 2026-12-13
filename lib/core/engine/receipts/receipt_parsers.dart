@@ -263,7 +263,7 @@ _Sorted _sort(List<String> lines) {
       continue;
     }
     if (RegExp(
-      r'^(grand total|total|amount paid|amount charged|you paid|order total|total paid)',
+      r'^(grand total|total|amount paid|amount charged|you paid|order total|total paid|total charged|payment total|invoice total|subscription total|charged)',
     ).hasMatch(low)) {
       r.total ??= p.minor;
       r.currency = p.currency;
@@ -425,18 +425,43 @@ ParsedReceipt _marketplace(
 
 // ---- generic ------------------------------------------------------------------
 
+const _brandByDomain = {
+  'anthropic': 'Anthropic', 'openai': 'OpenAI', 'netflix': 'Netflix',
+  'spotify': 'Spotify', 'apple': 'Apple', 'tesla': 'Tesla',
+  'amazon': 'Amazon', 'google': 'Google', 'microsoft': 'Microsoft',
+  'adobe': 'Adobe', 'youtube': 'YouTube', 'paypal': 'PayPal',
+  'stripe': 'Stripe', 'deliveroo': 'Deliveroo',
+};
+
 ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
   final s = _sort(lines);
+  final text = '${m.subject}\n${lines.join('\n')}'.toLowerCase();
+  // Promo guard (#404): an offer with a total-looking figure is not a
+  // receipt. Confirmed needs payment evidence, not just an amount.
+  final evidence = RegExp(
+    r'receipt|invoice|order (confirmed|placed|number|#)|payment (received|successful|confirmed)|'
+    r'amount (paid|charged)|you paid|subscription (renewed|payment)|renewal payment|'
+    r'thank you for your (order|purchase|payment)',
+  ).hasMatch(text);
+  final promo = RegExp(
+    r'% off|sale ends|limited time|shop now|win |free trial ends|upgrade to|'
+    r'pre-?approved|offer ends|discount code|promo code',
+  ).hasMatch(text);
   final from = m.from;
   final nameM = RegExp(r'^\s*"?([^"<@]+?)"?\s*<').firstMatch(from);
   final domain = RegExp(r'@([A-Za-z0-9-]+)\.').firstMatch(from)?.group(1);
-  final name = (nameM?.group(1)?.trim().isNotEmpty ?? false)
-      ? nameM!.group(1)!.trim()
-      : (domain ?? 'Unknown');
+  final brand = domain == null ? null : _brandByDomain[domain];
+  final name =
+      brand ??
+      ((nameM?.group(1)?.trim().isNotEmpty ?? false)
+          ? nameM!.group(1)!.trim()
+          : (domain ?? 'Unknown'));
   return ParsedReceipt(
     messageId: m.id,
     kind: MerchantKind.other,
-    stage: s.total != null ? ReceiptStage.confirmed : ReceiptStage.unknown,
+    stage: s.total != null && evidence && !promo
+        ? ReceiptStage.confirmed
+        : ReceiptStage.unknown,
     merchantName: name,
     orderId: _findOrderId(lines),
     totalMinor: s.total,

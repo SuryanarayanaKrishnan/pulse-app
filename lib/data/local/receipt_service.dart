@@ -42,6 +42,12 @@ class ReceiptService {
   final DateTime Function() _now;
 
   static const inboxKey = 'receipts.inbox';
+  static const lastScanKey = 'receipts.lastScan';
+
+  /// First scan reads the same six months as the bank-email fill, so a
+  /// second inbox's subscriptions surface in Everything found; later scans
+  /// overlap a fortnight (seen ids make re-reads free of double-counts).
+  static const firstLookbackDays = 183;
   static const lookbackDays = 14;
 
   Future<ReceiptInbox> _load() async =>
@@ -89,7 +95,10 @@ class ReceiptService {
   Future<ReceiptScanResult> scan() async {
     if (!source.isConfigured) return const ReceiptScanResult(skipped: true);
     final now = _now();
-    final since = now.subtract(const Duration(days: lookbackDays));
+    final first = await db.setting(lastScanKey) == null;
+    final since = now.subtract(
+      Duration(days: first ? firstLookbackDays : lookbackDays),
+    );
     final inbox = await _load();
     final messages = await source.fetch(since: since);
     final incoming = <ParsedReceipt>[];
@@ -103,9 +112,21 @@ class ReceiptService {
         ignored++;
         continue;
       }
-      // The same order can arrive twice (resend): the first one wins.
-      if (r.orderId != null &&
-          incoming.any((x) => x.orderId == r.orderId && x.stage == r.stage)) {
+      // The same order can arrive twice (resend, or the same receipt in
+      // two connected inboxes): the first one wins, never double-counted.
+      final resend = incoming.any(
+        (x) =>
+            x.stage == r.stage &&
+            ((r.orderId != null && x.orderId == r.orderId) ||
+                (x.merchantName.toLowerCase() ==
+                        r.merchantName.toLowerCase() &&
+                    x.totalMinor != null &&
+                    x.totalMinor == r.totalMinor &&
+                    x.currency == r.currency &&
+                    x.when.difference(r.when).abs() <=
+                        const Duration(minutes: 10))),
+      );
+      if (resend) {
         inbox.markDone(r);
         ignored++;
         continue;
@@ -156,6 +177,7 @@ class ReceiptService {
       }
     }
     await _save(inbox);
+    await db.putSetting(lastScanKey, now.toUtc().toIso8601String());
     return ReceiptScanResult(matched: matched, held: held, ignored: ignored);
   }
 

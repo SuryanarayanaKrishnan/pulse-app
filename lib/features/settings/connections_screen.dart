@@ -121,16 +121,14 @@ class ConnectionsScreen extends ConsumerWidget {
                 key: const Key('settings_email_receipts'),
                 leading: const IconWell(Icons.receipt_long_outlined),
                 title: 'Email receipts',
-                subtitle: ref.watch(receiptSourceProvider).isConfigured
-                    ? 'Off. Item details from noon, Talabat and Careem, matched on this phone.'
-                    : 'Off. Item details from noon, Talabat and Careem. Not available yet.',
-                trailing: Switch(
-                  key: const Key('settings_email_receipts_switch'),
-                  value: false,
-                  // Disabled until a Gmail sign-in is configured.
-                  onChanged: ref.watch(receiptSourceProvider).isConfigured
-                      ? (_) {}
-                      : null,
+                subtitle:
+                    'On with Gmail. App and subscription receipts matched to '
+                    'your charges on this phone, never counted twice.',
+                trailing: const Switch(
+                  key: Key('settings_email_receipts_switch'),
+                  value: true,
+                  // Follows the Gmail connection above; disconnect Gmail to stop.
+                  onChanged: null,
                 ),
               ),
             ],
