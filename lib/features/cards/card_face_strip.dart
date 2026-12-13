@@ -4,25 +4,25 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/bank_mark.dart';
 import '../../data/card_face_summary.dart';
 
-/// The glance strip overlaid on a stacked card's visible top edge: due pill
-/// (countdown + total, or Paid up / Overdue), minimum due, cashback cap
-/// ring, and a benefit-ready dot. Calm translucent ink so any card art
-/// stays readable in light and dark; colour only as signal (overdue red,
-/// due-soon amber, cap ring accent, benefit dot positive).
+/// The identity + money header of a stacked card. It OWNS the top band:
+/// bank logo, issuer and product on the first row, due pill on the
+/// second, best-use only on the fully visible card. The face beneath
+/// prints no identity when stacked (CardFace.stackedHeader), so nothing
+/// can overlap — the 2026-12-13 screenshot had the due pill drawn over
+/// the printed issuer name and the best-use pill over the product.
 class CardFaceStrip extends StatelessWidget {
   const CardFaceStrip({
     super.key,
     required this.summary,
     this.issuer,
+    this.product,
     this.expanded = false,
   });
   final CardFaceSummary summary;
-
-  /// Issuer for the bank logo on the face (Logo.dev, monogram fallback).
   final String? issuer;
+  final String? product;
 
-  /// The fully visible card also carries best-use + utilisation; peeking
-  /// cards keep only the top-edge pill so nothing is clipped (#397).
+  /// The fully visible card also carries best-use + utilisation.
   final bool expanded;
 
   @override
@@ -34,8 +34,48 @@ class CardFaceStrip extends StatelessWidget {
       CardDueState.nothingDue => const Color(0xFFA5D6A7),
       _ => Colors.white,
     };
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    Widget pill(String text, Color color, {Key? key, bool dot = false}) =>
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dot) ...[
+                Container(
+                  key: const Key('benefit_ready_dot'),
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF69F0AE),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  text,
+                  key: key,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: scaler,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.md, 0),
+      padding: const EdgeInsets.fromLTRB(Space.md, Space.sm + 2, Space.md, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -43,51 +83,45 @@ class CardFaceStrip extends StatelessWidget {
           Row(
             children: [
               if (issuer != null) ...[
-                BankMark(issuer: issuer!, size: 26),
+                BankMark(issuer: issuer!, size: 34),
                 const SizedBox(width: Space.sm),
               ],
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.sm + 2,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (s.benefitReady) ...[
-                        Container(
-                          key: const Key('benefit_ready_dot'),
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF69F0AE),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Flexible(
-                        child: Text(
-                          '${s.dueChip} · ${s.minLabel}',
-                          key: const Key('card_face_due_chip'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textScaler: MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: 1.3),
-                          style: TextStyle(
-                            color: dueColor,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      issuer ?? '',
+                      key: const Key('card_face_issuer'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: scaler,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                        shadows: [Shadow(color: Colors.black45, blurRadius: 3)],
+                      ),
+                    ),
+                    if (product != null && product!.isNotEmpty)
+                      Text(
+                        product!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textScaler: scaler,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          height: 1.15,
+                          shadows: const [
+                            Shadow(color: Colors.black45, blurRadius: 3),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
               if (s.capRing != null) ...[
@@ -95,8 +129,8 @@ class CardFaceStrip extends StatelessWidget {
                 Semantics(
                   label: s.capLabel,
                   child: SizedBox(
-                    width: 30,
-                    height: 30,
+                    width: 32,
+                    height: 32,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -133,35 +167,24 @@ class CardFaceStrip extends StatelessWidget {
               ],
             ],
           ),
+          const SizedBox(height: Space.sm),
+          pill(
+            '${s.dueChip} · ${s.minLabel}',
+            dueColor,
+            key: const Key('card_face_due_chip'),
+            dot: s.benefitReady,
+          ),
           if (expanded) ...[
             const SizedBox(height: Space.sm),
-            Container(
+            pill(
+              [
+                if (s.bestFor.isNotEmpty)
+                  'Best for ${s.bestFor.take(3).join(', ')}',
+                'Utilisation ${(s.utilisation * 100).round()}%',
+                s.capLabel,
+              ].join(' · '),
+              Colors.white,
               key: const Key('card_face_expanded'),
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.sm + 2,
-                vertical: 5,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                [
-                  if (s.bestFor.isNotEmpty)
-                    'Best for ${s.bestFor.take(3).join(', ')}',
-                  'Utilisation ${(s.utilisation * 100).round()}%',
-                  s.capLabel,
-                ].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textScaler: MediaQuery.textScalerOf(context)
-                    .clamp(maxScaleFactor: 1.3),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
             ),
           ],
         ],

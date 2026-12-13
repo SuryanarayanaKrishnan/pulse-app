@@ -452,13 +452,55 @@ Future<void> openCardDetail(
   context,
   count: cards.length,
   initial: index,
+  // Identity header owns the top band; the face prints none underneath,
+  // so the bank logo never sits on the printed issuer name.
   faceBuilder: (_, i) => Stack(
     children: [
-      CreditCardVisual(card: cards[i]),
+      CreditCardVisual(card: cards[i], stackedHeader: true),
       Positioned(
-        top: Space.sm,
+        top: Space.sm + 2,
         left: Space.md,
-        child: BankMark(issuer: cards[i].issuer, size: 30),
+        right: Space.md,
+        child: Row(
+          children: [
+            BankMark(issuer: cards[i].issuer, size: 34),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    cards[i].issuer,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.1,
+                      shadows: [Shadow(color: Colors.black45, blurRadius: 3)],
+                    ),
+                  ),
+                  Text(
+                    cards[i].name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      height: 1.15,
+                      shadows: const [
+                        Shadow(color: Colors.black45, blurRadius: 3),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     ],
   ),
