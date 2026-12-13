@@ -118,6 +118,34 @@ void main() {
     await shutDown(tester);
   });
 
+  testWidgets('the main button starts with my own money: setup opens, '
+      'with past months first on the page and the demo as the second '
+      'choice (#426)', (tester) async {
+    final store = MemoryKvStore();
+    final app = await _launch(tester, store);
+    await qaGuard(app, () async {
+      expect(_start, findsOneWidget);
+      expect(
+        tester.getRect(_start).top,
+        lessThan(tester.getRect(_lookAround).top),
+        reason: 'my own money is the first choice, the demo the second',
+      );
+      expect(find.byKey(const Key('welcome_history_note')), findsOneWidget);
+      expect(find.byKey(const Key('welcome_ai_note')), findsOneWidget);
+      expect(find.textContaining('runs on this phone'), findsOneWidget);
+
+      await tester.tap(_start);
+      await app.settle(10);
+      expect(_welcome, findsNothing);
+      expect(_demoBar, findsNothing, reason: 'not the demo');
+      expect(find.text('Set up Pulse'), findsOneWidget);
+      expect(store.data['session.demo'], '0');
+      expect(store.data['session.welcomed'], '1');
+      expect(app.errors.drain(), isEmpty);
+    });
+    await shutDown(tester);
+  });
+
   testWidgets('closed on the welcome page: it shows again next launch', (
     tester,
   ) async {
