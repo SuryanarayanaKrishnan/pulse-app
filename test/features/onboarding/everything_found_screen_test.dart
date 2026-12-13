@@ -162,6 +162,13 @@ void main() {
       await tester.tap(find.byKey(const Key('found-needs-all')));
       await app.settle(2);
       expect(find.byType(AnswerCard), findsNWidgets(5));
+      // Disclosure goes both ways, so the queue can be folded back.
+      expect(find.text('Show fewer'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('found-needs-all')));
+      await app.settle(2);
+      await tester.tap(find.byKey(const Key('found-needs-all')));
+      await app.settle(2);
+      expect(find.byType(AnswerCard), findsNWidgets(3));
     });
     await shutDown(tester);
   });

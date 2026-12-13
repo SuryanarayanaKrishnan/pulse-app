@@ -168,7 +168,8 @@ class _EditTile extends StatelessWidget {
             child: Pressable(
               onTap: onResize,
               child: Container(
-                height: 32,
+                // 44pt minimum target (HIG), like Pill and Segmented.
+                height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: Space.md),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(

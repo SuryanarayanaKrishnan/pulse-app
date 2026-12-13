@@ -728,7 +728,7 @@ class _Fab extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final big = height >= 56;
-    final fg = c.isDark ? c.bg : Colors.white;
+    final fg = c.onAccent;
     return Semantics(
       button: true,
       label: label,
@@ -769,6 +769,13 @@ class _Fab extends StatelessWidget {
                 const SizedBox(width: Space.sm),
                 Text(
                   caption!,
+                  // Like the tab bar and Segmented: the fixed-height pill
+                  // grows its words to 1.3x at most, so it still fits a
+                  // narrow screen at the largest text sizes. The
+                  // semantics label above is never shortened.
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.3),
+                  maxLines: 1,
                   style: (big ? context.tt.titleMedium : context.tt.labelLarge)!
                       .copyWith(color: fg, fontWeight: FontWeight.w700),
                 ),
