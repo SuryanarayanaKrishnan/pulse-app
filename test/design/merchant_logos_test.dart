@@ -297,6 +297,29 @@ void main() {
     });
   });
 
+  group('Everything found prompt', () {
+    test('shows once until answered, consent stays explicit', () async {
+      final s = store();
+      expect(s.showPrompt, isTrue);
+      expect(s.enabled, isFalse);
+      await s.dismissPrompt();
+      expect(s.showPrompt, isFalse);
+      expect(s.enabled, isFalse);
+    });
+
+    test('turning on answers the prompt', () async {
+      final s = store();
+      await s.setEnabled(true);
+      expect(s.showPrompt, isFalse);
+      expect(s.enabled, isTrue);
+    });
+
+    test('no prompt without a key', () {
+      MerchantLogos.debugAvailable = false;
+      expect(store().showPrompt, isFalse);
+    });
+  });
+
   group('Settings', () {
     testWidgets('the switch is hidden without a Logo.dev key', (tester) async {
       MerchantLogos.debugAvailable = false;

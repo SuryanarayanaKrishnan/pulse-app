@@ -37,6 +37,7 @@ class MerchantLogos extends ChangeNotifier {
   static MerchantLogos instance = MerchantLogos();
 
   static const prefsKey = 'merchant_logos.enabled';
+  static const promptPrefsKey = 'merchant_logos.prompt_seen';
   static const keep = Duration(days: 30);
   static const keepMiss = Duration(days: 7);
   static const retryAfterError = Duration(minutes: 10);
@@ -56,6 +57,7 @@ class MerchantLogos extends ChangeNotifier {
   final DateTime Function() _now;
 
   bool _on = false;
+  bool _promptSeen = false;
   final _memory = <String, Uint8List>{};
   final _misses = <String>{};
   final _waitUntil = <String, DateTime>{};
@@ -65,13 +67,20 @@ class MerchantLogos extends ChangeNotifier {
   /// Whether rows should show logos.
   bool get enabled => _on && available;
 
+  /// One-tap opt-in on Everything found: only when this build can fetch
+  /// logos, they are still off, and the person has not answered before.
+  /// Consent stays explicit; Settings keeps the switch either way.
+  bool get showPrompt => available && !_on && !_promptSeen;
+
   /// Reads the saved choice. Safe to call without storage.
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
       final v = p.getBool(prefsKey) ?? false;
-      if (v != _on) {
+      final seen = p.getBool(promptPrefsKey) ?? false;
+      if (v != _on || seen != _promptSeen) {
         _on = v;
+        _promptSeen = seen;
         notifyListeners();
       }
     } catch (_) {
@@ -82,6 +91,7 @@ class MerchantLogos extends ChangeNotifier {
   /// Turns logos on or off. Off also deletes the saved logos.
   Future<void> setEnabled(bool on) async {
     _on = on;
+    _promptSeen = true;
     if (!on) {
       _memory.clear();
       _misses.clear();
@@ -92,6 +102,7 @@ class MerchantLogos extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(prefsKey, on);
+      await p.setBool(promptPrefsKey, true);
     } catch (_) {}
   }
 
@@ -234,6 +245,17 @@ class MerchantLogos extends ChangeNotifier {
     try {
       final d = await _cacheDir();
       if (d != null && d.existsSync()) await d.delete(recursive: true);
+    } catch (_) {}
+  }
+
+  /// "Not now" on the Everything found prompt: never ask again there;
+  /// the Settings switch remains available.
+  Future<void> dismissPrompt() async {
+    _promptSeen = true;
+    notifyListeners();
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(promptPrefsKey, true);
     } catch (_) {}
   }
 }
