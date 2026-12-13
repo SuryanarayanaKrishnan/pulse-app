@@ -29,19 +29,32 @@ class InMemoryReceiptSource implements ReceiptSource {
 /// The only Gmail permission ever requested: read-only.
 const gmailReadOnlyScope = 'https://www.googleapis.com/auth/gmail.readonly';
 
+/// Known app/subscription/marketplace receipt senders (#404). Narrow on
+/// purpose: a second inbox full of app mail is searched for these senders
+/// with receipt-like subjects only, never read wholesale.
+const receiptSenderDomains = [
+  'noon.com', 'talabat.com', 'careem.com', 'amazon.ae', 'amazon.com',
+  'anthropic.com', 'openai.com', 'netflix.com', 'spotify.com', 'apple.com',
+  'tesla.com', 'google.com', 'microsoft.com', 'adobe.com', 'youtube.com',
+  'paypal.com', 'stripe.com', 'deliveroo.ae', 'deliveroo.com',
+];
+
 /// Narrow search: known receipt senders, receipt-like subjects, recent only.
 /// Nothing else in the mailbox is listed or read.
 String gmailReceiptQuery(DateTime since) {
   final d =
       '${since.year}/${since.month.toString().padLeft(2, '0')}/${since.day.toString().padLeft(2, '0')}';
-  return '(from:noon.com OR from:talabat.com OR from:careem.com) '
-      '(subject:order OR subject:receipt OR subject:shipment OR subject:invoice) '
-      'after:$d -category:promotions';
+  final from = receiptSenderDomains.map((x) => 'from:$x').join(' OR ');
+  return '($from) '
+      '(subject:order OR subject:receipt OR subject:shipment OR '
+      'subject:invoice OR subject:subscription OR subject:payment OR '
+      'subject:renewal) '
+      'after:$d -category:promotions -filename:pdf';
 }
 
-/// Gmail implementation: NOT FUNCTIONAL until the owner creates a Google
-/// Cloud OAuth client (see docs/RECEIPTS.md). [isConfigured] stays false, so
-/// the app keeps the Email receipts row disabled. No token is stored here.
+/// Legacy stub, superseded by GmailBackedReceiptSource
+/// (lib/data/local/gmail_receipt_source.dart), which reuses the existing
+/// Gmail connection/token (#404) — no second OAuth client is needed.
 class GmailReceiptSource implements ReceiptSource {
   const GmailReceiptSource({this.oauthClientId});
 
