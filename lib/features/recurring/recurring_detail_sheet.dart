@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/dates.dart';
 import '../../core/engine/recurring.dart';
 import '../../core/engine/recurring_plan.dart';
 import '../../core/theme/theme.dart';
@@ -85,6 +86,20 @@ class RecurringDetailSheet extends ConsumerWidget {
       await ref.read(rescheduleSubscriptionRemindersProvider)();
     }
 
+    /// "I paused it": until when, in months, from today.
+    Future<void> pause() async {
+      final today = ref.read(recurringTodayProvider);
+      final months = await showPulseSheet<int>(
+        context,
+        builder: (_) => _PauseSheet(merchant: s.merchant, today: today),
+      );
+      if (months == null) return;
+      await ref
+          .read(recurringOverridesProvider.notifier)
+          .setPaused(s, addMonths(today, months, today.day));
+      await ref.read(rescheduleSubscriptionRemindersProvider)();
+    }
+
     /// Deletes a hand-added one, or puts an edited one back as found; the
     /// sheet closes and Undo brings it back.
     Future<void> remove() async {
@@ -143,7 +158,10 @@ class RecurringDetailSheet extends ConsumerWidget {
           ),
           const SizedBox(height: Space.xs),
           Text(
-            s.stopped
+            s.pausedUntil != null
+                ? 'Paused until ${dayLabel(s.pausedUntil!)}. It stays out of '
+                      'your bills and totals until then.'
+                : s.stopped
                 ? 'You stopped it. If it charges again, Pulse lists it again.'
                 : s.status == 'lapsed'
                 ? 'No charge since ${dayLabel(s.lastChargeOn)}. It looks stopped.'
@@ -202,16 +220,26 @@ class RecurringDetailSheet extends ConsumerWidget {
             PrimaryButton(
               key: const Key('rec_resume'),
               secondary: true,
-              label: 'It is still going',
+              label: s.pausedUntil != null
+                  ? 'It started again'
+                  : 'It is still going',
               onPressed: () => setStopped(false),
             )
-          else if (s.status != 'lapsed')
+          else if (s.status != 'lapsed') ...[
+            PrimaryButton(
+              key: const Key('rec_pause'),
+              secondary: true,
+              label: 'I paused it',
+              onPressed: () => pause(),
+            ),
+            const SizedBox(height: Space.sm),
             PrimaryButton(
               key: const Key('rec_stop'),
               secondary: true,
               label: 'I stopped it',
               onPressed: () => setStopped(true),
             ),
+          ],
           const SizedBox(height: Space.sm),
           if (s.manual) ...[
             // Added by hand: it is recurring by definition.
@@ -339,7 +367,8 @@ class _StoppedSheet extends ConsumerWidget {
     ];
     return SheetScaffold(
       title: 'Stopped',
-      subtitle: 'Kept out of your bills and totals. If one charges again, '
+      subtitle:
+          'Kept out of your bills and totals. If one charges again, '
           'Pulse lists it again.',
       child: RowGroup(
         children: [
@@ -347,9 +376,11 @@ class _StoppedSheet extends ConsumerWidget {
             ListRow(
               key: Key('rec_stopped_${s.key}'),
               title: s.merchant,
-              subtitle: cadenceLabel(s.cadence),
+              subtitle: s.pausedUntil != null
+                  ? 'Paused until ${dayLabel(s.pausedUntil!)}'
+                  : cadenceLabel(s.cadence),
               trailing: TextAction(
-                'Still going',
+                s.pausedUntil != null ? 'Started again' : 'Still going',
                 onTap: () async {
                   await ref
                       .read(recurringOverridesProvider.notifier)
@@ -362,4 +393,33 @@ class _StoppedSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// How long a pause lasts: most services that pause (gyms, streaming) offer
+/// one to three months. Pops the number of months, or null.
+class _PauseSheet extends StatelessWidget {
+  const _PauseSheet({required this.merchant, required this.today});
+  final String merchant;
+  final CalDate today;
+
+  @override
+  Widget build(BuildContext context) => SheetScaffold(
+    title: 'How long is $merchant paused?',
+    subtitle:
+        'Until it starts again, it stays out of your bills, totals and '
+        'reminders. A charge before then ends the pause.',
+    child: RowGroup(
+      children: [
+        for (final m in const [1, 2, 3])
+          ListRow(
+            key: Key('rec_pause_$m'),
+            title: m == 1 ? 'For 1 month' : 'For $m months',
+            subtitle:
+                'Starts again ${dayLabel(addMonths(today, m, today.day))}',
+            chevron: true,
+            onTap: () => Navigator.of(context).pop(m),
+          ),
+      ],
+    ),
+  );
 }

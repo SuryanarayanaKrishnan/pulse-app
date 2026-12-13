@@ -163,6 +163,7 @@ class Series {
     this.manual = false,
     this.edited = false,
     this.stopped = false,
+    this.pausedUntil,
     this.accountId,
   });
   final String key, merchant, cadence;
@@ -195,6 +196,9 @@ class Series {
   /// The user said they stopped it, and no charge came after. It is kept out
   /// of every total, like a lapsed series ([status] is `lapsed`).
   final bool stopped;
+
+  /// Paused (also [stopped]) until this day, when it starts again.
+  final CalDate? pausedUntil;
 
   /// The card or account the user said it is billed to, else null (then the
   /// last charge says).

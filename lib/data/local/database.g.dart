@@ -19339,6 +19339,17 @@ class $RecurringOverridesTable extends RecurringOverrides
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pausedUntilMeta = const VerificationMeta(
+    'pausedUntil',
+  );
+  @override
+  late final GeneratedColumn<String> pausedUntil = GeneratedColumn<String>(
+    'paused_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -19362,6 +19373,7 @@ class $RecurringOverridesTable extends RecurringOverrides
     accountId,
     categoryId,
     stoppedOn,
+    pausedUntil,
     updatedAt,
   ];
   @override
@@ -19435,6 +19447,15 @@ class $RecurringOverridesTable extends RecurringOverrides
         stoppedOn.isAcceptableOrUnknown(data['stopped_on']!, _stoppedOnMeta),
       );
     }
+    if (data.containsKey('paused_until')) {
+      context.handle(
+        _pausedUntilMeta,
+        pausedUntil.isAcceptableOrUnknown(
+          data['paused_until']!,
+          _pausedUntilMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -19486,6 +19507,10 @@ class $RecurringOverridesTable extends RecurringOverrides
         DriftSqlType.string,
         data['${effectivePrefix}stopped_on'],
       ),
+      pausedUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paused_until'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -19519,6 +19544,10 @@ class RecurringOverrideRow extends DataClass
 
   /// The day you said you stopped it, `YYYY-MM-DD`.
   final String? stoppedOn;
+
+  /// With [stoppedOn]: paused, not stopped. The day it starts again,
+  /// `YYYY-MM-DD`.
+  final String? pausedUntil;
   final DateTime updatedAt;
   const RecurringOverrideRow({
     required this.seriesKey,
@@ -19530,6 +19559,7 @@ class RecurringOverrideRow extends DataClass
     this.accountId,
     this.categoryId,
     this.stoppedOn,
+    this.pausedUntil,
     required this.updatedAt,
   });
   @override
@@ -19558,6 +19588,9 @@ class RecurringOverrideRow extends DataClass
     if (!nullToAbsent || stoppedOn != null) {
       map['stopped_on'] = Variable<String>(stoppedOn);
     }
+    if (!nullToAbsent || pausedUntil != null) {
+      map['paused_until'] = Variable<String>(pausedUntil);
+    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -19585,6 +19618,9 @@ class RecurringOverrideRow extends DataClass
       stoppedOn: stoppedOn == null && nullToAbsent
           ? const Value.absent()
           : Value(stoppedOn),
+      pausedUntil: pausedUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pausedUntil),
       updatedAt: Value(updatedAt),
     );
   }
@@ -19604,6 +19640,7 @@ class RecurringOverrideRow extends DataClass
       accountId: serializer.fromJson<String?>(json['accountId']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       stoppedOn: serializer.fromJson<String?>(json['stoppedOn']),
+      pausedUntil: serializer.fromJson<String?>(json['pausedUntil']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -19620,6 +19657,7 @@ class RecurringOverrideRow extends DataClass
       'accountId': serializer.toJson<String?>(accountId),
       'categoryId': serializer.toJson<String?>(categoryId),
       'stoppedOn': serializer.toJson<String?>(stoppedOn),
+      'pausedUntil': serializer.toJson<String?>(pausedUntil),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -19634,6 +19672,7 @@ class RecurringOverrideRow extends DataClass
     Value<String?> accountId = const Value.absent(),
     Value<String?> categoryId = const Value.absent(),
     Value<String?> stoppedOn = const Value.absent(),
+    Value<String?> pausedUntil = const Value.absent(),
     DateTime? updatedAt,
   }) => RecurringOverrideRow(
     seriesKey: seriesKey ?? this.seriesKey,
@@ -19645,6 +19684,7 @@ class RecurringOverrideRow extends DataClass
     accountId: accountId.present ? accountId.value : this.accountId,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     stoppedOn: stoppedOn.present ? stoppedOn.value : this.stoppedOn,
+    pausedUntil: pausedUntil.present ? pausedUntil.value : this.pausedUntil,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   RecurringOverrideRow copyWithCompanion(RecurringOverridesCompanion data) {
@@ -19662,6 +19702,9 @@ class RecurringOverrideRow extends DataClass
           ? data.categoryId.value
           : this.categoryId,
       stoppedOn: data.stoppedOn.present ? data.stoppedOn.value : this.stoppedOn,
+      pausedUntil: data.pausedUntil.present
+          ? data.pausedUntil.value
+          : this.pausedUntil,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -19678,6 +19721,7 @@ class RecurringOverrideRow extends DataClass
           ..write('accountId: $accountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('stoppedOn: $stoppedOn, ')
+          ..write('pausedUntil: $pausedUntil, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -19694,6 +19738,7 @@ class RecurringOverrideRow extends DataClass
     accountId,
     categoryId,
     stoppedOn,
+    pausedUntil,
     updatedAt,
   );
   @override
@@ -19709,6 +19754,7 @@ class RecurringOverrideRow extends DataClass
           other.accountId == this.accountId &&
           other.categoryId == this.categoryId &&
           other.stoppedOn == this.stoppedOn &&
+          other.pausedUntil == this.pausedUntil &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -19723,6 +19769,7 @@ class RecurringOverridesCompanion
   final Value<String?> accountId;
   final Value<String?> categoryId;
   final Value<String?> stoppedOn;
+  final Value<String?> pausedUntil;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const RecurringOverridesCompanion({
@@ -19735,6 +19782,7 @@ class RecurringOverridesCompanion
     this.accountId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.stoppedOn = const Value.absent(),
+    this.pausedUntil = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -19748,6 +19796,7 @@ class RecurringOverridesCompanion
     this.accountId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.stoppedOn = const Value.absent(),
+    this.pausedUntil = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : seriesKey = Value(seriesKey);
@@ -19761,6 +19810,7 @@ class RecurringOverridesCompanion
     Expression<String>? accountId,
     Expression<String>? categoryId,
     Expression<String>? stoppedOn,
+    Expression<String>? pausedUntil,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -19774,6 +19824,7 @@ class RecurringOverridesCompanion
       if (accountId != null) 'account_id': accountId,
       if (categoryId != null) 'category_id': categoryId,
       if (stoppedOn != null) 'stopped_on': stoppedOn,
+      if (pausedUntil != null) 'paused_until': pausedUntil,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -19789,6 +19840,7 @@ class RecurringOverridesCompanion
     Value<String?>? accountId,
     Value<String?>? categoryId,
     Value<String?>? stoppedOn,
+    Value<String?>? pausedUntil,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -19802,6 +19854,7 @@ class RecurringOverridesCompanion
       accountId: accountId ?? this.accountId,
       categoryId: categoryId ?? this.categoryId,
       stoppedOn: stoppedOn ?? this.stoppedOn,
+      pausedUntil: pausedUntil ?? this.pausedUntil,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -19837,6 +19890,9 @@ class RecurringOverridesCompanion
     if (stoppedOn.present) {
       map['stopped_on'] = Variable<String>(stoppedOn.value);
     }
+    if (pausedUntil.present) {
+      map['paused_until'] = Variable<String>(pausedUntil.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -19858,6 +19914,7 @@ class RecurringOverridesCompanion
           ..write('accountId: $accountId, ')
           ..write('categoryId: $categoryId, ')
           ..write('stoppedOn: $stoppedOn, ')
+          ..write('pausedUntil: $pausedUntil, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -37659,6 +37716,7 @@ typedef $$RecurringOverridesTableCreateCompanionBuilder =
       Value<String?> accountId,
       Value<String?> categoryId,
       Value<String?> stoppedOn,
+      Value<String?> pausedUntil,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -37673,6 +37731,7 @@ typedef $$RecurringOverridesTableUpdateCompanionBuilder =
       Value<String?> accountId,
       Value<String?> categoryId,
       Value<String?> stoppedOn,
+      Value<String?> pausedUntil,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -37728,6 +37787,11 @@ class $$RecurringOverridesTableFilterComposer
 
   ColumnFilters<String> get stoppedOn => $composableBuilder(
     column: $table.stoppedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pausedUntil => $composableBuilder(
+    column: $table.pausedUntil,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37791,6 +37855,11 @@ class $$RecurringOverridesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pausedUntil => $composableBuilder(
+    column: $table.pausedUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -37836,6 +37905,11 @@ class $$RecurringOverridesTableAnnotationComposer
 
   GeneratedColumn<String> get stoppedOn =>
       $composableBuilder(column: $table.stoppedOn, builder: (column) => column);
+
+  GeneratedColumn<String> get pausedUntil => $composableBuilder(
+    column: $table.pausedUntil,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -37890,6 +37964,7 @@ class $$RecurringOverridesTableTableManager
                 Value<String?> accountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> stoppedOn = const Value.absent(),
+                Value<String?> pausedUntil = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecurringOverridesCompanion(
@@ -37902,6 +37977,7 @@ class $$RecurringOverridesTableTableManager
                 accountId: accountId,
                 categoryId: categoryId,
                 stoppedOn: stoppedOn,
+                pausedUntil: pausedUntil,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -37916,6 +37992,7 @@ class $$RecurringOverridesTableTableManager
                 Value<String?> accountId = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> stoppedOn = const Value.absent(),
+                Value<String?> pausedUntil = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecurringOverridesCompanion.insert(
@@ -37928,6 +38005,7 @@ class $$RecurringOverridesTableTableManager
                 accountId: accountId,
                 categoryId: categoryId,
                 stoppedOn: stoppedOn,
+                pausedUntil: pausedUntil,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

@@ -58,7 +58,7 @@ class PulseDatabase extends _$PulseDatabase {
 
   /// Bump together with a new step in [migration] and a dump in
   /// `drift_schemas/` (`dart run drift_dev schema dump ...`).
-  static const currentSchemaVersion = 15;
+  static const currentSchemaVersion = 16;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -224,6 +224,14 @@ class PulseDatabase extends _$PulseDatabase {
       // edits to the ones Pulse found. A new table; nothing existing changes.
       from14To15: (m, schema) async {
         await m.createTable(schema.recurringOverrides);
+      },
+      // v16: `recurring_overrides.paused_until`, the day a paused subscription
+      // starts again. Null on every existing row (nothing is paused).
+      from15To16: (m, schema) async {
+        await m.addColumn(
+          schema.recurringOverrides,
+          schema.recurringOverrides.pausedUntil,
+        );
       },
     ),
     beforeOpen: (details) async {
