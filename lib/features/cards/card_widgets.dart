@@ -10,6 +10,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
+import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/card_util.dart';
 import '../../data/models.dart';
@@ -613,6 +614,8 @@ class _PickLine extends StatelessWidget {
     );
     final cardAndRate = Row(
       children: [
+        BankMark(issuer: card, size: 28),
+        const SizedBox(width: Space.sm),
         Expanded(
           child: Text(
             card,
