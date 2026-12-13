@@ -9,7 +9,12 @@
 /// Pure Dart, no Flutter and no I/O.
 library;
 
-import 'dedupe.dart' show merchantScore, minMerchantScore;
+import 'dedupe.dart'
+    show
+        AlertMarker,
+        merchantScore,
+        minMerchantScore,
+        possibleDuplicateWindowFor;
 import 'review.dart';
 
 enum ReviewKind {
@@ -78,6 +83,7 @@ class DupCandidate {
     this.reviewed = false,
     this.confidence = 1,
     this.skip = false,
+    this.identicalAlerts = const {},
   });
   final String id;
   final String merchant;
@@ -93,6 +99,13 @@ class DupCandidate {
 
   /// Transfers, holds and excluded rows never pair up.
   final bool skip;
+
+  /// Hashes of the alert words that produced this row, by marker strength
+  /// (see `identicalAlertKey`). Two rows sharing a key got word-identical
+  /// alerts on the same channel from the same sender: a bank resend or a
+  /// genuine repeat purchase, which only the person (or the statement) can
+  /// tell apart, so they are flagged, never silently merged.
+  final Map<String, AlertMarker> identicalAlerts;
 }
 
 /// Two captures of the same payment arrive within minutes of each other.
@@ -127,7 +140,7 @@ List<List<String>> findPossibleDuplicates(
     for (var j = i + 1; j < rows.length; j++) {
       final b = rows[j];
       final gap = b.date.difference(a.date);
-      if (gap > crossSourceWindow) break;
+      if (gap > const Duration(days: 7)) break;
       if (used.contains(b.id)) continue;
       if (a.amountMinor != b.amountMinor ||
           a.isIncome != b.isIncome ||
@@ -138,9 +151,25 @@ List<List<String>> findPossibleDuplicates(
       if (distinct.contains(pairKey(a.id, b.id))) continue;
       final close = gap <= duplicateWindow;
       final otherChannel = a.source != b.source;
-      if (!close && !otherChannel) continue;
-      final score = merchantScore(a.merchant, b.merchant);
-      if (score == null || score < minMerchantScore) continue;
+      // Word-identical alerts on the same channel: auto-collapse already had
+      // its window at ingest (see redeliveryWindowFor); anything that still
+      // became two rows is ambiguous, so flag it for a tap within the
+      // marker's window instead of guessing either way. Two statement rows
+      // are two statement lines, never a resend.
+      final shared = [
+        for (final e in a.identicalAlerts.entries)
+          if (b.identicalAlerts[e.key] == e.value) e.value,
+      ];
+      final identical =
+          shared.isNotEmpty &&
+          !(a.source == 'statement' && b.source == 'statement') &&
+          shared.any((m) => gap <= possibleDuplicateWindowFor(m));
+      if (!identical) {
+        if (gap > crossSourceWindow) continue;
+        if (!close && !otherChannel) continue;
+        final score = merchantScore(a.merchant, b.merchant);
+        if (score == null || score < minMerchantScore) continue;
+      }
       final keepA = a.confidence >= b.confidence;
       out.add(keepA ? [a.id, b.id] : [b.id, a.id]);
       used

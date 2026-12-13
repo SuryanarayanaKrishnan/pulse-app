@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/engine/dedupe.dart'
+    show AlertMarker, alertMarkerFor, identicalAlertKey;
 import 'package:pulse/core/engine/review_inbox.dart';
 
 DupCandidate c(
@@ -12,6 +14,7 @@ DupCandidate c(
   double conf = 1,
   bool skip = false,
   bool income = false,
+  Map<String, AlertMarker> identical = const {},
 }) => DupCandidate(
   id: id,
   merchant: m,
@@ -23,6 +26,7 @@ DupCandidate c(
   reviewed: reviewed,
   confidence: conf,
   skip: skip,
+  identicalAlerts: identical,
 );
 
 void main() {
@@ -78,6 +82,133 @@ void main() {
       final d = {pairKey('b', 'a')};
       expect(findPossibleDuplicates([c('a'), c('b')], distinct: d), isEmpty);
     });
+    group('word-identical alerts (resend or genuine repeat)', () {
+      Map<String, AlertMarker> key(String text) => {
+        identicalAlertKey(channel: 'sms', sender: 'BANK', text: text)!:
+            alertMarkerFor(text),
+      };
+      const plain = 'Purchase of AED 12.00 at CAFE NERO, DUBAI.';
+      const balance =
+          'Purchase of AED 45.00 at CARREFOUR. Avl Cr. Limit is AED 9,955.00';
+      const unique =
+          'Purchase of AED 45.00 at CARREFOUR on 12-Mar-26 13:05. Ref 8812734';
+
+      test(
+        'plain wording an hour or 23 hours apart is flagged, not merged',
+        () {
+          for (final min in [60, 23 * 60]) {
+            expect(
+              findPossibleDuplicates([
+                c('a', identical: key(plain)),
+                c('b', min: min, identical: key(plain)),
+              ]),
+              hasLength(1),
+              reason: '$min minutes',
+            );
+          }
+        },
+      );
+
+      test('plain wording over a day apart is left alone', () {
+        expect(
+          findPossibleDuplicates([
+            c('a', identical: key(plain)),
+            c('b', min: 25 * 60, identical: key(plain)),
+          ]),
+          isEmpty,
+        );
+      });
+
+      test(
+        'identical balance three hours apart is flagged (stale balance?)',
+        () {
+          expect(
+            findPossibleDuplicates([
+              c('a', identical: key(balance)),
+              c('b', min: 180, identical: key(balance)),
+            ]),
+            hasLength(1),
+          );
+        },
+      );
+
+      test('a changed balance is a genuine repeat and is not flagged', () {
+        expect(
+          findPossibleDuplicates([
+            c('a', identical: key(balance)),
+            c(
+              'b',
+              min: 180,
+              identical: key(balance.replaceAll('9,955', '9,910')),
+            ),
+          ]),
+          isEmpty,
+        );
+      });
+
+      test(
+        'unique time/reference three days apart is flagged, eight is not',
+        () {
+          expect(
+            findPossibleDuplicates([
+              c('a', identical: key(unique)),
+              c('b', min: 3 * 24 * 60, identical: key(unique)),
+            ]),
+            hasLength(1),
+          );
+          expect(
+            findPossibleDuplicates([
+              c('a', identical: key(unique)),
+              c('b', min: 8 * 24 * 60, identical: key(unique)),
+            ]),
+            isEmpty,
+          );
+        },
+      );
+
+      test('two statement rows are two lines, never flagged', () {
+        expect(
+          findPossibleDuplicates([
+            c('a', src: 'statement', identical: key(plain)),
+            c('b', min: 60, src: 'statement', identical: key(plain)),
+          ]),
+          isEmpty,
+        );
+      });
+
+      test('keep both is remembered for identical alerts too', () {
+        expect(
+          findPossibleDuplicates(
+            [
+              c('a', identical: key(plain)),
+              c('b', min: 60, identical: key(plain)),
+            ],
+            distinct: {pairKey('a', 'b')},
+          ),
+          isEmpty,
+        );
+      });
+
+      test('marker strength and key identity', () {
+        expect(alertMarkerFor(plain), AlertMarker.plain);
+        expect(alertMarkerFor(balance), AlertMarker.balance);
+        expect(alertMarkerFor(unique), AlertMarker.unique);
+        expect(
+          identicalAlertKey(channel: 'sms', sender: 'BANK', text: plain),
+          identicalAlertKey(
+            channel: 'sms',
+            sender: 'BANK',
+            text: '  purchase   of aed 12.00 at cafe nero, dubai. ',
+          ),
+        );
+        expect(
+          identicalAlertKey(channel: 'email', sender: 'BANK', text: plain),
+          isNot(identicalAlertKey(channel: 'sms', sender: 'BANK', text: plain)),
+        );
+        expect(identicalAlertKey(channel: 'sms', text: '  '), isNull);
+      });
+    });
+
     test('three captures make one pair, not two', () {
       expect(
         findPossibleDuplicates([c('a'), c('b', min: 1), c('c', min: 2)]),
