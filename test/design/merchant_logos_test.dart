@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/engine/merchant_dictionary.dart';
+import 'package:pulse/core/logos/brand_domains.dart';
 import 'package:pulse/core/logos/merchant_domains.dart';
 import 'package:pulse/core/logos/merchant_logos.dart';
 import 'package:pulse/core/theme/theme.dart';
@@ -58,36 +59,71 @@ void main() {
   });
 
   group('which shops are asked about', () {
+    String? d(String raw, [SpendCategory c = SpendCategory.other]) =>
+        merchantLogoDomain(raw, c);
+
     test('a recognised shop is looked up by its website only', () {
       expect(
-        merchantLogoDomain('CARREFOUR MOE DUBAI', SpendCategory.groceries),
+        d('CARREFOUR MOE DUBAI', SpendCategory.groceries),
         'carrefouruae.com',
       );
-      expect(
-        merchantLogoDomain('Talabat', SpendCategory.dining),
-        'talabat.com',
-      );
+      expect(d('Talabat', SpendCategory.dining), 'talabat.com');
     });
 
-    test('unknown shops, health and moves of money ask for nothing', () {
-      expect(merchantLogoDomain('Zuma', SpendCategory.dining), isNull);
-      expect(
-        merchantLogoDomain('Aster Pharmacy', SpendCategory.health),
-        isNull,
-      );
-      expect(merchantLogoDomain('BOOTS DXB', SpendCategory.shopping), isNull);
-      expect(merchantLogoDomain('Careem', SpendCategory.cardPayments), isNull);
+    test('raw bank, SMS and email strings are cleaned to the brand', () {
+      expect(d('CARREFOUR MOE DUBAI AE'), 'carrefouruae.com');
+      expect(d('TALABAT*ORDER 8812'), 'talabat.com');
+      expect(d('SQ *SHAKE SHACK'), 'shakeshack.com');
+      expect(d('A Payment To Five Guys'), 'fiveguys.com');
+      expect(d('Virgin Megastore - Mirdif'), 'virginmegastore.ae');
+      expect(d('7-Eleven 0423 Business Bay'), '7-eleven.com');
+      expect(d('Geant Hypermarket Ibn Battuta'), 'geantuae.com');
     });
 
-    test('every entry is a real dictionary name and a bare website', () {
-      final names = {for (final e in rawMerchantDictionary) e.$1};
+    test('Arabic shop names find the same brand', () {
+      expect(d('كارفور'), 'carrefouruae.com');
+    });
+
+    test('short brand words only match the whole name', () {
+      expect(d('Mango'), 'mango.com');
+      expect(d('MANGO TREE RESTAURANT'), isNull);
+      expect(d('Ace'), 'aceuae.com');
+      expect(d('ACE CAFE KARAMA'), isNull);
+    });
+
+    test(
+      'unknown shops, people, health and moves of money ask for nothing',
+      () {
+        expect(d('Zuma', SpendCategory.dining), isNull);
+        expect(d('Ahmed K'), isNull);
+        expect(d('Ravi Restaurant'), isNull);
+        expect(d('Aster Pharmacy', SpendCategory.health), isNull);
+        expect(d('LIFE PHARMACY DXB'), isNull);
+        expect(d('City Dental Clinic'), isNull);
+        expect(d('BOOTS DXB', SpendCategory.shopping), isNull);
+        expect(d('Careem', SpendCategory.cardPayments), isNull);
+        expect(d('ATM Withdrawal'), isNull);
+      },
+    );
+
+    test('every brand website is a bare host', () {
       final host = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$');
-      for (final MapEntry(:key, :value) in merchantDomains.entries) {
-        expect(names, contains(key), reason: 'not in the dictionary: $key');
-        expect(host.hasMatch(value), isTrue, reason: value);
+      for (final MapEntry(:key, :value) in brandDomains.entries) {
+        expect(host.hasMatch(key), isTrue, reason: key);
+        expect(value, isNotEmpty, reason: key);
       }
+      for (final latin in arabicBrandNames.values) {
+        expect(
+          brandDomains.values.any((names) => names.contains(latin)),
+          isTrue,
+          reason: 'Arabic name points at no brand: $latin',
+        );
+      }
+    });
+
+    test('no health shop in the dictionary gets a logo', () {
       for (final e in rawMerchantDictionary.where((e) => e.$2 == 'health')) {
-        expect(merchantDomains.containsKey(e.$1), isFalse, reason: e.$1);
+        expect(d(e.$1), isNull, reason: e.$1);
       }
     });
   });
