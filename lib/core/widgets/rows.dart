@@ -60,6 +60,7 @@ class ListRow extends StatelessWidget {
     this.subtitleColor,
     this.dense = false,
     this.stackTrailingOnLargeText = false,
+    this.subtitleMaxLines = 2,
   });
 
   final String title;
@@ -76,6 +77,11 @@ class ListRow extends StatelessWidget {
   /// of beside it, so the title gets the full width and a name like
   /// "Starbucks" is not broken mid-word. Off for chevrons, switches and rings.
   final bool stackTrailingOnLargeText;
+
+  /// Lines the subtitle may take before it is cut. Null for rows whose
+  /// subtitle is the explanation itself (privacy, what Plus adds), which
+  /// must never end in "…".
+  final int? subtitleMaxLines;
 
   /// Leading width + gap, for hairline indents.
   static const leadingInset = 32.0 + Space.md;
@@ -110,8 +116,14 @@ class ListRow extends StatelessWidget {
                       style: context.tt.bodySmall!.copyWith(
                         color: subtitleColor,
                       ),
-                      maxLines: stacked ? 3 : 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: subtitleMaxLines == null
+                          ? null
+                          : (stacked
+                                ? subtitleMaxLines! + 1
+                                : subtitleMaxLines),
+                      overflow: subtitleMaxLines == null
+                          ? null
+                          : TextOverflow.ellipsis,
                     ),
                   ],
                   if (stacked) ...[const SizedBox(height: Space.xs), trailing!],

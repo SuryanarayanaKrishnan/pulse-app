@@ -104,6 +104,7 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
                       leading: IconWell(p.$1, color: c.calm),
                       title: p.$2,
                       subtitle: p.$3,
+                      subtitleMaxLines: null,
                     ),
                 ],
               ),
