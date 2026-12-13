@@ -15,10 +15,19 @@ import 'merchant_mark.dart' show monogramInk;
 /// issuer — the bank's monogram stands in, AA ink on its series tint.
 /// Silent to screen readers: the row's title names the bank.
 class BankMark extends StatelessWidget {
-  const BankMark({super.key, required this.issuer, this.size = 36});
+  const BankMark({
+    super.key,
+    required this.issuer,
+    this.size = 36,
+    this.fallback,
+  });
 
   final String issuer;
   final double size;
+
+  /// Shown instead of the monogram when there is no logo (logos off, no
+  /// known domain, or not fetched yet), such as a card's own small picture.
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +72,7 @@ class BankMark extends StatelessWidget {
   }
 
   Widget _monogram(BuildContext context) {
+    if (fallback != null) return fallback!;
     final c = context.pc;
     final m = merchantMonogram(issuer);
     final series = c.isDark ? PulseColors.seriesDark : PulseColors.seriesLight;
