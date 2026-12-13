@@ -74,7 +74,25 @@ void main() {
     await wait(3);
     expect(find.text('Set up Pulse'), findsOneWidget);
 
-    // 1. Salary, money in the bank now, and the day it last came in.
+    // 1. Past months first (#426): statement, Gmail, or start fresh.
+    await tap(key('setup-next'), 2.5);
+    await tap(key('setup-start-fresh'), 2);
+
+    // 2. Cards.
+    await tap(key('setup-next'), 2.5);
+    final tiles = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('setup-card-') &&
+          w.key != const Key('setup-card-search'),
+    );
+    await tap(tiles.first, 0.8);
+    await tap(tiles.at(1), 0.8);
+    await tap(key('setup-cards-next'), 2.5);
+    // The plain bill-reminder question; the phone's prompt only after Yes.
+    await tap(key('reminders-no'), 2);
+
+    // 3. Salary, money in the bank now, and the day it last came in.
     await tap(key('setup-next'), 2);
     await tester.enterText(key('setup-money-salary'), '15000');
     await wait(0.8);
@@ -108,44 +126,34 @@ void main() {
     );
     await tap(key('setup-money-save'), 3);
 
-    // 2. Build my budget opens by itself, with the salary filled in.
+    // 4. Build my budget opens by itself, with the salary filled in.
     await tap(key('setup_apply'), 3);
 
-    // 3. Apple Pay taps: the step-by-step guide, shown then skipped here.
+    // 5. Apple Pay taps: the step-by-step guide, shown then skipped here.
     await tap(key('setup-next'), 2.5);
     await tap(key('guide_close'));
     await tap(key('setup-skip'));
 
-    // 4. Bank texts: the same, for the Message automation.
+    // 6. Bank texts: the same, for the Message automation.
     await tap(key('setup-next'), 2.5);
     await tap(key('guide_close'));
     await tap(key('setup-skip'));
 
-    // 5. Voice.
+    // 7. Voice last; cards exist, so one tap picks the card.
     await tap(key('setup-next'));
     await tap(key('setup-voice-try'), 1.5);
     mic.say('50 at carrefour');
-    await wait(4.5);
-    expect(find.text('Voice logging works'), findsOneWidget);
-    await tap(key('setup-voice-done'));
-
-    // 6. Cards.
-    await tap(key('setup-next'), 2.5);
-    final tiles = find.byWidgetPredicate(
+    await wait(2.5);
+    final chip = find.byWidgetPredicate(
       (w) =>
           w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('setup-card-') &&
-          w.key != const Key('setup-card-search'),
+          (w.key! as ValueKey<String>).value.startsWith('voice_card_') &&
+          w.key != const Key('voice_card_cash') &&
+          w.key != const Key('voice_card_chip'),
     );
-    await tap(tiles.first, 0.8);
-    await tap(tiles.at(1), 0.8);
-    await tap(key('setup-cards-next'), 2.5);
-    // The plain bill-reminder question; the phone's prompt only after Yes.
-    await tap(key('reminders-no'), 2);
-
-    // 7. Past months: statement, Gmail, or start fresh.
-    await tap(key('setup-next'), 2.5);
-    await tap(key('setup-start-fresh'), 2);
+    await tap(chip.first, 4.5);
+    expect(find.text('Voice logging works'), findsOneWidget);
+    await tap(key('setup-voice-done'));
 
     await tap(key('setup-finish'), 4);
     expect(session.connected, isTrue);

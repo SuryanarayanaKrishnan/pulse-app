@@ -209,7 +209,13 @@ void main() {
     testWidgets('one list of the basics; Later goes home', (tester) async {
       final session = await toSetup(tester);
       expect(find.text('Set up Pulse'), findsOneWidget);
-      expect(find.text('Start: Fill past months'), findsOneWidget);
+      // History is the first row (#426); the seeded sample already has
+      // history and cards, so salary is the next step here.
+      expect(
+        tester.getRect(find.byKey(const Key('setup-step-history'))).top,
+        lessThan(tester.getRect(find.byKey(const Key('setup-step-cards'))).top),
+      );
+      expect(find.text('Start: Your salary and payday'), findsOneWidget);
       for (final s in [
         'Log a payment by voice',
         'Your budget and categories',
@@ -263,7 +269,15 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.byKey(const Key('setup-next')), findsOneWidget);
           // History is the first step (#426): its sheet must fit too.
-          await tester.tap(find.byKey(const Key('setup-next')));
+          // (Seeded sample already has history, so open it by its row.)
+          await settle(tester);
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('setup-step-history')),
+            120,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await settle(tester);
+          await tester.tap(find.byKey(const Key('setup-step-history')));
           await settle(tester);
           expect(tester.takeException(), isNull);
           expect(find.text('Fill past months?'), findsOneWidget);
@@ -274,11 +288,7 @@ void main() {
           await tester.tap(find.byKey(const Key('setup-start-fresh')));
           await settle(tester);
           expect(tester.takeException(), isNull);
-          await tester.ensureVisible(
-            find.byKey(const Key('setup-step-salary')),
-          );
-          await settle(tester);
-          await tester.tap(find.byKey(const Key('setup-step-salary')));
+          await tester.tap(find.byKey(const Key('setup-next')));
           await settle(tester);
           expect(tester.takeException(), isNull);
           expect(find.text('Your salary and payday'), findsOneWidget);
