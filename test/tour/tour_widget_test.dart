@@ -394,7 +394,7 @@ void main() {
         tester.getRect(find.byKey(const Key('tab_tip'))).bottom,
         lessThanOrEqualTo(tester.getTopLeft(find.text('Home').last).dy),
       );
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
       expect(kv.data['tips.seen.home'], '1');
       // Move to Budget: its own tip, home's stays seen.
       await tester.tap(find.text('Budget'));

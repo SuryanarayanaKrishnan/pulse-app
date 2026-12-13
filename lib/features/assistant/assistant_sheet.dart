@@ -90,6 +90,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     if (t.trim().isEmpty || ref.read(assistantChatProvider).busy) return;
     HapticFeedback.selectionClick();
     _text.clear();
+    setState(() => _showHistory = false);
     ref.read(assistantChatProvider.notifier).send(t);
   }
 
@@ -133,7 +134,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                       Text('Ask Pulse', style: tt.titleLarge),
                       const SizedBox(height: 2),
                       Text(
-                        'Runs on this phone. Asks before it changes anything.',
+                        'On this phone · asks before changing anything',
                         style: tt.bodySmall?.copyWith(color: c.textSecondary),
                       ),
                     ],
@@ -210,7 +211,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
               ),
             },
           ),
-          if (access == AssistantAccess.ready) ...[
+          if (access == AssistantAccess.ready && !_showHistory) ...[
             if (chat.pending.isNotEmpty && !chat.busy) const _ConfirmBar(),
             Padding(
               padding: EdgeInsets.fromLTRB(
@@ -446,8 +447,6 @@ class _Chat extends StatelessWidget {
         (Icons.credit_card_rounded, 'Which card should I use for dining?'),
         (Icons.savings_rounded, 'How much cashback did I earn this month?'),
         (Icons.flight_takeoff_rounded, 'Do I have any lounge visits left?'),
-        (Icons.receipt_long_rounded, 'Add AED 45 at Example Cafe'),
-        (Icons.subscriptions_rounded, 'Which subscriptions should I look at?'),
       ];
       return ListView(
         padding: const EdgeInsets.all(Space.gutter),
@@ -676,8 +675,6 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(line.card!.headline, style: tt.titleMedium),
-            const SizedBox(height: Space.sm),
             _AnswerCardView(card: line.card!),
             _HowWorked(line: line),
             _FollowUps(card: line.card!, onPick: onPick, onCorrect: onCorrect),

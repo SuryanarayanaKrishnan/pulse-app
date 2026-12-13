@@ -67,6 +67,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     ref.read(sessionProvider).finishWelcome();
   }
 
+  Future<void> _startMine() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    Haptics.tap();
+    await leaveDemo(ref, DemoAction.start);
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _signIn() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -143,8 +151,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   PrimaryButton(
+                                    key: const Key('welcome_start_mine'),
+                                    label: 'Start with my money',
+                                    onPressed: _busy ? null : _startMine,
+                                  ),
+                                  const SizedBox(height: Space.sm),
+                                  PrimaryButton(
                                     key: const Key('welcome_demo'),
                                     label: 'Look around the demo',
+                                    secondary: true,
                                     onPressed: _lookAround,
                                   ),
                                   if (session.requireSignIn) ...[
@@ -217,12 +232,12 @@ class _Words extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('First, a demo', style: context.tt.titleSmall),
+                    Text('See your last month first', style: context.tt.titleSmall),
                     const SizedBox(height: Space.xs),
                     Text(
-                      'Next you will see $appName with made-up sample money. '
-                      'Nothing in it is yours. When you are ready, tap '
-                      'Start with my money at the top.',
+                      'Connect Gmail or add a statement and $appName finds, '
+                      'categorises and logos your payments. Or look around '
+                      'made-up sample money first.',
                       style: context.tt.bodyMedium,
                     ),
                   ],

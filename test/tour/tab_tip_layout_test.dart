@@ -66,7 +66,7 @@ void main() {
     TipTab.home: (
       'Home',
       () => [
-        find.text('Safe to spend today'),
+        find.text('Safe pace per day'),
         find.text('Good morning').hitTestable(),
       ],
     ),

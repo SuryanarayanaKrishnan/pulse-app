@@ -145,12 +145,14 @@ class _Body extends ConsumerWidget {
           )
         else ...[
           _Summary(view),
-          const _ShopLogosPrompt(),
-          NeedsALookSection(view),
-          const RenewalsCard(),
+          // Delight before homework/consent: where money went and what
+          // was missed first, questions and logo choice after.
           if (m.topMerchants.isNotEmpty) _TopMerchants(m.topMerchants),
           MissedCashbackTile(lookbackDays: view.lookbackDays),
+          NeedsALookSection(view),
+          const RenewalsCard(),
           for (final w in m.weeks) _WeekSection(w, view),
+          const _ShopLogosPrompt(),
         ],
       ],
     );

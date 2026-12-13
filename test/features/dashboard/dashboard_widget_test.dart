@@ -134,7 +134,7 @@ void main() {
         ],
       );
       await pumpHome(tester, saved: l);
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
       expect(find.text('Everyday'), findsNothing);
       expect(find.text('Month end'), findsNothing);
       expect(find.text('Which card should I use?'), findsOneWidget);
@@ -155,7 +155,7 @@ void main() {
     );
     await pumpHome(tester, saved: l);
     expect(find.text('Cash flow'), findsOneWidget);
-    expect(find.text('Safe to spend today'), findsNothing);
+    expect(find.text('Safe pace per day'), findsNothing);
     // One dashboard: no chip row.
     expect(find.text('Mine'), findsNothing);
   });
@@ -175,7 +175,7 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('Done'), findsNothing);
-    expect(find.text('Safe to spend today'), findsOneWidget);
+    expect(find.text('Safe pace per day'), findsOneWidget);
   });
 
   testWidgets('remove and add widgets save and report only the kind', (

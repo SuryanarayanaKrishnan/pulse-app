@@ -45,7 +45,7 @@ extension SetupStepText on SetupStep {
     SetupStep.salary => 'Your salary and payday',
     SetupStep.budget => 'Your budget and categories',
     SetupStep.cards => 'Your cards',
-    SetupStep.history => 'Fill past months',
+    SetupStep.history => 'See your last month',
   };
 
   String get why => switch (this) {
@@ -62,7 +62,7 @@ extension SetupStepText on SetupStep {
     SetupStep.salary => 'So left to spend is right from today. 30 seconds.',
     SetupStep.budget => 'A full month drafted from your salary. 1 minute.',
     SetupStep.cards => 'Tap the cards you hold. Pulse picks the best one.',
-    SetupStep.history => 'From Gmail or a statement, or start fresh.',
+    SetupStep.history => 'Connect Gmail or add a statement. Pulse finds and categorises it.',
   };
 
   String get skipKey => name;
@@ -115,13 +115,15 @@ const setupVoiceKey = 'setup.voice_done';
 /// The steps for this phone. iPhone has two capture automations; Android has
 /// one permission sheet that covers texts and wallet notifications.
 List<SetupStep> setupStepsFor({required bool iphone}) => [
+  // Value first: connect history so Pulse can show found money before
+  // asking the person to type salary/budget answers it may already know.
+  SetupStep.history,
+  SetupStep.cards,
   SetupStep.salary,
   SetupStep.budget,
   if (iphone) SetupStep.walletTaps,
   SetupStep.bankTexts,
   SetupStep.voice,
-  SetupStep.cards,
-  SetupStep.history,
 ];
 
 /// Pure: a step's state from what exists. Kept apart for unit tests.

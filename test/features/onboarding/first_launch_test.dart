@@ -86,7 +86,7 @@ void main() {
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
-    expect(find.text('Safe to spend today'), findsOneWidget);
+    expect(find.text('Safe pace per day'), findsOneWidget);
     expect(signInText, findsNothing);
     expect(kv.data[startChoiceKey], 'sample');
     expect(store.data['session.onboarded'], '1');
@@ -115,7 +115,7 @@ void main() {
       ..data['session.connected'] = '1';
     final session = await SessionController.load(store, requireSignIn: false);
     await _pump(tester, session: session);
-    expect(find.text('Safe to spend today'), findsOneWidget);
+    expect(find.text('Safe pace per day'), findsOneWidget);
     expect(find.byKey(const Key('start-fresh')), findsNothing);
     expect(signInText, findsNothing);
   });
@@ -129,7 +129,7 @@ void main() {
       requireSignIn: false,
     );
     await _pump(tester, session: session);
-    expect(find.text('Safe to spend today'), findsOneWidget);
+    expect(find.text('Safe pace per day'), findsOneWidget);
     session.requestSignIn();
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -223,7 +223,7 @@ void main() {
       await tester.tap(find.byKey(const Key('setup-later')));
       await settle(tester);
       expect(session.connected, isTrue);
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
       // Setup ends by redirect: Add and Ask must still learn they are Home
       // (they only show on the five tabs).
       expect(
