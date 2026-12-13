@@ -192,6 +192,20 @@ void main() {
         expect(find.byKey(const Key('voice_listening')), findsOneWidget);
         mic.say('50 at carrefour');
         await app.settle(8);
+        // Cards were added earlier in setup, so voice asks which one:
+        // one tap on a card chip finishes, never re-speak.
+        expect(find.byKey(const Key('voice_ask_card')), findsOneWidget);
+        final chip = find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('voice_card_') &&
+              w.key != const Key('voice_card_cash') &&
+              w.key != const Key('voice_card_chip'),
+        );
+        await tester.ensureVisible(chip.first);
+        await app.settle(2);
+        await tester.tap(chip.first);
+        await app.settle(8);
         expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
         await tester.pump(const Duration(seconds: 4));
         await app.settle(6);
