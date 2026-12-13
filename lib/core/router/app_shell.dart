@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +27,26 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   static const _names = ['/home', '/budget', '/cards', '/splits', '/wealth'];
+
+  /// The glass capsule slides away while the page scrolls down and returns
+  /// on scroll-up or when scrolling stops, like the split pill above it.
+  bool _navHidden = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (MediaQuery.disableAnimationsOf(context)) return false;
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollUpdateNotification) {
+      final delta = n.scrollDelta ?? 0;
+      if (delta > 6 && n.metrics.pixels > 48 && !_navHidden) {
+        setState(() => _navHidden = true);
+      } else if (delta < -6 && _navHidden) {
+        setState(() => _navHidden = false);
+      }
+    } else if (n is ScrollEndNotification && _navHidden) {
+      setState(() => _navHidden = false);
+    }
+    return false;
+  }
 
   @override
   void initState() {
@@ -74,53 +96,112 @@ class _AppShellState extends ConsumerState<AppShell> {
                 ),
           floatingActionButtonAnimator:
               FloatingActionButtonAnimator.noAnimation,
-          body: TipDock(
-            current: TipTab.values[shell.currentIndex],
-            bottomInset:
-                AppShellItems.barHeight(context) +
-                MediaQuery.viewPaddingOf(context).bottom,
-            child: shell,
+          body: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: TipDock(
+              current: TipTab.values[shell.currentIndex],
+              bottomInset:
+                  AppShellItems.barHeight(context) +
+                  MediaQuery.viewPaddingOf(context).bottom,
+              child: shell,
+            ),
           ),
-          bottomNavigationBar: ClipRect(
-            child: Container(
-              decoration: BoxDecoration(
-                color: c.bg,
-                border: Border(top: BorderSide(color: c.border, width: 0.5)),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppShellItems.sideGap,
+                0,
+                AppShellItems.sideGap,
+                AppShellItems.bottomGap,
               ),
-              child: SafeArea(
-                top: false,
-                // Large text grows the labels (to 1.3x) and the bar with
-                // them, instead of being clamped flat at 1.0.
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.3,
-                  child: SizedBox(
-                    height: AppShellItems.barHeight(context),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < _items.length; i++) ...[
-                          Expanded(
-                            child: _NavItem(
-                              index: i,
-                              icon: shell.currentIndex == i
-                                  ? _items[i].$1
-                                  : _items[i].$2,
-                              label: _items[i].$3,
-                              selected: shell.currentIndex == i,
-                              badge: i == 2 && newCombos,
-                              onTap: () {
-                                if (i != shell.currentIndex) {
-                                  Haptics.tap();
-                                  ref.read(analyticsProvider).screen(_names[i]);
-                                }
-                                shell.goBranch(
-                                  i,
-                                  initialLocation: i == shell.currentIndex,
-                                );
-                              },
+              child: IgnorePointer(
+                ignoring: _navHidden,
+                child: ExcludeSemantics(
+                  excluding: _navHidden,
+                  child: AnimatedSlide(
+                    duration: Motion.fast,
+                    curve: Curves.easeOut,
+                    offset: _navHidden ? const Offset(0, 1.8) : Offset.zero,
+                    child: AnimatedOpacity(
+                      duration: Motion.fast,
+                      opacity: _navHidden ? 0 : 1,
+                      child: DecoratedBox(
+                        key: const Key('glass_nav_bar'),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(32),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: c.isDark ? 0.45 : 0.14,
+                              ),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(32),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                            child: Container(
+                              height: AppShellItems.capsuleHeight(context),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(32),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    c.surface.withValues(
+                                      alpha: AppShellItems.glassAlphaTop,
+                                    ),
+                                    c.surface.withValues(
+                                      alpha: AppShellItems.glassAlphaBottom,
+                                    ),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: c.isDark
+                                      ? Colors.white.withValues(alpha: 0.14)
+                                      : Colors.white.withValues(alpha: 0.65),
+                                ),
+                              ),
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: 1.3,
+                                child: Row(
+                                  children: [
+                                    for (var i = 0; i < _items.length; i++)
+                                      Expanded(
+                                        child: _NavItem(
+                                          index: i,
+                                          icon: shell.currentIndex == i
+                                              ? _items[i].$1
+                                              : _items[i].$2,
+                                          label: _items[i].$3,
+                                          selected: shell.currentIndex == i,
+                                          badge: i == 2 && newCombos,
+                                          onTap: () {
+                                            if (i != shell.currentIndex) {
+                                              Haptics.tap();
+                                              ref
+                                                  .read(analyticsProvider)
+                                                  .screen(_names[i]);
+                                            }
+                                            shell.goBranch(
+                                              i,
+                                              initialLocation:
+                                                  i == shell.currentIndex,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ],
-                      ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -136,11 +217,27 @@ class _AppShellState extends ConsumerState<AppShell> {
 class AppShellItems {
   const AppShellItems._();
 
-  /// The tab bar's height above the home indicator. Large text grows it
-  /// (to 1.3x), so anything that sits above the bar (the floating "+",
-  /// the first-visit tip) asks here instead of assuming 56.
+  /// Floating curved-glass capsule geometry. The capsule hovers [bottomGap]
+  /// above the home indicator with [sideGap] of air on each side, so page
+  /// content scrolls under the blur instead of ending at a flat bar.
+  static const sideGap = 16.0;
+  static const bottomGap = 10.0;
+
+  /// Glass fill opacity, top (highlight) to bottom. Kept high enough that
+  /// primary/secondary label ink stays WCAG AA even composited over pure
+  /// black or white content scrolling underneath; guarded by
+  /// test/design/glass_nav_test.dart.
+  static const glassAlphaTop = 0.88;
+  static const glassAlphaBottom = 0.84;
+
+  static double capsuleHeight(BuildContext context) =>
+      64 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+
+  /// Total height the capsule occupies above the home indicator. Anything
+  /// that sits above the bar (the split pill, the first-visit tip) asks
+  /// here instead of assuming a number, so nothing ever overlaps it.
   static double barHeight(BuildContext context) =>
-      56 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+      capsuleHeight(context) + bottomGap;
 
   static const items = [
     (Icons.home_rounded, Icons.home_outlined, 'Home'),
@@ -170,7 +267,8 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final color = selected ? c.textPrimary : c.textTertiary;
+    final hue = c.tabAccent(PulseTab.values[index]);
+    final color = selected ? c.textPrimary : c.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -180,46 +278,57 @@ class _NavItem extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedSwitcher(
-                  duration: Motion.fast,
-                  child: Icon(
-                    icon,
-                    key: ValueKey(icon),
-                    size: 24,
-                    color: color,
-                  ),
-                ),
-                if (badge)
-                  Positioned(
-                    top: -1,
-                    right: -2,
-                    child: Container(
-                      key: const Key('nav_badge_cards'),
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: c.accent,
-                        shape: BoxShape.circle,
-                      ),
+        child: AnimatedContainer(
+          duration: Motion.fast,
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            color: selected
+                ? hue.withValues(alpha: c.isDark ? 0.22 : 0.14)
+                : Colors.transparent,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedSwitcher(
+                    duration: Motion.fast,
+                    child: Icon(
+                      icon,
+                      key: ValueKey(icon),
+                      size: 24,
+                      color: selected ? hue : color,
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: context.tt.labelSmall!.copyWith(
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  if (badge)
+                    Positioned(
+                      top: -1,
+                      right: -2,
+                      child: Container(
+                        key: const Key('nav_badge_cards'),
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: context.tt.labelSmall!.copyWith(
+                  color: color,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
