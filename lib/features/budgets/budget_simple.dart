@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/flex_budget.dart' show BudgetGroup, monthKeyFor;
+import '../../core/icons/category_tint.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -141,14 +142,21 @@ class BudgetSummaryCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (o.daysLeft > 0)
-                            Text(
-                              '${Money.aed(o.safePerDay, decimals: false)} a day',
-                              key: const Key('budget_per_day'),
-                              style: context.tt.bodyMedium!.copyWith(
-                                color: c.textSecondary,
+                          if (o.daysLeft > 0) ...[
+                            const SizedBox(width: Space.sm),
+                            // Flexible so a large per-day amount at large
+                            // text wraps instead of overflowing the hero.
+                            Flexible(
+                              child: Text(
+                                '${Money.aed(o.safePerDay, decimals: false)} a day',
+                                key: const Key('budget_per_day'),
+                                textAlign: TextAlign.right,
+                                style: context.tt.bodyMedium!.copyWith(
+                                  color: c.textSecondary,
+                                ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                   ],
@@ -175,6 +183,7 @@ class _PaceMeter extends StatelessWidget {
     final spentPct = (o.progress * 100).round();
     final gonePct = (gone * 100).round();
     return Semantics(
+      container: true,
       label:
           '$spentPct percent of budget spent, '
           '$gonePct percent of the month gone',
@@ -311,7 +320,7 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
             ),
           RowGroup(
             key: const Key('budget_spending'),
-            indent: ListRow.leadingInset,
+            indent: _CategoryMark.size + Space.md,
             children: [
               for (final l in spending)
                 if (shown(l))
@@ -334,7 +343,7 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
             const SectionHeader('Bills'),
             RowGroup(
               key: const Key('budget_bills'),
-              indent: ListRow.leadingInset,
+              indent: _CategoryMark.size + Space.md,
               children: [
                 for (final l in bills)
                   if (shown(l)) _BillRow(l),
@@ -365,12 +374,12 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
           ),
           RowGroup(
             key: const Key('budget_unbudgeted'),
-            indent: ListRow.leadingInset,
+            indent: _CategoryMark.size + Space.md,
             children: [
               for (final l in unbudgeted)
                 ListRow(
                   key: Key('line_${l.category.id}'),
-                  leading: CategoryIcon.well(l.category),
+                  leading: _CategoryMark(l.category),
                   title: l.category.label,
                   subtitle: 'No budget',
                   onTap: () =>
@@ -465,6 +474,43 @@ class _StatusTiles extends StatelessWidget {
   }
 }
 
+/// The category's own glyph (or monogram when it has none) in its colour on
+/// a tinted disc. The old 32pt well at 11% tint read as an empty pale
+/// circle in light and dark screenshots, so the mark is bigger, the glyph
+/// is filled, and the tint/border carry the category colour clearly.
+class _CategoryMark extends StatelessWidget {
+  const _CategoryMark(this.category);
+  final SpendCategory category;
+  static const double size = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.pc.isDark;
+    final tint = categoryTint(categoryTokenFor(category.id), dark: dark);
+    final label = category.label.trim();
+    return Container(
+      key: ValueKey('budget_category_mark_${category.id}'),
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: dark ? 0.24 : 0.16),
+        shape: BoxShape.circle,
+        border: Border.all(color: tint.withValues(alpha: dark ? 0.55 : 0.4)),
+      ),
+      child: hasOwnGlyph(category)
+          ? CategoryIcon(category, size: 24, filled: true, color: tint)
+          : Text(
+              label.isEmpty ? '?' : label[0].toUpperCase(),
+              style: context.tt.titleMedium?.copyWith(
+                color: tint,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+    );
+  }
+}
+
 /// Name and what is left on top, a bar, then "AED 741 of 1,600". Tap for the
 /// payments behind it. An over line offers "Cover it" to move money in.
 class _LineRow extends StatelessWidget {
@@ -490,7 +536,7 @@ class _LineRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CategoryIcon.well(l.category),
+            _CategoryMark(l.category),
             const SizedBox(width: Space.md),
             Expanded(
               child: Column(
@@ -580,7 +626,7 @@ class _BillRow extends StatelessWidget {
     }
     return ListRow(
       key: Key('bill_${l.category.id}'),
-      leading: CategoryIcon.well(l.category),
+      leading: _CategoryMark(l.category),
       title: l.category.label,
       subtitle: over
           ? '${Money.aed(l.spent, decimals: false)} paid, ${Money.number(l.planned)} set'
