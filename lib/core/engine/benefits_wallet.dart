@@ -417,7 +417,14 @@ class BenefitsWallet {
     required this.vouchers,
     required this.pointsAndCashback,
     required this.byCard,
+    this.expiringSoon = const [],
   });
+
+  /// Live benefits expiring within [expiringSoonDays], soonest first:
+  /// the use-it-or-lose-it shelf that leads the wallet (CardPointers /
+  /// MaxRewards lead with expiring credits; a ready list alone buries
+  /// the one voucher that dies this week).
+  final List<BenefitItem> expiringSoon;
   final List<BenefitItem> ready;
   final List<BenefitItem> close;
   final List<BenefitItem> lounge;
@@ -428,7 +435,16 @@ class BenefitsWallet {
   final Map<String, List<BenefitItem>> byCard;
 
   bool get isEmpty => byCard.isEmpty;
+
+  /// Known worth of the expiring-soon shelf, in fils. Only items with a
+  /// known value count; unknown worth is never invented, so this is a
+  /// floor ("at least AED X"), not a total.
+  int get valueAtRiskMinor =>
+      expiringSoon.fold(0, (a, b) => a + (b.valueMinor ?? 0));
 }
+
+/// How far ahead the use-it-or-lose-it shelf looks.
+const expiringSoonDays = 30;
 
 int _rank(BenefitItem b, DateTime now) => switch (b.state(now)) {
   BenefitState.ready => 0,
@@ -464,7 +480,16 @@ BenefitsWallet benefitsWallet(
   for (final b in sorted) {
     byCard.putIfAbsent(b.cardLabel, () => []).add(b);
   }
+  final expiringSoon = [
+    for (final b in sorted)
+      if (live(b) &&
+          b.daysLeft(now) != null &&
+          b.daysLeft(now)! >= 0 &&
+          b.daysLeft(now)! <= expiringSoonDays)
+        b,
+  ]..sort((a, b) => a.daysLeft(now)!.compareTo(b.daysLeft(now)!));
   return BenefitsWallet(
+    expiringSoon: expiringSoon,
     ready: [
       for (final b in sorted)
         if (b.state(now) == BenefitState.ready) b,
@@ -506,31 +531,84 @@ List<DateTime> benefitReminderTimes(BenefitItem b, DateTime now) {
 }
 
 /// One-line plain answer for Ask Pulse ("which card gives me lounge?",
-/// "any vouchers expiring?"), built only from known items.
+/// "any vouchers expiring?"), built only from known items. Soonest
+/// expiry first, so the use-it-or-lose-it item is never buried under
+/// alphabetical ready perks. A count is only claimed as "left" when
+/// usage is tracked; otherwise the allowance is stated as such.
 String benefitAnswer(
   List<BenefitItem> items, {
   BenefitKind? kind,
+  bool expiringOnly = false,
   required DateTime now,
 }) {
-  final live = [
-    for (final b in items)
-      if ((kind == null || b.kind == kind) &&
-          b.state(now) != BenefitState.expired &&
-          b.state(now) != BenefitState.usedUp)
-        b,
-  ];
+  final live =
+      [
+        for (final b in items)
+          if ((kind == null || b.kind == kind) &&
+              b.state(now) != BenefitState.expired &&
+              b.state(now) != BenefitState.usedUp &&
+              (!expiringOnly ||
+                  (b.daysLeft(now) != null &&
+                      b.daysLeft(now)! >= 0 &&
+                      b.daysLeft(now)! <= expiringSoonDays)))
+            b,
+      ]..sort((a, b) {
+        final ad = a.daysLeft(now), bd = b.daysLeft(now);
+        if (ad != bd) {
+          if (ad == null) return 1;
+          if (bd == null) return -1;
+          return ad.compareTo(bd);
+        }
+        final r = _rank(a, now).compareTo(_rank(b, now));
+        return r != 0 ? r : a.cardLabel.compareTo(b.cardLabel);
+      });
   if (live.isEmpty) {
+    if (expiringOnly) {
+      return 'Nothing is expiring in the next $expiringSoonDays days '
+          'on the benefits I can see.';
+    }
     return kind == null
         ? 'No card benefits on file yet. Add a voucher or check a card '
               'against the catalog and I will track them here.'
         : 'No ${benefitKindTitle(kind).toLowerCase()} benefit on file '
               'for your cards yet.';
   }
-  final parts = [
-    for (final b in live.take(4))
-      '${b.cardLabel}: ${b.title}'
-          '${b.countLeft != null ? ', ${b.countLeft} left' : ''}'
-          '${b.daysLeft(now) != null ? ', ${b.daysLeft(now)} days left' : ''}',
-  ];
-  return parts.join('; ');
+  String line(BenefitItem b) {
+    final parts = <String>['${b.cardLabel}: ${b.title}'];
+    final left = b.countLeft;
+    if (left != null) {
+      parts.add('$left of ${b.countTotal} left');
+    } else if (b.countTotal != null) {
+      parts.add(
+        '${b.countTotal} per ${b.countPeriod ?? 'period'} '
+        '(used not tracked yet)',
+      );
+    }
+    final spendLeft = b.spendLeftMinor;
+    if (spendLeft != null && spendLeft > 0 && b.kind != BenefitKind.cashback) {
+      parts.add('AED ${(spendLeft / 100).round()} more to unlock');
+    }
+    final days = b.daysLeft(now);
+    if (days != null) {
+      parts.add(
+        days == 0
+            ? 'expires today'
+            : days == 1
+            ? 'expires tomorrow'
+            : '$days days left',
+      );
+    }
+    if (b.isStale(now)) parts.add('check with your bank');
+    return parts.join(', ');
+  }
+
+  final soon = live.first.daysLeft(now);
+  final head = soon != null && soon <= 7
+      ? 'Use it or lose it: '
+      : expiringOnly
+      ? 'Expiring soon: '
+      : '';
+  final shown = live.take(5).map(line).join('; ');
+  final more = live.length > 5 ? '; and ${live.length - 5} more in Cards' : '';
+  return '$head$shown$more.';
 }

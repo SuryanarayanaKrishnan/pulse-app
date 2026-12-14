@@ -104,16 +104,58 @@ class BenefitsWalletSection extends ConsumerWidget {
                 'Add a voucher you already have to start.',
           )
         else ...[
-          if (wallet.ready.isNotEmpty) ...[
+          // Use-it-or-lose-it leads, and its rows are not repeated in
+          // Ready/Close below: one benefit, one row, calmest first read.
+          if (wallet.expiringSoon.isNotEmpty) ...[
+            const SectionHeader('Use it or lose it'),
+            if (wallet.valueAtRiskMinor > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  0,
+                  Space.gutter,
+                  Space.xs,
+                ),
+                child: Text(
+                  'At least AED ${(wallet.valueAtRiskMinor / 100).round()} '
+                  'of known value expires in the next $expiringSoonDays days.',
+                  style: context.tt.bodySmall?.copyWith(
+                    color: context.pc.warning,
+                  ),
+                ),
+              ),
+            _rows(context, ref, wallet.expiringSoon.take(5).toList(), now),
+          ],
+          if (wallet.ready
+              .where((b) => !wallet.expiringSoon.contains(b))
+              .isNotEmpty) ...[
             const SectionHeader('Ready to use'),
-            _rows(context, ref, wallet.ready.take(5).toList(), now),
+            _rows(
+              context,
+              ref,
+              wallet.ready
+                  .where((b) => !wallet.expiringSoon.contains(b))
+                  .take(5)
+                  .toList(),
+              now,
+            ),
           ],
-          if (wallet.close.isNotEmpty) ...[
+          if (wallet.close
+              .where((b) => !wallet.expiringSoon.contains(b))
+              .isNotEmpty) ...[
             const SectionHeader('Close to unlocking'),
-            _rows(context, ref, wallet.close.take(5).toList(), now),
+            _rows(
+              context,
+              ref,
+              wallet.close
+                  .where((b) => !wallet.expiringSoon.contains(b))
+                  .take(5)
+                  .toList(),
+              now,
+            ),
           ],
-          // Lounge/voucher shelves show what the lead shelves did not —
-          // the same row three times is clutter, not a wallet.
+          // Kind shelves show what the lead shelves did not — the same
+          // row twice is clutter, not a wallet.
           if (!_single &&
               wallet.lounge.where((b) => !_shown(wallet, b)).isNotEmpty) ...[
             const SectionHeader('Lounge'),
@@ -134,9 +176,19 @@ class BenefitsWalletSection extends ConsumerWidget {
               now,
             ),
           ],
-          if (wallet.pointsAndCashback.isNotEmpty) ...[
+          if (wallet.pointsAndCashback
+              .where((b) => !_shown(wallet, b))
+              .isNotEmpty) ...[
             const SectionHeader('Points and cashback cap'),
-            _rows(context, ref, wallet.pointsAndCashback.take(5).toList(), now),
+            _rows(
+              context,
+              ref,
+              wallet.pointsAndCashback
+                  .where((b) => !_shown(wallet, b))
+                  .take(5)
+                  .toList(),
+              now,
+            ),
           ],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
@@ -159,9 +211,18 @@ class BenefitsWalletSection extends ConsumerWidget {
     );
   }
 
+  /// Already rendered in a lead shelf (expiring / ready / close, as
+  /// actually shown after their take(5) caps).
   bool _shown(BenefitsWallet wallet, BenefitItem b) =>
-      wallet.ready.take(5).any((x) => x.id == b.id) ||
-      wallet.close.take(5).any((x) => x.id == b.id);
+      wallet.expiringSoon.take(5).any((x) => x.id == b.id) ||
+      wallet.ready
+          .where((x) => !wallet.expiringSoon.contains(x))
+          .take(5)
+          .any((x) => x.id == b.id) ||
+      wallet.close
+          .where((x) => !wallet.expiringSoon.contains(x))
+          .take(5)
+          .any((x) => x.id == b.id);
 
   Widget _rows(
     BuildContext context,

@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/investing_service.dart';
+import '../../data/benefits_providers.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
 import '../../features/home/dashboard/dashboard_controller.dart';
 import '../../features/home/dashboard/dashboard_layout.dart';
+import '../engine/benefits_wallet.dart' show BenefitItem;
 import '../engine/investing.dart';
 import '../engine/recurring_plan.dart';
 import '../engine/sms_parser.dart';
@@ -23,6 +25,10 @@ import 'assistant_tools.dart';
 class AppAssistantServices implements AssistantServices {
   AppAssistantServices(this.ref);
   final Ref ref;
+
+  @override
+  Future<List<BenefitItem>> benefits() =>
+      ref.read(benefitsItemsProvider.future);
 
   DashboardController get _dash => ref.read(dashboardProvider.notifier);
   InvestingService get _inv => ref.read(investingServiceProvider);

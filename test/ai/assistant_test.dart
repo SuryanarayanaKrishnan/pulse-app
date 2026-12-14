@@ -5,6 +5,7 @@ import 'package:pulse/core/ai/assistant_catalog.dart';
 import 'package:pulse/core/ai/assistant_routes.dart';
 import 'package:pulse/core/ai/assistant_services.dart';
 import 'package:pulse/core/ai/assistant_tools.dart';
+import 'package:pulse/core/engine/benefits_wallet.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
@@ -228,7 +229,15 @@ void main() {
 }
 
 class FakeServices implements AssistantServices {
-  FakeServices({this.goals = const [], this.status = const []});
+  FakeServices({
+    this.goals = const [],
+    this.status = const [],
+    this.benefitItems = const [],
+  });
+  final List<BenefitItem> benefitItems;
+
+  @override
+  Future<List<BenefitItem>> benefits() async => benefitItems;
   final log = <String>[];
   final List<GoalBrief> goals;
   final List<GoalStatusLine> status;
