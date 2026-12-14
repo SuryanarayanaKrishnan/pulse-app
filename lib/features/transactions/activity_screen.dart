@@ -484,15 +484,37 @@ class _DayHeader extends StatelessWidget {
       child: ExcludeSemantics(
         child: Row(
           children: [
-            Expanded(child: Text(label, style: context.tt.bodySmall)),
+            // Date gives way before the money does: at large text on a
+            // narrow phone the label ellipsises instead of overflowing.
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.bodySmall,
+              ),
+            ),
+            if (show) const SizedBox(width: 12),
             if (show)
-              Text(
-                Money.aed(net, sign: true),
-                key: Key('activity_day_total_$label'),
-                style: context.tt.bodySmall!.copyWith(
-                  color: net > 0 ? c.positive : c.textSecondary,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              // An extreme day net scales down to its share of the row
+              // instead of overflowing it; ordinary totals are untouched.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.62,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    Money.aed(net, sign: true),
+                    maxLines: 1,
+                    key: Key('activity_day_total_$label'),
+                    style: context.tt.bodySmall!.copyWith(
+                      color: net > 0 ? c.positive : c.textSecondary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
               ),
           ],
