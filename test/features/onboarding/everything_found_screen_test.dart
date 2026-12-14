@@ -267,7 +267,8 @@ void main() {
       ],
     );
     await qaGuard(app, () async {
-      for (final k in ['found-needs-a-look', 'found-renewals', 'found-top']) {
+      // Delight before homework (#430): top merchants, then needs-a-look.
+      for (final k in ['found-top', 'found-needs-a-look', 'found-renewals']) {
         await tester.dragUntilVisible(
           find.byKey(Key(k)),
           find.byKey(const Key('found-list')),

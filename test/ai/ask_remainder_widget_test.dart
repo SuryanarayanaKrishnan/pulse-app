@@ -70,7 +70,7 @@ void main() {
     expect(find.text('Which card should I use for dining?'), findsOneWidget);
     // Header trust line (the longer footer copy is below the fold).
     expect(
-      find.text('Runs on this phone. Asks before it changes anything.'),
+      find.text('On this phone · asks before changing anything'),
       findsOneWidget,
     );
     expect(find.byKey(const Key('assistant_input')), findsOneWidget);
