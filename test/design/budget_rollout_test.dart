@@ -174,5 +174,44 @@ void main() {
         },
       );
     }
+
+    testWidgets('line amount fits 360px at 1.5x text beside the mark', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final overview = _overview(
+        lines: const [
+          BudgetLine(
+            category: SpendCategory.groceries,
+            planned: 1000,
+            spent: 12345,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            categoriesProvider.overrideWith(
+              (ref) async => SpendCategory.defaults,
+            ),
+            budgetPlanProvider.overrideWith(
+              (ref) => Completer<BudgetPlanView>().future,
+            ),
+          ],
+          child: _host(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: BudgetCategoryList(overview),
+            ),
+            textScale: 1.5,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('over'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

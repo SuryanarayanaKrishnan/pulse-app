@@ -553,13 +553,29 @@ class _LineRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: Space.sm),
-                      Text(
-                        s == LineStatus.over
-                            ? '${Money.aed(-left, decimals: false)} over'
-                            : '${Money.aed(left, decimals: false)} left',
-                        style: PulseTheme.amount(
-                          s == LineStatus.over ? c.negative : c.textPrimary,
-                          size: 15,
+                      // Cap and scale the amount down instead of letting
+                      // it push the row past the edge at large text: the
+                      // 40pt category mark leaves this column 268pt at
+                      // 360px wide, and "AED … over" at 1.5x text is
+                      // wider than that on its own. At normal text the
+                      // amount is under the cap and renders untouched.
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 160),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            s == LineStatus.over
+                                ? '${Money.aed(-left, decimals: false)} over'
+                                : '${Money.aed(left, decimals: false)} left',
+                            softWrap: false,
+                            style: PulseTheme.amount(
+                              s == LineStatus.over
+                                  ? c.negative
+                                  : c.textPrimary,
+                              size: 15,
+                            ),
+                          ),
                         ),
                       ),
                     ],
