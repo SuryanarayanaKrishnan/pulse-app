@@ -52,7 +52,7 @@ void main() {
     'home is never empty: a default set shows, and the rest is opt-in',
     (tester) async {
       await _pump(tester);
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
       expect(find.text('Which card should I use?'), findsOneWidget);
       // Today: yesterday in one sentence, then at most one card under it.
       expect(find.byKey(const Key('today_slot')), findsOneWidget);

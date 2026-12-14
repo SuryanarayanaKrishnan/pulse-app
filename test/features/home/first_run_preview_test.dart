@@ -21,7 +21,7 @@ void main() {
     await app.settle(6);
     expect(find.byKey(const Key('home-setup-card')), findsOneWidget);
     expect(find.byKey(const Key('home-setup-preview')), findsOneWidget);
-    expect(find.text('Safe to spend today'), findsOneWidget);
+    expect(find.text('Safe pace per day'), findsOneWidget);
     expect(find.text('Card bills and the card to use'), findsOneWidget);
     expect(
       find.textContaining('Needs your salary and payday.'),

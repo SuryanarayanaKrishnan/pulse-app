@@ -49,7 +49,7 @@ extension SetupStepText on SetupStep {
     SetupStep.salary => 'Your salary and payday',
     SetupStep.budget => 'Your budget and categories',
     SetupStep.cards => 'Your cards',
-    SetupStep.history => 'Fill past months',
+    SetupStep.history => 'See your last month',
   };
 
   String get why => switch (this) {
@@ -120,6 +120,8 @@ const setupVoiceKey = 'setup.voice_done';
 /// The steps for this phone. iPhone has two capture automations; Android has
 /// one permission sheet that covers texts and wallet notifications.
 List<SetupStep> setupStepsFor({required bool iphone}) => [
+  // Value first: connect history so Pulse can show found money before
+  // asking the person to type salary/budget answers it may already know.
   SetupStep.history,
   SetupStep.cards,
   SetupStep.salary,

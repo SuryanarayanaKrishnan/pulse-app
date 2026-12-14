@@ -93,14 +93,21 @@ class HomeScreen extends ConsumerWidget {
                       : null,
                 ),
                 const CalmOfferHost(),
-                const LockedStatementPrompt(),
-                const FoundCardPrompt(),
-                // First 30 days: back to what Pulse found in the history.
-                const EverythingFoundLink(),
-                if (empty && !setupLeft)
-                  const _GetStarted()
-                else if (empty) ...[
+                // Statement prompts mount in every Home state: they ask by
+                // themselves once (locked statement, unknown card), so an
+                // empty ledger — exactly when Gmail/a statement just landed
+                // during setup — must not drop them. They sit below the
+                // lead/setup card, never above it.
+                if (empty && !setupLeft) ...[
+                  const _GetStarted(),
+                  const LockedStatementPrompt(),
+                  const FoundCardPrompt(),
+                  const EverythingFoundLink(),
+                ] else if (empty) ...[
                   const SetupHomeCard(),
+                  const LockedStatementPrompt(),
+                  const FoundCardPrompt(),
+                  const EverythingFoundLink(),
                   const SetupHomePreview(),
                 ] else ...[
                   if (editing)
@@ -111,6 +118,13 @@ class HomeScreen extends ConsumerWidget {
                       // The calm part of Home: which card to use and the one
                       // insight worth knowing, right under the lead widget.
                       if (i == 0) ...[
+                        // Prompts never bury the lead number, but they must
+                        // mount near it: Home's ListView is lazy, so a prompt
+                        // below Review/Today/Which-card may never build (and
+                        // never auto-ask) until the person scrolls.
+                        const LockedStatementPrompt(),
+                        const FoundCardPrompt(),
+                        const EverythingFoundLink(),
                         // Review always has its own row on Home, with its
                         // count, right under the lead number. It used to
                         // queue inside Today and vanished whenever capture
@@ -123,6 +137,9 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ],
                     if (widgets.isEmpty) ...[
+                      const LockedStatementPrompt(),
+                      const FoundCardPrompt(),
+                      const EverythingFoundLink(),
                       const ReviewTile(),
                       const TodaySlot(),
                       const WhichCardRow(),

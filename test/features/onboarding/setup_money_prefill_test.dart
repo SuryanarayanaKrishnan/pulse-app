@@ -61,10 +61,11 @@ void main() {
         ),
       ],
     );
-    // Salary and payday, from its row (history is first now, #426).
-    await tester.ensureVisible(find.byKey(const Key('setup-step-salary')));
+    // History and cards lead setup now (#430); open salary from its row.
+    final salaryRow = find.byKey(const Key('setup-step-salary'));
+    await tester.ensureVisible(salaryRow);
     await app.settle(2);
-    await tester.tap(find.byKey(const Key('setup-step-salary')));
+    await tester.tap(salaryRow);
     await app.settle(8);
     return app;
   }
