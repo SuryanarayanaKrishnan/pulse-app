@@ -28,7 +28,9 @@ Future<void> seedTypical(QaApp app) async {
         limit: limit,
         owed: owed,
         statementDay: 12,
-        dueDay: 5,
+        // Distinct due days: equal dues order by random id and flake
+        // the card-stack masters.
+        dueDay: 5 + n - 1,
       );
     }
     await repo.addBankAccount(
@@ -50,6 +52,7 @@ Future<void> seedTypical(QaApp app) async {
     final cats = await repo.categories();
     SpendCategory cat(String id) =>
         cats.firstWhere((c) => c.id == id, orElse: () => cats.first);
+    var hour = 9;
     for (final (m, a, c) in [
       ('Carrefour', 312.4, 'groceries'),
       ('Talabat', 64.0, 'dining'),
@@ -60,7 +63,14 @@ Future<void> seedTypical(QaApp app) async {
       ('ADNOC', 150.0, 'transport'),
       ('Netflix', 55.0, 'entertainment'),
     ]) {
-      await repo.addManualTransaction(merchant: m, amount: a, category: cat(c));
+      // Distinct times on the pinned golden date: same-timestamp rows
+      // order nondeterministically and flake the masters.
+      await repo.addManualTransaction(
+        merchant: m,
+        amount: a,
+        category: cat(c),
+        date: DateTime(2026, 11, 20, hour++),
+      );
     }
   });
   // Everything that read the repository before the seed reads it again.

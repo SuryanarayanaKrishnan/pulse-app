@@ -1,11 +1,12 @@
-import 'dart:typed_data';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pulse/core/utils/app_clock.dart';
+import 'package:pulse/data/best_moves.dart';
+import 'package:pulse/data/card_combos.dart';
 
 import 'harness.dart';
+import 'tolerant_comparator.dart';
 import 'seed.dart';
 import 'screen_matrix_test.dart' show routes;
 
@@ -20,21 +21,11 @@ import 'screen_matrix_test.dart' show routes;
 ///
 /// Dates in headers move with the calendar, so a small area of difference is
 /// tolerated; a changed layout is not.
-class _Tolerant extends LocalFileComparator {
-  _Tolerant(super.testFile, this.tolerance);
-  final double tolerance;
+/// Seen-combos already loaded (nothing seen): the Combos/Cards badge dot
+/// must not depend on async KV timing or test order.
+class _LoadedSeenCombos extends SeenCombosController {
   @override
-  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
-    final r = await GoldenFileComparator.compareLists(
-      imageBytes,
-      await getGoldenBytes(golden),
-    );
-    if (!r.passed && r.diffPercent <= tolerance) return true;
-    if (!r.passed) {
-      throw FlutterError(await generateFailureOutput(r, golden, basedir));
-    }
-    return true;
-  }
+  ({bool loaded, Set<String> ids}) build() => (loaded: true, ids: const {});
 }
 
 String _slug(String route) =>
@@ -46,7 +37,7 @@ void main() {
   setUp(() => AppClock.source = () => DateTime(2026, 11, 20, 10));
   tearDown(() => AppClock.source = DateTime.now);
   setUpAll(
-    () => goldenFileComparator = _Tolerant(
+    () => goldenFileComparator = TolerantGoldenComparator(
       base.basedir.resolve('screens_golden_test.dart'),
       0.01,
     ),
@@ -70,14 +61,37 @@ void main() {
       size: size,
       dpr: 1,
       textScale: scale,
+      overrides: [seenCombosProvider.overrideWith(_LoadedSeenCombos.new)],
     );
     if (typical) await seedTypical(app);
     await app.settle(10);
-    await expectLater(
-      find.byType(WidgetsApp),
-      matchesGoldenFile('screens/$file.png'),
-    );
-    await shutDown(tester);
+    if (typical) {
+      // Typical seeds resolve async badges/dots on real async work; wait
+      // in real time (fake-time pumps would expire coach tips) so the
+      // capture is deterministic regardless of test order.
+      for (var i = 0; i < 100; i++) {
+        final seen = app.container.read(seenCombosProvider);
+        final combos = app.container.read(cardCombosProvider);
+        if (seen.loaded && combos.value != null) break;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+      }
+      await tester.pump();
+    }
+    // Restore the binding's FlutterError.onError before asserting: while
+    // the harness ErrorLog is installed it swallows failures (and an
+    // expect failure then trips the binding's onError assertion and hangs
+    // the run instead of reporting the diff) — #456.
+    app.errors.uninstall();
+    try {
+      await expectLater(
+        find.byType(WidgetsApp),
+        matchesGoldenFile('screens/$file.png'),
+      );
+    } finally {
+      await shutDown(tester);
+    }
   }
 
   for (final dark in [false, true]) {
@@ -123,19 +137,21 @@ void main() {
       await shoot(
         tester,
         '/$tab',
-        '${tab}_se',
+        'typical_${tab}_se',
         dark: false,
         size: const Size(375, 667),
+        typical: true,
       );
     });
     testWidgets('golden $tab large text', (tester) async {
       await shoot(
         tester,
         '/$tab',
-        '${tab}_large_text',
+        'typical_${tab}_large_text',
         dark: false,
         size: const Size(393, 852),
         scale: 1.6,
+        typical: true,
       );
     });
   }
