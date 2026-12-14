@@ -142,6 +142,18 @@ class AppShellItems {
   static double barHeight(BuildContext context) =>
       56 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
 
+  /// Bottom padding a tab's scroll view needs so its last row can scroll
+  /// clear of the tab bar and the floating pill above it (56 tall, a
+  /// Space.lg gap on each side). The old flat 120 left the last rows
+  /// permanently under the pill: bar 56 + gap 16 + pill 56 + air 16 = 144
+  /// before the home indicator, and more at large text.
+  static double scrollClearance(BuildContext context) =>
+      MediaQuery.viewPaddingOf(context).bottom +
+      barHeight(context) +
+      Space.lg +
+      56 +
+      Space.lg;
+
   static const items = [
     (Icons.home_rounded, Icons.home_outlined, 'Home'),
     (Icons.pie_chart_rounded, Icons.pie_chart_outline_rounded, 'Budget'),

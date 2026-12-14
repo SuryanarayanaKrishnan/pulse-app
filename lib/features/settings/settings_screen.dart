@@ -80,7 +80,7 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               ListRow(
                 key: const Key('settings_connections'),
-                leading: IconWell(Icons.power_outlined),
+                leading: IconWell(Icons.power_outlined, color: c.accent),
                 title: 'Connections',
                 subtitle: 'Gmail, bank texts, Apple Pay',
                 trailing: onCount == 0
@@ -91,28 +91,31 @@ class SettingsScreen extends ConsumerWidget {
               ),
               ListRow(
                 key: const Key('settings_ai'),
-                leading: const IconWell(Icons.auto_awesome_outlined),
+                leading: IconWell(Icons.auto_awesome_outlined, color: c.accent),
                 title: 'On-device AI',
                 subtitle: 'Ask Pulse questions. Works without internet. You can turn it off.',
                 chevron: true,
                 onTap: () => context.push(Routes.ai),
               ),
               ListRow(
-                leading: const IconWell(Icons.payments_outlined),
+                leading: IconWell(Icons.payments_outlined, color: c.positive),
                 title: 'Money',
                 subtitle: 'Salary, categories, auto-sorting, statements',
                 chevron: true,
                 onTap: () => context.push(Routes.settingsSection('money')),
               ),
               ListRow(
-                leading: const IconWell(Icons.people_outline_rounded),
+                leading: IconWell(
+                  Icons.people_outline_rounded,
+                  color: c.accent,
+                ),
                 title: 'Family and household',
                 subtitle: 'Shared budget, members, family vault',
                 chevron: true,
                 onTap: () => context.push(Routes.settingsSection('family')),
               ),
               ListRow(
-                leading: const IconWell(Icons.cloud_done_outlined),
+                leading: IconWell(Icons.cloud_done_outlined, color: c.accent),
                 title: 'Backup and devices',
                 subtitle: backup.enabled ? 'Backup is on' : 'Backup is off',
                 subtitleColor:
@@ -123,7 +126,10 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.settingsSection('data')),
               ),
               ListRow(
-                leading: const IconWell(Icons.privacy_tip_outlined),
+                leading: IconWell(
+                  Icons.privacy_tip_outlined,
+                  color: c.positive,
+                ),
                 title: 'Privacy and security',
                 subtitle: ref.watch(privacyControllerProvider).sharing
                     ? 'Sharing anonymous usage'
@@ -132,7 +138,7 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.privacy),
               ),
               ListRow(
-                leading: const IconWell(Icons.palette_outlined),
+                leading: IconWell(Icons.palette_outlined, color: c.accent),
                 title: 'Look and notifications',
                 subtitle: 'Theme, colour, currency',
                 chevron: true,
@@ -152,7 +158,10 @@ class SettingsScreen extends ConsumerWidget {
             indent: ListRow.leadingInset,
             children: [
               ListRow(
-                leading: IconWell(Icons.workspace_premium_outlined),
+                leading: IconWell(
+                  Icons.workspace_premium_outlined,
+                  color: c.warning,
+                ),
                 title: 'Pulse Plus',
                 subtitle: ref.watch(entitlementProvider).isPlus
                     ? 'On (test billing)'
