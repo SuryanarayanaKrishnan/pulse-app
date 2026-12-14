@@ -322,8 +322,12 @@ class _NavItem extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
+                maxLines: 1,
                 style: context.tt.labelSmall!.copyWith(
                   color: color,
+                  // Single-line label: tight leading keeps icon+label
+                  // inside the selected pill at every font metric.
+                  height: 1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
