@@ -303,6 +303,7 @@ class _BackupSetupScreenState extends ConsumerState<BackupSetupScreen> {
               decoration: InputDecoration(
                 hintText: 'Passphrase',
                 suffixIcon: IconButton(
+                  tooltip: _obscure ? 'Show passphrase' : 'Hide passphrase',
                   icon: Icon(
                     _obscure
                         ? Icons.visibility_outlined

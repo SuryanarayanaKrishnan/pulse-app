@@ -167,34 +167,42 @@ class SetupProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    return Row(
-      children: [
-        for (var i = 0; i < progress.items.length; i++) ...[
-          if (i > 0) const SizedBox(width: Space.xs),
-          Expanded(
-            child: AnimatedContainer(
-              duration: Motion.base,
-              height: 4,
-              decoration: BoxDecoration(
-                color: switch (progress.items[i].state) {
-                  SetupState.done => c.accent,
-                  SetupState.skipped => c.textTertiary,
-                  SetupState.todo => c.border,
-                },
-                borderRadius: BorderRadius.circular(2),
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    // One spoken summary instead of a row of decorative segments; the
+    // visible count stays for sighted users.
+    return Semantics(
+      label: 'Setup progress: ${progress.doneCount} of ${progress.total} done',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            for (var i = 0; i < progress.items.length; i++) ...[
+              if (i > 0) const SizedBox(width: Space.xs),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: reduceMotion ? Duration.zero : Motion.base,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: switch (progress.items[i].state) {
+                      SetupState.done => c.accent,
+                      SetupState.skipped => c.textTertiary,
+                      SetupState.todo => c.border,
+                    },
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ],
-        if (showCount) ...[
-          const SizedBox(width: Space.md),
-          Text(
-            '${progress.doneCount} of ${progress.total} done',
-            key: const Key('setup-count'),
-            style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
-          ),
-        ],
-      ],
+            ],
+            if (showCount) ...[
+              const SizedBox(width: Space.md),
+              Text(
+                '${progress.doneCount} of ${progress.total} done',
+                key: const Key('setup-count'),
+                style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
