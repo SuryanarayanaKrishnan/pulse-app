@@ -252,6 +252,9 @@ class MerchantLogos extends ChangeNotifier {
     if (f == null) return;
     try {
       await f.writeAsBytes(bytes, flush: true);
+      // Stamp with the same clock _fresh judges by, so cache age never
+      // depends on two different notions of "now".
+      f.setLastModifiedSync(_now());
     } catch (_) {}
   }
 
