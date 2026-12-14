@@ -124,8 +124,9 @@ class SetupScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: Space.sm),
                   Text(
-                    'The basics that make ${Env.appName} work for you. About '
-                    '5 minutes. Skip anything and finish it later from Home.',
+                    'Start with last month: add your bank emails or a '
+                    'statement and see where it went. About 5 minutes. '
+                    'Skip anything and finish it later from Home.',
                     style: context.tt.bodyLarge!.copyWith(
                       color: c.textSecondary,
                     ),

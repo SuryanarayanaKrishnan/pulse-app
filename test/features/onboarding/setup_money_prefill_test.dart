@@ -61,8 +61,10 @@ void main() {
         ),
       ],
     );
-    // The setup list's first step: salary and payday.
-    await tester.tap(find.byKey(const Key('setup-next')));
+    // Salary and payday, from its row (history is first now, #426).
+    await tester.ensureVisible(find.byKey(const Key('setup-step-salary')));
+    await app.settle(2);
+    await tester.tap(find.byKey(const Key('setup-step-salary')));
     await app.settle(8);
     return app;
   }
