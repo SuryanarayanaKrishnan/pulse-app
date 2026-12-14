@@ -7,6 +7,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -316,26 +317,34 @@ class _Body extends ConsumerWidget {
                   const SizedBox(height: Space.md),
                   Divider(height: 1, color: c.border),
                   const SizedBox(height: Space.sm),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      MemberAvatar(next.$1),
-                      const SizedBox(width: Space.sm),
-                      Expanded(
-                        child: Text(
-                          next.$2 > 0
-                              ? 'Next: ${next.$1.name} owes you '
-                                    '${Money.aed(next.$2.abs())}'
-                              : 'Next: you owe ${next.$1.name} '
-                                    '${Money.aed(next.$2.abs())}',
-                          key: const Key('splits_next'),
-                          style: context.tt.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                  // The settle pill keeps its full intrinsic width: beside
+                  // the words when there is room, under them at narrow
+                  // widths / large text. Squeezing it into the row clipped
+                  // "They paid" at the card edge and could push the hero
+                  // action out of sight entirely.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final words = Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          MemberAvatar(next.$1),
+                          const SizedBox(width: Space.sm),
+                          Expanded(
+                            child: Text(
+                              next.$2 > 0
+                                  ? 'Next: ${next.$1.name} owes you '
+                                        '${Money.aed(next.$2.abs())}'
+                                  : 'Next: you owe ${next.$1.name} '
+                                        '${Money.aed(next.$2.abs())}',
+                              key: const Key('splits_next'),
+                              style: context.tt.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: Space.sm),
-                      OutlineAction(
+                        ],
+                      );
+                      final settle = OutlineAction(
                         next.$2 > 0 ? 'They paid' : 'I paid',
                         key: const Key('splits-next-settle'),
                         semanticLabel: next.$2 > 0
@@ -348,8 +357,32 @@ class _Body extends ConsumerWidget {
                           next.$1.name,
                           next.$2,
                         ),
-                      ),
-                    ],
+                      );
+                      if (constraints.maxWidth < 300 || context.largeText) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            words,
+                            const SizedBox(height: Space.xs),
+                            Padding(
+                              // Align under the words, past the avatar.
+                              padding: const EdgeInsets.only(
+                                left: 32 + Space.sm,
+                              ),
+                              child: settle,
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(child: words),
+                          const SizedBox(width: Space.sm),
+                          settle,
+                        ],
+                      );
+                    },
                   ),
                 ],
               ],
@@ -411,6 +444,9 @@ class _Body extends ConsumerWidget {
               for (final (m, v) in people)
                 ListRow(
                   key: ValueKey('person-${m.name}'),
+                  // At large text the pill goes under the subtitle at full
+                  // size instead of being shrunk/clipped beside it.
+                  stackTrailingOnLargeText: true,
                   leading: MemberAvatar(m),
                   title: m.name,
                   subtitle:

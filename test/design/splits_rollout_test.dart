@@ -93,4 +93,88 @@ void main() {
       await shutDown(tester);
     });
   }
+
+  // Designer inspection: "They paid" clipped at the card edge and the hero
+  // Next row showed no settle action. At 320pt and 1.6x text every pill
+  // must sit fully inside the screen/card with its label padded inside it,
+  // and the hero settle must be visible and tappable.
+  for (final (name, dark, scale) in [
+    ('narrow_light', false, 1.0),
+    ('narrow_large_text', false, 1.6),
+    ('narrow_dark_large_text', true, 1.6),
+  ]) {
+    testWidgets('splits settle pills fit $name', (tester) async {
+      final app = await launchApp(
+        tester,
+        data: QaData.empty,
+        location: '/splits',
+        dark: dark,
+        size: const Size(320, 852),
+        dpr: 1,
+        textScale: scale,
+      );
+      await qaGuard(app, () async {
+        await seed(app);
+        void expectPillFits(Finder pill, [String? label]) {
+          expect(pill, findsOneWidget);
+          final rect = tester.getRect(pill);
+          expect(rect.left, greaterThanOrEqualTo(0), reason: label);
+          expect(rect.right, lessThanOrEqualTo(320), reason: label);
+          expect(rect.height, greaterThanOrEqualTo(44), reason: label);
+          final text = find.descendant(of: pill, matching: find.byType(Text));
+          expect(text, findsOneWidget, reason: label);
+          final shown = tester.widget<Text>(text).data;
+          expect(shown, label ?? anyOf('They paid', 'I paid'));
+          final textRect = tester.getRect(text);
+          // Full label inside the pill, with real padding both sides.
+          expect(textRect.left - rect.left, greaterThanOrEqualTo(8));
+          expect(rect.right - textRect.right, greaterThanOrEqualTo(8));
+          expect(textRect.top, greaterThanOrEqualTo(rect.top));
+          expect(textRect.bottom, lessThanOrEqualTo(rect.bottom));
+        }
+
+        // Hero settle: present, inside the hero card, full label.
+        final hero = find.byKey(const Key('splits_hero'));
+        final heroSettle = find.byKey(const Key('splits-next-settle'));
+        // Largest balance wins; ties may put either direction first.
+        expectPillFits(heroSettle);
+        final heroRect = tester.getRect(hero);
+        final settleRect = tester.getRect(heroSettle);
+        expect(settleRect.left, greaterThanOrEqualTo(heroRect.left));
+        expect(settleRect.right, lessThanOrEqualTo(heroRect.right));
+        expect(settleRect.bottom, lessThanOrEqualTo(heroRect.bottom));
+
+        // Per-person pill likewise, after scrolling it into view.
+        final priya = find.byKey(const ValueKey('settle-Priya'));
+        await tester.scrollUntilVisible(
+          priya,
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pump();
+        expectPillFits(priya, 'They paid');
+
+        // Hero settle actually settles whoever is next.
+        await tester.scrollUntilVisible(
+          heroSettle,
+          -120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pump();
+        await tester.tap(heroSettle);
+        await app.settle();
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                ((w.data?.contains('paid you back') ?? false) ||
+                    (w.data?.contains('You paid') ?? false)),
+          ),
+          findsWidgets,
+        );
+        expect(app.errors.drain(), isEmpty);
+      });
+      await shutDown(tester);
+    });
+  }
 }
