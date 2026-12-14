@@ -31,13 +31,17 @@ String rewardSlug(String? categoryId) =>
     (categoryId == null || categoryId.startsWith('c_')) ? 'other' : categoryId;
 
 /// Every non-deleted user card with a usable catalog entry, oldest first.
+///
+/// Ordered by rowid (insertion order), not createdAt: createdAt has
+/// one-second resolution, so cards added in the same second tied and
+/// fell back to random id order — the wallet stack shuffled between
+/// launches (and flaked the golden screenshots, #456).
 Future<List<OwnedCard>> loadOwnedCards(PulseDatabase db) async {
   final users =
       await (db.select(db.userCards)
             ..where((u) => u.deletedAt.isNull() & u.accountId.isNotNull())
             ..orderBy([
-              (u) => OrderingTerm.asc(u.createdAt),
-              (u) => OrderingTerm.asc(u.id),
+              (_) => OrderingTerm.asc(const CustomExpression<int>('rowid')),
             ]))
           .get();
   final out = <OwnedCard>[];
