@@ -67,10 +67,38 @@ class SplitsScreen extends ConsumerWidget {
                       return EmptyState(
                         icon: Icons.people_outline_rounded,
                         title: 'No groups yet',
-                        message: 'Create a group to split bills with friends.',
+                        message:
+                            'Split a bill and Pulse keeps who owes whom '
+                            'straight, until it is settled.',
                         action: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            // A labelled example of the consequence, so the
+                            // first group is created knowing what it gives.
+                            SurfaceCard(
+                              key: const Key('splits_example'),
+                              color: context.pc.tabWash(PulseTab.splits),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.lg,
+                                vertical: Space.md,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  MemberAvatar(null, name: 'Priya'),
+                                  const SizedBox(width: Space.sm),
+                                  Flexible(
+                                    child: Text(
+                                      'Example: Priya owes you AED 120',
+                                      style: context.tt.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: Space.lg),
                             PrimaryButton(
                               label: 'Create group',
                               icon: Icons.group_add_rounded,
@@ -196,18 +224,16 @@ class _Body extends ConsumerWidget {
           if (s.to == 'me' && s.status == SettlementStatus.awaitingConfirmation)
             (g, s),
     ];
+    final settledAll = net.abs() < 0.01 && people.isEmpty;
+    final next = people.isEmpty ? null : people.first;
+    final indigo = c.tabAccent(PulseTab.splits);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HeroNumber(
-          label: net.abs() < 0.01
-              ? 'All settled'
-              : (net > 0 ? 'You are owed' : 'You owe'),
-          value: net.abs(),
-          color: net > 0.005 ? c.positive : null,
-          caption:
-              '${Money.aed(owed, decimals: false)} owed to you · ${Money.aed(owe, decimals: false)} you owe',
-        ),
+        // One hero number on the only tinted surface: the net, who it is
+        // with next, and the one settle action that clears the largest
+        // balance. Colour is meaning: indigo is the Splits identity,
+        // positive is money coming back to you.
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.gutter,
@@ -215,10 +241,135 @@ class _Body extends ConsumerWidget {
             Space.gutter,
             0,
           ),
+          child: SurfaceCard(
+            key: const Key('splits_hero'),
+            color: indigo.withValues(alpha: c.isDark ? 0.16 : 0.07),
+            borderColor: indigo.withValues(alpha: c.isDark ? 0.35 : 0.18),
+            padding: const EdgeInsets.fromLTRB(
+              Space.xl,
+              Space.md,
+              Space.xl,
+              Space.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  settledAll
+                      ? 'All settled'
+                      : (net > 0 ? 'You are owed' : 'You owe'),
+                  style: context.tt.titleSmall?.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: AmountText(
+                    net.abs(),
+                    size: 42,
+                    weight: FontWeight.w700,
+                    color: net > 0.005 ? c.positive : c.ink,
+                  ),
+                ),
+                const SizedBox(height: Space.sm),
+                Text(
+                  settledAll
+                      ? 'Nobody owes anybody. Add an expense and Pulse '
+                            'keeps who owes whom straight.'
+                      : '${Money.aed(owed, decimals: false)} owed to you · '
+                            '${Money.aed(owe, decimals: false)} you owe',
+                  style: context.tt.bodyMedium?.copyWith(
+                    color: c.textSecondary,
+                  ),
+                ),
+                if (!settledAll && owed + owe > 0) ...[
+                  const SizedBox(height: Space.md),
+                  Semantics(
+                    label:
+                        '${Money.aed(owed, decimals: false)} owed to you, '
+                        '${Money.aed(owe, decimals: false)} you owe',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: SizedBox(
+                        height: 6,
+                        child: Row(
+                          children: [
+                            if (owed > 0)
+                              Expanded(
+                                flex: (owed * 100).round().clamp(1, 1 << 30),
+                                child: ColoredBox(color: c.positive),
+                              ),
+                            if (owe > 0)
+                              Expanded(
+                                flex: (owe * 100).round().clamp(1, 1 << 30),
+                                child: ColoredBox(color: indigo),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (next != null) ...[
+                  const SizedBox(height: Space.md),
+                  Divider(height: 1, color: c.border),
+                  const SizedBox(height: Space.sm),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      MemberAvatar(next.$1),
+                      const SizedBox(width: Space.sm),
+                      Expanded(
+                        child: Text(
+                          next.$2 > 0
+                              ? 'Next: ${next.$1.name} owes you '
+                                    '${Money.aed(next.$2.abs())}'
+                              : 'Next: you owe ${next.$1.name} '
+                                    '${Money.aed(next.$2.abs())}',
+                          key: const Key('splits_next'),
+                          style: context.tt.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Space.sm),
+                      OutlineAction(
+                        next.$2 > 0 ? 'They paid' : 'I paid',
+                        key: const Key('splits-next-settle'),
+                        semanticLabel: next.$2 > 0
+                            ? '${next.$1.name} paid me back'
+                            : 'I paid ${next.$1.name} back',
+                        onTap: () => settleUpAndTell(
+                          context,
+                          ref,
+                          groups,
+                          next.$1.name,
+                          next.$2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.md,
+            Space.gutter,
+            0,
+          ),
           child: PrimaryButton(
             key: const Key('splits-add-expense'),
             label: 'Add expense',
             icon: Icons.add_rounded,
+            // While money is outstanding the hero settle is the one
+            // primary action; adding stays one tap, just quieter.
+            secondary: !settledAll,
             onPressed: () => showPulseSheet<void>(
               context,
               full: true,
@@ -253,7 +404,7 @@ class _Body extends ConsumerWidget {
           ),
         ],
         if (people.isNotEmpty) ...[
-          const SectionHeader('People'),
+          const SectionHeader('Who owes whom'),
           RowGroup(
             indent: ListRow.leadingInset,
             children: [
@@ -297,7 +448,7 @@ class _Body extends ConsumerWidget {
                       height: 32,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: c.surfaceElevated,
+                        color: c.tabWash(PulseTab.splits),
                         borderRadius: BorderRadius.circular(Radii.sm),
                       ),
                       child: Text(
@@ -307,7 +458,8 @@ class _Body extends ConsumerWidget {
                     ),
                     title: g.name,
                     subtitle:
-                        '${g.members.length} people · ${Money.aed(g.total, decimals: false)}',
+                        '${g.members.length} people · '
+                        '${Money.aed(g.total, decimals: false)} shared',
                     trailing: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
