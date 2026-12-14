@@ -66,7 +66,17 @@ void main() {
   testWidgets('Ask home: greeting, try-asking prompts, trust copy', (t) async {
     await _open(t);
     expect(find.text('TRY ASKING'), findsOneWidget);
-    expect(find.text("What's due in the next 14 days?"), findsOneWidget);
+    // First prompt (#427): a personal hero when a bill is due within a
+    // week or a cap is nearly hit (the mock household usually has one,
+    // depending on the date), otherwise the generic due prompt. Exactly
+    // one of the two, never both and never neither.
+    final hero = find.byKey(const Key('ask_contextual_prompt'));
+    final generic = find.text("What's due in the next 14 days?");
+    expect(
+      hero.evaluate().length + generic.evaluate().length,
+      1,
+      reason: 'one first prompt: contextual hero or generic, not both',
+    );
     expect(find.text('Which card should I use for dining?'), findsOneWidget);
     // Header trust line (the longer footer copy is below the fold).
     expect(
