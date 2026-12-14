@@ -38,6 +38,7 @@ class CardFace extends StatefulWidget {
     this.expiry,
     this.compact = false,
     this.elevated = false,
+    this.stackedHeader = false,
     this.tilt,
   });
   final CardArtSpec art;
@@ -57,6 +58,12 @@ class CardFace extends StatefulWidget {
   /// Thumbnail: art only, no text, no motion.
   final bool compact;
   final bool elevated;
+
+  /// Stacked in the wallet: the strip above carries identity + due, so
+  /// the face must not print bank/product/tier underneath it (that was
+  /// the overlap in the 2026-12-13 screenshot). Chip/number shift down
+  /// into the reserved band instead.
+  final bool stackedHeader;
 
   /// Override for the highlight position (e.g. a pager offset). Defaults to
   /// device tilt, and to a still pose under tests or reduced motion.
@@ -130,6 +137,7 @@ class _CardFaceState extends State<CardFace> {
                       holder: widget.holder,
                       expiry: widget.expiry,
                       base: base,
+                      stackedHeader: widget.stackedHeader,
                     ),
                 ],
               ),
@@ -173,6 +181,7 @@ class _Content extends StatelessWidget {
     required this.holder,
     required this.expiry,
     required this.base,
+    this.stackedHeader = false,
   });
   final CardArtSpec art;
   final String? last4;
@@ -180,6 +189,7 @@ class _Content extends StatelessWidget {
   final String? holder;
   final String? expiry;
   final TextStyle base;
+  final bool stackedHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +220,9 @@ class _Content extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Bank wordmark and product, top left.
+          // Bank wordmark and product, top left (not when stacked:
+          // the header strip owns identity there).
+          if (!stackedHeader)
           Positioned(
             left: 0,
             top: 0,
@@ -257,7 +269,7 @@ class _Content extends StatelessWidget {
             ),
           ),
           // Tier, top right, small.
-          if (art.tier.isNotEmpty)
+          if (!stackedHeader && art.tier.isNotEmpty)
             Positioned(
               right: 0,
               top: 2,
@@ -279,7 +291,7 @@ class _Content extends StatelessWidget {
           // EMV chip with the contactless symbol beside it.
           Positioned(
             left: 0,
-            top: 56,
+            top: stackedHeader ? 92 : 56,
             child: CustomPaint(
               size: const Size(46, 35),
               painter: _ChipPainter(art.chip),
@@ -288,7 +300,7 @@ class _Content extends StatelessWidget {
           if (art.contactless)
             Positioned(
               left: 60,
-              top: 58,
+              top: stackedHeader ? 94 : 58,
               child: CustomPaint(
                 size: const Size(26, 30),
                 painter: _ContactlessPainter(fg.withValues(alpha: 0.88)),
@@ -298,7 +310,7 @@ class _Content extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: 104,
+            top: stackedHeader ? 136 : 104,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,

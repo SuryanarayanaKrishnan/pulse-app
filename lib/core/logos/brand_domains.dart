@@ -166,7 +166,9 @@ const brandDomains = <String, List<String>>{
   'puma.com': ['PUMA'],
   'samsung.com': ['SAMSUNG'],
   'lush.com': ['LUSH'],
-  'mothercare.com': ['MOTHERCARE'],
+  // .ae, not .com: Logo.dev returns the Boots logo for mothercare.com
+  // (spot-checked 2026-12-13, #388); the UAE store returns its own mark.
+  'mothercare.ae': ['MOTHERCARE'],
   'toysrus.com': ['TOYS R US', 'TOYSRUS'],
   'hamleys.com': ['HAMLEYS'],
   'lcwaikiki.com': ['LC WAIKIKI', 'LCWAIKIKI'],

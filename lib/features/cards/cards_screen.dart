@@ -264,18 +264,26 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                     cardLabel: cardName(list[i]),
                   );
                   return WalletStack(
+                    // Peek fits identity row + due pill with no overlap.
+                    peek: 86,
                     count: list.length,
                     faceBuilder: (_, i) => CaptureDotBadge(
                       cardId: list[i].id,
                       child: Stack(
                         children: [
-                          CreditCardVisual(card: list[i], elevated: true),
+                          CreditCardVisual(
+                            card: list[i],
+                            elevated: true,
+                            stackedHeader: true,
+                          ),
                           Positioned(
                             top: 0,
                             left: 0,
                             right: 0,
                             child: CardFaceStrip(
                               summary: summaryFor(i),
+                              issuer: list[i].issuer,
+                              product: list[i].name,
                               expanded: i == list.length - 1,
                             ),
                           ),

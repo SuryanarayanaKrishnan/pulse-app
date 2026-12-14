@@ -53,7 +53,15 @@ void main() {
       expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
       expect(find.text('Recorded'), findsOneWidget);
       expect(find.textContaining('Carrefour'), findsWidgets);
-      expect(find.text('Groceries'), findsOneWidget);
+      // Scoped to the recorded sheet: the row behind it now also reads
+      // just "Groceries" (manual rows no longer repeat "· Manual").
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('voice_recorded')),
+          matching: find.text('Groceries'),
+        ),
+        findsOneWidget,
+      );
       expect(await ledger(app), ['Carrefour|50.0|groceries']);
 
       // Nothing else to do: it goes away on its own.
