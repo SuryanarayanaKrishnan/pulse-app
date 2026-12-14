@@ -143,7 +143,17 @@ void main() {
     await tap(key('setup-next'));
     await tap(key('setup-voice-try'), 1.5);
     mic.say('50 at carrefour');
-    await wait(4.5);
+    await wait(2.5);
+    // Cards were added earlier, so voice asks which one paid; tap the
+    // best card, shown first.
+    expect(find.byKey(const Key('voice_ask_card')), findsOneWidget);
+    final cardTile = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('voice_card_') &&
+          w.key != const Key('voice_card_cash'),
+    );
+    await tap(cardTile.first, 2.5);
     expect(find.text('Voice logging works'), findsOneWidget);
     await tap(key('setup-voice-done'));
 

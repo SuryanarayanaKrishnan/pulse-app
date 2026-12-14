@@ -194,6 +194,18 @@ void main() {
         expect(find.byKey(const Key('voice_listening')), findsOneWidget);
         mic.say('50 at carrefour');
         await app.settle(8);
+        // Cards were added earlier in setup, so voice asks which one paid;
+        // the best card is first and one tap finishes.
+        expect(find.byKey(const Key('voice_ask_card')), findsOneWidget);
+        expect(find.text('Best for this'), findsOneWidget);
+        final cardTile = find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('voice_card_') &&
+              w.key != const Key('voice_card_cash'),
+        );
+        await tester.tap(cardTile.first);
+        await app.settle(8);
         expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
         await tester.pump(const Duration(seconds: 4));
         await app.settle(6);
