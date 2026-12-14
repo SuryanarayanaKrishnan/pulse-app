@@ -9,12 +9,13 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 
 /// What the split pill's main segment does in one tap (#302).
-enum QuickShortcut { say, type, ask, askEachTime }
+enum QuickShortcut { say, type, scan, ask, askEachTime }
 
 extension QuickShortcutCopy on QuickShortcut {
   String get caption => switch (this) {
     QuickShortcut.say => 'Say it',
     QuickShortcut.type => 'Type it',
+    QuickShortcut.scan => 'Scan',
     QuickShortcut.ask => 'Ask Pulse',
     QuickShortcut.askEachTime => 'Add',
   };
@@ -22,6 +23,7 @@ extension QuickShortcutCopy on QuickShortcut {
   String get semanticsLabel => switch (this) {
     QuickShortcut.say => 'Say it, log a payment by voice',
     QuickShortcut.type => 'Type it, log a payment by hand',
+    QuickShortcut.scan => 'Scan a receipt, read on this phone',
     QuickShortcut.ask => 'Ask Pulse, on this phone',
     QuickShortcut.askEachTime => 'Log a payment or ask Pulse',
   };
@@ -29,6 +31,7 @@ extension QuickShortcutCopy on QuickShortcut {
   IconData get icon => switch (this) {
     QuickShortcut.say => Icons.mic_rounded,
     QuickShortcut.type => Icons.edit_rounded,
+    QuickShortcut.scan => Icons.document_scanner_rounded,
     QuickShortcut.ask => Icons.auto_awesome_rounded,
     QuickShortcut.askEachTime => Icons.add,
   };
@@ -37,6 +40,7 @@ extension QuickShortcutCopy on QuickShortcut {
   String get choiceName => switch (this) {
     QuickShortcut.say => 'Say it',
     QuickShortcut.type => 'Type it',
+    QuickShortcut.scan => 'Scan a receipt',
     QuickShortcut.ask => 'Ask Pulse',
     QuickShortcut.askEachTime => 'Ask each time',
   };
@@ -331,7 +335,7 @@ class QuickSplitPill extends StatelessWidget {
             button: true,
             label: open
                 ? 'Close quick actions'
-                : 'More quick actions: Type it, Say it and Ask Pulse',
+                : 'More quick actions: Scan, Type it, Say it and Ask Pulse',
             excludeSemantics: true,
             child: GestureDetector(
               key: const Key('quick_add'),
@@ -432,7 +436,7 @@ class QuickCoachCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'The chevron has Type it and Ask Pulse. '
+                          'The chevron has Scan, Type it and Ask Pulse. '
                           'Long-press to change your shortcut.',
                           style: tt.bodySmall?.copyWith(
                             color: c.bg.withValues(alpha: 0.85),
@@ -569,7 +573,7 @@ Future<void> showQuickCustomise(BuildContext context) => showPulseSheet<void>(
           const SizedBox(height: 2),
           Text(
             'One tap on the pill does this. The chevron always shows '
-            'Type it, Say it and Ask Pulse.',
+            'Scan, Type it, Say it and Ask Pulse.',
             style: context.tt.bodySmall?.copyWith(
               color: context.pc.textSecondary,
             ),

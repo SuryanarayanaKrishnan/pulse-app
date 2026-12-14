@@ -149,8 +149,11 @@ void main() {
       expect(find.byType(AddManualTxSheet), findsOneWidget);
 
       final before = (await repo.transactionsPage(limit: 500)).items.length;
-      await t.enterText(find.byType(TextField).first, '45');
-      await t.enterText(find.byType(TextField).at(1), 'Corner Shop');
+      await t.enterText(
+        find.byKey(const Key('manual_merchant')),
+        'Corner Shop',
+      );
+      await t.enterText(find.byKey(const Key('manual_amount')), '45');
       await t.pump(const Duration(milliseconds: 300));
       await t.ensureVisible(find.text('Save'));
       await t.pump(const Duration(milliseconds: 300));

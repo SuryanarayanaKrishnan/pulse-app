@@ -173,3 +173,36 @@ class PaidWithSheet extends ConsumerWidget {
     );
   }
 }
+
+/// The card Type-it preselects, named in the row so it is never silent
+/// (#427): the card last used for a spend, else the best cashback card
+/// for [category] at a typical amount, else null (Cash, honestly shown).
+/// Only owned cards count; a last-used id that is no longer a card is
+/// ignored rather than resurrected.
+String? preselectedPaidWith(
+  List<CreditCard> cards,
+  List<Transaction> transactions,
+  SpendCategory category,
+) {
+  final owned = [
+    for (final c in cards)
+      if (c.owned) c,
+  ];
+  if (owned.isEmpty) return null;
+  final ids = {for (final c in owned) c.id};
+  final spends = [
+    for (final t in transactions)
+      if (!t.isIncome && ids.contains(t.cardId)) t,
+  ]..sort((a, b) => b.date.compareTo(a.date));
+  if (spends.isNotEmpty) return spends.first.cardId;
+  var best = owned.first;
+  var bestReward = rewardFor(best, category, 100);
+  for (final c in owned.skip(1)) {
+    final r = rewardFor(c, category, 100);
+    if (r > bestReward) {
+      best = c;
+      bestReward = r;
+    }
+  }
+  return best.id;
+}
