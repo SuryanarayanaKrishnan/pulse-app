@@ -28,6 +28,7 @@ void main() {
     for (final workflow in [
       '.github/workflows/ios-unsigned.yml',
       '.github/workflows/ci.yml',
+      '.github/workflows/testflight.yml',
     ]) {
       expect(
         File(workflow).readAsStringSync(),

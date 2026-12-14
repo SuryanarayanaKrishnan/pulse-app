@@ -100,14 +100,20 @@ class AnswerCard {
 
   List<AnswerRow> rowsFor(AnswerFilter? f) {
     if (f?.withinDays == null) return rows;
-    final end = DateTime(
-      asOf.year,
-      asOf.month,
-      asOf.day,
-    ).add(Duration(days: f!.withinDays!));
+    final today = DateTime(asOf.year, asOf.month, asOf.day);
+    final end = today.add(Duration(days: f!.withinDays!));
     return [
       for (final r in rows)
-        if (r.date != null && !r.date!.isAfter(end)) r,
+        // "Due this week" is today..today+N: a row already past (a stale
+        // subscription date) is not due this week and must not inflate it.
+        if (r.date != null &&
+            !DateTime(
+              r.date!.year,
+              r.date!.month,
+              r.date!.day,
+            ).isBefore(today) &&
+            !r.date!.isAfter(end))
+          r,
     ];
   }
 

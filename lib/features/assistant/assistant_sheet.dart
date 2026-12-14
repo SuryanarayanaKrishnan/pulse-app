@@ -791,6 +791,19 @@ class _Bubble extends StatelessWidget {
               ),
             ],
             if (!line.mine) _HowWorked(line: line),
+            // Plain answers get the correction chip too: "How I worked
+            // this out" tells people to tap it, so it must exist here,
+            // not only under structured cards.
+            if (!line.mine &&
+                line.proposals.isEmpty &&
+                line.checks.isNotEmpty) ...[
+              const SizedBox(height: Space.sm),
+              Pill(
+                'That’s not right',
+                icon: Icons.flag_outlined,
+                onTap: onCorrect,
+              ),
+            ],
           ],
         ),
       ),
