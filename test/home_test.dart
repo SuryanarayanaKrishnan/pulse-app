@@ -55,9 +55,17 @@ void main() {
       expect(find.text('Safe to spend today'), findsOneWidget);
       expect(find.text('Which card should I use?'), findsOneWidget);
       // Today: yesterday in one sentence, then at most one card under it.
+      // It sits below Which card now, so scroll it into view first.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('today_slot')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const Key('today_slot')), findsOneWidget);
       expect(find.byKey(const Key('daily_recap')), findsOneWidget);
       expect(find.byKey(const Key('nudge_card')), findsNothing);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
+      await tester.pumpAndSettle();
       // One Home: no dashboard switcher.
       expect(find.text('Everyday'), findsNothing);
       expect(find.text('Month end'), findsNothing);

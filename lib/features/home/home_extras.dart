@@ -40,6 +40,48 @@ class ReviewTile extends ConsumerWidget {
     final n = ref.watch(reviewCountProvider).value;
     if (n == null) return const SizedBox.shrink();
     final streak = streakLabel(ref.watch(reviewStreakProvider));
+    // Caught up is the daily-habit reward, not another card competing with
+    // the hero: one quiet line. A queue that needs action keeps its card.
+    if (n == 0) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.gutter,
+          Space.xs,
+          Space.gutter,
+          0,
+        ),
+        child: Pressable(
+          onTap: () => context.push(Routes.review),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              key: const ValueKey('review-card-home'),
+              children: [
+                Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: c.positive,
+                  size: 20,
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    'Nothing to review · ${streak ?? 'All caught up'}',
+                    style: context.tt.bodyMedium?.copyWith(
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: c.textTertiary,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         Space.gutter,
@@ -316,14 +358,14 @@ class TodaySlot extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Space.gutter,
-              Space.xl,
+              Space.md,
               Space.gutter,
               0,
             ),
             child: Text(
               recap.line,
               key: const Key('daily_recap'),
-              style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
+              style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
             ),
           ),
         card,

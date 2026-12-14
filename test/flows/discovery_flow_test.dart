@@ -134,7 +134,7 @@ void main() {
       final before = await count();
       await openQuickActions(tester);
       await tap(app, tester, find.byKey(const Key('quick_add_manual')));
-      await tester.enterText(find.byType(TextField).first, '25');
+      await tester.enterText(find.byKey(const Key('manual_amount')), '25');
       await app.settle(2);
       await tap(app, tester, find.text('Groceries'));
       await tap(app, tester, find.text('Save'));

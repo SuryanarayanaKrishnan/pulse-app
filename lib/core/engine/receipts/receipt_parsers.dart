@@ -426,11 +426,20 @@ ParsedReceipt _marketplace(
 // ---- generic ------------------------------------------------------------------
 
 const _brandByDomain = {
-  'anthropic': 'Anthropic', 'openai': 'OpenAI', 'netflix': 'Netflix',
-  'spotify': 'Spotify', 'apple': 'Apple', 'tesla': 'Tesla',
-  'amazon': 'Amazon', 'google': 'Google', 'microsoft': 'Microsoft',
-  'adobe': 'Adobe', 'youtube': 'YouTube', 'paypal': 'PayPal',
-  'stripe': 'Stripe', 'deliveroo': 'Deliveroo',
+  'anthropic': 'Anthropic',
+  'openai': 'OpenAI',
+  'netflix': 'Netflix',
+  'spotify': 'Spotify',
+  'apple': 'Apple',
+  'tesla': 'Tesla',
+  'amazon': 'Amazon',
+  'google': 'Google',
+  'microsoft': 'Microsoft',
+  'adobe': 'Adobe',
+  'youtube': 'YouTube',
+  'paypal': 'PayPal',
+  'stripe': 'Stripe',
+  'deliveroo': 'Deliveroo',
 };
 
 ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
@@ -498,4 +507,72 @@ ParsedReceipt parseReceipt(ReceiptMessage m) {
       when: m.receivedAt,
     );
   }
+}
+
+// ---- paper receipt (on-device OCR text, #427) --------------------------------
+
+/// Parses OCR text off a paper receipt the person chose to scan. The
+/// merchant is the first plausible shop line; the total reuses the email
+/// sorter, with a bare-number fallback ("TOTAL 45.00" carries no currency
+/// on paper). Review-before-save is the caller's job: this never books
+/// anything, and a missing total stays missing rather than guessed from
+/// the largest figure (which is often the cash tendered or a limit).
+ParsedReceipt parsePaperReceipt(String text, {DateTime? now}) {
+  final lines = _lines(text);
+  final s = _sort(lines);
+  var total = s.total;
+  if (total == null) {
+    final bare = RegExp(
+      r'^(?:grand\s+total|total|amount\s+(?:paid|charged|due)|balance\s+due)\b[^0-9-]*(-?[\d,]+(?:\.\d{1,2})?)\s*$',
+      caseSensitive: false,
+    );
+    for (final l in lines) {
+      final m = bare.firstMatch(l);
+      if (m != null) {
+        total = _minor(m.group(1)!);
+        if (total != null) break;
+      }
+    }
+  }
+  String? merchant;
+  for (final l in lines.take(6)) {
+    final t = l.trim();
+    if (t.length < 2 || t.length > 48) continue;
+    if (!RegExp(r'[A-Za-z]').hasMatch(t)) continue;
+    if (RegExp(
+      r'^(tax invoice|invoice|receipt|vat|trn|tel|phone|www\.|http|total|subtotal|date|time|cashier|table|order)\b',
+      caseSensitive: false,
+    ).hasMatch(t)) {
+      continue;
+    }
+    if (RegExp(r'\d{2}[/-]\d{2}[/-]\d{2,4}').hasMatch(t)) continue;
+    merchant = t;
+    break;
+  }
+  var when = _findWhen(lines);
+  if (when == null) {
+    final dm = RegExp(r'\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b')
+        .firstMatch(lines.join('\n'));
+    if (dm != null) {
+      final d = int.parse(dm.group(1)!), mo = int.parse(dm.group(2)!);
+      if (d >= 1 && d <= 31 && mo >= 1 && mo <= 12) {
+        when = DateTime(int.parse(dm.group(3)!), mo, d, 12);
+      }
+    }
+  }
+  return ParsedReceipt(
+    messageId: 'paper-scan',
+    kind: MerchantKind.other,
+    stage: total != null ? ReceiptStage.confirmed : ReceiptStage.unknown,
+    merchantName: merchant ?? 'Unknown',
+    totalMinor: total,
+    subtotalMinor: s.subtotal,
+    currency: s.currency,
+    items: s.items,
+    fees: s.fees,
+    discounts: s.discounts,
+    cashbackMinor: s.cashback,
+    cardLast4: _findLast4(lines),
+    when: when ?? now ?? DateTime.now(),
+  );
 }

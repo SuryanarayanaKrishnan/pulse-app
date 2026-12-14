@@ -569,6 +569,7 @@ class WhichCardRow extends ConsumerWidget {
                           label: label,
                           card: p.name,
                           rate: _pctLabel(p.ratePct),
+                          nearCap: p.hitsCap,
                           onTap: () => context.push(
                             Uri(
                               path: Routes.whichCard,
@@ -599,11 +600,16 @@ class _PickLine extends StatelessWidget {
     required this.card,
     required this.rate,
     required this.onTap,
+    this.nearCap = false,
   });
   final String label;
   final String card;
   final String rate;
   final VoidCallback onTap;
+
+  /// The headline rate is already being trimmed by this month's cap:
+  /// say so beside the rate, not only after tapping through.
+  final bool nearCap;
 
   @override
   Widget build(BuildContext context) {
@@ -626,7 +632,22 @@ class _PickLine extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Space.sm),
-        Text(rate, style: context.tt.titleSmall!.copyWith(color: c.positive)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              rate,
+              style: context.tt.titleSmall!.copyWith(color: c.positive),
+            ),
+            if (nearCap)
+              Text(
+                'near cap',
+                key: Key('which-card-near-cap-$label'),
+                style: context.tt.labelSmall!.copyWith(color: c.warning),
+              ),
+          ],
+        ),
       ],
     );
     return InkWell(

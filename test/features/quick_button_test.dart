@@ -242,7 +242,7 @@ void main() {
     );
     expect(
       find.bySemanticsLabel(
-        'More quick actions: Type it, Say it and Ask Pulse',
+        'More quick actions: Scan, Type it, Say it and Ask Pulse',
       ),
       findsOneWidget,
     );
