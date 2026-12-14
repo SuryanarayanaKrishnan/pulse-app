@@ -318,7 +318,9 @@ List<CategoryPlan> defaultCategoryPlans() => [
 ];
 
 /// A believable demo budget for the current month and the two before it:
-/// bills at set amounts, a flexible pool, and two sinking funds.
+/// bills at set amounts, a flexible pool, and a sinking fund. The amounts
+/// mirror the sample repository's planned lines exactly, so Budget, Plan
+/// details and the monthly review tell one story on sample data (#439).
 MemoryBudgetPlanStore demoBudgetPlanStore({DateTime? now}) {
   final n = now ?? AppClock.now();
   final start = monthIndex(monthKeyFor(n)) - 1;
@@ -345,12 +347,6 @@ MemoryBudgetPlanStore demoBudgetPlanStore({DateTime? now}) {
         group: BudgetGroup.nonMonthly,
         cycleCostMinor: 3000000,
         cycleMonths: 12,
-        rolloverStart: monthKeyOf(start),
-      ),
-      'education' => c.copyWith(
-        group: BudgetGroup.nonMonthly,
-        cycleCostMinor: 1800000,
-        cycleMonths: 3,
         rolloverStart: monthKeyOf(start),
       ),
       'groceries' => c.copyWith(
