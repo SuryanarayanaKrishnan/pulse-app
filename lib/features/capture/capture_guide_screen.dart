@@ -188,8 +188,11 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: (i + 1) / steps.length,
-              semanticsLabel: 'Guide progress',
-              semanticsValue: 'Step ${i + 1} of ${steps.length}',
+              // Progress semanticsValue must be numeric (a percentage);
+              // the step count rides in the label instead.
+              semanticsLabel:
+                  'Guide progress, step ${i + 1} of ${steps.length}',
+              semanticsValue: '${((i + 1) / steps.length * 100).round()}%',
               minHeight: 4,
               backgroundColor: c.border,
               color: c.accent,
