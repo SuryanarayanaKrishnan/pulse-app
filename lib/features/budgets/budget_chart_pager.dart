@@ -116,16 +116,18 @@ class BudgetChartPager extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Space.sm),
-          // Wraps onto a second line rather than scrolling sideways, so
-          // every view is on screen.
-          Padding(
+          // One scrolling row, like the Reports span pills: wrapping the
+          // five chips onto two rows pushed the chart down and read as
+          // two separate controls (#440). The next chip peeks at the edge,
+          // so the sideways scroll is discoverable.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-            child: Wrap(
+            child: Row(
               key: const Key('chart_chips'),
-              spacing: Space.sm,
-              runSpacing: Space.sm,
               children: [
-                for (final ch in charts)
+                for (final (i, ch) in charts.indexed) ...[
+                  if (i > 0) const SizedBox(width: Space.sm),
                   Pill(
                     ch.short,
                     key: Key('chart-chip-${ch.key}'),
@@ -133,6 +135,7 @@ class BudgetChartPager extends ConsumerWidget {
                     onTap: () =>
                         ref.read(budgetChartPageProvider.notifier).set(ch),
                   ),
+                ],
               ],
             ),
           ),

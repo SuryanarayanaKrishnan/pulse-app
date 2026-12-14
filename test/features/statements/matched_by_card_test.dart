@@ -83,4 +83,64 @@ void main() {
     expect(find.text('100%'), findsOneWidget);
     expect(find.text('Nothing missing'), findsOneWidget);
   });
+
+  // #440: card names were cut to one line ("Emirates NBD Cur…"), so two
+  // cards from one bank could not be told apart.
+  testWidgets('long card names get two lines, values stay aligned', (
+    tester,
+  ) async {
+    PulseTheme.useGoogleFonts = false;
+    tester.view.physicalSize = const Size(393, 1600);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final repo = _Repo(
+      [
+        _st('a', 'Emirates NBD Current Account', 11),
+        _st('b', 'Mashreq Cashback', 11),
+      ],
+      {
+        'a': Reconciliation(
+          statementId: 'a',
+          status: ReconStatus.matched,
+          linked: 10,
+          matchedPercent: 98,
+        ),
+        'b': Reconciliation(
+          statementId: 'b',
+          status: ReconStatus.matched,
+          linked: 10,
+          matchedPercent: 100,
+        ),
+      },
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          theme: PulseTheme.light,
+          home: const StatementsScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    Finder inGrid(String text) => find.descendant(
+      of: find.byKey(const Key('matched_by_card')),
+      matching: find.text(text),
+    );
+    for (final name in ['Emirates NBD Current Account', 'Mashreq Cashback']) {
+      final label = tester.widget<Text>(inGrid(name));
+      expect(label.maxLines, 2, reason: name);
+    }
+    // The two-line label really renders taller than one line at 1.5x…
+    final long = tester.getSize(inGrid('Emirates NBD Current Account'));
+    expect(long.height, greaterThan(30));
+    // …and the reserved height keeps both values on one baseline.
+    final a = tester.getTopLeft(inGrid('98%'));
+    final b = tester.getTopLeft(inGrid('100%'));
+    expect(a.dy, closeTo(b.dy, 0.5));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1198,25 +1198,40 @@ class MockPulseRepository
     return _d(null);
   }
 
+  /// This calendar month's spend, counted the way the plan service counts
+  /// it (refunds net off, income/transfers/excluded never count), so the
+  /// Budget tab, Plan details and the monthly review agree on sample data
+  /// (#439). The seed history two months back must not inflate this month.
+  List<Transaction> get _monthSpend => [
+    for (final t in _tx)
+      if (t.date.year == _now.year &&
+          t.date.month == _now.month &&
+          !(t.isIncome && !t.refund) &&
+          !t.excluded &&
+          !t.category.isTransfer &&
+          !t.category.isIncome)
+        t,
+  ];
+
   @override
   Future<BudgetOverview> budgetOverview() async {
-    final spend = _tx
-        .where((t) => !t.isIncome && !t.excluded && !t.category.isTransfer)
-        .toList();
+    final spend = _monthSpend;
     final byCat = <SpendCategory, double>{};
     final byMerchant = <String, List<Transaction>>{};
     final byCard = <String, double>{};
     final byAcct = <String, double>{};
     for (final t in spend) {
-      byCat[t.category] = (byCat[t.category] ?? 0) + t.amount;
+      byCat[t.category] = (byCat[t.category] ?? 0) + t.spendAmount;
       byMerchant.putIfAbsent(t.merchant, () => []).add(t);
-      byAcct[t.accountLabel] = (byAcct[t.accountLabel] ?? 0) + t.amount;
+      byAcct[t.accountLabel] = (byAcct[t.accountLabel] ?? 0) + t.spendAmount;
       final cardName = {
         for (final c in _owned) c.id: '${c.issuer} ${c.last4}',
       }[t.cardId];
       if (cardName != null)
-        byCard[cardName] = (byCard[cardName] ?? 0) + t.amount;
+        byCard[cardName] = (byCard[cardName] ?? 0) + t.spendAmount;
     }
+    // A refund of an earlier month's purchase never shows negative spend.
+    byCat.updateAll((_, v) => v < 0 ? 0 : v);
     final lines = [
       for (final c in {..._planned.keys, ...byCat.keys})
         BudgetLine(
@@ -1231,14 +1246,15 @@ class MockPulseRepository
               (e) => MerchantTotal(
                 e.key,
                 e.value.first.category,
-                e.value.fold(0.0, (a, t) => a + t.amount),
+                e.value.fold(0.0, (a, t) => a + t.spendAmount),
                 e.value.length,
               ),
             )
             .toList()
           ..sort((a, b) => b.total.compareTo(a.total));
     final dim = DateUtils.getDaysInMonth(_now.year, _now.month);
-    final spent = spend.fold(0.0, (a, t) => a + t.amount);
+    final spent = lines.fold(0.0, (a, l) => a + l.spent);
+    final planned = _planned.values.fold(0.0, (a, b) => a + b);
     const hist = [11200.0, 12850.0, 13900.0, 11980.0, 12400.0];
     final labels = List.generate(
       5,
@@ -1246,14 +1262,14 @@ class MockPulseRepository
     );
     return _d(
       BudgetOverview(
-        planned: _planned.values.fold(0.0, (a, b) => a + b),
+        planned: planned,
         spent: spent,
         daysLeft: dim - _now.day + 1,
         daysInMonth: dim,
         lines: lines,
         trend: [
-          for (var i = 0; i < 5; i++) MonthlyTotal(labels[i], hist[i], 14000),
-          MonthlyTotal(_short(_now.month), spent, 14000),
+          for (var i = 0; i < 5; i++) MonthlyTotal(labels[i], hist[i], planned),
+          MonthlyTotal(_short(_now.month), spent, planned),
         ],
         topMerchants: merchants.take(5).toList(),
         byCard: byCard,
@@ -1870,9 +1886,8 @@ class MockPulseRepository
   static const _upcomingBills = 310.0; // DEWA, due on the 28th
   static const _goals = 200.0; // Emergency fund top-up
 
-  double get _spentThisMonth => _tx
-      .where((t) => !t.isIncome && !t.excluded && !t.category.isTransfer)
-      .fold(0.0, (a, t) => a + t.amount);
+  double get _spentThisMonth =>
+      _monthSpend.fold(0.0, (a, t) => a + t.spendAmount);
 
   double get _duesBeforeMonthEnd {
     final end = DateTime(_now.year, _now.month + 1, 0);

@@ -18,6 +18,7 @@ class SummaryTile extends StatelessWidget {
     this.onTap,
     this.captionColor,
     this.valueColor,
+    this.labelMaxLines = 1,
   });
 
   /// A tile that is a doorway rather than a number: icon, name, one quiet line.
@@ -28,12 +29,19 @@ class SummaryTile extends StatelessWidget {
     this.caption,
     this.captionColor,
     required this.onTap,
+    this.labelMaxLines = 2,
   }) : valueColor = null,
        value = null,
        deltaPct = null;
 
   final IconData icon;
   final String label;
+
+  /// Lines the label may take before it ellipsises. Card names need two:
+  /// one line cuts "Emirates NBD Cur…" and "Mashreq Cashba…" so two cards
+  /// from one bank cannot be told apart (#440). The height for every line
+  /// is reserved, so values stay aligned across a row of tiles.
+  final int labelMaxLines;
 
   /// The headline: an amount or a count.
   final String? value;
@@ -68,13 +76,13 @@ class SummaryTile extends StatelessWidget {
         children: [
           IconWell(icon),
           const SizedBox(height: Space.md),
-          Text(
+          _Label(
             label,
-            style: value == null
-                ? context.tt.titleSmall
-                : context.tt.bodyMedium,
-            maxLines: value == null ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
+            maxLines: labelMaxLines,
+            link: value == null,
+            // Only a value tile that opted into extra label lines reserves
+            // their height; link tiles keep their existing rhythm.
+            reserve: value != null && labelMaxLines > 1,
           ),
           const SizedBox(height: Space.xs),
           if (value != null)
@@ -117,6 +125,41 @@ class SummaryTile extends StatelessWidget {
 
   static String _pct(double v) =>
       '${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(1)}%';
+}
+
+/// A tile label with room reserved for every line it may use, so a
+/// one-line label and a two-line label in the same row still put their
+/// values on the same baseline. The reservation scales with text size.
+class _Label extends StatelessWidget {
+  const _Label(
+    this.text, {
+    required this.maxLines,
+    required this.link,
+    required this.reserve,
+  });
+  final String text;
+  final int maxLines;
+  final bool link;
+  final bool reserve;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = link ? context.tt.titleSmall! : context.tt.bodyMedium!;
+    final line = MediaQuery.textScalerOf(context)
+        .scale((style.fontSize ?? 15) * (style.height ?? 1.35));
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: reserve ? line * maxLines : 0),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Text(
+          text,
+          style: style,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
 }
 
 /// Two tiles per row, even height.

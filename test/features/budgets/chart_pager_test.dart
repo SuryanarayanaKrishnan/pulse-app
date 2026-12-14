@@ -128,6 +128,33 @@ void main() {
     },
   );
 
+  // #440: the five chips wrapped onto two rows; they now sit in one
+  // horizontally scrolling row, like the Reports span pills.
+  testWidgets('chart chips sit in one scrolling row, never wrap', (
+    tester,
+  ) async {
+    await _pump(tester, size: const Size(360, 640), dpr: 2, textScale: 1.5);
+    final chips = find.byKey(const Key('chart_chips'));
+    await Scrollable.ensureVisible(tester.element(chips), alignment: 0.4);
+    await _pumpMs(tester);
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.ancestor(of: chips, matching: find.byType(SingleChildScrollView)),
+    );
+    expect(scroll.scrollDirection, Axis.horizontal);
+    // Every chip shares one row: same centre line, left to right in order.
+    final centres = [
+      for (final c in BudgetChart.values)
+        tester.getCenter(find.byKey(Key('chart-chip-${c.key}'))),
+    ];
+    for (final centre in centres.skip(1)) {
+      expect(centre.dy, closeTo(centres.first.dy, 0.5));
+    }
+    for (var i = 1; i < centres.length; i++) {
+      expect(centres[i].dx, greaterThan(centres[i - 1].dx));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a chip switches the chart in place and is remembered', (
     tester,
   ) async {
