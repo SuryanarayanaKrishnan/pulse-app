@@ -81,6 +81,7 @@ class ListRow extends StatelessWidget {
   /// Lines the subtitle may use before it ellipsises. Null for rows whose
   /// subtitle is the explanation itself (Privacy, what Plus adds), which
   /// must never end in "…" — a fixed cap still cuts trust copy at large text.
+  /// Large text also wraps in full regardless of this cap.
   final int? subtitleMaxLines;
 
   /// Leading width + gap, for hairline indents.
@@ -106,8 +107,13 @@ class ListRow extends StatelessWidget {
                   Text(
                     title,
                     style: titleStyle ?? context.tt.bodyLarge,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    // Large text wraps in full: truncating the words a
+                    // person enlarged to read defeats the setting (Home
+                    // preview subtitles ended "Needs y…" at 1.6x).
+                    maxLines: context.largeText ? null : 2,
+                    overflow: context.largeText
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
@@ -116,12 +122,20 @@ class ListRow extends StatelessWidget {
                       style: context.tt.bodySmall!.copyWith(
                         color: subtitleColor,
                       ),
-                      maxLines: subtitleMaxLines == null
+                      // Unlimited when the caller passes null (trust
+                      // copy) or at large text (truncating the words a
+                      // person enlarged to read defeats the setting).
+                      // Stacked trailing gets one extra line.
+                      maxLines: context.largeText || subtitleMaxLines == null
                           ? null
-                          : (stacked ? subtitleMaxLines! + 1 : subtitleMaxLines),
-                      overflow: subtitleMaxLines == null
-                          ? null
-                          : TextOverflow.ellipsis,
+                          : (stacked
+                                ? subtitleMaxLines! + 1
+                                : subtitleMaxLines),
+                      overflow: context.largeText
+                          ? TextOverflow.visible
+                          : (subtitleMaxLines == null
+                                ? null
+                                : TextOverflow.ellipsis),
                     ),
                   ],
                   if (stacked) ...[const SizedBox(height: Space.xs), trailing!],
