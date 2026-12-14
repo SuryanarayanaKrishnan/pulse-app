@@ -932,7 +932,9 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
           ),
           const SizedBox(height: Space.xs),
           Text(card.headline, style: tt.titleMedium),
-          AmountText(card.totalMinorFor(f) / 100, size: 34, animate: false),
+          // Benefits have no honest money total: the headline is the hero.
+          if (card.showTotal)
+            AmountText(card.totalMinorFor(f) / 100, size: 34, animate: false),
           if (card.filters.length > 1) ...[
             const SizedBox(height: Space.md),
             Wrap(
@@ -1013,27 +1015,43 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
                     ],
                   ),
                 ),
-                AmountText(r.amountMinor / 100, size: 16, animate: false),
+                if (r.trailingLabel != null)
+                  Flexible(
+                    child: Text(
+                      r.trailingLabel!,
+                      textAlign: TextAlign.end,
+                      style: tt.titleSmall?.copyWith(
+                        color: r.trailingUrgent ? c.warning : c.accent,
+                      ),
+                    ),
+                  )
+                else
+                  AmountText(r.amountMinor / 100, size: 16, animate: false),
               ],
             ),
             Divider(height: Space.lg, color: c.border),
           ],
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${card.totalLabel.toUpperCase()} · ${rows.length} ${card.rowNoun.toUpperCase()}${rows.length == 1 ? '' : 'S'}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.labelSmall?.copyWith(
-                    color: c.textSecondary,
-                    letterSpacing: 1.1,
+          if (card.showTotal)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${card.totalLabel.toUpperCase()} · ${rows.length} ${card.rowNoun.toUpperCase()}${rows.length == 1 ? '' : 'S'}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.labelSmall?.copyWith(
+                      color: c.textSecondary,
+                      letterSpacing: 1.1,
+                    ),
                   ),
                 ),
-              ),
-              AmountText(card.totalMinorFor(f) / 100, size: 17, animate: false),
-            ],
-          ),
+                AmountText(
+                  card.totalMinorFor(f) / 100,
+                  size: 17,
+                  animate: false,
+                ),
+              ],
+            ),
           const SizedBox(height: Space.sm),
           Text(
             '${card.provenance} · ${card.confidence}',

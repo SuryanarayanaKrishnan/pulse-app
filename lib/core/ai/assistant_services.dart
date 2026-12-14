@@ -4,6 +4,7 @@
 /// implementation (Riverpod) is in `assistant_providers.dart`.
 library;
 
+import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
 
 /// A saving goal still being paid into, for answers that weigh a spend
@@ -103,6 +104,10 @@ class DashboardLine {
 }
 
 abstract interface class AssistantServices {
+  /// Every benefit of the held cards (catalog perks, derived points/cap,
+  /// the user's vouchers), the same items the Benefits wallet shows.
+  Future<List<BenefitItem>> benefits();
+
   // Subscriptions
   Future<List<SubLine>> subscriptions();
 
