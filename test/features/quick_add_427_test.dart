@@ -130,7 +130,7 @@ void main() {
         ),
       ], now);
       expect(p?.why, 'Cap nearly hit');
-      expect(p?.prompt, contains('dining cashback'));
+      expect(p?.prompt, contains('dining & delivery cashback'));
     });
 
     test('nothing pressing, or no due day set: generic prompts stay', () {

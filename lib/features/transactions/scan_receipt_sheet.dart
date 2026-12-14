@@ -206,12 +206,17 @@ class _ScanReceiptSheetState extends ConsumerState<ScanReceiptSheet> {
                       ],
                     ),
                   ),
-                  Text(
-                    r.totalMinor == null
-                        ? 'Total not read'
-                        : 'AED ${(r.totalMinor! / 100).toStringAsFixed(2)}',
-                    style: context.tt.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  // Flexible so large text wraps the total instead of
+                  // overflowing the card (31px at 2x, #427 CI).
+                  Flexible(
+                    child: Text(
+                      r.totalMinor == null
+                          ? 'Total not read'
+                          : 'AED ${(r.totalMinor! / 100).toStringAsFixed(2)}',
+                      textAlign: TextAlign.end,
+                      style: context.tt.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
