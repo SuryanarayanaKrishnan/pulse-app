@@ -1391,7 +1391,7 @@ AnswerCard? dueSoonCard(
       AnswerFilter('Due this week', 7),
     ],
     followUps: const [
-      'Which subscriptions can I cancel?',
+      'Which subscriptions should I look at?',
       'What is my cashback so far?',
     ],
   );
@@ -1450,7 +1450,7 @@ AnswerCard? subscriptionsCard(List<SubLine> subs, DateTime now) {
       AnswerFilter('Due in 30 days', 30),
     ],
     followUps: const [
-      'Which subscriptions can I cancel?',
+      'Which subscriptions should I look at?',
       'What is due this week?',
     ],
     totalLabel: 'Per month',
@@ -1682,7 +1682,7 @@ AnswerCard? benefitsCard(
                   : soon == 1
                   ? 'expires tomorrow'
                   : 'expires in $soon days'}'
-              '${atRisk > 0 ? ' · at least ${_money(atRisk / 100)} at risk' : ''}'
+              '${atRisk > 0 ? ' · at least AED ${(atRisk / 100).round()} at risk' : ''}'
         : '${live.length} ${all ? 'benefit' : benefitKindTitle(kind).toLowerCase()}'
               '${live.length == 1 ? '' : 's'} on your cards'
               '${live.length > shown.length ? ' · showing ${shown.length}' : ''}',

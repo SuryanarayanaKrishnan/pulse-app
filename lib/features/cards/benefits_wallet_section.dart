@@ -154,17 +154,41 @@ class BenefitsWalletSection extends ConsumerWidget {
               now,
             ),
           ],
-          if (!_single && wallet.lounge.isNotEmpty) ...[
+          // Kind shelves show what the lead shelves did not — the same
+          // row twice is clutter, not a wallet.
+          if (!_single &&
+              wallet.lounge.where((b) => !_shown(wallet, b)).isNotEmpty) ...[
             const SectionHeader('Lounge'),
-            _rows(context, ref, wallet.lounge, now),
+            _rows(
+              context,
+              ref,
+              wallet.lounge.where((b) => !_shown(wallet, b)).toList(),
+              now,
+            ),
           ],
-          if (!_single && wallet.vouchers.isNotEmpty) ...[
+          if (!_single &&
+              wallet.vouchers.where((b) => !_shown(wallet, b)).isNotEmpty) ...[
             const SectionHeader('Vouchers'),
-            _rows(context, ref, wallet.vouchers, now),
+            _rows(
+              context,
+              ref,
+              wallet.vouchers.where((b) => !_shown(wallet, b)).toList(),
+              now,
+            ),
           ],
-          if (wallet.pointsAndCashback.isNotEmpty) ...[
+          if (wallet.pointsAndCashback
+              .where((b) => !_shown(wallet, b))
+              .isNotEmpty) ...[
             const SectionHeader('Points and cashback cap'),
-            _rows(context, ref, wallet.pointsAndCashback.take(5).toList(), now),
+            _rows(
+              context,
+              ref,
+              wallet.pointsAndCashback
+                  .where((b) => !_shown(wallet, b))
+                  .take(5)
+                  .toList(),
+              now,
+            ),
           ],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
@@ -186,6 +210,19 @@ class BenefitsWalletSection extends ConsumerWidget {
       ],
     );
   }
+
+  /// Already rendered in a lead shelf (expiring / ready / close, as
+  /// actually shown after their take(5) caps).
+  bool _shown(BenefitsWallet wallet, BenefitItem b) =>
+      wallet.expiringSoon.take(5).any((x) => x.id == b.id) ||
+      wallet.ready
+          .where((x) => !wallet.expiringSoon.contains(x))
+          .take(5)
+          .any((x) => x.id == b.id) ||
+      wallet.close
+          .where((x) => !wallet.expiringSoon.contains(x))
+          .take(5)
+          .any((x) => x.id == b.id);
 
   Widget _rows(
     BuildContext context,
