@@ -135,8 +135,10 @@ class GoalRow extends StatelessWidget {
       leading: GoalIcon(v.record.iconKey, kind: v.record.kind, size: 36),
       title: v.record.name,
       subtitle: '$line · $status',
-
-      chevron: true,
+      subtitleColor: behind ? c.warning : null,
+      // No chevron: the progress ring already ends the row, and two
+      // trailing marks compete. The whole row still taps through.
+      chevron: false,
       onTap: onTap ?? () => context.push('${Routes.goals}/${v.id}'),
       trailing: ProgressRing(
         progress: s.progress,

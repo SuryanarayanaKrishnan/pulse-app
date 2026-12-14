@@ -791,6 +791,19 @@ class _Bubble extends StatelessWidget {
               ),
             ],
             if (!line.mine) _HowWorked(line: line),
+            // Plain answers get the correction chip too: "How I worked
+            // this out" tells people to tap it, so it must exist here,
+            // not only under structured cards.
+            if (!line.mine &&
+                line.proposals.isEmpty &&
+                line.checks.isNotEmpty) ...[
+              const SizedBox(height: Space.sm),
+              Pill(
+                'That’s not right',
+                icon: Icons.flag_outlined,
+                onTap: onCorrect,
+              ),
+            ],
           ],
         ),
       ),
@@ -956,10 +969,10 @@ class _AnswerCardViewState extends State<_AnswerCardView> {
                         ),
                 ),
                 if (r.kind == AnswerRowKind.bank)
-                  BankMark(
+                  BankPlate(
                     issuer:
                         r.issuer ?? r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                    size: 36,
+                    height: 30,
                   )
                 else if (r.kind == AnswerRowKind.other)
                   // A category row (spend by category) shows that
