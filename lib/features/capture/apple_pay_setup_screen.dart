@@ -134,6 +134,7 @@ class _ApplePaySetupScreenState extends ConsumerState<ApplePaySetupScreen>
         appBar: AppBar(
           title: const Text('Auto-capture'),
           leading: IconButton(
+            tooltip: 'Back',
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
             onPressed: () => context.popOrHome(),
           ),

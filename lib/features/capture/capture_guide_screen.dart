@@ -176,6 +176,7 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
         title: Text(CapturePath.of(_src).title),
         leading: IconButton(
           key: const Key('guide_close'),
+          tooltip: 'Close guide',
           icon: const Icon(Icons.close_rounded),
           onPressed: () => _leave(false),
         ),
@@ -187,6 +188,8 @@ class _CaptureGuideScreenState extends ConsumerState<CaptureGuideScreen> {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: (i + 1) / steps.length,
+              semanticsLabel: 'Guide progress',
+              semanticsValue: 'Step ${i + 1} of ${steps.length}',
               minHeight: 4,
               backgroundColor: c.border,
               color: c.accent,

@@ -240,6 +240,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                   ),
                   IconButton(
                     key: const Key('assistant_send'),
+                    tooltip: chat.busy ? 'Working' : 'Send',
                     icon: chat.busy
                         ? const SizedBox(
                             width: 18,

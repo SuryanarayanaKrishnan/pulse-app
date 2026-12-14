@@ -60,10 +60,21 @@ class GoalsScreen extends ConsumerWidget {
                   message:
                       'Save for a car or a trip, build an emergency fund, or pay a card down. '
                       'Each goal sets a little aside from Safe to spend, so you can see it working.',
-                  action: PrimaryButton(
-                    label: 'Set a goal',
-                    expand: false,
-                    onPressed: () => newGoal(context),
+                  action: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PrimaryButton(
+                        label: 'Set a goal',
+                        expand: false,
+                        onPressed: () => newGoal(context),
+                      ),
+                      const SizedBox(height: Space.sm),
+                      TextAction(
+                        'Pay down a card instead',
+                        key: const Key('goals_empty_paydown'),
+                        onTap: () => newGoal(context, kind: GoalKind.paydown),
+                      ),
+                    ],
                   ),
                 );
               }

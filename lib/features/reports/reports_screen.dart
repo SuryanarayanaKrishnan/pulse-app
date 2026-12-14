@@ -219,6 +219,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               message: view == ReportView.member
                   ? 'Members appear here once they share payments with the household.'
                   : 'Pick another month, or a longer range.',
+              action: view == ReportView.category && span == ReportSpan.month
+                  ? PrimaryButton(
+                      label: 'See last 3 months',
+                      key: const Key('reports_empty_3m'),
+                      expand: false,
+                      onPressed: () {
+                        setState(() => _selected = null);
+                        ref
+                            .read(reportSpanProvider.notifier)
+                            .set(ReportSpan.m3);
+                      },
+                    )
+                  : null,
             )
           else ...[
             const SectionHeader('Where it went'),

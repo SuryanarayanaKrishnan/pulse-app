@@ -59,10 +59,11 @@ class SubscriptionsList extends ConsumerWidget {
           message:
               'Netflix, Spotify, a gym and the like show up here after a charge or two, '
               'with a reminder before each renewal.',
-          action: TextAction(
-            'Add a subscription',
+          action: PrimaryButton(
+            label: 'Add a subscription',
             key: const Key('subs_add_empty'),
-            onTap: () => showSubscriptionEditor(context),
+            expand: false,
+            onPressed: () => showSubscriptionEditor(context),
           ),
         ),
       );
