@@ -223,6 +223,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     ];
     // Spent, Bills, Moved, Money in: only the kinds this ledger has.
     final usedKinds = {for (final t in all) activityKindOf(t)};
+    // Known-empty only once loaded, so the chrome does not flash away
+    // while the first read is in flight.
+    final knownEmpty = txs.value != null && all.isEmpty;
     final kinds = [
       for (final k in ActivityKind.values)
         if (usedKinds.contains(k)) k,
@@ -244,7 +247,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               : context.popOrHome(),
         ),
         actions: [
-          if (!_calendar)
+          if (!_calendar && !knownEmpty)
             TextButton(
               key: const Key('activity_pick_toggle'),
               onPressed: () =>
@@ -323,64 +326,67 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               onChanged: (v) => setState(() => _calendar = v),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-            child: TextField(
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: 'Search',
-                prefixIcon: Icon(Icons.search_rounded, color: c.textTertiary),
+          if (!knownEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Search',
+                  prefixIcon: Icon(Icons.search_rounded, color: c.textTertiary),
+                ),
               ),
             ),
-          ),
-          SizedBox(
-            height: 60,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.gutter,
-                // 60 - 2 x 8 leaves the pills their full 44pt height.
-                vertical: Space.sm,
-              ),
-              children: [
-                Pill(
-                  'All',
-                  selected: _catId == null && !_manualOnly && _kind == null,
-                  onTap: () => setState(() {
-                    _catId = null;
-                    _manualOnly = false;
-                    _kind = null;
-                  }),
+            SizedBox(
+              height: 60,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.gutter,
+                  // 60 - 2 x 8 leaves the pills their full 44pt height.
+                  vertical: Space.sm,
                 ),
-                for (final k in kinds) ...[
-                  const SizedBox(width: Space.sm),
+                children: [
                   Pill(
-                    k.label,
-                    key: Key('activity_kind_${k.name}'),
-                    selected: _kind == k,
-                    onTap: () => setState(() => _kind = _kind == k ? null : k),
+                    'All',
+                    selected: _catId == null && !_manualOnly && _kind == null,
+                    onTap: () => setState(() {
+                      _catId = null;
+                      _manualOnly = false;
+                      _kind = null;
+                    }),
                   ),
-                ],
-                const SizedBox(width: Space.sm),
-                Pill(
-                  'Manual',
-                  selected: _manualOnly,
-                  onTap: () => setState(() => _manualOnly = !_manualOnly),
-                ),
-                for (final cat in chips) ...[
-                  const SizedBox(width: Space.sm),
-                  Pill(
-                    cat.label,
-                    selected: _catId == cat.id,
-                    onTap: () => setState(
-                      () => _catId = _catId == cat.id ? null : cat.id,
+                  for (final k in kinds) ...[
+                    const SizedBox(width: Space.sm),
+                    Pill(
+                      k.label,
+                      key: Key('activity_kind_${k.name}'),
+                      selected: _kind == k,
+                      onTap: () =>
+                          setState(() => _kind = _kind == k ? null : k),
                     ),
+                  ],
+                  const SizedBox(width: Space.sm),
+                  Pill(
+                    'Manual',
+                    selected: _manualOnly,
+                    onTap: () => setState(() => _manualOnly = !_manualOnly),
                   ),
+                  for (final cat in chips) ...[
+                    const SizedBox(width: Space.sm),
+                    Pill(
+                      cat.label,
+                      selected: _catId == cat.id,
+                      onTap: () => setState(
+                        () => _catId = _catId == cat.id ? null : cat.id,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
           Expanded(
             child: AsyncView<List<Transaction>>(
               value: txs,
@@ -402,7 +408,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     title: 'Your spending will show up here',
                     message:
                         'Card alerts, bank texts and statements land here on their own. '
-                        'Spent cash? Add it from the menu at the top.',
+                        'Spent cash? Add it with the Add button on Home or Budget.',
                   );
                 }
                 if (f.isEmpty) {

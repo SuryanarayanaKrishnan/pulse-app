@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/router/router.dart';
+import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
@@ -38,7 +39,9 @@ class BudgetScreen extends ConsumerWidget {
         body: SafeArea(
           bottom: false,
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 120),
+            padding: EdgeInsets.only(
+              bottom: AppShellItems.scrollClearance(context),
+            ),
             children: [
               ScreenHeader(
                 showSettings: true,
