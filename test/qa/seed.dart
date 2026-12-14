@@ -1,3 +1,4 @@
+import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
 
@@ -50,6 +51,7 @@ Future<void> seedTypical(QaApp app) async {
     final cats = await repo.categories();
     SpendCategory cat(String id) =>
         cats.firstWhere((c) => c.id == id, orElse: () => cats.first);
+    var minute = 0;
     for (final (m, a, c) in [
       ('Carrefour', 312.4, 'groceries'),
       ('Talabat', 64.0, 'dining'),
@@ -60,7 +62,16 @@ Future<void> seedTypical(QaApp app) async {
       ('ADNOC', 150.0, 'transport'),
       ('Netflix', 55.0, 'entertainment'),
     ]) {
-      await repo.addManualTransaction(merchant: m, amount: a, category: cat(c));
+      // Distinct times today (the pinned golden day in screenshot tests):
+      // identical timestamps order by random id and shuffle Activity
+      // between runs.
+      final today = AppClock.now();
+      await repo.addManualTransaction(
+        merchant: m,
+        amount: a,
+        category: cat(c),
+        date: DateTime(today.year, today.month, today.day, 9, minute++),
+      );
     }
   });
   // Everything that read the repository before the seed reads it again.
