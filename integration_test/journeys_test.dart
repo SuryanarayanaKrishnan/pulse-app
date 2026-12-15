@@ -137,7 +137,8 @@ void main() {
           await qa.tap(notNow, 'Not now on sign-in');
         }
       }
-      // The setup list: do the cards and past months, skip the rest.
+      // The setup list: do last month (history first, #449) and the cards,
+      // skip the rest.
       var addedCard = false;
       var statement = false;
       for (var step = 0; step < 30; step++) {
@@ -195,7 +196,9 @@ void main() {
               .map((e) => (e.widget as Text).data ?? '')
               .join();
           if ((label.contains('cards') && !addedCard) ||
-              (label.contains('past months') && !statement)) {
+              ((label.contains('last month') ||
+                      label.contains('past months')) &&
+                  !statement)) {
             await qa.shot('list');
             await qa.tap(next, label);
           } else {
@@ -302,13 +305,16 @@ void main() {
     await journey('manual_add', () async {
       await qa.tapKey('quick_add_manual', what: 'Type it (behind the "+")');
       await qa.see(find.text('Add a payment'), 'the Add a payment sheet');
-      await qa.type(qa.fieldWithHint('Amount'), '42.50', 'amount');
-      await qa.tap(find.widgetWithText(ChoiceChip, 'Groceries'), 'Groceries');
+      // Merchant first, then the amount (#427/#451): typing a known shop
+      // can set the category, so Groceries is tapped after both.
       await qa.type(
-        qa.fieldWithHint('Paid to (optional)'),
+        find.byKey(const Key('manual_merchant')),
         'Spinneys',
         'paid to',
       );
+      await qa.type(find.byKey(const Key('manual_amount')), '42.50', 'amount');
+      await qa.hideKeyboard();
+      await qa.tap(find.widgetWithText(ChoiceChip, 'Groceries'), 'Groceries');
       await qa.hideKeyboard();
       // Paid with: optional, the cards in the wallet.
       final paidWith = find.byKey(const Key('manual_paid_with'));
