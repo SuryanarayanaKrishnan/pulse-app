@@ -16,6 +16,8 @@ import '../../../core/utils/app_clock.dart';
 import '../../../data/providers.dart';
 import '../../../data/splits_util.dart';
 import '../../cards/card_glance_section.dart';
+import '../../cards/card_widgets.dart' show cardName;
+import '../../../core/widgets/bank_mark.dart';
 import '../../transactions/tx_detail_sheet.dart';
 import '../../transactions/tx_tile.dart';
 import '../../tour/tab_tip.dart';
@@ -33,7 +35,6 @@ import '../../why/why_sheet.dart';
 import '../../../data/why_number.dart';
 import '../home_extras.dart';
 import '../home_sheets.dart';
-import '../home_band.dart';
 import 'dashboard_layout.dart';
 import 'top_merchants.dart';
 import '../../coach/coach.dart';
@@ -191,12 +192,12 @@ double todayPace({required double spentToday, required double remainingToday}) {
   return (spentToday / allowance).clamp(0.0, 1.0).toDouble();
 }
 
-/// Home's one dominant number. Safe to spend sits on the only tinted surface
-/// on the screen, with today's pace under it, so the daily question — "can I
-/// spend this?" — is answered before anything else competes for attention.
-/// Everything that used to queue as small print under the number (what comes
-/// off, when later bills land, how it is worked out) stays, inside the hero,
-/// in that order.
+/// Home's one dominant number, set plainly on the page: a quiet label, the
+/// figure large in ink with "AED" small beside it, one sentence, and today's
+/// pace as a thin bar. No band and no card: the whitespace around it is what
+/// makes it the first thing read. Everything that used to queue as small
+/// print under the number (what comes off, when later bills land, how it is
+/// worked out) stays, quieter, in that order.
 class _SafeHero extends ConsumerWidget {
   const _SafeHero(this.v, {required this.onTap});
   final SafeToSpend v;
@@ -223,173 +224,179 @@ class _SafeHero extends ConsumerWidget {
         : '${Money.aed(v.available, decimals: false)} free '
               '${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} (${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})'}'
               ', after bills, card dues and goals';
-    // On the Home band the hero is the band: no card of its own, the
-    // number larger, the label and lines in the band's own white.
-    final band = HomeBandScope.of(context);
+    final over = none || pace >= 1;
+    final muted = c.textSecondary;
     return Padding(
-      padding: band
-          ? EdgeInsets.zero
-          : const EdgeInsets.fromLTRB(Space.gutter, Space.sm, Space.gutter, 0),
-      child: SurfaceCard(
-        key: const Key('safe_hero'),
-        color: band
-            ? const Color(0x00000000)
-            : c.accent.withValues(alpha: c.isDark ? 0.16 : 0.07),
-        borderColor: band
-            ? null
-            : c.accent.withValues(alpha: c.isDark ? 0.35 : 0.18),
-        padding: band
-            ? const EdgeInsets.fromLTRB(
-                Space.gutter,
-                Space.xs,
-                Space.gutter,
-                Space.md,
-              )
-            : const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.md),
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Safe pace per day',
-              style: context.tt.titleSmall?.copyWith(color: c.textSecondary),
-            ),
-            const SizedBox(height: Space.xs),
-            Semantics(
-              button: true,
-              hint: 'Shows the payments behind this number',
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: band
-                    ? _BandAmount(
-                        v.today,
-                        color: none ? c.warning : c.textPrimary,
-                      )
-                    : AmountText(
-                        v.today,
-                        size: 42,
-                        weight: FontWeight.w700,
-                        color: none ? c.warning : c.ink,
-                      ),
-              ),
-            ),
-            const SizedBox(height: Space.sm),
-            Text(
-              caption,
-              key: nothing && !none ? const Key('hero_nothing_promised') : null,
-              style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
-            ),
-            if (budget != null) ...[
-              const SizedBox(height: Space.md),
-              Meter(
-                key: const Key('hero_today_pace'),
-                value: pace,
-                color: none || pace >= 1 ? c.warning : c.accent,
-                height: band ? 4 : 6,
-              ),
-              const SizedBox(height: Space.sm),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      key: const Key('safe_hero'),
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.xl,
+        Space.gutter,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The label and the number are one target: tap either to see how
+          // the figure is worked out.
+          Semantics(
+            button: true,
+            hint: 'Shows the payments behind this number',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      spentTodayLine(budget) ??
-                          'Nothing spent yet today — the full amount is yours.',
-                      key: const Key('hero_spent_today'),
-                      style: context.tt.bodySmall?.copyWith(
-                        color: c.textSecondary,
-                      ),
+                  Text(
+                    'Safe pace per day',
+                    style: context.tt.bodyLarge?.copyWith(
+                      color: muted,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  if (spent > 0) ...[
-                    const SizedBox(width: Space.sm),
-                    Text(
-                      '${(pace * 100).round()}% used',
-                      style: context.tt.bodySmall?.copyWith(
-                        color: c.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  const SizedBox(height: Space.xs),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: CurrencyFigure(
+                      v.today,
+                      key: const Key('hero_band_amount'),
+                      size: 64,
+                      color: none ? c.warning : c.textPrimary,
                     ),
-                  ],
+                  ),
                 ],
               ),
-            ],
-            const SizedBox(height: Space.md),
-            Divider(height: 1, color: c.border),
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            caption,
+            key: nothing && !none ? const Key('hero_nothing_promised') : null,
+            style: context.tt.bodyLarge?.copyWith(
+              color: c.textPrimary.withValues(alpha: 0.86),
+              fontSize: 15,
+              height: 1.4,
+            ),
+          ),
+          if (budget != null) ...[
+            const SizedBox(height: Space.lg),
+            _PaceBar(
+              key: const Key('hero_today_pace'),
+              value: pace,
+              over: over,
+            ),
             const SizedBox(height: Space.sm),
-            _HeroFooter(v, nothingInCaption: nothing && !none),
-            Semantics(
-              button: true,
-              child: GestureDetector(
-                key: const Key('hero_how'),
-                behavior: HitTestBehavior.opaque,
-                onTap: onTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 36),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'How is this worked out',
-                          style: context.tt.labelLarge!.copyWith(
-                            color: c.accent,
-                          ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    spentTodayLine(budget) ??
+                        'Nothing spent yet today — the full amount is yours.',
+                    key: const Key('hero_spent_today'),
+                    style: context.tt.bodySmall?.copyWith(color: muted),
+                  ),
+                ),
+                if (spent > 0) ...[
+                  const SizedBox(width: Space.md),
+                  Text(
+                    '${(pace * 100).round()}% used',
+                    style: context.tt.bodySmall?.copyWith(
+                      color: over ? c.warning : c.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const SizedBox(height: Space.md),
+          _HeroFooter(v, nothingInCaption: nothing && !none),
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              key: const Key('hero_how'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'How is this worked out',
+                        style: context.tt.labelLarge!.copyWith(
+                          color: c.accent,
+                          fontSize: 15,
                         ),
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: c.accent,
-                      ),
-                    ],
-                  ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: c.accent,
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// The band's number: the figure large with tabular digits, "AED" smaller
-/// on the same baseline so the eye lands on the amount, not the currency.
-class _BandAmount extends StatelessWidget {
-  const _BandAmount(this.value, {required this.color});
+/// Today's pace: a 6pt bar on a soft mint track, green while the day is on
+/// pace and amber only once today's allowance is used up.
+class _PaceBar extends StatelessWidget {
+  const _PaceBar({super.key, required this.value, required this.over});
   final double value;
-  final Color color;
+  final bool over;
 
   @override
   Widget build(BuildContext context) {
-    final text = Money.aed(value, decimals: false);
-    final cut = text.indexOf(' ');
-    final currency = cut < 0 ? '' : text.substring(0, cut);
-    final figure = cut < 0 ? text : text.substring(cut + 1);
-    final big = PulseTheme.amount(color, size: 56, weight: FontWeight.w600)
-        .copyWith(
-          letterSpacing: -1.5,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        );
-    final small = PulseTheme.amount(
-      color.withValues(alpha: color.a * 0.72),
-      size: 20,
-      weight: FontWeight.w500,
+    final c = context.pc;
+    final track = Color.lerp(c.bg, c.accent, c.isDark ? 0.22 : 0.16)!;
+    final v = value.clamp(0.0, 1.0).toDouble();
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    Widget bar(double x) => Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: track),
+        FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: x,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: over ? c.warning : c.accent,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ),
+      ],
     );
-    return Text.rich(
-      TextSpan(
-        children: [
-          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
-          TextSpan(text: figure, style: big),
-        ],
+    return Semantics(
+      label: 'Today ${(v * 100).round()}% used',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: SizedBox(
+          height: 6,
+          child: reduced
+              ? bar(v)
+              : TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: v),
+                  duration: const Duration(milliseconds: 300),
+                  curve: Motion.curve,
+                  builder: (_, x, _) => bar(x),
+                ),
+        ),
       ),
-      key: const Key('hero_band_amount'),
-      maxLines: 1,
-      semanticsLabel: text,
-      // Large text: grows at most a little; the FittedBox keeps it in.
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
     );
   }
 }
@@ -1082,22 +1089,207 @@ class _RecentTile extends ConsumerWidget {
         padding: screenPad,
         child: Text('Activity unavailable', style: context.tt.bodyMedium),
       ),
-      data: (list) => _Section(
-        'Recent',
-        action: 'See all',
-        onAction: () => context.push(Routes.activity),
-        RowGroup(
-          indent: ListRow.leadingInset,
+      data: (list) {
+        final rows = [
+          for (final t in list.take(compact ? 2 : 3))
+            TxTile(
+              t,
+              onTap: () => showPulseSheet<void>(
+                context,
+                builder: (_) => TxDetailSheet(tx: t),
+              ),
+            ),
+        ];
+        if (compact) {
+          return _Section(
+            'Recent',
+            action: 'See all',
+            onAction: () => context.push(Routes.activity),
+            RowGroup(indent: ListRow.leadingInset, children: rows),
+          );
+        }
+        // Home's one primary card: the latest payments, then the card bills
+        // that come off next, in the same row rhythm.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final t in list.take(compact ? 2 : 3))
-              TxTile(
-                t,
-                onTap: () => showPulseSheet<void>(
-                  context,
-                  builder: (_) => TxDetailSheet(tx: t),
+            SectionHeader(
+              'Recent',
+              action: 'See all',
+              onAction: () => context.push(Routes.activity),
+            ),
+            const SizedBox(height: Space.xs),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: PrimaryCard(
+                key: const Key('home_today_card'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (rows.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(Space.lg),
+                        child: Text(
+                          'No payments yet. They show here as they come in.',
+                          style: context.tt.bodyMedium?.copyWith(
+                            color: context.pc.textSecondary,
+                          ),
+                        ),
+                      )
+                    else
+                      RowGroup(indent: ListRow.leadingInset, children: rows),
+                    const _NextBills(),
+                  ],
                 ),
               ),
+            ),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// The next card bills, at most two, under the latest payments. Headed
+/// "Coming off before payday" when they fall inside the safe-to-spend
+/// period, "Next up" when they land after it.
+class _NextBills extends ConsumerWidget {
+  const _NextBills();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
+    final dues =
+        [
+          for (final k in cards)
+            if (k.totalDue > 0 && k.hasDueDate) dueInfo(k),
+        ]..sort((a, b) {
+          // Soonest first; on the same day, the biggest bill first.
+          final d = a.daysLeft.compareTo(b.daysLeft);
+          return d != 0 ? d : b.totalDue.compareTo(a.totalDue);
+        });
+    if (dues.isEmpty) return const SizedBox.shrink();
+    final v = ref.watch(safeToSpendProvider).value;
+    final inside = v != null && dues.first.daysLeft <= v.daysLeft;
+    final heading = inside
+        ? 'Coming off before ${v.nextPayday == null ? 'month end' : 'payday'}'
+        : 'Next up';
+    return Column(
+      key: const Key('home_next_bills'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          child: Divider(height: 1, color: c.border.withValues(alpha: 0.7)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.md,
+            Space.gutter,
+            Space.xs,
+          ),
+          child: Text(
+            heading,
+            style: context.tt.labelMedium?.copyWith(
+              color: c.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        for (final d in dues.take(2)) _BillRow(d),
+        const SizedBox(height: Space.sm),
+      ],
+    );
+  }
+}
+
+/// One card bill: the issuer's mark, the card's name, a date chip in place
+/// of the category line, and the full amount.
+class _BillRow extends StatelessWidget {
+  const _BillRow(this.d);
+  final DueInfo d;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final tone = d.overdue
+        ? c.negative
+        : (d.daysLeft <= 2 ? c.warning : c.accent);
+    final chipFill = Color.lerp(c.surface, tone, c.isDark ? 0.2 : 0.12)!;
+    final when = d.overdue
+        ? 'Overdue'
+        : d.daysLeft == 0
+        ? 'Due today'
+        : 'Due ${DateFormat('d MMM').format(d.card.dueDate)}';
+    return Pressable(
+      onTap: () => context.go(Routes.cards),
+      child: Semantics(
+        button: true,
+        label:
+            '${cardName(d.card)}, ${Money.aed(d.totalDue, decimals: false)}, '
+            '${when.toLowerCase()}',
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.gutter,
+            vertical: Space.sm,
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: BankMark(issuer: d.card.issuer, size: 32),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      cardName(d.card),
+                      maxLines: context.largeText ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.bodyLarge?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.sm,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: chipFill,
+                        borderRadius: BorderRadius.circular(Radii.sm),
+                      ),
+                      child: Text(
+                        when,
+                        style: context.tt.labelSmall?.copyWith(
+                          color: tone,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              Text(
+                Money.aed(d.totalDue, decimals: false),
+                style: PulseTheme.amount(
+                  c.textPrimary,
+                  size: 16,
+                ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+            ],
+          ),
         ),
       ),
     );

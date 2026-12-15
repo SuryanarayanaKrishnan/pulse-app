@@ -544,7 +544,8 @@ class WhichCardRow extends ConsumerWidget {
         Space.gutter,
         0,
       ),
-      child: SurfaceCard(
+      // A soft tile, not a white card: one primary card per screen.
+      child: SoftTile(
         key: const Key('which-card-row'),
         padding: const EdgeInsets.symmetric(
           horizontal: Space.lg,

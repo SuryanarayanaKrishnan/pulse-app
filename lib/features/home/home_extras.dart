@@ -11,6 +11,7 @@ import '../../core/engine/review.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/router/router.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
@@ -33,13 +34,26 @@ import 'health_sheet.dart';
 /// so a person always knows where to check payments; it says "Nothing to
 /// review" when the list is empty.
 class ReviewTile extends ConsumerWidget {
-  const ReviewTile({super.key});
+  const ReviewTile({super.key, this.asTile = false});
+
+  /// Drawn as one of Home's two small tiles under the lead number.
+  final bool asTile;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final n = ref.watch(reviewCountProvider).value;
     if (n == null) return const SizedBox.shrink();
     final streak = streakLabel(ref.watch(reviewStreakProvider));
+    if (asTile) {
+      return HomeFactTile(
+        key: const ValueKey('review-card-home'),
+        label: 'Review',
+        value: n > 0 ? '$n to review' : 'Nothing to review',
+        sub: n > 0 ? 'Check them in one list' : (streak ?? 'All caught up'),
+        dot: n > 0 ? c.accent : null,
+        onTap: () => context.push(Routes.review),
+      );
+    }
     // Caught up is the daily-habit reward, not another card competing with
     // the hero: one quiet line. A queue that needs action keeps its card.
     if (n == 0) {
@@ -332,7 +346,8 @@ class TopInsight extends ConsumerWidget {
       topInsightFor(ref, skip: skip) ?? const SizedBox.shrink();
 }
 
-/// Home's "Today" block: yesterday in one sentence, then at most one card.
+/// Home's "Today" block: at most one card (yesterday's sentence is the
+/// Yesterday tile under the lead number now).
 /// Before this, up to five cards (capture setup, a tip, a bill, an overrun,
 /// items to review) could stack up on Home at once. Now they queue: a bill
 /// due soon first, then automatic capture (Pulse is only as good as what it
@@ -344,11 +359,6 @@ class TodaySlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.pc;
-    final txs = ref.watch(transactionsProvider).value;
-    final recap = txs == null
-        ? null
-        : dailyRecap(txs, today: toDubaiDate(AppClock.now()));
     final cards = ref.watch(myCardsProvider).value;
     // The "Upcoming bills and dues" widget already lists it.
     final bill = cards == null || skip.contains(DashKind.upcoming)
@@ -370,23 +380,7 @@ class TodaySlot extends ConsumerWidget {
     return Column(
       key: const Key('today_slot'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (recap != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
-              Space.md,
-              Space.gutter,
-              0,
-            ),
-            child: Text(
-              recap.line,
-              key: const Key('daily_recap'),
-              style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
-            ),
-          ),
-        card,
-      ],
+      children: [card],
     );
   }
 }
@@ -453,5 +447,169 @@ class _CalmOfferHostState extends ConsumerState<CalmOfferHost> {
       });
     }
     return const SizedBox.shrink();
+  }
+}
+
+/// Home's two small tiles under the lead number: what waits for a look, and
+/// yesterday in one figure. Side by side; stacked at large text.
+class HomeTiles extends StatelessWidget {
+  const HomeTiles({super.key, this.review = true});
+
+  /// False when Review is a Home widget of its own, so it is not drawn twice.
+  final bool review;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = [
+      if (review) const ReviewTile(asTile: true),
+      const YesterdayTile(),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.xl,
+        Space.gutter,
+        0,
+      ),
+      child: context.largeText || tiles.length == 1
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < tiles.length; i++) ...[
+                  if (i > 0) const SizedBox(height: Space.md),
+                  tiles[i],
+                ],
+              ],
+            )
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: tiles[0]),
+                  const SizedBox(width: Space.md),
+                  Expanded(child: tiles[1]),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// Yesterday in one figure: what was spent, on how many payments and where
+/// most of it went. Worked out on this phone by the Budget's spend rule.
+class YesterdayTile extends ConsumerWidget {
+  const YesterdayTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final txs = ref.watch(transactionsProvider).value;
+    if (txs == null) return const SizedBox.shrink();
+    final r = dailyRecap(txs, today: toDubaiDate(AppClock.now()));
+    final none = r.count == 0 || r.spent <= 0;
+    final sub = none
+        ? null
+        : [
+            '${r.count} ${r.count == 1 ? 'payment' : 'payments'}',
+            if (r.topMerchant != null) 'most at ${r.topMerchant}',
+          ].join(' · ');
+    return Semantics(
+      label: r.line,
+      excludeSemantics: true,
+      child: HomeFactTile(
+        key: const Key('daily_recap'),
+        label: 'Yesterday',
+        value: none ? 'Nothing spent' : Money.aed(r.spent, decimals: false),
+        sub: sub,
+        onTap: () => context.go(Routes.activity),
+      ),
+    );
+  }
+}
+
+/// A small fact on a soft tile: a 13 label over a 17 semibold value, and an
+/// optional quiet line under it.
+class HomeFactTile extends StatelessWidget {
+  const HomeFactTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.sub,
+    this.dot,
+    this.onTap,
+  });
+  final String label;
+  final String value;
+  final String? sub;
+
+  /// A small accent dot beside the label for something waiting.
+  final Color? dot;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return SoftTile(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.labelMedium?.copyWith(
+                      color: c.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (dot != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: dot,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              value,
+              maxLines: context.largeText ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.titleMedium?.copyWith(
+                color: c.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (sub != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                sub!,
+                maxLines: context.largeText ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.bodySmall?.copyWith(
+                  color: c.textSecondary,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

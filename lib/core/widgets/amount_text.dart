@@ -90,26 +90,38 @@ class HeroNumber extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: context.tt.bodyMedium),
+        Text(
+          label,
+          style: context.tt.bodyLarge!.copyWith(
+            color: context.pc.textSecondary,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const SizedBox(height: Space.xs),
+        // The calm lead figure: ink, not the tab's hue, with "AED" small
+        // and muted on the same baseline, the same family as Home's number.
         _tappable(
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: AmountText(
+            child: CurrencyFigure(
               value,
-              size: 40,
-              weight: FontWeight.w700,
+              size: 36,
               color:
-                  color ?? (value < 0 ? context.pc.negative : context.tabInk()),
+                  color ??
+                  (value < 0 ? context.pc.negative : context.pc.textPrimary),
             ),
           ),
         ),
         if (caption != null) ...[
-          const SizedBox(height: Space.xs),
+          const SizedBox(height: Space.sm),
           Text(
             caption!,
-            style: context.tt.bodyMedium!.copyWith(color: captionColor),
+            style: context.tt.bodyMedium!.copyWith(
+              color: captionColor ?? context.pc.textSecondary,
+              fontSize: 15,
+            ),
           ),
         ],
         // Every big number says, in words, that it can be opened. Tapping the
@@ -161,4 +173,71 @@ class HeroNumber extends StatelessWidget {
             child: child,
           ),
         );
+}
+
+/// A lead figure set the calm way: the number large in [color] with tabular
+/// digits and tight tracking, "AED" small and muted on the same baseline, so
+/// the eye lands on the amount, not the currency. Eases between values;
+/// with reduced motion the new value shows at once.
+class CurrencyFigure extends StatelessWidget {
+  const CurrencyFigure(
+    this.value, {
+    super.key,
+    this.size = 34,
+    this.color,
+    this.currencyColor,
+    this.decimals = false,
+  });
+
+  final double value;
+  final double size;
+  final Color? color;
+  final Color? currencyColor;
+  final bool decimals;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final ink = color ?? c.textPrimary;
+    final big = PulseTheme.amount(ink, size: size, weight: FontWeight.w600)
+        .copyWith(
+          letterSpacing: size >= 48 ? -1.5 : -0.6,
+          height: 1.05,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+    final small = PulseTheme.amount(
+      currencyColor ?? c.textTertiary,
+      size: (size * 0.32).clamp(13.0, 20.0).toDouble(),
+      weight: FontWeight.w600,
+    ).copyWith(letterSpacing: 0.2);
+    Widget text(double v) {
+      final full = Money.aed(v, decimals: decimals);
+      final cut = full.indexOf(' ');
+      final currency = cut < 0 ? '' : full.substring(0, cut);
+      final figure = cut < 0 ? full : full.substring(cut + 1);
+      return Text.rich(
+        TextSpan(
+          children: [
+            if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
+            TextSpan(text: figure, style: big),
+          ],
+        ),
+        maxLines: 1,
+        semanticsLabel: Money.aed(value, decimals: decimals),
+        // Large text grows the figure a little; callers wrap it in a
+        // FittedBox so it never runs off the screen.
+        textScaler: MediaQuery.textScalerOf(context)
+            .clamp(maxScaleFactor: 1.15),
+      );
+    }
+
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduced) return text(value);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: value, end: value),
+      duration: Motion.slow,
+      curve: Motion.curve,
+      builder: (_, v, _) => text(v),
+    );
+  }
 }

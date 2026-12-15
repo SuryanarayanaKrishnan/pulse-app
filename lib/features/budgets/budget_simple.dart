@@ -71,18 +71,15 @@ class BudgetSummaryCard extends StatelessWidget {
     final over = !noBudget && o.remaining < 0;
     final v = budgetVerdict(context, o);
     final days = '${o.daysLeft} ${o.daysLeft == 1 ? 'day' : 'days'} left';
-    // Rollout (calm ledger, living pulse): the one hero number sits on a
-    // verdict-tinted grouped surface, so Budget reads at a glance and the
-    // colour means money state — nothing else on the tab competes with it.
+    // The one hero number sits on the page itself, the same family as
+    // Home's: ink figure, quiet label. The verdict's colour lives in the
+    // pace bar and the dot, so colour still means money state only.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+      padding: EdgeInsets.zero,
       child: SurfaceCard(
         key: const Key('budget_hero_surface'),
-        color: Color.alphaBlend(
-          v.color.withValues(alpha: c.isDark ? 0.14 : 0.08),
-          c.surface,
-        ),
-        padding: const EdgeInsets.symmetric(vertical: Space.lg),
+        color: const Color(0x00000000),
+        padding: const EdgeInsets.only(top: Space.sm, bottom: Space.lg),
         child: HeroNumber(
           key: const Key('budget_summary'),
           label: noBudget
@@ -570,9 +567,7 @@ class _LineRow extends StatelessWidget {
                                 : '${Money.aed(left, decimals: false)} left',
                             softWrap: false,
                             style: PulseTheme.amount(
-                              s == LineStatus.over
-                                  ? c.negative
-                                  : c.textPrimary,
+                              s == LineStatus.over ? c.negative : c.textPrimary,
                               size: 15,
                             ),
                           ),

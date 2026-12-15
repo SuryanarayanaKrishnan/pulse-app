@@ -13,7 +13,6 @@ import 'dashboard/dashboard_editor.dart';
 import 'dashboard/dashboard_layout.dart';
 import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
-import 'home_band.dart';
 import 'home_extras.dart';
 import '../onboarding/everything_found_screen.dart' show EverythingFoundLink;
 import '../onboarding/setup_screen.dart' show SetupHomeCard, SetupHomePreview;
@@ -52,20 +51,14 @@ class HomeScreen extends ConsumerWidget {
     final greeting = now.hour < 12
         ? 'Good morning'
         : (now.hour < 18 ? 'Good afternoon' : 'Good evening');
-    // The lead number sits on a full-width band when it is the safe pace;
-    // a person who put another widget first, or is editing, keeps the plain
-    // page.
-    final banded =
-        !empty &&
-        !editing &&
-        widgets.isNotEmpty &&
-        widgets.first.kind == DashKind.safeToSpend;
-    final header = ScreenHeader(
-      greeting,
-      showSettings: !editing,
-      subtitle: DateFormat('EEEE d MMMM').format(now),
-      trailing: editing
-          ? [
+    // Home's own header is quieter than the other tabs': the date over a
+    // short greeting, so the safe-to-spend figure is the one large thing on
+    // the first screen. Editing keeps the plain title with its Done.
+    final Widget header = editing
+        ? ScreenHeader(
+            greeting,
+            subtitle: DateFormat('EEEE d MMMM').format(now),
+            trailing: [
               TextAction(
                 'Done',
                 onTap: () {
@@ -74,9 +67,9 @@ class HomeScreen extends ConsumerWidget {
                 },
               ),
               const SizedBox(width: Space.md),
-            ]
-          : null,
-    );
+            ],
+          )
+        : HomeHeader(greeting: greeting, date: now);
     return CoachHost(
       screen: CoachScreen.home,
       child: Scaffold(
@@ -97,23 +90,12 @@ class HomeScreen extends ConsumerWidget {
             },
             child: ListView(
               padding: EdgeInsets.only(
-                // The band runs up behind the status bar itself.
-                top: banded ? 0 : MediaQuery.paddingOf(context).top,
+                top: MediaQuery.paddingOf(context).top,
                 bottom: AppShellItems.scrollClearance(context),
               ),
               children: [
-                if (banded) ...[
-                  HomeBand(
-                    children: [
-                      header,
-                      DashTile(widgets[0], key: ValueKey(widgets[0].kind)),
-                    ],
-                  ),
-                  const CalmOfferHost(),
-                ] else ...[
-                  header,
-                  const CalmOfferHost(),
-                ],
+                header,
+                const CalmOfferHost(),
 
                 // Statement prompts mount in every Home state: they ask by
                 // themselves once (locked statement, unknown card), so an
@@ -136,28 +118,23 @@ class HomeScreen extends ConsumerWidget {
                     const DashboardEditor()
                   else ...[
                     for (var i = 0; i < widgets.length; i++) ...[
-                      if (!(banded && i == 0))
-                        DashTile(widgets[i], key: ValueKey(widgets[i].kind)),
-                      // The calm part of Home: which card to use and the one
-                      // insight worth knowing, right under the lead widget.
+                      DashTile(widgets[i], key: ValueKey(widgets[i].kind)),
                       if (i == 0) ...[
-                        // The daily habit group under the number: review,
-                        // yesterday, the one insight, which card to reach for.
-                        const SizedBox(height: Space.sm),
                         // Prompts never bury the lead number, but they must
                         // mount near it: Home's ListView is lazy, so a prompt
-                        // below Review/Today/Which-card may never build (and
-                        // never auto-ask) until the person scrolls.
+                        // below the cards may never build (and never
+                        // auto-ask) until the person scrolls.
                         const LockedStatementPrompt(),
                         const FoundCardPrompt(),
                         const EverythingFoundLink(),
-                        // Review always has its own row on Home, with its
-                        // count, right under the lead number. It used to
-                        // queue inside Today and vanished whenever capture
-                        // setup or a bill took the slot; under Today it sat
-                        // behind the floating Ask/Add buttons on an iPhone.
-                        if (!widgets.any((w) => w.kind == DashKind.review))
-                          const ReviewTile(),
+                        // Two small tiles right under the number: Review
+                        // (always on Home, with its count, so it never hides
+                        // behind the floating buttons) and yesterday.
+                        HomeTiles(
+                          review: !widgets.any(
+                            (w) => w.kind == DashKind.review,
+                          ),
+                        ),
                         // Before-you-pay outranks the rotating insight: it is
                         // the decision Home is opened for, several times a day.
                         const WhichCardRow(),
@@ -169,7 +146,7 @@ class HomeScreen extends ConsumerWidget {
                       const LockedStatementPrompt(),
                       const FoundCardPrompt(),
                       const EverythingFoundLink(),
-                      const ReviewTile(),
+                      const HomeTiles(),
                       const WhichCardRow(),
                       const TodaySlot(),
                     ],
