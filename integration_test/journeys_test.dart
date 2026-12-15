@@ -220,6 +220,9 @@ void main() {
           }
         }
       }
+      // Home may ask about a card the statement named (#449 history first).
+      await qa.wait(const Duration(seconds: 2));
+      for (var i = 0; i < 5 && await qa.answerPrompts(); i++) {}
       await qa.see(home, 'Home with the Add button', tappable: true);
       await qa.shot('home');
       final session = qa.c.read(sessionProvider);
