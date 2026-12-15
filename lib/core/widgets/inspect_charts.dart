@@ -38,25 +38,31 @@ class ChartReadout extends StatelessWidget {
             runSpacing: Space.xs,
             children: [
               for (final (name, value, color) in items)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Dot(color, size: 7),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
+                // A long figure at large text ("Saved AED 11,618 · 47%")
+                // is wider than a narrow phone: scale the whole item down
+                // a touch rather than squeeze the name to nothing and
+                // overflow the row (#459 CI).
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Dot(color, size: 7),
+                      const SizedBox(width: 6),
+                      Text(
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.bodySmall,
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      value,
-                      style: PulseTheme.amount(c.textPrimary, size: 13),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        value,
+                        style: PulseTheme.amount(c.textPrimary, size: 13),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),

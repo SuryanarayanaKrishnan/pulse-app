@@ -113,7 +113,9 @@ void main() {
         expect(find.text('Spent this month'), findsNothing);
         expect(find.textContaining('Fixed 2'), findsOneWidget);
         expect(find.textContaining('Flexible 7'), findsOneWidget);
-        expect(find.textContaining('Non-monthly 2'), findsOneWidget);
+        // #439: the demo plan mirrors the sample Budget lines, so travel
+        // is its only sinking fund (education had no Budget line).
+        expect(find.textContaining('Non-monthly 1'), findsOneWidget);
         // Flexible is showing; the pool is described.
         expect(find.byKey(const Key('rows_flexible')), findsOneWidget);
         await reveal(tester, find.textContaining('Fixed 2'));
@@ -129,8 +131,8 @@ void main() {
       'Non-monthly shows sinking funds with the cycle glyph and what has been carried in',
       (tester) async {
         await pumpBudget(tester, Rec());
-        await reveal(tester, find.textContaining('Non-monthly 2'));
-        await tester.tap(find.textContaining('Non-monthly 2'));
+        await reveal(tester, find.textContaining('Non-monthly 1'));
+        await tester.tap(find.textContaining('Non-monthly 1'));
         await settle(tester);
         expect(find.byKey(const Key('rows_nonmonthly')), findsOneWidget);
         expect(find.byKey(const Key('cycle_travel')), findsOneWidget);
@@ -294,8 +296,8 @@ void main() {
         expect(find.textContaining('AED 100 a month'), findsOneWidget);
         await tester.tap(find.byKey(const Key('plan_save')));
         await settle(tester);
-        await reveal(tester, find.textContaining('Non-monthly 3'));
-        await tester.tap(find.textContaining('Non-monthly 3'));
+        await reveal(tester, find.textContaining('Non-monthly 2'));
+        await tester.tap(find.textContaining('Non-monthly 2'));
         await settle(tester);
         expect(find.byKey(const Key('plan_shopping')), findsOneWidget);
         expect(find.byKey(const Key('cycle_shopping')), findsOneWidget);

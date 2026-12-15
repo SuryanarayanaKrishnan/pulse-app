@@ -220,6 +220,9 @@ class _CardMatchTile extends ConsumerWidget {
       key: Key('match_tile_${s.id}'),
       icon: Icons.credit_card_rounded,
       label: s.accountLabel,
+      // Two lines: one cut card names to "Emirates NBD Cur…", so two
+      // cards from one bank could not be told apart (#440).
+      labelMaxLines: 2,
       value: r == null
           ? '–'
           : filled

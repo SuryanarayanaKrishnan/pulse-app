@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/haptics.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
+import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../tour/tour_progress.dart';
 import 'coach_copy.dart';
 import 'coach_pack.dart';
@@ -95,10 +96,14 @@ class _CoachHostState extends ConsumerState<CoachHost> {
     if (!tour.loaded || !tour.tourSeen) return;
     if (!_visible) return;
     _scheduled = true;
-    // The walkthrough replaces this tab's one-line tip.
+    // The walkthrough replaces this tab's one-line tip: mark it seen and
+    // take it down if it is already up, so the two never stack (#438).
     final tab = _tipTab;
     if (tab != null) {
       ref.read(tourProgressProvider.notifier).markTipSeen(tab);
+      if (ref.read(tipControllerProvider).shown == tab) {
+        ref.read(tipControllerProvider.notifier).hide();
+      }
     }
     _timer = Timer(widget.delay, () {
       _scheduled = false;
