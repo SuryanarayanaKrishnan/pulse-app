@@ -51,6 +51,27 @@ String ago(DateTime t, {DateTime? now}) {
   return '$days ${days == 1 ? 'day' : 'days'} ago';
 }
 
+/// Own/owe consequence under the net-worth hero, from the same asset list
+/// the tiles use. Null when there is nothing to explain yet.
+String? wealthOwnOweLine(List<Asset> list) {
+  if (list.isEmpty) return null;
+  var own = 0.0, owe = 0.0;
+  for (final a in list) {
+    if (a.isLiability) {
+      owe += a.value;
+    } else {
+      own += a.value;
+    }
+  }
+  if (own <= 0 && owe <= 0) return null;
+  final base =
+      'You own ${Money.aedCompact(own)} · You owe ${Money.aedCompact(owe)}';
+  if (owe > 0 && own > 0) {
+    return '$base · debt is ${(owe / own * 100).round()}% of what you own';
+  }
+  return owe <= 0 ? '$base · nothing owed' : base;
+}
+
 class WealthScreen extends ConsumerWidget {
   const WealthScreen({super.key});
 
@@ -105,18 +126,42 @@ class WealthScreen extends ConsumerWidget {
                 if (nw != null) ...[
                   CoachTarget(
                     id: 'hero',
-                    child: HeroNumber(
-                      label: 'Total worth',
-                      value: nw.total,
-                      onTap: () => showNetWorthWhy(context),
-                      caption: nw.changePct.abs() < 0.05
-                          ? 'No change this month'
-                          : '${nw.changePct > 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
-                      captionColor: nw.changePct.abs() < 0.05
-                          ? c.textSecondary
-                          : nw.changePct > 0
-                          ? c.positive
-                          : c.negative,
+                    child: Container(
+                      key: const Key('wealth_hero'),
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: Space.gutter,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: Space.lg),
+                      decoration: BoxDecoration(
+                        color: c.tabWash(PulseTab.wealth),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: HeroNumber(
+                        label: 'Total worth',
+                        value: nw.total,
+                        onTap: () => showNetWorthWhy(context),
+                        caption: nw.changePct.abs() < 0.05
+                            ? 'No change this month'
+                            : '${nw.changePct > 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
+                        captionColor: nw.changePct.abs() < 0.05
+                            ? c.textSecondary
+                            : nw.changePct > 0
+                            ? c.positive
+                            : c.negative,
+                        footer: switch (wealthOwnOweLine(
+                          assets.value ?? const [],
+                        )) {
+                          final line? => Text(
+                            line,
+                            key: const Key('wealth_own_owe'),
+                            style: context.tt.bodyMedium!.copyWith(
+                              color: c.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          null => null,
+                        },
+                      ),
                     ),
                   ),
                   // No gold, funds or stocks yet: a price-estimate line
@@ -351,6 +396,46 @@ class _Body extends ConsumerWidget {
       children: [
         // The grid includes the "You owe" tile, so it cannot sit under
         // "What you own"; the own/owe split has its own header below.
+        if (allocated.isNotEmpty) ...[
+          const SectionHeader('Where it sits'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.md,
+              Space.gutter,
+              Space.sm,
+            ),
+            child: StackedBar(
+              key: const Key('wealth_allocation_glance'),
+              height: 10,
+              slices: [
+                for (final k in allocated)
+                  ChartSlice(k.label, sum(k), tints[k]!),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+            child: Wrap(
+              spacing: Space.md,
+              runSpacing: 4,
+              children: [
+                for (final k in allocated)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Dot(tints[k]!, size: 8),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
+                        style: context.tt.bodySmall,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
         const SectionHeader('Your money by type'),
         SummaryGrid(
           key: const Key('wealth-grid'),
