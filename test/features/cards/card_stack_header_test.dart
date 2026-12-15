@@ -50,4 +50,34 @@ void main() {
       findsWidgets,
     );
   });
+
+  // Regression (#473): "Compare cards" beside "Your cards" wrapped the
+  // section title to two lines, pushing the stack down until the first
+  // issuer's centre sat under the floating pill — tapping the card ran
+  // the pill's voice shortcut instead of opening card detail.
+  testWidgets('Your cards header stays one line, clear of the pill', (
+    tester,
+  ) async {
+    await pumpCards(tester);
+    final title = tester.getRect(find.text('Your cards'));
+    final action = tester.getRect(find.text('Compare cards'));
+    expect(
+      title.height,
+      lessThanOrEqualTo(action.height + 44),
+      reason: 'title $title vs action $action',
+    );
+    // One line: no taller than the action's own line box by a line.
+    expect(title.height, lessThan(40), reason: 'title wrapped: $title');
+    final pill = find.byKey(const Key('quick_shortcut'));
+    expect(pill, findsOneWidget);
+    final issuer = find.byKey(const Key('card_face_issuer')).first;
+    expect(
+      tester.getRect(pill).contains(tester.getCenter(issuer)),
+      isFalse,
+      reason:
+          'issuer centre ${tester.getCenter(issuer)} under pill '
+          '${tester.getRect(pill)}',
+    );
+    expect(issuer.hitTestable(), findsOneWidget);
+  });
 }
