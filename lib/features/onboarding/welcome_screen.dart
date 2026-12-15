@@ -93,22 +93,25 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         // same colour as the launch screen, so nothing flashes.
         opacity: measured ? 1 : 0,
         child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
-                child: IntrinsicHeight(
-                  child: AnimatedBuilder(
-                    animation: _in,
-                    builder: (context, _) {
-                      final move = Curves.easeInOutCubic.transform(_in.value);
-                      final words = Curves.easeOut.transform(
-                        ((_in.value - .35) / .65).clamp(0.0, 1.0),
-                      );
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
+          child: AnimatedBuilder(
+            animation: _in,
+            builder: (context, _) {
+              final move = Curves.easeInOutCubic.transform(_in.value);
+              final words = Curves.easeOut.transform(
+                ((_in.value - .35) / .65).clamp(0.0, 1.0),
+              );
+              // The words scroll; the three choices stay pinned at the
+              // bottom, so on a small phone (iPhone SE) "Start with my
+              // money" and the demo are always in reach without scrolling.
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: box.maxHeight),
+                          child: Center(
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(
                                 Space.xl,
@@ -136,50 +139,50 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                               ),
                             ),
                           ),
-                          Opacity(
-                            opacity: words,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                Space.gutter,
-                                0,
-                                Space.gutter,
-                                Space.gutter,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  PrimaryButton(
-                                    key: const Key('welcome_start'),
-                                    label: 'Start with my money',
-                                    onPressed: _busy ? null : _start,
-                                  ),
-                                  const SizedBox(height: Space.sm),
-                                  TextAction(
-                                    'Look around the demo first',
-                                    key: const Key('welcome_demo'),
-                                    color: c.accent,
-                                    onTap: _busy ? null : _lookAround,
-                                  ),
-                                  if (session.requireSignIn) ...[
-                                    const SizedBox(height: Space.sm),
-                                    TextAction(
-                                      'I have an account. Sign in',
-                                      key: const Key('welcome_sign_in'),
-                                      color: c.textSecondary,
-                                      onTap: _busy ? null : _signIn,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
+                  Opacity(
+                    opacity: words,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Space.gutter,
+                        0,
+                        Space.gutter,
+                        Space.gutter,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PrimaryButton(
+                            key: const Key('welcome_start'),
+                            label: 'Start with my money',
+                            onPressed: _busy ? null : _start,
+                          ),
+                          const SizedBox(height: Space.sm),
+                          TextAction(
+                            'Look around the demo first',
+                            key: const Key('welcome_demo'),
+                            color: c.accent,
+                            onTap: _busy ? null : _lookAround,
+                          ),
+                          if (session.requireSignIn) ...[
+                            const SizedBox(height: Space.sm),
+                            TextAction(
+                              'I have an account. Sign in',
+                              key: const Key('welcome_sign_in'),
+                              color: c.textSecondary,
+                              onTap: _busy ? null : _signIn,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
