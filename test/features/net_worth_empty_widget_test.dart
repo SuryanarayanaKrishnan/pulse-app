@@ -214,7 +214,9 @@ void main() {
       );
       await _reveal(tester, find.text('Allocation'));
       // The summary carries the split, so nothing needs opening to read it.
-      expect(find.textContaining('Bank and cash 60%'), findsOneWidget);
+      // Exact summary text: the 'Where it sits' legend above also reads
+      // 'Bank and cash 60%' on its own.
+      expect(find.text('Bank and cash 60% · Gold 40%'), findsOneWidget);
       expect(find.byKey(const Key('allocation_legend')), findsNothing);
       await tester.tap(find.text('Allocation'));
       await tester.pump(const Duration(seconds: 1));
