@@ -30,6 +30,16 @@ class PulseType {
   static const tabular = [FontFeature.tabularFigures()];
 }
 
+/// The theme direction's type feel: display weights and how much the
+/// optical tracking tightens. Same bundled Inter, no new fonts.
+class TypeFeel {
+  const TypeFeel._();
+  static const displayStrong = FontWeight.w600;
+  static const displaySoft = FontWeight.w500;
+  static const titleWeight = FontWeight.w600;
+  static const tracking = 1.15;
+}
+
 /// Builds Material themes wired with [PulseColors].
 ///
 /// Type: bundled Inter on every platform, one sans for
@@ -86,7 +96,9 @@ class PulseTheme {
     final base = TextStyle(
       color: color,
       fontSize: size,
-      fontWeight: weight.value >= 600 ? FontWeight.w600 : FontWeight.w500,
+      fontWeight: weight.value >= 600
+          ? TypeFeel.displayStrong
+          : TypeFeel.displaySoft,
       letterSpacing: _tracking(size),
       height: height ?? 1.15,
     );
@@ -122,13 +134,15 @@ class PulseTheme {
         );
 
   /// Optical tracking: tighter as type gets larger.
-  static double _tracking(double size) => size >= 32
-      ? -size * 0.025
-      : size >= 20
-      ? -size * 0.015
-      : size >= 15
-      ? -0.2
-      : 0;
+  static double _tracking(double size) =>
+      TypeFeel.tracking *
+      (size >= 32
+          ? -size * 0.025
+          : size >= 20
+          ? -size * 0.015
+          : size >= 15
+          ? -0.2
+          : 0);
 
   static TextTheme _textTheme(PulseColors c) {
     TextStyle s(double size, FontWeight w, Color col, {double? height}) =>
@@ -147,8 +161,8 @@ class PulseTheme {
       headlineMedium: display(c.ink, size: 26),
       headlineSmall: display(c.ink, size: 24, weight: FontWeight.w500),
       titleLarge: display(c.ink, size: 21, height: 1.25),
-      titleMedium: s(17, FontWeight.w600, c.textPrimary),
-      titleSmall: s(15, FontWeight.w600, c.textPrimary),
+      titleMedium: s(17, TypeFeel.titleWeight, c.textPrimary),
+      titleSmall: s(15, TypeFeel.titleWeight, c.textPrimary),
       bodyLarge: s(17, FontWeight.w400, c.textPrimary),
       bodyMedium: s(15, FontWeight.w400, c.textSecondary),
       bodySmall: s(13, FontWeight.w400, c.textSecondary),

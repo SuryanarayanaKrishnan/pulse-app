@@ -60,7 +60,7 @@ class _HomeBandState extends State<HomeBand> {
                   deep: deep,
                   lifted: lifted,
                   page: c.bg,
-                  glow: Color.lerp(c.accent, const Color(0xFFFFFFFF), 0.5)!,
+                  glow: Color.lerp(on.accent, const Color(0xFFFFFFFF), 0.3)!,
                   dark: c.isDark,
                 ),
               ),
@@ -236,7 +236,7 @@ class MoneyCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
 
-  static const radius = 26.0;
+  static const radius = Radii.hero;
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +278,7 @@ class MoneyCard extends StatelessWidget {
               child: IgnorePointer(
                 child: CustomPaint(
                   painter: _CardFacePainter(
-                    line: Color.lerp(c.accent, const Color(0xFFFFFFFF), 0.6)!,
+                    line: Color.lerp(on.accent, const Color(0xFFFFFFFF), 0.4)!,
                     dark: c.isDark,
                   ),
                 ),

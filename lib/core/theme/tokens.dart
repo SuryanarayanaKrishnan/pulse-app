@@ -89,48 +89,48 @@ class PulseColors extends ThemeExtension<PulseColors> {
 
   /// Sage, dark: warm graphite with a muted green-grey accent.
   static const sageDark = PulseColors(
-    bg: Color(0xFF121211),
-    surface: Color(0xFF1B1B19),
-    surfaceElevated: Color(0xFF262624),
-    border: Color(0xFF34342F),
-    textPrimary: Color(0xFFECEBE7),
-    textSecondary: Color(0xFFACAEA7),
-    textTertiary: Color(0xFF90928B),
-    accent: Color(0xFF8FB0A3),
-    onAccent: Color(0xFF10201B),
-    positive: Color(0xFF86B596),
-    negative: Color(0xFFE0907C),
-    warning: Color(0xFFDDB867),
+    bg: Color(0xFF0B1217),
+    surface: Color(0xFF121B22),
+    surfaceElevated: Color(0xFF1C2730),
+    border: Color(0xFF28353F),
+    textPrimary: Color(0xFFE6EDF2),
+    textSecondary: Color(0xFFA5B3BD),
+    textTertiary: Color(0xFF8B9AA5),
+    accent: Color(0xFF6BD9BF),
+    onAccent: Color(0xFF05211B),
+    positive: Color(0xFF7FC79A),
+    negative: Color(0xFFEE9A86),
+    warning: Color(0xFFE3BE6C),
     tabs: [
-      Color(0xFF8FB0A3),
-      Color(0xFF92AABB),
-      Color(0xFFC69E92),
-      Color(0xFFA3A6C9),
-      Color(0xFFC8B48A),
+      Color(0xFF6BD9BF),
+      Color(0xFF8DB8E2),
+      Color(0xFFE8A48E),
+      Color(0xFFAAAEE9),
+      Color(0xFFD9BE84),
     ],
     isDark: true,
   );
 
   /// Sage, light: warm paper with a deep green-grey accent.
   static const sageLight = PulseColors(
-    bg: Color(0xFFF4F3F0),
-    surface: Color(0xFFFBFBF9),
-    surfaceElevated: Color(0xFFE8E6E1),
-    border: Color(0xFFD9D6CF),
-    textPrimary: Color(0xFF1C1D1B),
-    textSecondary: Color(0xFF4E504C),
-    textTertiary: Color(0xFF646661),
-    accent: Color(0xFF3E6A5D),
+    bg: Color(0xFFEEF2F5),
+    surface: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFE1E7EC),
+    border: Color(0xFFD0D8DF),
+    textPrimary: Color(0xFF0E1A23),
+    textSecondary: Color(0xFF3F4D58),
+    textTertiary: Color(0xFF55636E),
+    accent: Color(0xFF0B6E68),
     onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF36704E),
-    negative: Color(0xFFA34835),
-    warning: Color(0xFF885B0A),
+    positive: Color(0xFF1E7449),
+    negative: Color(0xFFB03E2C),
+    warning: Color(0xFF85570A),
     tabs: [
-      Color(0xFF3E6A5D),
-      Color(0xFF3D5F73),
-      Color(0xFF8A5646),
-      Color(0xFF4F5380),
-      Color(0xFF7A5C20),
+      Color(0xFF0B6E68),
+      Color(0xFF2C5C86),
+      Color(0xFF9C4A35),
+      Color(0xFF4A4E8C),
+      Color(0xFF765A1E),
     ],
     isDark: false,
   );
@@ -138,23 +138,23 @@ class PulseColors extends ThemeExtension<PulseColors> {
   /// Stone, dark: the same surfaces; the accent is warm stone, near
   /// monochrome. Used when cash flow is tight.
   static const stoneDark = PulseColors(
-    bg: Color(0xFF121211),
-    surface: Color(0xFF1B1B19),
-    surfaceElevated: Color(0xFF262624),
-    border: Color(0xFF34342F),
-    textPrimary: Color(0xFFECEBE7),
-    textSecondary: Color(0xFFACAEA7),
-    textTertiary: Color(0xFF90928B),
-    accent: Color(0xFFD9D4C7),
-    onAccent: Color(0xFF1A1A17),
-    positive: Color(0xFF86B596),
-    negative: Color(0xFFE0907C),
-    warning: Color(0xFFDDB867),
+    bg: Color(0xFF0B1217),
+    surface: Color(0xFF121B22),
+    surfaceElevated: Color(0xFF1C2730),
+    border: Color(0xFF28353F),
+    textPrimary: Color(0xFFE6EDF2),
+    textSecondary: Color(0xFFA5B3BD),
+    textTertiary: Color(0xFF8B9AA5),
+    accent: Color(0xFFD3DCE2),
+    onAccent: Color(0xFF0E1A23),
+    positive: Color(0xFF7FC79A),
+    negative: Color(0xFFEE9A86),
+    warning: Color(0xFFE3BE6C),
     tabs: [
-      Color(0xFFD9D4C7),
-      Color(0xFFC9CFD4),
-      Color(0xFFD8C3B8),
-      Color(0xFFC8C8DC),
+      Color(0xFFD3DCE2),
+      Color(0xFFC4D0DA),
+      Color(0xFFDCC6BC),
+      Color(0xFFC9CADF),
       Color(0xFFDACBA3),
     ],
     isDark: true,
@@ -162,24 +162,24 @@ class PulseColors extends ThemeExtension<PulseColors> {
 
   /// Stone, light: the accent is ink.
   static const stoneLight = PulseColors(
-    bg: Color(0xFFF4F3F0),
-    surface: Color(0xFFFBFBF9),
-    surfaceElevated: Color(0xFFE8E6E1),
-    border: Color(0xFFD9D6CF),
-    textPrimary: Color(0xFF1C1D1B),
-    textSecondary: Color(0xFF4E504C),
-    textTertiary: Color(0xFF646661),
-    accent: Color(0xFF2A2C29),
+    bg: Color(0xFFEEF2F5),
+    surface: Color(0xFFFFFFFF),
+    surfaceElevated: Color(0xFFE1E7EC),
+    border: Color(0xFFD0D8DF),
+    textPrimary: Color(0xFF0E1A23),
+    textSecondary: Color(0xFF3F4D58),
+    textTertiary: Color(0xFF55636E),
+    accent: Color(0xFF22303A),
     onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF36704E),
-    negative: Color(0xFFA34835),
-    warning: Color(0xFF885B0A),
+    positive: Color(0xFF1E7449),
+    negative: Color(0xFFB03E2C),
+    warning: Color(0xFF85570A),
     tabs: [
-      Color(0xFF4A4D48),
-      Color(0xFF46535C),
-      Color(0xFF6B4E43),
-      Color(0xFF4D4F66),
-      Color(0xFF6B5B38),
+      Color(0xFF3E4C56),
+      Color(0xFF3F5463),
+      Color(0xFF6A4E44),
+      Color(0xFF4C4F68),
+      Color(0xFF6A5A38),
     ],
     isDark: false,
   );
@@ -283,23 +283,16 @@ class PulseColors extends ThemeExtension<PulseColors> {
     );
   }
 
-  /// Deep, calm fill for the Home band that the safe-to-spend number sits
-  /// on: the accent's own hue, a little richer and pressed dark, so white
-  /// type reads at 9:1 or more. The near-grey stone accent stays near grey.
-  Color get band {
-    final h = HSLColor.fromColor(accent);
-    return h
-        .withSaturation((h.saturation * 1.7).clamp(0.0, 0.5))
-        .withLightness(isDark ? 0.16 : 0.2)
-        .toColor();
-  }
+  /// Deep fill for the Home band that the safe-to-spend number sits on.
+  /// Set per theme direction in [Look] so white type reads at 9:1 or more.
+  Color get band => isDark ? Look.bandDark : Look.bandLight;
 
   /// The palette for content that sits on [band]: white type, a soft mint
   /// accent, translucent white lines and tracks. Wrap a subtree in a Theme
   /// with this so every widget under it reads its colours unchanged.
   PulseColors get onBand {
     const white = Color(0xFFFFFFFF);
-    final mint = Color.lerp(accent, white, isDark ? 0.35 : 0.62)!;
+    final mint = isDark ? Look.bandAccentDark : Look.bandAccentLight;
     return PulseColors(
       bg: band,
       surface: band,
@@ -338,13 +331,37 @@ class PulseColors extends ThemeExtension<PulseColors> {
       p > 1 ? 'Over' : (p >= 0.85 ? 'Nearing limit' : 'On track');
 }
 
+/// The theme direction: the band, the accent that sits on it, and how
+/// grouped cards are drawn. Palette values live in [PulseColors].
+class Look {
+  const Look._();
+  static const name = 'Midnight teal';
+
+  /// Home band fill (light page / dark page).
+  static const bandLight = Color(0xFF0B2A36);
+  static const bandDark = Color(0xFF12384A);
+
+  /// Accent on the band and the money card.
+  static const bandAccentLight = Color(0xFF7FE3C8);
+  static const bandAccentDark = Color(0xFF6BD9BF);
+
+  /// Grouped cards: a soft painted shadow, a hairline border, or both.
+  static const cardShadowLight = true;
+  static const cardShadowDark = false;
+  static const cardBorderLight = false;
+  static const cardBorderDark = true;
+
+  /// Shadow tint for light mode cards.
+  static const shadow = Color(0x240B2A36);
+}
+
 /// Spacing scale: a strict 4/8pt grid.
 class Space {
   const Space._();
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
-  static const double lg = 16;
+  static const double lg = 18;
   static const double xl = 24;
   static const double xxl = 32;
   static const double xxxl = 48;
@@ -361,7 +378,10 @@ class Radii {
   const Radii._();
   static const double sm = 8;
   static const double md = 12;
-  static const double lg = 20;
+  static const double lg = 18;
+
+  /// The raised money card on Home.
+  static const double hero = 24;
   static const double pill = 999;
 }
 
