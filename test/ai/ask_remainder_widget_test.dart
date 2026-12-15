@@ -77,7 +77,15 @@ void main() {
       1,
       reason: 'one first prompt: contextual hero or generic, not both',
     );
-    expect(find.text('Which card should I use for dining?'), findsOneWidget);
+    // Dining prompt is personalised with the owned-card count when the
+    // person has cards (Ask polish), generic otherwise. Exactly one.
+    final diningGeneric = find.text('Which card should I use for dining?');
+    final diningPersonal = find.textContaining('best for dining');
+    expect(
+      diningGeneric.evaluate().length + diningPersonal.evaluate().length,
+      1,
+      reason: 'one dining prompt: personalised or generic, not both',
+    );
     // Header trust line (the longer footer copy is below the fold).
     expect(
       find.text('On this phone · asks before changing anything'),
