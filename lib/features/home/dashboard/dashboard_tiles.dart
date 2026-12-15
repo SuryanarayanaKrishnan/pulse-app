@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -226,6 +228,18 @@ class _SafeHero extends ConsumerWidget {
     // On the Home band the hero is the band: no card of its own, the
     // number larger, the label and lines in the band's own white.
     final band = HomeBandScope.of(context);
+    if (band) {
+      return _EditorialHero(
+        v,
+        caption: caption,
+        budget: budget,
+        spent: spent,
+        pace: pace,
+        none: none,
+        nothing: nothing,
+        onTap: onTap,
+      );
+    }
     return Padding(
       padding: band
           ? EdgeInsets.zero
@@ -355,8 +369,293 @@ class _SafeHero extends ConsumerWidget {
   }
 }
 
-/// The band's number: the figure large with tabular digits, "AED" smaller
-/// on the same baseline so the eye lands on the amount, not the currency.
+/// Home's lead number, editorial: the figure set very large on the page
+/// itself, today's pace as a thin ring beside it in a pool of soft light,
+/// and everything else in quiet type below, separated by whitespace and one
+/// hairline rather than boxes.
+class _EditorialHero extends StatelessWidget {
+  const _EditorialHero(
+    this.v, {
+    required this.caption,
+    required this.budget,
+    required this.spent,
+    required this.pace,
+    required this.none,
+    required this.nothing,
+    required this.onTap,
+  });
+  final SafeToSpend v;
+  final String caption;
+  final BudgetOverview? budget;
+  final double spent;
+  final double pace;
+  final bool none;
+  final bool nothing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final ringColor = none || pace >= 1 ? c.warning : c.accent;
+    return Padding(
+      key: const Key('safe_hero'),
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.lg,
+        Space.gutter,
+        0,
+      ),
+      // The whole hero opens the sheet, as the card used to.
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                // A short stroke of the accent, the page's one flourish.
+                Container(
+                  width: 18,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(2),
+                    gradient: LinearGradient(
+                      colors: [c.accent, c.accent.withValues(alpha: 0.35)],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                Flexible(
+                  child: Text(
+                    'Safe pace per day',
+                    style: context.tt.titleSmall?.copyWith(
+                      color: c.textSecondary,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Space.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    hint: 'Shows the payments behind this number',
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: _BandAmount(
+                        v.today,
+                        color: none ? c.warning : c.ink,
+                      ),
+                    ),
+                  ),
+                ),
+                if (budget != null) ...[
+                  const SizedBox(width: Space.md),
+                  _PaceRing(
+                    key: const Key('hero_today_pace'),
+                    value: pace,
+                    color: ringColor,
+                    label: spent > 0 ? '${(pace * 100).round()}% used' : null,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: Space.sm),
+            Text(
+              caption,
+              key: nothing && !none ? const Key('hero_nothing_promised') : null,
+              style: context.tt.bodyLarge?.copyWith(color: c.textPrimary),
+            ),
+            if (budget != null) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                spentTodayLine(budget!) ??
+                    'Nothing spent yet today — the full amount is yours.',
+                key: const Key('hero_spent_today'),
+                style: context.tt.bodySmall?.copyWith(color: c.textSecondary),
+              ),
+            ],
+            const SizedBox(height: Space.lg),
+            Divider(height: 1, color: c.border),
+            const SizedBox(height: Space.md),
+            _HeroFooter(v, nothingInCaption: nothing && !none),
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                key: const Key('hero_how'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'How is this worked out',
+                          style: context.tt.labelLarge!.copyWith(
+                            color: c.accent,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: c.accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Today's pace as a thin ring that draws itself in once, with how much of
+/// today is used in its centre. Reduced motion shows it already drawn.
+class _PaceRing extends StatelessWidget {
+  const _PaceRing({
+    super.key,
+    required this.value,
+    required this.color,
+    this.label,
+  });
+  final double value;
+  final Color color;
+  final String? label;
+
+  static const size = 84.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final v = value.clamp(0.0, 1.0).toDouble();
+    return Semantics(
+      label: 'Today',
+      value: '${(v * 100).round()}% used',
+      child: SizedBox.square(
+        dimension: size,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: still ? v : 0, end: v),
+          duration: still ? Duration.zero : const Duration(milliseconds: 1100),
+          curve: Curves.easeOutCubic,
+          builder: (context, x, child) => CustomPaint(
+            painter: _PaceRingPainter(value: x, color: color, track: c.border),
+            child: child,
+          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: ExcludeSemantics(child: _ringLabel(context, c)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+extension on _PaceRing {
+  /// "52%" large over a small "used": one string, so it reads as one
+  /// phrase, broken at the space by the ring's narrow centre.
+  Widget _ringLabel(BuildContext context, PulseColors c) {
+    final l = label;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.0);
+    if (l == null) {
+      return Text(
+        'Today',
+        textScaler: scaler,
+        style: context.tt.labelMedium?.copyWith(color: c.textSecondary),
+      );
+    }
+    final cut = l.indexOf(' ');
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: l.substring(0, cut),
+            style: PulseTheme.amount(c.ink, size: 20, weight: FontWeight.w600),
+          ),
+          TextSpan(
+            text: l.substring(cut),
+            style: context.tt.labelSmall?.copyWith(
+              color: c.textSecondary,
+              height: 1.3,
+            ),
+          ),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      textScaler: scaler,
+    );
+  }
+}
+
+class _PaceRingPainter extends CustomPainter {
+  _PaceRingPainter({
+    required this.value,
+    required this.color,
+    required this.track,
+  });
+  final double value;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 5.0;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    canvas.drawArc(
+      rect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..color = track,
+    );
+    if (value <= 0) return;
+    final sweep = value * math.pi * 2;
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..shader = SweepGradient(
+          startAngle: 0,
+          endAngle: math.pi * 2,
+          transform: const GradientRotation(-math.pi / 2),
+          colors: [color.withValues(alpha: 0.45), color],
+          stops: [0, value.clamp(0.01, 1.0)],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PaceRingPainter old) =>
+      old.value != value || old.color != color || old.track != track;
+}
+
+/// The lead figure: very large with tabular digits, "AED" smaller on the
+/// same baseline. It counts up to its value when Home opens and glides to a
+/// new value when the money changes; with reduced motion it simply shows it.
 class _BandAmount extends StatelessWidget {
   const _BandAmount(this.value, {required this.color});
   final double value;
@@ -364,32 +663,42 @@ class _BandAmount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
     final text = Money.aed(value, decimals: false);
-    final cut = text.indexOf(' ');
-    final currency = cut < 0 ? '' : text.substring(0, cut);
-    final figure = cut < 0 ? text : text.substring(cut + 1);
-    final big = PulseTheme.amount(color, size: 56, weight: FontWeight.w600)
-        .copyWith(
-          letterSpacing: -1.5,
-          fontFeatures: const [FontFeature.tabularFigures()],
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: still ? value : 0, end: value),
+      duration: still ? Duration.zero : const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, x, _) {
+        final shown = Money.aed(x.roundToDouble(), decimals: false);
+        final cut = shown.indexOf(' ');
+        final currency = cut < 0 ? '' : shown.substring(0, cut);
+        final figure = cut < 0 ? shown : shown.substring(cut + 1);
+        final big = PulseTheme.amount(color, size: 68, weight: FontWeight.w600)
+            .copyWith(
+              letterSpacing: -2.2,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            );
+        final small = PulseTheme.amount(
+          color.withValues(alpha: color.a * 0.6),
+          size: 20,
+          weight: FontWeight.w500,
         );
-    final small = PulseTheme.amount(
-      color.withValues(alpha: color.a * 0.72),
-      size: 20,
-      weight: FontWeight.w500,
-    );
-    return Text.rich(
-      TextSpan(
-        children: [
-          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
-          TextSpan(text: figure, style: big),
-        ],
-      ),
-      key: const Key('hero_band_amount'),
-      maxLines: 1,
-      semanticsLabel: text,
-      // Large text: grows at most a little; the FittedBox keeps it in.
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+        return Text.rich(
+          TextSpan(
+            children: [
+              if (currency.isNotEmpty)
+                TextSpan(text: '$currency ', style: small),
+              TextSpan(text: figure, style: big),
+            ],
+          ),
+          key: const Key('hero_band_amount'),
+          maxLines: 1,
+          semanticsLabel: text,
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.15),
+        );
+      },
     );
   }
 }

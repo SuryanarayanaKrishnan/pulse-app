@@ -3,100 +3,36 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/tokens.dart';
 
-/// Home's lead number sits on a full-width deep green band that runs up
-/// behind the status bar; the rest of Home rises over its lower edge as a
-/// sheet with rounded top corners. Everything inside reads its colours from
-/// [PulseColors.onBand], so the header, the hero and its footer need no
-/// colours of their own.
+/// Home's top, editorial: no band, just the page, the safe pace number set
+/// very large, and one soft shape of light in the accent's own hue behind
+/// today's pace ring. Whitespace does the work; the header keeps the page's
+/// own colours.
 class HomeBand extends StatelessWidget {
   const HomeBand({super.key, required this.children});
   final List<Widget> children;
 
-  /// How far the page sheet rises over the band, and its corner radius.
-  static const sheetLift = 28.0;
-
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final on = c.onBand;
-    final theme = Theme.of(context);
-    final onText = theme.textTheme.apply(
-      bodyColor: on.textPrimary,
-      displayColor: on.textPrimary,
-    );
     final top = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Light status-bar icons over the green, in both modes.
-      value: SystemUiOverlayStyle.light,
+      value: c.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Stack(
         key: const Key('home_band'),
         children: [
           Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    c.band,
-                    Color.lerp(c.band, c.accent, c.isDark ? 0.1 : 0.14)!,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // A soft light in the top corner gives the band depth without
-          // a pattern or a picture.
-          Positioned(
-            top: -120,
-            right: -90,
             child: IgnorePointer(
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      const Color(0xFFFFFFFF)
-                          .withValues(alpha: c.isDark ? 0.06 : 0.1),
-                      const Color(0x00FFFFFF),
-                    ],
-                  ),
-                ),
+              child: CustomPaint(
+                painter: _GlowPainter(accent: c.accent, dark: c.isDark),
               ),
             ),
           ),
-          Theme(
-            data: theme.copyWith(
-              textTheme: onText,
-              extensions: [
-                ...theme.extensions.values.where((e) => e is! PulseColors),
-                on,
-              ],
-            ),
-            child: HomeBandScope(
-              child: Padding(
-                padding: EdgeInsets.only(top: top, bottom: sheetLift),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: children,
-                ),
-              ),
-            ),
-          ),
-          // The page rising over the band's lower edge.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: -1,
-            height: sheetLift + 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: c.bg,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(sheetLift),
-                ),
+          HomeBandScope(
+            child: Padding(
+              padding: EdgeInsets.only(top: top),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
               ),
             ),
           ),
@@ -106,8 +42,45 @@ class HomeBand extends StatelessWidget {
   }
 }
 
-/// Tells a widget that it is drawn on the Home band, so it can drop its own
-/// card chrome and set its number larger.
+/// Two soft, overlapping pools of light in the upper right: the accent and
+/// a slightly cooler tone of it, blurred so they read as light, not shapes.
+class _GlowPainter extends CustomPainter {
+  _GlowPainter({required this.accent, required this.dark});
+  final Color accent;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = HSLColor.fromColor(accent);
+    final cool = h
+        .withHue((h.hue + 18) % 360)
+        .withLightness((h.lightness + 0.08).clamp(0, 1))
+        .toColor();
+    final w = size.width;
+    final blur = const MaskFilter.blur(BlurStyle.normal, 48);
+    canvas.drawCircle(
+      Offset(w - 40, 150),
+      96,
+      Paint()
+        ..color = accent.withValues(alpha: dark ? 0.26 : 0.24)
+        ..maskFilter = blur,
+    );
+    canvas.drawCircle(
+      Offset(w - 120, 210),
+      70,
+      Paint()
+        ..color = cool.withValues(alpha: dark ? 0.16 : 0.18)
+        ..maskFilter = blur,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlowPainter old) =>
+      old.accent != accent || old.dark != dark;
+}
+
+/// Tells a widget that it leads Home, so it can set itself as the large
+/// editorial number.
 class HomeBandScope extends InheritedWidget {
   const HomeBandScope({super.key, required super.child});
 
