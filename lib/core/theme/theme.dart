@@ -36,8 +36,8 @@ class TypeFeel {
   const TypeFeel._();
   static const displayStrong = FontWeight.w600;
   static const displaySoft = FontWeight.w500;
-  static const titleWeight = FontWeight.w600;
-  static const tracking = 1.15;
+  static const titleWeight = FontWeight.w500;
+  static const tracking = 0.6;
 }
 
 /// Builds Material themes wired with [PulseColors].
