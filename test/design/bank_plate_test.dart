@@ -69,6 +69,33 @@ void main() {
     expect(asked, isEmpty);
   });
 
+  testWidgets('monogram prefers short brand name: FAB, never FB', (
+    tester,
+  ) async {
+    MerchantLogos.instance = store();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PulseTheme.light,
+        home: const Scaffold(
+          body: Row(
+            children: [
+              BankMark(issuer: 'First Abu Dhabi Bank'),
+              BankMark(issuer: 'ADCB'),
+              BankMark(issuer: 'Emirates NBD'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('FAB'), findsOneWidget);
+    expect(find.text('FB'), findsNothing);
+    expect(find.text('ADCB'), findsOneWidget);
+    // Long wordmark keeps initials on the small tile.
+    expect(find.text('EN'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('brand spine colours and short names', () {
     expect(bankBrand('First Abu Dhabi Bank').shortName, 'FAB');
     expect(bankBrand('mashreq').colour, const Color(0xFFF26522));

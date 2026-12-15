@@ -126,8 +126,9 @@ final benefitsItemsProvider = FutureProvider<List<BenefitItem>>((ref) async {
               'AED ${e.value.remaining.toStringAsFixed(0)} of '
               'AED ${e.value.limit.toStringAsFixed(0)} cap left this month',
           source: BenefitSource.derived,
-          spendTargetMinor: (e.value.limit * 100).round(),
-          spendSoFarMinor: (e.value.used * 100).round(),
+          // A cap is a ceiling, not an unlock target (#393).
+          capLimitMinor: (e.value.limit * 100).round(),
+          capUsedMinor: (e.value.used * 100).round(),
         ),
       );
     }

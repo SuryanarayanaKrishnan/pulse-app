@@ -1659,8 +1659,10 @@ AnswerCard? benefitsCard(
     if (b.countTotal != null) {
       return '${b.countTotal} per ${b.countPeriod ?? 'period'}';
     }
+    final capLeft = b.capLeftMinor;
+    if (capLeft != null) return '${_money(capLeft / 100)} cap left';
     final spendLeft = b.spendLeftMinor;
-    if (spendLeft != null && spendLeft > 0) {
+    if (spendLeft != null && spendLeft > 0 && b.kind != BenefitKind.cashback) {
       return '${_money(spendLeft / 100)} to unlock';
     }
     if (b.valueMinor != null && b.valueMinor! > 0) {

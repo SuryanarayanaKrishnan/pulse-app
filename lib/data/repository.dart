@@ -200,6 +200,8 @@ abstract class PulseRepository {
     int? statementDay,
     int? dueDay,
     double owed = 0,
+    int? expiryMonth,
+    int? expiryYear,
   });
 
   /// Removes a card from the wallet (its transactions stay).
@@ -596,6 +598,8 @@ mixin LocalOnlyFeatures implements PulseRepository {
     int? statementDay,
     int? dueDay,
     double owed = 0,
+    int? expiryMonth,
+    int? expiryYear,
   }) => _unsupported('Adding cards');
 
   @override

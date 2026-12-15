@@ -271,6 +271,8 @@ class MockPulseRepository
     int? statementDay,
     int? dueDay,
     double owed = 0,
+    int? expiryMonth,
+    int? expiryYear,
   }) async {
     final cat = _catalog.where((c) => c.id == catalogId).firstOrNull;
     if (cat == null)
@@ -283,6 +285,8 @@ class MockPulseRepository
       limit: limit ?? 0,
       balance: owed,
       owned: true,
+      expiryMonth: expiryMonth,
+      expiryYear: expiryYear,
     );
     _owned = [..._owned.where((c) => c.id != catalogId), card];
     return _d(card);

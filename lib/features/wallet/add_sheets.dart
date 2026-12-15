@@ -155,6 +155,15 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
 
   bool _scanned = false;
 
+  /// Expiry month/year read off the card front, kept for the save.
+  /// Month/year only — the scan never keeps PAN, CVV, name or photo.
+  int? _expiryMonth;
+  int? _expiryYear;
+
+  /// Issuer+catalogue+last4 the duplicate warning was already shown for;
+  /// a second tap on Add card then means "different card, add it anyway".
+  String? _duplicateWarnedFor;
+
   /// Scan/photo add (user, 2026-12-13): on-device OCR only, image deleted
   /// immediately after, parser keeps issuer/product/last4/expiry only.
   /// Confirm/correct happens on the normal picked/custom form — scan
@@ -192,6 +201,8 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
       if (!mounted) return;
       setState(() {
         _scanned = true;
+        _expiryMonth = result.expiryMonth;
+        _expiryYear = result.expiryYear;
         if (result.last4 != null) _last4.text = result.last4!;
         final matchId = result.catalogCard?.id;
         final match = list.where((k) => (k.catalogId ?? k.id) == matchId);
@@ -268,16 +279,46 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
       _error = null;
     });
     try {
-      final created = await ref
-          .read(repositoryProvider)
-          .addCard(
-            catalogId: card.id,
-            last4: digits,
-            limit: _parseAmount(_limit.text),
-            owed: _parseAmount(_owed.text) ?? 0,
-            statementDay: _parseDay(_statement.text),
-            dueDay: _parseDay(_due.text),
-          );
+      // Duplicate guard (#394): same issuer/catalogue + last 4 already in
+      // the wallet never adds silently. First tap warns; a second tap on
+      // the same card+digits is the user saying it is a different card.
+      final repo = ref.read(repositoryProvider);
+      final existing = await repo.myCards();
+      final duplicate = isDuplicateCard(
+        issuer: card.issuer,
+        catalogId: card.catalogId ?? card.id,
+        last4: digits.isEmpty ? null : digits,
+        existing: [
+          for (final c in existing)
+            (
+              issuer: c.issuer,
+              catalogId: c.catalogId,
+              last4: c.last4 == '----' ? '' : c.last4,
+            ),
+        ],
+      );
+      final dupeKey = '${card.catalogId ?? card.id}:$digits';
+      if (duplicate && _duplicateWarnedFor != dupeKey) {
+        if (mounted) {
+          setState(() {
+            _duplicateWarnedFor = dupeKey;
+            _error =
+                'You already have a ${card.issuer} card ending $digits. '
+                'Tap Add card again only if this is a different card.';
+          });
+        }
+        return;
+      }
+      final created = await repo.addCard(
+        catalogId: card.id,
+        last4: digits,
+        limit: _parseAmount(_limit.text),
+        owed: _parseAmount(_owed.text) ?? 0,
+        statementDay: _parseDay(_statement.text),
+        dueDay: _parseDay(_due.text),
+        expiryMonth: _expiryMonth,
+        expiryYear: _expiryYear,
+      );
       invalidateWallet(ref);
       if (mounted) Navigator.of(context).pop(created.id);
     } on Object catch (e) {
@@ -353,7 +394,7 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
                   Expanded(
                     child: PrimaryButton(
                       key: const Key('scan_card'),
-                      label: _busy ? 'Reading…' : 'Scan card',
+                      label: _busy ? 'Reading…' : 'Scan card front',
                       onPressed: _busy ? null : () => _scan(PhotoSource.camera),
                     ),
                   ),
@@ -371,8 +412,9 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               ),
               const SizedBox(height: Space.sm),
               Text(
-                'Read on this phone only. The photo is deleted straight '
-                'after; only the bank, card and last 4 are kept.',
+                'Scan the front only — never the back. Read on this phone '
+                'only, and the photo is deleted straight after; only the '
+                'bank, card, last 4 and expiry month are kept.',
                 style: context.tt.bodySmall,
               ),
               const SizedBox(height: Space.md),
@@ -486,8 +528,20 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               labelText: 'Last 4 digits (optional)',
               hintText: '1234',
             ),
-            onChanged: (_) => setState(() => _error = null),
+            onChanged: (_) => setState(() {
+              _error = null;
+              _duplicateWarnedFor = null;
+            }),
           ),
+          if (_expiryMonth != null && _expiryYear != null) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              'Expires ${_expiryMonth!.toString().padLeft(2, '0')}/$_expiryYear'
+              ' — read from the card front.',
+              key: const Key('add_card_expiry'),
+              style: context.tt.bodySmall,
+            ),
+          ],
           const SizedBox(height: Space.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,7 +653,12 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
           PrimaryButton(
             label: 'Choose another',
             secondary: true,
-            onPressed: () => setState(() => _picked = null),
+            onPressed: () => setState(() {
+              _picked = null;
+              _expiryMonth = null;
+              _expiryYear = null;
+              _duplicateWarnedFor = null;
+            }),
           ),
         ],
       ),
@@ -1281,6 +1340,14 @@ class _EditCardSheetState extends ConsumerState<EditCardSheet> {
           ),
         ),
         const SizedBox(height: Space.md),
+        if (widget.card.expiryLabel != null) ...[
+          Text(
+            'Expires ${widget.card.expiryLabel}',
+            key: const Key('edit_card_expiry'),
+            style: context.tt.bodyMedium,
+          ),
+          const SizedBox(height: Space.md),
+        ],
         TextField(
           key: const Key('edit_card_last4'),
           controller: _last4,

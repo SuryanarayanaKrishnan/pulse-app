@@ -512,6 +512,8 @@ class CreditCard {
     this.statementDay,
     this.dueDay,
     this.nickname,
+    this.expiryMonth,
+    this.expiryYear,
   });
 
   final String id;
@@ -529,6 +531,15 @@ class CreditCard {
 
   /// Day of the month the statement closes and the payment falls due, when set.
   final int? statementDay, dueDay;
+
+  /// Card expiry month (1-12) and 4-digit year, when scanned or known.
+  /// Month/year only — never a PAN, CVV, name or photo (#394).
+  final int? expiryMonth, expiryYear;
+
+  /// `08/2029`, or null when expiry is not known.
+  String? get expiryLabel => expiryMonth == null || expiryYear == null
+      ? null
+      : '${expiryMonth!.toString().padLeft(2, '0')}/$expiryYear';
 
   /// The catalog product this card is, when known; picks the card's art.
   final String? catalogId;
@@ -580,6 +591,8 @@ class CreditCard {
     int? statementDay,
     int? dueDay,
     Object? nickname = _keepNickname,
+    int? expiryMonth,
+    int? expiryYear,
   }) => CreditCard(
     id: id,
     issuer: issuer,
@@ -611,6 +624,8 @@ class CreditCard {
     nickname: identical(nickname, _keepNickname)
         ? this.nickname
         : nickname as String?,
+    expiryMonth: expiryMonth ?? this.expiryMonth,
+    expiryYear: expiryYear ?? this.expiryYear,
   );
 
   static const _keepNickname = Object();

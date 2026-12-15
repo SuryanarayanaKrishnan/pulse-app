@@ -39,6 +39,13 @@ String benefitStatus(BenefitItem b, DateTime now) {
   } else if (b.countTotal != null) {
     parts.add('${b.countTotal} per ${b.countPeriod ?? 'period'}');
   }
+  final capLeft = b.capLeftMinor;
+  if (capLeft != null) {
+    parts.add(
+      'AED ${(capLeft / 100).round()} of '
+      'AED ${(b.capLimitMinor! / 100).round()} cap left',
+    );
+  }
   final spendLeft = b.spendLeftMinor;
   if (spendLeft != null && spendLeft > 0 && b.kind != BenefitKind.cashback) {
     parts.add('AED ${(spendLeft / 100).round()} more to unlock');
@@ -242,7 +249,8 @@ class BenefitsWalletSection extends ConsumerWidget {
             subtitle: benefitStatus(b, now),
             subtitleColor:
                 (b.daysLeft(now) != null && b.daysLeft(now)! <= 7) ||
-                    b.state(now) == BenefitState.close
+                    b.state(now) == BenefitState.close ||
+                    (b.isCap && (b.progress ?? 0) >= 0.85)
                 ? c.warning
                 : null,
             trailing: b.progress == null

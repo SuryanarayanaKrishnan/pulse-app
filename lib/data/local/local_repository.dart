@@ -2061,10 +2061,44 @@ class LocalPulseRepository
     );
   }
 
+  /// Scanned card expiry (month/year only, #394), kept in app settings
+  /// keyed by account id: `{accountId: "2029-08"}`. Settings ride the
+  /// encrypted backup with the rest of `app_settings`; no PAN, CVV, name
+  /// or photo is ever stored. A removed card's entry stays so Undo
+  /// restores its expiry too.
+  static const _cardExpiryKey = 'cards.expiry.v1';
+
+  Future<Map<String, String>> _cardExpiries() async {
+    final raw = await db.setting(_cardExpiryKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return {};
+      return {
+        for (final e in decoded.entries)
+          if (e.value is String) '${e.key}': e.value as String,
+      };
+    } on Object {
+      return {};
+    }
+  }
+
   @override
   Future<List<CreditCard>> myCards() async {
     unawaited(fillCardsFromEmailedStatements());
-    return [for (final c in await loadOwnedCards(db)) await _ownedToModel(c)];
+    final expiries = await _cardExpiries();
+    return [
+      for (final c in await loadOwnedCards(db))
+        await _ownedToModel(c).then((card) {
+          final m = RegExp(r'^(\d{4})-(\d{2})$')
+              .firstMatch(expiries[card.id] ?? '');
+          if (m == null) return card;
+          return card.copyWith(
+            expiryYear: int.parse(m.group(1)!),
+            expiryMonth: int.parse(m.group(2)!),
+          );
+        }),
+    ];
   }
 
   DateTime? _lastEmailFill;
@@ -2202,6 +2236,8 @@ class LocalPulseRepository
     int? statementDay,
     int? dueDay,
     double owed = 0,
+    int? expiryMonth,
+    int? expiryYear,
   }) async {
     final cat = await (db.select(
       db.catalogCards,
@@ -2216,6 +2252,14 @@ class LocalPulseRepository
       throw const ApiException(
         message: 'Enter the last four digits of the card.',
         code: 'invalid_last4',
+      );
+    }
+    if ((expiryMonth == null) != (expiryYear == null) ||
+        (expiryMonth != null && (expiryMonth < 1 || expiryMonth > 12)) ||
+        (expiryYear != null && (expiryYear < 2000 || expiryYear > 2100))) {
+      throw const ApiException(
+        message: 'Enter the card expiry as month and year.',
+        code: 'invalid_expiry',
       );
     }
     final accountId = newId();
@@ -2250,6 +2294,12 @@ class LocalPulseRepository
             ),
           );
     });
+    if (expiryMonth != null && expiryYear != null) {
+      final expiries = await _cardExpiries();
+      expiries[accountId] =
+          '$expiryYear-${expiryMonth.toString().padLeft(2, '0')}';
+      await db.putSetting(_cardExpiryKey, jsonEncode(expiries));
+    }
     await pipeline.reprocessPending();
     return (await myCards()).firstWhere((c) => c.id == accountId);
   }
