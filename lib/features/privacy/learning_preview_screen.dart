@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/router/router.dart';
 
@@ -61,11 +62,25 @@ class LearningPreviewScreen extends ConsumerWidget {
               if (p.items.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-                  child: Text(
-                    'Nothing yet. A shop is only included after you have '
-                    'confirmed its category on at least two payments.',
-                    key: const Key('learning-empty'),
-                    style: small,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Nothing yet. A shop is only included after you have '
+                        'confirmed its category on at least two payments.',
+                        key: const Key('learning-empty'),
+                        style: small,
+                      ),
+                      if (!learning.optIn) ...[
+                        const SizedBox(height: Space.md),
+                        PrimaryButton(
+                          key: const Key('learning-empty-privacy'),
+                          label: 'Open Privacy settings',
+                          expand: false,
+                          onPressed: () => context.push(Routes.privacy),
+                        ),
+                      ],
+                    ],
                   ),
                 )
               else

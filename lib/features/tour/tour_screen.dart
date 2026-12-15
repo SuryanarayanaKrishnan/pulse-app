@@ -181,21 +181,26 @@ class _TourScreenState extends ConsumerState<TourScreen> {
                   },
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _moments.length; i++)
-                    AnimatedContainer(
-                      duration: reduced ? Duration.zero : Motion.base,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _flow.index ? 18 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: i == _flow.index ? c.textPrimary : c.border,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                ],
+              Semantics(
+                label: 'Tour step ${_flow.index + 1} of ${_moments.length}',
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < _moments.length; i++)
+                        AnimatedContainer(
+                          duration: reduced ? Duration.zero : Motion.base,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: i == _flow.index ? 18 : 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: i == _flow.index ? c.textPrimary : c.border,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.all(Space.gutter),

@@ -61,6 +61,11 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    // Reduced motion: capsule never hides on scroll (see _onScroll) and
+    // any state change snaps instead of sliding/fading.
+    final navMotion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : Motion.fast;
     // A new high-value card combo: a quiet dot on the Cards tab.
     final newCombos = ref.watch(newHighValueCombosProvider).isNotEmpty;
     // A capture arrived (SMS, wallet tap, Shortcut): refresh and celebrate.
@@ -120,11 +125,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                 child: ExcludeSemantics(
                   excluding: _navHidden,
                   child: AnimatedSlide(
-                    duration: Motion.fast,
+                    duration: navMotion,
                     curve: Curves.easeOut,
                     offset: _navHidden ? const Offset(0, 1.8) : Offset.zero,
                     child: AnimatedOpacity(
-                      duration: Motion.fast,
+                      duration: navMotion,
                       opacity: _navHidden ? 0 : 1,
                       child: DecoratedBox(
                         key: const Key('glass_nav_bar'),
@@ -279,6 +284,9 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final navMotion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : Motion.fast;
     final hue = c.tabAccent(PulseTab.values[index]);
     final color = selected ? c.textPrimary : c.textSecondary;
     return Semantics(
@@ -291,7 +299,7 @@ class _NavItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: Motion.fast,
+          duration: navMotion,
           curve: Curves.easeOut,
           margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           decoration: BoxDecoration(
@@ -307,7 +315,7 @@ class _NavItem extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   AnimatedSwitcher(
-                    duration: Motion.fast,
+                    duration: navMotion,
                     child: Icon(
                       icon,
                       key: ValueKey(icon),

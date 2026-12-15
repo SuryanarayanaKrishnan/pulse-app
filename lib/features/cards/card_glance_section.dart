@@ -149,8 +149,16 @@ class _GlanceRow extends StatelessWidget {
     final earnLine = [earned, ?capText].join(". ");
     final semantics = [
       cardName(g.card),
-      if (due != null)
+      if (due == null)
+        'no due day set'
+      else if (due.totalDue <= 0)
+        'paid up'
+      else ...[
         'due ${dueLabel(due.daysLeft)}, ${Money.aed(due.totalDue, decimals: false)}',
+        due.minKnown
+            ? 'minimum ${Money.aed(due.minDue, decimals: false)}'
+            : 'minimum on your statement',
+      ],
       earnLine,
       if (g.bestFor.isNotEmpty) 'best for ${g.bestFor.join(', ')}',
     ].join('. ');
@@ -200,7 +208,14 @@ class _GlanceRow extends StatelessWidget {
                       earned,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.tt.bodySmall,
+                      // Rewards read as money back, distinct from the cap
+                      // line under the bar; nothing earned stays quiet.
+                      style: g.earnedAed > 0
+                          ? context.tt.bodySmall!.copyWith(
+                              color: c.positive,
+                              fontWeight: FontWeight.w600,
+                            )
+                          : context.tt.bodySmall,
                     ),
                     if (g.hasCap) ...[
                       const SizedBox(height: Space.xs + 2),
@@ -233,7 +248,27 @@ class _GlanceRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Space.md),
-              if (due != null)
+              // Due hierarchy, top to bottom: full amount, when, the
+              // minimum that keeps interest off. A paid-up card says so
+              // instead of "AED 0, in 12 days"; no due day is an action,
+              // not a blank.
+              if (due == null)
+                Text(
+                  'Add due day',
+                  style: context.tt.labelSmall!.copyWith(
+                    color: c.accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              else if (due.totalDue <= 0)
+                Text(
+                  'Paid up',
+                  style: context.tt.bodySmall!.copyWith(
+                    color: c.positive,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              else
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -253,6 +288,15 @@ class _GlanceRow extends StatelessWidget {
                       DateFormat('d MMM').format(due.card.dueDate),
                       style: context.tt.labelSmall!.copyWith(
                         color: c.textTertiary,
+                      ),
+                    ),
+                    Text(
+                      due.minKnown
+                          ? 'Min ${Money.aed(due.minDue, decimals: false)}'
+                          : 'Min on statement',
+                      key: Key('card_glance_min_${g.card.id}'),
+                      style: context.tt.labelSmall!.copyWith(
+                        color: c.textSecondary,
                       ),
                     ),
                   ],
