@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,13 +71,19 @@ class RemittanceScreen extends ConsumerWidget {
             loading: const SkeletonList(rows: 4),
             onRetry: () => ref.invalidate(remittancesProvider),
             builder: (list) => list.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.flight_takeoff_rounded,
                     title: 'Nothing sent home yet',
                     message:
                         'Transfers through Al Ansari, Wise, Lulu, Western Union and other '
                         'remittance services, or a bank overseas transfer, show up here on '
                         'their own once they are captured. It happens on your phone.',
+                    action: PrimaryButton(
+                      key: const Key('remit_empty_connections'),
+                      label: 'Check capture is on',
+                      expand: false,
+                      onPressed: () => context.push(Routes.connections),
+                    ),
                   )
                 : _Body(list),
           ),

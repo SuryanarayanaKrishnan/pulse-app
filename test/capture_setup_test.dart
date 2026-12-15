@@ -65,8 +65,11 @@ ShortcutTransaction _tx({bool screenshot = false, bool nudge = false}) {
   return screenshot ? t.asScreenshot(nudge: nudge) : t;
 }
 
-IngestQueue _queue(KvStore kv) =>
-    IngestQueue(store: kv, sender: (_) async => SendOutcome.sent);
+IngestQueue _queue(KvStore kv, {DateTime Function()? clock}) => IngestQueue(
+  store: kv,
+  sender: (_) async => SendOutcome.sent,
+  clock: clock,
+);
 
 void main() {
   walletTextTests();
@@ -192,7 +195,10 @@ void main() {
       var now = DateTime.utc(2026, 11, 25, 10);
       final svc = CaptureService(
         platform: platform,
-        queue: _queue(kv),
+        // The queue must share the service's pinned clock: with the real
+        // clock, a pinned-past item ages past IngestQueue.maxAge (14 days)
+        // and is dropped unsent once the calendar catches up.
+        queue: _queue(kv, clock: () => now),
         kv: kv,
         analytics: NoopAnalytics(),
         clock: () => now,
@@ -236,6 +242,9 @@ void main() {
               sent.add(i);
               return SendOutcome.sent;
             },
+            // Share the pinned clock (see above): otherwise the item is
+            // dropped as older than maxAge once real time passes it.
+            clock: () => now,
           ),
           kv: kv,
           analytics: NoopAnalytics(),

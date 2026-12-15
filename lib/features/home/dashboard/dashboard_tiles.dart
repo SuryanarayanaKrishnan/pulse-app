@@ -173,22 +173,172 @@ class SafeToSpendTile extends ConsumerWidget {
                       ),
                     ),
                   )
-                : Pressable(
-                    onTap: open,
-                    child: HeroNumber(
-                      label: 'Safe pace per day',
-                      value: v.today,
-                      onTap: open,
-                      color: none ? c.warning : null,
-                      caption: none
-                          ? 'No safe pace left until ${v.nextPayday == null ? 'month end' : 'payday'} — bills, dues or goals use it all.'
-                          : '${Money.aed(v.available, decimals: false)} for ${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'}${v.nextPayday == null ? '' : ', until payday on ${DateFormat('d MMM').format(v.nextPayday!)}'}. Tap for the maths.',
-                      footer: _HeroFooter(v),
-                    ),
-                  ),
+                : _SafeHero(v, onTap: open),
           ),
         );
       },
+    );
+  }
+}
+
+/// How much of today's allowance is already used, 0..1. [remainingToday] is
+/// what is still safe to spend today, so the day's allowance is the two
+/// together; a day with nothing spent and nothing left reads as full.
+double todayPace({required double spentToday, required double remainingToday}) {
+  final allowance = spentToday + remainingToday;
+  if (allowance <= 0) return spentToday > 0 ? 1 : 0;
+  return (spentToday / allowance).clamp(0.0, 1.0).toDouble();
+}
+
+/// Home's one dominant number. Safe to spend sits on the only tinted surface
+/// on the screen, with today's pace under it, so the daily question — "can I
+/// spend this?" — is answered before anything else competes for attention.
+/// Everything that used to queue as small print under the number (what comes
+/// off, when later bills land, how it is worked out) stays, inside the hero,
+/// in that order.
+class _SafeHero extends ConsumerWidget {
+  const _SafeHero(this.v, {required this.onTap});
+  final SafeToSpend v;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final none = v.available <= 0;
+    final budget = ref.watch(budgetProvider).value;
+    final spent = budget?.spentToday ?? 0;
+    final pace = todayPace(spentToday: spent, remainingToday: v.today);
+    // When nothing comes off, the caption says so itself instead of the
+    // hero repeating it as a second sentence in the footer.
+    final nothing = nothingPromised(v);
+    final caption = none
+        ? 'Bills, card dues and goals take what is left until '
+              '${v.nextPayday == null ? 'month end' : 'payday'}'
+        : nothing
+        ? '${Money.aed(v.available, decimals: false)} free '
+              '${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)}'}'
+              ' — nothing comes off before '
+              '${v.nextPayday == null ? 'month end' : 'payday'}.'
+        : '${Money.aed(v.available, decimals: false)} free '
+              '${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} (${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})'}'
+              ', after bills, card dues and goals';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.sm,
+        Space.gutter,
+        0,
+      ),
+      child: SurfaceCard(
+        key: const Key('safe_hero'),
+        color: c.accent.withValues(alpha: c.isDark ? 0.16 : 0.07),
+        borderColor: c.accent.withValues(alpha: c.isDark ? 0.35 : 0.18),
+        padding: const EdgeInsets.fromLTRB(
+          Space.xl,
+          Space.md,
+          Space.xl,
+          Space.md,
+        ),
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Safe pace per day',
+              style: context.tt.titleSmall?.copyWith(color: c.textSecondary),
+            ),
+            const SizedBox(height: Space.xs),
+            Semantics(
+              button: true,
+              hint: 'Shows the payments behind this number',
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: AmountText(
+                  v.today,
+                  size: 42,
+                  weight: FontWeight.w700,
+                  color: none ? c.warning : c.ink,
+                ),
+              ),
+            ),
+            const SizedBox(height: Space.sm),
+            Text(
+              caption,
+              key: nothing && !none ? const Key('hero_nothing_promised') : null,
+              style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
+            if (budget != null) ...[
+              const SizedBox(height: Space.md),
+              Meter(
+                key: const Key('hero_today_pace'),
+                value: pace,
+                color: none || pace >= 1 ? c.warning : c.accent,
+                height: 6,
+              ),
+              const SizedBox(height: Space.sm),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      spentTodayLine(budget) ??
+                          'Nothing spent yet today — the full amount is yours.',
+                      key: const Key('hero_spent_today'),
+                      style: context.tt.bodySmall?.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (spent > 0) ...[
+                    const SizedBox(width: Space.sm),
+                    Text(
+                      '${(pace * 100).round()}% used',
+                      style: context.tt.bodySmall?.copyWith(
+                        color: c.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+            const SizedBox(height: Space.md),
+            Divider(height: 1, color: c.border),
+            const SizedBox(height: Space.sm),
+            _HeroFooter(v, nothingInCaption: nothing && !none),
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                key: const Key('hero_how'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'How is this worked out',
+                          style: context.tt.labelLarge!.copyWith(
+                            color: c.accent,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: c.accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -279,16 +429,20 @@ class _Figure extends StatelessWidget {
 /// Bills, card dues and goals under the hero number, and, when card dues are
 /// zero only because the bills fall after this period, when they land.
 class _HeroFooter extends ConsumerWidget {
-  const _HeroFooter(this.v);
+  const _HeroFooter(this.v, {this.nothingInCaption = false});
   final SafeToSpend v;
+
+  /// The hero caption already said nothing comes off; do not repeat it.
+  final bool nothingInCaption;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final note = v.cardDues > 0 ? null : _laterDue(ref, v.daysLeft);
-    final today = spentTodayLine(ref.watch(budgetProvider).value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (nothingPromised(v))
+        if (nothingPromised(v) && nothingInCaption)
+          const SizedBox.shrink()
+        else if (nothingPromised(v))
           Text(
             'No bills, card dues or goals come off before '
             '${v.nextPayday == null ? 'month end' : 'payday'}.',
@@ -315,16 +469,6 @@ class _HeroFooter extends ConsumerWidget {
               _Figure('Goals', v.goals),
             ],
           ),
-        if (today != null) ...[
-          const SizedBox(height: Space.sm),
-          Text(
-            today,
-            key: const Key('hero_spent_today'),
-            style: context.tt.bodySmall?.copyWith(
-              color: context.pc.textSecondary,
-            ),
-          ),
-        ],
         if (note != null) ...[
           const SizedBox(height: Space.sm),
           Text(
@@ -894,7 +1038,7 @@ class _RecentTile extends ConsumerWidget {
         RowGroup(
           indent: ListRow.leadingInset,
           children: [
-            for (final t in list.take(compact ? 3 : 5))
+            for (final t in list.take(compact ? 2 : 3))
               TxTile(
                 t,
                 onTap: () => showPulseSheet<void>(

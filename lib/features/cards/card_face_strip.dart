@@ -179,14 +179,37 @@ class CardFaceStrip extends StatelessWidget {
           ),
           if (expanded) ...[
             const SizedBox(height: Space.sm),
-            pill(
-              [
-                if (s.bestFor.isNotEmpty)
-                  'Best for ${s.bestFor.take(2).join(', ')}',
-                'Utilisation ${(s.utilisation * 100).round()}%',
-              ].join(' · '),
-              Colors.white,
+            // The fully visible card explains its own shorthand: the cap
+            // ring's bare percentage gets its words ("AED 89 cap left")
+            // and the benefit dot becomes "Benefit ready". Two pills at
+            // most — a third row would sit on the printed card number —
+            // in a Wrap, so large text wraps instead of truncating.
+            Wrap(
               key: const Key('card_face_expanded'),
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                if (s.bestFor.isNotEmpty || s.benefitReady)
+                  pill(
+                    [
+                      if (s.bestFor.isNotEmpty)
+                        'Best for ${s.bestFor.take(2).join(', ')}',
+                      if (s.benefitReady) 'Benefit ready',
+                    ].join(' · '),
+                    Colors.white,
+                    key: s.benefitReady
+                        ? const Key('card_face_benefit_ready')
+                        : null,
+                    dot: s.benefitReady,
+                  ),
+                pill(
+                  '${s.capLabel} · Utilisation '
+                  '${(s.utilisation * 100).round()}%',
+                  s.capRing != null && s.capRing! >= 1
+                      ? _ink.negative
+                      : Colors.white,
+                ),
+              ],
             ),
           ],
         ],

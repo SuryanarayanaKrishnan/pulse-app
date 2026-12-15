@@ -304,19 +304,17 @@ void main() {
     await tapText('Home');
     final review = find.byKey(const ValueKey('review-card-home'));
     expect(review, findsOneWidget, reason: 'Review card on Home');
-    await tester.ensureVisible(review);
-    // Lift it clear of the floating tab bar before tapping.
-    final reviewY = tester.getCenter(review).dy;
-    final viewH =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    if (reviewY > viewH * 0.6) {
-      await tester.drag(
-        find.byType(Scrollable).first,
-        Offset(0, viewH * 0.6 - reviewY),
-      );
-      await settle();
-    }
-    await tester.tap(review, warnIfMissed: false);
+    // Park it mid-screen, clear of the app bar and the floating tab bar,
+    // before tapping. Plain ensureVisible aligns it with the viewport top,
+    // and the Home reorder left its centre above the screen (rect top
+    // -53.6), so the tap missed off-screen entirely.
+    await Scrollable.ensureVisible(
+      tester.element(review),
+      alignment: 0.35,
+      duration: Duration.zero,
+    );
+    await settle(4);
+    await tester.tap(review);
     await settle(8);
     expect(review, findsNothing, reason: 'Review screen opened');
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
