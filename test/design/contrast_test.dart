@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/core/theme/tokens.dart';
+import 'package:pulse/core/widgets/forest_card.dart';
+import 'package:pulse/core/widgets/primary_button.dart';
 
 /// WCAG contrast guard for the design tokens (issues #275, #278).
 ///
@@ -134,6 +136,36 @@ void main() {
           greaterThanOrEqualTo(4.5),
           reason: '$name snackBar action',
         );
+      });
+
+      test('buttons on the forest card meet AA in every corner', () {
+        // ForestCard runs from the band to a touch of the accent, with a
+        // soft white light in the top corner; check both ends, lit.
+        final on = ForestCard.paletteFor(c);
+        final end = Color.lerp(c.band, c.accent, c.isDark ? 0.08 : 0.16)!;
+        final glow = Colors.white.withValues(alpha: c.isDark ? 0.06 : 0.1);
+        final cards = <String, Color>{
+          'start': c.band,
+          'end': end,
+          'lit start': Color.alphaBlend(glow, c.band),
+          'lit end': Color.alphaBlend(glow, end),
+        };
+        for (final card in cards.entries) {
+          final quiet = Color.alphaBlend(
+            PrimaryButton.forestSecondaryFill,
+            card.value,
+          );
+          expect(
+            _contrast(on.textPrimary, quiet),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name secondary button label on ${card.key}',
+          );
+          expect(
+            _contrast(on.onAccent, on.accent),
+            greaterThanOrEqualTo(4.5),
+            reason: '$name primary button label on ${card.key}',
+          );
+        }
       });
     });
   }

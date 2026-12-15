@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'forest_card.dart' show ForestScope;
 import 'haptics.dart';
 import 'pressable.dart';
 
@@ -25,14 +26,29 @@ class PrimaryButton extends StatelessWidget {
   final bool expand;
   final bool destructive;
 
+  /// Fill of a secondary button on a [ForestScope] card.
+  static const forestSecondaryFill = Color(0x24FFFFFF); // white at 14%
+
+  /// Hairline edge of a secondary button on a [ForestScope] card.
+  static const forestSecondaryEdge = Color(0x52FFFFFF); // white at 32%
+
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
     final enabled = onPressed != null && !loading;
-    final fg = secondary
+    // On the forest card a quiet button is white type on a translucent white
+    // fill with a hairline edge: mint on the 20% fill read at about 3:1, so
+    // "Import my sheet" was hard to make out, worst in dark. White on it is
+    // above 4.5:1 in every theme (test/design/contrast_test.dart).
+    final onForest = secondary && !destructive && ForestScope.of(context);
+    final fg = onForest
+        ? c.textPrimary
+        : secondary
         ? (destructive ? c.negative : c.accent)
         : (destructive ? Colors.white : c.onAccent);
-    final bg = secondary
+    final bg = onForest
+        ? forestSecondaryFill
+        : secondary
         ? c.surfaceElevated
         : (destructive ? c.negative : c.accent);
     return Semantics(
@@ -60,6 +76,9 @@ class PrimaryButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(Radii.md),
+              border: onForest
+                  ? Border.all(color: forestSecondaryEdge, width: 1)
+                  : null,
             ),
             child: Row(
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
