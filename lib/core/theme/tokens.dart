@@ -89,48 +89,48 @@ class PulseColors extends ThemeExtension<PulseColors> {
 
   /// Sage, dark: warm graphite with a muted green-grey accent.
   static const sageDark = PulseColors(
-    bg: Color(0xFF0B1217),
-    surface: Color(0xFF121B22),
-    surfaceElevated: Color(0xFF1C2730),
-    border: Color(0xFF28353F),
-    textPrimary: Color(0xFFE6EDF2),
-    textSecondary: Color(0xFFA5B3BD),
-    textTertiary: Color(0xFF8B9AA5),
-    accent: Color(0xFF6BD9BF),
-    onAccent: Color(0xFF05211B),
-    positive: Color(0xFF7FC79A),
-    negative: Color(0xFFEE9A86),
-    warning: Color(0xFFE3BE6C),
+    bg: Color(0xFF0A0B09),
+    surface: Color(0xFF131511),
+    surfaceElevated: Color(0xFF1E211B),
+    border: Color(0xFF2E3229),
+    textPrimary: Color(0xFFF2F4EE),
+    textSecondary: Color(0xFFB2B7AA),
+    textTertiary: Color(0xFF979C8F),
+    accent: Color(0xFFC8F25A),
+    onAccent: Color(0xFF121A00),
+    positive: Color(0xFF8FD18F),
+    negative: Color(0xFFF4998E),
+    warning: Color(0xFFE8C46A),
     tabs: [
-      Color(0xFF6BD9BF),
-      Color(0xFF8DB8E2),
-      Color(0xFFE8A48E),
-      Color(0xFFAAAEE9),
-      Color(0xFFD9BE84),
+      Color(0xFFC8F25A),
+      Color(0xFF86BDEB),
+      Color(0xFFF2A584),
+      Color(0xFFACA8F2),
+      Color(0xFFE7C66C),
     ],
     isDark: true,
   );
 
   /// Sage, light: warm paper with a deep green-grey accent.
   static const sageLight = PulseColors(
-    bg: Color(0xFFEEF2F5),
+    bg: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFE1E7EC),
-    border: Color(0xFFD0D8DF),
-    textPrimary: Color(0xFF0E1A23),
-    textSecondary: Color(0xFF3F4D58),
-    textTertiary: Color(0xFF55636E),
-    accent: Color(0xFF0B6E68),
-    onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF1E7449),
-    negative: Color(0xFFB03E2C),
-    warning: Color(0xFF85570A),
+    surfaceElevated: Color(0xFFF0F2EC),
+    border: Color(0xFFE0E3DA),
+    textPrimary: Color(0xFF0C0E0B),
+    textSecondary: Color(0xFF454A41),
+    textTertiary: Color(0xFF5C6157),
+    accent: Color(0xFF141811),
+    onAccent: Color(0xFFD4F76E),
+    positive: Color(0xFF2E7031),
+    negative: Color(0xFFB3261E),
+    warning: Color(0xFF835400),
     tabs: [
-      Color(0xFF0B6E68),
-      Color(0xFF2C5C86),
-      Color(0xFF9C4A35),
-      Color(0xFF4A4E8C),
-      Color(0xFF765A1E),
+      Color(0xFF3D6110),
+      Color(0xFF1F5C8A),
+      Color(0xFF9A3D1D),
+      Color(0xFF46399E),
+      Color(0xFF765700),
     ],
     isDark: false,
   );
@@ -138,48 +138,48 @@ class PulseColors extends ThemeExtension<PulseColors> {
   /// Stone, dark: the same surfaces; the accent is warm stone, near
   /// monochrome. Used when cash flow is tight.
   static const stoneDark = PulseColors(
-    bg: Color(0xFF0B1217),
-    surface: Color(0xFF121B22),
-    surfaceElevated: Color(0xFF1C2730),
-    border: Color(0xFF28353F),
-    textPrimary: Color(0xFFE6EDF2),
-    textSecondary: Color(0xFFA5B3BD),
-    textTertiary: Color(0xFF8B9AA5),
-    accent: Color(0xFFD3DCE2),
-    onAccent: Color(0xFF0E1A23),
-    positive: Color(0xFF7FC79A),
-    negative: Color(0xFFEE9A86),
-    warning: Color(0xFFE3BE6C),
+    bg: Color(0xFF0A0B09),
+    surface: Color(0xFF131511),
+    surfaceElevated: Color(0xFF1E211B),
+    border: Color(0xFF2E3229),
+    textPrimary: Color(0xFFF2F4EE),
+    textSecondary: Color(0xFFB2B7AA),
+    textTertiary: Color(0xFF979C8F),
+    accent: Color(0xFFE2E6DA),
+    onAccent: Color(0xFF0C0E0B),
+    positive: Color(0xFF8FD18F),
+    negative: Color(0xFFF4998E),
+    warning: Color(0xFFE8C46A),
     tabs: [
-      Color(0xFFD3DCE2),
-      Color(0xFFC4D0DA),
-      Color(0xFFDCC6BC),
-      Color(0xFFC9CADF),
-      Color(0xFFDACBA3),
+      Color(0xFFE2E6DA),
+      Color(0xFFCBD3D9),
+      Color(0xFFDEC7BC),
+      Color(0xFFCCCCE0),
+      Color(0xFFDCCFA6),
     ],
     isDark: true,
   );
 
   /// Stone, light: the accent is ink.
   static const stoneLight = PulseColors(
-    bg: Color(0xFFEEF2F5),
+    bg: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFE1E7EC),
-    border: Color(0xFFD0D8DF),
-    textPrimary: Color(0xFF0E1A23),
-    textSecondary: Color(0xFF3F4D58),
-    textTertiary: Color(0xFF55636E),
-    accent: Color(0xFF22303A),
+    surfaceElevated: Color(0xFFF0F2EC),
+    border: Color(0xFFE0E3DA),
+    textPrimary: Color(0xFF0C0E0B),
+    textSecondary: Color(0xFF454A41),
+    textTertiary: Color(0xFF5C6157),
+    accent: Color(0xFF141811),
     onAccent: Color(0xFFFFFFFF),
-    positive: Color(0xFF1E7449),
-    negative: Color(0xFFB03E2C),
-    warning: Color(0xFF85570A),
+    positive: Color(0xFF2E7031),
+    negative: Color(0xFFB3261E),
+    warning: Color(0xFF835400),
     tabs: [
-      Color(0xFF3E4C56),
-      Color(0xFF3F5463),
-      Color(0xFF6A4E44),
-      Color(0xFF4C4F68),
-      Color(0xFF6A5A38),
+      Color(0xFF3F443A),
+      Color(0xFF3E4B55),
+      Color(0xFF5F4A40),
+      Color(0xFF4A4A63),
+      Color(0xFF5E5233),
     ],
     isDark: false,
   );
@@ -335,24 +335,24 @@ class PulseColors extends ThemeExtension<PulseColors> {
 /// grouped cards are drawn. Palette values live in [PulseColors].
 class Look {
   const Look._();
-  static const name = 'Midnight teal';
+  static const name = 'Ink and lime';
 
   /// Home band fill (light page / dark page).
-  static const bandLight = Color(0xFF0B2A36);
-  static const bandDark = Color(0xFF12384A);
+  static const bandLight = Color(0xFF111410);
+  static const bandDark = Color(0xFF1D2216);
 
   /// Accent on the band and the money card.
-  static const bandAccentLight = Color(0xFF7FE3C8);
-  static const bandAccentDark = Color(0xFF6BD9BF);
+  static const bandAccentLight = Color(0xFFC8F25A);
+  static const bandAccentDark = Color(0xFFC8F25A);
 
   /// Grouped cards: a soft painted shadow, a hairline border, or both.
-  static const cardShadowLight = true;
+  static const cardShadowLight = false;
   static const cardShadowDark = false;
-  static const cardBorderLight = false;
+  static const cardBorderLight = true;
   static const cardBorderDark = true;
 
   /// Shadow tint for light mode cards.
-  static const shadow = Color(0x240B2A36);
+  static const shadow = Color(0x00000000);
 }
 
 /// Spacing scale: a strict 4/8pt grid.
@@ -361,7 +361,7 @@ class Space {
   static const double xs = 4;
   static const double sm = 8;
   static const double md = 12;
-  static const double lg = 18;
+  static const double lg = 16;
   static const double xl = 24;
   static const double xxl = 32;
   static const double xxxl = 48;
@@ -376,12 +376,12 @@ class Space {
 /// Corner radii: three values plus pill.
 class Radii {
   const Radii._();
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 18;
+  static const double sm = 6;
+  static const double md = 10;
+  static const double lg = 14;
 
   /// The raised money card on Home.
-  static const double hero = 24;
+  static const double hero = 18;
   static const double pill = 999;
 }
 

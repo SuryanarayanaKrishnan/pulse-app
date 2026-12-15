@@ -34,10 +34,10 @@ class PulseType {
 /// optical tracking tightens. Same bundled Inter, no new fonts.
 class TypeFeel {
   const TypeFeel._();
-  static const displayStrong = FontWeight.w600;
-  static const displaySoft = FontWeight.w500;
+  static const displayStrong = FontWeight.w700;
+  static const displaySoft = FontWeight.w600;
   static const titleWeight = FontWeight.w600;
-  static const tracking = 1.15;
+  static const tracking = 1.35;
 }
 
 /// Builds Material themes wired with [PulseColors].
