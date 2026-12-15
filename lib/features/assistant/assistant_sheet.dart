@@ -93,6 +93,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     if (t.trim().isEmpty || ref.read(assistantChatProvider).busy) return;
     HapticFeedback.selectionClick();
     _text.clear();
+    setState(() => _showHistory = false);
     ref.read(assistantChatProvider.notifier).send(t);
   }
 
@@ -136,7 +137,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                       Text('Ask Pulse', style: tt.titleLarge),
                       const SizedBox(height: 2),
                       Text(
-                        'Runs on this phone. Asks before it changes anything.',
+                        'On this phone · asks before changing anything',
                         style: tt.bodySmall?.copyWith(color: c.textSecondary),
                       ),
                     ],
@@ -215,7 +216,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
               ),
             },
           ),
-          if (access == AssistantAccess.ready) ...[
+          if (access == AssistantAccess.ready && !_showHistory) ...[
             if (chat.pending.isNotEmpty && !chat.busy) const _ConfirmBar(),
             Padding(
               padding: EdgeInsets.fromLTRB(

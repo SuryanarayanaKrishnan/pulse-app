@@ -23,7 +23,7 @@ class WidgetSnapshot {
 
   final bool hidden;
 
-  /// "Safe to spend today".
+  /// "Safe pace per day".
   final String headline;
 
   /// "AED 412", or "" when hidden.
@@ -66,7 +66,7 @@ WidgetSnapshot buildWidgetSnapshot({
   if (locked) {
     return WidgetSnapshot(
       hidden: true,
-      headline: 'Safe to spend today',
+      headline: 'Safe pace per day',
       amount: '',
       caption: 'Open Pulse to see today’s number',
       dueLine: '',
@@ -100,7 +100,7 @@ WidgetSnapshot buildWidgetSnapshot({
 
   return WidgetSnapshot(
     hidden: false,
-    headline: 'Safe to spend today',
+    headline: 'Safe pace per day',
     amount: amount,
     caption: caption,
     dueLine: dueLine,
