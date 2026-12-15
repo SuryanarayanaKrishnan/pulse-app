@@ -244,7 +244,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
               ),
               SectionHeader(
                 'Your cards',
-                action: 'Ranked',
+                action: 'Compare cards',
                 onAction: () => context.pushOnce(Routes.cardsRanked),
               ),
               const SizedBox(height: Space.sm),
@@ -287,6 +287,8 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                             card: list[i],
                             elevated: true,
                             stackedHeader: true,
+                            // Due + best-use pills own the chip's band.
+                            hideChip: true,
                           ),
                           Positioned(
                             top: 0,

@@ -1208,11 +1208,16 @@ class AssistantButton extends ConsumerWidget {
       _publishClearance(null);
       return const SizedBox.shrink();
     }
-    // A first-visit tip takes its own space above the tab bar and TipDock
-    // reserves this pill's band under the tip card, so the pill stays in
-    // its usual corner and never has to lift over the page. Lifting it
-    // over the tip put it across amounts and card names (Budget legend,
-    // Home best-card rows) in the 1c2a568 goldens.
+    // One teaching card at a time: while a first-visit tip is docked
+    // above the tab bar, the pill waits. Reserving the pill's band under
+    // the tip as well shrank the page ~80pt further and sliced the row
+    // at the fold (Which card on Home) mid-card; the pill returns the
+    // moment the tip is dismissed or times out, and its own coach then
+    // gets its turn.
+    if (ref.watch(tipControllerProvider).shown != null) {
+      _publishClearance(null);
+      return const SizedBox.shrink();
+    }
     final bottom =
         MediaQuery.viewPaddingOf(context).bottom +
         AppShellItems.barHeight(context) +

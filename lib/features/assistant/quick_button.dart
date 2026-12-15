@@ -390,7 +390,7 @@ class QuickCoachCard extends StatelessWidget {
     // and must never block what is behind it.
     return ConstrainedBox(
       key: const Key('quick_coach'),
-      constraints: const BoxConstraints(maxWidth: 300),
+      constraints: const BoxConstraints(maxWidth: 288),
       child: Stack(
         children: [
           Positioned.fill(
@@ -413,9 +413,9 @@ class QuickCoachCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Space.lg,
-              Space.md,
+              Space.sm + 2,
               Space.sm,
-              Space.md,
+              Space.sm + 2,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -436,8 +436,11 @@ class QuickCoachCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'The chevron has Scan, Type it and Ask Pulse. '
-                          'Long-press to change your shortcut.',
+                          // Short on purpose: this card floats, so every
+                          // line is a line of page it covers. Long-press
+                          // customising is taught in Settings and by the
+                          // pill's own semantics action.
+                          'Chevron: Scan, Type it, Ask Pulse.',
                           style: tt.bodySmall?.copyWith(
                             color: c.bg.withValues(alpha: 0.85),
                           ),
