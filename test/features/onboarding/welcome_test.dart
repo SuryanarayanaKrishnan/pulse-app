@@ -9,6 +9,8 @@ import 'package:pulse/data/demo_seed.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/features/auth/session.dart';
 
+import 'package:pulse/features/onboarding/welcome_screen.dart';
+
 import '../../qa/harness.dart';
 
 /// Issue #214: a new install dropped straight into the demo Home with no
@@ -188,31 +190,39 @@ void main() {
           );
           await qaGuard(app, () async {
             expect(app.errors.drain(), isEmpty, reason: 'no overflow');
-            await tester.ensureVisible(_lookAround);
-            await app.settle(2);
+            // The choices are pinned: in reach with no scrolling, on the
+            // smallest phone too (Release QA runs on an iPhone SE).
             final button = tester.getRect(_lookAround);
             expect(button.bottom, lessThanOrEqualTo(size.height));
+            expect(_lookAround.hitTestable(), findsOneWidget);
+            expect(_start.hitTestable(), findsOneWidget);
             expect(
               tester.getRect(_start).bottom,
               lessThanOrEqualTo(button.top),
             );
-            final words = [
+            // The words scroll above the choices and never run under them.
+            final scroller = tester.getRect(
+              find.descendant(
+                of: find.byType(WelcomeScreen),
+                matching: find.byType(SingleChildScrollView),
+              ),
+            );
+            expect(
+              scroller.bottom,
+              lessThanOrEqualTo(tester.getRect(_start).top),
+              reason: 'the start button covers text',
+            );
+            for (final w in [
               _welcome,
               find.byKey(const Key('welcome_history_note')),
               find.byKey(const Key('welcome_ai_note')),
               find.byKey(const Key('welcome_demo_note')),
-            ];
-            for (final w in words) {
-              expect(
-                tester.getRect(w).overlaps(tester.getRect(_start)),
-                isFalse,
-                reason: 'the start button covers text',
-              );
-              expect(
-                tester.getRect(w).overlaps(button),
-                isFalse,
-                reason: 'the button covers text',
-              );
+            ]) {
+              await tester.ensureVisible(w);
+              await app.settle(1);
+              final r = tester.getRect(w);
+              expect(r.top, greaterThanOrEqualTo(scroller.top - 0.5));
+              expect(r.bottom, lessThanOrEqualTo(scroller.bottom + 0.5));
             }
             await tester.tap(_lookAround);
             await app.settle(8);

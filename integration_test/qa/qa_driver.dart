@@ -316,6 +316,15 @@ class Qa {
         return true;
       }
     }
+    // A statement read during setup can name a card that is not in Pulse
+    // yet; Home then asks once. A tester leaves it for later.
+    final foundLater = find.byKey(const Key('found_card_later')).hitTestable();
+    if (foundLater.evaluate().isNotEmpty) {
+      note('answered prompt: found card, Not now');
+      await t.tap(foundLater.first, warnIfMissed: false);
+      await wait(const Duration(milliseconds: 800));
+      return true;
+    }
     for (final label in const ['No thanks']) {
       final b = find.text(label).hitTestable();
       if (b.evaluate().isNotEmpty) {
