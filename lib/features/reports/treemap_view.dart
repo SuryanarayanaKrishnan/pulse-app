@@ -153,7 +153,8 @@ class TreemapPainter extends CustomPainter {
       // Whichever of white or near-black reads better on this tile (WCAG
       // contrast), so a label never sits light-on-light.
       final tile = Color.alphaBlend(color, bg);
-      const ink = Color(0xFF101413);
+      // The dark ink is the light theme's own text colour in either mode.
+      final ink = PulseColors.light.textPrimary;
       final fg = _contrast(Colors.white, tile) >= _contrast(ink, tile)
           ? Colors.white
           : ink;

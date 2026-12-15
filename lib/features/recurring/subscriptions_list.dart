@@ -208,11 +208,7 @@ class _SubMark extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: c.surface, width: 1.5),
             ),
-            child: const Icon(
-              Icons.priority_high_rounded,
-              size: 9,
-              color: Color(0xFF1A1A1A),
-            ),
+            child: Icon(Icons.priority_high_rounded, size: 9, color: c.surface),
           ),
         ),
       ],
