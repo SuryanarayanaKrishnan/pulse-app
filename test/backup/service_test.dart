@@ -364,7 +364,13 @@ void main() {
     test(
       'a burst of changes causes exactly one backup after the quiet period',
       () async {
-        final (svc, _) = await rig();
+        // A wide debounce window: with 60ms, a slow machine (parallel CI
+        // load) can stall between inserts for longer than the window, so
+        // the timer fires mid-burst and the burst legitimately backs up
+        // twice. 500ms keeps the same assertion deterministic.
+        final (svc, _) = await rig(
+          debounce: const Duration(milliseconds: 500),
+        );
         final base = completed();
         for (var i = 0; i < 5; i++) {
           await db
@@ -380,9 +386,15 @@ void main() {
         }
         expect(svc.state.dirty, isTrue);
         expect(completed(), base, reason: 'still inside the debounce window');
-        await Future<void>.delayed(const Duration(milliseconds: 400));
+        // Wait for the one backup, however long the machine takes.
+        for (var i = 0; i < 100 && completed() == base; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
         expect(completed(), base + 1);
         expect(svc.state.dirty, isFalse);
+        // And no second backup sneaks out after another quiet window.
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        expect(completed(), base + 1);
       },
     );
 
