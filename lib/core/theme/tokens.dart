@@ -283,6 +283,41 @@ class PulseColors extends ThemeExtension<PulseColors> {
     );
   }
 
+  /// Deep, calm fill for the Home band that the safe-to-spend number sits
+  /// on: the accent's own hue, a little richer and pressed dark, so white
+  /// type reads at 9:1 or more. The near-grey stone accent stays near grey.
+  Color get band {
+    final h = HSLColor.fromColor(accent);
+    return h
+        .withSaturation((h.saturation * 1.7).clamp(0.0, 0.5))
+        .withLightness(isDark ? 0.16 : 0.2)
+        .toColor();
+  }
+
+  /// The palette for content that sits on [band]: white type, a soft mint
+  /// accent, translucent white lines and tracks. Wrap a subtree in a Theme
+  /// with this so every widget under it reads its colours unchanged.
+  PulseColors get onBand {
+    const white = Color(0xFFFFFFFF);
+    final mint = Color.lerp(accent, white, isDark ? 0.35 : 0.62)!;
+    return PulseColors(
+      bg: band,
+      surface: band,
+      surfaceElevated: white.withValues(alpha: 0.2),
+      border: white.withValues(alpha: 0.2),
+      textPrimary: white,
+      textSecondary: white.withValues(alpha: 0.8),
+      textTertiary: white.withValues(alpha: 0.62),
+      accent: mint,
+      onAccent: band,
+      positive: Color.lerp(positive, white, 0.55)!,
+      negative: Color.lerp(negative, white, 0.5)!,
+      warning: const Color(0xFFF4D18A),
+      tabs: [for (final _ in tabs) mint],
+      isDark: true,
+    );
+  }
+
   /// Quiet fill for things that are fine: on-track bars and rings. Sits
   /// between the tertiary text and the accent so it never shouts.
   Color get calm => Color.lerp(textTertiary, accent, 0.45)!;

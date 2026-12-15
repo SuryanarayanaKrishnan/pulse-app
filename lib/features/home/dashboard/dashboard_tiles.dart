@@ -33,6 +33,7 @@ import '../../why/why_sheet.dart';
 import '../../../data/why_number.dart';
 import '../home_extras.dart';
 import '../home_sheets.dart';
+import '../home_band.dart';
 import 'dashboard_layout.dart';
 import 'top_merchants.dart';
 import '../../coach/coach.dart';
@@ -222,23 +223,29 @@ class _SafeHero extends ConsumerWidget {
         : '${Money.aed(v.available, decimals: false)} free '
               '${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} (${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})'}'
               ', after bills, card dues and goals';
+    // On the Home band the hero is the band: no card of its own, the
+    // number larger, the label and lines in the band's own white.
+    final band = HomeBandScope.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.gutter,
-        Space.sm,
-        Space.gutter,
-        0,
-      ),
+      padding: band
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(Space.gutter, Space.sm, Space.gutter, 0),
       child: SurfaceCard(
         key: const Key('safe_hero'),
-        color: c.accent.withValues(alpha: c.isDark ? 0.16 : 0.07),
-        borderColor: c.accent.withValues(alpha: c.isDark ? 0.35 : 0.18),
-        padding: const EdgeInsets.fromLTRB(
-          Space.xl,
-          Space.md,
-          Space.xl,
-          Space.md,
-        ),
+        color: band
+            ? const Color(0x00000000)
+            : c.accent.withValues(alpha: c.isDark ? 0.16 : 0.07),
+        borderColor: band
+            ? null
+            : c.accent.withValues(alpha: c.isDark ? 0.35 : 0.18),
+        padding: band
+            ? const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.xs,
+                Space.gutter,
+                Space.md,
+              )
+            : const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.md),
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -254,12 +261,17 @@ class _SafeHero extends ConsumerWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: AmountText(
-                  v.today,
-                  size: 42,
-                  weight: FontWeight.w700,
-                  color: none ? c.warning : c.ink,
-                ),
+                child: band
+                    ? _BandAmount(
+                        v.today,
+                        color: none ? c.warning : c.textPrimary,
+                      )
+                    : AmountText(
+                        v.today,
+                        size: 42,
+                        weight: FontWeight.w700,
+                        color: none ? c.warning : c.ink,
+                      ),
               ),
             ),
             const SizedBox(height: Space.sm),
@@ -274,7 +286,7 @@ class _SafeHero extends ConsumerWidget {
                 key: const Key('hero_today_pace'),
                 value: pace,
                 color: none || pace >= 1 ? c.warning : c.accent,
-                height: 6,
+                height: band ? 4 : 6,
               ),
               const SizedBox(height: Space.sm),
               Row(
@@ -339,6 +351,45 @@ class _SafeHero extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The band's number: the figure large with tabular digits, "AED" smaller
+/// on the same baseline so the eye lands on the amount, not the currency.
+class _BandAmount extends StatelessWidget {
+  const _BandAmount(this.value, {required this.color});
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Money.aed(value, decimals: false);
+    final cut = text.indexOf(' ');
+    final currency = cut < 0 ? '' : text.substring(0, cut);
+    final figure = cut < 0 ? text : text.substring(cut + 1);
+    final big = PulseTheme.amount(color, size: 56, weight: FontWeight.w600)
+        .copyWith(
+          letterSpacing: -1.5,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+    final small = PulseTheme.amount(
+      color.withValues(alpha: color.a * 0.72),
+      size: 20,
+      weight: FontWeight.w500,
+    );
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
+          TextSpan(text: figure, style: big),
+        ],
+      ),
+      key: const Key('hero_band_amount'),
+      maxLines: 1,
+      semanticsLabel: text,
+      // Large text: grows at most a little; the FittedBox keeps it in.
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
     );
   }
 }

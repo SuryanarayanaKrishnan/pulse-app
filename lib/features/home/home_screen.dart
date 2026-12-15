@@ -13,6 +13,7 @@ import 'dashboard/dashboard_editor.dart';
 import 'dashboard/dashboard_layout.dart';
 import 'dashboard/dashboard_tiles.dart';
 import '../../core/utils/app_clock.dart';
+import 'home_band.dart';
 import 'home_extras.dart';
 import '../onboarding/everything_found_screen.dart' show EverythingFoundLink;
 import '../onboarding/setup_screen.dart' show SetupHomeCard, SetupHomePreview;
@@ -51,6 +52,31 @@ class HomeScreen extends ConsumerWidget {
     final greeting = now.hour < 12
         ? 'Good morning'
         : (now.hour < 18 ? 'Good afternoon' : 'Good evening');
+    // The lead number sits on a full-width band when it is the safe pace;
+    // a person who put another widget first, or is editing, keeps the plain
+    // page.
+    final banded =
+        !empty &&
+        !editing &&
+        widgets.isNotEmpty &&
+        widgets.first.kind == DashKind.safeToSpend;
+    final header = ScreenHeader(
+      greeting,
+      showSettings: !editing,
+      subtitle: DateFormat('EEEE d MMMM').format(now),
+      trailing: editing
+          ? [
+              TextAction(
+                'Done',
+                onTap: () {
+                  Haptics.tap();
+                  dash.setEditing(false);
+                },
+              ),
+              const SizedBox(width: Space.md),
+            ]
+          : null,
+    );
     return CoachHost(
       screen: CoachScreen.home,
       child: Scaffold(
@@ -71,28 +97,24 @@ class HomeScreen extends ConsumerWidget {
             },
             child: ListView(
               padding: EdgeInsets.only(
-                top: MediaQuery.paddingOf(context).top,
+                // The band runs up behind the status bar itself.
+                top: banded ? 0 : MediaQuery.paddingOf(context).top,
                 bottom: AppShellItems.scrollClearance(context),
               ),
               children: [
-                ScreenHeader(
-                  greeting,
-                  showSettings: !editing,
-                  subtitle: DateFormat('EEEE d MMMM').format(now),
-                  trailing: editing
-                      ? [
-                          TextAction(
-                            'Done',
-                            onTap: () {
-                              Haptics.tap();
-                              dash.setEditing(false);
-                            },
-                          ),
-                          const SizedBox(width: Space.md),
-                        ]
-                      : null,
-                ),
-                const CalmOfferHost(),
+                if (banded) ...[
+                  HomeBand(
+                    children: [
+                      header,
+                      DashTile(widgets[0], key: ValueKey(widgets[0].kind)),
+                    ],
+                  ),
+                  const CalmOfferHost(),
+                ] else ...[
+                  header,
+                  const CalmOfferHost(),
+                ],
+
                 // Statement prompts mount in every Home state: they ask by
                 // themselves once (locked statement, unknown card), so an
                 // empty ledger — exactly when Gmail/a statement just landed
@@ -114,7 +136,8 @@ class HomeScreen extends ConsumerWidget {
                     const DashboardEditor()
                   else ...[
                     for (var i = 0; i < widgets.length; i++) ...[
-                      DashTile(widgets[i], key: ValueKey(widgets[i].kind)),
+                      if (!(banded && i == 0))
+                        DashTile(widgets[i], key: ValueKey(widgets[i].kind)),
                       // The calm part of Home: which card to use and the one
                       // insight worth knowing, right under the lead widget.
                       if (i == 0) ...[
