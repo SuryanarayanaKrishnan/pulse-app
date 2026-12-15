@@ -226,6 +226,18 @@ class _SafeHero extends ConsumerWidget {
     // On the Home band the hero is the band: no card of its own, the
     // number larger, the label and lines in the band's own white.
     final band = HomeBandScope.of(context);
+    if (band) {
+      return _CardHero(
+        v,
+        caption: caption,
+        budget: budget,
+        spent: spent,
+        pace: pace,
+        none: none,
+        nothing: nothing,
+        onTap: onTap,
+      );
+    }
     return Padding(
       padding: band
           ? EdgeInsets.zero
@@ -350,6 +362,179 @@ class _SafeHero extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Home's lead number as a floating money card: the number, what it leaves
+/// free and today's pace on the card; what comes off and how it is worked
+/// out just under it, on the page.
+class _CardHero extends StatelessWidget {
+  const _CardHero(
+    this.v, {
+    required this.caption,
+    required this.budget,
+    required this.spent,
+    required this.pace,
+    required this.none,
+    required this.nothing,
+    required this.onTap,
+  });
+  final SafeToSpend v;
+  final String caption;
+  final BudgetOverview? budget;
+  final double spent;
+  final double pace;
+  final bool none;
+  final bool nothing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = context.pc;
+    return Padding(
+      key: const Key('safe_hero'),
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.sm,
+        Space.gutter,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MoneyCard(
+            child: Semantics(
+              button: true,
+              hint: 'Shows the payments behind this number',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: Builder(
+                  builder: (context) {
+                    final c = context.pc;
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Space.xl,
+                        Space.lg + 2,
+                        Space.xl,
+                        Space.lg + 2,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            // Clear of the card's mark in the corner.
+                            padding: const EdgeInsets.only(right: 56),
+                            child: Text(
+                              'Safe pace per day',
+                              style: context.tt.titleSmall?.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: Space.sm),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: _BandAmount(
+                              v.today,
+                              color: none ? c.warning : c.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: Space.xs),
+                          Text(
+                            caption,
+                            key: nothing && !none
+                                ? const Key('hero_nothing_promised')
+                                : null,
+                            style: context.tt.bodyMedium?.copyWith(
+                              color: c.textSecondary,
+                            ),
+                          ),
+                          if (budget != null) ...[
+                            const SizedBox(height: Space.lg),
+                            Meter(
+                              key: const Key('hero_today_pace'),
+                              value: pace,
+                              color: none || pace >= 1 ? c.warning : c.accent,
+                              height: 4,
+                            ),
+                            const SizedBox(height: Space.sm),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    spentTodayLine(budget!) ??
+                                        'Nothing spent yet today — the full '
+                                            'amount is yours.',
+                                    key: const Key('hero_spent_today'),
+                                    style: context.tt.bodySmall?.copyWith(
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                if (spent > 0) ...[
+                                  const SizedBox(width: Space.sm),
+                                  Text(
+                                    '${(pace * 100).round()}% used',
+                                    style: context.tt.bodySmall?.copyWith(
+                                      color: c.textPrimary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+            child: _HeroFooter(v, nothingInCaption: nothing && !none),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+            child: Semantics(
+              button: true,
+              child: GestureDetector(
+                key: const Key('hero_how'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'How is this worked out',
+                          style: context.tt.labelLarge!.copyWith(
+                            color: page.accent,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: page.accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
