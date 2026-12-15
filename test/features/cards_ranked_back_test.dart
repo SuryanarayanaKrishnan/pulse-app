@@ -63,8 +63,10 @@ void main() {
       );
       await tester.pump();
 
-      // Double tap on "Ranked" must not stack two pages.
-      final ranked = find.text('Ranked');
+      // The entry says what it does ("Ranked" alone explained nothing);
+      // double tap on it must not stack two pages.
+      expect(find.text('Ranked'), findsNothing);
+      final ranked = find.text('Compare cards');
       await tester.ensureVisible(ranked);
       await tester.tap(ranked);
       await tester.tap(ranked, warnIfMissed: false);
@@ -73,6 +75,11 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.byType(RankedCardsScreen), findsOneWidget);
+      expect(
+        find.text('Compare cards'),
+        findsOneWidget,
+        reason: 'destination title matches the entry label',
+      );
       expect(find.byType(CardsScreen), findsNothing); // tab page not painted
       expect(
         GoRouter.of(tester.element(find.byType(RankedCardsScreen)))

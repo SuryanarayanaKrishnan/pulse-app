@@ -31,7 +31,14 @@ class SectionHeader extends StatelessWidget {
               style: context.tt.titleLarge!.copyWith(
                 color: context.tabInk(strength: 0.6),
               ),
-              maxLines: 2,
+              // With a trailing action the title stays on one line:
+              // "Your cards" + "Compare cards" wrapped to two lines at
+              // phone width, growing the header past the action's 44pt
+              // tap height and pushing the wallet stack down under the
+              // floating pill, whose shortcut then ate the card tap.
+              // Without an action a long title may still wrap at large
+              // text; the semantics header always reads in full.
+              maxLines: action == null ? 2 : 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
