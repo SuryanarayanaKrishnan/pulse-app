@@ -357,6 +357,8 @@ class _SafeHero extends ConsumerWidget {
 
 /// The band's number: the figure large with tabular digits, "AED" smaller
 /// on the same baseline so the eye lands on the amount, not the currency.
+/// It counts up to its value when Home opens and glides to a new value when
+/// the money changes; with reduced motion it simply shows the value.
 class _BandAmount extends StatelessWidget {
   const _BandAmount(this.value, {required this.color});
   final double value;
@@ -364,32 +366,44 @@ class _BandAmount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
     final text = Money.aed(value, decimals: false);
-    final cut = text.indexOf(' ');
-    final currency = cut < 0 ? '' : text.substring(0, cut);
-    final figure = cut < 0 ? text : text.substring(cut + 1);
-    final big = PulseTheme.amount(color, size: 56, weight: FontWeight.w600)
-        .copyWith(
-          letterSpacing: -1.5,
-          fontFeatures: const [FontFeature.tabularFigures()],
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: still ? value : 0, end: value),
+      duration: still ? Duration.zero : const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, x, _) {
+        final shown = Money.aed(x.roundToDouble(), decimals: false);
+        final cut = shown.indexOf(' ');
+        final currency = cut < 0 ? '' : shown.substring(0, cut);
+        final figure = cut < 0 ? shown : shown.substring(cut + 1);
+        final big = PulseTheme.amount(color, size: 58, weight: FontWeight.w600)
+            .copyWith(
+              letterSpacing: -1.5,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            );
+        final small = PulseTheme.amount(
+          color.withValues(alpha: color.a * 0.72),
+          size: 20,
+          weight: FontWeight.w500,
         );
-    final small = PulseTheme.amount(
-      color.withValues(alpha: color.a * 0.72),
-      size: 20,
-      weight: FontWeight.w500,
-    );
-    return Text.rich(
-      TextSpan(
-        children: [
-          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
-          TextSpan(text: figure, style: big),
-        ],
-      ),
-      key: const Key('hero_band_amount'),
-      maxLines: 1,
-      semanticsLabel: text,
-      // Large text: grows at most a little; the FittedBox keeps it in.
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+        return Text.rich(
+          TextSpan(
+            children: [
+              if (currency.isNotEmpty)
+                TextSpan(text: '$currency ', style: small),
+              TextSpan(text: figure, style: big),
+            ],
+          ),
+          key: const Key('hero_band_amount'),
+          maxLines: 1,
+          // Heard as the real value, never a number mid-count.
+          semanticsLabel: text,
+          // Large text: grows at most a little; the FittedBox keeps it in.
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.15),
+        );
+      },
     );
   }
 }
