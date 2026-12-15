@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import '../auth/session.dart';
+import '../coach/coach_progress.dart';
 import 'tour_progress.dart';
 
 /// The one line of copy for each tab's first-visit tip.
@@ -144,6 +145,17 @@ class _TipDockState extends ConsumerState<TipDock> {
     // The demo has its own line per tab (the demo bar); the tips wait for
     // the person's own money, so they are not used up on sample data.
     if (ref.read(sessionProvider).demo) return false;
+    // One teaching card at a time (#438): the first-visit walkthrough
+    // replaces this tip, so while it is still due (tour seen, walkthrough
+    // unseen) — or while we do not know yet — the tip waits. Without this
+    // the tip showed first and the walkthrough opened over it on Budget
+    // and Splits whenever coach progress loaded after the tip's delay.
+    final coach = ref.read(coachProgressProvider);
+    if (!coach.loaded) return false;
+    final screen = CoachScreen.values
+        .where((s) => s.key == t.key)
+        .firstOrNull;
+    if (p.tourSeen && screen != null && !coach.isSeen(screen)) return false;
     return p.loaded &&
         !p.tipSeen(t) &&
         ref.read(tipControllerProvider).hasTarget(t);
@@ -202,6 +214,8 @@ class _TipDockState extends ConsumerState<TipDock> {
   Widget build(BuildContext context) {
     final state = ref.watch(tipControllerProvider);
     ref.watch(tourProgressProvider);
+    // Re-check eligibility once coach progress lands (#438).
+    ref.watch(coachProgressProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
     final reduced = MediaQuery.disableAnimationsOf(context);
     final shown = state.shown;
