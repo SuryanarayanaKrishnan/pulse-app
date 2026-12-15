@@ -126,6 +126,8 @@ class ConnectionsScreen extends ConsumerWidget {
                           'never counted twice.'
                     : 'Off until Gmail is connected above. Then receipts '
                           'are matched to charges, never counted twice.',
+                // The subtitle is the explanation: show it whole.
+                subtitleMaxLines: null,
                 trailing: Switch(
                   key: const Key('settings_email_receipts_switch'),
                   value: gmail.any((g) => g.active),
