@@ -126,7 +126,7 @@ void main() {
 
       expect(find.text('No groups yet'), findsNothing);
       expect(find.text('Dubai trip'), findsOneWidget);
-      expect(find.text('2 people · AED 0'), findsOneWidget);
+      expect(find.text('2 people · AED 0 shared'), findsOneWidget);
       expect(rec.events.map((e) => e.name), contains('split_group_created'));
     },
   );
@@ -160,7 +160,7 @@ void main() {
     await _settle(t);
     final groups = await t.runAsync(repo.splitGroups);
     expect(groups!.single.expenses.single.amount, 100);
-    expect(find.text('2 people · AED 100'), findsOneWidget);
+    expect(find.text('2 people · AED 100 shared'), findsOneWidget);
   });
 
   testWidgets(
