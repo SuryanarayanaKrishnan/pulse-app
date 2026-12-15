@@ -136,6 +136,18 @@ void main() {
         // The tab bar is not covered either, and the tip points at its tab.
         final bar = tester.getRect(find.text(name).last);
         expect(tip.bottom, lessThanOrEqualTo(bar.top));
+        // The floating pill stays mounted in its reserved band under
+        // the tip: hiding it while a tip shows (#473) made Add/Ask/Say
+        // vanish from the first Home and mid-menu/Undo when the tip's
+        // delay elapsed. It must sit clear below the tip card.
+        final pill = find.byKey(const Key('quick_shortcut'));
+        expect(pill, findsOneWidget, reason: 'pill stays while tip shows');
+        expect(pill.hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(pill).top,
+          greaterThanOrEqualTo(tip.bottom - .5),
+          reason: 'pill ${tester.getRect(pill)} vs tip $tip',
+        );
         // Tapping the content still works with the tip showing.
         await tester.tap(find.byKey(const Key('tab_tip')));
         await tester.pump(const Duration(milliseconds: 500));
@@ -146,6 +158,9 @@ void main() {
               .tipSeen(tab),
           isTrue,
         );
+        // And the pill is still there once the tip is gone.
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byKey(const Key('quick_shortcut')), findsOneWidget);
       });
     }
   }

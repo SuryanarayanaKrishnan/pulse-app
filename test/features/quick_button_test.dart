@@ -136,6 +136,14 @@ void main() {
     await t.pumpWidget(host());
     expect(find.byKey(const Key('quick_coach')), findsOneWidget);
     expect(find.text('Tap Say it to log.'), findsOneWidget);
+    // Compact: the card floats over the page, so it stays a strip
+    // (116 in Ahem test metrics; the old two-sentence copy was ~170).
+    expect(
+      t.getSize(find.byKey(const Key('quick_coach'))).height,
+      lessThanOrEqualTo(120),
+      reason: 'coach size ${t.getSize(find.byKey(const Key('quick_coach')))}',
+    );
+    expect(find.text('Chevron: Scan, Type it, Ask Pulse.'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('quick_coach_dismiss')));
     await t.pump();
