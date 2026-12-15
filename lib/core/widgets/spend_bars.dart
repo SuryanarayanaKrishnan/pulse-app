@@ -33,7 +33,7 @@ class SpendBars extends StatelessWidget {
   /// Today is over its allowance: today's bar turns amber.
   final bool over;
 
-  static const height = 44.0;
+  static const height = 40.0;
 
   @override
   Widget build(BuildContext context) {

@@ -66,9 +66,9 @@ class HomePocket extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Space.gutter,
-                Space.md + 2,
                 Space.md,
-                Space.xs,
+                Space.md,
+                Space.md,
               ),
               child: child,
             ),
@@ -112,7 +112,7 @@ class HomeQuickChips extends ConsumerWidget {
       _Chip(
         key: const Key('home_chip_ask'),
         icon: Icons.auto_awesome_rounded,
-        label: 'Ask Pulse',
+        label: 'Ask',
         onTap: () {
           Haptics.tap();
           showAssistant(context);
@@ -123,7 +123,7 @@ class HomeQuickChips extends ConsumerWidget {
       key: const Key('home_quick_chips'),
       padding: const EdgeInsets.fromLTRB(
         Space.gutter,
-        Space.lg,
+        Space.md,
         Space.gutter,
         0,
       ),
@@ -225,7 +225,7 @@ List<NextUpItem> nextUpItems({
   >
   subscriptions,
   required CalDate today,
-  DateTime? payday,
+  CalDate? payday,
   double? salary,
   int limit = 3,
   int horizonDays = 45,
@@ -267,7 +267,7 @@ List<NextUpItem> nextUpItems({
     );
   }
   if (payday != null) {
-    final d = CalDate(payday.year, payday.month, payday.day);
+    final d = payday;
     if (d >= today) {
       out.add(
         NextUpItem(
@@ -309,7 +309,7 @@ class NextUpCard extends ConsumerWidget {
           ),
       ],
       today: today,
-      payday: v?.nextPayday,
+      payday: v?.nextPayday == null ? null : toDubaiDate(v!.nextPayday!),
       salary: salary == null ? null : salary.amountMinor / 100,
     );
     if (items.isEmpty) return const SizedBox.shrink();
@@ -419,6 +419,7 @@ class _NextUpRow extends StatelessWidget {
               ),
               const SizedBox(width: Space.sm),
               Expanded(
+                flex: 3,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: Space.sm),
                   child: Column(
@@ -448,16 +449,28 @@ class _NextUpRow extends StatelessWidget {
               ),
               if (amount != null) ...[
                 const SizedBox(width: Space.sm),
-                Center(
-                  child: Text(
-                    '${payday ? '+' : ''}${Money.aed(amount, decimals: false)}',
-                    style:
-                        PulseTheme.amount(
-                          payday ? c.positive : c.textPrimary,
-                          size: 16,
-                        ).copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                // A large amount at large text shrinks to fit instead of
+                // pushing the row past the card.
+                Flexible(
+                  flex: 2,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${payday ? '+' : ''}${Money.aed(amount, decimals: false)}',
+                        maxLines: 1,
+                        style:
+                            PulseTheme.amount(
+                              payday ? c.positive : c.textPrimary,
+                              size: 16,
+                            ).copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                      ),
+                    ),
                   ),
                 ),
               ],

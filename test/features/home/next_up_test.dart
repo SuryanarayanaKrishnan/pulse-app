@@ -36,7 +36,7 @@ void main() {
         ),
       ],
       today: today,
-      payday: DateTime(2026, 12, 25),
+      payday: const CalDate(2026, 12, 25),
       salary: 18000,
     );
     expect([for (final i in items) i.title], ['Spotify', 'Payday', 'Netflix']);
@@ -50,7 +50,7 @@ void main() {
       cards: const [],
       subscriptions: const [],
       today: today,
-      payday: DateTime(2026, 12, 25),
+      payday: const CalDate(2026, 12, 25),
     );
     expect(items.single.amount, isNull);
   });

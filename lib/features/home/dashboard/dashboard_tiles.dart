@@ -225,22 +225,62 @@ class _SafeHero extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.gutter,
-            Space.gutter,
-            Space.gutter,
             Space.lg,
+            Space.gutter,
+            Space.md,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Safe pace per day',
-                style: context.tt.labelLarge?.copyWith(
-                  color: mint,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
+              // The label, and on its right the way into the working: the
+              // whole card opens it too, but people who would never guess
+              // that a number is a button read the words.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.sm,
+                children: [
+                  Text(
+                    'Safe pace per day',
+                    style: context.tt.labelLarge?.copyWith(
+                      color: mint,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Semantics(
+                    button: true,
+                    child: GestureDetector(
+                      key: const Key('hero_how'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onTap,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 32),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'How is this worked out',
+                                style: context.tt.labelLarge?.copyWith(
+                                  color: on.textSecondary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 16,
+                              color: on.textSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: Space.xs),
               Semantics(
                 button: true,
                 hint: 'Shows the payments behind this number',
@@ -266,7 +306,7 @@ class _SafeHero extends ConsumerWidget {
                 ),
               ),
               if (days != null) ...[
-                const SizedBox(height: Space.lg),
+                const SizedBox(height: Space.md),
                 SpendBars(
                   key: const Key('hero_today_pace'),
                   days: days,
@@ -290,35 +330,7 @@ class _SafeHero extends ConsumerWidget {
       card: card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _HeroFooter(v),
-          Semantics(
-            button: true,
-            child: GestureDetector(
-              key: const Key('hero_how'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'How is this worked out',
-                        style: context.tt.labelLarge!.copyWith(color: c.accent),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: c.accent,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+        children: [_HeroFooter(v)],
       ),
     );
   }

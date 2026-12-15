@@ -184,7 +184,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
             // number; its colours come from the card.
             ForestCard(
               key: const Key('cards_hero'),
-              padding: const EdgeInsets.fromLTRB(0, Space.md, 0, 0),
+              padding: const EdgeInsets.fromLTRB(0, Space.sm + 2, 0, 0),
               child: Builder(
                 builder: (context) => HeroNumber(
                   label: 'Total due',
@@ -211,7 +211,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Space.gutter,
-                Space.sm,
+                Space.xs,
                 Space.gutter,
                 Space.sm,
               ),

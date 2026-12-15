@@ -111,7 +111,7 @@ class HeroNumber extends StatelessWidget {
             child: ForestScope.of(context)
                 ? SplitAmount(
                     value,
-                    size: 44,
+                    size: 40,
                     color:
                         color ??
                         (value < 0

@@ -127,7 +127,6 @@ class HomeScreen extends ConsumerWidget {
                   else ...[
                     if (banded) ...[
                       DashTile(widgets[0], key: ValueKey(widgets[0].kind)),
-                      const HomeQuickChips(),
                       // Prompts never bury the lead number, but they must
                       // mount near it: Home's ListView is lazy, so a prompt
                       // further down may never build (and never auto-ask)
@@ -135,11 +134,17 @@ class HomeScreen extends ConsumerWidget {
                       const LockedStatementPrompt(),
                       const FoundCardPrompt(),
                       const EverythingFoundLink(),
+                      // Review has its own row, with its count, right under
+                      // the number, visible without scrolling.
                       if (!widgets.any((w) => w.kind == DashKind.review))
                         const ReviewTile(),
+                      const HomeQuickChips(),
                       // Before-you-pay is the decision Home is opened for
                       // several times a day: its picks stay near the top.
                       const WhichCardRow(),
+                      // Yesterday in one sentence and the one card worth a
+                      // look.
+                      TodaySlot(skip: {for (final w in widgets) w.kind}),
                       const NextUpCard(),
                       // Today's payments take the place of the Recent
                       // widget; a person who removed it does not get it back.
@@ -147,7 +152,6 @@ class HomeScreen extends ConsumerWidget {
                         const TodayCard(),
                       if (!widgets.any((w) => w.kind == DashKind.goals))
                         const GoalStrip(),
-                      TodaySlot(skip: {for (final w in widgets) w.kind}),
                       for (final w in widgets.skip(1))
                         if (w.kind != DashKind.recentCaptures)
                           DashTile(w, key: ValueKey(w.kind)),
