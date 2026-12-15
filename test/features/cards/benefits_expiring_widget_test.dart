@@ -40,14 +40,20 @@ void main() {
     ),
   ];
 
-  Future<void> pump(WidgetTester tester, {bool dark = false}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool dark = false,
+    List<BenefitItem>? withItems,
+  }) async {
     PulseTheme.useGoogleFonts = false;
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [benefitsItemsProvider.overrideWith((ref) async => items)],
+        overrides: [
+          benefitsItemsProvider.overrideWith((ref) async => withItems ?? items),
+        ],
         child: MaterialApp(
           theme: dark ? PulseTheme.dark : PulseTheme.light,
           home: const Scaffold(
@@ -71,6 +77,46 @@ void main() {
     expect(find.text('AED 100 dining voucher'), findsOneWidget);
     expect(find.text('Airport lounge'), findsOneWidget);
     expect(find.textContaining('expires in 5 days'), findsOneWidget);
+  });
+
+  testWidgets('cap shelves under points-and-cap, not close (#393)', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      withItems: const [
+        BenefitItem(
+          id: 'card:cap-dining',
+          cardKey: 'k',
+          cardLabel: 'Example Bank Travel',
+          kind: BenefitKind.cashback,
+          title: 'Dining cap',
+          detail: 'AED 120 of AED 300 cap left this month',
+          source: BenefitSource.derived,
+          capLimitMinor: 30000,
+          capUsedMinor: 18000,
+        ),
+        BenefitItem(
+          id: 'welcome',
+          cardKey: 'k',
+          cardLabel: 'Example Bank Travel',
+          kind: BenefitKind.welcome,
+          title: 'Welcome offer',
+          detail: 'synthetic',
+          source: BenefitSource.catalog,
+          spendTargetMinor: 500000,
+          spendSoFarMinor: 450000,
+        ),
+      ],
+    );
+    expect(find.text('Close to unlocking'), findsOneWidget);
+    expect(find.text('Welcome offer'), findsOneWidget);
+    expect(find.text('Points and cashback cap'), findsOneWidget);
+    expect(find.text('Dining cap'), findsOneWidget);
+    expect(find.textContaining('AED 120 of AED 300 cap left'), findsWidgets);
+    expect(find.textContaining('more to unlock'), findsOneWidget);
+    // Cap progress bar is still drawn in its proper shelf.
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
   });
 
   testWidgets('dark, large text: no overflow', (tester) async {

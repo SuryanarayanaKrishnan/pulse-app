@@ -123,6 +123,63 @@ void main() {
     expect(wallet.byCard['Bank Travel']!.last.id, 'voucher-old');
   });
 
+  test('cashback cap is not an unlock target (#393)', () {
+    const cap = BenefitItem(
+      id: 'card:cap-dining',
+      cardKey: 'card',
+      cardLabel: 'Bank Travel',
+      kind: BenefitKind.cashback,
+      title: 'Dining cap',
+      detail: 'AED 120 of AED 300 cap left this month',
+      source: BenefitSource.derived,
+      capLimitMinor: 30000,
+      capUsedMinor: 18000,
+    );
+    const welcome = BenefitItem(
+      id: 'welcome',
+      cardKey: 'card',
+      cardLabel: 'Bank Travel',
+      kind: BenefitKind.welcome,
+      title: 'Welcome offer',
+      detail: 'x',
+      source: BenefitSource.catalog,
+      spendTargetMinor: 500000,
+      spendSoFarMinor: 450000,
+    );
+    expect(cap.isCap, isTrue);
+    expect(cap.progress, closeTo(0.6, 0.001), reason: 'cap bar still draws');
+    expect(cap.capLeftMinor, 12000);
+    expect(cap.spendLeftMinor, isNull, reason: 'never "more to unlock"');
+    expect(cap.state(now), BenefitState.ready);
+    final wallet = benefitsWallet([cap, welcome], now: now);
+    expect(wallet.close.map((b) => b.id), ['welcome']);
+    expect(wallet.ready.map((b) => b.id), isNot(contains(cap.id)));
+    expect(wallet.pointsAndCashback.map((b) => b.id), [cap.id]);
+    final answer = benefitAnswer([cap], now: now);
+    expect(answer, contains('AED 120 cap left'));
+    expect(answer, isNot(contains('to unlock')));
+    // A reached cap stays visible in its shelf, not used-up-and-hidden.
+    const reached = BenefitItem(
+      id: 'card:cap-dining',
+      cardKey: 'card',
+      cardLabel: 'Bank Travel',
+      kind: BenefitKind.cashback,
+      title: 'Dining cap',
+      detail: 'AED 0 of AED 300 cap left this month',
+      source: BenefitSource.derived,
+      capLimitMinor: 30000,
+      capUsedMinor: 30000,
+    );
+    expect(
+      benefitsWallet([reached], now: now).pointsAndCashback.single.id,
+      reached.id,
+    );
+    // Cap fields survive a user-override JSON round-trip (hide/correct).
+    final round = BenefitItem.fromJson(cap.toJson())!;
+    expect(round.capLimitMinor, 30000);
+    expect(round.capUsedMinor, 18000);
+  });
+
   test('user edit overrides catalog, hide removes, json round-trips', () {
     final catalog = catalogBenefits(
       card({

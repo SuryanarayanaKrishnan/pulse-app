@@ -76,6 +76,14 @@ class BankMark extends StatelessWidget {
     if (fallback != null) return fallback!;
     final c = context.pc;
     final m = merchantMonogram(issuer);
+    // The bank's own short name beats initials when it fits the tile:
+    // First Abu Dhabi Bank is FAB, never FB (#394 follow-up). Long
+    // wordmarks (Emirates NBD) keep initials here; BankPlate typesets
+    // those in full.
+    final short = bankBrand(issuer).shortName;
+    final label = short.length <= 4 && !short.contains(' ')
+        ? short
+        : m.initials;
     final series = c.isDark ? PulseColors.seriesDark : PulseColors.seriesLight;
     final tint = series[m.colourIndex % series.length];
     final fill = tint.withValues(alpha: c.isDark ? 0.30 : 0.20);
@@ -89,15 +97,28 @@ class BankMark extends StatelessWidget {
           color: fill,
           borderRadius: BorderRadius.circular(size * 0.3),
         ),
-        child: Text(
-          m.initials,
-          textScaler: TextScaler.noScaling,
-          maxLines: 1,
-          style: TextStyle(
-            fontSize: size * (m.initials.length > 1 ? 0.36 : 0.44),
-            fontWeight: FontWeight.w600,
-            height: 1,
-            color: monogramInk(tint, fill, c),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Text(
+              label,
+              textScaler: TextScaler.noScaling,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize:
+                    size *
+                    switch (label.length) {
+                      1 => 0.44,
+                      2 => 0.36,
+                      3 => 0.30,
+                      _ => 0.25,
+                    },
+                fontWeight: FontWeight.w600,
+                height: 1,
+                color: monogramInk(tint, fill, c),
+              ),
+            ),
           ),
         ),
       ),

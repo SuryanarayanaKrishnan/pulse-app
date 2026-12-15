@@ -147,6 +147,48 @@ void main() {
     expect(find.byKey(const Key('add_card_error')), findsOneWidget);
   });
 
+  testWidgets('duplicate card warns first, second tap adds anyway (#394)', (
+    tester,
+  ) async {
+    final repo = await local(tester);
+    // First catalog row the sheet shows (sorted by issuer + name).
+    await tester.runAsync(
+      () => repo.addCard(catalogId: 'adcb-365-cashback', last4: '1234'),
+    );
+    await open(tester, repo);
+    await tester.enterText(find.byKey(const Key('add_card_last4')), '1234');
+    await tapAdd(tester);
+    expect(find.byKey(const Key('add_card_error')), findsOneWidget);
+    expect(find.textContaining('already have'), findsOneWidget);
+    expect(
+      await tester.runAsync(() => repo.myCards()),
+      hasLength(1),
+      reason: 'nothing added silently',
+    );
+    await tapAdd(tester);
+    expect(find.byKey(const Key('add_card_save')), findsNothing);
+    expect(await tester.runAsync(() => repo.myCards()), hasLength(2));
+  });
+
+  testWidgets('scanned expiry month/year is stored and read back (#394)', (
+    tester,
+  ) async {
+    final repo = await local(tester);
+    final card = (await tester.runAsync(
+      () => repo.addCard(
+        catalogId: 'adcb-lulu-platinum',
+        last4: '1111',
+        expiryMonth: 8,
+        expiryYear: 2029,
+      ),
+    ))!;
+    expect(card.expiryMonth, 8);
+    expect(card.expiryYear, 2029);
+    expect(card.expiryLabel, '08/2029');
+    final again = (await tester.runAsync(() => repo.myCards()))!.single;
+    expect(again.expiryLabel, '08/2029');
+  });
+
   testWidgets('sample data: adding a card works and the sheet closes', (
     tester,
   ) async {

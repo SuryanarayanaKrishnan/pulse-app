@@ -51,6 +51,8 @@ class BenefitItem {
     this.expiresOn,
     this.spendTargetMinor,
     this.spendSoFarMinor,
+    this.capLimitMinor,
+    this.capUsedMinor,
     this.valueMinor,
     this.checkedOn,
     this.lowConfidence = false,
@@ -86,9 +88,27 @@ class BenefitItem {
   final DateTime? expiresOn;
 
   /// Spend-to-unlock progress (welcome bonus, voucher threshold, lounge
-  /// activation), in fils.
+  /// activation), in fils. Never a cashback cap: a cap is a ceiling being
+  /// used up, not a target to unlock (#393).
   final int? spendTargetMinor;
   final int? spendSoFarMinor;
+
+  /// Cashback-cap ceiling and how much of it this cycle has used, in
+  /// fils, for derived cap rows. Kept apart from the unlock fields so a
+  /// cap can never read as close/locked or shelf under
+  /// "Close to unlocking"; its progress still shows in the
+  /// points-and-cap shelf.
+  final int? capLimitMinor;
+  final int? capUsedMinor;
+
+  bool get isCap => capLimitMinor != null && capLimitMinor! > 0;
+
+  /// Cap still available this cycle, in fils; null when not a cap row.
+  int? get capLeftMinor {
+    if (!isCap) return null;
+    final left = capLimitMinor! - (capUsedMinor ?? 0);
+    return left < 0 ? 0 : left;
+  }
 
   /// Estimated worth in fils, when known.
   final int? valueMinor;
@@ -117,7 +137,13 @@ class BenefitItem {
     ).difference(DateTime(now.year, now.month, now.day)).inDays;
   }
 
+  /// Unlock progress, or cap usage for a cap row — the one bar the row
+  /// draws. [spendLeftMinor] stays unlock-only, so no surface can call
+  /// cap headroom "more to unlock".
   double? get progress {
+    if (isCap) {
+      return ((capUsedMinor ?? 0) / capLimitMinor!).clamp(0, 1).toDouble();
+    }
     final t = spendTargetMinor, s = spendSoFarMinor;
     if (t == null || t <= 0 || s == null) return null;
     return (s / t).clamp(0, 1).toDouble();
@@ -146,6 +172,9 @@ class BenefitItem {
     final left = daysLeft(now);
     if (left != null && left < 0) return BenefitState.expired;
     if (countLeft == 0) return BenefitState.usedUp;
+    // A cap row is live information (headroom left, or none), never a
+    // locked benefit and never used-up-and-hidden when reached.
+    if (isCap) return BenefitState.ready;
     final p = progress;
     if (p != null && p < 1) {
       return p >= 0.5 ? BenefitState.close : BenefitState.locked;
@@ -179,6 +208,8 @@ class BenefitItem {
     expiresOn: expiresOn ?? this.expiresOn,
     spendTargetMinor: spendTargetMinor,
     spendSoFarMinor: spendSoFarMinor,
+    capLimitMinor: capLimitMinor,
+    capUsedMinor: capUsedMinor,
     valueMinor: valueMinor,
     checkedOn: checkedOn,
     lowConfidence: lowConfidence,
@@ -202,6 +233,8 @@ class BenefitItem {
       'expires_on': expiresOn!.toIso8601String().substring(0, 10),
     if (spendTargetMinor != null) 'spend_target_minor': spendTargetMinor,
     if (spendSoFarMinor != null) 'spend_so_far_minor': spendSoFarMinor,
+    if (capLimitMinor != null) 'cap_limit_minor': capLimitMinor,
+    if (capUsedMinor != null) 'cap_used_minor': capUsedMinor,
     if (valueMinor != null) 'value_minor': valueMinor,
     if (hidden) 'hidden': true,
   };
@@ -233,6 +266,8 @@ class BenefitItem {
       expiresOn: DateTime.tryParse('${m['expires_on'] ?? ''}'),
       spendTargetMinor: (m['spend_target_minor'] as num?)?.toInt(),
       spendSoFarMinor: (m['spend_so_far_minor'] as num?)?.toInt(),
+      capLimitMinor: (m['cap_limit_minor'] as num?)?.toInt(),
+      capUsedMinor: (m['cap_used_minor'] as num?)?.toInt(),
       valueMinor: (m['value_minor'] as num?)?.toInt(),
       hidden: m['hidden'] == true,
     );
@@ -490,14 +525,18 @@ BenefitsWallet benefitsWallet(
   ]..sort((a, b) => a.daysLeft(now)!.compareTo(b.daysLeft(now)!));
   return BenefitsWallet(
     expiringSoon: expiringSoon,
+    // Cap rows shelf only under points-and-cap (and by-card): ready/close
+    // are about perks to use or unlock, and showing a cap there hides it
+    // from its proper shelf via the no-repeat rule (#393).
     ready: [
       for (final b in sorted)
-        if (b.state(now) == BenefitState.ready) b,
+        if (!b.isCap && b.state(now) == BenefitState.ready) b,
     ],
     close: [
       for (final b in sorted)
-        if (b.state(now) == BenefitState.close ||
-            b.state(now) == BenefitState.locked)
+        if (!b.isCap &&
+            (b.state(now) == BenefitState.close ||
+                b.state(now) == BenefitState.locked))
           b,
     ],
     lounge: [
@@ -583,6 +622,10 @@ String benefitAnswer(
         '${b.countTotal} per ${b.countPeriod ?? 'period'} '
         '(used not tracked yet)',
       );
+    }
+    final capLeft = b.capLeftMinor;
+    if (capLeft != null) {
+      parts.add('AED ${(capLeft / 100).round()} cap left');
     }
     final spendLeft = b.spendLeftMinor;
     if (spendLeft != null && spendLeft > 0 && b.kind != BenefitKind.cashback) {
