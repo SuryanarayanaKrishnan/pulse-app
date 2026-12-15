@@ -470,7 +470,7 @@ class SetupHomePreview extends ConsumerWidget {
     (
       SetupStep.salary,
       Icons.account_balance_wallet_outlined,
-      'Safe to spend today',
+      'Safe pace per day',
       'One number for today, counted to payday',
     ),
     (

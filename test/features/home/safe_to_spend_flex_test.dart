@@ -113,9 +113,9 @@ void main() {
       );
       final s = await container.read(safeToSpendProvider.future);
       expect(s.available, greaterThan(0));
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
       expect(find.textContaining('AED 0 '), findsNothing);
-      await tester.tap(find.text('Safe to spend today'));
+      await tester.tap(find.text('Safe pace per day'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('sts_budget_left')), findsOneWidget);
       expect(find.text('Flexible left'), findsOneWidget);

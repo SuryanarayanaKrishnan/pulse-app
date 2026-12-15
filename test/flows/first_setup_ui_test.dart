@@ -69,9 +69,10 @@ void main() {
       await qaGuard(app, () async {
         expect(find.text('Set up Pulse'), findsOneWidget);
         expect(count(), '0 of 7 done');
-        // 1. Past months first (#426): instant result before form-filling.
-        // Here: start fresh, so it is skipped and cards are next.
-        expect(find.text('Start: Fill past months'), findsOneWidget);
+        // 1. Past months first (#426/#430): instant result before
+        // form-filling. Here: start fresh, so it is skipped and cards
+        // are next.
+        expect(find.text('Start: See your last month'), findsOneWidget);
         await tapKey(app, 'setup-next');
         expect(find.byKey(const Key('setup-statement')), findsOneWidget);
         expect(find.byKey(const Key('setup-gmail')), findsOneWidget);
@@ -105,6 +106,7 @@ void main() {
         expect(cards, hasLength(2));
 
         // 3. Salary, the day it last came in (25 Nov), money in the bank now.
+        expect(find.text('Start: Your salary and payday'), findsOneWidget);
         await tapKey(app, 'setup-next');
         await tester.enterText(
           find.byKey(const Key('setup-money-salary')),
@@ -180,7 +182,7 @@ void main() {
         await app.settle(6);
         expect(count(), '4 of 7 done');
 
-        // 7. Voice: try it for real, it is saved, the step is done.
+        // 7. Voice, last: try it for real, it is saved, the step is done.
         expect(find.text('Start: Log a payment by voice'), findsOneWidget);
         await tapKey(app, 'setup-next');
         expect(
@@ -192,9 +194,11 @@ void main() {
         expect(find.byKey(const Key('voice_listening')), findsOneWidget);
         mic.say('50 at carrefour');
         await app.settle(8);
-        // Cards were added earlier in setup, so voice asks which one:
-        // one tap on a card chip finishes, never re-speak.
+        // Cards were added earlier in setup, so voice asks which one
+        // paid; the best card is first and one tap finishes, never
+        // re-speak.
         expect(find.byKey(const Key('voice_ask_card')), findsOneWidget);
+        expect(find.text('Best for this'), findsOneWidget);
         final chip = find.byWidgetPredicate(
           (w) =>
               w.key is ValueKey<String> &&
@@ -222,6 +226,7 @@ void main() {
         );
         await tapKey(app, 'setup-voice-done');
         expect(count(), '5 of 7 done');
+
         expect(find.byKey(const Key('setup-next')), findsNothing);
         expect(
           session.connected,
@@ -236,7 +241,7 @@ void main() {
           findsNothing,
           reason: 'every step is done or skipped',
         );
-        expect(find.text('Safe to spend today'), findsOneWidget);
+        expect(find.text('Safe pace per day'), findsOneWidget);
         expect(
           find.byKey(const Key('quick_add')),
           findsOneWidget,

@@ -109,7 +109,7 @@ BoxDecoration _panel(PulseColors c) => BoxDecoration(
 String _n(num v) => Money.number(v);
 
 // ---------------------------------------------------------------------------
-// (a) Safe to spend today
+// (a) Safe pace per day
 // ---------------------------------------------------------------------------
 
 /// Hero number settling as bills, card dues and goals come off.
@@ -162,7 +162,7 @@ class SafeToSpendMoment extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Safe to spend today', style: context.tt.bodyMedium),
+              Text('Safe pace per day', style: context.tt.bodyMedium),
               const SizedBox(height: Space.xs),
               Text(
                 'AED ${_n(value.round())}',

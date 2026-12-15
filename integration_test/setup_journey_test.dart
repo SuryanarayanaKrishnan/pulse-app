@@ -144,6 +144,9 @@ void main() {
     await tap(key('setup-voice-try'), 1.5);
     mic.say('50 at carrefour');
     await wait(2.5);
+    // Cards were added earlier, so voice asks which one paid; tap the
+    // best card, shown first.
+    expect(find.byKey(const Key('voice_ask_card')), findsOneWidget);
     final chip = find.byWidgetPredicate(
       (w) =>
           w.key is ValueKey<String> &&
@@ -157,7 +160,7 @@ void main() {
 
     await tap(key('setup-finish'), 4);
     expect(session.connected, isTrue);
-    expect(find.text('Safe to spend today'), findsOneWidget);
+    expect(find.text('Safe pace per day'), findsOneWidget);
     // First Home visit: Home's short walkthrough runs once (Add and Ask hide
     // under its dim layer). Step through it as a person would.
     var steps = 0;

@@ -59,8 +59,9 @@ void main() {
     await qaGuard(app, () async {
       expect(_welcome, findsOneWidget, reason: 'first launch: welcome first');
       expect(find.textContaining('made-up sample money'), findsOneWidget);
+      expect(find.byKey(const Key('welcome_start')), findsOneWidget);
       expect(_demoBar, findsNothing, reason: 'the demo starts after it');
-      expect(find.text('Safe to spend today'), findsNothing);
+      expect(find.text('Safe pace per day'), findsNothing);
       expect(find.byKey(const Key('quick_add')), findsNothing);
       expect(
         find.byKey(const Key('welcome_sign_in')),
@@ -72,7 +73,7 @@ void main() {
       await app.settle(8);
       expect(_welcome, findsNothing);
       expect(_demoBar, findsOneWidget, reason: 'the demo, labelled as such');
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
       expect(store.data['session.welcomed'], '1');
       expect(store.data['session.demo'], '1', reason: 'still in the demo');
       expect(app.errors.drain(), isEmpty);
@@ -84,7 +85,7 @@ void main() {
     await qaGuard(app, () async {
       expect(_welcome, findsNothing);
       expect(_demoBar, findsOneWidget);
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
     });
     await shutDown(tester);
   });
@@ -150,7 +151,7 @@ void main() {
     await qaGuard(app, () async {
       expect(_welcome, findsNothing);
       expect(_demoBar, findsNothing);
-      expect(find.text('Safe to spend today'), findsOneWidget);
+      expect(find.text('Safe pace per day'), findsOneWidget);
     });
     await shutDown(tester);
   });
