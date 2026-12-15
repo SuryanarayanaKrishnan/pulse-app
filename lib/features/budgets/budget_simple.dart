@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/flex_budget.dart' show BudgetGroup, monthKeyFor;
+import '../../core/icons/category_tint.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
@@ -70,77 +71,159 @@ class BudgetSummaryCard extends StatelessWidget {
     final over = !noBudget && o.remaining < 0;
     final v = budgetVerdict(context, o);
     final days = '${o.daysLeft} ${o.daysLeft == 1 ? 'day' : 'days'} left';
-    return HeroNumber(
-      key: const Key('budget_summary'),
-      label: noBudget
-          ? 'Spent this month'
-          : (over ? 'Over budget by' : 'Left to spend'),
-      value: noBudget ? o.spent : o.remaining.abs(),
-      color: over ? c.negative : null,
-      onTap: () => showWhySpent(context, o.spent),
-      caption: noBudget
-          ? days
-          : '${Money.aed(o.spent, decimals: false)} spent of ${Money.aed(o.planned, decimals: false)} · $days',
-      footer: noBudget
-          ? Padding(
-              // Spending but no budget: building one is the first thing to
-              // do, so both ways in sit right under the number.
-              padding: const EdgeInsets.only(top: Space.md),
-              child: Wrap(
-                spacing: Space.sm,
-                runSpacing: Space.sm,
-                children: [
-                  PrimaryButton(
-                    key: const Key('budget_set_one'),
-                    label: 'Build my budget',
-                    icon: Icons.auto_awesome_outlined,
-                    expand: false,
-                    onPressed: () => context.push(Routes.budgetSetup),
+    // Rollout (calm ledger, living pulse): the one hero number sits on a
+    // verdict-tinted grouped surface, so Budget reads at a glance and the
+    // colour means money state — nothing else on the tab competes with it.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+      child: SurfaceCard(
+        key: const Key('budget_hero_surface'),
+        color: Color.alphaBlend(
+          v.color.withValues(alpha: c.isDark ? 0.14 : 0.08),
+          c.surface,
+        ),
+        padding: const EdgeInsets.symmetric(vertical: Space.lg),
+        child: HeroNumber(
+          key: const Key('budget_summary'),
+          label: noBudget
+              ? 'Spent this month'
+              : (over ? 'Over budget by' : 'Left to spend'),
+          value: noBudget ? o.spent : o.remaining.abs(),
+          color: over ? c.negative : null,
+          onTap: () => showWhySpent(context, o.spent),
+          caption: noBudget
+              ? days
+              : '${Money.aed(o.spent, decimals: false)} spent of ${Money.aed(o.planned, decimals: false)} · $days',
+          footer: noBudget
+              ? Padding(
+                  // Spending but no budget: building one is the first thing to
+                  // do, so both ways in sit right under the number.
+                  padding: const EdgeInsets.only(top: Space.md),
+                  child: Wrap(
+                    spacing: Space.sm,
+                    runSpacing: Space.sm,
+                    children: [
+                      PrimaryButton(
+                        key: const Key('budget_set_one'),
+                        label: 'Build my budget',
+                        icon: Icons.auto_awesome_outlined,
+                        expand: false,
+                        onPressed: () => context.push(Routes.budgetSetup),
+                      ),
+                      PrimaryButton(
+                        key: const Key('budget_import_top'),
+                        label: 'Import my sheet',
+                        icon: Icons.upload_file_outlined,
+                        secondary: true,
+                        expand: false,
+                        onPressed: () => context.push(Routes.budgetImport),
+                      ),
+                    ],
                   ),
-                  PrimaryButton(
-                    key: const Key('budget_import_top'),
-                    label: 'Import my sheet',
-                    icon: Icons.upload_file_outlined,
-                    secondary: true,
-                    expand: false,
-                    onPressed: () => context.push(Routes.budgetImport),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: Space.sm),
+                    _PaceMeter(o, color: v.color),
+                    // Over: the label already says so; no second "Over budget".
+                    if (!over) const SizedBox(height: Space.md),
+                    if (!over)
+                      Row(
+                        children: [
+                          Dot(v.color),
+                          const SizedBox(width: Space.sm),
+                          Expanded(
+                            child: Text(
+                              v.text,
+                              key: const Key('budget_verdict'),
+                              style: context.tt.bodyMedium!.copyWith(
+                                color: c.textPrimary,
+                              ),
+                            ),
+                          ),
+                          if (o.daysLeft > 0) ...[
+                            const SizedBox(width: Space.sm),
+                            // Flexible so a large per-day amount at large
+                            // text wraps instead of overflowing the hero.
+                            Flexible(
+                              child: Text(
+                                '${Money.aed(o.safePerDay, decimals: false)} a day',
+                                key: const Key('budget_per_day'),
+                                textAlign: TextAlign.right,
+                                style: context.tt.bodyMedium!.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Spending progress against time: the fill is money gone, the tick is how
+/// much of the month is gone. Fill past the tick = spending fast, readable
+/// without doing maths. Words underneath say the same for everyone.
+class _PaceMeter extends StatelessWidget {
+  const _PaceMeter(this.o, {required this.color});
+  final BudgetOverview o;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final dim = o.daysInMonth <= 0 ? 30 : o.daysInMonth;
+    final gone = ((dim - o.daysLeft) / dim).clamp(0.0, 1.0);
+    final spentPct = (o.progress * 100).round();
+    final gonePct = (gone * 100).round();
+    return Semantics(
+      container: true,
+      label:
+          '$spentPct percent of budget spent, '
+          '$gonePct percent of the month gone',
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, box) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Meter(value: o.progress, color: color, height: 8),
+                  Positioned(
+                    left: (box.maxWidth * gone - 1).clamp(
+                      0.0,
+                      box.maxWidth - 2,
+                    ),
+                    top: -3,
+                    child: Container(
+                      key: const Key('budget_pace_tick'),
+                      width: 2,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: c.textPrimary,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: Space.sm),
-                Meter(value: o.progress, color: v.color, height: 8),
-                // Over: the label already says so; no second "Over budget".
-                if (!over) const SizedBox(height: Space.md),
-                if (!over)
-                  Row(
-                    children: [
-                      Dot(v.color),
-                      const SizedBox(width: Space.sm),
-                      Expanded(
-                        child: Text(
-                          v.text,
-                          key: const Key('budget_verdict'),
-                          style: context.tt.bodyMedium!.copyWith(
-                            color: c.textPrimary,
-                          ),
-                        ),
-                      ),
-                      if (o.daysLeft > 0)
-                        Text(
-                          '${Money.aed(o.safePerDay, decimals: false)} a day',
-                          key: const Key('budget_per_day'),
-                          style: context.tt.bodyMedium!.copyWith(
-                            color: c.textSecondary,
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
             ),
+            const SizedBox(height: Space.sm),
+            Text(
+              '$spentPct% spent · $gonePct% of the month gone',
+              key: const Key('budget_pace_words'),
+              style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -208,6 +291,22 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
             selected: _only,
             onTap: (s) => setState(() => _only = _only == s ? null : s),
           ),
+          if (_only != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.sm,
+                Space.gutter,
+                0,
+              ),
+              child: Text(
+                'Showing ${_only!.label.toLowerCase()} only · tap again to show all',
+                key: const Key('budget_filter_hint'),
+                style: context.tt.bodySmall!.copyWith(
+                  color: context.pc.textSecondary,
+                ),
+              ),
+            ),
           const SizedBox(height: Space.sm),
           if (_only != null && !budgeted.any(shown))
             Padding(
@@ -221,7 +320,7 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
             ),
           RowGroup(
             key: const Key('budget_spending'),
-            indent: ListRow.leadingInset,
+            indent: _CategoryMark.size + Space.md,
             children: [
               for (final l in spending)
                 if (shown(l))
@@ -244,7 +343,7 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
             const SectionHeader('Bills'),
             RowGroup(
               key: const Key('budget_bills'),
-              indent: ListRow.leadingInset,
+              indent: _CategoryMark.size + Space.md,
               children: [
                 for (final l in bills)
                   if (shown(l)) _BillRow(l),
@@ -275,12 +374,12 @@ class _ListState extends ConsumerState<BudgetCategoryList> {
           ),
           RowGroup(
             key: const Key('budget_unbudgeted'),
-            indent: ListRow.leadingInset,
+            indent: _CategoryMark.size + Space.md,
             children: [
               for (final l in unbudgeted)
                 ListRow(
                   key: Key('line_${l.category.id}'),
-                  leading: CategoryIcon.well(l.category),
+                  leading: _CategoryMark(l.category),
                   title: l.category.label,
                   subtitle: 'No budget',
                   onTap: () =>
@@ -334,6 +433,12 @@ class _StatusTiles extends StatelessWidget {
                     horizontal: Space.md,
                     vertical: Space.md,
                   ),
+                  color: selected == s
+                      ? Color.alphaBlend(
+                          tone(s).withValues(alpha: c.isDark ? 0.18 : 0.10),
+                          c.surface,
+                        )
+                      : null,
                   borderColor: selected == s ? tone(s) : null,
                   onTap: () => onTap(s),
                   child: ExcludeSemantics(
@@ -369,6 +474,43 @@ class _StatusTiles extends StatelessWidget {
   }
 }
 
+/// The category's own glyph (or monogram when it has none) in its colour on
+/// a tinted disc. The old 32pt well at 11% tint read as an empty pale
+/// circle in light and dark screenshots, so the mark is bigger, the glyph
+/// is filled, and the tint/border carry the category colour clearly.
+class _CategoryMark extends StatelessWidget {
+  const _CategoryMark(this.category);
+  final SpendCategory category;
+  static const double size = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.pc.isDark;
+    final tint = categoryTint(categoryTokenFor(category.id), dark: dark);
+    final label = category.label.trim();
+    return Container(
+      key: ValueKey('budget_category_mark_${category.id}'),
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: dark ? 0.24 : 0.16),
+        shape: BoxShape.circle,
+        border: Border.all(color: tint.withValues(alpha: dark ? 0.55 : 0.4)),
+      ),
+      child: hasOwnGlyph(category)
+          ? CategoryIcon(category, size: 24, filled: true, color: tint)
+          : Text(
+              label.isEmpty ? '?' : label[0].toUpperCase(),
+              style: context.tt.titleMedium?.copyWith(
+                color: tint,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+    );
+  }
+}
+
 /// Name and what is left on top, a bar, then "AED 741 of 1,600". Tap for the
 /// payments behind it. An over line offers "Cover it" to move money in.
 class _LineRow extends StatelessWidget {
@@ -394,7 +536,7 @@ class _LineRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CategoryIcon.well(l.category),
+            _CategoryMark(l.category),
             const SizedBox(width: Space.md),
             Expanded(
               child: Column(
@@ -411,13 +553,29 @@ class _LineRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: Space.sm),
-                      Text(
-                        s == LineStatus.over
-                            ? '${Money.aed(-left, decimals: false)} over'
-                            : '${Money.aed(left, decimals: false)} left',
-                        style: PulseTheme.amount(
-                          s == LineStatus.over ? c.negative : c.textPrimary,
-                          size: 15,
+                      // Cap and scale the amount down instead of letting
+                      // it push the row past the edge at large text: the
+                      // 40pt category mark leaves this column 268pt at
+                      // 360px wide, and "AED … over" at 1.5x text is
+                      // wider than that on its own. At normal text the
+                      // amount is under the cap and renders untouched.
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 160),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            s == LineStatus.over
+                                ? '${Money.aed(-left, decimals: false)} over'
+                                : '${Money.aed(left, decimals: false)} left',
+                            softWrap: false,
+                            style: PulseTheme.amount(
+                              s == LineStatus.over
+                                  ? c.negative
+                                  : c.textPrimary,
+                              size: 15,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -429,7 +587,7 @@ class _LineRow extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${Money.aed(l.spent, decimals: false)} of ${Money.number(l.planned)}',
+                          '${Money.aed(l.spent, decimals: false)} of ${Money.number(l.planned)} · ${(l.progress * 100).round()}%',
                           style: context.tt.bodySmall!.copyWith(
                             color: c.textSecondary,
                           ),
@@ -484,7 +642,7 @@ class _BillRow extends StatelessWidget {
     }
     return ListRow(
       key: Key('bill_${l.category.id}'),
-      leading: CategoryIcon.well(l.category),
+      leading: _CategoryMark(l.category),
       title: l.category.label,
       subtitle: over
           ? '${Money.aed(l.spent, decimals: false)} paid, ${Money.number(l.planned)} set'
