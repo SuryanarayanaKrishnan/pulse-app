@@ -126,40 +126,43 @@ class WealthScreen extends ConsumerWidget {
                 if (nw != null) ...[
                   CoachTarget(
                     id: 'hero',
-                    child: Container(
+                    // Total worth sits in the forest card, the same family
+                    // as Home, Budget, Cards and Activity; its colours come
+                    // from the card.
+                    child: ForestCard(
                       key: const Key('wealth_hero'),
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: Space.gutter,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: Space.lg + 2,
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: Space.lg),
-                      decoration: BoxDecoration(
-                        color: c.tabWash(PulseTab.wealth),
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: HeroNumber(
-                        label: 'Total worth',
-                        value: nw.total,
-                        onTap: () => showNetWorthWhy(context),
-                        caption: nw.changePct.abs() < 0.05
-                            ? 'No change this month'
-                            : '${nw.changePct > 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
-                        captionColor: nw.changePct.abs() < 0.05
-                            ? c.textSecondary
-                            : nw.changePct > 0
-                            ? c.positive
-                            : c.negative,
-                        footer: switch (wealthOwnOweLine(
-                          assets.value ?? const [],
-                        )) {
-                          final line? => Text(
-                            line,
-                            key: const Key('wealth_own_owe'),
-                            style: context.tt.bodyMedium!.copyWith(
-                              color: c.textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          null => null,
+                      child: Builder(
+                        builder: (context) {
+                          final c = context.pc;
+                          return HeroNumber(
+                            label: 'Total worth',
+                            value: nw.total,
+                            onTap: () => showNetWorthWhy(context),
+                            caption: nw.changePct.abs() < 0.05
+                                ? 'No change this month'
+                                : '${nw.changePct > 0 ? '+' : ''}${nw.changePct.toStringAsFixed(1)}% this month',
+                            captionColor: nw.changePct.abs() < 0.05
+                                ? c.textSecondary
+                                : nw.changePct > 0
+                                ? c.positive
+                                : c.negative,
+                            footer: switch (wealthOwnOweLine(
+                              assets.value ?? const [],
+                            )) {
+                              final line? => Text(
+                                line,
+                                key: const Key('wealth_own_owe'),
+                                style: context.tt.bodyMedium!.copyWith(
+                                  color: c.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              null => null,
+                            },
+                          );
                         },
                       ),
                     ),

@@ -203,7 +203,9 @@ class _StandingRow extends StatelessWidget {
               cardId: s.card.id,
               size: 10,
               inset: -2,
-              child: CreditCardVisual(card: s.card, compact: true),
+              child: _ThumbEdge(
+                child: CreditCardVisual(card: s.card, compact: true),
+              ),
             ),
           ),
         ],
@@ -222,6 +224,31 @@ class _StandingRow extends StatelessWidget {
         ],
       ),
       onTap: onTap,
+    );
+  }
+}
+
+/// In dark, a near-black card face (Mashreq, Emirates NBD) all but vanishes
+/// on the dark page, so the thumbnail gets a visible hairline edge there.
+/// Light mode is unchanged.
+class _ThumbEdge extends StatelessWidget {
+  const _ThumbEdge({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    if (!c.isDark) return child;
+    return Container(
+      key: const Key('ranked_thumb_edge'),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.sm / 2),
+        border: Border.all(
+          color: c.textTertiary.withValues(alpha: 0.55),
+          width: 1,
+        ),
+      ),
+      child: child,
     );
   }
 }
