@@ -8,6 +8,9 @@ import 'package:intl/intl.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/engine/dates.dart' show toDubaiDate;
+import '../../core/utils/app_clock.dart';
+import '../../data/daily_recap.dart' show spendByDay;
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -427,6 +430,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 return ListView(
                   padding: const EdgeInsets.only(bottom: Space.xxxl),
                   children: [
+                    // The month so far and the last two weeks, in the same
+                    // forest card as Home's number. It scrolls away with the
+                    // list.
+                    _ActivityHero(list),
                     for (final e in groups.entries) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -524,6 +531,64 @@ class _DayHeader extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Activity's summary: spent this month, and the last 14 days as bars with
+/// today's in white. Same spend rule as the Budget.
+class _ActivityHero extends ConsumerWidget {
+  const _ActivityHero(this.all);
+  final List<Transaction> all;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spent = ref.watch(budgetProvider).value?.spent;
+    final today = toDubaiDate(AppClock.now());
+    final days = spendByDay(all, today: today);
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.sm),
+      child: ForestCard(
+        key: const Key('activity_hero'),
+        padding: const EdgeInsets.fromLTRB(
+          Space.gutter,
+          Space.lg,
+          Space.gutter,
+          Space.md,
+        ),
+        child: Builder(
+          builder: (context) {
+            final c = context.pc;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (spent != null) ...[
+                  Text(
+                    'Spent this month',
+                    style: context.tt.bodyMedium?.copyWith(
+                      color: c.accent,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: SplitAmount(
+                      spent,
+                      size: 34,
+                      color: c.textPrimary,
+                      currencyColor: c.accent,
+                    ),
+                  ),
+                  const SizedBox(height: Space.md),
+                ],
+                SpendBars(days: days, today: today, pace: 0),
+              ],
+            );
+          },
         ),
       ),
     );

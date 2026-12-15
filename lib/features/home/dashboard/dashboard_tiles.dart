@@ -22,8 +22,6 @@ import '../../tour/tab_tip.dart';
 import '../../tour/tour_progress.dart';
 import '../../goals/contribution_sheet.dart';
 import '../../goals/goal_widgets.dart';
-import '../../../data/goal_models.dart' show GoalView;
-import '../../../data/goal_path.dart' show goalPath;
 import '../../goals/goals_screen.dart';
 import '../../budgets/overrun_section.dart';
 import '../../cards/best_moves_strip.dart';
@@ -33,7 +31,9 @@ import '../../why/why_sheet.dart';
 import '../../../data/why_number.dart';
 import '../home_extras.dart';
 import '../home_sheets.dart';
-import '../home_band.dart';
+import '../home_pocket.dart';
+import '../../../data/daily_recap.dart' show spendByDay;
+import '../../../core/engine/dates.dart' show toDubaiDate;
 import 'dashboard_layout.dart';
 import 'top_merchants.dart';
 import '../../coach/coach.dart';
@@ -191,12 +191,12 @@ double todayPace({required double spentToday, required double remainingToday}) {
   return (spentToday / allowance).clamp(0.0, 1.0).toDouble();
 }
 
-/// Home's one dominant number. Safe to spend sits on the only tinted surface
-/// on the screen, with today's pace under it, so the daily question — "can I
-/// spend this?" — is answered before anything else competes for attention.
-/// Everything that used to queue as small print under the number (what comes
-/// off, when later bills land, how it is worked out) stays, inside the hero,
-/// in that order.
+/// Home's one dominant number, in a rounded forest-green card that sits in
+/// a light "pocket" on the stone page. The card holds only what answers
+/// "am I okay today?": the label, the number, one line on what today has
+/// already taken, and the last 14 days of spending against today's
+/// allowance. What comes off later and how it is worked out sit in the
+/// pocket under the card, one tap from the full working.
 class _SafeHero extends ConsumerWidget {
   const _SafeHero(this.v, {required this.onTap});
   final SafeToSpend v;
@@ -205,191 +205,133 @@ class _SafeHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final on = c.onBand;
     final none = v.available <= 0;
     final budget = ref.watch(budgetProvider).value;
     final spent = budget?.spentToday ?? 0;
     final pace = todayPace(spentToday: spent, remainingToday: v.today);
-    // When nothing comes off, the caption says so itself instead of the
-    // hero repeating it as a second sentence in the footer.
-    final nothing = nothingPromised(v);
-    final caption = none
-        ? 'Bills, card dues and goals take what is left until '
-              '${v.nextPayday == null ? 'month end' : 'payday'}'
-        : nothing
-        ? '${Money.aed(v.available, decimals: false)} free '
-              '${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)}'}'
-              ' — nothing comes off before '
-              '${v.nextPayday == null ? 'month end' : 'payday'}.'
-        : '${Money.aed(v.available, decimals: false)} free '
-              '${v.nextPayday == null ? 'for the next ${v.daysLeft} days' : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} (${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})'}'
-              ', after bills, card dues and goals';
-    // On the Home band the hero is the band: no card of its own, the
-    // number larger, the label and lines in the band's own white.
-    final band = HomeBandScope.of(context);
-    return Padding(
-      padding: band
-          ? EdgeInsets.zero
-          : const EdgeInsets.fromLTRB(Space.gutter, Space.sm, Space.gutter, 0),
-      child: SurfaceCard(
-        key: const Key('safe_hero'),
-        color: band
-            ? const Color(0x00000000)
-            : c.accent.withValues(alpha: c.isDark ? 0.16 : 0.07),
-        borderColor: band
-            ? null
-            : c.accent.withValues(alpha: c.isDark ? 0.35 : 0.18),
-        padding: band
-            ? const EdgeInsets.fromLTRB(
-                Space.gutter,
-                Space.xs,
-                Space.gutter,
-                Space.md,
-              )
-            : const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.xl, Space.md),
+    final txs = ref.watch(transactionsProvider).value;
+    final today = toDubaiDate(AppClock.now());
+    final days = txs == null ? null : spendByDay(txs, today: today);
+    final mint = on.accent;
+    final card = ForestCard(
+      key: const Key('safe_hero'),
+      radius: HomePocket.radius,
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      child: Pressable(
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Safe pace per day',
-              style: context.tt.titleSmall?.copyWith(color: c.textSecondary),
-            ),
-            const SizedBox(height: Space.xs),
-            Semantics(
-              button: true,
-              hint: 'Shows the payments behind this number',
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: band
-                    ? _BandAmount(
-                        v.today,
-                        color: none ? c.warning : c.textPrimary,
-                      )
-                    : AmountText(
-                        v.today,
-                        size: 42,
-                        weight: FontWeight.w700,
-                        color: none ? c.warning : c.ink,
-                      ),
-              ),
-            ),
-            const SizedBox(height: Space.sm),
-            Text(
-              caption,
-              key: nothing && !none ? const Key('hero_nothing_promised') : null,
-              style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
-            ),
-            if (budget != null) ...[
-              const SizedBox(height: Space.md),
-              Meter(
-                key: const Key('hero_today_pace'),
-                value: pace,
-                color: none || pace >= 1 ? c.warning : c.accent,
-                height: band ? 4 : 6,
-              ),
-              const SizedBox(height: Space.sm),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        scale: 0.99,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.lg,
+            Space.gutter,
+            Space.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // The label, and on its right the way into the working: the
+              // whole card opens it too, but people who would never guess
+              // that a number is a button read the words.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.sm,
                 children: [
-                  Expanded(
-                    child: Text(
-                      spentTodayLine(budget) ??
-                          'Nothing spent yet today — the full amount is yours.',
-                      key: const Key('hero_spent_today'),
-                      style: context.tt.bodySmall?.copyWith(
-                        color: c.textSecondary,
+                  Text(
+                    'Safe pace per day',
+                    style: context.tt.labelLarge?.copyWith(
+                      color: mint,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Semantics(
+                    button: true,
+                    child: GestureDetector(
+                      key: const Key('hero_how'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onTap,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 32),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'How is this worked out',
+                                style: context.tt.labelLarge?.copyWith(
+                                  color: on.textSecondary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 16,
+                              color: on.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  if (spent > 0) ...[
-                    const SizedBox(width: Space.sm),
-                    Text(
-                      '${(pace * 100).round()}% used',
-                      style: context.tt.bodySmall?.copyWith(
-                        color: c.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
                 ],
               ),
-            ],
-            const SizedBox(height: Space.md),
-            Divider(height: 1, color: c.border),
-            const SizedBox(height: Space.sm),
-            _HeroFooter(v, nothingInCaption: nothing && !none),
-            Semantics(
-              button: true,
-              child: GestureDetector(
-                key: const Key('hero_how'),
-                behavior: HitTestBehavior.opaque,
-                onTap: onTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 36),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'How is this worked out',
-                          style: context.tt.labelLarge!.copyWith(
-                            color: c.accent,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: c.accent,
-                      ),
-                    ],
+              Semantics(
+                button: true,
+                hint: 'Shows the payments behind this number',
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SplitAmount(
+                    v.today,
+                    key: const Key('hero_band_amount'),
+                    color: none ? on.warning : on.textPrimary,
+                    currencyColor: mint,
                   ),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: Space.xs),
+              Text(
+                spentTodayLine(budget) ??
+                    'Nothing spent yet today — the full amount is yours.',
+                key: const Key('hero_spent_today'),
+                style: context.tt.bodyMedium?.copyWith(
+                  color: on.textSecondary,
+                  fontSize: 14,
+                ),
+              ),
+              if (days != null) ...[
+                const SizedBox(height: Space.md),
+                SpendBars(
+                  key: const Key('hero_today_pace'),
+                  days: days,
+                  today: today,
+                  // Today's allowance: what was safe this morning,
+                  // before today's payments came off. The same figure
+                  // the "% used" reads against.
+                  pace: budget == null ? v.today : spent + v.today,
+                  usedLabel: budget != null && spent > 0
+                      ? '${(pace * 100).round()}% used'
+                      : null,
+                  over: none || pace >= 1,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
-  }
-}
-
-/// The band's number: the figure large with tabular digits, "AED" smaller
-/// on the same baseline so the eye lands on the amount, not the currency.
-class _BandAmount extends StatelessWidget {
-  const _BandAmount(this.value, {required this.color});
-  final double value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Money.aed(value, decimals: false);
-    final cut = text.indexOf(' ');
-    final currency = cut < 0 ? '' : text.substring(0, cut);
-    final figure = cut < 0 ? text : text.substring(cut + 1);
-    final big = PulseTheme.amount(color, size: 56, weight: FontWeight.w600)
-        .copyWith(
-          letterSpacing: -1.5,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        );
-    final small = PulseTheme.amount(
-      color.withValues(alpha: color.a * 0.72),
-      size: 20,
-      weight: FontWeight.w500,
-    );
-    return Text.rich(
-      TextSpan(
-        children: [
-          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
-          TextSpan(text: figure, style: big),
-        ],
+    return HomePocket(
+      card: card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [_HeroFooter(v)],
       ),
-      key: const Key('hero_band_amount'),
-      maxLines: 1,
-      semanticsLabel: text,
-      // Large text: grows at most a little; the FittedBox keeps it in.
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
     );
   }
 }
@@ -477,58 +419,89 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// Bills, card dues and goals under the hero number, and, when card dues are
-/// zero only because the bills fall after this period, when they land.
+/// The pocket under the hero card: what is free until payday, what comes off
+/// before it (bills, card dues, goals) or that nothing does, and, when card
+/// dues are zero only because the bills fall after this period, when they
+/// land.
 class _HeroFooter extends ConsumerWidget {
-  const _HeroFooter(this.v, {this.nothingInCaption = false});
+  const _HeroFooter(this.v);
   final SafeToSpend v;
-
-  /// The hero caption already said nothing comes off; do not repeat it.
-  final bool nothingInCaption;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
     final note = v.cardDues > 0 ? null : _laterDue(ref, v.daysLeft);
+    final none = v.available <= 0;
+    final end = v.nextPayday == null ? 'month end' : 'payday';
+    final period = v.nextPayday == null
+        ? 'for the next ${v.daysLeft} days'
+        : 'until payday on ${DateFormat('d MMM').format(v.nextPayday!)} '
+              '(${v.daysLeft} ${v.daysLeft == 1 ? 'day' : 'days'})';
+    final free = Money.aed(v.available, decimals: false);
+    final style = context.tt.bodySmall?.copyWith(color: c.textSecondary);
+    final strong = TextStyle(
+      color: c.textPrimary,
+      fontWeight: FontWeight.w600,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (nothingPromised(v) && nothingInCaption)
-          const SizedBox.shrink()
-        else if (nothingPromised(v))
+        if (nothingPromised(v) && none)
           Text(
-            'No bills, card dues or goals come off before '
-            '${v.nextPayday == null ? 'month end' : 'payday'}.',
+            'No bills, card dues or goals come off before $end.',
             key: const Key('hero_nothing_promised'),
-            style: context.tt.bodySmall?.copyWith(
-              color: context.pc.textSecondary,
+            style: style,
+          )
+        else if (nothingPromised(v))
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: free, style: strong),
+                TextSpan(text: ' free $period. Nothing comes off before $end.'),
+              ],
             ),
+            key: const Key('hero_nothing_promised'),
+            style: style,
           )
-        else if (context.largeText)
-          Column(
-            key: const Key('hero_figures_stacked'),
-            children: [
-              _Figure('Bills', v.bills),
-              _Figure('Card dues', v.cardDues),
-              _Figure('Goals', v.goals),
-            ],
-          )
-        else
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Figure('Bills', v.bills),
-              _Figure('Card dues', v.cardDues),
-              _Figure('Goals', v.goals),
-            ],
-          ),
+        else ...[
+          if (none)
+            Text(
+              'Bills, card dues and goals take what is left until $end.',
+              style: style,
+            )
+          else
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: free, style: strong),
+                  TextSpan(text: ' free $period, after'),
+                ],
+              ),
+              style: style,
+            ),
+          const SizedBox(height: Space.sm),
+          if (context.largeText)
+            Column(
+              key: const Key('hero_figures_stacked'),
+              children: [
+                _Figure('Bills', v.bills),
+                _Figure('Card dues', v.cardDues),
+                _Figure('Goals', v.goals),
+              ],
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Figure('Bills', v.bills),
+                _Figure('Card dues', v.cardDues),
+                _Figure('Goals', v.goals),
+              ],
+            ),
+        ],
         if (note != null) ...[
           const SizedBox(height: Space.sm),
-          Text(
-            note,
-            key: const Key('hero_later_dues'),
-            style: context.tt.bodySmall?.copyWith(
-              color: context.pc.textSecondary,
-            ),
-          ),
+          Text(note, key: const Key('hero_later_dues'), style: style),
         ],
       ],
     );
@@ -1106,18 +1079,6 @@ class _RecentTile extends ConsumerWidget {
 
 // ---- Goals ----
 
-/// The goal furthest behind its plan that money can still fix from Home:
-/// active, not paused and not tracking a linked account.
-(GoalView, int)? _mostBehind(List<GoalView> active) {
-  (GoalView, int)? best;
-  for (final g in active) {
-    if (g.record.paused || g.linked) continue;
-    final gap = goalPath(g)?.catchUpMinor ?? 0;
-    if (gap > 0 && (best == null || gap > best.$2)) best = (g, gap);
-  }
-  return best;
-}
-
 /// Goals on Home. Quiet when there are none; otherwise what is set aside this
 /// month and whether anything has slipped.
 class _GoalsTile extends ConsumerWidget {
@@ -1153,7 +1114,7 @@ class _GoalsTile extends ConsumerWidget {
         indent: ListRow.leadingInset,
         children: [
           for (final g in (active.isEmpty ? list : active).take(3)) GoalRow(g),
-          if (_mostBehind(active) case (final g, final gap))
+          if (mostBehindGoal(active) case (final g, final gap))
             ListRow(
               key: const Key('home_goal_catch_up'),
               dense: true,

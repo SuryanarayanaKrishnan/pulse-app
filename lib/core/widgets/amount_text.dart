@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
 import '../theme/tokens.dart';
+import 'forest_card.dart';
 import '../utils/money.dart';
 
 /// AED amount with tabular figures. When the value changes it eases from the
@@ -90,19 +91,42 @@ class HeroNumber extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: context.tt.bodyMedium),
+        Text(
+          label,
+          style: ForestScope.of(context)
+              ? context.tt.bodyMedium!.copyWith(
+                  color: context.pc.accent,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                )
+              : context.tt.bodyMedium,
+        ),
         const SizedBox(height: Space.xs),
         _tappable(
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: AmountText(
-              value,
-              size: 40,
-              weight: FontWeight.w700,
-              color:
-                  color ?? (value < 0 ? context.pc.negative : context.tabInk()),
-            ),
+            // On a forest card the number is white with "AED" small beside
+            // it, the same as Home's.
+            child: ForestScope.of(context)
+                ? SplitAmount(
+                    value,
+                    size: 40,
+                    color:
+                        color ??
+                        (value < 0
+                            ? context.pc.negative
+                            : context.pc.textPrimary),
+                    currencyColor: context.pc.accent,
+                  )
+                : AmountText(
+                    value,
+                    size: 40,
+                    weight: FontWeight.w700,
+                    color:
+                        color ??
+                        (value < 0 ? context.pc.negative : context.tabInk()),
+                  ),
           ),
         ),
         if (caption != null) ...[

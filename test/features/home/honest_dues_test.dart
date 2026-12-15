@@ -82,13 +82,6 @@ void main() {
         await seedTypical(app);
         await app.settle(10);
 
-        final section = find.byKey(const Key('home_card_payments'));
-        expect(section, findsOneWidget);
-        expect(
-          find.descendant(of: section, matching: find.text('Card payments')),
-          findsOneWidget,
-        );
-        expect(find.textContaining('min AED 0'), findsNothing);
         // Three cards owe money, all due on 5 Jan, after this period.
         final note = find.byKey(const Key('hero_later_dues'));
         expect(note, findsOneWidget);
@@ -100,6 +93,20 @@ void main() {
         // grey "AED 0" figures.
         expect(find.byKey(const Key('hero_nothing_promised')), findsOneWidget);
         expect(find.text('Card dues'), findsNothing);
+        // The card payments section sits further down Home, under the
+        // day's list: bring it into view (the list builds lazily).
+        final section = find.byKey(const Key('home_card_payments'));
+        await tester.scrollUntilVisible(
+          section,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(section, findsOneWidget);
+        expect(
+          find.descendant(of: section, matching: find.text('Card payments')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('min AED 0'), findsNothing);
         await shutDown(tester);
       },
     );

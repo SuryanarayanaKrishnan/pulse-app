@@ -60,3 +60,22 @@ DailyRecap dailyRecap(List<Transaction> all, {required CalDate today}) {
   }
   return DailyRecap(spent: spent, count: count, topMerchant: top);
 }
+
+/// What counted as spending on each of the [days] Dubai days ending [today],
+/// oldest first, so the last value is today. The same spend rule the Budget
+/// uses; a day whose refunds outweigh its payments reads as zero.
+List<double> spendByDay(
+  List<Transaction> all, {
+  required CalDate today,
+  int days = 14,
+}) {
+  final out = List<double>.filled(days, 0);
+  final first = today.addDays(-(days - 1));
+  for (final t in all) {
+    if (!countsAsSpend(t)) continue;
+    final d = toDubaiDate(t.date);
+    if (d < first || d > today) continue;
+    out[d.daysSince(first)] += t.spendAmount;
+  }
+  return [for (final v in out) v < 0 ? 0.0 : v];
+}

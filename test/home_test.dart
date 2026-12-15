@@ -64,12 +64,15 @@ void main() {
       expect(find.byKey(const Key('today_slot')), findsOneWidget);
       expect(find.byKey(const Key('daily_recap')), findsOneWidget);
       expect(find.byKey(const Key('nudge_card')), findsNothing);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
-      await tester.pumpAndSettle();
+      // Back up to the number: it says, in words, that it can be opened.
+      await tester.scrollUntilVisible(
+        find.text('How is this worked out'),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
       // One Home: no dashboard switcher.
       expect(find.text('Everyday'), findsNothing);
       expect(find.text('Month end'), findsNothing);
-      // The number says, in words, that it can be opened.
       expect(find.text('How is this worked out'), findsWidgets);
       // The default set: what to review, the latest payments, the month so far.
       expect(
@@ -162,6 +165,10 @@ void main() {
     await _pump(tester, location: '/cards');
     expect(find.text('Total due'), findsOneWidget);
     expect(find.text('Your cards'), findsOneWidget);
+    // Total due sits in its own card now: lift the wallet stack clear of
+    // the floating Add button before tapping a card face.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -150));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Emirates NBD').first);
     await tester.pumpAndSettle();
     expect(find.byType(PageView), findsOneWidget);
