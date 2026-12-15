@@ -391,4 +391,19 @@ void main() {
       '/budget',
     );
   });
+
+  testWidgets('Ask home: personal context, privacy said once', (t) async {
+    await open(
+      t,
+      access: AssistantAccess.ready,
+      model: FakeLocalModel(const []),
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('ask_context_strip')), findsOneWidget);
+    expect(
+      find.textContaining('asks before changing anything'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('stay on this phone;'), findsNothing);
+  });
 }

@@ -9,7 +9,8 @@ import '../../core/ai/ask_prompts.dart';
 import '../../data/providers.dart' show myCardsProvider;
 import '../../core/ai/ask_history.dart';
 import '../../core/ai/assistant_providers.dart';
-import '../../data/models.dart' show SpendCategory;
+import '../../data/models.dart' show CreditCard, SpendCategory;
+import '../../core/utils/money.dart' show Money;
 import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
@@ -519,10 +520,8 @@ class _Chat extends ConsumerWidget {
           : 'Good evening';
       // First prompt is personal when a bill is due soon or a cap is
       // nearly hit (#427); the rest stay generic. Six prompts either way.
-      final contextual = contextualAskPrompt(
-        ref.watch(myCardsProvider).value ?? const [],
-        DateTime.now(),
-      );
+      final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
+      final contextual = contextualAskPrompt(cards, DateTime.now());
       final prompts = <(IconData, String, String?)>[
         if (contextual != null)
           (Icons.event_note_rounded, contextual.prompt, contextual.why)
@@ -530,7 +529,11 @@ class _Chat extends ConsumerWidget {
           (Icons.event_note_rounded, "What's due in the next 14 days?", null),
         (
           Icons.credit_card_rounded,
-          'Which card should I use for dining?',
+          switch (cards.where((c) => c.owned).length) {
+            0 => 'Which card should I use for dining?',
+            1 => 'Is my card best for dining, or should I use another?',
+            final n => 'Which of my $n cards is best for dining?',
+          },
           null,
         ),
         (
@@ -556,10 +559,17 @@ class _Chat extends ConsumerWidget {
           // One heading only: the sheet title above already says Ask
           // Pulse, so the greeting is a quiet context line, not a rival
           // title (#427).
-          Text(
-            '$greeting. Ask about your money, or tell Pulse to add a spend.',
-            style: tt.bodyMedium?.copyWith(color: c.textSecondary),
+          _RiseIn(
+            index: 0,
+            child: Text(
+              '$greeting. Ask about your money, or tell Pulse to add a spend.',
+              style: tt.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
           ),
+          if (cards.any((c) => c.owned)) ...[
+            const SizedBox(height: Space.md),
+            _RiseIn(index: 1, child: _ContextStrip(cards: cards)),
+          ],
           if (chat.history.isNotEmpty) ...[
             const SizedBox(height: Space.lg),
             Text(
@@ -621,78 +631,67 @@ class _Chat extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Space.sm),
-          for (final (icon, prompt, why) in prompts)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.sm),
-              child: InkWell(
-                key: why == null ? null : const Key('ask_contextual_prompt'),
-                borderRadius: BorderRadius.circular(Radii.md),
-                onTap: () => onPick(prompt),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  padding: const EdgeInsets.all(Space.md),
-                  decoration: BoxDecoration(
-                    // The personal prompt is the one hero card; the rest
-                    // stay calm so hierarchy is obvious at a glance.
-                    color: why == null ? c.surface : c.surfaceElevated,
-                    border: Border.all(
-                      color: why == null ? c.border : c.accent,
-                      width: why == null ? 0.5 : 1.2,
+          for (final (i, (icon, prompt, why)) in prompts.indexed)
+            _RiseIn(
+              index: i + 2,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Space.sm),
+                child: InkWell(
+                  key: why == null ? null : const Key('ask_contextual_prompt'),
+                  borderRadius: BorderRadius.circular(Radii.md),
+                  onTap: () => onPick(prompt),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    padding: const EdgeInsets.all(Space.md),
+                    decoration: BoxDecoration(
+                      // The personal prompt is the one hero card; the rest
+                      // stay calm so hierarchy is obvious at a glance.
+                      color: why == null ? c.surface : c.surfaceElevated,
+                      border: Border.all(
+                        color: why == null ? c.border : c.accent,
+                        width: why == null ? 0.5 : 1.2,
+                      ),
+                      borderRadius: BorderRadius.circular(Radii.md),
                     ),
-                    borderRadius: BorderRadius.circular(Radii.md),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(icon, size: 20, color: c.accent),
-                      const SizedBox(width: Space.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (why != null)
-                              Text(
-                                why.toUpperCase(),
-                                style: tt.labelSmall?.copyWith(
-                                  color: c.accent,
-                                  letterSpacing: 1.1,
-                                  fontWeight: FontWeight.w700,
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 20, color: c.accent),
+                        const SizedBox(width: Space.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (why != null)
+                                Text(
+                                  why.toUpperCase(),
+                                  style: tt.labelSmall?.copyWith(
+                                    color: c.accent,
+                                    letterSpacing: 1.1,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
+                              Text(
+                                prompt,
+                                style: why == null
+                                    ? tt.bodyMedium
+                                    : tt.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                               ),
-                            Text(
-                              prompt,
-                              style: why == null
-                                  ? tt.bodyMedium
-                                  : tt.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      Icon(
-                        Icons.north_east_rounded,
-                        size: 16,
-                        color: c.textSecondary,
-                      ),
-                    ],
+                        Icon(
+                          Icons.north_east_rounded,
+                          size: 16,
+                          color: c.textSecondary,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          const SizedBox(height: Space.sm),
-          Row(
-            children: [
-              Icon(Icons.lock_outline_rounded, size: 16, color: c.positive),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: Text(
-                  'On-device AI. Questions and chats stay on this phone; '
-                  'Pulse asks before changing anything.',
-                  style: tt.bodySmall?.copyWith(color: c.textSecondary),
-                ),
-              ),
-            ],
-          ),
         ],
       );
     }
@@ -746,7 +745,18 @@ class _Working extends StatelessWidget {
         children: [
           for (final done in chat.stepsDone)
             row(
-              Icon(Icons.check_circle_rounded, size: 18, color: c.positive),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: reduced ? 1 : 0.4, end: 1),
+                duration: reduced ? Duration.zero : Motion.base,
+                curve: Curves.easeOutBack,
+                builder: (_, v, child) =>
+                    Transform.scale(scale: v, child: child),
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  size: 18,
+                  color: c.positive,
+                ),
+              ),
               done,
               dim: true,
             ),
@@ -754,8 +764,8 @@ class _Working extends StatelessWidget {
             reduced
                 ? Icon(Icons.more_horiz_rounded, size: 18, color: c.accent)
                 : SizedBox(
-                    width: 14,
-                    height: 14,
+                    width: 16,
+                    height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       color: c.accent,
@@ -764,23 +774,169 @@ class _Working extends StatelessWidget {
             '${chat.step ?? 'Thinking on this phone'}…',
           ),
           const SizedBox(height: Space.sm),
-          // Skeleton of the coming answer card (static if reduced motion
-          // is on: Skeleton shimmers, so show plain blocks instead).
-          if (reduced)
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                color: c.surfaceElevated,
-                borderRadius: BorderRadius.circular(Radii.lg),
-              ),
-            )
-          else
-            const Skeleton(height: 120, radius: Radii.lg),
+          // Skeleton shaped like the coming answer table: headline, total,
+          // then logo+name+amount rows (plain blocks if reduced motion).
+          _AnswerSkeleton(reduced: reduced),
           const SizedBox(height: Space.sm),
           Align(
             alignment: Alignment.centerLeft,
             child: Pill('Stop', icon: Icons.stop_rounded, onTap: onCancel),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Staggered fade/slide entrance for the Ask home. Reduced motion: no-op.
+class _RiseIn extends StatelessWidget {
+  const _RiseIn({required this.index, required this.child});
+  final int index;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 320 + index * 55),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, child) {
+        // Each item starts after its stagger slot within the tween.
+        final start = (index * 55) / (320 + index * 55);
+        final t = ((v - start) / (1 - start)).clamp(0.0, 1.0);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, 14 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// Personal context at a glance: next due, nearest cap, card count.
+/// Real records only; nothing is invented when data is missing.
+class _ContextStrip extends StatelessWidget {
+  const _ContextStrip({required this.cards});
+  final List<CreditCard> cards;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final tt = context.tt;
+    final owned = [
+      for (final x in cards)
+        if (x.owned) x,
+    ];
+    final dues = [
+      for (final x in owned)
+        if (x.hasDueDate && x.totalDue > 0) x,
+    ]..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    String? capLabel;
+    var best = 0.5;
+    for (final x in owned) {
+      for (final e in x.caps.entries) {
+        if (e.value.limit > 0 && !e.value.reached && e.value.progress >= best) {
+          best = e.value.progress;
+          capLabel = '${e.key.label} cap ${(best * 100).round()}% used';
+        }
+      }
+    }
+    final chips = <(IconData, String)>[
+      if (dues.isNotEmpty)
+        (
+          Icons.event_note_rounded,
+          '${Money.aed(dues.where((x) => x.dueDate.day == dues.first.dueDate.day && x.dueDate.month == dues.first.dueDate.month && x.dueDate.year == dues.first.dueDate.year).fold(0.0, (a, x) => a + x.totalDue), decimals: false)} due '
+              '${dues.first.dueDate.day} ${_monthsShort[dues.first.dueDate.month - 1]}',
+        ),
+      if (capLabel != null) (Icons.savings_rounded, capLabel),
+      (
+        Icons.credit_card_rounded,
+        '${owned.length} card${owned.length == 1 ? '' : 's'}',
+      ),
+    ];
+    return Container(
+      key: const Key('ask_context_strip'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.md,
+        vertical: Space.sm,
+      ),
+      decoration: BoxDecoration(
+        color: c.surfaceElevated,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Wrap(
+        spacing: Space.lg,
+        runSpacing: Space.xs,
+        children: [
+          for (final (icon, label) in chips)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: c.accent),
+                const SizedBox(width: Space.xs),
+                Flexible(
+                  // No ellipsis: a due amount must wrap at large text,
+                  // never truncate.
+                  child: Text(
+                    label,
+                    style: tt.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Answer-table skeleton: eyebrow, total, three logo/name/amount rows.
+class _AnswerSkeleton extends StatelessWidget {
+  const _AnswerSkeleton({required this.reduced});
+  final bool reduced;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    Widget block({double? width, required double height, double radius = 8}) =>
+        reduced
+        ? Container(
+            width: width,
+            height: height,
+            decoration: BoxDecoration(
+              color: c.surfaceElevated,
+              borderRadius: BorderRadius.circular(radius),
+            ),
+          )
+        : Skeleton(width: width, height: height, radius: radius);
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        border: Border.all(color: c.border, width: 0.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          block(width: 110, height: 12),
+          const SizedBox(height: Space.sm),
+          block(width: 170, height: 30),
+          const SizedBox(height: Space.md),
+          for (var i = 0; i < 3; i++) ...[
+            Row(
+              children: [
+                block(width: 36, height: 36, radius: 10),
+                const SizedBox(width: Space.md),
+                Expanded(child: block(height: 14)),
+                const SizedBox(width: Space.lg),
+                block(width: 64, height: 14),
+              ],
+            ),
+            if (i < 2) Divider(height: Space.lg, color: c.border),
+          ],
         ],
       ),
     );
