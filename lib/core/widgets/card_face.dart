@@ -39,6 +39,7 @@ class CardFace extends StatefulWidget {
     this.compact = false,
     this.elevated = false,
     this.stackedHeader = false,
+    this.hideChip = false,
     this.tilt,
   });
   final CardArtSpec art;
@@ -64,6 +65,13 @@ class CardFace extends StatefulWidget {
   /// the overlap in the 2026-12-13 screenshot). Chip/number shift down
   /// into the reserved band instead.
   final bool stackedHeader;
+
+  /// The wallet stack's pill band (due + best-use) sits where the EMV
+  /// chip prints, and the strip is fixed-height while the face scales
+  /// with card width, so at narrow widths / large text the best-use
+  /// pill drew over the chip. The stack hides the decorative chip and
+  /// contactless mark; the detail pager (identity only) keeps them.
+  final bool hideChip;
 
   /// Override for the highlight position (e.g. a pager offset). Defaults to
   /// device tilt, and to a still pose under tests or reduced motion.
@@ -138,6 +146,7 @@ class _CardFaceState extends State<CardFace> {
                       expiry: widget.expiry,
                       base: base,
                       stackedHeader: widget.stackedHeader,
+                      hideChip: widget.hideChip,
                     ),
                 ],
               ),
@@ -182,6 +191,7 @@ class _Content extends StatelessWidget {
     required this.expiry,
     required this.base,
     this.stackedHeader = false,
+    this.hideChip = false,
   });
   final CardArtSpec art;
   final String? last4;
@@ -190,6 +200,7 @@ class _Content extends StatelessWidget {
   final String? expiry;
   final TextStyle base;
   final bool stackedHeader;
+  final bool hideChip;
 
   @override
   Widget build(BuildContext context) {
@@ -289,6 +300,7 @@ class _Content extends StatelessWidget {
               ),
             ),
           // EMV chip with the contactless symbol beside it.
+          if (!hideChip)
           Positioned(
             left: 0,
             top: stackedHeader ? 92 : 56,
@@ -297,7 +309,7 @@ class _Content extends StatelessWidget {
               painter: _ChipPainter(art.chip),
             ),
           ),
-          if (art.contactless)
+          if (!hideChip && art.contactless)
             Positioned(
               left: 60,
               top: stackedHeader ? 94 : 58,

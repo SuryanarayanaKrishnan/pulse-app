@@ -176,11 +176,15 @@ class CreditCardVisual extends StatelessWidget {
     this.compact = false,
     this.elevated = false,
     this.stackedHeader = false,
+    this.hideChip = false,
   });
   final CreditCard card;
   final bool compact;
   final bool elevated;
   final bool stackedHeader;
+
+  /// See CardFace.hideChip: the stack's pill band owns the chip's spot.
+  final bool hideChip;
 
   static CardArtSpec artFor(CreditCard card) =>
       card.art ??
@@ -224,6 +228,7 @@ class CreditCardVisual extends StatelessWidget {
     compact: compact,
     elevated: elevated,
     stackedHeader: stackedHeader,
+    hideChip: hideChip,
   );
 }
 

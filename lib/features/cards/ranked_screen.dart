@@ -37,7 +37,7 @@ class _RankedCardsScreenState extends ConsumerState<RankedCardsScreen> {
     final best = ref.watch(bestByCategoryProvider).value;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My cards ranked'),
+        title: const Text('Compare cards'),
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),

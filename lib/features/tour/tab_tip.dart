@@ -233,11 +233,12 @@ class _TipDockState extends ConsumerState<TipDock> {
                   slots: TipTab.values.length,
                   onDismiss: _clear,
                 ),
-                // Reserve the floating pill's band (56 tall, Space.lg above
-                // the tab bar, Space.sm of air) under the tip card, so the
-                // pill keeps its corner below the tip instead of being
-                // lifted over the page content.
-                SizedBox(height: widget.bottomInset + 56 + Space.lg + Space.sm),
+                // Only the tab bar's band is reserved under the tip: the
+                // floating pill hides while a tip shows (AssistantButton),
+                // so reserving its band too shrank the page by another
+                // ~80pt and sliced the row under the fold (Which card on
+                // Home) mid-card in the goldens.
+                SizedBox(height: widget.bottomInset),
               ],
             ),
     );
