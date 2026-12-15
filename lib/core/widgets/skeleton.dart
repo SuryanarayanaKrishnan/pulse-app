@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 
-/// Shimmering placeholder block.
+/// Shimmering placeholder block. A still block when the system's
+/// reduced-motion setting is on.
 class Skeleton extends StatefulWidget {
   const Skeleton({super.key, this.width, this.height = 16, this.radius = 8});
   final double? width;
@@ -17,7 +18,20 @@ class _SkeletonState extends State<Skeleton>
   late final AnimationController _ctl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
-  )..repeat();
+  );
+
+  bool _reduced = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_reduced) {
+      _ctl.stop();
+    } else if (!_ctl.isAnimating) {
+      _ctl.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -28,6 +42,16 @@ class _SkeletonState extends State<Skeleton>
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    if (_reduced) {
+      return Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          color: c.surfaceElevated,
+        ),
+      );
+    }
     return AnimatedBuilder(
       animation: _ctl,
       builder: (_, _) => Container(

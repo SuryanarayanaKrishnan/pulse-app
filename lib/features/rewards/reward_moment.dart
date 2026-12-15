@@ -86,6 +86,7 @@ OverlayEntry? _current;
 
 /// A notification-style banner that drops in from the top. Tap it for the
 /// full moment; swipe it up to dismiss. Leaves on its own after a while.
+/// With the system's reduced-motion setting on, it simply appears and goes.
 void showRewardBanner(BuildContext context, RewardMoment m) {
   _current?.remove();
   _current = null;
@@ -127,8 +128,11 @@ class _BannerHostState extends State<_BannerHost>
     vsync: this,
     duration: const Duration(milliseconds: 420),
     reverseDuration: const Duration(milliseconds: 220),
-  )..forward();
+  );
   Timer? _timer;
+  bool _started = false;
+
+  bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   void initState() {
@@ -136,10 +140,26 @@ class _BannerHostState extends State<_BannerHost>
     _timer = Timer(const Duration(seconds: 8), _dismiss);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (_reduced) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
+
   Future<void> _dismiss() async {
     _timer?.cancel();
     if (!mounted) return;
-    await _c.reverse();
+    if (_reduced) {
+      _c.value = 0;
+    } else {
+      await _c.reverse();
+    }
     widget.onGone();
   }
 
