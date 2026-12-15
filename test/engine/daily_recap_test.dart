@@ -88,4 +88,33 @@ void main() {
     ], today: const CalDate(2027, 1, 1));
     expect(r.line, 'Yesterday you spent AED 64 at Spinneys.');
   });
+
+  group('spendByDay', () {
+    test('one value per Dubai day, oldest first, today last', () {
+      final d = spendByDay([
+        _tx('1', 'Carrefour', 120, DateTime.utc(2026, 12, 3, 8)),
+        // 4 Dec in Dubai: today.
+        _tx('2', 'Noon', 500, DateTime.utc(2026, 12, 3, 21, 30)),
+        _tx('3', 'Lulu', 40, DateTime.utc(2026, 11, 21, 8)), // day 1 of 14
+        // Before the window, income and foreign currency are left out.
+        _tx('4', 'Old', 99, DateTime.utc(2026, 11, 20, 8)),
+        _tx('5', 'Salary', 9000, DateTime.utc(2026, 12, 3, 8), income: true),
+        _tx('6', 'Abroad', 70, DateTime.utc(2026, 12, 3, 8), currency: 'USD'),
+      ], today: today);
+      expect(d, hasLength(14));
+      expect(d.first, 40);
+      expect(d[12], 120);
+      expect(d.last, 500);
+      expect(d.fold<double>(0, (a, v) => a + v), 660);
+    });
+
+    test('a day of refunds only reads as zero, never negative', () {
+      final d = spendByDay(
+        [_tx('1', 'Noon', 80, DateTime.utc(2026, 12, 4, 8), refund: true)],
+        today: today,
+        days: 3,
+      );
+      expect(d, [0, 0, 0]);
+    });
+  });
 }

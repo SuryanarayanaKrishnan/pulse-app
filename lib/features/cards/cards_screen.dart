@@ -180,27 +180,38 @@ class _CardsViewState extends ConsumerState<_CardsView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const DigitSuggestionBanner(),
-            HeroNumber(
-              label: 'Total due',
-              value: due,
-              onTap: () => showWhyTreeSheet(
-                context,
-                (ref) => whyCardDues(ref.watch(myCardsProvider).value ?? list),
+            // Total due sits in the forest card, the same family as Home's
+            // number; its colours come from the card.
+            ForestCard(
+              key: const Key('cards_hero'),
+              padding: const EdgeInsets.fromLTRB(0, Space.md, 0, 0),
+              child: Builder(
+                builder: (context) => HeroNumber(
+                  label: 'Total due',
+                  value: due,
+                  onTap: () => showWhyTreeSheet(
+                    context,
+                    (ref) =>
+                        whyCardDues(ref.watch(myCardsProvider).value ?? list),
+                  ),
+                  caption: next == null
+                      ? 'Add a due day to a card to see when to pay'
+                      : next.overdue
+                      ? 'Overdue: ${next.card.issuer} ${next.card.name}, '
+                            'due ${DateFormat('d MMM').format(next.card.dueDate)}'
+                      : (bill == null
+                            ? 'Nothing owed on your cards'
+                            : 'Next: $bill'),
+                  captionColor: next != null && next.urgent
+                      ? context.pc.warning
+                      : null,
+                ),
               ),
-              caption: next == null
-                  ? 'Add a due day to a card to see when to pay'
-                  : next.overdue
-                  ? 'Overdue: ${next.card.issuer} ${next.card.name}, '
-                        'due ${DateFormat('d MMM').format(next.card.dueDate)}'
-                  : (bill == null
-                        ? 'Nothing owed on your cards'
-                        : 'Next: $bill'),
-              captionColor: next != null && next.urgent ? c.warning : null,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 Space.gutter,
-                Space.md,
+                Space.sm,
                 Space.gutter,
                 Space.sm,
               ),

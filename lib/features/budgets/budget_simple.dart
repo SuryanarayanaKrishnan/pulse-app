@@ -64,8 +64,16 @@ class BudgetSummaryCard extends StatelessWidget {
   const BudgetSummaryCard(this.o, {super.key});
   final BudgetOverview o;
 
+  // The hero number sits in Pulse's forest-green card, the same family as
+  // Home's; the verdict and pace read their colours from the card.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ForestCard(
+    key: const Key('budget_hero_surface'),
+    padding: const EdgeInsets.symmetric(vertical: Space.lg + 2),
+    child: Builder(builder: _body),
+  );
+
+  Widget _body(BuildContext context) {
     final c = context.pc;
     final noBudget = o.planned == 0;
     final over = !noBudget && o.remaining < 0;
@@ -74,95 +82,84 @@ class BudgetSummaryCard extends StatelessWidget {
     // Rollout (calm ledger, living pulse): the one hero number sits on a
     // verdict-tinted grouped surface, so Budget reads at a glance and the
     // colour means money state — nothing else on the tab competes with it.
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-      child: SurfaceCard(
-        key: const Key('budget_hero_surface'),
-        color: Color.alphaBlend(
-          v.color.withValues(alpha: c.isDark ? 0.14 : 0.08),
-          c.surface,
-        ),
-        padding: const EdgeInsets.symmetric(vertical: Space.lg),
-        child: HeroNumber(
-          key: const Key('budget_summary'),
-          label: noBudget
-              ? 'Spent this month'
-              : (over ? 'Over budget by' : 'Left to spend'),
-          value: noBudget ? o.spent : o.remaining.abs(),
-          color: over ? c.negative : null,
-          onTap: () => showWhySpent(context, o.spent),
-          caption: noBudget
-              ? days
-              : '${Money.aed(o.spent, decimals: false)} spent of ${Money.aed(o.planned, decimals: false)} · $days',
-          footer: noBudget
-              ? Padding(
-                  // Spending but no budget: building one is the first thing to
-                  // do, so both ways in sit right under the number.
-                  padding: const EdgeInsets.only(top: Space.md),
-                  child: Wrap(
-                    spacing: Space.sm,
-                    runSpacing: Space.sm,
-                    children: [
-                      PrimaryButton(
-                        key: const Key('budget_set_one'),
-                        label: 'Build my budget',
-                        icon: Icons.auto_awesome_outlined,
-                        expand: false,
-                        onPressed: () => context.push(Routes.budgetSetup),
-                      ),
-                      PrimaryButton(
-                        key: const Key('budget_import_top'),
-                        label: 'Import my sheet',
-                        icon: Icons.upload_file_outlined,
-                        secondary: true,
-                        expand: false,
-                        onPressed: () => context.push(Routes.budgetImport),
-                      ),
-                    ],
+    return HeroNumber(
+      key: const Key('budget_summary'),
+      label: noBudget
+          ? 'Spent this month'
+          : (over ? 'Over budget by' : 'Left to spend'),
+      value: noBudget ? o.spent : o.remaining.abs(),
+      color: over ? c.negative : null,
+      onTap: () => showWhySpent(context, o.spent),
+      caption: noBudget
+          ? days
+          : '${Money.aed(o.spent, decimals: false)} spent of ${Money.aed(o.planned, decimals: false)} · $days',
+      footer: noBudget
+          ? Padding(
+              // Spending but no budget: building one is the first thing to
+              // do, so both ways in sit right under the number.
+              padding: const EdgeInsets.only(top: Space.md),
+              child: Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  PrimaryButton(
+                    key: const Key('budget_set_one'),
+                    label: 'Build my budget',
+                    icon: Icons.auto_awesome_outlined,
+                    expand: false,
+                    onPressed: () => context.push(Routes.budgetSetup),
                   ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: Space.sm),
-                    _PaceMeter(o, color: v.color),
-                    // Over: the label already says so; no second "Over budget".
-                    if (!over) const SizedBox(height: Space.md),
-                    if (!over)
-                      Row(
-                        children: [
-                          Dot(v.color),
-                          const SizedBox(width: Space.sm),
-                          Expanded(
-                            child: Text(
-                              v.text,
-                              key: const Key('budget_verdict'),
-                              style: context.tt.bodyMedium!.copyWith(
-                                color: c.textPrimary,
-                              ),
+                  PrimaryButton(
+                    key: const Key('budget_import_top'),
+                    label: 'Import my sheet',
+                    icon: Icons.upload_file_outlined,
+                    secondary: true,
+                    expand: false,
+                    onPressed: () => context.push(Routes.budgetImport),
+                  ),
+                ],
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: Space.sm),
+                _PaceMeter(o, color: v.color),
+                // Over: the label already says so; no second "Over budget".
+                if (!over) const SizedBox(height: Space.md),
+                if (!over)
+                  Row(
+                    children: [
+                      Dot(v.color),
+                      const SizedBox(width: Space.sm),
+                      Expanded(
+                        child: Text(
+                          v.text,
+                          key: const Key('budget_verdict'),
+                          style: context.tt.bodyMedium!.copyWith(
+                            color: c.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (o.daysLeft > 0) ...[
+                        const SizedBox(width: Space.sm),
+                        // Flexible so a large per-day amount at large
+                        // text wraps instead of overflowing the hero.
+                        Flexible(
+                          child: Text(
+                            '${Money.aed(o.safePerDay, decimals: false)} a day',
+                            key: const Key('budget_per_day'),
+                            textAlign: TextAlign.right,
+                            style: context.tt.bodyMedium!.copyWith(
+                              color: c.textSecondary,
                             ),
                           ),
-                          if (o.daysLeft > 0) ...[
-                            const SizedBox(width: Space.sm),
-                            // Flexible so a large per-day amount at large
-                            // text wraps instead of overflowing the hero.
-                            Flexible(
-                              child: Text(
-                                '${Money.aed(o.safePerDay, decimals: false)} a day',
-                                key: const Key('budget_per_day'),
-                                textAlign: TextAlign.right,
-                                style: context.tt.bodyMedium!.copyWith(
-                                  color: c.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                  ],
-                ),
-        ),
-      ),
+                        ),
+                      ],
+                    ],
+                  ),
+              ],
+            ),
     );
   }
 }
@@ -570,9 +567,7 @@ class _LineRow extends StatelessWidget {
                                 : '${Money.aed(left, decimals: false)} left',
                             softWrap: false,
                             style: PulseTheme.amount(
-                              s == LineStatus.over
-                                  ? c.negative
-                                  : c.textPrimary,
+                              s == LineStatus.over ? c.negative : c.textPrimary,
                               size: 15,
                             ),
                           ),
