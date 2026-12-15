@@ -5,7 +5,8 @@ import '../theme/tokens.dart';
 import '../utils/money.dart';
 
 /// AED amount with tabular figures. When the value changes it eases from the
-/// previous value; it never counts up from zero on first build.
+/// previous value; it never counts up from zero on first build. With the
+/// system's reduced-motion setting on, the new value shows at once.
 class AmountText extends StatelessWidget {
   const AmountText(
     this.value, {
@@ -45,7 +46,10 @@ class AmountText extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       child: t,
     );
-    if (!animate) return fit(Text(fmt(value), style: style, maxLines: 1));
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (!animate || reduced) {
+      return fit(Text(fmt(value), style: style, maxLines: 1));
+    }
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: value, end: value),
       duration: Motion.slow,

@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.dart';
 
 /// Thin circular progress. Solid colour; accent, amber near the limit, red
-/// over it.
+/// over it. Eases to a new value, or jumps straight to it when the system's
+/// reduced-motion setting is on.
 class ProgressRing extends StatelessWidget {
   const ProgressRing({
     super.key,
@@ -25,23 +26,27 @@ class ProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    Widget paint(double v) => CustomPaint(
+      painter: _RingPainter(
+        v,
+        c.surfaceElevated,
+        color ?? c.forProgress(progress),
+        stroke,
+      ),
+      child: Center(child: child),
+    );
     final ring = SizedBox(
       width: size,
       height: size,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: progress, end: progress),
-        duration: Motion.slow,
-        curve: Motion.curve,
-        builder: (_, v, _) => CustomPaint(
-          painter: _RingPainter(
-            v,
-            c.surfaceElevated,
-            color ?? c.forProgress(progress),
-            stroke,
-          ),
-          child: Center(child: child),
-        ),
-      ),
+      child: reduced
+          ? paint(progress)
+          : TweenAnimationBuilder<double>(
+              tween: Tween(begin: progress, end: progress),
+              duration: Motion.slow,
+              curve: Motion.curve,
+              builder: (_, v, _) => paint(v),
+            ),
     );
     // A bare ring is heard as its share ("40%"); a ring with a centre says
     // its own words.
