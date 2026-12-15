@@ -152,9 +152,7 @@ class _TipDockState extends ConsumerState<TipDock> {
     // and Splits whenever coach progress loaded after the tip's delay.
     final coach = ref.read(coachProgressProvider);
     if (!coach.loaded) return false;
-    final screen = CoachScreen.values
-        .where((s) => s.key == t.key)
-        .firstOrNull;
+    final screen = CoachScreen.values.where((s) => s.key == t.key).firstOrNull;
     if (p.tourSeen && screen != null && !coach.isSeen(screen)) return false;
     return p.loaded &&
         !p.tipSeen(t) &&
@@ -233,12 +231,12 @@ class _TipDockState extends ConsumerState<TipDock> {
                   slots: TipTab.values.length,
                   onDismiss: _clear,
                 ),
-                // Only the tab bar's band is reserved under the tip: the
-                // floating pill hides while a tip shows (AssistantButton),
-                // so reserving its band too shrank the page by another
-                // ~80pt and sliced the row under the fold (Which card on
-                // Home) mid-card in the goldens.
-                SizedBox(height: widget.bottomInset),
+                // Reserve the floating pill's band (56 tall, Space.lg above
+                // the tab bar, Space.sm of air) under the tip card, so the
+                // pill keeps its corner below the tip instead of being
+                // lifted over the page content — and stays mounted while
+                // the tip shows, so Add/Ask/Say never vanish mid-flow.
+                SizedBox(height: widget.bottomInset + 56 + Space.lg + Space.sm),
               ],
             ),
     );

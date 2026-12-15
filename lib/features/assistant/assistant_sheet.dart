@@ -1175,8 +1175,8 @@ void _publishClearance(double? v) {
 }
 
 /// One floating "+" at the bottom right of every tab, where a thumb rests.
-/// It opens to Type it, Say it and Ask Pulse. It hides behind a sheet, the
-/// keyboard and the first-visit tip, and while the page scrolls.
+/// It opens to Type it, Say it and Ask Pulse. It hides behind a sheet and
+/// the keyboard, and while the page scrolls.
 class AssistantButton extends ConsumerWidget {
   const AssistantButton({
     super.key,
@@ -1208,22 +1208,25 @@ class AssistantButton extends ConsumerWidget {
       _publishClearance(null);
       return const SizedBox.shrink();
     }
-    // One teaching card at a time: while a first-visit tip is docked
-    // above the tab bar, the pill waits. Reserving the pill's band under
-    // the tip as well shrank the page ~80pt further and sliced the row
-    // at the fold (Which card on Home) mid-card; the pill returns the
-    // moment the tip is dismissed or times out, and its own coach then
-    // gets its turn.
-    if (ref.watch(tipControllerProvider).shown != null) {
-      _publishClearance(null);
-      return const SizedBox.shrink();
-    }
+    // A first-visit tip takes its own space above the tab bar and TipDock
+    // reserves this pill's band under the tip card, so the pill stays in
+    // its usual corner and never has to lift over the page. Unmounting
+    // the pill while a tip shows (tried in #473) broke the first Home
+    // after setup and any menu/Undo already in flight when the tip's
+    // 900ms delay elapsed: Add/Ask/Say simply vanished mid-interaction.
+    // The pill's own coach still waits its turn (suppressCoach below).
     final bottom =
         MediaQuery.viewPaddingOf(context).bottom +
         AppShellItems.barHeight(context) +
         Space.lg;
-    // A little air between a snackbar and the "+" under it.
-    _publishClearance(_addButtonHeight + Space.sm);
+    // One teaching card at a time: while a first-visit tab tip is up, the
+    // quick-button coach waits its turn instead of stacking a second
+    // black card over the tip and the page. At large text the coach card
+    // grows over the rows it floats above; the pill's long-press and
+    // Settings still teach customising without covering the page.
+    final suppressCoach =
+        ref.watch(tipControllerProvider).shown != null ||
+        MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final button = Positioned(
       right: Space.lg,
       bottom: bottom,
@@ -1250,15 +1253,7 @@ class AssistantButton extends ConsumerWidget {
           child: QuickActionButtons(
             collapse: hidden,
             open: quickMenuOpen,
-            // One teaching card at a time: while a first-visit tab tip is
-            // up, the quick-button coach waits its turn instead of
-            // stacking a second black card over the tip and the page.
-            suppressCoach:
-                ref.watch(tipControllerProvider).shown != null ||
-                // At large text the coach card grows over the rows it
-                // floats above; the pill's long-press and Settings still
-                // teach customising without covering the page.
-                MediaQuery.textScalerOf(context).scale(1) > 1.3,
+            suppressCoach: suppressCoach,
           ),
         ),
       ),
@@ -1267,34 +1262,50 @@ class AssistantButton extends ConsumerWidget {
     // them so they read at any text size. A tap or a drag on it closes them
     // without also pressing whatever sits underneath.
     return Positioned.fill(
-      child: ValueListenableBuilder<bool>(
-        valueListenable: quickMenuOpen,
-        builder: (context, open, child) => Stack(
-          children: [
-            if (open)
-              Positioned.fill(
-                child: Semantics(
-                  label: 'Close the menu',
-                  button: true,
-                  onTap: () => quickMenuOpen.value = false,
-                  child: GestureDetector(
-                    key: const Key('quick_scrim'),
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (_) => quickMenuOpen.value = false,
-                    onVerticalDragStart: (_) => quickMenuOpen.value = false,
-                    onHorizontalDragStart: (_) => quickMenuOpen.value = false,
-                    child: ColoredBox(
-                      color: Colors.black.withValues(
-                        alpha: context.pc.isDark ? 0.45 : 0.28,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([quickMenuOpen, quickButtonState]),
+        builder: (context, child) {
+          final open = quickMenuOpen.value;
+          // A little air between a snackbar and the "+" under it — and
+          // above the coach/suggestion card when one floats over the
+          // pill, whose dismiss X otherwise sits exactly where a
+          // snackbar's Undo lands and eats its tap (the compact coach
+          // in #473 moved that X onto Undo on Budget).
+          final qb = quickButtonState.value;
+          final cardShown =
+              !open &&
+              ((!suppressCoach && qb.loaded && !qb.coachSeen) ||
+                  quickButtonSuggestion(qb) != null);
+          _publishClearance(
+            _addButtonHeight + Space.sm + (cardShown ? 156 : 0),
+          );
+          return Stack(
+            children: [
+              if (open)
+                Positioned.fill(
+                  child: Semantics(
+                    label: 'Close the menu',
+                    button: true,
+                    onTap: () => quickMenuOpen.value = false,
+                    child: GestureDetector(
+                      key: const Key('quick_scrim'),
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (_) => quickMenuOpen.value = false,
+                      onVerticalDragStart: (_) => quickMenuOpen.value = false,
+                      onHorizontalDragStart: (_) => quickMenuOpen.value = false,
+                      child: ColoredBox(
+                        color: Colors.black.withValues(
+                          alpha: context.pc.isDark ? 0.45 : 0.28,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            // Keyed, so the veil coming and going never rebuilds the buttons.
-            KeyedSubtree(key: const ValueKey('quick_buttons'), child: child!),
-          ],
-        ),
+              // Keyed, so the veil coming and going never rebuilds the buttons.
+              KeyedSubtree(key: const ValueKey('quick_buttons'), child: child!),
+            ],
+          );
+        },
         child: button,
       ),
     );
