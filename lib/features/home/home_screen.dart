@@ -118,6 +118,9 @@ class HomeScreen extends ConsumerWidget {
                       // The calm part of Home: which card to use and the one
                       // insight worth knowing, right under the lead widget.
                       if (i == 0) ...[
+                        // The daily habit group under the number: review,
+                        // yesterday, the one insight, which card to reach for.
+                        const SizedBox(height: Space.sm),
                         // Prompts never bury the lead number, but they must
                         // mount near it: Home's ListView is lazy, so a prompt
                         // below Review/Today/Which-card may never build (and
@@ -132,17 +135,20 @@ class HomeScreen extends ConsumerWidget {
                         // behind the floating Ask/Add buttons on an iPhone.
                         if (!widgets.any((w) => w.kind == DashKind.review))
                           const ReviewTile(),
-                        TodaySlot(skip: {for (final w in widgets) w.kind}),
+                        // Before-you-pay outranks the rotating insight: it is
+                        // the decision Home is opened for, several times a day.
                         const WhichCardRow(),
+                        TodaySlot(skip: {for (final w in widgets) w.kind}),
                       ],
                     ],
                     if (widgets.isEmpty) ...[
+                      const SizedBox(height: Space.sm),
                       const LockedStatementPrompt(),
                       const FoundCardPrompt(),
                       const EverythingFoundLink(),
                       const ReviewTile(),
-                      const TodaySlot(),
                       const WhichCardRow(),
+                      const TodaySlot(),
                     ],
                     Padding(
                       padding: const EdgeInsets.only(top: Space.xl),

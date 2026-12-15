@@ -156,10 +156,22 @@ class VaultScreen extends ConsumerWidget {
             if (entries.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-                child: Text(
-                  'Nothing here yet. Start with one bank account, or let Pulse suggest a few.',
-                  key: const Key('vault_empty'),
-                  style: context.tt.bodyMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Nothing here yet. Start with one bank account, or let Pulse suggest a few.',
+                      key: const Key('vault_empty'),
+                      style: context.tt.bodyMedium,
+                    ),
+                    const SizedBox(height: Space.md),
+                    PrimaryButton(
+                      key: const Key('vault_empty_add'),
+                      label: 'Add your first item',
+                      expand: false,
+                      onPressed: () => addEntry(),
+                    ),
+                  ],
                 ),
               )
             else

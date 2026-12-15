@@ -85,19 +85,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.auto_graph_rounded,
-                              size: 56,
-                              color: c.accent,
+                            ExcludeSemantics(
+                              child: Icon(
+                                Icons.auto_graph_rounded,
+                                size: 56,
+                                color: c.accent,
+                              ),
                             ),
                             const SizedBox(height: Space.xxxl),
-                            Text(
-                              'Budgets that build themselves',
-                              style: context.tt.displayMedium,
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                'Budgets that build themselves',
+                                style: context.tt.displayMedium,
+                              ),
                             ),
                             const SizedBox(height: Space.md),
                             Text(
-                              'Connect once. Every card swipe is captured and categorised automatically. No typing, ever.',
+                              'Connect your bank emails or a statement and '
+                              'see last month sorted for you. New payments '
+                              'then log themselves from bank texts and '
+                              'Wallet taps. Anything Pulse is unsure about, '
+                              'it asks instead of guessing.',
                               style: context.tt.bodyLarge!.copyWith(
                                 color: c.textSecondary,
                               ),

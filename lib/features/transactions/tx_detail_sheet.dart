@@ -29,6 +29,7 @@ import '../../data/repository.dart' show cashAccountKey;
 import 'edit_tx_sheet.dart';
 import 'paid_with.dart';
 import 'recategorise_sheet.dart';
+import 'tx_impact.dart';
 
 /// Transaction detail. Re-categorising offers to turn the choice into a rule.
 class TxDetailSheet extends ConsumerStatefulWidget {
@@ -170,6 +171,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
   /// Set after the card is changed here, so the row shows it at once.
   String? _accountLabel;
   String? _cashback;
+  String? _paidWithId;
 
   /// Optional: which card (or account, or cash) this was paid with. The
   /// payment moves there and counts toward that card's cashback.
@@ -188,6 +190,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
           .where((c) => c.id == id)
           .firstOrNull;
       setState(() {
+        _paidWithId = id;
         _accountLabel = paidWithLabel(ref, id);
         _cashback = card == null || tx.isIncome
             ? null
@@ -301,7 +304,13 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
             signed: tx.isIncome,
             color: tx.isIncome ? c.positive : null,
           ),
-          const SizedBox(height: Space.xl),
+          const SizedBox(height: Space.lg),
+          _ImpactCard(
+            tx: tx,
+            category: _cat,
+            paidWithId: _paidWithId ?? tx.cardId,
+          ),
+          const SizedBox(height: Space.lg),
           RowGroup(
             padding: EdgeInsets.zero,
             children: [
@@ -375,7 +384,23 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                 dense: true,
                 title: 'Came from',
                 trailing: Text(
-                  tx.source.automatic ? tx.source.label : 'Manual entry',
+                  // Every channel that saw it, so merged sightings read
+                  // as one payment seen twice, not a single source.
+                  tx.sources.length > 1
+                      ? tx.sources
+                            .map(
+                              (w) => switch (w) {
+                                'sms' => 'SMS',
+                                'email' => 'Email',
+                                'statement' => 'Statement',
+                                'wallet' => 'Wallet',
+                                _ => w,
+                              },
+                            )
+                            .join(' + ')
+                      : tx.source.automatic
+                      ? tx.source.label
+                      : 'Manual entry',
                   style: context.tt.bodyMedium,
                 ),
               ),
@@ -935,6 +960,27 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             chevron: true,
             onTap: _pickPaidWith,
           ),
+          if (addImpactLine(
+                amount: amt,
+                category: _cat,
+                income: _income,
+                date: _date,
+                budget: ref.watch(budgetProvider).value,
+                card: card,
+                now: DateTime.now(),
+              )
+              case final impact?)
+            Padding(
+              key: const Key('manual_impact'),
+              padding: const EdgeInsets.only(top: Space.xs, bottom: Space.sm),
+              child: Row(
+                children: [
+                  Icon(Icons.bolt_outlined, size: 16, color: context.pc.accent),
+                  const SizedBox(width: Space.sm),
+                  Expanded(child: Text(impact, style: context.tt.bodySmall)),
+                ],
+              ),
+            ),
           ListRow(
             key: const Key('manual_date'),
             dense: true,
@@ -973,6 +1019,68 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
               onNameChanged: () => setState(() {}),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "What this changed": budget/card/provenance consequences directly
+/// under the amount, before the edit rows. Lines come from
+/// [txImpactLines], so nothing is claimed without data behind it; the
+/// card re-answers at once when the category or paid-with card changes.
+class _ImpactCard extends ConsumerWidget {
+  const _ImpactCard({
+    required this.tx,
+    required this.category,
+    required this.paidWithId,
+  });
+  final Transaction tx;
+  final SpendCategory category;
+  final String paidWithId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final card = (ref.watch(myCardsProvider).value ?? const <CreditCard>[])
+        .where((k) => k.id == paidWithId)
+        .firstOrNull;
+    final lines = txImpactLines(
+      tx,
+      category: category,
+      budget: ref.watch(budgetProvider).value,
+      card: card,
+      now: DateTime.now(),
+    );
+    if (lines.isEmpty) return const SizedBox.shrink();
+    IconData icon(TxImpactKind k) => switch (k) {
+      TxImpactKind.budget => Icons.pie_chart_outline_rounded,
+      TxImpactKind.card => Icons.credit_card_outlined,
+      TxImpactKind.provenance => Icons.merge_type_rounded,
+      TxImpactKind.excluded => Icons.visibility_off_outlined,
+    };
+    return SurfaceCard(
+      key: const Key('tx_impact_card'),
+      color: c.isDark ? c.surfaceElevated : c.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('What this changed', style: context.tt.titleSmall),
+          const SizedBox(height: Space.sm),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon(line.kind), size: 18, color: c.accent),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: Text(line.text, style: context.tt.bodyMedium),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
