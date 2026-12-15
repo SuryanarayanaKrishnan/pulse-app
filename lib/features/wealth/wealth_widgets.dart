@@ -83,7 +83,7 @@ class AttachmentImage extends StatelessWidget {
     if (path.startsWith('demo:') || kIsWeb) {
       final n = int.tryParse(path.split(':').last) ?? 0;
       return CustomPaint(
-        painter: _DemoPhotoPainter(n, document, context.pc.isDark),
+        painter: _DemoPhotoPainter(n, document, context.pc),
         child: const SizedBox.expand(),
       );
     }
@@ -104,9 +104,13 @@ class AttachmentImage extends StatelessWidget {
 }
 
 class _DemoPhotoPainter extends CustomPainter {
-  _DemoPhotoPainter(this.n, this.document, this.dark);
+  _DemoPhotoPainter(this.n, this.document, this.c);
   final int n;
-  final bool document, dark;
+  final bool document;
+
+  /// Every colour comes from the theme, so the drawing sits right on both the
+  /// light and the dark page.
+  final PulseColors c;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -114,12 +118,13 @@ class _DemoPhotoPainter extends CustomPainter {
     if (document) {
       canvas.drawRect(
         rect,
+        // Paper: a step off the page in either mode so the sheet still reads.
         Paint()
-          ..color = dark ? const Color(0xFF2B2A27) : const Color(0xFFF1EEE6),
+          ..color = c.isDark
+              ? c.surfaceElevated
+              : Color.lerp(c.surface, c.surfaceElevated, 0.6)!,
       );
-      final ink = Paint()
-        ..color = (dark ? const Color(0xFFB9B4A8) : const Color(0xFF6E6A60))
-            .withValues(alpha: 0.55);
+      final ink = Paint()..color = c.textSecondary.withValues(alpha: 0.55);
       final w = size.width, h = size.height;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -144,11 +149,13 @@ class _DemoPhotoPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = const Color(0xFFC0392B).withValues(alpha: 0.45),
+          ..color = c.negative.withValues(alpha: 0.45),
       );
       return;
     }
     // Warm, soft backdrop with a golden arc: reads as "a photo of a piece".
+    // The warmth is the chart palette's ochre, mixed into the page surfaces.
+    final gold = c.seriesAt(6);
     final hue = [0.0, 0.12, 0.2, 0.06, 0.16][n % 5];
     canvas.drawRect(
       rect,
@@ -156,43 +163,42 @@ class _DemoPhotoPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: dark
-              ? [
-                  Color.lerp(
-                    const Color(0xFF2A2420),
-                    const Color(0xFF3A2F22),
-                    hue * 3,
-                  )!,
-                  const Color(0xFF14110E),
-                ]
-              : [
-                  Color.lerp(
-                    const Color(0xFFF3E8D4),
-                    const Color(0xFFE9D7B5),
-                    hue * 3,
-                  )!,
-                  const Color(0xFFD8C39B),
-                ],
+          colors: [
+            Color.lerp(
+              c.isDark ? c.surfaceElevated : c.surface,
+              gold,
+              0.12 + hue * 0.5,
+            )!,
+            Color.lerp(
+              c.isDark ? c.bg : c.surfaceElevated,
+              gold,
+              c.isDark ? 0.05 : 0.35,
+            )!,
+          ],
         ).createShader(rect),
     );
-    final c = Offset(size.width * (.5 + (n % 3 - 1) * .04), size.height * .52);
+    final o = Offset(size.width * (.5 + (n % 3 - 1) * .04), size.height * .52);
     final r = size.shortestSide * (.26 + (n % 4) * .02);
     for (var i = 0; i < 3; i++) {
       canvas.drawCircle(
-        c,
+        o,
         r - i * r * .09,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = r * (.2 - i * .05)
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFF6D87A), Color(0xFFB98A2A), Color(0xFFF0CB62)],
-          ).createShader(Rect.fromCircle(center: c, radius: r)),
+            colors: [
+              Color.lerp(gold, c.surface, 0.45)!,
+              gold,
+              Color.lerp(gold, c.surface, 0.3)!,
+            ],
+          ).createShader(Rect.fromCircle(center: o, radius: r)),
       );
     }
     canvas.drawCircle(
-      Offset(c.dx + r * .62, c.dy - r * .72),
+      Offset(o.dx + r * .62, o.dy - r * .72),
       r * .09,
       Paint()..color = Colors.white.withValues(alpha: 0.85),
     );
@@ -200,7 +206,7 @@ class _DemoPhotoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DemoPhotoPainter old) =>
-      old.n != n || old.document != document || old.dark != dark;
+      old.n != n || old.document != document || old.c != c;
 }
 
 /// Thumbnails of an item's photos; tap one to open the full-screen viewer.
