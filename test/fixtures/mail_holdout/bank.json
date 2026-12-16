@@ -1,0 +1,146 @@
+[
+  {
+    "id": "holdout-bank-001",
+    "from": {
+      "name": "ADCB",
+      "address": "alerts@adcb.com"
+    },
+    "subject": "ADCB Credit Card Transaction Alert",
+    "date": "2026-11-14T20:12:00+04:00",
+    "attachments": [],
+    "text": "Dear Customer,\nYour ADCB Credit Card ending 3921 was used for AED 245.75 at LULU HYPERMARKET AL BARSHA on 14/11/2026 20:11. Available limit AED 18,402.11.\nIf you have not done this transaction, please call 600 50 2030.",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "LULU HYPERMARKET AL BARSHA",
+      "amount": "245.75",
+      "currency": "AED",
+      "date": "2026-11-14"
+    }
+  },
+  {
+    "id": "holdout-bank-002",
+    "from": {
+      "name": "Mashreq",
+      "address": "alerts@mashreq.com"
+    },
+    "subject": "Transaction alert on your Mashreq card",
+    "date": "2026-12-06T13:44:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ff5e00;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"mashreq\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Dear Valued Customer,</p><p>A purchase transaction of <b>AED 129.00</b> was made on your Mashreq Cashback Credit Card no. XXXX-6013 at <b>AMAZON PAYMENTS UAE</b> on 06-DEC-2026.</p><p>Available credit limit: AED 22,180.40</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Mashreqbank PSC. Do not reply to this email.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "AMAZON PAYMENTS UAE",
+      "amount": "129.00",
+      "currency": "AED",
+      "date": "2026-12-06"
+    }
+  },
+  {
+    "id": "holdout-bank-003",
+    "from": {
+      "name": "FAB",
+      "address": "alerts@bankfab.com"
+    },
+    "subject": "FAB Card Transaction",
+    "date": "2026-10-29T09:03:00+04:00",
+    "attachments": [],
+    "text": "Purchase of AED 27.00 with Debit Card ending 1180 at STARBUCKS JLT, DUBAI on 29-10-2026 09:02. Avl Bal AED 7,341.20.\nFirst Abu Dhabi Bank",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "STARBUCKS JLT",
+      "amount": "27.00",
+      "currency": "AED",
+      "date": "2026-10-29"
+    }
+  },
+  {
+    "id": "holdout-bank-004",
+    "from": {
+      "name": "RAKBANK",
+      "address": "alerts@rakbank.ae"
+    },
+    "subject": "Card transaction notification",
+    "date": "2026-11-30T23:41:00+04:00",
+    "attachments": [],
+    "text": "Dear Cardholder, your RAKBANK Credit Card XXXX5522 has been charged AED 56.00 at NETFLIX.COM on 30/11/2026. Outstanding balance AED 3,012.80. Call 04 213 0000 if not done by you.",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "NETFLIX.COM",
+      "amount": "56.00",
+      "currency": "AED",
+      "date": "2026-11-30"
+    }
+  },
+  {
+    "id": "holdout-bank-005",
+    "from": {
+      "name": "HDFC Bank InstaAlerts",
+      "address": "alerts@hdfcbank.net"
+    },
+    "subject": "Alert : Update on your HDFC Bank Credit Card",
+    "date": "2026-10-16T19:27:00+05:30",
+    "attachments": [],
+    "text": "Dear Customer,\n\nThank you for using your HDFC Bank Credit Card ending 7720 for Rs 1846.50 at BIGBASKET on 16-10-2026 19:26:43.\n\nAuthorization code:- 004188\n\nIf you have not done this transaction, please call on 18002586161.\nWarm Regards,\nHDFC Bank",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "BIGBASKET",
+      "amount": "1846.50",
+      "currency": "INR",
+      "date": "2026-10-16"
+    }
+  },
+  {
+    "id": "holdout-bank-006",
+    "from": {
+      "name": "ICICI Bank",
+      "address": "credit_cards@icicibank.com"
+    },
+    "subject": "Transaction alert for your ICICI Bank Credit Card",
+    "date": "2026-11-08T12:33:00+05:30",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ae282e;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"ICICI Bank\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Dear Customer,</p><p>Your ICICI Bank Credit Card XX4410 has been used for a transaction of INR 2,415.00 on Nov 08, 2026 at 12:32:10. Info: IRCTC.</p><p>The Available Credit Limit on your card is INR 1,48,210.33 and Total Credit Limit is INR 2,00,000.00.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">ICICI Bank Ltd.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "IRCTC",
+      "amount": "2415.00",
+      "currency": "INR",
+      "date": "2026-11-08"
+    }
+  },
+  {
+    "id": "holdout-bank-007",
+    "from": {
+      "name": "Emirates Islamic",
+      "address": "alerts@emiratesislamic.ae"
+    },
+    "subject": "Covered Card transaction",
+    "date": "2026-12-09T17:20:00+04:00",
+    "attachments": [],
+    "text": "Dear Customer, a transaction of AED 180.00 was made on your Emirates Islamic Covered Card ending 0921 at ADNOC 412 AL QUOZ on 09/12/2026. Available balance AED 9,880.00.",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "ADNOC 412 AL QUOZ",
+      "amount": "180.00",
+      "currency": "AED",
+      "date": "2026-12-09"
+    }
+  },
+  {
+    "id": "holdout-bank-008",
+    "from": {
+      "name": "Al Rajhi Bank",
+      "address": "alerts@alrajhibank.com.sa"
+    },
+    "subject": "شراء عبر الإنترنت",
+    "date": "2026-11-11T20:50:00+03:00",
+    "attachments": [],
+    "text": "شراء إنترنت\nبطاقة: مدى ***4471\nمبلغ: 342.00 SAR\nلدى: NOON.COM\nفي: 11/11/26 20:49\nمصرف الراجحي",
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "NOON.COM",
+      "amount": "342.00",
+      "currency": "SAR",
+      "date": "2026-11-11"
+    }
+  }
+]

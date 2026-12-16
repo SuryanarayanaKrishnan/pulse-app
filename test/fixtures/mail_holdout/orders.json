@@ -1,0 +1,290 @@
+[
+  {
+    "id": "holdout-order-001",
+    "from": {
+      "name": "Flipkart",
+      "address": "no-reply@nct.flipkart.com"
+    },
+    "subject": "Your Order for boAt Rockerz 450 and 1 more item has been successfully placed",
+    "date": "2026-10-03T13:22:00+05:30",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#2874f0;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Flipkart\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p>Hi Rohit, your order has been successfully placed.</p>\n<p>Order ID <b>OD330018827411002100</b> · Placed on Sat, Oct 03rd '26</p>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Item</th><th align=\"left\" style=\"font-size:12px;color:#888\">Qty</th><th align=\"left\" style=\"font-size:12px;color:#888\">Price</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">boAt Rockerz 450 Bluetooth Headset</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹1,499</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Mi 10000mAh Power Bank 3i</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹899</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total Price</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹2,398</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Delivery Charges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">FREE</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Coupon (SAVE10)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">−₹100</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Protect Promise Fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹89</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\"><b>Amount Payable</b></td><td style=\"font-size:14px;border-bottom:1px solid #eee\"><b>₹2,387</b></td></tr>\n</table>\n<p>Payment mode: Credit Card · Delivery by Tue, Oct 06</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Flipkart Internet Private Limited, Bengaluru</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "order",
+      "merchant": "Flipkart",
+      "amount": "2387.00",
+      "currency": "INR",
+      "date": "2026-10-03"
+    }
+  },
+  {
+    "id": "holdout-order-002",
+    "from": {
+      "name": "Myntra",
+      "address": "updates@myntra.com"
+    },
+    "subject": "Order Confirmed - Thank you for shopping with Myntra",
+    "date": "2026-11-11T00:42:00+05:30",
+    "attachments": [],
+    "text": "Hi Sneha,\nThank you for your order! We'll let you know once it ships.\n\nOrder No: 117728-8839201-9930\nOrder Date: 11 Nov 2026\n\n1. Roadster Women Solid Denim Jacket  Size M  Qty 1\n   MRP Rs. 2,799  Price Rs. 1,399\n2. HRX Running Shoes  UK 6  Qty 1\n   MRP Rs. 3,999  Price Rs. 1,599\n3. Mast & Harbour Tote Bag  Qty 1\n   MRP Rs. 1,299  Price Rs. 649\n\nBag Total            Rs. 8,097\nBag Discount        -Rs. 4,450\nCoupon Discount     -Rs. 300\nConvenience Fee      Rs. 49\nDelivery             Rs. 80\nTotal Amount         Rs. 3,476\nPaid via Myntra Credit -Rs. 400\nAmount to be paid (Card)  Rs. 3,076",
+    "expect": {
+      "kind": "order",
+      "merchant": "Myntra",
+      "amount": "3076.00",
+      "currency": "INR",
+      "date": "2026-11-11"
+    }
+  },
+  {
+    "id": "holdout-order-003",
+    "from": {
+      "name": "Namshi",
+      "address": "orders@namshi.com"
+    },
+    "subject": "We've got your order! #NM2611220193",
+    "date": "2026-11-22T11:09:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"NAMSHI\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>Thank you for your order, Huda</h2><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Item</th><th align=\"left\" style=\"font-size:12px;color:#888\">Size</th><th align=\"left\" style=\"font-size:12px;color:#888\">Price</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">adidas Ultraboost Light</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">EU 39</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 469.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Trendyol Ribbed Knit Top</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">M</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 89.00</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Subtotal</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 558.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Code NEW20</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">- AED 111.60</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Shipping</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 10.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Cash on delivery fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 10.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">VAT (5%)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 0.00 (included)</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\"><b>Order total</b></td><td style=\"font-size:14px;border-bottom:1px solid #eee\"><b>AED 466.40</b></td></tr>\n</table><p>Payment: Cash on Delivery. Arriving Mon, 24 Nov.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Namshi General Trading LLC, Dubai</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "order",
+      "merchant": "Namshi",
+      "amount": "466.40",
+      "currency": "AED",
+      "date": "2026-11-22"
+    }
+  },
+  {
+    "id": "holdout-order-004",
+    "from": {
+      "name": "Sharaf DG",
+      "address": "noreply@sharafdg.com"
+    },
+    "subject": "Order Confirmation - SDG100288194",
+    "date": "2026-12-05T19:12:00+04:00",
+    "attachments": [],
+    "text": "Sharaf DG\n\nDear Faisal,\nThank you for shopping with Sharaf DG. Your order has been received.\n\nOrder number: SDG100288194\nDelivery: Standard home delivery, JVC, Dubai\n\nSamsung 65\" Neo QLED QN85F     1 x 3,799.00\nWall mount kit (fixed)          1 x 149.00\nExtended warranty 2 yrs         1 x 251.00\nDiscount                          -  0.05\n\nGrand Total (inclusive of VAT): AED 4,198.95\nPaid by: Tabby (4 interest-free payments)",
+    "expect": {
+      "kind": "order",
+      "merchant": "Sharaf DG",
+      "amount": "4198.95",
+      "currency": "AED",
+      "date": "2026-12-05"
+    }
+  },
+  {
+    "id": "holdout-order-005",
+    "from": {
+      "name": "Jarir Bookstore",
+      "address": "noreply@jarir.com"
+    },
+    "subject": "تأكيد الطلب رقم 300881922",
+    "date": "2026-10-17T20:30:00+03:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#e2001a;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"مكتبة جرير\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p>عزيزنا العميل، شكراً لتسوقك من مكتبة جرير.</p>\n<p>رقم الطلب: <b>300881922</b></p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">المنتج</th><th align=\"left\" style=\"font-size:12px;color:#888\">الكمية</th><th align=\"left\" style=\"font-size:12px;color:#888\">السعر</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">آيباد الجيل العاشر واي فاي 64 جيجا</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">١</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">١٬١٩٩٫٠٠</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">غطاء حماية</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">١</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">٧٩٫٠٠</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">خصم</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">-٢٩٫٠٠</td></tr>\n</table>\n<p>الإجمالي شامل ضريبة القيمة المضافة: <b>١٬٢٤٩٫٠٠ ريال</b></p>\n<p>طريقة الدفع: بطاقة ائتمانية</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">مكتبة جرير، الرياض</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "order",
+      "merchant": "Jarir",
+      "amount": "1249.00",
+      "currency": "SAR",
+      "date": "2026-10-17"
+    }
+  },
+  {
+    "id": "holdout-order-006",
+    "from": {
+      "name": "Ounass",
+      "address": "care@ounass.ae"
+    },
+    "subject": "Your Ounass order is confirmed",
+    "date": "2026-11-27T22:01:00+04:00",
+    "attachments": [],
+    "text": "OUNASS\n\nThank you for your order, Rania.\n\nORDER NUMBER  OU-71829304\n\nMaison Kitsuné Fox Head Sweatshirt    AED 1,050\nJacquemus Le Chiquito Bag            AED 1,785\nGift wrapping                         Complimentary\nExpress delivery (Dubai)              Free\n\nTOTAL (VAT included)                  AED 2,835\nPayment: Visa ending 6621\n\nDelivery: Within 2 hours",
+    "expect": {
+      "kind": "order",
+      "merchant": "Ounass",
+      "amount": "2835.00",
+      "currency": "AED",
+      "date": "2026-11-27"
+    }
+  },
+  {
+    "id": "holdout-order-007",
+    "from": {
+      "name": "Nykaa",
+      "address": "noreply@nykaa.com"
+    },
+    "subject": "Yay! Your Nykaa order #NYK-2219038812 is confirmed",
+    "date": "2026-09-30T18:55:00+05:30",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#fc2779;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"NYKAA\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Hi Divya, your order is confirmed and will be packed soon.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Lakmé 9to5 Primer + Matte Foundation</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">x1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹675</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Minimalist 10% Niacinamide Serum</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">x2</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹1,198</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Kay Beauty Lipstick</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">x1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹699</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Item total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹2,572</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Offer discount</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">-₹772</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Shipping</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹74</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Grand Total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹1,874</td></tr>\n</table><p>Paid using UPI</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">FSN E-Commerce Ventures Ltd.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "order",
+      "merchant": "Nykaa",
+      "amount": "1874.00",
+      "currency": "INR",
+      "date": "2026-09-30"
+    }
+  },
+  {
+    "id": "holdout-order-008",
+    "from": {
+      "name": "Lulu Hypermarket Online",
+      "address": "orders@luluhypermarket.com"
+    },
+    "subject": "Order placed successfully - LUAE77120391",
+    "date": "2026-12-13T09:48:00+04:00",
+    "attachments": [],
+    "text": "Dear Sameer,\n\nThank you for shopping with LuLu Online!\nOrder ID: LUAE77120391\nDelivery slot: 13 Dec 2026, 2 PM - 4 PM\n\nAlmarai Full Fat Milk 2L x 3          AED 31.50\nBasmati Rice India Gate 5kg x 1       AED 64.95\nChicken Breast Fillet 1kg x 2         AED 59.90\nFresh vegetables assorted             AED 48.75\nTide Detergent 4.5kg x 1              AED 52.30\nNescafé Gold 200g x 1                 AED 45.00\n\nSub total: AED 302.40\nDelivery charge: AED 10.00\nNet amount: AED 312.40\nPayment mode: Card on delivery\n\nFinal amount may vary for weighed items.",
+    "expect": {
+      "kind": "order",
+      "merchant": "Lulu",
+      "amount": "312.40",
+      "currency": "AED",
+      "date": "2026-12-13"
+    }
+  },
+  {
+    "id": "holdout-order-009",
+    "from": {
+      "name": "Temu",
+      "address": "orders@order.temu.com"
+    },
+    "subject": "Order confirmed: PO-211-08837193318200",
+    "date": "2026-10-26T04:12:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#fb7701;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Temu\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h3>Thanks for your order!</h3><p>PO-211-08837193318200</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">LED strip lights 10m</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 39.18</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Silicone kitchen utensil set 12pcs</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 54.06</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Men's thermal socks 5 pairs</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 28.72</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Phone tripod with remote</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 67.30</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Item(s) total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 189.26</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Shipping</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">FREE</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Order total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 189.26</td></tr>\n</table><p>Delivery: Nov 2-9 · Paid with PayPal</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Whaleco Inc.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "order",
+      "merchant": "Temu",
+      "amount": "189.26",
+      "currency": "AED",
+      "date": "2026-10-26"
+    }
+  },
+  {
+    "id": "holdout-order-010",
+    "from": {
+      "name": "AliExpress",
+      "address": "transaction@notice.aliexpress.com"
+    },
+    "subject": "Order 8193002231887 confirmed",
+    "date": "2026-11-04T07:30:00+04:00",
+    "attachments": [],
+    "text": "Dear customer,\nYour payment has been confirmed and the seller will ship soon.\n\nOrder ID: 8193002231887\nStore: Ugreen Official Store\nItem: USB-C Hub 7-in-1, Color: Gray  x1   US $21.39\nShipping: US $0.00\nTax: US $2.08\nTotal: US $23.47\n\nAliExpress",
+    "expect": {
+      "kind": "order",
+      "merchant": "AliExpress",
+      "amount": "23.47",
+      "currency": "USD",
+      "date": "2026-11-04"
+    }
+  },
+  {
+    "id": "holdout-order-011",
+    "from": {
+      "name": "Decathlon UAE",
+      "address": "no-reply@decathlon.ae"
+    },
+    "subject": "Thank you for your order no. 9928113",
+    "date": "2026-09-19T16:41:00+04:00",
+    "attachments": [],
+    "text": "Your Decathlon order is confirmed\n\nOrder no. 9928113 - Click & Collect at Decathlon Mall of the Emirates\n\nQuechua MH500 hiking boots, 42        1 x AED 329.00\nKalenji Run Dry T-shirt                2 x AED 39.00\nForclaz Trek 100 backpack 50L          1 x AED 159.00\nMember discount                            -AED 29.00\n\nTotal incl. VAT: AED 537.00\nPaid online - Mastercard",
+    "expect": {
+      "kind": "order",
+      "merchant": "Decathlon",
+      "amount": "537.00",
+      "currency": "AED",
+      "date": "2026-09-19"
+    }
+  },
+  {
+    "id": "holdout-order-012",
+    "from": {
+      "name": "Mumzworld",
+      "address": "orders@mumzworld.com"
+    },
+    "subject": "Order #MZ5513820 confirmed",
+    "date": "2026-12-08T21:03:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#7a3eb1;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"mumzworld\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Hello Aisha, your order is confirmed!</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Pampers Premium Care Size 4, 2x 52</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 239.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Philips Avent Natural bottle 260ml x3</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 129.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Johnson's baby wash 500ml</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 27.40</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Subtotal</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 395.40</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Shipping</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Free (orders over AED 99)</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 395.40</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Mumzworld FZ LLC</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "order",
+      "merchant": "Mumzworld",
+      "amount": "395.40",
+      "currency": "AED",
+      "date": "2026-12-08"
+    }
+  },
+  {
+    "id": "holdout-order-013",
+    "from": {
+      "name": "Instashop",
+      "address": "noreply@instashop.ae"
+    },
+    "subject": "Order received from Spinneys - Al Wasl",
+    "date": "2026-11-30T19:58:00+04:00",
+    "attachments": [],
+    "text": "Thanks for your order!\nOrder #ISH-6620193 from Spinneys - Al Wasl\nEstimated delivery: 30-45 min\n\nAvocado Hass (4 pcs)          AED 22.50\nSourdough loaf                AED 18.00\nGreek yogurt 1kg              AED 24.75\nSalmon fillet 400g            AED 72.00\nBlueberries 125g x2           AED 27.50\n\nItems: AED 164.75\nDelivery: Free\nTotal: AED 164.75\nPayment: Card ending 9021",
+    "expect": {
+      "kind": "order",
+      "merchant": "Instashop",
+      "amount": "164.75",
+      "currency": "AED",
+      "date": "2026-11-30"
+    }
+  },
+  {
+    "id": "holdout-order-014",
+    "from": {
+      "name": "Virgin Megastore",
+      "address": "online@virginmegastore.ae"
+    },
+    "subject": "Your Virgin Megastore order VM-UAE-401928",
+    "date": "2026-10-09T12:15:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#e10a0a;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Virgin Megastore\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Order VM-UAE-401928 confirmed</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Product</th><th align=\"left\" style=\"font-size:12px;color:#888\">Qty</th><th align=\"left\" style=\"font-size:12px;color:#888\">AED</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">PlayStation 5 Slim Digital</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1,849.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">DualSense controller - Midnight Black</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">259.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Promo PS5BUNDLE</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">-25.10</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Delivery</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">15.00</td></tr>\n</table><p><b>Order Total: AED 2,097.90</b> (VAT incl.)</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Virgin Megastore UAE, Al-Futtaim Group</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "order",
+      "merchant": "Virgin Megastore",
+      "amount": "2097.90",
+      "currency": "AED",
+      "date": "2026-10-09"
+    }
+  },
+  {
+    "id": "holdout-order-015",
+    "from": {
+      "name": "Boots",
+      "address": "orders@boots.com"
+    },
+    "subject": "Thanks for your order 30018822913",
+    "date": "2026-09-07T13:27:00+04:00",
+    "attachments": [],
+    "text": "Thanks for shopping at Boots.com\n\nOrder number: 30018822913\nDelivery to: Collect from Boots Manchester Arndale\n\nNo7 Protect & Perfect Intense Advanced Serum 50ml   £34.95\nSoap & Glory Hand Food 125ml                          £5.00\nStandard delivery                                      £0.00\nAdvantage Card points used                            -£1.48\nOrder total                                          £38.47\nCollect+ fee                                          £3.00\nTotal paid                                           £41.47",
+    "expect": {
+      "kind": "order",
+      "merchant": "Boots",
+      "amount": "41.47",
+      "currency": "GBP",
+      "date": "2026-09-07"
+    }
+  },
+  {
+    "id": "holdout-order-016",
+    "from": {
+      "name": "AJIO",
+      "address": "noreply@ajio.com"
+    },
+    "subject": "Your AJIO order FN4412988123 has been placed",
+    "date": "2026-11-15T23:10:00+05:30",
+    "attachments": [],
+    "text": "Hi Vikram,\nWe have received your order.\n\nOrder No: FN4412988123\nU.S. Polo Assn. Slim Fit Shirt x1     ₹1,099\nLevi's 511 Jeans x1                    ₹1,799\nBag Discount                          -₹1,080\nCoupon (AJIOMANIA)                    -₹300\nConvenience fee                        ₹99\nOrder total                            ₹1,617\n\nPayment: Net Banking",
+    "expect": {
+      "kind": "order",
+      "merchant": "AJIO",
+      "amount": "1617.00",
+      "currency": "INR",
+      "date": "2026-11-15"
+    }
+  }
+]

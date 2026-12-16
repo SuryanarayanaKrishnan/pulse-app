@@ -1,0 +1,84 @@
+[
+  {
+    "id": "holdout-stmt-001",
+    "from": {
+      "name": "Mashreq",
+      "address": "estatements@mashreq.com"
+    },
+    "subject": "Your Mashreq Credit Card statement for November 2026",
+    "date": "2026-11-24T08:10:00+04:00",
+    "attachments": [
+      "CC_Statement_Nov2026.pdf"
+    ],
+    "text": "Dear Customer,\n\nYour Mashreq Cashback Credit Card statement is ready.\n\nCard number: XXXX-XXXX-XXXX-6013\nStatement date: 23/11/2026\nTotal amount due: AED 3,218.44\nMinimum amount due: AED 160.92\nPayment due date: 19/12/2026\n\nThe statement is attached as a password-protected PDF.",
+    "expect": {
+      "kind": "statement",
+      "merchant": "Mashreq",
+      "amount": "3218.44",
+      "currency": "AED",
+      "date": "2026-11-24",
+      "due_date": "2026-12-19"
+    }
+  },
+  {
+    "id": "holdout-stmt-002",
+    "from": {
+      "name": "FAB",
+      "address": "estatement@bankfab.com"
+    },
+    "subject": "FAB Credit Card e-Statement",
+    "date": "2026-12-03T06:30:00+04:00",
+    "attachments": [
+      "FAB_CC_eStatement_Dec2026.pdf"
+    ],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#00205b;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"FAB\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Dear Customer, your e-statement is now available.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Card</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">FAB Cashback Card ****2201</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Statement date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">02 Dec 2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Closing balance</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 1,902.15</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Minimum payment</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 100.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment due date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">28 Dec 2026</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">First Abu Dhabi Bank PJSC</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "statement",
+      "merchant": "FAB",
+      "amount": "1902.15",
+      "currency": "AED",
+      "date": "2026-12-03",
+      "due_date": "2026-12-28"
+    }
+  },
+  {
+    "id": "holdout-stmt-003",
+    "from": {
+      "name": "HDFC Bank",
+      "address": "emailstatements.cards@hdfcbank.net"
+    },
+    "subject": "Your HDFC Bank Regalia Credit Card Statement - October 2026",
+    "date": "2026-10-21T10:05:00+05:30",
+    "attachments": [
+      "7720XXXXXX_Statement.pdf"
+    ],
+    "text": "Dear Card Member,\n\nPlease find attached the statement of your HDFC Bank Regalia Credit Card ending 7720 for the period 21 Sep 2026 to 20 Oct 2026.\n\nTotal Amount Due: Rs. 28,441.60\nMinimum Amount Due: Rs. 1,430.00\nPayment Due Date: 10 Nov 2026\n\nThe attachment is password protected.",
+    "expect": {
+      "kind": "statement",
+      "merchant": "HDFC Bank",
+      "amount": "28441.60",
+      "currency": "INR",
+      "date": "2026-10-21",
+      "due_date": "2026-11-10"
+    }
+  },
+  {
+    "id": "holdout-stmt-004",
+    "from": {
+      "name": "Postpay",
+      "address": "hello@postpay.io"
+    },
+    "subject": "Your Postpay monthly summary",
+    "date": "2026-12-01T09:00:00+04:00",
+    "attachments": [],
+    "text": "Hi Maya,\n\nHere's your Postpay summary for November.\n\nActive plans: 2\nInstalments due this month: 2\nTotal due: AED 540.33\nNext due date: 15 Dec 2026\n\nYour card ending 6621 will be charged automatically on the due date.",
+    "expect": {
+      "kind": "statement",
+      "merchant": "Postpay",
+      "amount": "540.33",
+      "currency": "AED",
+      "date": "2026-12-01",
+      "due_date": "2026-12-15"
+    }
+  }
+]
