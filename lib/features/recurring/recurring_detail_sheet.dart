@@ -174,6 +174,12 @@ class RecurringDetailSheet extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Identity first, the same hero mark as a payment's sheet (#338).
+          Align(
+            alignment: Alignment.centerLeft,
+            child: seriesMark(s, size: 48),
+          ),
+          const SizedBox(height: Space.md),
           Text(
             '${s.amountKind == 'variable' ? '~' : ''}${Money.aed(s.typicalAmountMinor / 100, decimals: false)}',
             style: PulseTheme.amount(c.textPrimary, size: 32),
@@ -529,10 +535,12 @@ class _StoppedSheet extends ConsumerWidget {
           'Kept out of your bills and totals. If one charges again, '
           'Pulse lists it again.',
       child: RowGroup(
+        indent: ListRow.leadingInset,
         children: [
           for (final s in stopped)
             ListRow(
               key: Key('rec_stopped_${s.key}'),
+              leading: seriesMark(s),
               title: s.merchant,
               subtitle: s.pausedUntil != null
                   ? 'Paused until ${dayLabel(s.pausedUntil!)}'

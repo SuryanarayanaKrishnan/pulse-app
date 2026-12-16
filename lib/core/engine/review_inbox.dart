@@ -42,6 +42,7 @@ class ReviewItem {
     required this.date,
     this.title,
     this.subtitle,
+    this.merchant,
     this.acceptLabel,
     this.rejectLabel,
     this.onAccept,
@@ -63,6 +64,10 @@ class ReviewItem {
   /// Only for [ReviewKind.other]: what to show and what the two taps do.
   final String? title;
   final String? subtitle;
+
+  /// The shop it is about when no payment is attached (a subscription), so
+  /// its card leads with the shop's mark like every other row (#338).
+  final String? merchant;
   final String? acceptLabel;
   final String? rejectLabel;
   final Future<void> Function()? onAccept;

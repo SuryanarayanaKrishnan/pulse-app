@@ -15,6 +15,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../categories/category_picker.dart';
+import '../home/dashboard/top_merchants.dart';
 import 'spending_calendar.dart';
 import 'paid_with.dart';
 import 'tx_detail_sheet.dart';
@@ -434,6 +435,23 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     // forest card as Home's number. It scrolls away with the
                     // list.
                     _ActivityHero(list),
+                    // "Where you spent most" (#338): this month's biggest
+                    // merchants; a tap filters the list to one, a second
+                    // tap clears it. Only while no other filter is on, so
+                    // it never fights a category or kind.
+                    if (_picked == null &&
+                        _catId == null &&
+                        !_manualOnly &&
+                        _kind == null)
+                      _ActivityTopMerchants(
+                        query: _search.text.trim(),
+                        onTap: (m) => setState(() {
+                          final same =
+                              _search.text.trim().toLowerCase() ==
+                              m.merchant.toLowerCase();
+                          _search.text = same ? '' : m.merchant;
+                        }),
+                      ),
                     for (final e in groups.entries) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -533,6 +551,38 @@ class _DayHeader extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Activity's "Where you spent most": up to six of this month's biggest
+/// merchants in a sideways row. Hidden while a search that is not one of
+/// them is typed, so it never sits over an unrelated result.
+class _ActivityTopMerchants extends ConsumerWidget {
+  const _ActivityTopMerchants({required this.query, required this.onTap});
+  final String query;
+  final void Function(MerchantTotal m) onTap;
+
+  static const _count = 6;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final merchants = ref.watch(budgetProvider).value?.topMerchants;
+    if (merchants == null || !TopMerchantTiles.hasEnough(merchants)) {
+      return const SizedBox.shrink();
+    }
+    final q = query.toLowerCase();
+    final top = TopMerchantTiles.topOf(merchants, _count);
+    if (q.isNotEmpty && !top.any((m) => m.merchant.toLowerCase() == q)) {
+      return const SizedBox.shrink();
+    }
+    return TopMerchantTiles(
+      merchants,
+      count: _count,
+      selected: q.isEmpty ? null : query,
+      onTap: onTap,
+      keyPrefix: 'activity_top_merchant_',
+      sectionKey: const Key('activity_top_merchants'),
     );
   }
 }

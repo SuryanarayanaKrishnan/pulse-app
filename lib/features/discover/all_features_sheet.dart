@@ -206,10 +206,7 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
                 for (final t in spend)
                   ListRow(
                     key: Key('search-tx-${t.id}'),
-                    leading: IconWell(
-                      Icons.receipt_long_outlined,
-                      color: c.calm,
-                    ),
+                    leading: MerchantMark.forTx(t),
                     title: t.merchant,
                     subtitle: sourceOfTx(ref, t).label,
                     chevron: true,

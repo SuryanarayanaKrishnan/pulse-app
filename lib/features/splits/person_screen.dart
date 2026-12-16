@@ -217,10 +217,15 @@ class _Body extends ConsumerWidget {
         if (expenses.isNotEmpty) ...[
           const SectionHeader('Expenses'),
           RowGroup(
+            indent: ListRow.leadingInset,
             children: [
               for (final (g, e) in expenses)
                 ListRow(
                   key: ValueKey('person-expense-${e.id}'),
+                  leading: MerchantMark(
+                    merchant: e.title,
+                    category: SpendCategory.other,
+                  ),
                   title: e.title,
                   subtitle:
                       '${e.paidBy == 'me' ? 'You' : g.member(e.paidBy)?.name ?? 'Someone'} paid'

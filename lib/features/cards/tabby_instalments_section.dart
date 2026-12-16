@@ -89,9 +89,11 @@ class TabbyInstalmentsSection extends ConsumerWidget {
                     final late = days < 0;
                     return ListRow(
                       key: Key('instalment-${r.plan.id}-${r.index}'),
-                      leading: IconWell(
-                        Icons.payments_outlined,
-                        color: late ? c.negative : c.calm,
+                      // The shop's mark (#338); lateness is said in words
+                      // and colour on the line below, never colour alone.
+                      leading: MerchantMark(
+                        merchant: r.plan.merchant,
+                        category: SpendCategory.other,
                       ),
                       title: r.plan.merchant,
                       subtitle:

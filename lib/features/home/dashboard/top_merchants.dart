@@ -9,40 +9,100 @@ import '../../../core/utils/text_scale.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models.dart';
 
-/// "Where you spent most" (#338): this month's top three merchants as tiles,
-/// each with its own mark, the amount and how many payments. A tap opens
-/// Activity searched to that merchant.
+/// "Where you spent most" (#338): this month's top merchants as tiles, each
+/// with its own mark (the shop's logo when known, its monogram otherwise),
+/// the amount and how many payments.
+///
+/// Home shows three side by side and a tap opens Activity searched to that
+/// merchant. Activity shows up to six in a row that scrolls sideways, and a
+/// tap filters the list in place ([onTap], [selected]).
 ///
 /// Shown only once at least two merchants have spending, so a fresh install
-/// never leads with one lonely tile. At large text the tiles become rows, so
-/// names and amounts keep their full size.
+/// never leads with one lonely tile. At large text Home's tiles become rows,
+/// so names and amounts keep their full size; the sideways row keeps its
+/// tiles and makes them wider instead.
 class TopMerchantTiles extends StatelessWidget {
-  const TopMerchantTiles(this.merchants, {super.key});
+  const TopMerchantTiles(
+    this.merchants, {
+    super.key,
+    this.count = 3,
+    this.onTap,
+    this.selected,
+    this.keyPrefix = 'top_merchant_',
+    this.sectionKey = const Key('top_merchants'),
+  });
   final List<MerchantTotal> merchants;
 
-  static const _count = 3;
+  /// How many tiles at most. Three fit side by side; more scroll sideways.
+  final int count;
+
+  /// What a tap does; by default Activity opens searched to the merchant.
+  final void Function(MerchantTotal m)? onTap;
+
+  /// The merchant the screen is filtered to, drawn as picked.
+  final String? selected;
+  final String keyPrefix;
+  final Key sectionKey;
 
   static bool hasEnough(List<MerchantTotal> m) =>
       m.where((x) => x.total > 0).length >= 2;
 
+  /// The merchants a tile row shows, biggest first.
+  static List<MerchantTotal> topOf(List<MerchantTotal> m, int count) => [
+    for (final x in m)
+      if (x.total > 0) x,
+  ].take(count).toList();
+
   @override
   Widget build(BuildContext context) {
-    final top = [
-      for (final m in merchants)
-        if (m.total > 0) m,
-    ].take(_count).toList();
+    final top = topOf(merchants, count);
     if (top.length < 2) return const SizedBox.shrink();
-    void open(MerchantTotal m) => context.go(
-      '${Routes.activity}?q=${Uri.encodeQueryComponent(m.merchant)}',
-    );
+    void open(MerchantTotal m) => onTap != null
+        ? onTap!(m)
+        : context.go(
+            '${Routes.activity}?q=${Uri.encodeQueryComponent(m.merchant)}',
+          );
+    bool picked(MerchantTotal m) =>
+        selected != null && selected!.toLowerCase() == m.merchant.toLowerCase();
     final Widget body;
-    if (context.largeText) {
+    if (count > 3) {
+      // Sideways: fixed-width tiles, as tall as the tallest one. Wider at
+      // large text so a two-line name still fits.
+      final scale = MediaQuery.textScalerOf(context)
+          .scale(1)
+          .clamp(1.0, 1.8)
+          .toDouble();
+      body = SingleChildScrollView(
+        key: const Key('merchant_tiles_row'),
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < top.length; i++) ...[
+                if (i > 0) const SizedBox(width: Space.sm),
+                SizedBox(
+                  width: 124 * scale,
+                  child: _Tile(
+                    top[i],
+                    key: Key('$keyPrefix${top[i].merchant}'),
+                    selected: picked(top[i]),
+                    onTap: () => open(top[i]),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    } else if (context.largeText) {
       body = RowGroup(
         indent: ListRow.leadingInset,
         children: [
           for (final m in top)
             ListRow(
-              key: Key('top_merchant_${m.merchant}'),
+              key: Key('$keyPrefix${m.merchant}'),
               leading: MerchantMark(merchant: m.merchant, category: m.category),
               title: m.merchant,
               subtitle: _payments(m.count),
@@ -62,11 +122,16 @@ class TopMerchantTiles extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < _count; i++) ...[
+              for (var i = 0; i < count; i++) ...[
                 if (i > 0) const SizedBox(width: Space.sm),
                 Expanded(
                   child: i < top.length
-                      ? _Tile(top[i], onTap: () => open(top[i]))
+                      ? _Tile(
+                          top[i],
+                          key: Key('$keyPrefix${top[i].merchant}'),
+                          selected: picked(top[i]),
+                          onTap: () => open(top[i]),
+                        )
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -76,7 +141,7 @@ class TopMerchantTiles extends StatelessWidget {
       );
     }
     return Column(
-      key: const Key('top_merchants'),
+      key: sectionKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [const SectionHeader('Where you spent most'), body],
     );
@@ -86,9 +151,10 @@ class TopMerchantTiles extends StatelessWidget {
 String _payments(int n) => n == 1 ? '1 payment' : '$n payments';
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.m, {required this.onTap});
+  const _Tile(this.m, {super.key, required this.onTap, this.selected = false});
   final MerchantTotal m;
   final VoidCallback onTap;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -96,11 +162,14 @@ class _Tile extends StatelessWidget {
     final amount = Money.aed(m.total, decimals: false);
     return Semantics(
       button: true,
+      selected: selected,
       label: '${m.merchant}, $amount, ${_payments(m.count)}',
+      // The card's own tap is hidden with its words, so the tile carries it.
+      onTap: onTap,
       excludeSemantics: true,
       child: SurfaceCard(
-        key: Key('top_merchant_${m.merchant}'),
         padding: const EdgeInsets.all(Space.md),
+        borderColor: selected ? c.accent : null,
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

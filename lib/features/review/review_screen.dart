@@ -800,7 +800,16 @@ class _OtherFace extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: Space.xl),
+          if (item.merchant != null) ...[
+            // The shop's mark, as on its payment's sheet (#338).
+            MerchantMark(
+              merchant: item.merchant!,
+              category: SpendCategory.other,
+              size: 48,
+            ),
+            const SizedBox(height: Space.md),
+          ] else
+            const SizedBox(height: Space.xl),
           Text(item.title ?? 'Check this', style: context.tt.headlineMedium),
           if (item.subtitle != null) ...[
             const SizedBox(height: Space.sm),

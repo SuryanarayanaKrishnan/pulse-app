@@ -201,6 +201,21 @@ class _CandidateSheet extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Identity first, the same mark as its row in the list (#338).
+          if (MerchantMark.showsMonogram(
+            cand.merchant,
+            SpendCategory.other,
+          )) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: MerchantMark(
+                merchant: cand.merchant,
+                category: SpendCategory.other,
+                size: 48,
+              ),
+            ),
+            const SizedBox(height: Space.md),
+          ],
           Text(
             Money.aed(cand.amountMinor / 100, decimals: false),
             style: PulseTheme.amount(c.textPrimary, size: 32),

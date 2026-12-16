@@ -546,7 +546,22 @@ class _DecisionRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: context.tt.titleSmall),
+            Row(
+              children: [
+                // The shop's mark, as on every payment row (#338).
+                if (item.merchant != null) ...[
+                  MerchantMark(
+                    merchant: item.merchant!,
+                    category: SpendCategory.other,
+                  ),
+                  const SizedBox(width: Space.md),
+                ] else if (first != null) ...[
+                  MerchantMark.forTx(first),
+                  const SizedBox(width: Space.md),
+                ],
+                Expanded(child: Text(title, style: context.tt.titleSmall)),
+              ],
+            ),
             if (sub.isNotEmpty) ...[
               const SizedBox(height: Space.xs),
               Text(sub, style: context.tt.bodySmall),
