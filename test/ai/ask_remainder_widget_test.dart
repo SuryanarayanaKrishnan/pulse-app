@@ -86,11 +86,9 @@ void main() {
       1,
       reason: 'one dining prompt: personalised or generic, not both',
     );
-    // Header trust line (the longer footer copy is below the fold).
-    expect(
-      find.text('On this phone · asks before changing anything'),
-      findsOneWidget,
-    );
+    // Header says where it runs (the longer footer copy is below the
+    // fold).
+    expect(find.text('ON THIS PHONE'), findsOneWidget);
     expect(find.byKey(const Key('assistant_input')), findsOneWidget);
   });
 
@@ -122,11 +120,12 @@ void main() {
 
     await t.tap(find.byKey(const Key('assistant_history')));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Past chats'), findsOneWidget);
+    expect(find.byKey(const Key('ask_chats')), findsOneWidget);
+    expect(find.text('Chats'), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);
     expect(find.text('YESTERDAY'), findsOneWidget);
     expect(
-      find.textContaining('Kept on this phone only for 30 days'),
+      find.textContaining('stays for 12 months after you last use it'),
       findsOneWidget,
     );
 
