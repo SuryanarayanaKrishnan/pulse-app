@@ -1,0 +1,192 @@
+[
+  {
+    "id": "judge-ref-01",
+    "from": {
+      "name": "Amazon.ae",
+      "address": "return@amazon.ae"
+    },
+    "subject": "Your refund for Anker 735 charger",
+    "date": "2026-11-12T13:00:00+04:00",
+    "text": "Hello Rania,\n\nWe've processed your refund of AED 159.00 for:\nAnker 735 charger (GaNPrime 65W)\nOrder #403-8817720-1194418\n\nRefund date: 12 November 2026\nRefund method: original payment method (Visa ending 5521). It can take up to 10 business days to appear.\n\nYour remaining item (USB-C cable 2m) was not returned.\nAmazon.ae",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "Amazon",
+      "amount": "159.00",
+      "currency": "AED",
+      "date": "2026-11-12"
+    }
+  },
+  {
+    "id": "judge-ref-02",
+    "from": {
+      "name": "noon",
+      "address": "no-reply@noon.com"
+    },
+    "subject": "Refund initiated for order N26119048832",
+    "date": "2026-11-14T17:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#feee00;color:#fff;padding:16px;font-size:20px\">Refund initiated</td></tr><tr><td style=\"padding:16px\">Your return was picked up and checked. Here are the details.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order</td><td style=\"padding:6px 12px;text-align:right\"><b>N26119048832</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Item</td><td style=\"padding:6px 12px;text-align:right\"><b>Philips Air Fryer XL HD9270</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Refund amount</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 699.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Refund to</td><td style=\"padding:6px 12px;text-align:right\"><b>noon credits</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date</td><td style=\"padding:6px 12px;text-align:right\"><b>14 Nov 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">noon AD Holdings</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "noon",
+      "amount": "699.00",
+      "currency": "AED",
+      "date": "2026-11-14"
+    }
+  },
+  {
+    "id": "judge-ref-03",
+    "from": {
+      "name": "Careem",
+      "address": "no-reply@careem.com"
+    },
+    "subject": "We've refunded part of your trip",
+    "date": "2026-11-03T10:00:00+04:00",
+    "text": "Hi Dalia,\n\nSorry about the longer route on your trip of 2 Nov 2026. We've adjusted the fare.\n\nOriginal fare: AED 38.75\nAdjusted fare: AED 26.25\nRefund: AED 12.50 (to Visa •••• 5521)\nRefunded on 03/11/2026\n\nCareem Networks FZ LLC",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "Careem",
+      "amount": "12.50",
+      "currency": "AED",
+      "date": "2026-11-03"
+    }
+  },
+  {
+    "id": "judge-ref-04",
+    "from": {
+      "name": "Emirates",
+      "address": "do-not-reply@emirates.email"
+    },
+    "subject": "Refund confirmation - booking QZ7K4P",
+    "date": "2026-12-02T09:00:00+04:00",
+    "text": "Dear Ms Rahimi,\n\nYour refund request for booking reference QZ7K4P has been processed.\n\nTotal paid: AED 2,875.00\nCancellation fee: AED 665.00\nAmount refunded: AED 2,210.00\nRefund date: 02 Dec 2026\n\nThe refund will be credited to your card ending 3318 within 7-14 working days.\n\nEmirates Customer Affairs",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "Emirates",
+      "amount": "2210.00",
+      "currency": "AED",
+      "date": "2026-12-02"
+    }
+  },
+  {
+    "id": "judge-ref-05",
+    "from": {
+      "name": "talabat",
+      "address": "support@talabat.com"
+    },
+    "subject": "Refund for missing item",
+    "date": "2026-11-11T22:00:00+04:00",
+    "text": "Hi Farid,\n\nWe're sorry an item was missing from order TB-492019374.\n\nWe've refunded AED 6.00 (1x Ayran) to your original payment method on 11/11/2026.\n\ntalabat Care",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "talabat",
+      "amount": "6.00",
+      "currency": "AED",
+      "date": "2026-11-11"
+    }
+  },
+  {
+    "id": "judge-ref-06",
+    "from": {
+      "name": "Myntra",
+      "address": "noreply@myntra.com"
+    },
+    "subject": "Refund of ₹1,349 processed",
+    "date": "2026-10-28T12:00:00+05:30",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#ff3f6c;color:#fff;padding:16px;font-size:20px\">Your refund is on its way</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order</td><td style=\"padding:6px 12px;text-align:right\"><b>#1130582240019</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Item</td><td style=\"padding:6px 12px;text-align:right\"><b>Roadster men slim fit shirt</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Refund amount</td><td style=\"padding:6px 12px;text-align:right\"><b>₹1,349.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Mode</td><td style=\"padding:6px 12px;text-align:right\"><b>Original source (HDFC credit card)</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Processed on</td><td style=\"padding:6px 12px;text-align:right\"><b>28 Oct 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Myntra Designs Pvt Ltd</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "Myntra",
+      "amount": "1349.00",
+      "currency": "INR",
+      "date": "2026-10-28"
+    }
+  },
+  {
+    "id": "judge-ref-07",
+    "from": {
+      "name": "Booking.com",
+      "address": "noreply@booking.com"
+    },
+    "subject": "Your refund from Hotel Altamira",
+    "date": "2026-11-25T11:00:00+01:00",
+    "text": "Hi Ines,\n\nYou changed your stay at Hotel Altamira Lisboa from 3 nights to 2 nights.\n\nOriginal payment: € 312,40\nNew total: € 208,27\nRefund: € 104,13\nDate: 25 November 2026\n\nThe refund goes back to your Mastercard and can take up to 5 business days.\n\nBooking.com",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "Booking.com",
+      "amount": "104.13",
+      "currency": "EUR",
+      "date": "2026-11-25"
+    }
+  },
+  {
+    "id": "judge-ref-08",
+    "from": {
+      "name": "Uber Receipts",
+      "address": "noreply@uber.com"
+    },
+    "subject": "Refund for your trip",
+    "date": "2026-11-09T09:30:00+04:00",
+    "text": "Hi Kiran,\n\nWe've refunded your trip on Nov 8, 2026 in full because your driver took an unsafe route.\n\nRefund amount: AED 52.10\nRefunded to: Mastercard ••••0907\nDate: Nov 9, 2026\n\nUber Support",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "Uber",
+      "amount": "52.10",
+      "currency": "AED",
+      "date": "2026-11-09"
+    }
+  },
+  {
+    "id": "judge-ref-09",
+    "from": {
+      "name": "Apple",
+      "address": "no_reply@email.apple.com"
+    },
+    "subject": "Your refund request has been approved",
+    "date": "2026-11-27T10:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#000;color:#fff;padding:16px;font-size:20px\">Refund</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">ORDER ID</td><td style=\"padding:6px 12px;text-align:right\"><b>MT4QZ8K21L</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Item</td><td style=\"padding:6px 12px;text-align:right\"><b>Monument Valley 3 - App</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Refund amount</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 14.99</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date</td><td style=\"padding:6px 12px;text-align:right\"><b>27 Nov 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Refund to</td><td style=\"padding:6px 12px;text-align:right\"><b>Visa •••• 1180</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Apple Distribution International Ltd.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "Apple",
+      "amount": "14.99",
+      "currency": "AED",
+      "date": "2026-11-27"
+    }
+  },
+  {
+    "id": "judge-ref-10",
+    "from": {
+      "name": "ASOS",
+      "address": "orders@asos.com"
+    },
+    "subject": "Your refund's on its way",
+    "date": "2026-11-30T14:00:00+00:00",
+    "text": "Hi Priyanka,\n\nGood news - we've received your return and refunded £38.00.\n\nOrder no. 984412071\nReturned: ASOS DESIGN wool mix scarf (£38.00)\nKept: 2 items\nRefund date: 30/11/2026\nRefunded to: PayPal\n\nASOS.com Ltd",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "refund",
+      "merchant": "ASOS",
+      "amount": "38.00",
+      "currency": "GBP",
+      "date": "2026-11-30"
+    }
+  }
+]

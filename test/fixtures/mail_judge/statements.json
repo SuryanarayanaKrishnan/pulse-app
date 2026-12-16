@@ -1,0 +1,132 @@
+[
+  {
+    "id": "judge-stmt-01",
+    "from": {
+      "name": "Emirates NBD",
+      "address": "estatements@emiratesnbd.com"
+    },
+    "subject": "Your Credit Card Statement for November 2026",
+    "date": "2026-11-12T06:00:00+04:00",
+    "text": "Dear Customer,\n\nYour Emirates NBD Credit Card statement is now available.\n\nCard number: XXXX XXXX XXXX 4417\nStatement date: 12/11/2026\nTotal amount due: AED 4,512.30\nMinimum amount due: AED 225.62\nPayment due date: 07/12/2026\n\nThe statement is attached and protected with a password.\n\nEmirates NBD",
+    "html": null,
+    "attachments": [
+      "CC_Statement_12112026.pdf"
+    ],
+    "expect": {
+      "kind": "statement",
+      "merchant": "Emirates NBD",
+      "amount": "4512.30",
+      "currency": "AED",
+      "date": "2026-11-12",
+      "due_date": "2026-12-07"
+    }
+  },
+  {
+    "id": "judge-stmt-02",
+    "from": {
+      "name": "Mashreq",
+      "address": "estatement@mashreq.com"
+    },
+    "subject": "Mashreq Cashback Card e-Statement",
+    "date": "2026-11-18T07:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#ff6600;color:#fff;padding:16px;font-size:20px\">Your e-Statement is ready</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Card</td><td style=\"padding:6px 12px;text-align:right\"><b>Cashback Card ending 3011</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Statement date</td><td style=\"padding:6px 12px;text-align:right\"><b>18 Nov 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total amount due</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 2,789.45</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Minimum payment due</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 139.47</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment due date</td><td style=\"padding:6px 12px;text-align:right\"><b>13 Dec 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Cashback earned</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 41.20</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Mashreq Bank PSC</td></tr></table></body></html>",
+    "attachments": [
+      "Mashreq_Statement_Nov26.pdf"
+    ],
+    "expect": {
+      "kind": "statement",
+      "merchant": "Mashreq",
+      "amount": "2789.45",
+      "currency": "AED",
+      "date": "2026-11-18",
+      "due_date": "2026-12-13"
+    }
+  },
+  {
+    "id": "judge-stmt-03",
+    "from": {
+      "name": "ADCB",
+      "address": "estatements@adcb.com"
+    },
+    "subject": "ADCB TouchPoints Credit Card statement",
+    "date": "2026-11-20T06:30:00+04:00",
+    "text": "Dear Valued Customer,\n\nPlease find attached your ADCB credit card statement.\n\nStatement period: 21/10/2026 to 20/11/2026\nClosing balance: AED 1,308.90\nMinimum due: AED 100.00\nDue date: 15/12/2026\n\nAbu Dhabi Commercial Bank PJSC",
+    "html": null,
+    "attachments": [
+      "ADCB_CC_Nov2026.pdf"
+    ],
+    "expect": {
+      "kind": "statement",
+      "merchant": "ADCB",
+      "amount": "1308.90",
+      "currency": "AED",
+      "date": "2026-11-20",
+      "due_date": "2026-12-15"
+    }
+  },
+  {
+    "id": "judge-stmt-04",
+    "from": {
+      "name": "HDFC Bank",
+      "address": "emailstatements.cards@hdfcbank.net"
+    },
+    "subject": "Your HDFC Bank Regalia Credit Card Statement - Nov 2026",
+    "date": "2026-11-15T07:00:00+05:30",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#004c8f;color:#fff;padding:16px;font-size:20px\">Credit Card Statement</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Card</td><td style=\"padding:6px 12px;text-align:right\"><b>XXXX XXXX XXXX 0144</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Statement Date</td><td style=\"padding:6px 12px;text-align:right\"><b>15/11/2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total Dues</td><td style=\"padding:6px 12px;text-align:right\"><b>Rs. 38,214.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Minimum Amount Due</td><td style=\"padding:6px 12px;text-align:right\"><b>Rs. 1,910.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment Due Date</td><td style=\"padding:6px 12px;text-align:right\"><b>05/12/2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">HDFC Bank Ltd</td></tr></table></body></html>",
+    "attachments": [
+      "HDFC_Regalia_Nov2026.pdf"
+    ],
+    "expect": {
+      "kind": "statement",
+      "merchant": "HDFC Bank",
+      "amount": "38214.00",
+      "currency": "INR",
+      "date": "2026-11-15",
+      "due_date": "2026-12-05"
+    }
+  },
+  {
+    "id": "judge-stmt-05",
+    "from": {
+      "name": "FAB",
+      "address": "estatements@bankfab.com"
+    },
+    "subject": "FAB Credit Card e-statement",
+    "date": "2026-11-25T06:00:00+04:00",
+    "text": "Dear Customer,\n\nYour First Abu Dhabi Bank credit card statement for the period ending 25-Nov-2026 is attached.\n\nCard ending: 6612\nStatement balance: AED 7,044.18\nMinimum payment: AED 352.21\nPayment due by: 20-Dec-2026\n\nFirst Abu Dhabi Bank PJSC",
+    "html": null,
+    "attachments": [
+      "FAB_CC_Statement.pdf"
+    ],
+    "expect": {
+      "kind": "statement",
+      "merchant": "FAB",
+      "amount": "7044.18",
+      "currency": "AED",
+      "date": "2026-11-25",
+      "due_date": "2026-12-20"
+    }
+  },
+  {
+    "id": "judge-stmt-06",
+    "from": {
+      "name": "American Express",
+      "address": "americanexpress@welcome.aexp.com"
+    },
+    "subject": "Your American Express statement is ready",
+    "date": "2026-11-08T08:00:00+00:00",
+    "text": "Your statement is ready to view online\n\nCard: Platinum Cashback Everyday ending 31005\nStatement closing date: 8 November 2026\nNew balance: £1,182.37\nMinimum payment: £35.47\nPayment due date: 3 December 2026\n\nAmerican Express Services Europe Limited",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "statement",
+      "merchant": "American Express",
+      "amount": "1182.37",
+      "currency": "GBP",
+      "date": "2026-11-08",
+      "due_date": "2026-12-03"
+    }
+  }
+]
