@@ -233,9 +233,9 @@ void main() {
     test('"kp" lands on the person already in Splits by initials', () {
       final d = parseVoiceEntry(
         '50 at din tai fung with kp',
-        knownPeople: const ['Krishna Priya', 'Sam'],
+        knownPeople: const ['Kiran Patel', 'Sam'],
       );
-      expect(d.splitWith, ['Krishna Priya']);
+      expect(d.splitWith, ['Kiran Patel']);
       expect(d.newPeople, isEmpty);
       expect(d.myShare, 25);
     });
