@@ -12,6 +12,7 @@ const _more = [
   '/automations',
   '/statements',
   '/cards-ranked',
+  '/benefits',
   '/goals',
   '/recurring',
   '/reports',

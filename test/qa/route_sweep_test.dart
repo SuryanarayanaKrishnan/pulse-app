@@ -17,6 +17,7 @@ const _routes = [
   '/statements',
   '/family',
   '/cards-ranked',
+  '/benefits',
   '/legacy',
   '/backup',
   '/backup/setup',
