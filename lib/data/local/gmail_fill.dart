@@ -11,6 +11,7 @@ import '../../core/utils/app_clock.dart';
 import '../api/api_exception.dart';
 import '../statements.dart';
 import 'database.dart';
+import 'gmail_lookback.dart';
 import 'ingest_pipeline.dart';
 
 /// One page of a Gmail search.
@@ -102,6 +103,8 @@ class GmailFillProgress {
     this.newestDay,
     this.oldestDay,
     this.truncated = false,
+    this.lookbackDay,
+    this.lookbackDone = false,
   });
 
   final GmailFillPhase phase;
@@ -125,6 +128,12 @@ class GmailFillProgress {
   /// tries the same window again instead of silently skipping history.
   final bool truncated;
 
+  /// How far back this mailbox is read (#428): the oldest day read to the
+  /// end, and whether that is the full year. Older months still to read
+  /// are read on the next fills.
+  final CalDate? lookbackDay;
+  final bool lookbackDone;
+
   bool get running =>
       phase == GmailFillPhase.connecting ||
       phase == GmailFillPhase.searching ||
@@ -143,6 +152,8 @@ class GmailFillProgress {
     CalDate? newestDay,
     CalDate? oldestDay,
     bool? truncated,
+    CalDate? lookbackDay,
+    bool? lookbackDone,
   }) => GmailFillProgress(
     phase: phase ?? this.phase,
     found: found ?? this.found,
@@ -154,6 +165,8 @@ class GmailFillProgress {
     newestDay: newestDay ?? this.newestDay,
     oldestDay: oldestDay ?? this.oldestDay,
     truncated: truncated ?? this.truncated,
+    lookbackDay: lookbackDay ?? this.lookbackDay,
+    lookbackDone: lookbackDone ?? this.lookbackDone,
   );
 }
 
@@ -256,11 +269,22 @@ class GmailFillService {
         : started.subtract(const Duration(days: gmailFirstFillDays));
     final historic =
         last == null || started.difference(last) > const Duration(days: 1);
+    final lookback = GmailLookback(db);
+    final older = await lookback.window(
+      conn.email,
+      started: started,
+      last: last,
+    );
 
     // 1. Which emails: newest first (Gmail's order).
-    p = p.copyWith(phase: GmailFillPhase.searching);
+    p = p.copyWith(
+      phase: GmailFillPhase.searching,
+      lookbackDay: older?.until ?? await lookback.reached(conn.email),
+      lookbackDone: older == null,
+    );
     emit(p);
     final ids = <String>[];
+    var olderFound = const LookbackSearch({}, truncated: false);
     try {
       String? page;
       do {
@@ -279,6 +303,17 @@ class GmailFillService {
         if (ids.length > maxMessages) ids.length = maxMessages;
         p = p.copyWith(truncated: true);
       }
+      // Then the older months up to a year back (#428), on what is left of
+      // this fill's budget. Recent emails first, so they are never cut.
+      if (older != null && !p.truncated && ids.length < maxMessages) {
+        olderFound = await GmailLookback.search(
+          reader,
+          older,
+          ids,
+          max: maxMessages,
+          onPage: () => emit(p = p.copyWith(found: ids.length)),
+        );
+      }
     } on Object catch (e) {
       debugPrint('Gmail search failed: $e');
       emit(p.copyWith(phase: _phaseFor(e)));
@@ -286,7 +321,10 @@ class GmailFillService {
     }
 
     final cardsBefore = await _accountIds();
-    final elsewhere = await _otherMailboxes(ids.toSet(), after);
+    final elsewhere = await _otherMailboxes(
+      ids.toSet(),
+      older?.from.toUtcMidnight().subtract(dubaiOffset) ?? after,
+    );
     p = p.copyWith(phase: GmailFillPhase.reading, found: ids.length);
     emit(p);
 
@@ -294,6 +332,7 @@ class GmailFillService {
     // ledger oldest first, so a hold is seen before the charge that settles
     // it, the way it happened.
     var failures = 0;
+    DateTime? oldestOlder;
     for (var i = 0; i < ids.length; i += batchSize) {
       final batch = ids.sublist(i, (i + batchSize).clamp(0, ids.length));
       final mails = <BankEmail>[];
@@ -316,6 +355,11 @@ class GmailFillService {
         mails.addAll(got.whereType<BankEmail>());
       }
       mails.sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
+      for (final m in mails.where((m) => olderFound.ids.contains(m.id))) {
+        if (oldestOlder == null || m.receivedAt.isBefore(oldestOlder)) {
+          oldestOlder = m.receivedAt;
+        }
+      }
       var added = p.added, matched = p.matched, covered = p.alreadyImported;
       CalDate? newest = p.newestDay, oldest = p.oldestDay;
       for (final m in mails) {
@@ -331,7 +375,7 @@ class GmailFillService {
             sender: m.from,
             receivedAt: m.receivedAt,
             externalId: 'gmail:${m.id}',
-            historic: historic,
+            historic: historic || olderFound.ids.contains(m.id),
           ),
         );
         switch (o.status) {
@@ -372,6 +416,15 @@ class GmailFillService {
         syncedKey(conn.email),
         started.toUtc().toIso8601String(),
       );
+    }
+    if (failures == 0 && older != null && !p.truncated) {
+      final mark = await lookback.record(
+        conn.email,
+        older,
+        truncated: olderFound.truncated,
+        oldestRead: oldestOlder,
+      );
+      p = p.copyWith(lookbackDay: mark, lookbackDone: mark <= older.from);
     }
     await pipeline.reprocessPending();
     emit(p.copyWith(phase: GmailFillPhase.done));

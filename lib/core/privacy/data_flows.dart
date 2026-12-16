@@ -208,6 +208,7 @@ const dataFlows = <DataFlow>[
     code: [
       'lib/features/statements/statement_actions.dart',
       'lib/data/local/gmail_fill.dart',
+      'lib/data/mail_background.dart',
       'lib/core/engine/bank_email.dart',
     ],
   ),

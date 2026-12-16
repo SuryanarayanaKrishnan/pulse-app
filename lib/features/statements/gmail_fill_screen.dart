@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engine/dates.dart' show CalDate;
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
@@ -66,12 +67,18 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
       GmailFillPhase.reading =>
         'Read ${p!.read} of ${p.found} bank emails. Newest first, so this '
             'month is ready before the older ones.',
-      GmailFillPhase.done =>
-        p!.found == 0
-            ? 'No bank emails in the last 6 months. New ones will be read '
-                  'each time you open Pulse.'
-            : 'All ${p.found} bank emails read. New ones are read each time '
-                  'you open Pulse.',
+      GmailFillPhase.done => switch ((p!.found, p.lookbackDone)) {
+        (0, true) =>
+          'No bank emails in the last 12 months. New ones will be read '
+              'each time you open Pulse.',
+        (_, true) =>
+          'All ${p.found} bank emails read, back 12 months. New ones are '
+              'read each time you open Pulse.',
+        _ =>
+          'Read ${p.found} bank emails, back to '
+              '${_month(p.lookbackDay)}. Older ones, up to a year back, '
+              'are read next time.',
+      },
       GmailFillPhase.needsSignIn =>
         'Google ended the link (it does this every 7 days while Pulse is in '
             'testing). One tap to sign in again; nothing is lost.',
@@ -83,6 +90,12 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
             : 'Could not reach Gmail. Pulse tries again next time you open it.',
     };
     final hasSome = p != null && (p.added + p.matched) > 0;
+    // How far back the look-back has reached (#428), while it runs.
+    final back = p != null && p.running && p.lookbackDay != null
+        ? (p.lookbackDone
+              ? 'Back 12 months'
+              : 'Back to ${_month(p.lookbackDay)} so far, up to 12 months')
+        : null;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -118,6 +131,14 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
                 minHeight: 6,
                 borderRadius: BorderRadius.circular(3),
               ),
+              if (back != null) ...[
+                const SizedBox(height: Space.xs),
+                Text(
+                  back,
+                  key: const Key('gmail_fill_lookback'),
+                  style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+                ),
+              ],
             ],
             if (p != null && (p.read > 0 || p.newCards.isNotEmpty)) ...[
               const SizedBox(height: Space.xl),
@@ -225,3 +246,22 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
     );
   }
 }
+
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// "March 2026" for the look-back line.
+String _month(CalDate? d) =>
+    d == null ? 'a year ago' : '${_monthNames[d.month - 1]} ${d.year}';
