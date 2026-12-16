@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -13,6 +14,8 @@ import '../../core/engine/statement_mask.dart';
 import '../../core/network/cloud_access.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
+import '../../data/gmail_fill_providers.dart' show gmailFillProvider;
+import '../../data/local/device_gmail.dart' show DeviceGmail;
 import '../../data/providers.dart';
 import '../../data/local/statement_service.dart' show StatementUpload;
 import '../../data/local/statement_txns.dart' show StatementTxnResult;
@@ -77,6 +80,9 @@ String gmailConnectErrorText(ApiException e) {
 /// "Available once you're signed in" state. Returns true when a connection
 /// was started or completed.
 Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
+  // Gmail on the phone (#492): Google's own sign-in, no Pulse account needed.
+  final device = ref.read(deviceGmailProvider);
+  if (device != null) return _connectGmailOnDevice(context, ref, device);
   if (!ref.read(cloudAccessProvider).isReady) {
     await showPulseSheet<void>(
       context,
@@ -122,6 +128,30 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
   }
 }
 
+/// Signs in to Google on this phone and starts reading the mailbox right
+/// away. False when the person closed Google's screen or it failed.
+Future<bool> _connectGmailOnDevice(
+  BuildContext context,
+  WidgetRef ref,
+  DeviceGmail device,
+) async {
+  try {
+    final conn = await device.connect();
+    if (conn == null) return false;
+    Haptics.success();
+    ref.read(analyticsProvider).track(AnalyticsEvent.sourceConnected('gmail'));
+    ref.invalidate(emailConnectionsProvider);
+    ref.invalidate(statementsProvider);
+    unawaited(ref.read(gmailFillProvider.notifier).start(force: true));
+    return true;
+  } catch (_) {
+    if (context.mounted) {
+      _toast(context, 'Could not sign in to Google. Try again in a moment.');
+    }
+    return false;
+  }
+}
+
 /// Stops reading a Gmail account. Statements already saved stay.
 Future<bool> disconnectGmail(
   BuildContext context,
@@ -129,7 +159,12 @@ Future<bool> disconnectGmail(
   String connectionId,
 ) async {
   try {
-    await ref.read(repositoryProvider).disconnectEmail(connectionId);
+    final device = ref.read(deviceGmailProvider);
+    if (device != null) {
+      await device.disconnect(connectionId);
+    } else {
+      await ref.read(repositoryProvider).disconnectEmail(connectionId);
+    }
     ref.invalidate(emailConnectionsProvider);
     if (context.mounted) {
       _toast(context, 'Gmail is off. Statements already saved stay.');

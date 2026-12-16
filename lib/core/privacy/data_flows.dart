@@ -196,7 +196,9 @@ const dataFlows = <DataFlow>[
         'fetches your banks\' alert emails and reads them there; the '
         'emails never reach our server. Statement PDFs are fetched by the '
         'server as the bank sent them (still locked) and opened on the phone '
-        'with a password saved here.',
+        'with a password saved here. In builds that sign in to Google on the '
+        'phone, the sign-in stays on this phone too: our server holds no '
+        'Gmail key and the phone fetches the statement PDFs itself.',
     never:
         'Your other email (only bank addresses are searched). Nothing is '
         'sent or deleted in your mailbox. The alert text Pulse read is '
@@ -205,6 +207,8 @@ const dataFlows = <DataFlow>[
     code: [
       'lib/features/statements/statement_actions.dart',
       'lib/data/local/gmail_fill.dart',
+      'lib/data/local/device_gmail.dart',
+      'lib/data/local/gmail_statements.dart',
       'lib/core/engine/bank_email.dart',
     ],
   ),
