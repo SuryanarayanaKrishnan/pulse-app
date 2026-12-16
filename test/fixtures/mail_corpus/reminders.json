@@ -1,0 +1,243 @@
+[
+ {
+  "id": "reminders-001",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your subscription is renewing soon 17 Nov 2026",
+  "date": "2026-11-10T12:02:00+04:00",
+  "text": "Hi Lina,\nThis is a reminder that your Apple TV+ (Monthly) will renew automatically on 17 November 2026.\nRenewal amount: AED 29.99\nWe'll charge the card on file ending 6381.\nTo make changes, manage your subscription before the renewal date.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Apple</div><table><tr><td colspan=\"2\">Hi Lina,</td></tr><tr><td colspan=\"2\">This is a reminder that your Apple TV+ (Monthly) will renew automatically on 17 November 2026.</td></tr><tr><td colspan=\"2\">Renewal amount: AED 29.99</td></tr><tr><td colspan=\"2\">We'll charge the card on file ending 6381.</td></tr><tr><td colspan=\"2\">To make changes, manage your subscription before the renewal date.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Apple",
+   "amount": "29.99",
+   "currency": "AED",
+   "date": "2026-11-10",
+   "due_date": "2026-11-17"
+  }
+ },
+ {
+  "id": "reminders-002",
+  "from": {
+   "name": "Tesla",
+   "address": "no-reply@tesla.com"
+  },
+  "subject": "Your Premium Connectivity renews soon 26 Dec 2026",
+  "date": "2026-12-12T19:28:00+04:00",
+  "text": "Hi Dev,\nThis is a reminder that your Premium Connectivity (Annual) will renew automatically on 26 December 2026.\nRenewal amount: AED 350.00\nWe'll charge the card on file ending 2383.\nTo make changes, manage your subscription before the renewal date.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Tesla</div><table><tr><td colspan=\"2\">Hi Dev,</td></tr><tr><td colspan=\"2\">This is a reminder that your Premium Connectivity (Annual) will renew automatically on 26 December 2026.</td></tr><tr><td colspan=\"2\">Renewal amount: AED 350.00</td></tr><tr><td colspan=\"2\">We'll charge the card on file ending 2383.</td></tr><tr><td colspan=\"2\">To make changes, manage your subscription before the renewal date.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Tesla",
+   "amount": "350.00",
+   "currency": "AED",
+   "date": "2026-12-12",
+   "due_date": "2026-12-26"
+  }
+ },
+ {
+  "id": "reminders-003",
+  "from": {
+   "name": "Adobe",
+   "address": "message@adobe.com"
+  },
+  "subject": "Your Adobe annual plan renews in 30 days",
+  "date": "2026-11-03T09:42:00+04:00",
+  "text": "Hi Sam,\nThis is a reminder that your Creative Cloud All Apps (annual, paid monthly) will renew automatically on 3 December 2026.\nRenewal amount: AED 236.25/mo\nWe'll charge the card on file ending 8192.\nTo make changes, manage your subscription before the renewal date.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Adobe",
+   "amount": "236.25",
+   "currency": "AED",
+   "date": "2026-11-03",
+   "due_date": "2026-12-03"
+  }
+ },
+ {
+  "id": "reminders-004",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "prime@amazon.ae"
+  },
+  "subject": "Your Prime membership will renew on 6 Dec 2026",
+  "date": "2026-12-03T13:52:00+04:00",
+  "text": "Hi Maya,\nThis is a reminder that your Amazon Prime annual will renew automatically on 6 December 2026.\nRenewal amount: AED 140.00\nWe'll charge the card on file ending 9188.\nTo make changes, manage your subscription before the renewal date.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Amazon",
+   "amount": "140.00",
+   "currency": "AED",
+   "date": "2026-12-03",
+   "due_date": "2026-12-06"
+  }
+ },
+ {
+  "id": "reminders-005",
+  "from": {
+   "name": "Namecheap",
+   "address": "support@namecheap.com"
+  },
+  "subject": "Domain renewal reminder: example-blog.net",
+  "date": "2026-11-08T17:19:00+04:00",
+  "text": "Hi Dev,\nThis is a reminder that your example-blog.net (1 year) will renew automatically on 29 November 2026.\nRenewal amount: $14.98\nWe'll charge the card on file ending 3662.\nTo make changes, manage your subscription before the renewal date.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Namecheap",
+   "amount": "14.98",
+   "currency": "USD",
+   "date": "2026-11-08",
+   "due_date": "2026-11-29"
+  }
+ },
+ {
+  "id": "reminders-006",
+  "from": {
+   "name": "Notion",
+   "address": "team@makenotion.com"
+  },
+  "subject": "Your Notion Plus plan renews next week",
+  "date": "2026-10-05T09:38:00+04:00",
+  "text": "Hi Omar,\nThis is a reminder that your Notion Plus (annual) will renew automatically on 12 October 2026.\nRenewal amount: USD 96.00\nWe'll charge the card on file ending 1539.\nTo make changes, manage your subscription before the renewal date.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Notion</div><table><tr><td colspan=\"2\">Hi Omar,</td></tr><tr><td colspan=\"2\">This is a reminder that your Notion Plus (annual) will renew automatically on 12 October 2026.</td></tr><tr><td colspan=\"2\">Renewal amount: USD 96.00</td></tr><tr><td colspan=\"2\">We'll charge the card on file ending 1539.</td></tr><tr><td colspan=\"2\">To make changes, manage your subscription before the renewal date.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Notion",
+   "amount": "96.00",
+   "currency": "USD",
+   "date": "2026-10-05",
+   "due_date": "2026-10-12"
+  }
+ },
+ {
+  "id": "reminders-007",
+  "from": {
+   "name": "Spotify",
+   "address": "no-reply@spotify.com"
+  },
+  "subject": "Your Premium price is changing soon",
+  "date": "2026-12-01T17:10:00+04:00",
+  "text": "Hi Lina,\nWe're updating the price of Premium Individual from AED 21.99 to AED 23.99 a month.\nStarting from your billing date in February 2027, you'll pay the new price.\nNo action is needed to keep listening.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "reminders-008",
+  "from": {
+   "name": "1Password",
+   "address": "billing@1password.com"
+  },
+  "subject": "Your 1Password subscription will renew soon 22 Dec 2026",
+  "date": "2026-12-08T17:31:00+04:00",
+  "text": "Hi Jon,\nThis is a reminder that your 1Password Families (annual) will renew automatically on 22 December 2026.\nRenewal amount: US$ 59.88\nWe'll charge the card on file ending 0795.\nTo make changes, manage your subscription before the renewal date.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "1Password",
+   "amount": "59.88",
+   "currency": "USD",
+   "date": "2026-12-08",
+   "due_date": "2026-12-22"
+  }
+ },
+ {
+  "id": "reminders-009",
+  "from": {
+   "name": "AXA Insurance Gulf",
+   "address": "renewals@axa-gulf.example"
+  },
+  "subject": "Motor insurance renewal due",
+  "date": "2026-10-06T16:35:00+04:00",
+  "text": "Hi Jon,\nThis is a reminder that your Comprehensive motor policy (sedan, 2024) will renew automatically on 26 October 2026.\nRenewal amount: AED 3,150.00\nWe'll charge the card on file ending 0558.\nTo make changes, manage your subscription before the renewal date.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "AXA",
+   "amount": "3150.00",
+   "currency": "AED",
+   "date": "2026-10-06",
+   "due_date": "2026-10-26"
+  }
+ },
+ {
+  "id": "reminders-010",
+  "from": {
+   "name": "Disney+",
+   "address": "disneyplus@mail.disneyplus.com"
+  },
+  "subject": "Your free trial ends soon",
+  "date": "2026-11-06T12:26:00+04:00",
+  "text": "Hi Zara,\nYour 7-day free trial of Disney+ ends soon.\nEnjoy all your favourites. Plans from AED 29.99/month. Cancel anytime.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "reminders-011",
+  "from": {
+   "name": "Tabby",
+   "address": "notifications@tabby.ai"
+  },
+  "subject": "Heads up, there's a payment coming up.",
+  "date": "2026-11-18T09:48:00+04:00",
+  "text": "Heads up, there's a payment coming up.\nYour next payment for SHEIN is due on 21 Nov, 2026.\nAmount due 52.25\nWe'll automatically charge your card. Make sure you have enough balance.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Tabby",
+   "amount": "52.25",
+   "currency": "AED",
+   "date": "2026-11-18",
+   "due_date": "2026-11-21"
+  }
+ },
+ {
+  "id": "reminders-012",
+  "from": {
+   "name": "Tabby",
+   "address": "notifications@tabby.ai"
+  },
+  "subject": "Heads up, there's a payment coming up.",
+  "date": "2026-11-24T17:56:00+04:00",
+  "text": "Heads up, there's a payment coming up.\nYour next payment for Namshi is due on 27 Nov, 2026.\nAmount due 87.50\nWe'll automatically charge your card. Make sure you have enough balance.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Tabby",
+   "amount": "87.50",
+   "currency": "AED",
+   "date": "2026-11-24",
+   "due_date": "2026-11-27"
+  }
+ },
+ {
+  "id": "reminders-013",
+  "from": {
+   "name": "Tamara",
+   "address": "noreply@tamara.co"
+  },
+  "subject": "Your Tamara payment is due soon",
+  "date": "2026-11-10T18:49:00+04:00",
+  "text": "Hi Alex,\nFriendly reminder: your instalment of AED 133.33 for your Noon order is due on 13 November 2026.\nYour card will be charged automatically.\nتذكير: قسطك القادم مستحق قريبًا",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Tamara</div><table><tr><td colspan=\"2\">Hi Alex,</td></tr><tr><td colspan=\"2\">Friendly reminder: your instalment of AED 133.33 for your Noon order is due on 13 November 2026.</td></tr><tr><td colspan=\"2\">Your card will be charged automatically.</td></tr><tr><td colspan=\"2\">تذكير: قسطك القادم مستحق قريبًا</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Tamara",
+   "amount": "133.33",
+   "currency": "AED",
+   "date": "2026-11-10",
+   "due_date": "2026-11-13"
+  }
+ }
+]
