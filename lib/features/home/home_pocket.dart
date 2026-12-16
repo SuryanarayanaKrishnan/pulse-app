@@ -79,9 +79,99 @@ class HomePocket extends StatelessWidget {
   }
 }
 
-/// Three quick chips under the hero, each one an action Pulse already has:
-/// add a payment by hand, which card to use, and Ask Pulse (which still
-/// shows free users the Plus page, exactly as the floating button does).
+/// Ask Pulse, in plain sight on Home (#498): its own full-width row on a
+/// soft green tint, with the AI sparkle and one line on what it is for,
+/// right under Review and above the Add / Which card chips. Free users see
+/// the Plus page, exactly as the floating button does.
+class HomeAskPulse extends StatelessWidget {
+  const HomeAskPulse({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Semantics(
+      button: true,
+      label: 'Ask Pulse. Ask anything about your money',
+      excludeSemantics: true,
+      child: Pressable(
+        key: const Key('home_ask_pulse'),
+        onTap: () {
+          Haptics.tap();
+          showAssistant(context);
+        },
+        scale: 0.98,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.fromLTRB(
+            Space.md,
+            Space.sm + 2,
+            Space.sm,
+            Space.sm + 2,
+          ),
+          decoration: BoxDecoration(
+            color: c.accent.withValues(alpha: c.isDark ? 0.16 : 0.09),
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(
+              color: c.accent.withValues(alpha: c.isDark ? 0.30 : 0.22),
+            ),
+          ),
+          // Like a Pill, the row's words grow to 2x at most, so at the
+          // largest text sizes it stays one compact row of the pocket.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 2,
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.accent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 19,
+                    color: c.onAccent,
+                  ),
+                ),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Ask Pulse',
+                        style: context.tt.titleSmall?.copyWith(
+                          color: c.ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        'Ask anything about your money',
+                        style: context.tt.bodySmall?.copyWith(
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 22, color: c.accent),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Quick actions under the hero, each one Pulse already has: Ask Pulse in
+/// its own row ([HomeAskPulse]), then two chips to add a payment by hand and
+/// see which card to use.
 class HomeQuickChips extends ConsumerWidget {
   const HomeQuickChips({super.key});
 
@@ -109,15 +199,6 @@ class HomeQuickChips extends ConsumerWidget {
           showWhichCard(context, ref);
         },
       ),
-      _Chip(
-        key: const Key('home_chip_ask'),
-        icon: Icons.auto_awesome_rounded,
-        label: 'Ask',
-        onTap: () {
-          Haptics.tap();
-          showAssistant(context);
-        },
-      ),
     ];
     return Padding(
       key: const Key('home_quick_chips'),
@@ -127,16 +208,24 @@ class HomeQuickChips extends ConsumerWidget {
         Space.gutter,
         0,
       ),
-      child: context.largeText
-          ? Wrap(spacing: Space.sm, runSpacing: Space.sm, children: chips)
-          : Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HomeAskPulse(),
+          const SizedBox(height: Space.sm),
+          if (context.largeText)
+            Wrap(spacing: Space.sm, runSpacing: Space.sm, children: chips)
+          else
+            Row(
               children: [
                 for (var i = 0; i < chips.length; i++) ...[
                   if (i > 0) const SizedBox(width: Space.sm),
-                  Expanded(flex: const [3, 4, 4][i], child: chips[i]),
+                  Expanded(child: chips[i]),
                 ],
               ],
             ),
+        ],
+      ),
     );
   }
 }

@@ -88,8 +88,31 @@ void main() {
         final n = await app.container.read(reviewInboxProvider.future);
         expect(n, isNotEmpty, reason: 'new bank texts wait for a look');
 
+        final row = find.byKey(const ValueKey('review-card-home'));
+        expect(row, findsOneWidget, reason: 'Home: ${app.visibleText}');
+        expect(find.text('${n.length} to review'), findsOneWidget);
+
+        // It sits near the top, clear of the floating Ask/Add buttons:
+        // visible without scrolling on an iPhone.
+        final viewH =
+            tester.view.physicalSize.height / tester.view.devicePixelRatio;
+        expect(tester.getBottomLeft(row).dy, lessThan(viewH * 0.6));
+        final list = find.byType(Scrollable).first;
+        double scrolled() =>
+            tester.state<ScrollableState>(list).position.pixels;
+        // Where Review sits in the list, whatever is scrolled.
+        final rowTop = tester.getTopLeft(row).dy + scrolled();
+
         // Today's one slot is taken by something else (capture setup on a
         // fresh phone), which is exactly when Review used to disappear.
+        // Ask Pulse's own row on Home (#498) puts Today further down, so
+        // scroll it into view (Home's list builds lazily).
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('today_slot')),
+          200,
+          scrollable: list,
+        );
+        await app.settle(2);
         expect(find.byKey(const Key('today_slot')), findsOneWidget);
         expect(
           find.descendant(
@@ -107,24 +130,17 @@ void main() {
           findsNothing,
           reason: 'review is its own row, not one of the rotating cards',
         );
-
-        final row = find.byKey(const ValueKey('review-card-home'));
-        expect(row, findsOneWidget, reason: 'Home: ${app.visibleText}');
-        expect(find.text('${n.length} to review'), findsOneWidget);
-
-        // It sits near the top, clear of the floating Ask/Add buttons:
-        // visible without scrolling on an iPhone.
-        final viewH =
-            tester.view.physicalSize.height / tester.view.devicePixelRatio;
-        expect(tester.getBottomLeft(row).dy, lessThan(viewH * 0.6));
         // Above Today, so a busy Today card never pushes it down.
         expect(
-          tester.getTopLeft(row).dy,
+          rowTop,
           lessThan(
-            tester.getTopLeft(find.byKey(const Key('auto_capture_card'))).dy,
+            tester.getTopLeft(find.byKey(const Key('auto_capture_card'))).dy +
+                scrolled(),
           ),
         );
 
+        await tester.scrollUntilVisible(row, -200, scrollable: list);
+        await app.settle(2);
         await tester.tap(row);
         await app.settle(8);
         expect(find.text('${n.length} to check'), findsOneWidget);
