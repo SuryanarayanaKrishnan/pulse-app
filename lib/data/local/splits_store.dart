@@ -11,12 +11,19 @@ import '../../core/utils/app_clock.dart';
 
 /// A person typed or picked while creating a group.
 class NewGroupMember {
-  const NewGroupMember({required this.name, this.phone});
+  const NewGroupMember({required this.name, this.phone, this.personId});
   final String name;
 
   /// E.164, when picked from contacts.
   final String? phone;
+
+  /// The person this is, when picked from People. Null: found by phone or
+  /// name, or a new person is made.
+  final String? personId;
 }
+
+/// How names are matched to a person: ignoring case and outer spaces.
+String _nameKey(String name) => name.trim().toLowerCase();
 
 const _palette = [
   Color(0xFF5BC2A8),
@@ -49,6 +56,7 @@ class LocalSplitsStore {
       null;
 
   Future<List<SplitGroup>> groups() async {
+    await linkPeople();
     final gs =
         await (db.select(db.splitGroups)
               ..where((t) => t.deletedAt.isNull())
@@ -125,6 +133,7 @@ class LocalSplitsStore {
       id: g.id,
       name: g.name,
       emoji: g.emoji,
+      kind: g.kind == 'direct' ? SplitGroupKind.direct : SplitGroupKind.group,
       members: [for (final m in ms) _member(m)],
       expenses: [for (final e in expenses) _expense(e)],
       settlements: [for (final s in settlements) _settlement(s)],
@@ -138,6 +147,7 @@ class LocalSplitsStore {
     phone: m.phone,
     onPulse: m.onPulse,
     ibanTail: m.ibanTail,
+    personId: m.personId,
   );
 
   SplitExpense _expense(SplitExpenseRow e) => SplitExpense(
@@ -170,11 +180,153 @@ class LocalSplitsStore {
     method: s.method,
   );
 
+  // ---- people ---------------------------------------------------------------
+
+  Friend _friend(SplitPersonRow p) => Friend(
+    id: p.id,
+    name: p.name,
+    color: Color(p.colorValue),
+    phone: p.phone,
+  );
+
+  /// Everyone you split with, in the order you first added them.
+  Future<List<Friend>> people() async {
+    await linkPeople();
+    final rows =
+        await (db.select(db.splitPeople)..orderBy([
+              (t) => OrderingTerm.asc(t.createdAt),
+              (_) => OrderingTerm.asc(_rowid),
+            ]))
+            .get();
+    return [for (final p in rows) _friend(p)];
+  }
+
+  /// The person with [phone] (when given), else the one called [name], else
+  /// a new person. Never makes a second person for the same friend.
+  Future<Friend> findOrAddPerson(String name, {String? phone}) async {
+    final n = name.trim();
+    if (n.isEmpty) throw ArgumentError('A person needs a name.');
+    final all = await db.select(db.splitPeople).get();
+    SplitPersonRow? hit;
+    if (phone != null && phone.isNotEmpty) {
+      hit = all.where((p) => p.phone == phone).firstOrNull;
+    }
+    hit ??= all
+        .where(
+          (p) =>
+              _nameKey(p.name) == _nameKey(n) &&
+              (phone == null || p.phone == null || p.phone == phone),
+        )
+        .firstOrNull;
+    if (hit != null) {
+      if (hit.phone == null && phone != null && phone.isNotEmpty) {
+        await (db.update(db.splitPeople)..where((t) => t.id.equals(hit!.id)))
+            .write(SplitPeopleCompanion(phone: Value(phone)));
+        return _friend(hit.copyWith(phone: Value(phone)));
+      }
+      return _friend(hit);
+    }
+    final id = newId('p');
+    final color = _palette[(all.length + 1) % _palette.length];
+    await db
+        .into(db.splitPeople)
+        .insert(
+          SplitPeopleCompanion.insert(
+            id: id,
+            name: n,
+            phone: Value(phone),
+            colorValue: color.toARGB32(),
+            createdAt: Value(_clock()),
+          ),
+        );
+    return Friend(id: id, name: n, color: color, phone: phone);
+  }
+
+  /// Gives every group member who is not yet a person one: the person with
+  /// their phone, else their name, else a new one. Runs on load, so members
+  /// from older builds and from friends' phones join People by themselves.
+  Future<void> linkPeople() async {
+    final loose = await (db.select(
+      db.splitMembers,
+    )..where((t) => t.personId.isNull() & t.id.equals('me').not())).get();
+    if (loose.isEmpty) return;
+    await db.transaction(() async {
+      for (final m in loose) {
+        final p = await findOrAddPerson(m.name, phone: m.phone);
+        await (db.update(db.splitMembers)
+              ..where((t) => t.groupId.equals(m.groupId) & t.id.equals(m.id)))
+            .write(SplitMembersCompanion(personId: Value(p.id)));
+      }
+    });
+  }
+
+  /// Renames a person everywhere: People and every group they are in.
+  Future<void> renamePerson(String personId, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) throw ArgumentError('A person needs a name.');
+    await db.transaction(() async {
+      await (db.update(db.splitPeople)..where((t) => t.id.equals(personId)))
+          .write(SplitPeopleCompanion(name: Value(clean)));
+      await (db.update(db.splitMembers)
+            ..where((t) => t.personId.equals(personId)))
+          .write(SplitMembersCompanion(name: Value(clean)));
+    });
+  }
+
+  /// The hidden holder of splits with exactly [personIds] outside any group
+  /// (one per set of people), made the first time it is needed.
+  Future<SplitGroup> directGroupFor(List<String> personIds) async {
+    final want = personIds.toSet();
+    if (want.isEmpty) throw ArgumentError('Pick someone to split with.');
+    final direct = await (db.select(
+      db.splitGroups,
+    )..where((t) => t.kind.equals('direct') & t.deletedAt.isNull())).get();
+    for (final g in direct) {
+      final have = {
+        for (final m
+            in await (db.select(db.splitMembers)..where(
+                  (t) => t.groupId.equals(g.id) & t.id.equals('me').not(),
+                ))
+                .get())
+          m.personId,
+      };
+      if (have.length == want.length && have.containsAll(want)) {
+        return _load(g);
+      }
+    }
+    final people = {
+      for (final p in await (db.select(
+        db.splitPeople,
+      )..where((t) => t.id.isIn(want))).get())
+        p.id: p,
+    };
+    final ordered = [
+      for (final id in personIds)
+        if (people[id] != null) people[id]!,
+    ];
+    if (ordered.length != want.length) {
+      throw ArgumentError('That person is not in People any more.');
+    }
+    final names = [for (final p in ordered) p.name];
+    return createGroup(
+      name: names.length == 1
+          ? names.single
+          : '${names.sublist(0, names.length - 1).join(', ')} & ${names.last}',
+      emoji: '🙂',
+      kind: SplitGroupKind.direct,
+      members: [
+        for (final p in ordered)
+          NewGroupMember(name: p.name, phone: p.phone, personId: p.id),
+      ],
+    );
+  }
+
   /// Creates a group with you as `me` plus [members], in one transaction.
   Future<SplitGroup> createGroup({
     required String name,
     String emoji = '👥',
     List<NewGroupMember> members = const [],
+    SplitGroupKind kind = SplitGroupKind.group,
   }) async {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError('Give the group a name.');
@@ -188,6 +340,7 @@ class LocalSplitsStore {
               id: id,
               name: clean,
               emoji: Value(emoji),
+              kind: Value(kind.name),
               createdAt: Value(now),
             ),
           );
@@ -204,7 +357,7 @@ class LocalSplitsStore {
             ),
           );
       for (final m in members) {
-        await _insertMember(id, m.name, m.phone, now);
+        await _insertMember(id, m.name, m.phone, now, personId: m.personId);
       }
     });
     return group(id);
@@ -214,10 +367,12 @@ class LocalSplitsStore {
     String groupId,
     String name,
     String? phone,
-    DateTime now,
-  ) async {
+    DateTime now, {
+    String? personId,
+  }) async {
     final n = name.trim();
     if (n.isEmpty) throw ArgumentError('A member needs a name.');
+    final pid = personId ?? (await findOrAddPerson(n, phone: phone)).id;
     final count = await (db.select(
       db.splitMembers,
     )..where((t) => t.groupId.equals(groupId))).get();
@@ -232,17 +387,19 @@ class LocalSplitsStore {
             name: n,
             colorValue: color.toARGB32(),
             phone: Value(phone),
+            personId: Value(pid),
             createdAt: Value(now),
           ),
         );
-    return Member(id, n, color, phone: phone);
+    return Member(id, n, color, phone: phone, personId: pid);
   }
 
   Future<Member> addMember(
     String groupId, {
     required String name,
     String? phone,
-  }) => _insertMember(groupId, name, phone, _clock());
+    String? personId,
+  }) => _insertMember(groupId, name, phone, _clock(), personId: personId);
 
   Future<SplitExpense> addExpense(String groupId, SplitExpense e) async {
     final id = e.id.startsWith('new') || e.id.isEmpty ? newId('e') : e.id;
@@ -366,10 +523,16 @@ class LocalSplitsStore {
   }) async {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError('Give the group a name.');
+    final row = await (db.select(
+      db.splitGroups,
+    )..where((t) => t.id.equals(groupId))).getSingleOrNull();
+    // Naming a split with no group makes it a group of its own.
+    final named = row?.kind == SplitGroupKind.direct.name && row?.name != clean;
     await (db.update(db.splitGroups)..where((t) => t.id.equals(groupId))).write(
       SplitGroupsCompanion(
         name: Value(clean),
         emoji: Value(emoji.trim().isEmpty ? '👥' : emoji.trim()),
+        kind: named ? Value(SplitGroupKind.group.name) : const Value.absent(),
       ),
     );
   }
@@ -394,6 +557,12 @@ class LocalSplitsStore {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError('A member needs a name.');
     if (memberId == 'me') throw ArgumentError('You are always "You" here.');
+    final row =
+        await (db.select(db.splitMembers)
+              ..where((t) => t.groupId.equals(groupId) & t.id.equals(memberId)))
+            .getSingleOrNull();
+    // One person, one name: renaming them here renames them everywhere.
+    if (row?.personId != null) return renamePerson(row!.personId!, clean);
     await (db.update(db.splitMembers)
           ..where((t) => t.groupId.equals(groupId) & t.id.equals(memberId)))
         .write(SplitMembersCompanion(name: Value(clean)));

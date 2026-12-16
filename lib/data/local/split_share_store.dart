@@ -85,7 +85,12 @@ class DriftSplitShareSource implements SplitShareSource {
     final out = <String, Map<String, Map<String, Object?>>>{};
     if (g == null || g.deletedAt != null) return out;
     out[STable.group] = {
-      _g: {'name': g.name, 'emoji': g.emoji, if (closing) 'closed': true},
+      _g: {
+        'name': g.name,
+        'emoji': g.emoji,
+        'kind': g.kind,
+        if (closing) 'closed': true,
+      },
     };
     out[STable.members] = {
       for (final m in await (db.select(
@@ -125,6 +130,8 @@ class DriftSplitShareSource implements SplitShareSource {
   static DateTime? _date(Object? ms) =>
       ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null;
   static String? _str(Object? v) => v is String ? v : null;
+  static String? _kind(Object? v) =>
+      v == 'direct' || v == 'group' ? v as String : null;
   static int? _int(Object? v) => v is int ? v : (v is num ? v.toInt() : null);
 
   @override
@@ -146,9 +153,13 @@ class DriftSplitShareSource implements SplitShareSource {
                 id: _g,
                 name: _str(v['name']) ?? 'Group',
                 emoji: Value(_str(v['emoji']) ?? '👥'),
+                kind: Value(_kind(v['kind']) ?? 'group'),
               ),
               onConflict: DoUpdate(
                 (_) => SplitGroupsCompanion(
+                  kind: _kind(v['kind']) == null
+                      ? const Value.absent()
+                      : Value(_kind(v['kind'])!),
                   name: _str(v['name']) == null
                       ? const Value.absent()
                       : Value(_str(v['name'])!),

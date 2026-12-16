@@ -638,6 +638,17 @@ final assetsProvider = FutureProvider<List<Asset>>(
 final splitGroupsProvider = FutureProvider<List<SplitGroup>>(
   (ref) => ref.watch(repositoryProvider).splitGroups(),
 );
+
+/// Everyone on People (the on-device ledger); empty on builds without one,
+/// where people come from the groups alone.
+final splitFriendsProvider = FutureProvider<List<Friend>>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  // Loads after the groups, which link their members to People first.
+  await ref.watch(splitGroupsProvider.future);
+  return repo is SplitPeopleLedger
+      ? (repo as SplitPeopleLedger).splitFriends()
+      : const <Friend>[];
+});
 final categoriesProvider = FutureProvider<List<SpendCategory>>(
   (ref) => ref.watch(repositoryProvider).categories(),
 );
@@ -772,6 +783,7 @@ final List<ProviderOrFamily> _ledgerProviders = [
   // A split changes what counts as your spending, and the Budget tab reads
   // its own view: both refresh with the ledger.
   splitGroupsProvider,
+  splitFriendsProvider,
   budgetPlanProvider,
   digitSuggestionsProvider,
   unreadMessagesProvider,

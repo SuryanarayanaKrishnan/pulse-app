@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show Icons, TextField;
+import 'package:material_ui/material_ui.dart'
+    show Icons, ScaffoldMessenger, TextField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app.dart';
@@ -101,6 +102,29 @@ Future<void> _settle(WidgetTester t) async {
   }
 }
 
+/// The header + offers an expense or a group: open the group sheet.
+Future<void> _headerNewGroup(WidgetTester t) async {
+  await t.tap(find.byIcon(Icons.add_rounded).first);
+  await _settle(t);
+  await t.tap(find.text('New group'));
+  await _settle(t);
+}
+
+/// Groups sit on their own tab, beside People.
+Future<void> _groupsTab(WidgetTester t) async {
+  final tab = find.byKey(const ValueKey('splits-view-groups'));
+  // The "group created" note sits over the bottom of the screen.
+  for (var i = 0; i < 3; i++) {
+    ScaffoldMessenger.of(t.element(tab)).removeCurrentSnackBar();
+    await t.pump(const Duration(milliseconds: 500));
+  }
+  // Bring it to the top part of the screen, clear of anything floating.
+  Scrollable.ensureVisible(t.element(tab), alignment: 0.2).ignore();
+  await t.pump();
+  await t.tap(tab);
+  await t.pump();
+}
+
 Future<void> _createViaSheet(WidgetTester t) async {
   expect(find.text('New group'), findsOneWidget);
   await t.enterText(find.byKey(const Key('group-name')), 'Dubai trip');
@@ -114,17 +138,19 @@ Future<void> _createViaSheet(WidgetTester t) async {
 
 void main() {
   testWidgets(
-    'empty ledger, no backend: header + opens the create sheet and the group appears',
+    'empty ledger, no backend: header + > New group and the group appears',
     (t) async {
       final rec = _Rec();
       await _pump(t, await _repo(t), rec);
-      expect(find.text('No groups yet'), findsOneWidget);
+      expect(find.text('Nothing split yet'), findsOneWidget);
 
-      await t.tap(find.byIcon(Icons.add_rounded));
-      await _settle(t);
+      await _headerNewGroup(t);
       await _createViaSheet(t);
 
-      expect(find.text('No groups yet'), findsNothing);
+      expect(find.text('Nothing split yet'), findsNothing);
+      // Sara is on People at once, with nothing split yet.
+      expect(find.byKey(const ValueKey('person-Sara')), findsOneWidget);
+      await _groupsTab(t);
       expect(find.text('Dubai trip'), findsOneWidget);
       expect(find.text('2 people · AED 0 shared'), findsOneWidget);
       expect(rec.events.map((e) => e.name), contains('split_group_created'));
@@ -137,6 +163,7 @@ void main() {
     await t.tap(find.text('Create group'));
     await _settle(t);
     await _createViaSheet(t);
+    await _groupsTab(t);
     expect(find.text('Dubai trip'), findsOneWidget);
   });
 
@@ -153,13 +180,14 @@ void main() {
     await _settle(t);
     await t.enterText(find.byType(TextField).at(0), 'Dinner');
     await t.enterText(find.byType(TextField).at(1), '100');
-    // Who shares it is picked from everyone, no group to choose first.
-    await t.tap(find.byKey(const ValueKey('split-between-Sara')));
+    // Put it in the group: its people are picked with it.
+    await t.tap(find.byKey(const ValueKey('split-group-Dubai trip')));
     await t.pump();
     await t.tap(find.text('Add expense').last);
     await _settle(t);
     final groups = await t.runAsync(repo.splitGroups);
     expect(groups!.single.expenses.single.amount, 100);
+    await _groupsTab(t);
     expect(find.text('2 people · AED 100 shared'), findsOneWidget);
   });
 
@@ -168,8 +196,7 @@ void main() {
     (t) async {
       final rec = _Rec();
       await _pump(t, await _repo(t, failing: true), rec);
-      await t.tap(find.byIcon(Icons.add_rounded));
-      await _settle(t);
+      await _headerNewGroup(t);
       await _createViaSheet(t);
 
       expect(find.byKey(const Key('group-error')), findsOneWidget);

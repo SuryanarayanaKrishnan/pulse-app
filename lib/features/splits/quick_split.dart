@@ -23,6 +23,13 @@ Future<SplitExpense> splitHalfWith(
 /// them, kept on this phone.
 Future<SplitPerson> addSplitPerson(PulseRepository repo, String name) async {
   final clean = name.trim();
+  if (repo is SplitPeopleLedger) {
+    final ledger = repo as SplitPeopleLedger;
+    final f = await ledger.addSplitFriend(clean);
+    final d = await ledger.directSplitWith([f.id]);
+    final m = d.members.firstWhere((m) => m.personId == f.id);
+    return SplitPerson(groupId: d.id, memberId: m.id, name: m.name);
+  }
   final g = await repo.createSplitGroup(
     name: clean,
     emoji: '🙂',
@@ -130,14 +137,15 @@ Future<void> settleUpAndTell(
   WidgetRef ref,
   List<SplitGroup> groups,
   String name,
-  double balance,
-) async {
+  double balance, {
+  String? key,
+}) async {
   final repo = ref.read(repositoryProvider);
   final container = ProviderScope.containerOf(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final done = <(String, String)>[];
   try {
-    for (final (groupId, s) in settleUpWith(groups, name)) {
+    for (final (groupId, s) in settleUpWith(groups, name, key: key)) {
       final rec = await repo.markSettlementPaid(
         groupId,
         from: s.from,
@@ -183,9 +191,12 @@ Future<void> settleUpAndTell(
 /// Someone picked for a split, matched across groups by name (the same way
 /// [peopleBalances] and the People list do).
 class SplitPick {
-  const SplitPick(this.name, {this.phone});
+  const SplitPick(this.name, {this.phone, this.personId});
   final String name;
   final String? phone;
+
+  /// Their row on People, when known.
+  final String? personId;
   String get key => personKey(name);
 }
 
@@ -284,8 +295,67 @@ Future<SplitTarget> resolveSplitTarget(
   return target(made);
 }
 
-/// How a split is shared out.
-enum SplitMode { equally, amounts, percent }
+/// Where a split goes when you pick the people and, if you like, a group
+/// (Splitwise's "with you and: ... in group ..."):
+///
+/// * In [group]: there, and anyone picked who is not in it yet joins it.
+/// * No group, on the on-device ledger: the hidden direct holder for exactly
+///   these people (shows under People, never Groups). People typed in new
+///   are added to People.
+/// * No group elsewhere (sample data): [resolveSplitTarget] as before.
+Future<SplitTarget> resolveSplitInto(
+  PulseRepository repo, {
+  required List<SplitGroup> groups,
+  required List<SplitPick> people,
+  SplitGroup? group,
+}) async {
+  final picks = <String, SplitPick>{};
+  for (final p in people) {
+    if (p.name.trim().isEmpty) continue;
+    picks.putIfAbsent(p.key, () => p);
+  }
+  if (picks.isEmpty) throw ArgumentError('Pick someone to split with.');
+  SplitTarget target(SplitGroup g) => SplitTarget(g, {
+    for (final m in g.members)
+      if (m.id != 'me' && picks.containsKey(personKey(m.name)))
+        personKey(m.name): m.id,
+  });
+  final ledger = repo is SplitPeopleLedger ? repo as SplitPeopleLedger : null;
+  if (group != null && !group.isDirect) {
+    final have = {
+      for (final m in group.members)
+        if (m.id != 'me') personKey(m.name),
+    };
+    for (final p in picks.values) {
+      if (have.contains(p.key)) continue;
+      if (ledger != null && p.personId != null) {
+        await ledger.addFriendToGroup(group.id, p.personId!);
+      } else {
+        await repo.addMember(group.id, name: p.name.trim(), phone: p.phone);
+      }
+    }
+    final fresh = (await repo.splitGroups()).firstWhere(
+      (g) => g.id == group.id,
+      orElse: () => group,
+    );
+    return target(fresh);
+  }
+  if (ledger == null) {
+    return resolveSplitTarget(repo, groups: groups, people: people);
+  }
+  final ids = <String>[];
+  for (final p in picks.values) {
+    ids.add(
+      p.personId ??
+          (await ledger.addSplitFriend(p.name.trim(), phone: p.phone)).id,
+    );
+  }
+  return target(await ledger.directSplitWith(ids));
+}
+
+/// How a split is shared out: equally, exact amounts, percentages, or
+/// shares (2 shares pays twice what 1 share does), like Splitwise.
+enum SplitMode { equally, amounts, percent, shares }
 
 /// Turns what was typed per person into amounts that add up to [total]
 /// exactly (fils): amounts as typed, or percentages of the total with any
@@ -321,6 +391,25 @@ enum SplitMode { equally, amounts, percent }
       shares: {for (final e in vals.entries) e.key: e.value},
       problem: null,
     );
+  }
+  if (mode == SplitMode.shares) {
+    final units = vals.values.fold(0.0, (a, v) => a + v);
+    if (units <= 0) {
+      return (shares: null, problem: 'Give someone at least 1 share.');
+    }
+    final out = <String, double>{};
+    var used = 0;
+    final keys = vals.keys.toList();
+    // The last person with a share takes the rounding fils.
+    final last = keys.lastWhere((k) => vals[k]! > 0);
+    for (final k in keys) {
+      final minor = k == last
+          ? totalMinor - used
+          : (totalMinor * vals[k]! / units).round();
+      used += minor;
+      out[k] = minor / 100;
+    }
+    return (shares: out, problem: null);
   }
   final pct = vals.values.fold(0.0, (a, v) => a + v);
   if ((pct - 100).abs() > 0.001) {
