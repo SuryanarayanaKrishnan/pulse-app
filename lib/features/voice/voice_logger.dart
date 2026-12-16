@@ -24,7 +24,15 @@ class VoiceSaved {
     this.cardId,
     this.cardLabel,
     this.owed = const {},
+    this.note,
+    this.newPeople = const [],
   });
+
+  /// The words kept as the note ("her birthday"), or null.
+  final String? note;
+
+  /// People this added to Splits because they were not there yet.
+  final List<String> newPeople;
 
   /// What each person in [splitWith] owes, when it was said unequally.
   final Map<String, double> owed;
@@ -63,6 +71,8 @@ class VoiceSaved {
     cardId: cardId ?? this.cardId,
     cardLabel: cardLabel ?? this.cardLabel,
     owed: owed,
+    note: note,
+    newPeople: newPeople,
   );
 
   /// "AED 50 · Carrefour · Groceries".
@@ -122,10 +132,17 @@ Future<VoiceSaved> saveVoiceDraft(
       income: d.income,
       cardId: d.income ? null : accountId,
       cardLabel: d.income ? null : cardLabel,
+      note: d.note,
     );
   }
 
   final groups = await repo.splitGroups();
+  // Who is not in Splits yet: saving adds them, and the result says so.
+  final have = {for (final p in splitPeople(groups)) p.name.toLowerCase()};
+  final newPeople = [
+    for (final n in d.splitWith)
+      if (!have.contains(n.toLowerCase())) n,
+  ];
   final (groupId, memberIds) = await _groupFor(repo, groups, d.splitWith);
   final participants = ['me', ...memberIds.values];
   // "split 70 30 with KP", "KP owes me 30": each person's part as said.
@@ -175,6 +192,8 @@ Future<VoiceSaved> saveVoiceDraft(
       owed: d.shares,
       cardId: accountId,
       cardLabel: cardLabel,
+      note: d.note,
+      newPeople: newPeople,
     );
   }
 
@@ -214,6 +233,8 @@ Future<VoiceSaved> saveVoiceDraft(
     splitWith: d.splitWith,
     paidBy: d.paidBy,
     owed: d.shares,
+    note: d.note,
+    newPeople: newPeople,
   );
 }
 
@@ -295,10 +316,14 @@ Future<(String, Map<String, String>)> _groupFor(
   );
 }
 
-/// The words as heard, kept on the payment so a mishear can be seen later.
+/// The words left over as the note ("Her birthday"), then the words as
+/// heard, kept on the payment so a mishear can be seen later.
 String? _said(VoiceDraft d) {
   final t = d.transcript.trim();
-  if (t.isEmpty) return null;
+  final n = d.note?.trim() ?? '';
+  final note = n.isEmpty ? null : '${n[0].toUpperCase()}${n.substring(1)}';
+  if (t.isEmpty) return note;
   final low = t.toLowerCase();
-  return 'Said: “${low[0].toUpperCase()}${low.substring(1)}”';
+  final said = 'Said: “${low[0].toUpperCase()}${low.substring(1)}”';
+  return note == null ? said : '$note · $said';
 }
