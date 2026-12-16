@@ -266,6 +266,134 @@ void main() {
     expect(descriptorAliasesFor('Some Café'), isEmpty);
   });
 
+  group('is money moving (#511 held-out causes)', () {
+    MailKind kind(String from, String subject, String body) =>
+        _d(from, subject, body).kind;
+
+    test('a price shown but nothing charged is not a transaction', () {
+      expect(
+        kind(
+          'Stayfinder <noreply@stayfinder.example>',
+          'Reservation confirmation #77120',
+          'Total for stay AED 1,450.00\nPayment will be collected at the hotel.',
+        ),
+        MailKind.notTransaction,
+      );
+      expect(
+        kind(
+          'Streamly <no-reply@streamly.example>',
+          'Your price is changing',
+          'Your plan price will change to AED 26.99/month from your next billing date.',
+        ),
+        MailKind.notTransaction,
+      );
+      expect(
+        kind(
+          'Streamly <no-reply@streamly.example>',
+          'Your free trial is ending',
+          'Choose a plan from AED 24.99/month. You won\'t be charged unless you choose a plan.',
+        ),
+        MailKind.notTransaction,
+      );
+      expect(
+        kind(
+          'Rides <noreply@rides.example>',
+          'Your trip to the airport is coming up',
+          'Estimated fare AED 95.00. You will be charged after the ride.',
+        ),
+        MailKind.notTransaction,
+      );
+      expect(
+        kind(
+          'Sam Lee <sam.lee.example@gmail.com>',
+          'Fwd: Your ride receipt',
+          'Total AED 41.50\nPaid by card',
+        ),
+        MailKind.notTransaction,
+      );
+    });
+
+    test('paid, or charged on a set date, still is', () {
+      expect(
+        kind(
+          'Stayfinder <noreply@stayfinder.example>',
+          'Reservation confirmation #77121',
+          'Prepaid rate. Total paid AED 1,450.00\nCity tax payable at the hotel: AED 30.',
+        ),
+        MailKind.receipt,
+      );
+      expect(
+        kind(
+          'Calmly <hello@calmly.example>',
+          'Your trial is almost over',
+          'Your plan starts automatically at 39.00 AED/month after your trial ends on 5 Jan 2027.',
+        ),
+        MailKind.renewalReminder,
+      );
+    });
+
+    test('the total paid, not a subtotal, line or rate', () {
+      int? amount(String body, {String subject = 'Your receipt'}) =>
+          _d('Shop <orders@shop.example>', subject, body).amountMinor;
+      expect(
+        amount('Order total £38.47\nCollect fee £3.00\nTotal paid £41.47'),
+        4147,
+      );
+      expect(
+        amount(
+          'Total Price ₹2,398\nCoupon −₹100\nFee ₹89\nAmount Payable ₹2,387',
+        ),
+        238700,
+      );
+      expect(amount('Amount: 25.00 AED + VAT 1.25 AED = 26.25 AED'), 2625);
+      expect(
+        amount(
+          'Super 98 47.24 L AED 3.08/L 145.50\nNet amount incl. VAT 145.31',
+        ),
+        14531,
+      );
+      expect(
+        amount(
+          '<table><tr><td>Shirt</td><td><del>AED 950.00</del> AED 570.00</td></tr>'
+          '<tr><td>You saved</td><td>AED 380.00</td></tr>'
+          '<tr><td>Total</td><td>AED 570.00</td></tr></table>',
+        ),
+        57000,
+      );
+      expect(amount('Total / الإجمالي (AED) 1,270.75'), 127075);
+    });
+
+    test('bank alerts from banks outside the list name the shop', () {
+      final d = _d(
+        'Example Bank <alerts@examplebank.com>',
+        'Transaction alert',
+        'Your card ending 5512 was used for QAR 245.00 at LULU HYPERMARKET on 03 Dec 2026.',
+      );
+      expect(d.kind, MailKind.bankAlert);
+      expect(d.merchant, 'LULU HYPERMARKET');
+      expect(d.amountMinor, 24500);
+    });
+
+    test('due date is the labelled one, in any common format', () {
+      DateTime? due(String body) =>
+          _d('Telco <ebill@telco.example>', 'Your bill is ready', body).dueDate;
+      expect(
+        due(
+          'For the period 21 Sep 2026 to 20 Oct 2026\nAmount due: AED 99.00\nPayment due date: 10 Nov 2026',
+        ),
+        DateTime(2026, 11, 10),
+      );
+      expect(
+        due('Amount due: Rs. 1179.82\nDue date: 13-Nov-2026'),
+        DateTime(2026, 11, 13),
+      );
+      expect(
+        due('Total amount payable ₹1,178.82\nPay by 15-11-2026'),
+        DateTime(2026, 11, 15),
+      );
+    });
+  });
+
   test('never throws', () {
     final d = _d('', '', '');
     expect(d.kind, MailKind.notTransaction);

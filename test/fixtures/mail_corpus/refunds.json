@@ -219,5 +219,23 @@
    "currency": "INR",
    "date": "2026-12-04"
   }
+ },
+ {
+  "id": "refunds-013",
+  "from": {
+   "name": "Air Arabia",
+   "address": "refunds@airarabia.com"
+  },
+  "subject": "Your refund has been processed - PNR 7QK2LM",
+  "date": "2026-11-16T10:00:00+04:00",
+  "text": "Dear Mr Nair,\nWe have processed your refund for booking 7QK2LM.\nRefund amount: AED 640.00\n(Original fare AED 800.00 less cancellation fee AED 160.00)\nRefunded to: Visa ending 1188\nIt may take up to 10 working days to reflect.",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Air Arabia",
+   "amount": "640.00",
+   "currency": "AED",
+   "date": "2026-11-16"
+  }
  }
 ]

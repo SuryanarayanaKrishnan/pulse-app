@@ -121,9 +121,23 @@ bool _looksHtml(String body) => RegExp(
   caseSensitive: false,
 ).hasMatch(body);
 
+/// Struck-through figures ("was AED 99") are old prices, never the charge.
+final _struckRe = RegExp(
+  r'<(s|del|strike)\b[^>]*>.*?</\1\s*>|'
+  r'<(span|td|div|p)\b[^>]*line-through[^>]*>[^<]*</\2\s*>',
+  caseSensitive: false,
+  dotAll: true,
+);
+
 List<String> _textLines(String body, bool isHtml) {
   final raw = isHtml || _looksHtml(body)
-      ? htmlToLines(body)
+      // One line per table row ("Total | AED 46.85"), so a label and its
+      // figure stay together.
+      ? htmlToLines(
+          body
+              .replaceAll(_struckRe, ' ')
+              .replaceAll(RegExp(r'</t[dh]\s*>', caseSensitive: false), ' '),
+        )
       : body.split(RegExp(r'\r?\n'));
   return [
     for (final l in raw)
@@ -510,7 +524,9 @@ String _cleanDisplay(String display) {
   d = d.replaceAll(RegExp(r'\s+(?:[|•·\-–—:]|from)\s+.*$'), '');
   d = d.replaceAll(RegExp(r'^\s*the\s+', caseSensitive: false), '');
   d = d.replaceAll(_genericNameWords, ' ');
-  d = d.replaceAll(RegExp(r"'s\b"), '');
+  // "Gold's Gym" keeps its apostrophe; only a trailing possessive goes
+  // ("Sam's" from "Sam's team").
+  d = d.replaceAll(RegExp(r"'s\s*$"), '');
   d = d.replaceAll(RegExp(r'\s+'), ' ').trim();
   d = cleanCompanyName(d);
   d = d.replaceAll(RegExp(r'^[\-–—:|&,.\s]+|[\-–—:|&,.\s]+$'), '').trim();
@@ -521,6 +537,18 @@ String _cleanDisplay(String display) {
     '',
   );
   return d;
+}
+
+/// "nol pay" is the nol card; a wallet or app word after the product name
+/// says how it was paid, not what.
+String _productName(String display) {
+  final d = display
+      .replaceAll(
+        RegExp(r'\s+(pay|app|wallet|online)$', caseSensitive: false),
+        '',
+      )
+      .trim();
+  return d.length >= 2 ? d : display;
 }
 
 bool _isProcessorName(String n) {
@@ -588,9 +616,28 @@ String mailMerchant(String from, String subject, String head) {
     if (squashed.startsWith(l) && squashed.length > l.length + 2) {
       return display;
     }
+    // An umbrella domain sending for its own product: "nol pay" from
+    // rta.ae is nol, not RTA.
+    if (display.length >= 3 &&
+        // Only a Latin name can be compared with the domain's brand
+        // ("طلبات" from talabat.com is Talabat).
+        RegExp(r"^[A-Za-z0-9 &+.'\-]+$").hasMatch(display) &&
+        !squashed.contains(l) &&
+        !squashed.contains(
+          b.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''),
+        ) &&
+        s.labels.length <= 3 &&
+        l == s.brandLabel) {
+      return _productName(display);
+    }
     return b;
   }
-  if (display.isNotEmpty) return _brandFor(display);
+  // An Arabic-only sender name ("موبايلي") is matched against Latin bank
+  // descriptors, so the domain names the shop instead.
+  if (display.isNotEmpty &&
+      (RegExp(r'[A-Za-z]').hasMatch(display) || s.brandLabel.length < 2)) {
+    return _brandFor(display);
+  }
   var label = s.brandLabel;
   if (_genericDomainLabels.contains(label) && s.labels.length >= 3) {
     label = s.labels[s.labels.length - 3];
@@ -665,7 +712,7 @@ final _curRe =
     r')(?![A-Za-z])|US\$|CA\$|C\$|A\$|AU\$|NZ\$|S\$|HK\$|\$|€|£|₹|¥|\bRs\.?|\bDhs?\.?|د\.إ\.?|درهم|ر\.س\.?|ريال|ج\.م)';
 
 const _numRe =
-    r'(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{2}|\d+[.,]\d{1,2}|\d+)';
+    r'(\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{2}|\d+[.,]\d{1,2}|\d+)';
 
 final _moneyRe = RegExp(
   '(-|−)?\\s*(?:($_curRe)\\s?(-|−)?\\s*$_numRe|$_numRe\\s?($_curRe))',
@@ -724,7 +771,10 @@ List<_Money> _money(List<String> lines) {
   final out = <_Money>[];
   for (var i = 0; i < lines.length; i++) {
     final l = lines[i];
+    var prevEnd = 0;
     for (final m in _moneyRe.allMatches(l)) {
+      final start = prevEnd;
+      prevEnd = m.end;
       // Groups: 1 sign, 2 leading mark, 3 sign, 4 number (leading form),
       // 5 number (trailing form), 6 trailing mark.
       final lead = m.group(2);
@@ -735,8 +785,12 @@ List<_Money> _money(List<String> lines) {
       if (iso == null) continue;
       final minor = _minorOf(value);
       if (minor == null) continue;
-      var label = l.substring(0, m.start).trim();
-      if (label.replaceAll(RegExp(r'[^A-Za-z؀-ۿ]'), '').isEmpty && i > 0) {
+      // The label is the text since the previous figure on the line:
+      // "25.00 AED + VAT 1.25 AED = 26.25 AED" labels the last one "=".
+      var label = l.substring(start, m.start).trim();
+      if (label.replaceAll(RegExp(r'[^A-Za-z؀-ۿ=]'), '').isEmpty &&
+          start == 0 &&
+          i > 0) {
         label = lines[i - 1];
       }
       // The words right before the amount label it ("...was used for a
@@ -756,96 +810,225 @@ List<_Money> _money(List<String> lines) {
   return out;
 }
 
-/// Bare totals with no currency mark ("Total: 105.00"): read only for a
-/// total-like label, in the currency the rest of the email uses.
+/// A figure that is a rate, not a charge: "AED 3.08/L", "₹12 per kWh".
+final _perUnitRe = RegExp(
+  r'^\s*(?:/|per\s+|a\s+)\s*(?:l|ltr|litre|liter|gal|gallon|kwh|kg|g|gm|unit|item|'
+  r'piece|pc|pcs|person|pax|guest|hour|hr|km|mile|m3|cubic|ig)\b',
+);
+
+/// A figure for a later period, after a trial or an intro offer: "then
+/// AED 49.99/month". It is what a reminder will charge, never what a
+/// receipt charged.
+final _laterRe = RegExp(
+  r'\b(then|after (your |the )?(free )?(trial|offer|promo|intro\w*)|from your next|'
+  r'thereafter|afterwards|renews at|regular price|standard price)\b',
+);
+
+/// Bare totals with no currency mark ("Total: 105.00", "Amount Due (AED)
+/// 433.90"): a total-like label, then the number at the end of the line.
 final _bareTotalRe = RegExp(
-  r'^(?<label>grand total|total( amount)?( paid| charged| due)?|amount (paid|charged|due)|'
-  r'order total|refund(ed)? amount|refund total|paid today|payment amount|'
-  r'statement (balance|amount)|total amount due|amount)\s*[:\-]?\s*'
-  r'(?<n>\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*$',
+  r'^(?<label>[^\d]{0,60}?(?:total|amount|paid|payable|due|balance|charged|'
+  r'refund(?:ed)?|premium|fare|cost|net|الإجمالي|المجموع|المبلغ|المستحق)'
+  r'[^\d]{0,40}?)\s*[:\-=]?\s*'
+  r'(?<n>\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2}|\d+)\s*$',
+  caseSensitive: false,
+);
+
+/// "(AED)", "in AED": the currency a table or a label names for its
+/// bare figures.
+final _headerCurRe = RegExp(
+  '\\((?:in\\s+)?($_codes|Dhs?|₹|Rs\\.?|£|€|\\\$)\\)|\\bin\\s+($_codes)\\b',
   caseSensitive: false,
 );
 
 final _notTotalRe = RegExp(
   r'sub\s?-?total|before tax|excl|excluding|pre-?tax|without (tax|vat)|'
-  r'net amount|total (tax|vat|discount|savings|saved)|\btax\b|\bvat\b|'
+  r'total (tax|vat|discount|savings|saved)|\btax\b|\bvat\b|'
   r'discount|coupon|promo|voucher|you saved|savings|saved|cashback|'
-  r'reward|points|credit (balance|limit)|available|balance(?! due)|limit|'
-  r'shipping|delivery( fee| charge)?|service fee|tip\b|unit price|'
-  r'per (unit|item)|price was|originally|list price|'
-  r'previous|last (month|payment|year)|minimum (payment|due)|min\.? due',
+  r'reward|points|credit (balance|limit)|available|balance(?! (due|paid|payable))|limit|'
+  r'unit price|'
+  r'per (unit|item)|price was|originally|original|list price|\bmrp\b|\bwas\b|'
+  r'bag total|cart total|items? total|basket total|'
+  r'sum insured|insured (value|amount)|cover(age)? (limit|amount)|vehicle value|'
+  r'deductible|excess|deposit (held|hold)|security deposit|'
+  r'previous|last (month|payment|year)|minimum (payment|due|amount)|min\.? (due|amount)|'
+  r'opening balance|credit limit|non-?refundable|'
+  r'الخصم|الضريبة|المجموع الفرعي',
+);
+
+/// The figure a summary block ends on: what actually left the account.
+/// Parts of a bill: a fee or delivery charge is never the total, but when
+/// it is the only figure ("Parking fee AED 8.00") it is what was paid.
+final _feeRe = RegExp(
+  r'shipping|delivery|service (fee|charge)|convenience fee|\bfees?\b|\btip\b|'
+  r'surcharge|packaging|handling|رسوم',
+);
+
+final _finalTotalRe = RegExp(
+  r'grand total|total (charged|paid|billed|payable|to pay|amount paid|amount charged|amount payable)|'
+  r'amount (charged|paid|billed|debited|payable|to be paid|to pay|deducted)|'
+  r'you paid|net (amount )?payable|net (amount|total)|final (amount|total)|'
+  r'total amount|total \(incl|total incl|total due|amount due|balance due|'
+  r'(^|\s)paid( today| now| in full)?\s*:?$|(^|\s)charged\s*:?$|=\s*$|'
+  r'المبلغ المدفوع|المبلغ الإجمالي|إجمالي المبلغ|الإجمالي|المجموع الكلي|المبلغ المستحق',
 );
 
 final _totalLabelRe = RegExp(
-  r'grand total|total (charged|paid|amount|due|billed|payable)|'
-  r'amount (charged|paid|billed|debited|due|payable)|you paid|paid\b|'
-  r'charged|order total|invoice total|payment total|total\b|'
-  r'المجموع|الإجمالي|المبلغ',
+  r'order total|invoice total|payment total|total price|\btotal\b|'
+  r'\bamount\b|\bpaid\b|charged|المجموع|المبلغ|مبلغ',
 );
 
-final _refundLabelRe = RegExp(r'refund|credited|returned|reimburs|استرداد');
-final _dueLabelRe = RegExp(
-  r'will be (charged|billed)|renew(s|al)?|amount due|due|balance due|'
-  r'payable|next (payment|charge|bill)|upcoming|charge of|price',
+/// What one part of the purchase cost ("Trip fare", "Price"): the total
+/// when nothing says "Total".
+final _partLabelRe = RegExp(r'\bfare\b|\bcost\b|\bprice\b');
+
+final _refundLabelRe = RegExp(
+  r'refund(ed)? (amount|total|of|value)|amount (refunded|credited|returned)|'
+  r'total refund|refunded|will be refunded|credited|reimburs|refund\s*:?$|'
+  r'المبلغ المسترد|استرداد',
 );
+final _dueLabelRe = RegExp(
+  r'will be (charged|billed|debited)|renew(s|al)?|amount due|\bdue\b|balance due|'
+  r'payable|next (payment|charge|bill)|upcoming|charge of|price|premium|'
+  r'instal?ment|to be (charged|paid|debited)|starts? (automatically )?at|المستحق',
+);
+
+/// Every figure that could be the charge, with or without a currency mark.
+List<_Money> _candidates(List<String> lines, String subject) {
+  final out = _money(lines);
+  final curs = {for (final m in out) m.currency};
+  String? header;
+  for (final l in lines) {
+    final h = _headerCurRe.firstMatch(l);
+    if (h != null) {
+      header = _isoOf(h.group(1) ?? h.group(2)!);
+      if (header != null) break;
+    }
+  }
+  final fallback =
+      header ??
+      (curs.length == 1 ? curs.first : null) ??
+      _money([subject]).map((m) => m.currency).firstOrNull ??
+      (curs.isEmpty ? 'AED' : null);
+  for (var i = 0; i < lines.length; i++) {
+    var l = lines[i];
+    if (_moneyRe.hasMatch(l)) continue;
+    // A label alone on its line, its figure alone on the next.
+    if (!RegExp(r'\d').hasMatch(l) &&
+        i + 1 < lines.length &&
+        RegExp(r'^\d[\d,]*\.\d{2}$').hasMatch(lines[i + 1].trim())) {
+      l = '$l ${lines[i + 1].trim()}';
+    }
+    final b = _bareTotalRe.firstMatch(l);
+    if (b == null) continue;
+    final n = b.namedGroup('n')!;
+    final label = b.namedGroup('label')!;
+    final own = _headerCurRe.firstMatch(label);
+    final cur = own != null ? _isoOf(own.group(1) ?? own.group(2)!) : fallback;
+    // A plain integer is an id or a count unless a label names its currency.
+    if (cur == null || (!n.contains('.') && own == null && header == null)) {
+      continue;
+    }
+    final v = _minorOf(n);
+    if (v == null || v == 0) continue;
+    var lab = label.trim().toLowerCase();
+    if (lab.length > 40) lab = lab.substring(lab.length - 40);
+    out.add(_Money(v, cur, i, lab, ''));
+  }
+  out.sort((a, b) => a.line.compareTo(b.line));
+  return out;
+}
+
+int _scoreAmount(_Money m, MailKind kind) {
+  // "Total paid (inc. VAT)" is the total; only a figure that IS the tax or
+  // leaves it out is not.
+  final label = m.label
+      .replaceAll(
+        RegExp(
+          r'\(?\b(inc|incl|including|inclusive of|with)\.?\s+(of\s+)?(\d+%?\s*)?(vat|tax(es)?|gst)\b\)?|'
+          r'\(?\b(vat|tax|gst) (inclusive|included|incl\.?)\)?|'
+          r'(شامل|شاملة|يشمل|متضمن) (ال)?ضريبة( القيمة المضافة)?',
+        ),
+        ' incl ',
+      )
+      .trim();
+  final fee = _feeRe.hasMatch(label);
+  final after = m.after;
+  final notTotal = _notTotalRe.hasMatch(label);
+  if (_perUnitRe.hasMatch(after)) return 0;
+  final later = _laterRe.hasMatch(label);
+  switch (kind) {
+    case MailKind.statement:
+      if (RegExp(
+            r'statement (balance|amount)|outstanding|total (amount )?due|closing balance|'
+            r'new balance|current balance|amount due|balance due|total payable|المستحق',
+          ).hasMatch(label) &&
+          !RegExp(r'\bmin').hasMatch(label)) {
+        return 12;
+      }
+    case MailKind.bankAlert:
+      if (RegExp(
+        r'(amount|purchase|payment|transaction|withdrawal|transfer) of$|used for$|for$|of$|'
+        r'spent$|debited( with| by| for)?$|credited( with| by)?$|amount\s*:?$|'
+        r'مبلغ\s*:?$|المبلغ\s*:?$',
+      ).hasMatch(label)) {
+        return 12;
+      }
+    case MailKind.refund:
+      final strip = label.replaceAll(RegExp(r'non-?refundable'), '');
+      if (_refundLabelRe.hasMatch(strip) &&
+          !RegExp(r'original|less|fee|deduct|penalt|paid|charged')
+              .hasMatch(strip)) {
+        return 12;
+      }
+      if (_refundLabelRe.hasMatch(after) && !notTotal) return 9;
+    case MailKind.renewalReminder || MailKind.invoice:
+      // "Renewal fee", "Annual fee": what the reminder will charge.
+      if ((_dueLabelRe.hasMatch(label) ||
+              RegExp(r'^\s*(/|per\s)\s*(month|year|mo|yr)\b')
+                  .hasMatch(after)) &&
+          !notTotal) {
+        return 11;
+      }
+    default:
+      break;
+  }
+  if (later && kind.isSpend) return 1;
+  if (notTotal) return 0;
+  if (fee && !_finalTotalRe.hasMatch(label)) return 1;
+  if (_finalTotalRe.hasMatch(label)) return 10;
+  if (_totalLabelRe.hasMatch(label)) return 8;
+  if (_partLabelRe.hasMatch(label)) return 7;
+  if (RegExp(r'^\s*(total|amount|price|cost)\b').hasMatch(after) ||
+      RegExp(r'\b(paid|charged|renewed|refunded|debited)\b').hasMatch(after)) {
+    return 6;
+  }
+  if (RegExp(r'payment of|charge of|for an amount of|amount of|of$|for$|at$|:$')
+      .hasMatch(label)) {
+    return 4;
+  }
+  return 1;
+}
 
 ({int minor, String currency})? _pickAmount(
   List<String> lines,
   String subject,
   MailKind kind,
 ) {
-  final all = _money(lines);
-  final subjMoney = _money([subject]);
+  final all = _candidates(lines, subject);
   _Money? best;
-  var bestScore = -1;
+  var bestScore = 0;
   for (final m in all) {
-    final label = m.label;
-    final ctx = '$label ${m.after}';
-    var score = 0;
-    final notTotal = _notTotalRe.hasMatch(label);
-    if (kind == MailKind.statement &&
-        RegExp(
-          r'statement (balance|amount)|outstanding|total (amount )?due|closing balance|new balance|current balance|amount due',
-        ).hasMatch(label) &&
-        !RegExp(r'min').hasMatch(label)) {
-      score = 10;
-    } else if (kind == MailKind.bankAlert &&
-        RegExp(
-          r'(amount|purchase|payment|transaction|withdrawal|transfer) of$|used for$|for$|of$|spent$|debited( with)?$|credited( with)?$',
-        ).hasMatch(label.trim())) {
-      score = 8;
-    } else if (kind == MailKind.refund && _refundLabelRe.hasMatch(ctx)) {
-      score = 9;
-    } else if ((kind == MailKind.renewalReminder || kind == MailKind.invoice) &&
-        _dueLabelRe.hasMatch(ctx) &&
-        !notTotal) {
-      score = 8;
-    } else if (RegExp(
-      r'grand total|total (charged|paid|billed)|amount (charged|paid|billed|debited)|you paid|order total|invoice total',
-    ).hasMatch(label)) {
-      score = 7;
-    } else if (_totalLabelRe.hasMatch(label) && !notTotal) {
-      score = 6;
-    } else if (RegExp(r'^(total|amount|price|cost)\b')
-            .hasMatch(m.after.trim()) ||
-        RegExp(r'\b(paid|charged|renewed|refunded)\b').hasMatch(m.after)) {
-      score = 5;
-    } else if (!notTotal &&
-        RegExp(
-          r'payment of|charge of|for an amount of|amount of|of$|for$|at$|:$',
-        ).hasMatch(label)) {
-      score = 4;
-    } else if (!notTotal) {
-      score = 1;
-    }
-    if (notTotal && score < 4) score = 0;
-    // "Total" repeated at the bottom wins ties only when larger (a grand
-    // total after a subtotal); otherwise the first labelled one stays.
+    final score = _scoreAmount(m, kind);
+    if (score == 0) continue;
+    // A summary block ends on the figure that was paid: among equally
+    // labelled totals the last one wins ("Order total" … "Total paid" is
+    // told apart by label; "Total" twice keeps the later). Unlabelled
+    // figures keep the largest (a total is never smaller than its parts).
     if (score > bestScore ||
         (score == bestScore &&
             best != null &&
-            score >= 6 &&
-            m.minor > best.minor)) {
+            (score >= 8 || m.minor > best.minor))) {
       best = m;
       bestScore = score;
     }
@@ -853,32 +1036,11 @@ final _dueLabelRe = RegExp(
   if (best != null && bestScore >= 4) {
     return (minor: best.minor, currency: best.currency);
   }
+  final subjMoney = _money([subject]);
   if (subjMoney.isNotEmpty) {
     return (minor: subjMoney.first.minor, currency: subjMoney.first.currency);
   }
-  final curs = {for (final m in all) m.currency};
-  for (final l in lines) {
-    final b = _bareTotalRe.firstMatch(l);
-    if (b == null ||
-        _notTotalRe.hasMatch(b.namedGroup('label')!.toLowerCase())) {
-      continue;
-    }
-    final v = _minorOf(b.namedGroup('n')!);
-    if (v != null) {
-      return (minor: v, currency: curs.length == 1 ? curs.first : 'AED');
-    }
-  }
-  if (best != null && bestScore >= 1) {
-    // No labelled total: the largest plain amount (a total is never smaller
-    // than its parts), never a discount, tax or balance figure.
-    final plain = [
-      for (final m in all)
-        if (!_notTotalRe.hasMatch(m.label)) m,
-    ]..sort((a, b) => b.minor.compareTo(a.minor));
-    if (plain.isNotEmpty) {
-      return (minor: plain.first.minor, currency: plain.first.currency);
-    }
-  }
+  if (best != null) return (minor: best.minor, currency: best.currency);
   return null;
 }
 
@@ -910,7 +1072,7 @@ final _dateRes = <(RegExp, DateTime? Function(Match, DateTime))>[
   // 10 January 2027, 10 Jan, 10th of January 2027
   (
     RegExp(
-      '\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?$_monthWord,?\\s*(20\\d{2})?\\b',
+      '\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+(?:of\\s+)?|-)$_monthWord(?:,?\\s*|-)(20\\d{2})?\\b',
     ),
     (m, ref) {
       final mo = _monthOf(m[2]!.replaceAll('.', ''));
@@ -934,7 +1096,7 @@ final _dateRes = <(RegExp, DateTime? Function(Match, DateTime))>[
   // 10/01/2027 or 10.01.2027 (day first, as the UAE writes it; month
   // first only when the day-first reading is impossible).
   (
-    RegExp(r'\b(\d{1,2})[/.](\d{1,2})[/.](20\d{2})\b'),
+    RegExp(r'\b(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d{2})\b'),
     (m, _) {
       var d = int.parse(m[1]!), mo = int.parse(m[2]!);
       if (mo > 12 && d <= 12) (d, mo) = (mo, d);
@@ -981,8 +1143,40 @@ final _dueCueRe = RegExp(
   caseSensitive: false,
 );
 
+/// Labels that name the due date itself, read before the looser cues so
+/// "for the period 21 Sep to 20 Oct … Payment due date 10 Nov" is 10 Nov.
+final _strongDueCueRe = RegExp(
+  r'(payment )?due (date|on|by)|\bdue\s*:|pay (by|before|on or before)|payment due|'
+  r'last (date|day) (for|of|to) pay|expir(y|ation) date|expires on|'
+  r'renew(al|s)? (date|on)|auto-?renew(s|al)? on|will be (charged|debited|billed|deducted) on|'
+  r'charge date|(next )?(billing|payment|charge|renewal) date|'
+  r'تاريخ الاستحقاق|آخر موعد|يستحق في',
+  caseSensitive: false,
+);
+
+/// Lines whose dates are the bill's own (issued, period), never the due date.
+final _notDueLineRe = RegExp(
+  r'\b(bill|invoice|statement|issue|issued|order|purchase|transaction) date\b|'
+  r'\b(period|from .{1,20} to)\b|تاريخ الفاتورة|فترة',
+  caseSensitive: false,
+);
+
 DateTime? _dueDate(List<String> lines, String subject, DateTime ref) {
-  for (final l in [subject, ...lines]) {
+  final all = [subject, ...lines];
+  for (var i = 0; i < all.length; i++) {
+    final l = all[i];
+    final m = _strongDueCueRe.firstMatch(l);
+    if (m == null) continue;
+    final d =
+        _firstDate(l.substring(m.end), ref) ??
+        // The date in the next table cell or line.
+        (i + 1 < all.length && all[i + 1].length < 40
+            ? _firstDate(all[i + 1], ref)
+            : null);
+    if (d != null) return d;
+  }
+  for (final l in all) {
+    if (_notDueLineRe.hasMatch(l) && !_strongDueCueRe.hasMatch(l)) continue;
     final m = _dueCueRe.firstMatch(l);
     if (m == null) continue;
     final after = l.substring(m.start);
@@ -1011,7 +1205,29 @@ final _paidDateCueRe = RegExp(
   caseSensitive: false,
 );
 
-DateTime? _eventDate(List<String> lines, DateTime receivedAt) {
+final _refundDateCueRe = RegExp(
+  r'refund(ed)? (on|date)|refund processed on|processed on|returned on|'
+  r'return date|credited on|date of (refund|return)',
+  caseSensitive: false,
+);
+
+/// The date of an earlier payment quoted for reference ("Original receipt
+/// … dated 14.11.2026"), never this one's.
+final _earlierRe = RegExp(
+  r'original|originally|previous|earlier|purchased? on|bought on',
+  caseSensitive: false,
+);
+
+DateTime? _eventDate(List<String> lines, DateTime receivedAt, MailKind kind) {
+  bool near(DateTime d) => d.difference(receivedAt).inDays.abs() <= 45;
+  if (kind == MailKind.refund) {
+    for (final l in lines.take(60)) {
+      final m = _refundDateCueRe.firstMatch(l);
+      if (m == null) continue;
+      final d = _firstDate(l.substring(m.start), receivedAt);
+      if (d != null && near(d)) return d;
+    }
+  }
   for (final l in lines.take(60)) {
     final m = _paidDateCueRe.firstMatch(l);
     if (m == null) continue;
@@ -1021,9 +1237,19 @@ DateTime? _eventDate(List<String> lines, DateTime receivedAt) {
     ).hasMatch(l)) {
       continue;
     }
+    if (kind == MailKind.refund && _earlierRe.hasMatch(l)) continue;
     final d = _firstDate(l.substring(m.start), receivedAt);
-    if (d != null && d.difference(receivedAt).inDays.abs() <= 45) {
-      return d;
+    if (d != null && near(d)) return d;
+  }
+  if (kind == MailKind.refund) {
+    // A till stamp: "21.11.2026 12:57 Store 291".
+    for (final l in lines.take(60)) {
+      if (_earlierRe.hasMatch(l)) continue;
+      final stamp = RegExp(r'^\s*(\S+(?:\s\S+){0,2})\s+\d{1,2}:\d{2}\b')
+          .firstMatch(l);
+      if (stamp == null) continue;
+      final d = _firstDate(stamp.group(1)!, receivedAt);
+      if (d != null && near(d)) return d;
     }
   }
   return null;
@@ -1038,10 +1264,46 @@ final _bnplShopRes = [
     r"\bfor your ([A-Z0-9][\w&'+\-]*(?: [A-Z0-9][\w&'+\-]*){0,3}) order\b",
   ),
   RegExp(
-    r"\b(?:purchase|order|payment) (?:at|from|to|with) ([A-Z0-9][\w&'+\-]*(?: [A-Z0-9][\w&'+\-]*){0,3})",
+    r"\b(?:purchase|order|payment) (?:at|from|to|with) ([A-Z0-9][\w&'+\-]*(?: (?:&|[A-Z0-9][\w&'+\-]*)){0,4})",
   ),
   RegExp(r"^(?:merchant|store|shop)\s*:\s*(.{2,30})$", multiLine: true),
 ];
+
+/// Where a bank alert says the card was used: "at BIGBASKET on 16-10",
+/// "Info: IRCTC.", "لدى: NOON.COM".
+final _alertShopRes = [
+  RegExp(
+    r"\b(?:at|towards|to)\s+([A-Z0-9][A-Z0-9&'.*/\- ]{1,40}?[A-Z0-9.*])(?=\s+(?:on|dated|using|with|for|via)\b|\s*[,;]|\.\s|\.?\s*$)",
+    multiLine: true,
+  ),
+  RegExp(
+    r"\b(?:info|merchant(?: name)?|payee|beneficiary|at merchant)\s*[:\-]\s*([A-Za-z0-9][\w&'.*/\- ]{1,40}?)\s*(?:\.?\s*$|\.\s|\s+on\b)",
+    caseSensitive: false,
+    multiLine: true,
+  ),
+  RegExp(
+    r'(?:لدى|التاجر|عند)\s*:?\s*([^\n]{2,40}?)(?:\s+بتاريخ|\s*$)',
+    multiLine: true,
+  ),
+];
+
+String? _alertShop(String head) {
+  for (final re in _alertShopRes) {
+    for (final m in re.allMatches(head)) {
+      final n = m.group(1)!.trim();
+      // A time or a bare number is not a shop.
+      if (!RegExp(r'[A-Za-z؀-ۿ]').hasMatch(n)) continue;
+      if (RegExp(
+        r'^(your|the|a|an|card|account|xx)\b',
+        caseSensitive: false,
+      ).hasMatch(n)) {
+        continue;
+      }
+      return n;
+    }
+  }
+  return null;
+}
 
 String? _bnplShop(String head) {
   for (final re in _bnplShopRes) {
@@ -1074,11 +1336,45 @@ final _failedRe = _ci(
   r'could not (process|charge|renew)|unable to (process|charge|renew)|'
   r'update your (payment|billing|card)|action required|past due|'
   r'subscription (has been )?(cancelled|canceled|paused)|we.?ve cancell?ed|'
-  r'has been cancell?ed)\b|فشل الدفع|تم رفض',
+  r'has been cancell?ed)\b|فشل الدفع|تم رفض|لم نتمكن من|تعذر|لم تتم? عملية الدفع|'
+  r'لم يتم (الدفع|التجديد|الخصم)|فشلت?',
+);
+
+/// Money that did move, whatever else the email says.
+final _movedRe = _ci(
+  r'\b((amount|total) (charged|debited|deducted)|charged to your|'
+  r'(we.?ve|we have|has been|have been|was|were) (charged|debited|billed|deducted)|'
+  r'payment (received|successful|confirmed|complete)|(has|have) (been )?renewed|'
+  r'successfully (charged|paid|renewed))\b',
+);
+
+/// Money that is not moving: paid later at the counter, only quoted, only
+/// a new price, or a trial that ends with no charge unless they act.
+final _noChargeRe = _ci(
+  r"\b(pay (at|on) (the )?(property|hotel|counter|desk|pick-?up|check-?in|arrival|venue|restaurant|clinic|centre|center)|"
+  r"payable at (the )?(property|hotel|counter|desk|venue)|pay when you (arrive|check in|pick up)|"
+  r"(payment|balance|amount) (will be|is) (collected|taken|payable|due|settled) (at|on|upon) (the )?(hotel|property|arrival|check-?in|counter|pick-?up)|"
+  r"(you.?ll|you will) pay (at|on|when)|pay on arrival|"
+  r"no payment (will be|is|was) (taken|made|needed|required|charged)|no payment (needed|required|due) (now|today|yet)|"
+  r"nothing (to pay|is charged|was charged|will be charged) (now|today|yet)|"
+  r"(you have|you.?ve) not been charged|you haven.?t been charged|"
+  r"(won.?t|will not|wouldn.?t) be charged (unless|if you (don.?t|do not) (subscribe|renew|upgrade))|"
+  r"not be charged unless|no charge unless|"
+  r"will not (auto-?)?renew|won.?t (auto-?)?renew|(does not|doesn.?t) (auto-?)?renew|"
+  r"auto-?renew(al)? is (off|turned off|disabled)|"
+  r"estimated (total|price|cost|fare|amount|charges?)|"
+  r"(this|your|a) (quote|quotation|estimate) (for|is|from|number|#|no\.?)|"
+  r"quote (valid|expires|reference|ref|number|no\.?|#)|quotation (no|number|#|ref)|"
+  r"price (change|increase|update|adjustment)|new (monthly |annual |yearly )?price|"
+  r"price of your .{0,60}(is changing|will change|will increase|will go up|changes)|"
+  r"prices? (is|are|will be) (changing|increasing|going up)|"
+  r"(update|change|changes) to your .{0,40}price)\b|"
+  r"الدفع (عند|في) (الوصول|الفندق|العقار)|عرض سعر|تغيير (في )?السعر|السعر الجديد",
 );
 
 final _promoSubjectRe = _ci(
-  r'(\d+\s?% off|\bsale\b|\bdeals?\b|\boffers?\b|limited[- ]time|last chance|'
+  r'(\d+\s?% off|(aed|sar|usd|inr|dhs?|rs\.?|[\$€£₹])\s?\d+(\.\d+)? off|\d+(\.\d+)?\s?(aed|sar|dhs?) off|'
+  r'off your (next|first)|\bsale\b|\bdeals?\b|\boffers?\b|limited[- ]time|last chance|'
   r"don.?t miss|new arrivals?|shop now|black friday|cyber monday|newsletter|"
   r'webinar|introducing|\bwin\b|giveaway|exclusive|save up to|\bcoupon|promo|'
   r'special (offer|price)|flash|\bfree\b(?! trial)|recommended for you|'
@@ -1107,8 +1403,35 @@ final _bankAlertRe = _ci(
   r'\b(has been|was|is) (debited|credited)\b|\b(debited|credited) (from|to|with|in)\b|'
   r'\btransaction (alert|of|for|at|on)\b|\b(debit|credit) card (transaction|purchase|alert)\b|'
   r'\bavailable (balance|credit limit|limit)\b|\bavl\.? ?(bal|lmt|limit)\b|'
-  r'تم خصم|تم إيداع|عملية شراء)',
+  r'تم خصم|تم إيداع|عملية شراء|شراء|بطاقة\s*:|مبلغ\s*:|سحب نقدي)',
 );
+
+/// An investment or crypto account's statement: holdings, not a bill.
+final _investRe = _ci(
+  r'\b(portfolio|holdings|open positions|brokerage|trading account|investment account|'
+  r'unreali[sz]ed|reali[sz]ed (p&l|gain|loss)|equity value|crypto|dividends?|'
+  r'net asset value|stocks?|etfs?|mutual funds?|(opening|closing) equity|p/l|'
+  r'capital is at risk)\b',
+);
+final _cardBillRe = _ci(
+  r'\b(credit card|card statement|minimum (payment|amount|due)|payment due|due date|'
+  r'amount due|statement balance)\b',
+);
+
+/// A charge that will run by itself, with nothing for them to do.
+final _autoChargeRe = _ci(
+  r'\b(will be (automatically )?(charged|debited|deducted|billed)|auto-?(renew\w*|debit|pay)|'
+  r'direct debit|standing instruction|card on file|will renew|renews automatically)\b',
+);
+
+MailKind _statementOr(String both, List<String> why) {
+  if (_has(_investRe, both) && !_has(_cardBillRe, both)) {
+    why.add('investment statement');
+    return MailKind.notTransaction;
+  }
+  why.add('statement');
+  return MailKind.statement;
+}
 
 final _bankNameRe = _ci(
   r'\b(bank|banque|banking|credit union|card services|cards|amex|american express)\b|بنك|مصرف',
@@ -1135,7 +1458,9 @@ final _reminderRe = _ci(
   r'upcoming (renewal|payment|charge|bill(ing)?|subscription)|renewal (reminder|notice|is coming|coming up)|'
   r'(subscription|plan|membership) (is )?(renewing|expires|expiring|ending|due)|'
   r'(payment|bill|invoice|amount|premium|instal?ment) (is )?due|due (on|date|soon|in|tomorrow)|'
-  r'reminder:? (your|upcoming)|heads up|coming up|will renew|renews automatically on)\b|'
+  r'reminder:? (your|upcoming)|heads up|coming up|will renew|renews automatically on|'
+  r'(starts|will start|begins|will begin) automatically|to avoid being (charged|billed)|'
+  r'before (you.?re|you are|you.?ll be|you will be) (charged|billed))\b|'
   r'سيتم تجديد|سيتم خصم|يتجدد|موعد التجديد|تذكير',
 );
 
@@ -1149,6 +1474,8 @@ final _paidRe = _ci(
   r'thank you for (shopping|buying|being a)|renewal (confirmation|receipt|successful)|'
   r'(subscription|membership|plan) (has been |was |is )?(renewed|extended|activated|confirmed)|'
   r'receipt|charged to your|billed to your|payment method charged|'
+  r'payment (method|mode)\s*[:\-]\s*(card|visa|master|amex|apple pay|google pay|cash|credit|debit|wallet|upi|net ?banking|\S+ \*+\d)|'
+  r'paid (with|by|via|using) (card|visa|master|amex|apple pay|google pay|cash|wallet|upi)|'
   r'order (confirmed|confirmation|placed|received)|booking (is )?confirmed|'
   r'تم الدفع|تم تجديد|شكرا لك على الدفع|إيصال)\b',
 );
@@ -1166,14 +1493,17 @@ final _renewedRe = _ci(
 
 final _invoiceSubjectRe = _ci(
   r'\b(invoice|tax invoice|e-?invoice|bill (is )?(ready|available|generated)|your .{0,20}bill\b|bill for|bill\b|'
-  r'billing statement|new bill|monthly bill)\b|فاتورة',
+  r'billing statement|new bill|monthly bill|traffic fine|fine (no|number|#|ref)|'
+  r'(violation|penalty|fine) notice|(premium|payment|bill|amount|invoice) due notice)\b|'
+  r'فاتورة|فاتورتك|مخالفة',
 );
 
 final _receiptSubjectRe = _ci(
   r'\b(receipt|payment (received|successful|confirmation|confirmed|complete|processed|sent|to)|'
   r'thank you for your (purchase|payment)|thanks for your (purchase|payment)|'
   r'you paid|you sent|payment sent|purchase (confirmation|receipt)|your purchase|'
-  r'transaction (receipt|confirmation)|charged|paid|top[- ]?up|recharge|recharged)\b|'
+  r'transaction (receipt|confirmation)|charged|paid|top[- ]?up|recharge|recharged|'
+  r'purchased|folio|e-?ticket|ticket (purchased|confirmed|receipt))\b|'
   r'إيصال|تم الدفع|شكرا لشرائك|تأكيد الدفع',
 );
 
@@ -1183,12 +1513,42 @@ const bnplDomains = {'tabby.ai', 'tamara.co', 'postpay.io', 'cashew.ae'};
 
 bool _isBnpl(_Sender s) => bnplDomains.contains(s.registrable);
 
+/// Banks outside the app's own list whose alerts reach the any-sender
+/// search: the domain names a bank ("…bank.com", "bank….com") or is one of
+/// the big regional banks whose domain does not say so.
+const regionalBankDomains = {
+  'sbi.co.in',
+  'onlinesbi.com',
+  'kotak.com',
+  'kotak.bank.in',
+  'idfcfirst.com',
+  'sabb.com',
+  'alahli.com',
+  'snb.com',
+  'alinma.com',
+  'qnb.com',
+  'cbq.qa',
+  'nbk.com',
+  'kfh.com',
+  'boubyan.com',
+  'nbo.om',
+  'bbk.com',
+  'ahliunited.com',
+  'barclays.co.uk',
+  'natwest.com',
+};
+
 bool _isBankSender(_Sender s) {
   if (_isBnpl(s)) return false;
   final d = s.domain;
   if (d.isNotEmpty) {
-    for (final b in bankEmailDomains()) {
+    for (final b in [...bankEmailDomains(), ...regionalBankDomains]) {
       if (d == b || d.endsWith('.$b')) return true;
+    }
+    final brand = s.brandLabel;
+    if (RegExp(r'^(bank\w+|\w+bank)$').hasMatch(brand) &&
+        !mailProcessorDomains.contains(s.registrable)) {
+      return true;
     }
   }
   return _bankNameRe.hasMatch(s.display) &&
@@ -1207,7 +1567,9 @@ final _itemLineRe = RegExp(r'^\s*\d{1,3}\s*[x×]\s+\S', multiLine: true);
 /// A purchase that is a subscription charge: the plan renews, or it bills
 /// by the month or year.
 final _subscriptionChargeRe = _ci(
-  r'\b(renews?|renewed|renewal|auto-?renew(ing|s|al)?|renews automatically|'
+  r'\b(renews?|renewed|(subscription|plan|membership|monthly|annual|yearly) renewal|'
+  r'renewal (payment|receipt|confirmation|charge|successful|processed)|'
+  r'auto-?renew(ing|s|al)?|renews automatically|'
   r'subscription|billing period|next billing|'
   r'\d{1,2} [a-z]{3,9},? \d{4}\s*[–—-]\s*\d{1,2} [a-z]{3,9},? \d{4}|'
   r'\b[a-z]{3} \d{1,2}\s*[–—-]\s*[a-z]{3} \d{1,2}\b|'
@@ -1215,7 +1577,9 @@ final _subscriptionChargeRe = _ci(
   r'per month|per year|/\s?month|/\s?year|/\s?mo\b|/\s?yr\b|'
   r'\((monthly|annual|yearly)\)|monthly plan|annual plan|yearly plan|'
   r'(pro|plus|premium|team|business|family|individual|starter|basic|standard) plan|'
-  r'plan has renewed|premium|connectivity|icloud\+?|google one)\b|اشتراك',
+  r'plan has renewed|premium (plan|membership|subscription|family|individual|student|duo)|'
+  r'(youtube|spotify|linkedin|tidal|deezer|anghami|shahid|duolingo|headspace|starzplay) premium|'
+  r'connectivity (plan|package|subscription)|icloud\+?|google one)\b|اشتراك',
 );
 
 final _paidStrongRe = _ci(
@@ -1244,6 +1608,15 @@ MailKind _classify(
     why.add('reply');
     return MailKind.notTransaction;
   }
+  // A forwarded receipt is a copy: the original is (or was) in the sender's
+  // own mailbox, and counting the copy would count the payment twice.
+  if (RegExp(
+    r'^\s*(fwd?|fw|tr|wg|rv|enc)\s*:',
+    caseSensitive: false,
+  ).hasMatch(s)) {
+    why.add('forward');
+    return MailKind.notTransaction;
+  }
 
   final head400 = head.length > 400 ? head.substring(0, 400) : head;
   if (_has(_otpSubjectRe, s) || _has(_otpBodyRe, head400)) {
@@ -1258,12 +1631,21 @@ MailKind _classify(
     return MailKind.notTransaction;
   }
 
+  // Is money moving now, already, or on a set date? A booking paid at the
+  // property, a quote, a price-change notice or a trial that ends without
+  // a charge shows a price but moves nothing.
+  if (_has(_noChargeRe, both) &&
+      !_has(_paidStrongRe, both) &&
+      !_has(_movedRe, both)) {
+    why.add('no charge');
+    return MailKind.notTransaction;
+  }
+
   final bank = _isBankSender(sender);
   if (bank) {
     if (_has(_statementRe, s) ||
         (_has(_statementRe, head) && !_has(_bankAlertRe, both))) {
-      why.add('bank statement');
-      return MailKind.statement;
+      return _statementOr(both, why);
     }
     if (_has(
       _ci(r'\b(refund|refunded|reversal|reversed|returned)\b|استرداد'),
@@ -1275,7 +1657,8 @@ MailKind _classify(
     if (_has(_bankAlertRe, both) ||
         _has(
           _ci(
-            r'\b(purchase|transaction|payment|spent|debit|credit|withdrawal|transfer|due|reminder)\b|خصم|عملية',
+            r'\b(purchase|transaction|payment|spent|debit|credit|withdrawal|transfer|due|reminder|alert)\b|'
+            r'خصم|عملية|شراء|سحب|إيداع|ايداع|حوالة|بطاقة',
           ),
           s,
         )) {
@@ -1306,8 +1689,19 @@ MailKind _classify(
   final reminderBody = _has(_reminderRe, head);
   final invoiceSubject = _has(_invoiceSubjectRe, s);
   if (_has(_statementRe, s) && !invoiceSubject && !paidSubject) {
-    why.add('statement');
-    return MailKind.statement;
+    return _statementOr(both, why);
+  }
+  // A pay-later app's monthly summary is its statement.
+  if (_isBnpl(sender) && _has(_ci(r'\b(summary|statement)\b'), s)) {
+    return _statementOr(both, why);
+  }
+  // A bill to pay ("Premium due notice") is an invoice; a charge that will
+  // run by itself ("renews on") is a reminder.
+  if (invoiceSubject &&
+      _has(_ci(r'\bdue\b|مستحق'), s) &&
+      !_has(_autoChargeRe, both)) {
+    why.add('bill due');
+    return MailKind.invoice;
   }
   if (reminderSubject && !paidSubject) {
     why.add('reminder subject');
@@ -1323,7 +1717,7 @@ MailKind _classify(
       !paidSubject &&
       !_has(
         _ci(
-          r'\border (confirmed|confirmation|placed|received|number|no\b|#)|your .{0,30}order|thanks? (you )?for your order|طلبك',
+          r'\border (confirmed|confirmation|placed|received|number|no\b|#)|your (?!next|first)\S.{0,30}order|thanks? (you )?for your order|طلبك',
         ),
         s,
       ) &&
@@ -1339,18 +1733,28 @@ MailKind _classify(
     return MailKind.notTransaction;
   }
 
+  // "Your order's on its way" that also carries the receipt ("Here's your
+  // receipt … Paid with Apple Pay") is the receipt; a bare tracking update
+  // is not.
+  final receiptInBody =
+      hasAmount &&
+      (_has(_ci(r"\bhere.?s your receipt|\byour receipt\b|إيصالك"), head) ||
+          _has(_paidStrongRe, head));
   if (_has(_shippingRe, s) &&
       !_has(
         _ci(r'\b(confirmed|confirmation|placed|receipt|invoice|thank)'),
         s,
       )) {
-    why.add('shipping');
-    return MailKind.notTransaction;
+    if (!receiptInBody) {
+      why.add('shipping');
+      return MailKind.notTransaction;
+    }
+    why.add('shipping with receipt');
+    return MailKind.receipt;
   }
 
   if (_has(_statementRe, s) && !invoiceSubject && !paidSubject) {
-    why.add('statement');
-    return MailKind.statement;
+    return _statementOr(both, why);
   }
 
   // "You've started a free trial" shows a price but charges nothing yet.
@@ -1378,6 +1782,18 @@ MailKind _classify(
     return k;
   }
 
+  // A ride or trip that was paid is a receipt, whatever the subject calls
+  // it ("Ride report", "Ride invoice").
+  if (_has(_ci(r'\b(ride|trip|journey|taxi|cab)\b|رحلة|رحلتك'), s) &&
+      hasAmount &&
+      (paidBody ||
+          paidStrong ||
+          _has(
+            _ci(r'\b(ride|trip) (cost|fare|total)|\bfare\b|paid (by|in) cash'),
+            head,
+          ))) {
+    return purchase(MailKind.receipt, 'ride');
+  }
   if (invoiceSubject) return purchase(MailKind.invoice, 'invoice');
   if (_has(_renewedRe, s) && (paidSubject || paidBody || hasAmount)) {
     why.add('renewal');
@@ -1444,7 +1860,8 @@ MailDetection detectMail({
     final headLines = head.split('\n');
     final sender = _parseFrom(from);
     final why = <String>[];
-    final anyMoney = _money(headLines).isNotEmpty || _money([subj]).isNotEmpty;
+    final anyMoney =
+        _candidates(headLines, subj).isNotEmpty || _money([subj]).isNotEmpty;
     final kind = _classify(sender, subj, head, anyMoney, why);
     var merchant = mailMerchant(from, subj, head);
     final day = DateTime(receivedAt.year, receivedAt.month, receivedAt.day);
@@ -1463,14 +1880,33 @@ MailDetection detectMail({
     if (_isBnpl(sender) && kind.isSpend) {
       merchant = _bnplShop(head) ?? merchant;
     }
+    if (kind == MailKind.bankAlert) {
+      // The shop the card was used at, not the bank.
+      merchant = _alertShop(head) ?? merchant;
+    }
+    // A hotel group's folio is for the property: "Your folio from Le
+    // Méridien Mina Seyahi".
+    final folio = RegExp(
+      r'\bfolio (?:from|for)\s+(.{3,50}?)\s*$',
+      caseSensitive: false,
+    ).firstMatch(subj);
+    if (folio != null) merchant = folio.group(1)!.trim();
     // Google Play bills for the app or service named on the item line:
     // "YouTube Premium (YouTube) AED 26.99/month".
     if (sender.domain.endsWith('google.com') &&
-        RegExp(r'google play', caseSensitive: false).hasMatch(sender.display)) {
-      final item = RegExp(
-        '^([A-Z][^()\n]{1,40}?) \\([^)]*\\) $_curRe',
-        multiLine: true,
-      ).firstMatch(head);
+        RegExp(
+          r'google (play|payments)',
+          caseSensitive: false,
+        ).hasMatch(sender.display)) {
+      final item =
+          RegExp(
+            '^([A-Z][^()\n]{1,40}?) \\([^)]*\\) $_curRe',
+            multiLine: true,
+          ).firstMatch(head) ??
+          RegExp(
+            r'^your (?!google\b)([A-Z][\w+&\- ]{1,40}?) (?:receipt|order|subscription)\b',
+            caseSensitive: false,
+          ).firstMatch(subj);
       if (item != null) merchant = item.group(1)!.trim();
     }
     final due =
@@ -1479,7 +1915,11 @@ MailDetection detectMail({
             kind == MailKind.statement)
         ? _dueDate(headLines, subj, receivedAt)
         : null;
-    final when = _eventDate(headLines, receivedAt);
+    // A statement is dated the day it arrived, as the bank sends it the
+    // day it is cut; its own dates are the period and the due date.
+    final when = kind == MailKind.statement
+        ? null
+        : _eventDate(headLines, receivedAt, kind);
     return MailDetection(
       kind: kind,
       merchant: merchant,

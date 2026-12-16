@@ -557,10 +557,14 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
     r'% off|sale ends|limited time|shop now|win |free trial ends|upgrade to|'
     r'pre-?approved|offer ends|discount code|promo code',
   ).hasMatch(text);
-  // The any-sender detector (#511) names the shop, and finds the total
-  // when the label/amount sorter does not ("You'll be charged $20").
-  final total = s.total ?? d.amountMinor;
-  final currency = s.total != null ? s.currency : (d.currency ?? s.currency);
+  // The any-sender detector (#511) names the shop and picks the total: the
+  // labelled figure that was paid ("Total paid" over "Order total", the
+  // grand total over a subtotal or a line), in any currency. The
+  // label/amount sorter is the fallback for mail the detector passes on.
+  final total = d.amountMinor ?? s.total;
+  final currency = d.amountMinor != null
+      ? (d.currency ?? s.currency)
+      : s.currency;
   // A reminder, the bank's own mail or a statement is never a purchase,
   // whatever figures it shows.
   final never =
@@ -590,10 +594,16 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
     discounts: s.discounts,
     cashbackMinor: s.cashback,
     cardLast4: _findLast4(lines),
-    // The detector's date skips due dates, showtimes and departures.
+    // The detector's date skips due dates, showtimes and departures. A
+    // reminder, a bill, a statement or a bank alert is otherwise dated the
+    // day it arrived: the first date in it is a due date or a period.
     when: d.dateFound
         ? _sameDayOr(d.date, m.receivedAt)
-        : (_findWhen(lines) ?? m.receivedAt),
+        : (d.kind.isSpend && d.kind != MailKind.invoice ||
+                  d.kind == MailKind.refund ||
+                  d.kind == MailKind.notTransaction
+              ? (_findWhen(lines) ?? m.receivedAt)
+              : m.receivedAt),
     dining: _looksFood(m.subject),
     mailKind: d.kind == MailKind.notTransaction && byOldRule
         ? MailKind.receipt.wire

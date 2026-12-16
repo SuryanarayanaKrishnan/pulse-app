@@ -1072,5 +1072,173 @@
   "expect": {
    "kind": "NOT_TRANSACTION"
   }
+ },
+ {
+  "id": "negatives-076",
+  "from": {
+   "name": "Agoda",
+   "address": "no-reply@agoda.com"
+  },
+  "subject": "Booking confirmed - Riverside Boutique Hotel, Kandy",
+  "date": "2026-10-30T15:10:00+04:00",
+  "text": "Your booking is confirmed!\nRiverside Boutique Hotel, Kandy\nCheck-in: 12 Dec 2026  Check-out: 15 Dec 2026\nTotal price: AED 820.00\nPay at the hotel. You will not be charged now.\nFree cancellation until 10 Dec.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-077",
+  "from": {
+   "name": "Budget Rent a Car",
+   "address": "reservations@budget-uae.com"
+  },
+  "subject": "Reservation confirmed - BR55120",
+  "date": "2026-11-21T12:00:00+04:00",
+  "text": "Pick-up: Abu Dhabi Airport, 4 Jan 2027 09:00\nReturn: 8 Jan 2027 09:00\nCar: Nissan Sunny or similar\nEstimated total: AED 650.00, payable at pick-up.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-078",
+  "from": {
+   "name": "Paramount+",
+   "address": "no-reply@paramountplus.com"
+  },
+  "subject": "Your free trial is ending",
+  "date": "2026-11-08T10:00:00+04:00",
+  "text": "Your Paramount+ free trial ends on 11 November 2026.\nChoose a plan from AED 24.99/month to keep watching.\nYou won't be charged unless you choose a plan.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-079",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "We're updating your plan price",
+  "date": "2026-12-05T09:00:00+04:00",
+  "text": "Hi Omar,\nThe price of your Standard plan is changing from AED 39 to AED 45 per month, starting with your billing date on or after 1 February 2027.\nYou don't need to do anything.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-080",
+  "from": {
+   "name": "أنغامي",
+   "address": "noreply@anghami.com"
+  },
+  "subject": "تعذر تجديد اشتراكك في أنغامي بلس",
+  "date": "2026-11-25T07:00:00+04:00",
+  "text": "مرحباً،\nتعذر تجديد اشتراكك في أنغامي بلس بقيمة 21.99 درهم.\nيرجى تحديث طريقة الدفع للاستمرار.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-081",
+  "from": {
+   "name": "Rana Saleh",
+   "address": "rana.saleh.example@gmail.com"
+  },
+  "subject": "Fwd: Your Careem ride receipt",
+  "date": "2026-11-30T22:10:00+04:00",
+  "text": "For the expense report.\n\n---------- Forwarded message ---------\nFrom: Careem <receipts@careem.com>\nSubject: Your ride receipt\nTrip fare AED 38.00\nTotal AED 41.50\nPaid by card",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-082",
+  "from": {
+   "name": "Deliveroo",
+   "address": "offers@deliveroo.ae"
+  },
+  "subject": "AED 15 off your next order this weekend",
+  "date": "2026-11-13T17:00:00+04:00",
+  "text": "Treat yourself: AED 15 off orders over AED 50 with code WEEKEND15.\nEnds Sunday.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-083",
+  "from": {
+   "name": "Example Movers",
+   "address": "sales@examplemovers.example"
+  },
+  "subject": "Your quote Q-22810 for moving services",
+  "date": "2026-10-19T14:00:00+04:00",
+  "text": "Thank you for your enquiry.\nQuote number: Q-22810\n2-bedroom move, JVC to Dubai Hills\nQuote total: AED 2,400.00\nThis quote is valid until 2 November 2026.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-084",
+  "from": {
+   "name": "Sarwa",
+   "address": "reports@sarwa.co"
+  },
+  "subject": "Your monthly portfolio statement",
+  "date": "2026-12-02T08:00:00+04:00",
+  "text": "Your November portfolio statement is ready.\nPortfolio value: USD 12,400.18\nNet deposits: USD 500.00\nUnrealised gain: USD 312.40\nInvesting involves risk.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-085",
+  "from": {
+   "name": "Hostinger",
+   "address": "billing@hostinger.com"
+  },
+  "subject": "Your invoice is ready to view",
+  "date": "2026-11-11T05:00:00+04:00",
+  "text": "A new invoice is available in your account.\nLog in to hPanel to view and download it.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-086",
+  "from": {
+   "name": "HDFC Bank",
+   "address": "alerts@hdfcbank.net"
+  },
+  "subject": "Alert: your NetBanking profile was updated",
+  "date": "2026-11-02T09:30:00+04:00",
+  "text": "Dear Customer,\nThe email address on your NetBanking profile was updated on 02-Nov-2026.\nIf you did not make this change, call us immediately.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-087",
+  "from": {
+   "name": "Namshi",
+   "address": "orders@namshi.com"
+  },
+  "subject": "Your order has shipped",
+  "date": "2026-11-06T12:00:00+04:00",
+  "text": "Good news! Your order NM-551092 has shipped.\nOrder total: AED 245.00\nTrack your parcel in the app.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
  }
 ]
