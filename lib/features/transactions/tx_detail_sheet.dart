@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/merchants.dart' show guessCategorySlug;
 import '../../core/engine/provenance.dart' show Sureness;
+import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
@@ -168,8 +169,6 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
     );
   }
 
-  /// Set after the card is changed here, so the row shows it at once.
-  String? _accountLabel;
   String? _cashback;
   String? _paidWithId;
 
@@ -191,7 +190,6 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
           .firstOrNull;
       setState(() {
         _paidWithId = id;
-        _accountLabel = paidWithLabel(ref, id);
         _cashback = card == null || tx.isIncome
             ? null
             : cashbackLine(card, _cat, tx.amount);
@@ -349,8 +347,12 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                 dense: true,
                 title: tx.isIncome ? 'Paid into' : 'Paid with',
                 subtitle: _cashback,
+                // The one resolver names it (#512); after a change here the
+                // new account shows at once.
                 trailing: Text(
-                  _accountLabel ?? tx.accountLabel,
+                  _paidWithId == null
+                      ? sourceOfTx(ref, tx).label
+                      : paidWithLabel(ref, _paidWithId),
                   style: context.tt.bodyMedium,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,

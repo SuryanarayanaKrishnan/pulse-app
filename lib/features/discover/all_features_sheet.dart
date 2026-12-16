@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
+import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
@@ -210,7 +211,7 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
                       color: c.calm,
                     ),
                     title: t.merchant,
-                    subtitle: t.accountLabel,
+                    subtitle: sourceOfTx(ref, t).label,
                     chevron: true,
                     onTap: () => _openTx(t),
                   ),

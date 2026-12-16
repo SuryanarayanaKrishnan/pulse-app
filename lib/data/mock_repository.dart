@@ -368,7 +368,8 @@ class MockPulseRepository
     }) {
       var inflow = 0.0, outflow = 0.0;
       for (final t in _tx) {
-        if (!labels.contains(t.accountLabel)) continue;
+        // By id, as every screen does (#512); never by a name.
+        if (t.cardId != id) continue;
         if (t.date.year != now.year || t.date.month != now.month) continue;
         if (t.isIncome) {
           inflow += t.amount;
@@ -652,8 +653,8 @@ class MockPulseRepository
         S.rent,
         9,
         TxSource.statement,
-        'liv',
-        'Liv',
+        'liv-savings',
+        'Liv Savings',
       ),
       t('ENOC', 180.00, S.transport, 10, src, 'mashreq-cb', 'Mashreq Cashback'),
       t(
@@ -1226,15 +1227,15 @@ class MockPulseRepository
     final byMerchant = <String, List<Transaction>>{};
     final byCard = <String, double>{};
     final byAcct = <String, double>{};
+    final srcLabels = <String, String>{};
     for (final t in spend) {
       byCat[t.category] = (byCat[t.category] ?? 0) + t.spendAmount;
       byMerchant.putIfAbsent(t.merchant, () => []).add(t);
-      byAcct[t.accountLabel] = (byAcct[t.accountLabel] ?? 0) + t.spendAmount;
-      final cardName = {
-        for (final c in _owned) c.id: '${c.issuer} ${c.last4}',
-      }[t.cardId];
-      if (cardName != null)
-        byCard[cardName] = (byCard[cardName] ?? 0) + t.spendAmount;
+      // By account id; the screen names it with the one resolver (#512).
+      final owned = _owned.any((c) => c.id == t.cardId);
+      final target = owned ? byCard : byAcct;
+      target[t.cardId] = (target[t.cardId] ?? 0) + t.spendAmount;
+      srcLabels[t.cardId] = t.accountLabel;
     }
     // A refund of an earlier month's purchase never shows negative spend.
     byCat.updateAll((_, v) => v < 0 ? 0 : v);
@@ -1280,6 +1281,7 @@ class MockPulseRepository
         topMerchants: merchants.take(5).toList(),
         byCard: byCard,
         byAccount: byAcct,
+        sourceLabels: srcLabels,
         autoCaptured: spend.where((t) => t.source.automatic).length,
         manual: spend.where((t) => !t.source.automatic).length,
       ),

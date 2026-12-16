@@ -2,6 +2,7 @@
 /// Changes only ever become a confirmation (see `assistant_tools.dart`).
 library;
 
+import '../source/payment_source.dart' show SourceBook;
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
 import '../../data/rules.dart';
@@ -248,11 +249,23 @@ final List<AssistantTool> assistantTools = [
         if (cursor == null) break;
       }
       if (out.isEmpty) return const ReadResult('no matches');
+      // Paid with: the one resolver the screens use (#512).
+      SourceBook? sources;
+      try {
+        sources = await e.services.paymentSources();
+      } on Object {
+        sources = null;
+      }
+      String paid(Transaction t) {
+        final s = sources?.ofTx(t);
+        return s == null || s.unknown ? '' : ', paid_with:"${_clip(s.label)}"';
+      }
+
       return ReadResult(
         out
             .map(
               (t) =>
-                  '{id:${t.id}, merchant:"${_clip(t.merchant)}", amount:${t.amount.toStringAsFixed(2)}, category:"${t.category.label}", date:${t.date.toIso8601String().substring(0, 10)}}',
+                  '{id:${t.id}, merchant:"${_clip(t.merchant)}", amount:${t.amount.toStringAsFixed(2)}, category:"${t.category.label}", date:${t.date.toIso8601String().substring(0, 10)}${paid(t)}}',
             )
             .join('; '),
       );

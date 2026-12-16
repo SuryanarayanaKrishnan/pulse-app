@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../core/engine/sheet_export.dart';
+import '../core/source/payment_source.dart' show SourceBook;
 import 'budget_plan_service.dart';
 import 'models.dart';
 
@@ -51,7 +52,11 @@ SheetTable budgetTable(BudgetPlanView plan, List<SpendCategory> cats) {
 
 /// Every payment, newest first, with every field the app keeps. Amount is
 /// always positive; Type says Expense or Income, as an imported ledger expects.
-SheetTable transactionsTable(List<Transaction> txs) {
+///
+/// Account is named by [sources], the one resolver the screens use (#512);
+/// without it, the label captured with each payment.
+SheetTable transactionsTable(List<Transaction> txs, {SourceBook? sources}) {
+  final book = sources ?? SourceBook();
   final sorted = [...txs]..sort((a, b) => b.date.compareTo(a.date));
   return SheetTable('Transactions', [
     [
@@ -74,7 +79,7 @@ SheetTable transactionsTable(List<Transaction> txs) {
         t.category.label,
         t.amount,
         t.isIncome ? 'Income' : 'Expense',
-        t.accountLabel,
+        book.ofTx(t).label,
         t.source.label,
         t.reviewed ? 'Yes' : 'No',
         t.excluded ? 'Yes' : 'No',
@@ -91,14 +96,15 @@ class SpreadsheetExport {
   static Uint8List xlsx(
     BudgetPlanView? plan,
     List<SpendCategory> cats,
-    List<Transaction> txs,
-  ) => buildXlsx([
+    List<Transaction> txs, {
+    SourceBook? sources,
+  }) => buildXlsx([
     if (plan != null) budgetTable(plan, cats),
-    transactionsTable(txs),
+    transactionsTable(txs, sources: sources),
   ]);
 
   static String budgetCsv(BudgetPlanView plan, List<SpendCategory> cats) =>
       buildCsv(budgetTable(plan, cats).rows);
-  static String transactionsCsv(List<Transaction> txs) =>
-      buildCsv(transactionsTable(txs).rows);
+  static String transactionsCsv(List<Transaction> txs, {SourceBook? sources}) =>
+      buildCsv(transactionsTable(txs, sources: sources).rows);
 }

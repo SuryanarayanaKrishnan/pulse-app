@@ -273,12 +273,15 @@ class ApiPulseRepository
     final byMerchant = <String, List<TransactionDto>>{};
     final byCard = <String, double>{};
     final byAccount = <String, double>{};
+    final sourceLabels = <String, String>{};
     for (final t in spend) {
       final tx = t.toDomain(accounts: accounts, categories: categories);
       byMerchant.putIfAbsent(tx.merchant, () => []).add(t);
       final acct = accounts[t.accountId];
       final target = (acct?.isCreditCard ?? false) ? byCard : byAccount;
-      target[tx.accountLabel] = (target[tx.accountLabel] ?? 0) + tx.amount;
+      // By account id; the screen names it with the one resolver (#512).
+      target[tx.cardId] = (target[tx.cardId] ?? 0) + tx.amount;
+      sourceLabels[tx.cardId] = tx.accountLabel;
     }
     final spent = spend.fold<double>(0, (a, t) => a + fromMinor(t.amountMinor));
     final planned = current.fold<double>(
@@ -339,6 +342,7 @@ class ApiPulseRepository
       topMerchants: merchants.take(5).toList(),
       byCard: byCard,
       byAccount: byAccount,
+      sourceLabels: sourceLabels,
       autoCaptured: spend.where((t) => txSourceFor(t.source).automatic).length,
       manual: spend.where((t) => !txSourceFor(t.source).automatic).length,
     );
@@ -598,7 +602,8 @@ class ApiPulseRepository
         () {
           var inflow = 0.0, outflow = 0.0;
           for (final t in txs) {
-            if (t.accountLabel != a.label) continue;
+            // By id, as every screen does (#512); never by a name.
+            if (t.cardId != a.id) continue;
             if (t.date.year != now.year || t.date.month != now.month) continue;
             if (t.isIncome) {
               inflow += t.amount;

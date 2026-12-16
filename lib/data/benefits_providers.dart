@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/engine/benefits_wallet.dart';
 import '../core/engine/valuation.dart' show notificationIdFor;
+import '../core/source/payment_source.dart' show cardSourceName;
 import '../core/utils/app_clock.dart';
 import 'providers.dart';
 import 'welcome_offers_providers.dart';
@@ -95,7 +96,7 @@ final benefitsItemsProvider = FutureProvider<List<BenefitItem>>((ref) async {
   final byCatalogId = {for (final c in catalog) c.id: c};
   final items = <BenefitItem>[];
   for (final card in mine) {
-    final label = card.nickname ?? '${card.issuer} ${card.name}';
+    final label = cardSourceName(card);
     final cat = card.catalogId == null ? null : byCatalogId[card.catalogId];
     if (cat != null) items.addAll(catalogBenefits(cat));
     if (card.rewardPoints > 0 || card.rewardValueAed > 0) {

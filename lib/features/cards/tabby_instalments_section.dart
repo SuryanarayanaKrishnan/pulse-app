@@ -12,13 +12,10 @@ import '../../core/widgets/widgets.dart';
 import '../../data/local/tabby_instalments_store.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../core/source/payment_source_provider.dart';
 
-final instalmentPlansProvider = FutureProvider<List<InstalmentPlan>>((
-  ref,
-) async {
-  final db = ref.watch(localDatabaseProvider);
-  return db == null ? const [] : loadInstalmentPlans(db);
-});
+export '../../core/source/payment_source_provider.dart'
+    show instalmentPlansProvider;
 
 CalDate _today() {
   final n = DateTime.now();
@@ -43,9 +40,9 @@ class TabbyInstalmentsSection extends ConsumerWidget {
     if (db == null) return const SizedBox.shrink();
     final plans = ref.watch(instalmentPlansProvider).value ?? const [];
     // The debt is Tabby's; the card that pays it is named, not owed twice.
-    final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
-    String? payer(InstalmentPlan p) =>
-        cards.where((k) => k.id == p.paidWithCardId).firstOrNull?.issuer;
+    // Named by the one resolver, so it reads as Wealth and Activity do.
+    final sources = ref.watch(paymentSourcesProvider);
+    String? payer(InstalmentPlan p) => sources.ofPlan(p).paidWith?.name;
     final rows =
         <({InstalmentPlan plan, int index})>[
           for (final p in plans)
@@ -235,7 +232,7 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
     // Cards that can pay Tabby: any but a Tabby card itself.
     final payers = [
       for (final k in ref.watch(myCardsProvider).value ?? const <CreditCard>[])
-        if (!k.issuer.toLowerCase().contains('tabby')) k,
+        if (!isPayLaterIssuer(k.issuer)) k,
     ];
     return SheetScaffold(
       title: 'Split a Tabby purchase',
@@ -299,9 +296,7 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
               children: [
                 for (final k in payers)
                   Pill(
-                    k.nickname?.trim().isNotEmpty ?? false
-                        ? k.nickname!.trim()
-                        : '${k.issuer} ••${k.last4}',
+                    cardSourceName(k),
                     key: Key('instalment_paid_with_${k.id}'),
                     selected: _paidWith == k.id,
                     onTap: () => setState(

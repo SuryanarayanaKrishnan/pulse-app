@@ -13,6 +13,7 @@ import '../core/engine/spend_report.dart';
 import '../core/engine/subscriptions.dart';
 import '../core/engine/valuation.dart' show notificationIdFor;
 import '../core/household/household_engine.dart' show billShares;
+import '../core/source/payment_source.dart' show cardSourceName;
 import '../household/household_providers.dart';
 import 'field_origins.dart' show txWires;
 import 'providers.dart';
@@ -336,7 +337,7 @@ final recurringMonthProvider = FutureProvider<RecurringMonth>((ref) async {
         if (c.totalDue > 0)
           CardDueInput(
             c.id,
-            '${c.issuer} ${c.name}',
+            cardSourceName(c),
             toDubaiDate(c.dueDate),
             (c.totalDue * 100).round(),
           ),

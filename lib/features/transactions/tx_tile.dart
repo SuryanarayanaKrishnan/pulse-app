@@ -9,6 +9,7 @@ import '../../core/learning/learning_controller.dart';
 import '../../data/learning_hooks.dart';
 import '../../data/providers.dart';
 
+import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -37,7 +38,11 @@ class TxTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
-    final plain = _row(context, c);
+    final plain = _row(
+      context,
+      c,
+      selected == null ? null : sourceOfTx(ref, tx).label,
+    );
     final row = onLongPress == null
         ? plain
         : GestureDetector(onLongPress: onLongPress, child: plain);
@@ -108,7 +113,8 @@ class TxTile extends ConsumerWidget {
     invalidateLedger(ref);
   }
 
-  Widget _row(BuildContext context, PulseColors c) {
+  /// [source] is the paid-with name, by the one resolver (#512).
+  Widget _row(BuildContext context, PulseColors c, String? source) {
     final amount = Text(
       Money.aed(tx.signed, sign: true),
       style: PulseTheme.amount(
@@ -141,7 +147,7 @@ class TxTile extends ConsumerWidget {
         // "Manual" on every hand-entered row is noise, not information.
         else if (tx.source.automatic)
           tx.source.label,
-        if (selected != null) tx.accountLabel,
+        ?source,
         if (tx.pendingHold)
           'Hold, waiting for the final charge'
         else if (tx.excluded)

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/source/payment_source_provider.dart';
 import '../cards/digit_widgets.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -278,7 +279,7 @@ class CardDetailBody extends ConsumerWidget {
           ),
         BenefitsWalletSection(
           cardKeys: {card.id, ?card.catalogId},
-          cardLabel: card.nickname ?? '${card.issuer} ${card.name}',
+          cardLabel: cardSourceName(card),
         ),
         CardValueSection(card.id),
         const SectionHeader('Transactions'),
@@ -394,8 +395,11 @@ class AccountDetailBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    // By the account's id through the one resolver (#512), never by a
+    // name: two accounts at one bank no longer share each other's payments.
+    final sources = ref.watch(paymentSourcesProvider);
     final txs = (ref.watch(transactionsProvider).value ?? const [])
-        .where((t) => account.matchLabels.contains(t.accountLabel))
+        .where((t) => sources.ofTx(t).id == account.id)
         .toList();
     final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
     final month = txs.where((t) => _thisMonth(t, payday) && _spend(t)).toList();
