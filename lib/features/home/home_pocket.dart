@@ -29,13 +29,22 @@ import '../transactions/tx_tile.dart';
 /// to the number. One rounded unit with a side margin, never a full-width
 /// slab.
 class HomePocket extends StatelessWidget {
-  const HomePocket({super.key, required this.card, required this.child});
+  const HomePocket({
+    super.key,
+    required this.card,
+    required this.child,
+    this.bottom,
+  });
 
   /// The forest-green card with the number.
   final Widget card;
 
   /// What sits in the pocket under it.
   final Widget child;
+
+  /// A full-width row at the foot of the pocket, inset evenly on all sides
+  /// (Ask Pulse).
+  final Widget? bottom;
 
   static const radius = 28.0;
   static const margin = 16.0;
@@ -72,6 +81,16 @@ class HomePocket extends StatelessWidget {
               ),
               child: child,
             ),
+            if (bottom != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.md,
+                  0,
+                  Space.md,
+                  Space.md,
+                ),
+                child: bottom,
+              ),
           ],
         ),
       ),
@@ -79,9 +98,95 @@ class HomePocket extends StatelessWidget {
   }
 }
 
-/// Three quick chips under the hero, each one an action Pulse already has:
-/// add a payment by hand, which card to use, and Ask Pulse (which still
-/// shows free users the Plus page, exactly as the floating button does).
+/// Ask Pulse, in plain sight at the foot of Home's green pocket (#498): the
+/// AI sparkle and one line on what it is for. Free users see the Plus page,
+/// exactly as the floating button does.
+class HomeAskPulse extends StatelessWidget {
+  const HomeAskPulse({super.key});
+
+  static const radius = HomePocket.radius - Space.md;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Semantics(
+      button: true,
+      label: 'Ask Pulse. Ask anything about your money',
+      excludeSemantics: true,
+      child: Pressable(
+        key: const Key('home_ask_pulse'),
+        onTap: () {
+          Haptics.tap();
+          showAssistant(context);
+        },
+        scale: 0.98,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.fromLTRB(
+            Space.md,
+            Space.sm + 2,
+            Space.sm,
+            Space.sm + 2,
+          ),
+          decoration: BoxDecoration(
+            color: c.accent.withValues(alpha: c.isDark ? 0.16 : 0.09),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: c.accent.withValues(alpha: c.isDark ? 0.30 : 0.22),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 19,
+                  color: c.onAccent,
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Ask Pulse',
+                      style: context.tt.titleSmall?.copyWith(
+                        color: c.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      'Ask anything about your money',
+                      style: context.tt.bodySmall?.copyWith(
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 22, color: c.accent),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Quick chips under the hero, each one an action Pulse already has: add a
+/// payment by hand and which card to use. Ask Pulse has its own, larger row
+/// in the pocket ([HomeAskPulse]).
 class HomeQuickChips extends ConsumerWidget {
   const HomeQuickChips({super.key});
 
@@ -109,15 +214,6 @@ class HomeQuickChips extends ConsumerWidget {
           showWhichCard(context, ref);
         },
       ),
-      _Chip(
-        key: const Key('home_chip_ask'),
-        icon: Icons.auto_awesome_rounded,
-        label: 'Ask',
-        onTap: () {
-          Haptics.tap();
-          showAssistant(context);
-        },
-      ),
     ];
     return Padding(
       key: const Key('home_quick_chips'),
@@ -133,7 +229,7 @@ class HomeQuickChips extends ConsumerWidget {
               children: [
                 for (var i = 0; i < chips.length; i++) ...[
                   if (i > 0) const SizedBox(width: Space.sm),
-                  Expanded(flex: const [3, 4, 4][i], child: chips[i]),
+                  Expanded(child: chips[i]),
                 ],
               ],
             ),
