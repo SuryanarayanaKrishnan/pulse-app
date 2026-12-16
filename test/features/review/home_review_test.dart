@@ -69,8 +69,14 @@ void main() {
     expect(find.text('$n to review'), findsOneWidget);
     // Lift it clear of the floating tab bar before tapping.
     await t.ensureVisible(find.text('$n to review'));
-    await t.drag(find.byType(Scrollable).first, const Offset(0, -120));
     await t.pumpAndSettle();
+    // Only when it sits low, behind the bar: a drag from near the top would
+    // push it off the screen instead.
+    final screenH = t.view.physicalSize.height / t.view.devicePixelRatio;
+    if (t.getCenter(find.text('$n to review')).dy > screenH - 160) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -120));
+      await t.pumpAndSettle();
+    }
     await t.tap(find.text('$n to review'));
     await t.pumpAndSettle();
     expect(find.text('$n to check'), findsOneWidget);
