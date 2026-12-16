@@ -440,10 +440,18 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       // The standard sheet: scrolls when the result card is taller than a
       // small phone, and keeps clear of the home indicator.
       child: SheetScaffold(
-        child: AnimatedSwitcher(
-          duration: Motion.base,
-          switchInCurve: Motion.curve,
-          child: KeyedSubtree(key: ValueKey(_stage), child: body),
+        // Full width, so the switcher's centred stack spans the sheet. The
+        // scaffold lines content up at the start edge, and each stage is
+        // only as wide as its own words: without this the mic, the words
+        // and Done sat left of centre on every phone wider than they are
+        // (#509).
+        child: SizedBox(
+          width: double.infinity,
+          child: AnimatedSwitcher(
+            duration: Motion.base,
+            switchInCurve: Motion.curve,
+            child: KeyedSubtree(key: ValueKey(_stage), child: body),
+          ),
         ),
       ),
     );
