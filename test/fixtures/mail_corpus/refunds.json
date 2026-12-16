@@ -1,0 +1,223 @@
+[
+ {
+  "id": "refunds-001",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "return@amazon.ae"
+  },
+  "subject": "Your refund for Phone Case",
+  "date": "2026-12-08T16:24:00+04:00",
+  "text": "Hello,\nWe've issued your refund.\nRefund total: AED 49.00\nRefund date: 8 Dec 2026\nRefunded to: Visa ending 2216\nIt may take 5-7 business days to appear.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Amazon.ae</div><table><tr><td colspan=\"2\">Hello,</td></tr><tr><td colspan=\"2\">We've issued your refund.</td></tr><tr><td colspan=\"2\">Refund total: AED 49.00</td></tr><tr><td colspan=\"2\">Refund date: 8 Dec 2026</td></tr><tr><td colspan=\"2\">Refunded to: Visa ending 2216</td></tr><tr><td colspan=\"2\">It may take 5-7 business days to appear.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Amazon",
+   "amount": "49.00",
+   "currency": "AED",
+   "date": "2026-12-08"
+  }
+ },
+ {
+  "id": "refunds-002",
+  "from": {
+   "name": "noon",
+   "address": "support@noon.com"
+  },
+  "subject": "Your refund has been processed",
+  "date": "2026-10-05T22:52:00+04:00",
+  "text": "Your refund is on its way!\nOrder: 985419879\nRefund amount: AED 33.75\nProcessed on: 5 Oct 2026\nRefund method: Original card",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "noon",
+   "amount": "33.75",
+   "currency": "AED",
+   "date": "2026-10-05"
+  }
+ },
+ {
+  "id": "refunds-003",
+  "from": {
+   "name": "Careem",
+   "address": "receipts@careem.com"
+  },
+  "subject": "Refund for your ride",
+  "date": "2026-10-01T19:55:00+04:00",
+  "text": "We're sorry about your trip.\nWe've refunded AED 18.50 to your card ending 2688.\nDate: 1 Oct 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Careem",
+   "amount": "18.50",
+   "currency": "AED",
+   "date": "2026-10-01"
+  }
+ },
+ {
+  "id": "refunds-004",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your refund request",
+  "date": "2026-12-02T09:34:00+04:00",
+  "text": "Apple\nWe have processed your refund.\nItem: Example Puzzles - 500 Gems\nRefund amount: AED 18.99\nDate: 2 Dec 2026\nYour refund will appear on your payment method in 5-10 days.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Apple</div><table><tr><td colspan=\"2\">Apple</td></tr><tr><td colspan=\"2\">We have processed your refund.</td></tr><tr><td colspan=\"2\">Item: Example Puzzles - 500 Gems</td></tr><tr><td colspan=\"2\">Refund amount: AED 18.99</td></tr><tr><td colspan=\"2\">Date: 2 Dec 2026</td></tr><tr><td colspan=\"2\">Your refund will appear on your payment method in 5-10 days.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Apple",
+   "amount": "18.99",
+   "currency": "AED",
+   "date": "2026-12-02"
+  }
+ },
+ {
+  "id": "refunds-005",
+  "from": {
+   "name": "Example Analytics Ltd",
+   "address": "invoice+statements@stripe.com"
+  },
+  "subject": "Your refund from Example Analytics Ltd",
+  "date": "2026-12-05T11:45:00+04:00",
+  "text": "Refund from Example Analytics Ltd\n$120.00 refunded\nRefunded on December 5, 2026\nRefund to Visa - 7589\nRefunds take 5-10 days to appear on your statement.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Example Analytics Ltd</div><table><tr><td colspan=\"2\">Refund from Example Analytics Ltd</td></tr><tr><td colspan=\"2\">$120.00 refunded</td></tr><tr><td colspan=\"2\">Refunded on December 5, 2026</td></tr><tr><td colspan=\"2\">Refund to Visa - 7589</td></tr><tr><td colspan=\"2\">Refunds take 5-10 days to appear on your statement.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Example Analytics",
+   "amount": "120.00",
+   "currency": "USD",
+   "date": "2026-12-05"
+  }
+ },
+ {
+  "id": "refunds-006",
+  "from": {
+   "name": "Emirates",
+   "address": "do-not-reply@emirates.com"
+  },
+  "subject": "Refund confirmation for booking CTT6L9",
+  "date": "2026-11-14T14:35:00+04:00",
+  "text": "Your refund has been processed.\nBooking reference: CTT6L9\nRefund amount: AED 1,240.00\nDate processed: 14 Nov 2026\nThe amount will be credited to the original form of payment.",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Emirates",
+   "amount": "1240.00",
+   "currency": "AED",
+   "date": "2026-11-14"
+  }
+ },
+ {
+  "id": "refunds-007",
+  "from": {
+   "name": "talabat",
+   "address": "no-reply@talabat.com"
+  },
+  "subject": "Refund for your talabat order",
+  "date": "2026-11-12T11:28:00+04:00",
+  "text": "We've refunded your order.\nOrder number: 201929546\nRefund amount: AED 27.00\nRefunded to: talabat pay wallet\nDate: 12 Nov 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "talabat",
+   "amount": "27.00",
+   "currency": "AED",
+   "date": "2026-11-12"
+  }
+ },
+ {
+  "id": "refunds-008",
+  "from": {
+   "name": "ASOS",
+   "address": "orders@asos.com"
+  },
+  "subject": "We've processed your refund",
+  "date": "2026-10-06T14:32:00+04:00",
+  "text": "Hi there,\nYour return has been received and we've refunded £24.00 to your original payment method.\nRefund date: 6 Oct 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "ASOS",
+   "amount": "24.00",
+   "currency": "GBP",
+   "date": "2026-10-06"
+  }
+ },
+ {
+  "id": "refunds-009",
+  "from": {
+   "name": "Zalando",
+   "address": "service@zalando.de"
+  },
+  "subject": "Rückerstattung / Refund issued",
+  "date": "2026-12-05T08:49:00+04:00",
+  "text": "Wir haben Ihre Rücksendung erhalten.\nErstattungsbetrag / Refund amount: 59,95 €\nDatum: 05/12/2026",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Zalando",
+   "amount": "59.95",
+   "currency": "EUR",
+   "date": "2026-12-05"
+  }
+ },
+ {
+  "id": "refunds-010",
+  "from": {
+   "name": "Namshi",
+   "address": "orders@namshi.com"
+  },
+  "subject": "Your Namshi refund",
+  "date": "2026-12-07T21:45:00+04:00",
+  "text": "Your refund of AED 129.00 has been credited to your Namshi Credit.\nDate: 7 Dec 2026\nتم رد المبلغ",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Namshi</div><table><tr><td colspan=\"2\">Your refund of AED 129.00 has been credited to your Namshi Credit.</td></tr><tr><td colspan=\"2\">Date: 7 Dec 2026</td></tr><tr><td colspan=\"2\">تم رد المبلغ</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Namshi",
+   "amount": "129.00",
+   "currency": "AED",
+   "date": "2026-12-07"
+  }
+ },
+ {
+  "id": "refunds-011",
+  "from": {
+   "name": "Booking.com",
+   "address": "noreply@booking.com"
+  },
+  "subject": "Your booking was cancelled - refund on its way",
+  "date": "2026-11-12T12:05:00+04:00",
+  "text": "Your booking has been cancelled free of charge.\nRefund: AED 612.00\nCancelled on 12 Nov 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Booking.com",
+   "amount": "612.00",
+   "currency": "AED",
+   "date": "2026-11-12"
+  }
+ },
+ {
+  "id": "refunds-012",
+  "from": {
+   "name": "Flipkart",
+   "address": "no-reply@flipkart.com"
+  },
+  "subject": "Refund initiated for your order",
+  "date": "2026-12-04T22:35:00+04:00",
+  "text": "Refund of Rs. 1,499.00 has been initiated to your original payment method.\nDate: 4 Dec 2026",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Flipkart</div><table><tr><td colspan=\"2\">Refund of Rs. 1,499.00 has been initiated to your original payment method.</td></tr><tr><td colspan=\"2\">Date: 4 Dec 2026</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "Flipkart",
+   "amount": "1499.00",
+   "currency": "INR",
+   "date": "2026-12-04"
+  }
+ }
+]

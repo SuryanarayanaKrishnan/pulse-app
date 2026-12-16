@@ -2,3 +2,6 @@ tags:
   # test/qa/sheet_reach_test.dart: opens every sheet on an iPhone SE. Runs in
   # its own CI job; `flutter test` alone still runs it.
   sheets:
+  # test/mail_corpus: scores transaction-mail detection on the synthetic
+  # corpus (#511). Fast (< 30 s); runs with the normal `flutter test`.
+  mail_corpus:
