@@ -3,6 +3,12 @@ allprojects {
         google()
         mavenCentral()
     }
+    // posthog_flutter asks for posthog-android as a version range, which makes Gradle
+    // fetch Maven Central's version list on every cold build. When that list fails to
+    // load the release build fails. One exact version needs no list.
+    configurations.all {
+        resolutionStrategy.force("com.posthog:posthog-android:3.77.1")
+    }
 }
 
 val newBuildDir: Directory =
