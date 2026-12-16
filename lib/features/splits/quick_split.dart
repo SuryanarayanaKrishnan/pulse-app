@@ -313,7 +313,7 @@ enum SplitMode { equally, amounts, percent }
       return (
         shares: null,
         problem: left > 0
-            ? '${Money.aed(left)} still to share out.'
+            ? '${Money.aed(left)} left to assign.'
             : 'Shares are ${Money.aed(-left)} more than the total.',
       );
     }
@@ -327,7 +327,7 @@ enum SplitMode { equally, amounts, percent }
     return (
       shares: null,
       problem: pct < 100
-          ? '${_pct(100 - pct)}% still to share out.'
+          ? '${_pct(100 - pct)}% left to assign.'
           : 'Percentages add up to ${_pct(pct)}%, not 100%.',
     );
   }

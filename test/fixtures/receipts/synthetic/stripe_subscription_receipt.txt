@@ -1,0 +1,32 @@
+From: Anthropic, PBC <invoice+statements+acct_0SYNTHETIC000000@stripe.com>
+Subject: Your receipt from Anthropic, PBC #9999-0001
+Anthropic, PBC
+
+Receipt from Anthropic, PBC
+
+$21.00
+Paid December 10, 2026
+
+Receipt number 9999-0001
+Invoice number SYNTH000-0001
+Payment method Visa - 4242
+
+Receipt #9999-0001
+
+DEC 10 – JAN 10, 2027
+
+Claude Pro
+Qty 1
+$20.00
+
+Subtotal $20.00
+Total excluding tax $20.00
+VAT - United Arab Emirates (5% on $20.00) $1.00
+Total $21.00
+Amount paid $21.00
+
+Questions? Visit our support site or contact us.
+
+Something wrong with the email? View it in your browser.
+
+You're receiving this email because you made a purchase at Anthropic, PBC, which partners with Stripe to provide invoicing and payment processing.

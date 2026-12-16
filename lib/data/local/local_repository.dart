@@ -53,6 +53,7 @@ import '../../core/engine/month_review.dart' show MonthReview;
 import 'catalog_service.dart';
 import 'database.dart';
 import 'own_transfers_store.dart';
+import 'tabby_instalments_store.dart' show loadInstalmentPlans;
 import '../../core/engine/own_transfers.dart'
     show cardBillTag, handPaidWindow, origCategoryTagPrefix, ownTransferTag;
 import 'ids.dart';
@@ -2690,18 +2691,92 @@ class LocalPulseRepository
         ),
       );
     }
+    // Named the way the Cards tab names them, so a card reads the same
+    // everywhere ("Tabby Card", not "Tabby Tabby Card").
+    final names = <String, String>{
+      for (final a in accounts) a.id: _label(a),
+      for (final c in cards) c.account.id: _ownedCardName(c),
+    };
+    final payers = await _cardPayers(cards);
     for (final c in cards) {
       final owed = await _owed(c.account);
+      final payer = names[payers[c.account.id]];
       if (owed > 0)
         out.add(
           Asset(
             id: 'card:${c.account.id}',
-            name: c.title,
+            name: _ownedCardName(c),
             kind: AssetKind.liability,
             value: _aed(owed),
-            note: 'Card balance',
+            note: payer == null ? 'Card balance' : 'Paid with $payer',
           ),
         );
+    }
+    // Pay-later plans: the debt is with Tabby, once, for what is still
+    // unpaid. An instalment already paid from a card is that card's
+    // balance now, so it is not counted here as well.
+    for (final p in await loadInstalmentPlans(db)) {
+      if (p.remainingMinor <= 0) continue;
+      final payer = names[p.paidWithCardId];
+      out.add(
+        Asset(
+          id: 'bnpl:${p.id}',
+          name: p.merchant.toLowerCase() == 'tabby'
+              ? 'Tabby'
+              : 'Tabby · ${p.merchant}',
+          kind: AssetKind.liability,
+          value: _aed(p.remainingMinor),
+          note: payer == null ? 'Pay later' : 'Paid with $payer',
+        ),
+      );
+    }
+    return out;
+  }
+
+  static String _ownedCardName(OwnedCard c) {
+    final nick = c.user.nickname?.trim() ?? '';
+    if (nick.isNotEmpty) return nick;
+    final issuer = c.catalog.issuer, name = c.catalog.name;
+    return name.toLowerCase().startsWith('${issuer.toLowerCase()} ')
+        ? name
+        : '$issuer $name';
+  }
+
+  /// For each card, the other card that last paid its bill (SIB paying
+  /// Tabby): a payment from another of the person's cards, already seen as
+  /// money between their own cards, that names this card's issuer.
+  Future<Map<String, String>> _cardPayers(List<OwnedCard> cards) async {
+    if (cards.length < 2) return const {};
+    final ids = [for (final c in cards) c.account.id];
+    final paid =
+        await (db.select(db.transactions)
+              ..where(
+                (t) =>
+                    t.deletedAt.isNull() &
+                    t.direction.equals('debit') &
+                    t.accountId.isIn(ids) &
+                    t.tags.like('%"$ownTransferTag"%'),
+              )
+              ..orderBy([(t) => OrderingTerm.desc(t.postedAt)]))
+            .get();
+    final out = <String, String>{};
+    for (final c in cards) {
+      final word = c.catalog.issuer.trim().split(RegExp(r'\s+')).first;
+      if (word.length < 3) continue;
+      final named = RegExp(
+        '\\b${RegExp.escape(word)}\\b',
+        caseSensitive: false,
+      );
+      for (final t in paid) {
+        if (t.accountId == c.account.id) continue;
+        if (!named.hasMatch(
+          '${t.merchantRaw ?? ''} ${t.merchantNormalized ?? ''}',
+        )) {
+          continue;
+        }
+        out[c.account.id] = t.accountId;
+        break;
+      }
     }
     return out;
   }

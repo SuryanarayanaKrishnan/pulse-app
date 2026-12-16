@@ -35,10 +35,12 @@ Future<InstalmentPlan> addInstalmentPlan(
   required CalDate first,
   int count = 4,
   int? everyDays,
+  String? paidWithCardId,
 }) async {
   final plan = InstalmentPlan(
     id: newId(),
     merchant: merchant.trim().isEmpty ? 'Tabby' : merchant.trim(),
+    paidWithCardId: paidWithCardId,
     items: splitInstalments(
       totalMinor: totalMinor,
       first: first,
@@ -120,6 +122,7 @@ Future<List<InstalmentPlan>> autoMarkInstalments(PulseDatabase db) async {
       ))
         InstalmentPayment(
           txId: t.id,
+          cardId: t.accountId,
           amountMinor: t.amountMinor,
           on: CalDate(t.postedAt.year, t.postedAt.month, t.postedAt.day),
         ),
@@ -175,6 +178,7 @@ Future<bool> recordTabbySchedule(
     merchant: s.merchant,
     items: items,
     key: s.key,
+    paidWithCardId: old?.paidWithCardId,
   );
   await saveInstalmentPlans(db, [
     for (final p in plans)
