@@ -79,8 +79,14 @@ class InstalmentPlan {
     required this.merchant,
     required this.items,
     this.key,
+    this.paidWithCardId,
   });
   final String id, merchant;
+
+  /// The card the instalments are paid from (a SIB card paying Tabby), when
+  /// known: picked by the person or seen on a matched payment. The debt is
+  /// Tabby's; this card only funds it.
+  final String? paidWithCardId;
 
   /// Identifies the order a schedule email described, so a re-sent email
   /// updates this plan instead of adding another. Null for typed-in plans.
@@ -92,13 +98,27 @@ class InstalmentPlan {
       items.where((i) => !i.paid).fold(0, (a, i) => a + i.amountMinor);
   bool get done => items.every((i) => i.paid);
 
-  InstalmentPlan withItems(List<Instalment> next) =>
-      InstalmentPlan(id: id, merchant: merchant, items: next, key: key);
+  InstalmentPlan withItems(List<Instalment> next) => InstalmentPlan(
+    id: id,
+    merchant: merchant,
+    items: next,
+    key: key,
+    paidWithCardId: paidWithCardId,
+  );
+
+  InstalmentPlan withPaidWith(String? cardId) => InstalmentPlan(
+    id: id,
+    merchant: merchant,
+    items: items,
+    key: key,
+    paidWithCardId: cardId,
+  );
 
   Map<String, Object?> toJson() => {
     'id': id,
     'merchant': merchant,
     'key': key,
+    'paid_with': paidWithCardId,
     'items': [for (final i in items) i.toJson()],
   };
 
@@ -111,6 +131,7 @@ class InstalmentPlan {
       merchant: (j['merchant'] as String?) ?? 'Tabby',
       items: items,
       key: j['key'] as String?,
+      paidWithCardId: j['paid_with'] as String?,
     );
   }
 }
@@ -151,15 +172,20 @@ class InstalmentPayment {
     required this.txId,
     required this.amountMinor,
     required this.on,
+    this.cardId,
   });
   final String txId;
   final int amountMinor;
   final CalDate on;
+
+  /// The card the payment was taken from, when it was a card.
+  final String? cardId;
 }
 
 /// Marks instalments paid by matching payments (same amount, within
 /// [instalmentMatchDays] of the due date). Each payment settles one
-/// instalment; the closest due date wins. Returns the updated plans.
+/// instalment; the closest due date wins. A plan with no paying card yet
+/// takes the card of its first matched payment. Returns the updated plans.
 List<InstalmentPlan> matchInstalmentPayments(
   List<InstalmentPlan> plans,
   List<InstalmentPayment> payments,
@@ -172,6 +198,7 @@ List<InstalmentPlan> matchInstalmentPayments(
   final out = <InstalmentPlan>[];
   for (final plan in plans) {
     final items = [...plan.items];
+    var paidWith = plan.paidWithCardId;
     for (var k = 0; k < items.length; k++) {
       final it = items[k];
       if (it.paid) continue;
@@ -188,9 +215,10 @@ List<InstalmentPlan> matchInstalmentPayments(
       if (best != null) {
         used.add(best.txId);
         items[k] = it.copyWith(paidOn: best.on, paidTxId: best.txId);
+        paidWith ??= best.cardId;
       }
     }
-    out.add(plan.withItems(items));
+    out.add(plan.withItems(items).withPaidWith(paidWith));
   }
   return out;
 }

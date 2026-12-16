@@ -10,6 +10,7 @@ import '../../core/engine/tabby_instalments.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/local/tabby_instalments_store.dart';
+import '../../data/models.dart';
 import '../../data/providers.dart';
 
 final instalmentPlansProvider = FutureProvider<List<InstalmentPlan>>((
@@ -41,6 +42,10 @@ class TabbyInstalmentsSection extends ConsumerWidget {
     final db = ref.watch(localDatabaseProvider);
     if (db == null) return const SizedBox.shrink();
     final plans = ref.watch(instalmentPlansProvider).value ?? const [];
+    // The debt is Tabby's; the card that pays it is named, not owed twice.
+    final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
+    String? payer(InstalmentPlan p) =>
+        cards.where((k) => k.id == p.paidWithCardId).firstOrNull?.issuer;
     final rows =
         <({InstalmentPlan plan, int index})>[
           for (final p in plans)
@@ -95,7 +100,8 @@ class TabbyInstalmentsSection extends ConsumerWidget {
                       subtitle:
                           'Payment ${r.index + 1} of ${r.plan.items.length} · '
                           '${late ? 'was due ' : 'due '}'
-                          '${DateFormat('d MMM').format(_dt(it.dueOn))}',
+                          '${DateFormat('d MMM').format(_dt(it.dueOn))}'
+                          '${payer(r.plan) == null ? '' : ' · Paid with ${payer(r.plan)}'}',
                       subtitleColor: late ? c.negative : null,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -191,6 +197,7 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
   final _total = TextEditingController();
   DateTime _first = DateTime.now();
   bool _monthly = true;
+  String? _paidWith;
   bool _busy = false;
 
   @override
@@ -216,6 +223,7 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
       totalMinor: minor,
       first: toDubaiDate(_first),
       everyDays: _monthly ? null : 14,
+      paidWithCardId: _paidWith,
     );
     if (mounted) Navigator.of(context).pop();
   }
@@ -224,6 +232,11 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
   Widget build(BuildContext context) {
     final minor = _minor;
     final per = minor == null ? null : aed((minor / 4).floor());
+    // Cards that can pay Tabby: any but a Tabby card itself.
+    final payers = [
+      for (final k in ref.watch(myCardsProvider).value ?? const <CreditCard>[])
+        if (!k.issuer.toLowerCase().contains('tabby')) k,
+    ];
     return SheetScaffold(
       title: 'Split a Tabby purchase',
       subtitle: 'Four payments. Check the dates in the Tabby app.',
@@ -276,6 +289,28 @@ class _AddInstalmentsSheetState extends ConsumerState<AddInstalmentsSheet> {
             value: _monthly,
             onChanged: (v) => setState(() => _monthly = v),
           ),
+          if (payers.isNotEmpty) ...[
+            const SizedBox(height: Space.lg),
+            Text('Paid with', style: context.tt.labelMedium),
+            const SizedBox(height: Space.sm),
+            Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final k in payers)
+                  Pill(
+                    k.nickname?.trim().isNotEmpty ?? false
+                        ? k.nickname!.trim()
+                        : '${k.issuer} ••${k.last4}',
+                    key: Key('instalment_paid_with_${k.id}'),
+                    selected: _paidWith == k.id,
+                    onTap: () => setState(
+                      () => _paidWith = _paidWith == k.id ? null : k.id,
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

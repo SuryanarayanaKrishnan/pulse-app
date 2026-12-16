@@ -10,10 +10,11 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/card_combos.dart';
 import '../../data/cap_providers.dart';
+import '../../data/cap_snapshot.dart' show CapSnapshot;
 import '../../data/card_util.dart' show formatRate;
 import '../../data/models.dart';
 import '../../data/providers.dart';
-import 'card_widgets.dart' show recommendableCategories;
+import 'card_widgets.dart' show cardName, recommendableCategories;
 import 'freshness_line.dart';
 
 /// The chains the user's own cards can run: every counted chain of the
@@ -22,6 +23,43 @@ final checkoutChainsProvider = Provider<List<ChainSpec>>((ref) {
   final combos = ref.watch(cardCombosProvider).value ?? const <CardCombo>[];
   return [for (final c in combos) ...c.chains];
 });
+
+/// The answer "Which card should I use?" opens with for [category], before
+/// anything is typed (wallet or online, AED 100). The row on Home and Cards
+/// shows this, so its line and the sheet always name the same card: a
+/// chain reads as the card you pay with, paid off with the other one
+/// ("Tabby, paid with SIB").
+({String cardId, String issuer, String label, double ratePct, bool hitsCap})?
+checkoutPreview({
+  required CapSnapshot snap,
+  required List<ChainSpec> chains,
+  required List<CreditCard> cards,
+  required String category,
+}) {
+  if (snap.held.isEmpty) return null;
+  final best = adviseCheckout(
+    held: snap.held,
+    statuses: snap.cards,
+    category: category,
+    chains: chains,
+  ).best;
+  if (best == null) return null;
+  final spend = _display(cards, best.cardId);
+  final name = spend == null ? best.title : cardName(spend);
+  final leg = best.chain;
+  final repay = leg == null ? null : _display(cards, leg.repayCardId);
+  return (
+    cardId: best.cardId,
+    issuer: spend?.issuer ?? best.title,
+    // A chain names both issuers so it fits one line: "Tabby, paid with SIB".
+    label: leg == null
+        ? name
+        : '${spend?.issuer ?? best.title}, paid with '
+              '${repay?.issuer ?? leg.repayTitle}',
+    ratePct: best.ratePct,
+    hitsCap: best.hitsCap,
+  );
+}
 
 /// "Which card should I use?" at the till: where you are paying, how much,
 /// how you pay, and one answer from your own cards after this month's caps.
@@ -231,6 +269,12 @@ CreditCard? _display(List<CreditCard> cards, String id) {
   return null;
 }
 
+/// A card's name as the Cards tab shows it, else the engine's [fallback].
+String _name(List<CreditCard> cards, String id, String fallback) {
+  final c = _display(cards, id);
+  return c == null ? fallback : cardName(c);
+}
+
 String _aed(int minor) => Money.aed(minor / 100, decimals: minor % 100 != 0);
 
 class _Answer extends StatelessWidget {
@@ -267,7 +311,11 @@ class _Answer extends StatelessWidget {
                       color: c.textSecondary,
                     ),
                   ),
-                  Text(best.title, style: context.tt.titleMedium),
+                  Text(
+                    shown == null ? best.title : cardName(shown),
+                    key: const Key('checkout_best_name'),
+                    style: context.tt.titleMedium,
+                  ),
                 ],
               ),
             ),
@@ -304,7 +352,7 @@ class _Answer extends StatelessWidget {
             style: context.tt.bodySmall!.copyWith(color: c.warning),
           ),
         ],
-        if (best.chain != null) _ChainSteps(best),
+        if (best.chain != null) _ChainSteps(best, cards: cards),
         if (advice.others.isNotEmpty) ...[
           const SizedBox(height: Space.lg),
           const Hairline(),
@@ -312,8 +360,9 @@ class _Answer extends StatelessWidget {
             ListRow(
               dense: true,
               title: o.isChain
-                  ? '${o.title}, repaid by ${o.chain!.repayTitle}'
-                  : o.title,
+                  ? '${_name(cards, o.cardId, o.title)}, repaid by '
+                        '${_name(cards, o.chain!.repayCardId, o.chain!.repayTitle)}'
+                  : _name(cards, o.cardId, o.title),
               subtitle: o.reason,
               trailing: Text(
                 formatRate(o.ratePct),
@@ -328,8 +377,9 @@ class _Answer extends StatelessWidget {
 
 /// The two steps of a chain, in the order you do them, and how sure we are.
 class _ChainSteps extends StatelessWidget {
-  const _ChainSteps(this.option);
+  const _ChainSteps(this.option, {required this.cards});
   final CheckoutOption option;
+  final List<CreditCard> cards;
 
   @override
   Widget build(BuildContext context) {
@@ -345,10 +395,13 @@ class _ChainSteps extends StatelessWidget {
           children: [
             Text('Two steps', style: context.tt.labelMedium),
             const SizedBox(height: Space.xs),
-            Text('1. Pay with ${option.title}.', style: context.tt.bodyMedium),
+            Text(
+              '1. Pay with ${_name(cards, option.cardId, option.title)}.',
+              style: context.tt.bodyMedium,
+            ),
             Text(
               '2. Repay ${_aed(leg.repayAmountMinor)} of its bill with '
-              '${leg.repayTitle}, through Apple Pay or Google Pay. It earns '
+              '${_name(cards, leg.repayCardId, leg.repayTitle)}, through Apple Pay or Google Pay. It earns '
               '${_aed(leg.earnedMinor)} and costs ${_aed(leg.feeMinor)} in fees.',
               style: context.tt.bodyMedium,
             ),
