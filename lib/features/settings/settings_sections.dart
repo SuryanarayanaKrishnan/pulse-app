@@ -109,14 +109,6 @@ class MoneySettings extends ConsumerWidget {
             ),
           ),
           ListRow(
-            key: const Key('settings_salary_plan'),
-            leading: const IconWell(Icons.call_split_rounded),
-            title: 'Salary day plan',
-            subtitle: 'Split your salary into bills, cards, goals and spending',
-            chevron: true,
-            onTap: () => context.push(Routes.salaryPlan),
-          ),
-          ListRow(
             key: const Key('settings_paycycle'),
             leading: const IconWell(Icons.date_range_rounded),
             title: 'Budget month',
