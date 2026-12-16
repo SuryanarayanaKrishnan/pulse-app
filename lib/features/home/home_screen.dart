@@ -21,6 +21,7 @@ import '../onboarding/setup_steps.dart' show setupProgressProvider;
 import '../coach/coach.dart';
 import '../statements/found_card_prompt.dart';
 import '../statements/locked_prompt.dart';
+import '../goals/round_ups.dart' show RoundUpCard;
 
 /// Home answers one question: how much can I safely spend today?
 class HomeScreen extends ConsumerWidget {
@@ -152,6 +153,8 @@ class HomeScreen extends ConsumerWidget {
                         const TodayCard(),
                       if (!widgets.any((w) => w.kind == DashKind.goals))
                         const GoalStrip(),
+                      // Only there once round-ups are turned on.
+                      const RoundUpCard(),
                       for (final w in widgets.skip(1))
                         if (w.kind != DashKind.recentCaptures)
                           DashTile(w, key: ValueKey(w.kind)),
