@@ -141,8 +141,6 @@ class HomeScreen extends ConsumerWidget {
                       if (!widgets.any((w) => w.kind == DashKind.review))
                         const ReviewTile(),
                       const HomeQuickChips(),
-                      // Salary day: only once salary lands, until sorted.
-                      const SalaryDayCard(),
                       // Before-you-pay is the decision Home is opened for
                       // several times a day: its picks stay near the top.
                       const WhichCardRow(),
@@ -150,6 +148,8 @@ class HomeScreen extends ConsumerWidget {
                       // look.
                       TodaySlot(skip: {for (final w in widgets) w.kind}),
                       const NextUpCard(),
+                      // Salary day: only once salary lands, until sorted.
+                      const SalaryDayCard(),
                       // Today's payments take the place of the Recent
                       // widget; a person who removed it does not get it back.
                       if (widgets.any((w) => w.kind == DashKind.recentCaptures))
@@ -181,11 +181,11 @@ class HomeScreen extends ConsumerWidget {
                           // count, right under the lead number.
                           if (!widgets.any((w) => w.kind == DashKind.review))
                             const ReviewTile(),
-                          const SalaryDayCard(),
                           // Before-you-pay outranks the rotating insight: it is
                           // the decision Home is opened for, several times a day.
                           const WhichCardRow(),
                           TodaySlot(skip: {for (final w in widgets) w.kind}),
+                          const SalaryDayCard(),
                         ],
                       ],
                     if (widgets.isEmpty) ...[
