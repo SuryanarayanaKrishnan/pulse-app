@@ -44,6 +44,12 @@ class ReceiptService {
   static const inboxKey = 'receipts.inbox';
   static const lastScanKey = 'receipts.lastScan';
 
+  /// The [receiptQueryVersion] the last scan ran with. A newer search reads
+  /// the full first-scan window once, so receipts the old search missed
+  /// (#494: subscription receipts with a PDF attached) are found even when
+  /// they are older than a fortnight.
+  static const queryVersionKey = 'receipts.queryVersion';
+
   /// First scan reads the same six months as the bank-email fill, so a
   /// second inbox's subscriptions surface in Everything found; later scans
   /// overlap a fortnight (seen ids make re-reads free of double-counts).
@@ -95,7 +101,10 @@ class ReceiptService {
   Future<ReceiptScanResult> scan() async {
     if (!source.isConfigured) return const ReceiptScanResult(skipped: true);
     final now = _now();
-    final first = await db.setting(lastScanKey) == null;
+    final ranWith = int.tryParse(await db.setting(queryVersionKey) ?? '');
+    final first =
+        await db.setting(lastScanKey) == null ||
+        (ranWith ?? 1) < receiptQueryVersion;
     final since = now.subtract(
       Duration(days: first ? firstLookbackDays : lookbackDays),
     );
@@ -118,8 +127,7 @@ class ReceiptService {
         (x) =>
             x.stage == r.stage &&
             ((r.orderId != null && x.orderId == r.orderId) ||
-                (x.merchantName.toLowerCase() ==
-                        r.merchantName.toLowerCase() &&
+                (x.merchantName.toLowerCase() == r.merchantName.toLowerCase() &&
                     x.totalMinor != null &&
                     x.totalMinor == r.totalMinor &&
                     x.currency == r.currency &&
@@ -178,6 +186,7 @@ class ReceiptService {
     }
     await _save(inbox);
     await db.putSetting(lastScanKey, now.toUtc().toIso8601String());
+    await db.putSetting(queryVersionKey, '$receiptQueryVersion');
     return ReceiptScanResult(matched: matched, held: held, ignored: ignored);
   }
 
