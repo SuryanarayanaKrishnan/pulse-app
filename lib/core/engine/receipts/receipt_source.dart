@@ -69,26 +69,107 @@ const receiptSenderDomains = [
 
 /// Bumped whenever [gmailReceiptQuery] starts finding mail it used to miss,
 /// so the next scan looks back the full first-scan window once instead of
-/// only the last fortnight (#494).
-const receiptQueryVersion = 2;
+/// only the last fortnight (#494; 3 for the any-sender search, #511).
+const receiptQueryVersion = 3;
 
-/// Narrow search: known receipt senders, receipt-like subjects, recent only.
-/// Nothing else in the mailbox is listed or read.
+/// Subject words that mark transaction mail from ANY sender (#511): receipts,
+/// orders, invoices, renewals and renewal reminders, refunds, bookings, plus
+/// the Arabic words for receipt, invoice, order, payment, renewal,
+/// subscription and refund. Gmail matches whole words, so each form a
+/// subject uses is listed.
+const receiptSubjectWords = [
+  'receipt',
+  'receipts',
+  'invoice',
+  'order',
+  'payment',
+  'charged',
+  'renew',
+  'renewal',
+  'renewed',
+  'renewing',
+  'renews',
+  'subscription',
+  'billing',
+  'bill',
+  'refund',
+  'refunded',
+  'booking',
+  'reservation',
+  'purchase',
+  'membership',
+  'trial',
+  'trip',
+  'ride',
+  'recharge',
+  'confirmed',
+  'confirmation',
+  'tickets',
+  'statement',
+  'إيصال',
+  'فاتورة',
+  'طلب',
+  'الدفع',
+  'تجديد',
+  'اشتراك',
+  'استرداد',
+  'حجز',
+];
+
+/// Phrases matched anywhere in a message (Gmail searches the text), for
+/// receipts whose subject says only "Thank you".
+const receiptPhrases = [
+  'thank you for your purchase',
+  'thanks for your purchase',
+  'thank you for your order',
+  'thanks for your order',
+  'booking confirmation',
+  'payment confirmation',
+  'has been renewed',
+  'will renew on',
+];
+
+/// Sign-in and security mail is never read, whatever its subject says.
+const receiptExcludedSubjects = [
+  'otp',
+  '"one-time password"',
+  '"verification code"',
+  '"security code"',
+  'password',
+  'passcode',
+  '"sign in"',
+  '"sign-in"',
+  '"log in"',
+  'login',
+];
+
+String _gmailDate(DateTime d) =>
+    '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
+
+/// The receipt search for one mailbox: transaction-like mail from ANY
+/// sender (#511), recent only. Gmail's Promotions and Social tabs and
+/// sign-in mail are left out; nothing else in the mailbox is listed or read.
+/// The known senders keep their broader subject words ("shipment").
 ///
 /// Mail with a PDF attached is NOT left out (#494): Stripe, Paddle and most
 /// subscription billers attach the receipt or invoice as a PDF alongside the
-/// email text, so leaving PDFs out dropped exactly those receipts. Only the
-/// email's own text is read; attachments are never downloaded
-/// (`bankEmailFromGmail` skips every part that has a file name).
+/// email text. Only the email's own text is read; attachments are never
+/// downloaded (`bankEmailFromGmail` skips every part that has a file name).
+/// Bank mail that also matches is recognised by the detector and left to
+/// the bank-email fill.
 String gmailReceiptQuery(DateTime since) {
-  final d =
-      '${since.year}/${since.month.toString().padLeft(2, '0')}/${since.day.toString().padLeft(2, '0')}';
   final from = receiptSenderDomains.map((x) => 'from:$x').join(' OR ');
-  return '($from) '
+  final known =
+      '($from) '
       '(subject:order OR subject:receipt OR subject:shipment OR '
       'subject:invoice OR subject:subscription OR subject:payment OR '
-      'subject:renewal) '
-      'after:$d -category:promotions';
+      'subject:renewal)';
+  final subjects = receiptSubjectWords.map((w) => 'subject:$w').join(' OR ');
+  final phrases = receiptPhrases.map((p) => '"$p"').join(' OR ');
+  final noSignIn = receiptExcludedSubjects.map((w) => '-subject:$w').join(' ');
+  return '(($known) OR $subjects OR $phrases) '
+      'after:${_gmailDate(since)} -category:promotions -category:social '
+      '$noSignIn';
 }
 
 /// Legacy stub, superseded by GmailBackedReceiptSource
@@ -120,4 +201,51 @@ class GmailReceiptSource implements ReceiptSource {
       'Gmail receipts are not configured. See docs/RECEIPTS.md.',
     );
   }
+}
+
+/// Whether [gmailReceiptQuery] would find an email with this sender,
+/// subject and text (Gmail tabs aside): a whole-word subject word or a
+/// phrase in the text, or a known sender with a receipt-like subject, and
+/// no sign-in word in the subject. Used by tests and the corpus score to
+/// check the search and the detector together.
+bool receiptQueryFinds({
+  required String from,
+  required String subject,
+  required String text,
+}) {
+  final subj = subject.toLowerCase();
+  final words = subj
+      .split(RegExp(r'[^a-z0-9؀-ۿ]+'))
+      .where((w) => w.isNotEmpty)
+      .toSet();
+  bool hasPhrase(String hay, String p) =>
+      RegExp('(^|[^a-z0-9])${RegExp.escape(p)}(\$|[^a-z0-9])').hasMatch(hay);
+  for (final x in receiptExcludedSubjects) {
+    final p = x.replaceAll('"', '');
+    if (p.contains(' ') || p.contains('-')
+        ? hasPhrase(subj, p)
+        : words.contains(p)) {
+      return false;
+    }
+  }
+  if (receiptSubjectWords.any(words.contains)) return true;
+  final body = '$subj\n${text.toLowerCase()}';
+  if (receiptPhrases.any((p) => hasPhrase(body, p))) return true;
+  final at = from.lastIndexOf('@');
+  final domain = at < 0
+      ? ''
+      : from.substring(at + 1).replaceAll('>', '').trim().toLowerCase();
+  final known = receiptSenderDomains.any(
+    (d) => domain == d || domain.endsWith('.$d'),
+  );
+  return known &&
+      [
+        'order',
+        'receipt',
+        'shipment',
+        'invoice',
+        'subscription',
+        'payment',
+        'renewal',
+      ].any(words.contains);
 }

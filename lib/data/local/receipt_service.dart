@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/mail_detector.dart' show MailKind;
+import '../../core/engine/receipts/mail_renewals.dart';
 import '../../core/engine/receipts/receipt_category.dart';
 import '../../core/engine/receipts/receipt_inbox.dart';
 import '../../core/engine/receipts/receipt_matcher.dart';
@@ -15,9 +17,14 @@ class ReceiptScanResult {
     this.matched = 0,
     this.held = 0,
     this.ignored = 0,
+    this.upcoming = 0,
     this.skipped = false,
   });
   final int matched, held, ignored;
+
+  /// Renewal reminders read this run (#511): they feed Subscriptions, never
+  /// spending.
+  final int upcoming;
 
   /// The source is not configured, so nothing was read.
   final bool skipped;
@@ -42,6 +49,9 @@ class ReceiptService {
   final DateTime Function() _now;
 
   static const inboxKey = 'receipts.inbox';
+
+  /// Upcoming renewals read from email (#511), see [MailRenewal].
+  static const upcomingKey = 'receipts.upcoming';
   static const lastScanKey = 'receipts.lastScan';
 
   /// The [receiptQueryVersion] the last scan ran with. A newer search reads
@@ -63,6 +73,12 @@ class ReceiptService {
   /// Receipts that waited long enough for a charge and still have none.
   Future<List<HeldReceipt>> dueForReview() async =>
       (await _load()).dueForReview(_now());
+
+  /// Renewals the emails say are coming, soonest first.
+  Future<List<MailRenewal>> upcomingRenewals() async => pruneRenewals(
+    decodeRenewals(await db.setting(upcomingKey)),
+    today: _now(),
+  );
 
   Future<int> waitingCount() async => (await _load()).waiting(_now()).length;
 
@@ -111,10 +127,33 @@ class ReceiptService {
     final inbox = await _load();
     final messages = await source.fetch(since: since);
     final incoming = <ParsedReceipt>[];
-    var ignored = 0;
+    var ignored = 0, upcoming = 0;
+    var renewals = decodeRenewals(await db.setting(upcomingKey));
     for (final m in messages) {
       final r = parseReceipt(m);
       if (inbox.seen(r)) continue;
+      // "Will renew on 15 Jan" is a charge that has not happened: it goes
+      // to Subscriptions as upcoming, never to spending or Review (#511).
+      if (r.mailKind == MailKind.renewalReminder.wire) {
+        final due = r.dueDate;
+        if (due != null) {
+          renewals = upsertRenewal(
+            renewals,
+            MailRenewal(
+              merchant: r.merchantName,
+              dueOn: due,
+              messageId: r.messageId,
+              seenOn: m.receivedAt,
+              amountMinor: r.totalMinor,
+              currency: r.totalMinor == null ? null : r.currency,
+            ),
+            today: now,
+          );
+          upcoming++;
+        }
+        inbox.markDone(r);
+        continue;
+      }
       if (r.stage != ReceiptStage.confirmed &&
           r.stage != ReceiptStage.accepted) {
         inbox.markDone(r);
@@ -126,13 +165,16 @@ class ReceiptService {
       final resend = incoming.any(
         (x) =>
             x.stage == r.stage &&
+            x.isRefund == r.isRefund &&
             ((r.orderId != null && x.orderId == r.orderId) ||
                 (x.merchantName.toLowerCase() == r.merchantName.toLowerCase() &&
                     x.totalMinor != null &&
                     x.totalMinor == r.totalMinor &&
                     x.currency == r.currency &&
-                    x.when.difference(r.when).abs() <=
-                        const Duration(minutes: 10))),
+                    (r.orderId == null ||
+                        x.orderId == null ||
+                        r.orderId == x.orderId) &&
+                    x.when.difference(r.when).abs() <= _resendWindow(x, r))),
       );
       if (resend) {
         inbox.markDone(r);
@@ -145,7 +187,7 @@ class ReceiptService {
     final retry = [for (final h in inbox.held) h.receipt];
     var matched = 0, held = 0;
     final charges = await _charges(
-      since.subtract(const Duration(days: matchWindowDays)),
+      since.subtract(const Duration(days: refundMatchWindowDays)),
     );
     for (final r in [...retry, ...incoming]) {
       final res = matchReceipt(r, charges);
@@ -164,6 +206,7 @@ class ReceiptService {
               cardLast4: c.cardLast4,
               currency: c.currency,
               linked: true,
+              isDebit: c.isDebit,
             );
             analytics.track(AnalyticsEvent.receiptMatched(r.kind.name));
           }
@@ -185,9 +228,29 @@ class ReceiptService {
       }
     }
     await _save(inbox);
+    await db.putSetting(
+      upcomingKey,
+      encodeRenewals(pruneRenewals(renewals, today: now)),
+    );
     await db.putSetting(lastScanKey, now.toUtc().toIso8601String());
     await db.putSetting(queryVersionKey, '$receiptQueryVersion');
-    return ReceiptScanResult(matched: matched, held: held, ignored: ignored);
+    return ReceiptScanResult(
+      matched: matched,
+      held: held,
+      ignored: ignored,
+      upcoming: upcoming,
+    );
+  }
+
+  /// How far apart two emails about the same payment may arrive. A shop's
+  /// receipt and its "subscription renewed" note (or the same receipt in
+  /// two mailboxes) can be a day apart; two ordinary receipts for the same
+  /// amount minutes apart are a resend.
+  static Duration _resendWindow(ParsedReceipt a, ParsedReceipt b) {
+    const slow = {'subscription_renewal', 'invoice'};
+    return slow.contains(a.mailKind) || slow.contains(b.mailKind)
+        ? const Duration(hours: 36)
+        : const Duration(minutes: 10);
   }
 
   DateTime _heldSince(ReceiptInbox i, ParsedReceipt r, DateTime now) =>

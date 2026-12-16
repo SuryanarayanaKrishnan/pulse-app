@@ -7,9 +7,9 @@
 /// A [MailClassifier] reads one [CorpusMail] and says what kind of mail it
 /// is and what it extracted. [scoreCorpus] runs one over the whole set and
 /// reports precision and recall per kind plus extraction accuracy.
-/// [currentPipelineClassifier] is what the app does today: the narrow Gmail
-/// searches (bank senders, known receipt senders with receipt-like
-/// subjects), then the bank alert parsers or the receipt parser.
+/// [currentPipelineClassifier] is what the app does today (#511): the bank
+/// search plus the any-sender receipt search, then the transaction-mail
+/// detector, the bank alert parsers and the receipt parser.
 library;
 
 import 'dart:convert';
@@ -18,6 +18,7 @@ import 'dart:math' as math;
 
 import 'package:pulse/core/engine/bank_email.dart';
 import 'package:pulse/core/engine/dates.dart';
+import 'package:pulse/core/engine/mail_detector.dart';
 import 'package:pulse/core/engine/receipts/receipt_models.dart';
 import 'package:pulse/core/engine/receipts/receipt_parsers.dart';
 import 'package:pulse/core/engine/receipts/receipt_source.dart';
@@ -224,66 +225,83 @@ bool _domainIn(String address, Iterable<String> domains) {
   return domains.any((x) => d == x || d.endsWith('.$x'));
 }
 
-final _receiptSubject = RegExp(
-  r'\b(order|receipt|shipment|invoice|subscription|payment|renewal)',
-  caseSensitive: false,
-);
-
-/// What the app finds and reads today (before #511):
-///
-/// * bank and Tabby mail ([bankAlertQuery]: bank sender domains, no PDF
-///   attached) goes through [defaultParserRegistry] as `alertText`;
-/// * mail from [receiptSenderDomains] with a receipt-like subject
-///   ([gmailReceiptQuery]) goes through [parseReceipt], and counts when
-///   the parser says the order was confirmed;
-/// * anything else is never searched for, so it is never found.
+/// What the app does since #511: bank mail (the bank search and the
+/// statement import) and any-sender transaction mail ([gmailReceiptQuery],
+/// checked with [receiptQueryFinds]) are read by [detectMail] for the kind;
+/// bank alerts keep the bank parsers' amounts, everything else is what
+/// [parseReceipt] stores.
 MailVerdict currentPipelineClassifier(CorpusMail m) {
-  final hasPdf = m.attachments.any((a) => a.toLowerCase().endsWith('.pdf'));
-  if (_domainIn(m.fromAddress, bankEmailDomains())) {
-    if (hasPdf) return const MailVerdict.none();
-    final e = BankEmail(
-      id: m.id,
-      from: m.from,
-      subject: m.subject,
-      receivedAt: m.receivedAt,
-      body: m.bodyText,
-    );
-    final t = defaultParserRegistry.parse(
-      e.alertText,
-      sender: m.from,
-      receivedAt: m.receivedAt,
-    );
-    if (t == null) return const MailVerdict.none();
-    return MailVerdict(
-      kind: 'bank_alert',
-      merchant: t.merchantRaw,
-      amountMinor: t.amountMinor,
-      currency: t.currency,
-      date: t.postedAt ?? m.receivedAt,
-    );
+  // The phone reads times on its own clock: Dubai here.
+  final u = m.receivedAt.toUtc().add(dubaiOffset);
+  final local = DateTime(u.year, u.month, u.day, u.hour, u.minute, u.second);
+  final bank = _domainIn(m.fromAddress, bankEmailDomains());
+  if (!bank &&
+      !receiptQueryFinds(from: m.from, subject: m.subject, text: m.bodyText)) {
+    return const MailVerdict.none();
   }
-  if (_domainIn(m.fromAddress, receiptSenderDomains) &&
-      _receiptSubject.hasMatch(m.subject)) {
-    final r = parseReceipt(
-      ReceiptMessage(
+  final body = m.text ?? m.html ?? '';
+  final isHtml = m.text == null;
+  final d = detectMail(
+    from: m.from,
+    subject: m.subject,
+    body: body,
+    receivedAt: local,
+    isHtml: isHtml,
+  );
+  if (!d.isTransaction) return const MailVerdict.none();
+  if (bank) {
+    if (d.kind == MailKind.bankAlert || d.kind == MailKind.refund) {
+      final e = BankEmail(
         id: m.id,
         from: m.from,
         subject: m.subject,
-        body: m.text ?? m.html ?? '',
         receivedAt: m.receivedAt,
-        isHtml: m.text == null,
-      ),
-    );
-    if (r.stage != ReceiptStage.confirmed) return const MailVerdict.none();
+        body: m.bodyText,
+      );
+      final t = defaultParserRegistry.parse(
+        e.alertText,
+        sender: m.from,
+        receivedAt: m.receivedAt,
+      );
+      if (t != null) {
+        return MailVerdict(
+          kind: d.kind.wire,
+          merchant: t.merchantRaw,
+          amountMinor: t.amountMinor,
+          currency: t.currency,
+          date: t.postedAt ?? m.receivedAt,
+        );
+      }
+    }
     return MailVerdict(
-      kind: 'receipt',
-      merchant: r.merchantName,
-      amountMinor: r.totalMinor,
-      currency: r.currency,
-      date: r.when,
+      kind: d.kind.wire,
+      merchant: d.merchant,
+      amountMinor: d.amountMinor,
+      currency: d.currency,
+      date: d.date,
+      dueDate: d.dueDate,
     );
   }
-  return const MailVerdict.none();
+  final r = parseReceipt(
+    ReceiptMessage(
+      id: m.id,
+      from: m.from,
+      subject: m.subject,
+      body: body,
+      receivedAt: local,
+      isHtml: isHtml,
+    ),
+  );
+  final kind = MailKind.fromWire(r.mailKind) ?? d.kind;
+  if (kind == MailKind.notTransaction) return const MailVerdict.none();
+  return MailVerdict(
+    kind: kind.wire,
+    merchant: r.merchantName,
+    amountMinor: r.totalMinor,
+    currency: r.totalMinor == null ? null : r.currency,
+    date: r.when,
+    dueDate: r.dueDate,
+  );
 }
 
 // ---- scoring ----------------------------------------------------------------

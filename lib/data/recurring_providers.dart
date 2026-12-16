@@ -5,6 +5,7 @@ import '../core/engine/dates.dart';
 import '../core/engine/merchants.dart' show merchantKey;
 import '../core/engine/nw_history.dart';
 import '../core/engine/pay_cycle.dart';
+import '../core/engine/receipts/mail_renewals.dart';
 import '../core/engine/recurring.dart';
 import '../core/engine/recurring_overrides.dart';
 import '../core/engine/recurring_plan.dart';
@@ -224,8 +225,18 @@ final subSourcesProvider = FutureProvider<Map<String, Set<String>>>((
   String? accountId,
 }) => accountId != null ? (accountId, '') : billed?[subKey.split('#').first];
 
+/// Upcoming renewals the connected mailboxes announced (#511): "your plan
+/// will renew on 15 January". Re-read after every receipt scan (the scan
+/// refreshes [receiptsWaitingProvider]).
+final mailRenewalsProvider = FutureProvider<List<MailRenewal>>((ref) async {
+  ref.watch(receiptsWaitingProvider);
+  return await ref.watch(receiptServiceProvider)?.upcomingRenewals() ??
+      const <MailRenewal>[];
+});
+
 /// The flat Subscriptions list: detected series, first charges and trials
-/// that turned paid, with what deserves a look.
+/// that turned paid, with what deserves a look, and the renewals emails
+/// say are coming.
 final subRadarProvider = FutureProvider<SubRadar>((ref) async {
   final (series, charges, choices) = await (
     ref.watch(recurringSeriesProvider.future),
@@ -233,7 +244,7 @@ final subRadarProvider = FutureProvider<SubRadar>((ref) async {
     ref.watch(recurringChoicesProvider.future),
   ).wait;
   final today = ref.watch(recurringTodayProvider);
-  return buildRadar(
+  final radar = buildRadar(
     series: series,
     candidates: detectCandidates(
       charges,
@@ -242,6 +253,21 @@ final subRadarProvider = FutureProvider<SubRadar>((ref) async {
     ),
     today: today,
     choices: choices,
+  );
+  List<MailRenewal> renewals;
+  try {
+    renewals = await ref.watch(mailRenewalsProvider.future);
+  } on Object {
+    renewals = const [];
+  }
+  return withMailRenewals(
+    radar,
+    renewals,
+    today: today,
+    ignoredKeys: {
+      for (final e in choices.entries)
+        if (e.value == RecChoice.ignored) e.key.split('#').first,
+    },
   );
 });
 
