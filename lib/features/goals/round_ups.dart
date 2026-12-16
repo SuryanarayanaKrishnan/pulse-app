@@ -274,7 +274,7 @@ class RoundUpCard extends ConsumerWidget {
   }
 }
 
-/// The Round-ups row in settings and on Goals: on or off at a glance.
+/// The Round-ups row on Goals: on or off at a glance.
 class RoundUpRow extends ConsumerWidget {
   const RoundUpRow({super.key});
 

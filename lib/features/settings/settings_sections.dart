@@ -34,7 +34,6 @@ import '../onboarding/start_choice.dart';
 import '../tour/nudges.dart';
 import '../tour/tour_progress.dart';
 import '../assistant/quick_button.dart';
-import '../goals/round_ups.dart' show RoundUpRow;
 
 /// A settings sub-page: a title and a few grouped rows.
 class _Page extends StatelessWidget {
@@ -121,7 +120,6 @@ class MoneySettings extends ConsumerWidget {
                   PayCycleSheet(current: ref.read(payCycleProvider).value),
             ),
           ),
-          const RoundUpRow(),
           ListRow(
             leading: const IconWell(Icons.auto_mode_rounded),
             title: 'Auto-sort',
