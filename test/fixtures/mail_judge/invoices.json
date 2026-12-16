@@ -1,0 +1,248 @@
+[
+  {
+    "id": "judge-inv-01",
+    "from": {
+      "name": "DEWA",
+      "address": "ebill@dewa.gov.ae"
+    },
+    "subject": "Your DEWA bill for October 2026",
+    "date": "2026-11-06T09:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#007a3d;color:#fff;padding:16px;font-size:20px\">Dubai Electricity &amp; Water Authority</td></tr><tr><td style=\"padding:16px\">Dear customer, your bill is ready. Pay via the DEWA app.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Account number</td><td style=\"padding:6px 12px;text-align:right\"><b>2045 5188 31</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Bill date</td><td style=\"padding:6px 12px;text-align:right\"><b>06/11/2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Billing period</td><td style=\"padding:6px 12px;text-align:right\"><b>05/10/2026 - 04/11/2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Electricity</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 412.60</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Water</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 118.20</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Housing fee</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 125.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">VAT</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 28.55</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total amount due</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 684.35</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Due date</td><td style=\"padding:6px 12px;text-align:right\"><b>26/11/2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">DEWA, Dubai</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "DEWA",
+      "amount": "684.35",
+      "currency": "AED",
+      "date": "2026-11-06",
+      "due_date": "2026-11-26"
+    }
+  },
+  {
+    "id": "judge-inv-02",
+    "from": {
+      "name": "du",
+      "address": "ebill@du.ae"
+    },
+    "subject": "Your du bill is ready",
+    "date": "2026-11-03T10:15:00+04:00",
+    "text": "Dear Valued Customer,\n\nYour du postpaid bill for account 1.29918830 is now available.\n\nBill date: 03 Nov 2026\nBill period: 01 Oct 2026 - 31 Oct 2026\nTotal amount due: AED 367.50\nPay by: 20 Nov 2026\n\nPlan: Power Plan 300 (includes VAT)\nPay through the du app or set up auto-pay.\n\nEmirates Integrated Telecommunications Co. PJSC",
+    "html": null,
+    "attachments": [
+      "du_bill_Oct2026.pdf"
+    ],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "du",
+      "amount": "367.50",
+      "currency": "AED",
+      "date": "2026-11-03",
+      "due_date": "2026-11-20"
+    }
+  },
+  {
+    "id": "judge-inv-03",
+    "from": {
+      "name": "e&",
+      "address": "ebill@eand.com"
+    },
+    "subject": "Your e& bill - November 2026",
+    "date": "2026-11-08T08:30:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#e00800;color:#fff;padding:16px;font-size:20px\">Your monthly bill</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Account</td><td style=\"padding:6px 12px;text-align:right\"><b>8.11204477</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Invoice no.</td><td style=\"padding:6px 12px;text-align:right\"><b>EN2611-0884123</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Invoice date</td><td style=\"padding:6px 12px;text-align:right\"><b>8 Nov 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">eLife Home Unlimited 500Mbps</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 389.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Mobile Freedom 125</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 134.86</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">VAT 5%</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 25.14</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount due</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 549.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Due date</td><td style=\"padding:6px 12px;text-align:right\"><b>28 Nov 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Emirates Telecommunications Group Company PJSC</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "e&",
+      "amount": "549.00",
+      "currency": "AED",
+      "date": "2026-11-08",
+      "due_date": "2026-11-28"
+    }
+  },
+  {
+    "id": "judge-inv-04",
+    "from": {
+      "name": "Amazon Web Services",
+      "address": "aws-receivables-support@email.amazonaws.com"
+    },
+    "subject": "Amazon Web Services Invoice Available [Account: 448812009331]",
+    "date": "2026-11-02T04:10:00+00:00",
+    "text": "Greetings from Amazon Web Services,\n\nThis e-mail confirms that your latest billing statement is available on the AWS web site.\n\nAccount number: 448812009331\nInvoice number: EUINAE26-118804\nInvoice date: November 2, 2026\nBilling period: October 1 - October 31, 2026\nTotal: USD 23.68\n\nYour credit card ending 5521 will be charged automatically.\n\nAmazon Web Services EMEA SARL",
+    "html": null,
+    "attachments": [
+      "EUINAE26-118804.pdf"
+    ],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Amazon Web Services",
+      "amount": "23.68",
+      "currency": "USD",
+      "date": "2026-11-02"
+    }
+  },
+  {
+    "id": "judge-inv-05",
+    "from": {
+      "name": "Empower",
+      "address": "billing@empower.ae"
+    },
+    "subject": "Empower district cooling invoice - Nov 2026",
+    "date": "2026-11-10T09:20:00+04:00",
+    "text": "Dear customer,\n\nPlease find your cooling invoice below.\n\nPremise: Dubai Hills, Park Ridge Tower B, Unit 802\nInvoice No: EMP-1126-9930451\nInvoice Date: 10/11/2026\nConsumption charges: AED 214.30\nCapacity charges: AED 179.00\nVAT: AED 19.58\nTotal due: AED 412.88\nDue date: 10/12/2026\n\nEmirates Central Cooling Systems Corporation",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Empower",
+      "amount": "412.88",
+      "currency": "AED",
+      "date": "2026-11-10",
+      "due_date": "2026-12-10"
+    }
+  },
+  {
+    "id": "judge-inv-06",
+    "from": {
+      "name": "Airtel",
+      "address": "ebill@airtel.com"
+    },
+    "subject": "Your Airtel Postpaid bill for Oct 2026",
+    "date": "2026-11-04T10:00:00+05:30",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#e40000;color:#fff;padding:16px;font-size:20px\">Airtel Black bill</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Relationship no.</td><td style=\"padding:6px 12px;text-align:right\"><b>1-88204417712</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Bill date</td><td style=\"padding:6px 12px;text-align:right\"><b>04-Nov-2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Plan charges</td><td style=\"padding:6px 12px;text-align:right\"><b>₹999.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">GST</td><td style=\"padding:6px 12px;text-align:right\"><b>₹179.82</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Previous balance</td><td style=\"padding:6px 12px;text-align:right\"><b>₹0.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount due</td><td style=\"padding:6px 12px;text-align:right\"><b>₹1,179.82</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Due date</td><td style=\"padding:6px 12px;text-align:right\"><b>22-Nov-2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Bharti Airtel Ltd.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Airtel",
+      "amount": "1179.82",
+      "currency": "INR",
+      "date": "2026-11-04",
+      "due_date": "2026-11-22"
+    }
+  },
+  {
+    "id": "judge-inv-07",
+    "from": {
+      "name": "Octopus Energy",
+      "address": "hello@octopus.energy"
+    },
+    "subject": "Your latest Octopus Energy bill",
+    "date": "2026-11-12T08:00:00+00:00",
+    "text": "Hi Ben,\n\nYour new bill is ready. Here's a quick summary.\n\nBill date: 12 November 2026\nPeriod: 12 Oct 2026 - 11 Nov 2026\nElectricity: £81.20\nGas: £46.24\nTotal this bill: £127.44\n\nWe'll collect this by Direct Debit on or around 19 November 2026.\n\nOctopus Energy Ltd",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Octopus Energy",
+      "amount": "127.44",
+      "currency": "GBP",
+      "date": "2026-11-12",
+      "due_date": "2026-11-19"
+    }
+  },
+  {
+    "id": "judge-inv-08",
+    "from": {
+      "name": "Freshbooks via Studio Kanaan",
+      "address": "noreply@freshbooks.com"
+    },
+    "subject": "Invoice 0047 from Studio Kanaan",
+    "date": "2026-11-15T13:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#0075dd;color:#fff;padding:16px;font-size:20px\">Invoice 0047</td></tr><tr><td style=\"padding:16px\">Hi Joel, please find your invoice attached. Thank you!</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">From</td><td style=\"padding:6px 12px;text-align:right\"><b>Studio Kanaan Design FZE</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Invoice date</td><td style=\"padding:6px 12px;text-align:right\"><b>15/11/2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Brand refresh - phase 2</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 4,000.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">VAT 5%</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 200.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount due</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 4,200.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Due</td><td style=\"padding:6px 12px;text-align:right\"><b>30/11/2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Sent via FreshBooks</td></tr></table></body></html>",
+    "attachments": [
+      "Invoice_0047.pdf"
+    ],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Studio Kanaan",
+      "amount": "4200.00",
+      "currency": "AED",
+      "date": "2026-11-15",
+      "due_date": "2026-11-30"
+    }
+  },
+  {
+    "id": "judge-inv-09",
+    "from": {
+      "name": "Ooredoo",
+      "address": "ebill@ooredoo.qa"
+    },
+    "subject": "فاتورتك من Ooredoo | Your Ooredoo bill",
+    "date": "2026-11-07T09:00:00+03:00",
+    "text": "Dear Customer,\n\nYour Ooredoo Shahry bill is ready.\nAccount: 50188240\nBill date: 07/11/2026\nAmount due: QR 265.00\nDue date: 25/11/2026\n\nعزيزي العميل، فاتورتك جاهزة. المبلغ المستحق: 265.00 ر.ق\n\nOoredoo Q.P.S.C.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Ooredoo",
+      "amount": "265.00",
+      "currency": "QAR",
+      "date": "2026-11-07",
+      "due_date": "2026-11-25"
+    }
+  },
+  {
+    "id": "judge-inv-10",
+    "from": {
+      "name": "Google Workspace",
+      "address": "payments-noreply@google.com"
+    },
+    "subject": "Google Workspace: Your invoice is available for kanaan-studio.com",
+    "date": "2026-12-01T06:30:00+00:00",
+    "text": "Your Google Workspace monthly invoice is available.\n\nDomain: kanaan-studio.com\nInvoice number: 5180331947\nInvoice date: Dec 1, 2026\nSummary for Nov 1 - Nov 30, 2026\nBusiness Standard (2 users)      USD 33.60\nTotal                            USD 33.60\n\nThis invoice has been charged to Visa •••• 5521.\nGoogle Cloud EMEA Limited",
+    "html": null,
+    "attachments": [
+      "5180331947.pdf"
+    ],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Google Workspace",
+      "amount": "33.60",
+      "currency": "USD",
+      "date": "2026-12-01"
+    }
+  },
+  {
+    "id": "judge-inv-11",
+    "from": {
+      "name": "Thames Water",
+      "address": "billing@thameswater.co.uk"
+    },
+    "subject": "Your Thames Water bill is ready to view",
+    "date": "2026-10-29T09:30:00+00:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#005eb8;color:#fff;padding:16px;font-size:20px\">Your water bill</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Account number</td><td style=\"padding:6px 12px;text-align:right\"><b>9001 4418 2207</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Bill date</td><td style=\"padding:6px 12px;text-align:right\"><b>29 October 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Water supply</td><td style=\"padding:6px 12px;text-align:right\"><b>£94.10</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Wastewater</td><td style=\"padding:6px 12px;text-align:right\"><b>£118.50</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total to pay</td><td style=\"padding:6px 12px;text-align:right\"><b>£212.60</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Please pay by</td><td style=\"padding:6px 12px;text-align:right\"><b>20 November 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Thames Water Utilities Ltd</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Thames Water",
+      "amount": "212.60",
+      "currency": "GBP",
+      "date": "2026-10-29",
+      "due_date": "2026-11-20"
+    }
+  },
+  {
+    "id": "judge-inv-12",
+    "from": {
+      "name": "Etihad Water & Electricity",
+      "address": "ebill@etihadwe.ae"
+    },
+    "subject": "Electricity and water bill - account 400881239",
+    "date": "2026-11-14T10:40:00+04:00",
+    "text": "Dear customer,\n\nBill date: 14-11-2026\nAccount: 400881239 (Sharjah, Al Nahda)\nElectricity consumption 1,412 kWh: AED 398.20\nWater consumption: AED 109.51\nVAT 5%: AED 25.39\nNet amount payable: AED 533.10\nLast date of payment: 05-12-2026\n\nEtihad Water & Electricity",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Etihad Water & Electricity",
+      "amount": "533.10",
+      "currency": "AED",
+      "date": "2026-11-14",
+      "due_date": "2026-12-05"
+    }
+  }
+]

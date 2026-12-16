@@ -1,0 +1,906 @@
+[
+  {
+    "id": "judge-neg-01",
+    "from": {
+      "name": "noon",
+      "address": "deals@noon.com"
+    },
+    "subject": "White Friday: up to 70% off - from AED 9",
+    "date": "2026-11-20T10:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#feee00;color:#fff;padding:16px;font-size:20px\">White Friday is here</td></tr><tr><td style=\"padding:16px\">Prices this low only until midnight on 30 Nov.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Apple AirPods Pro 2</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 699.00 (was AED 999)</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Dyson V12 Detect Slim</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 1,899.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Nike Air Max 90</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 289.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Code</td><td style=\"padding:6px 12px;text-align:right\"><b>WF26 for extra 10%</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">You are receiving this because you subscribed. Unsubscribe.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-02",
+    "from": {
+      "name": "Amazon.ae",
+      "address": "store-news@amazon.ae"
+    },
+    "subject": "Rania, items in your wish list are on sale",
+    "date": "2026-11-21T09:00:00+04:00",
+    "text": "Price drops on items you saved\n\nKindle Paperwhite (16 GB)    AED 449.00   now AED 379.00\nBose QuietComfort Ultra      AED 1,499.00 now AED 1,199.00\n\nShop now. Prices and availability are subject to change.\nUnsubscribe from wish list alerts.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-03",
+    "from": {
+      "name": "Emirates",
+      "address": "emirates@e.emirates.email"
+    },
+    "subject": "Fly to London from AED 2,995 return",
+    "date": "2026-11-05T08:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#d71921;color:#fff;padding:16px;font-size:20px\">Winter fares</td></tr><tr><td style=\"padding:16px\">Escape this winter with our special fares. Economy Class return.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">London</td><td style=\"padding:6px 12px;text-align:right\"><b>from AED 2,995</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Paris</td><td style=\"padding:6px 12px;text-align:right\"><b>from AED 2,650</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Bangkok</td><td style=\"padding:6px 12px;text-align:right\"><b>from AED 1,890</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Book by</td><td style=\"padding:6px 12px;text-align:right\"><b>15 Nov 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Terms apply. Unsubscribe.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-04",
+    "from": {
+      "name": "Careem",
+      "address": "promotions@careem.com"
+    },
+    "subject": "Get 50% off your next 5 rides",
+    "date": "2026-11-09T12:00:00+04:00",
+    "text": "Ride more, pay less 🚗\n\nUse code RIDE50 to get 50% off your next 5 rides, up to AED 15 off each ride.\nValid until 16 Nov 2026. Careem Plus members save an extra AED 5.\n\nCareem Plus: just AED 19/month. Try it free for 30 days.\n\nUnsubscribe",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-05",
+    "from": {
+      "name": "Fitness First",
+      "address": "offers@fitnessfirst.ae"
+    },
+    "subject": "Join for AED 0 - this week only",
+    "date": "2026-11-12T07:30:00+04:00",
+    "text": "No joining fee this week!\n\nPlatinum membership from AED 399/month. Pay AED 0 joining fee (save AED 500) when you sign up by 18 November 2026.\n\nBook a free trial at your nearest club.\nLeejam Sports Co. Unsubscribe",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-06",
+    "from": {
+      "name": "Spotify",
+      "address": "no-reply@spotify.com"
+    },
+    "subject": "Get 3 months of Premium for ₹0",
+    "date": "2026-11-14T18:00:00+05:30",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#1db954;color:#fff;padding:16px;font-size:20px\">Premium Individual</td></tr><tr><td style=\"padding:16px\">Only for users who haven't tried Premium. Cancel anytime.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">First 3 months</td><td style=\"padding:6px 12px;text-align:right\"><b>₹0</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">After that</td><td style=\"padding:6px 12px;text-align:right\"><b>₹119/month</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Offer ends</td><td style=\"padding:6px 12px;text-align:right\"><b>31 Dec 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Spotify India LLP. Unsubscribe.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-07",
+    "from": {
+      "name": "IKEA",
+      "address": "newsletter@ikea.ae"
+    },
+    "subject": "New lower prices on 200+ products",
+    "date": "2026-11-16T11:00:00+04:00",
+    "text": "New lower price!\n\nBILLY bookcase      AED 149  (was AED 175)\nPOÄNG armchair      AED 349  (was AED 399)\nLACK side table     AED 29\n\nVisit IKEA Dubai Festival City or shop online.\nIKEA Family members get free delivery over AED 1,000.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-08",
+    "from": {
+      "name": "Tesla",
+      "address": "news@tesla.com"
+    },
+    "subject": "Model Y now from AED 179,990",
+    "date": "2026-11-18T16:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#171a20;color:#fff;padding:16px;font-size:20px\">The new Model Y</td></tr><tr><td style=\"padding:16px\">Order today and take delivery this year.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Model Y Rear-Wheel Drive</td><td style=\"padding:6px 12px;text-align:right\"><b>from AED 179,990</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Model Y Long Range</td><td style=\"padding:6px 12px;text-align:right\"><b>from AED 199,990</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Monthly from</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 2,799 with financing</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Prices shown before incentives. Tesla Motors.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-09",
+    "from": {
+      "name": "MakeMyTrip",
+      "address": "deals@makemytrip.com"
+    },
+    "subject": "Goa getaways from ₹4,499",
+    "date": "2026-10-22T09:00:00+05:30",
+    "text": "Winter deals are live!\n\nGoa 3N/4D packages from ₹4,499 per person\nFlights to Dubai from ₹9,870\nExtra ₹1,500 off with HDFC Bank credit cards\n\nBook now. T&C apply.\nMakeMyTrip India Pvt Ltd",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-10",
+    "from": {
+      "name": "Lulu Hypermarket",
+      "address": "offers@luluhypermarket.com"
+    },
+    "subject": "Weekend offers: KWD 1.250 deals",
+    "date": "2026-11-26T08:00:00+03:00",
+    "text": "This weekend at Lulu Kuwait\n\nFresh chicken 1kg       KWD 1.250\nAl Rawabi milk 2L       KWD 0.850\nSunflower oil 3L        KWD 2.250\n\nOffers valid 26-28 Nov 2026 while stocks last.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-11",
+    "from": {
+      "name": "The Economist",
+      "address": "newsletters@economist.com"
+    },
+    "subject": "The World in Brief: oil, rates and robots",
+    "date": "2026-11-19T06:00:00+00:00",
+    "text": "The World in Brief\n\nOil prices fell below $70 a barrel after OPEC+ signalled higher output. The Federal Reserve held rates at 3.75%.\n\nA robot-made sandwich chain raised $40m. Our take inside.\n\nRead more on economist.com. Manage your newsletters.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-12",
+    "from": {
+      "name": "Morning Brew",
+      "address": "crew@morningbrew.com"
+    },
+    "subject": "☕ Black Friday spending hit $11 billion",
+    "date": "2026-11-28T06:00:00-05:00",
+    "text": null,
+    "html": "<html><body><h1>Morning Brew</h1>\n<p>Good morning. Shoppers spent <b>$11.2 billion</b> online on Black Friday, up 9% from last year.</p>\n<p>Markets: S&amp;P 500 6,402.11 (+0.4%) · Bitcoin $91,230 · Gold $2,710/oz</p>\n<p>Plus: why a $4 coffee costs $6 now.</p>\n<p style=\"font-size:11px\">You're receiving this because you signed up. Unsubscribe.</p></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-13",
+    "from": {
+      "name": "Gulf News",
+      "address": "newsletter@gulfnews.com"
+    },
+    "subject": "Today: Dubai rents rise 12%, petrol prices for December",
+    "date": "2026-11-30T07:00:00+04:00",
+    "text": "Your daily briefing\n\nUAE petrol prices for December: Super 98 at AED 2.61 a litre, Special 95 at AED 2.50.\nDubai rents up 12% year on year; a one-bed in JLT now averages AED 85,000.\nSalik adds two new gates.\n\nRead the full stories at gulfnews.com",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-14",
+    "from": {
+      "name": "Substack",
+      "address": "noreply@substack.com"
+    },
+    "subject": "Fintech Fridays: how BNPL makes money",
+    "date": "2026-11-27T15:00:00+00:00",
+    "text": "Fintech Fridays - Issue #88\n\nThis week: Tabby and Tamara earn 4-6% merchant fees. A $100 order nets them roughly $5.\nAlso: a reader asks whether paying $20/month for an AI tool is worth it.\n\nUpgrade to paid for $8/month. Unsubscribe.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-15",
+    "from": {
+      "name": "Product Hunt",
+      "address": "hello@digest.producthunt.com"
+    },
+    "subject": "Top products this week",
+    "date": "2026-11-22T10:00:00-05:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#da552f;color:#fff;padding:16px;font-size:20px\">This week&#x27;s top 3</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">1. Ledgerly</td><td style=\"padding:6px 12px;text-align:right\"><b>Budgeting for couples - $4/mo</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">2. Snapcap</td><td style=\"padding:6px 12px;text-align:right\"><b>AI screenshots - Free</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">3. Mailfold</td><td style=\"padding:6px 12px;text-align:right\"><b>Inbox zero - $9/mo</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Product Hunt. Unsubscribe.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-16",
+    "from": {
+      "name": "Medium Daily Digest",
+      "address": "noreply@medium.com"
+    },
+    "subject": "I saved AED 30,000 in a year by tracking every dirham",
+    "date": "2026-11-24T05:00:00+00:00",
+    "text": "Today's highlights\n\nI saved AED 30,000 in a year by tracking every dirham - 8 min read\nMy Netflix bill went up to $17.99 so I cancelled - 4 min read\nThe $5 latte factor is a myth - 6 min read\n\nMedium",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-17",
+    "from": {
+      "name": "Amazon.ae",
+      "address": "shipment-tracking@amazon.ae"
+    },
+    "subject": "Shipped: Your Amazon.ae order #403-8817720-1194418",
+    "date": "2026-11-05T09:00:00+04:00",
+    "text": "Hello Rania,\n\nYour package is on its way!\nOrder #403-8817720-1194418\nArriving: Thursday, 6 November\n\nCarrier: Amazon Logistics. Track your package in Your Orders.\nAmazon.ae",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-18",
+    "from": {
+      "name": "Aramex",
+      "address": "notifications@aramex.com"
+    },
+    "subject": "Your shipment 44188290031 is out for delivery",
+    "date": "2026-11-08T08:30:00+04:00",
+    "text": "Your shipment is out for delivery today.\n\nWaybill: 44188290031\nFrom: NAMSHI GENERAL TRADING\nCash on delivery amount: AED 0.00\nEstimated time: 10:00 - 14:00\n\nTrack at aramex.com",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-19",
+    "from": {
+      "name": "noon",
+      "address": "no-reply@noon.com"
+    },
+    "subject": "Your order has been delivered",
+    "date": "2026-11-08T15:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#feee00;color:#fff;padding:16px;font-size:20px\">Delivered!</td></tr><tr><td style=\"padding:16px\">Rate your delivery experience.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order</td><td style=\"padding:6px 12px;text-align:right\"><b>N26119048832</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Delivered to</td><td style=\"padding:6px 12px;text-align:right\"><b>Saeed</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Delivered at</td><td style=\"padding:6px 12px;text-align:right\"><b>8 Nov 2026, 2:47 PM</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">noon AD Holdings</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-20",
+    "from": {
+      "name": "Royal Mail",
+      "address": "no-reply@royalmail.com"
+    },
+    "subject": "Your parcel is on its way",
+    "date": "2026-11-16T07:00:00+00:00",
+    "text": "Your parcel from Amazon is on its way and should arrive today.\n\nTracking number: QJ881044092GB\nDelivery window: 11:15 - 13:15\n\nRoyal Mail",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-21",
+    "from": {
+      "name": "Delhivery",
+      "address": "no-reply@delhivery.com"
+    },
+    "subject": "Shipment dispatched - Flipkart order",
+    "date": "2026-10-21T18:00:00+05:30",
+    "text": "Your shipment AWB 1488219920 for order OD330018842719920100 has been dispatched from Bhiwandi hub.\nExpected delivery: 24 Oct 2026.\nDelhivery Ltd",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-22",
+    "from": {
+      "name": "IKEA",
+      "address": "delivery@ikea.ae"
+    },
+    "subject": "Your delivery is scheduled",
+    "date": "2026-11-17T12:00:00+04:00",
+    "text": "Hej!\n\nYour order 1180044327 will be delivered on 20.11.2026 between 08:00 and 12:00.\nOur assembly team will arrive after delivery.\n\nIKEA UAE",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-23",
+    "from": {
+      "name": "Emirates NBD",
+      "address": "otp@emiratesnbd.com"
+    },
+    "subject": "One Time Password",
+    "date": "2026-11-13T12:37:00+04:00",
+    "text": "Your OTP for the online transaction of AED 1,349.00 at NOON.COM on card ending 4417 is 482911. Valid for 5 minutes. Never share your OTP with anyone.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-24",
+    "from": {
+      "name": "Mashreq",
+      "address": "otp@mashreq.com"
+    },
+    "subject": "رمز التحقق",
+    "date": "2026-11-14T20:00:00+04:00",
+    "text": "رمز التحقق الخاص بك لعملية بقيمة 450.00 درهم لدى AMAZON.AE هو 710233. لا تشارك هذا الرمز مع أحد.\nYour verification code for AED 450.00 at AMAZON.AE is 710233.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-25",
+    "from": {
+      "name": "Careem",
+      "address": "no-reply@careem.com"
+    },
+    "subject": "Your Careem verification code",
+    "date": "2026-11-15T09:00:00+04:00",
+    "text": "Your Careem code is 5531. Do not share this code. It expires in 10 minutes.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-26",
+    "from": {
+      "name": "HDFC Bank",
+      "address": "alerts@hdfcbank.net"
+    },
+    "subject": "OTP for transaction",
+    "date": "2026-10-25T13:00:00+05:30",
+    "text": "OTP is 339120 for txn of INR 614.50 at ZOMATO on HDFC Bank card ending 0144. Valid till 13:10. Do not share OTP for security reasons.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-27",
+    "from": {
+      "name": "PayPal",
+      "address": "service@paypal.com"
+    },
+    "subject": "Your security code",
+    "date": "2026-11-17T08:00:00-05:00",
+    "text": "PayPal: Your security code is 802114. It expires in 10 minutes. Don't share this code with anyone.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-28",
+    "from": {
+      "name": "Netflix",
+      "address": "info@account.netflix.com"
+    },
+    "subject": "Your payment was declined",
+    "date": "2026-11-14T09:05:00+04:00",
+    "text": "Hi Aisha L.,\n\nWe couldn't process your payment of AED 56.00 for your Standard plan.\nPlease update your payment information to keep watching.\n\nUpdate payment method\n\nThe Netflix team",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-29",
+    "from": {
+      "name": "ADCB",
+      "address": "adcbalerts@adcb.com"
+    },
+    "subject": "Transaction declined",
+    "date": "2026-11-16T22:30:00+04:00",
+    "text": "Your ADCB Credit Card XXX4402 transaction of AED 2,400.00 at SHARAF DG was declined due to insufficient limit on 16-Nov-2026. Call 600502030 for help.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-30",
+    "from": {
+      "name": "Spotify",
+      "address": "no-reply@spotify.com"
+    },
+    "subject": "Your payment didn't go through",
+    "date": "2026-11-18T08:10:00+05:30",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#1db954;color:#fff;padding:16px;font-size:20px\">Payment failed</td></tr><tr><td style=\"padding:16px\">We'll try again in 3 days. Update your UPI AutoPay mandate to avoid losing Premium.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Plan</td><td style=\"padding:6px 12px;text-align:right\"><b>Premium Family</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount</td><td style=\"padding:6px 12px;text-align:right\"><b>₹179.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Attempted</td><td style=\"padding:6px 12px;text-align:right\"><b>18/11/2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Spotify India LLP</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-31",
+    "from": {
+      "name": "Anthropic, PBC",
+      "address": "invoice+statements@mail.anthropic.com"
+    },
+    "subject": "Action required: payment failed",
+    "date": "2026-12-09T07:05:00+00:00",
+    "text": "We were unable to charge your card for Claude Pro ($20.00).\n\nYour card ending 5521 was declined. Please update your payment method within 7 days to keep your subscription.\n\nAnthropic, PBC",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-32",
+    "from": {
+      "name": "Uber",
+      "address": "noreply@uber.com"
+    },
+    "subject": "Problem with your payment",
+    "date": "2026-11-22T23:10:00+04:00",
+    "text": "We couldn't charge AED 31.40 for your trip on Nov 22 to Mastercard ••••0907.\nPlease add a new payment method to keep riding. Your account will be on hold until the balance is settled.\nUber",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-33",
+    "from": {
+      "name": "Canva",
+      "address": "no-reply@canva.com"
+    },
+    "subject": "Your Canva Pro trial ends tomorrow",
+    "date": "2026-11-10T09:00:00+00:00",
+    "text": "Hi Leila,\n\nYour free Canva Pro trial ends tomorrow. You haven't added a payment method, so you won't be charged - your account will simply move back to Canva Free.\n\nWant to keep Pro? Upgrade for $14.99/month.\n\nCanva",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-34",
+    "from": {
+      "name": "Cursor",
+      "address": "hi@cursor.com"
+    },
+    "subject": "Your Pro trial has ended",
+    "date": "2026-11-23T17:00:00+00:00",
+    "text": "Your two-week Pro trial has ended and you've been moved to the Hobby plan. No charge was made.\n\nUpgrade any time for $20/month to get unlimited completions.\n\nAnysphere, Inc.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-35",
+    "from": {
+      "name": "STARZPLAY",
+      "address": "noreply@starzplay.com"
+    },
+    "subject": "Your free trial is over",
+    "date": "2026-11-29T12:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#00a0e9;color:#fff;padding:16px;font-size:20px\">We miss you already</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Trial ended</td><td style=\"padding:6px 12px;text-align:right\"><b>29 Nov 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Charged</td><td style=\"padding:6px 12px;text-align:right\"><b>Nothing - no card on file</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Resubscribe</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 19.99/month</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">STARZPLAY Arabia</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-36",
+    "from": {
+      "name": "Netflix",
+      "address": "info@account.netflix.com"
+    },
+    "subject": "An update on your Netflix price",
+    "date": "2026-11-25T10:00:00+04:00",
+    "text": "Hi Aisha L.,\n\nWe're updating our prices. Starting with your billing date on or after 14 January 2027, your Standard plan will cost AED 63.00/month (currently AED 56.00).\n\nYou don't need to do anything. If you'd like to change plans, visit your Account.\n\nThe Netflix team",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-37",
+    "from": {
+      "name": "Spotify",
+      "address": "no-reply@spotify.com"
+    },
+    "subject": "Changes to your Premium price",
+    "date": "2026-11-26T10:00:00+00:00",
+    "text": "Hi Tom,\n\nFrom your next billing date after 1 January 2027, Premium Individual will cost £12.99/month instead of £11.99. You'll see the new price on your bill from February.\n\nSpotify AB",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-38",
+    "from": {
+      "name": "du",
+      "address": "info@du.ae"
+    },
+    "subject": "Your plan price is changing",
+    "date": "2026-12-01T09:00:00+04:00",
+    "text": "Dear customer,\n\nFrom 1 February 2027, the monthly fee of your Power Plan 300 will change from AED 350.00 to AED 375.00 (excluding VAT). Your benefits stay the same.\n\ndu",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-39",
+    "from": {
+      "name": "Dropbox",
+      "address": "no-reply@dropbox.com"
+    },
+    "subject": "Your Dropbox Plus price will increase",
+    "date": "2026-12-02T07:00:00+01:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#0061ff;color:#fff;padding:16px;font-size:20px\">Price update</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Current price</td><td style=\"padding:6px 12px;text-align:right\"><b>11,99 € / month</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">New price</td><td style=\"padding:6px 12px;text-align:right\"><b>12,99 € / month</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Effective from</td><td style=\"padding:6px 12px;text-align:right\"><b>28.01.2027</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Dropbox International Unlimited Company</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-40",
+    "from": {
+      "name": "Al Futtaim Toyota Service",
+      "address": "service@alfuttaim.ae"
+    },
+    "subject": "Your service estimate - RAV4",
+    "date": "2026-11-11T11:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#eb0a1e;color:#fff;padding:16px;font-size:20px\">Service estimate</td></tr><tr><td style=\"padding:16px\">Please approve the estimate to book your appointment.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Estimate no.</td><td style=\"padding:6px 12px;text-align:right\"><b>EST-118204</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Vehicle</td><td style=\"padding:6px 12px;text-align:right\"><b>Toyota RAV4 2023</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">40,000 km service</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 1,150.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Brake pads (front)</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 680.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">VAT</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 91.50</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Estimated total</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 1,921.50</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Valid until</td><td style=\"padding:6px 12px;text-align:right\"><b>25/11/2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">This is not an invoice.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-41",
+    "from": {
+      "name": "AXA Insurance",
+      "address": "quotes@axa-gulf.com"
+    },
+    "subject": "Your home insurance quote",
+    "date": "2026-11-19T15:00:00+04:00",
+    "text": "Dear customer,\n\nThank you for requesting a quote.\n\nQuote reference: HQ-26-55120\nCover: Home contents, AED 150,000\nAnnual premium: AED 640.00\nQuote valid until: 19/12/2026\n\nBuy online to activate your cover. No payment has been taken.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-42",
+    "from": {
+      "name": "Movers.ae",
+      "address": "quotes@movers-example.ae"
+    },
+    "subject": "Quotation for your move on 12 Dec",
+    "date": "2026-11-28T10:00:00+04:00",
+    "text": "Hello Joel,\n\nAs discussed, please find our quotation:\n\n2BR apartment, Dubai Hills to Arabian Ranches\nPacking + transport + unpacking: AED 2,800.00\nInsurance (optional): AED 150.00\nTotal quotation: AED 2,950.00\n\nA 20% deposit confirms the booking. Quotation valid 7 days.\nSwift Move Packers LLC",
+    "html": null,
+    "attachments": [
+      "Quotation_SM-2291.pdf"
+    ],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-43",
+    "from": {
+      "name": "Booking.com",
+      "address": "noreply@booking.com"
+    },
+    "subject": "Your booking is confirmed at Jumeirah Beach Hostel",
+    "date": "2026-11-06T14:00:00+04:00",
+    "text": "Thanks, Ravi! Your booking in Dubai is confirmed.\n\nSeaside Pods Jumeirah\nCheck-in: Fri 12 Dec 2026  Check-out: Sun 14 Dec 2026\nConfirmation number: 3901.772.410\n\nPrice: AED 540\nYou'll pay at the property. No payment has been taken.\nFree cancellation until 10 Dec 2026.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-44",
+    "from": {
+      "name": "Agoda",
+      "address": "no-reply@agoda.com"
+    },
+    "subject": "Booking confirmation - Pay at the hotel",
+    "date": "2026-11-12T10:00:00+05:30",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#5392f9;color:#fff;padding:16px;font-size:20px\">Booking ID 1188402291</td></tr><tr><td style=\"padding:16px\">Your booking is confirmed. Your card will not be charged now.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Hotel</td><td style=\"padding:6px 12px;text-align:right\"><b>Taj Fort Aguada, Goa</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Check-in</td><td style=\"padding:6px 12px;text-align:right\"><b>26 Dec 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Check-out</td><td style=\"padding:6px 12px;text-align:right\"><b>29 Dec 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total</td><td style=\"padding:6px 12px;text-align:right\"><b>₹48,600</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment</td><td style=\"padding:6px 12px;text-align:right\"><b>Pay at the hotel</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Agoda Company Pte. Ltd.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-45",
+    "from": {
+      "name": "Expedia",
+      "address": "expedia@eg.expedia.com"
+    },
+    "subject": "Your reservation is booked (pay later)",
+    "date": "2026-11-20T08:00:00-05:00",
+    "text": "Your hotel is booked. Itinerary # 72118840331\n\nHyatt Place New York Midtown\nJan 15 - Jan 18, 2027\nTotal: $812.40, due at the property\n\nNothing has been charged. You'll pay the hotel directly at check-in.\nExpedia, Inc.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-46",
+    "from": {
+      "name": "Google Chat",
+      "address": "chat-noreply@google.com"
+    },
+    "subject": "Omar mentioned you in Flat 1204",
+    "date": "2026-11-11T21:30:00+04:00",
+    "text": "Omar Siddiqui in Flat 1204:\n\n\"@you here's the talabat receipt from tonight, your share is 20.50\n---\nOrder TB-492019374 · Shawarma Station\nTotal paid AED 61.50\"\n\nReply in Google Chat\nYou're receiving this because you were mentioned.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-47",
+    "from": {
+      "name": "Slack",
+      "address": "notification@slack.com"
+    },
+    "subject": "[Slack] New message from Hana in #team-lunch",
+    "date": "2026-11-14T13:40:00+04:00",
+    "text": null,
+    "html": "<html><body><p><b>Hana Rahimi</b> posted in <b>#team-lunch</b>:</p>\n<blockquote>Forwarding the Deliveroo receipt so we can split it 🙏<br>\nOrder #D7-1180-552 · Poke &amp; Co<br>Total AED 88.00 · Charged to Apple Pay</blockquote>\n<p><a href=\"#\">Reply in Slack</a></p>\n<p style=\"font-size:11px;color:#888\">You're getting this email because you have notifications on for #team-lunch.</p></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-48",
+    "from": {
+      "name": "Splitwise",
+      "address": "hello@splitwise.com"
+    },
+    "subject": "Meera added \"Poke dinner\" in Office Lunch",
+    "date": "2026-11-14T14:00:00+04:00",
+    "text": "Meera added \"Poke dinner\" in \"Office Lunch\".\n\nTotal: AED 88.00\nPaid by Meera. You owe AED 44.00.\n\nThis expense was recorded on 14 Nov 2026. Settle up in Splitwise.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-49",
+    "from": {
+      "name": "Interactive Brokers",
+      "address": "donotreply@interactivebrokers.com"
+    },
+    "subject": "Trade confirmation",
+    "date": "2026-11-17T22:00:00+00:00",
+    "text": "Trade Confirmation for account U8821044\n\nBought 10 VWRA @ USD 142.18 on LSEETF\nTrade date: 17-Nov-2026\nCommission: USD 1.70\nNet amount: USD 1,423.50\n\nInteractive Brokers (U.K.) Limited",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-50",
+    "from": {
+      "name": "Sarwa",
+      "address": "notifications@sarwa.co"
+    },
+    "subject": "Your deposit of AED 5,000 has been invested",
+    "date": "2026-11-19T10:00:00+04:00",
+    "text": "Hi Nadia,\n\nYour deposit of AED 5,000.00 has arrived and been invested in your Moderate portfolio on 19 Nov 2026.\n\nPortfolio value: AED 48,210.33\n\nSarwa Digital Wealth (Capital) Limited",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-51",
+    "from": {
+      "name": "Binance",
+      "address": "do-not-reply@ses.binance.com"
+    },
+    "subject": "[Binance] Deposit Successful",
+    "date": "2026-11-21T03:00:00+00:00",
+    "text": "Deposit Successful\n\nYour deposit of 250.00 USDT is now available in your Binance account.\nNetwork: TRC20\nTime: 2026-11-21 02:58:13 (UTC)\n\nBinance",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-52",
+    "from": {
+      "name": "Zerodha",
+      "address": "noreply@zerodha.net"
+    },
+    "subject": "Contract note for 20-Nov-2026",
+    "date": "2026-11-20T19:00:00+05:30",
+    "text": "Dear investor,\n\nPlease find attached your contract note for trades on 20-Nov-2026.\n\nBought 15 NIFTYBEES @ ₹284.10\nNet obligation: ₹4,261.50 (debit)\n\nZerodha Broking Ltd.",
+    "html": null,
+    "attachments": [
+      "CN_20112026.pdf"
+    ],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-53",
+    "from": {
+      "name": "Coinbase",
+      "address": "no-reply@coinbase.com"
+    },
+    "subject": "You sold 0.0021 BTC",
+    "date": "2026-11-26T14:00:00+00:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#0052ff;color:#fff;padding:16px;font-size:20px\">Sell order completed</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Amount</td><td style=\"padding:6px 12px;text-align:right\"><b>0.0021 BTC</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Price</td><td style=\"padding:6px 12px;text-align:right\"><b>£71,420.00 / BTC</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total</td><td style=\"padding:6px 12px;text-align:right\"><b>£149.98</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Fee</td><td style=\"padding:6px 12px;text-align:right\"><b>£2.24</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Deposited to</td><td style=\"padding:6px 12px;text-align:right\"><b>GBP wallet</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Coinbase Europe Limited</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-54",
+    "from": {
+      "name": "Emirates NBD",
+      "address": "alerts@emiratesnbd.com"
+    },
+    "subject": "New beneficiary added",
+    "date": "2026-11-18T11:00:00+04:00",
+    "text": "Dear Customer,\nA new beneficiary NADIA K HADDAD (IBAN ending 3381) was added to your Emirates NBD account on 18/11/2026 11:00. If this was not you, call 600540000 immediately.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-55",
+    "from": {
+      "name": "FAB",
+      "address": "alerts@bankfab.com"
+    },
+    "subject": "تسجيل دخول جديد",
+    "date": "2026-11-22T07:40:00+04:00",
+    "text": "تم تسجيل الدخول إلى الخدمات المصرفية عبر الهاتف من جهاز جديد بتاريخ 22/11/2026 07:39.\nA new device signed in to FAB Mobile on 22/11/2026 07:39. If this wasn't you, call 600525500.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-56",
+    "from": {
+      "name": "RAKBANK",
+      "address": "alerts@rakbank.ae"
+    },
+    "subject": "Card temporarily blocked",
+    "date": "2026-11-27T19:00:00+04:00",
+    "text": "Dear Customer, your RAKBANK Credit Card XXXX1124 has been temporarily blocked after 3 incorrect PIN attempts. Your available limit is AED 4,881.00. Call 04-2130000 to unblock.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-57",
+    "from": {
+      "name": "Mashreq",
+      "address": "mashreqalerts@mashreq.com"
+    },
+    "subject": "Your credit limit has been increased",
+    "date": "2026-11-30T10:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#ff6600;color:#fff;padding:16px;font-size:20px\">Good news</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Card</td><td style=\"padding:6px 12px;text-align:right\"><b>Cashback Card ending 3011</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Old limit</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 15,000</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">New limit</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 25,000</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Effective</td><td style=\"padding:6px 12px;text-align:right\"><b>30 Nov 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Mashreq Bank PSC</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-58",
+    "from": {
+      "name": "Namshi",
+      "address": "orders@namshi.com"
+    },
+    "subject": "Your order #NM-7720190 has been cancelled",
+    "date": "2026-11-20T09:00:00+04:00",
+    "text": "Hi Huda,\n\nYour order #NM-7720190 (Nike Dunk Low, AED 429.00) was cancelled before it shipped, as requested.\nYou paid by cash on delivery, so no charge was made.\n\nNamshi",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-59",
+    "from": {
+      "name": "Emirates Skywards",
+      "address": "skywards@e.emirates.email"
+    },
+    "subject": "You've earned 4,312 Miles",
+    "date": "2026-11-03T08:00:00+04:00",
+    "text": "Your Skywards statement\n\nMiles earned this month: 4,312\nFlight EK 0602 DXB-KHI: 1,812 Miles\nPartner (Careem, Mastercard): 2,500 Miles\nMiles balance: 58,220 (worth about AED 1,200 in Cash+Miles)\n\nEmirates Skywards",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "judge-neg-60",
+    "from": {
+      "name": "talabat",
+      "address": "feedback@talabat.com"
+    },
+    "subject": "How was your order from Shawarma Station?",
+    "date": "2026-11-12T10:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#ff5a00;color:#fff;padding:16px;font-size:20px\">Rate your order</td></tr><tr><td style=\"padding:16px\">Tell us how we did. Rate and get AED 5 off your next order over AED 50.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order</td><td style=\"padding:6px 12px;text-align:right\"><b>TB-492019374</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Restaurant</td><td style=\"padding:6px 12px;text-align:right\"><b>Shawarma Station - JVC</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Your rating</td><td style=\"padding:6px 12px;text-align:right\"><b>★★★★★</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">talabat</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  }
+]

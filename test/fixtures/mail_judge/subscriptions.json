@@ -1,0 +1,306 @@
+[
+  {
+    "id": "judge-sub-01",
+    "from": {
+      "name": "OpenAI",
+      "address": "noreply@tm.openai.com"
+    },
+    "subject": "Your ChatGPT Plus subscription has been renewed",
+    "date": "2026-11-01T05:10:00+00:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#10a37f;color:#fff;padding:16px;font-size:20px\">Receipt from OpenAI</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Receipt number</td><td style=\"padding:6px 12px;text-align:right\"><b>2291-4471-0082</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date paid</td><td style=\"padding:6px 12px;text-align:right\"><b>November 1, 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">ChatGPT Plus Subscription, Nov 1 - Dec 1, 2026</td><td style=\"padding:6px 12px;text-align:right\"><b>$20.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total</td><td style=\"padding:6px 12px;text-align:right\"><b>$20.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount paid</td><td style=\"padding:6px 12px;text-align:right\"><b>$20.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment method</td><td style=\"padding:6px 12px;text-align:right\"><b>Mastercard - 0907</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">OpenAI, LLC</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "OpenAI",
+      "amount": "20.00",
+      "currency": "USD",
+      "date": "2026-11-01"
+    }
+  },
+  {
+    "id": "judge-sub-02",
+    "from": {
+      "name": "Anthropic, PBC",
+      "address": "invoice+statements@mail.anthropic.com"
+    },
+    "subject": "Your receipt from Anthropic, PBC #2610-8812",
+    "date": "2026-11-09T07:00:00+00:00",
+    "text": "Receipt from Anthropic, PBC\nReceipt #2610-8812\n\nAmount paid: $20.00\nDate paid: November 9, 2026\nPayment method: Visa - 5521\n\nClaude Pro (monthly)   Nov 9 - Dec 9, 2026   $20.00\nTotal                                        $20.00\n\nQuestions? Visit our support center.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Anthropic",
+      "amount": "20.00",
+      "currency": "USD",
+      "date": "2026-11-09"
+    }
+  },
+  {
+    "id": "judge-sub-03",
+    "from": {
+      "name": "Netflix",
+      "address": "info@account.netflix.com"
+    },
+    "subject": "Your Netflix membership has been renewed",
+    "date": "2026-11-14T09:00:00+04:00",
+    "text": "Hi Aisha L.,\n\nThanks for being a member. We've charged your payment method for your monthly plan.\n\nPlan: Standard\nAmount: AED 56.00\nBilling date: 14 November 2026\nNext billing date: 14 December 2026\nPayment method: Visa ending in 1180\n\nThe Netflix team",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Netflix",
+      "amount": "56.00",
+      "currency": "AED",
+      "date": "2026-11-14"
+    }
+  },
+  {
+    "id": "judge-sub-04",
+    "from": {
+      "name": "OSN+",
+      "address": "noreply@osnplus.com"
+    },
+    "subject": "Payment successful - OSN+",
+    "date": "2026-11-05T12:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#5a2d82;color:#fff;padding:16px;font-size:20px\">Your subscription is active</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Plan</td><td style=\"padding:6px 12px;text-align:right\"><b>OSN+ Monthly</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount charged</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 35.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date</td><td style=\"padding:6px 12px;text-align:right\"><b>05/11/2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Renews on</td><td style=\"padding:6px 12px;text-align:right\"><b>05/12/2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Card</td><td style=\"padding:6px 12px;text-align:right\"><b>Mastercard ****4471</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">OSN Streaming Ltd</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "OSN+",
+      "amount": "35.00",
+      "currency": "AED",
+      "date": "2026-11-05"
+    }
+  },
+  {
+    "id": "judge-sub-05",
+    "from": {
+      "name": "Shahid",
+      "address": "no-reply@shahid.net"
+    },
+    "subject": "تم تجديد اشتراكك في شاهد VIP",
+    "date": "2026-11-10T20:00:00+04:00",
+    "text": "مرحباً،\n\nتم تجديد اشتراكك في شاهد VIP بنجاح.\n\nالمبلغ: 29.99 درهم\nتاريخ التجديد: 10/11/2026\nالتجديد القادم: 10/12/2026\n\nYour Shahid VIP subscription was renewed: AED 29.99 on 10/11/2026.\n\nMBC Group",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Shahid",
+      "amount": "29.99",
+      "currency": "AED",
+      "date": "2026-11-10"
+    }
+  },
+  {
+    "id": "judge-sub-06",
+    "from": {
+      "name": "Spotify",
+      "address": "no-reply@spotify.com"
+    },
+    "subject": "Your Spotify Premium receipt",
+    "date": "2026-11-18T08:00:00+05:30",
+    "text": "Spotify Premium Family\n\nReceipt\nDate: 18/11/2026\nOrder ID: P4J91W2KQ0\n\nPremium Family (1 month)    ₹179.00\nTotal (incl. GST)           ₹179.00\nPaid with UPI AutoPay\n\nYour next payment is on 18/12/2026.\nSpotify India LLP",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Spotify",
+      "amount": "179.00",
+      "currency": "INR",
+      "date": "2026-11-18"
+    }
+  },
+  {
+    "id": "judge-sub-07",
+    "from": {
+      "name": "Apple",
+      "address": "no_reply@email.apple.com"
+    },
+    "subject": "Your subscription renewal receipt",
+    "date": "2026-11-20T10:30:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#000;color:#fff;padding:16px;font-size:20px\">Receipt</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">DATE</td><td style=\"padding:6px 12px;text-align:right\"><b>20 Nov 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">ORDER ID</td><td style=\"padding:6px 12px;text-align:right\"><b>MQ8ZT3PV0D</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">iCloud+ with 200 GB (Monthly)</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 10.99</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Renews 20 Dec 2026</td><td style=\"padding:6px 12px;text-align:right\"><b></b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">TOTAL</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 10.99</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Apple Distribution International Ltd.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Apple",
+      "amount": "10.99",
+      "currency": "AED",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "id": "judge-sub-08",
+    "from": {
+      "name": "Google Payments",
+      "address": "payments-noreply@google.com"
+    },
+    "subject": "Your Google One Premium subscription receipt",
+    "date": "2026-11-23T09:00:00+04:00",
+    "text": "Google One\n\nThanks for your purchase. You'll be charged automatically each month.\n\nOrder number: GPA.3381-1170-5520-44192\nOrder date: Nov 23, 2026\n\nGoogle One Premium (2 TB)   AED 36.99/month\nTotal: AED 36.99\n\nPayment method: Mastercard-4471",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Google One",
+      "amount": "36.99",
+      "currency": "AED",
+      "date": "2026-11-23"
+    }
+  },
+  {
+    "id": "judge-sub-09",
+    "from": {
+      "name": "Tesla",
+      "address": "no-reply@tesla.com"
+    },
+    "subject": "Premium Connectivity renewed",
+    "date": "2026-11-26T11:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#171a20;color:#fff;padding:16px;font-size:20px\">Premium Connectivity</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Vehicle</td><td style=\"padding:6px 12px;text-align:right\"><b>Model 3 ...4821</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Subscription</td><td style=\"padding:6px 12px;text-align:right\"><b>Premium Connectivity (monthly)</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 39.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Billing date</td><td style=\"padding:6px 12px;text-align:right\"><b>Nov 26, 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Next billing date</td><td style=\"padding:6px 12px;text-align:right\"><b>Dec 26, 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment</td><td style=\"padding:6px 12px;text-align:right\"><b>Visa •••• 1180</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Tesla Motors Netherlands B.V.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Tesla",
+      "amount": "39.00",
+      "currency": "AED",
+      "date": "2026-11-26"
+    }
+  },
+  {
+    "id": "judge-sub-10",
+    "from": {
+      "name": "Fitness First",
+      "address": "membership@fitnessfirst.ae"
+    },
+    "subject": "Monthly membership payment received",
+    "date": "2026-12-01T07:00:00+04:00",
+    "text": "Dear Imran,\n\nYour monthly membership dues have been collected.\n\nClub: Fitness First - Dubai Marina Mall\nMembership: Platinum Monthly\nAmount: AED 399.00\nCollection date: 01/12/2026\nNext collection: 01/01/2027\n\nSee you at the club!\nLeejam Sports Co",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Fitness First",
+      "amount": "399.00",
+      "currency": "AED",
+      "date": "2026-12-01"
+    }
+  },
+  {
+    "id": "judge-sub-11",
+    "from": {
+      "name": "Financial Times",
+      "address": "subscriptions@ft.com"
+    },
+    "subject": "Your FT subscription has renewed",
+    "date": "2026-11-11T08:00:00+00:00",
+    "text": "Dear subscriber,\n\nYour Standard Digital subscription has renewed today.\n\nRenewal date: 11 November 2026\nAmount: £59.00\nBilling frequency: Monthly\nCard: Amex ending 31005\n\nThe Financial Times Ltd",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Financial Times",
+      "amount": "59.00",
+      "currency": "GBP",
+      "date": "2026-11-11"
+    }
+  },
+  {
+    "id": "judge-sub-12",
+    "from": {
+      "name": "GitHub",
+      "address": "noreply@github.com"
+    },
+    "subject": "[GitHub] Payment receipt for nadiak",
+    "date": "2026-11-15T03:00:00+00:00",
+    "text": "We received payment for your GitHub.com subscription. Thanks for your business!\n\nQuestions? Visit https://github.com/contact\n\n------------------------------------\nGITHUB RECEIPT - PERSONAL SUBSCRIPTION - nadiak\n\nDate: 2026-11-15\nTransaction ID: 7HQ0281AE\n\nCopilot Pro: $10.00 USD (monthly)\nTotal: $10.00 USD\nCharged to: Visa (4***********5521)\n------------------------------------",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "GitHub",
+      "amount": "10.00",
+      "currency": "USD",
+      "date": "2026-11-15"
+    }
+  },
+  {
+    "id": "judge-sub-13",
+    "from": {
+      "name": "Midjourney",
+      "address": "billing@midjourney.com"
+    },
+    "subject": "Your receipt from Midjourney Inc",
+    "date": "2026-11-21T16:00:00+00:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#000;color:#fff;padding:16px;font-size:20px\">Midjourney Inc</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Receipt #</td><td style=\"padding:6px 12px;text-align:right\"><b>1402-3388</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date paid</td><td style=\"padding:6px 12px;text-align:right\"><b>Nov 21, 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Standard Plan (monthly)</td><td style=\"padding:6px 12px;text-align:right\"><b>$30.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount paid</td><td style=\"padding:6px 12px;text-align:right\"><b>$30.00</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Midjourney Inc, San Francisco</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Midjourney",
+      "amount": "30.00",
+      "currency": "USD",
+      "date": "2026-11-21"
+    }
+  },
+  {
+    "id": "judge-sub-14",
+    "from": {
+      "name": "Gulf News",
+      "address": "subscriptions@gulfnews.com"
+    },
+    "subject": "Gulf News+ annual subscription renewed",
+    "date": "2026-10-31T09:00:00+04:00",
+    "text": "Dear reader,\n\nThank you for staying with Gulf News+.\nYour annual digital subscription renewed on 31/10/2026.\nAmount charged: AED 199.00 (incl. VAT)\nValid until: 31/10/2027\n\nAl Nisr Publishing LLC",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Gulf News",
+      "amount": "199.00",
+      "currency": "AED",
+      "date": "2026-10-31"
+    }
+  },
+  {
+    "id": "judge-sub-15",
+    "from": {
+      "name": "Dropbox",
+      "address": "no-reply@dropbox.com"
+    },
+    "subject": "Your Dropbox Plus receipt",
+    "date": "2026-11-28T07:00:00+01:00",
+    "text": "Thanks for renewing Dropbox Plus.\n\nReceipt for 28.11.2026\nDropbox Plus (monthly)     11,99 €\nVAT included\nTotal                      11,99 €\nPaid with Visa ending 2210\n\nDropbox International Unlimited Company",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Dropbox",
+      "amount": "11.99",
+      "currency": "EUR",
+      "date": "2026-11-28"
+    }
+  },
+  {
+    "id": "judge-sub-16",
+    "from": {
+      "name": "Anghami",
+      "address": "noreply@anghami.com"
+    },
+    "subject": "Anghami Plus renewed",
+    "date": "2026-11-30T15:00:00+03:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#8c2bff;color:#fff;padding:16px;font-size:20px\">Payment confirmation</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Plan</td><td style=\"padding:6px 12px;text-align:right\"><b>Anghami Plus Monthly</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount</td><td style=\"padding:6px 12px;text-align:right\"><b>BHD 1.500</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date</td><td style=\"padding:6px 12px;text-align:right\"><b>30 Nov 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Next renewal</td><td style=\"padding:6px 12px;text-align:right\"><b>30 Dec 2026</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Anghami FZ LLC</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Anghami",
+      "amount": "1.50",
+      "currency": "BHD",
+      "date": "2026-11-30"
+    }
+  }
+]

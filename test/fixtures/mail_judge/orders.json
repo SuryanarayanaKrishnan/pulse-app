@@ -1,0 +1,230 @@
+[
+  {
+    "id": "judge-ord-01",
+    "from": {
+      "name": "Amazon.ae",
+      "address": "order-update@amazon.ae"
+    },
+    "subject": "Your Amazon.ae order #403-8817720-1194418",
+    "date": "2026-11-04T10:12:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#232f3e;color:#fff;padding:16px;font-size:20px\">Thanks for your order, Rania!</td></tr><tr><td style=\"padding:16px\">We'll let you know when your items ship. Arriving Thursday.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order #</td><td style=\"padding:6px 12px;text-align:right\"><b>403-8817720-1194418</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Order date</td><td style=\"padding:6px 12px;text-align:right\"><b>4 November 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Anker 735 charger (GaNPrime 65W)</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 159.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">USB-C cable 2m</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 60.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Shipping</td><td style=\"padding:6px 12px;text-align:right\"><b>FREE</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Order total</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 219.00</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Amazon.ae, Dubai</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Amazon",
+      "amount": "219.00",
+      "currency": "AED",
+      "date": "2026-11-04"
+    }
+  },
+  {
+    "id": "judge-ord-02",
+    "from": {
+      "name": "noon",
+      "address": "no-reply@noon.com"
+    },
+    "subject": "Order confirmed: N26119048832",
+    "date": "2026-11-06T22:10:00+04:00",
+    "text": "Your order is confirmed!\n\nHi Saeed, thanks for shopping on noon.\n\nOrder N26119048832 | 06 Nov 2026\n\nSamsung Galaxy Buds3 Pro            AED 649.00\nPhilips Air Fryer XL HD9270         AED 699.00\nShipping                            AED 0.00\nCOD fee                             AED 1.00\n\nOrder total (inc. VAT)              AED 1,349.00\nPayment: Cash on delivery\n\nEstimated delivery: Sat, 8 Nov",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "noon",
+      "amount": "1349.00",
+      "currency": "AED",
+      "date": "2026-11-06"
+    }
+  },
+  {
+    "id": "judge-ord-03",
+    "from": {
+      "name": "Flipkart",
+      "address": "no-reply@flipkart.com"
+    },
+    "subject": "Your Flipkart order has been placed",
+    "date": "2026-10-20T11:45:00+05:30",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#2874f0;color:#fff;padding:16px;font-size:20px\">Order placed successfully</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order ID</td><td style=\"padding:6px 12px;text-align:right\"><b>OD330018842719920100</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Placed on</td><td style=\"padding:6px 12px;text-align:right\"><b>Tue, 20 Oct 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">boAt Airdopes 311 Pro</td><td style=\"padding:6px 12px;text-align:right\"><b>₹1,799</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">boAt Wave smartwatch</td><td style=\"padding:6px 12px;text-align:right\"><b>₹1,199</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Coupon (FESTIVE500)</td><td style=\"padding:6px 12px;text-align:right\"><b>-₹499</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Delivery</td><td style=\"padding:6px 12px;text-align:right\"><b>Free</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount payable</td><td style=\"padding:6px 12px;text-align:right\"><b>₹2,499</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Flipkart Internet Pvt Ltd</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Flipkart",
+      "amount": "2499.00",
+      "currency": "INR",
+      "date": "2026-10-20"
+    }
+  },
+  {
+    "id": "judge-ord-04",
+    "from": {
+      "name": "Amazon.co.uk",
+      "address": "auto-confirm@amazon.co.uk"
+    },
+    "subject": "Your Amazon.co.uk order of \"Le Creuset Cast Iron...\"",
+    "date": "2026-11-13T09:30:00+00:00",
+    "text": "Hello Olivia,\n\nThank you for shopping with us. We'll send a confirmation when your item ships.\n\nOrder #206-5517392-8803321\nPlaced on Friday, 13 November 2026\n\nLe Creuset Signature Cast Iron Round Casserole, 24 cm\nSold by: Amazon EU S.a.r.l., UK Branch\n£189.99\n\nOrder Total: £189.99\n\nArriving: Monday, 16 November",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Amazon",
+      "amount": "189.99",
+      "currency": "GBP",
+      "date": "2026-11-13"
+    }
+  },
+  {
+    "id": "judge-ord-05",
+    "from": {
+      "name": "IKEA",
+      "address": "noreply@ikea.ae"
+    },
+    "subject": "Thank you for your order 1180044327",
+    "date": "2026-11-15T16:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#0058a3;color:#fff;padding:16px;font-size:20px\">Your IKEA order</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order number</td><td style=\"padding:6px 12px;text-align:right\"><b>1180044327</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Order date</td><td style=\"padding:6px 12px;text-align:right\"><b>15.11.2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">KALLAX shelving unit 147x147</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 495.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">MALM bed frame 160x200</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 895.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Assembly service</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 450.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Home delivery</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 345.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total incl. VAT</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 2,185.00</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Al-Futtaim IKEA, Dubai Festival City</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "IKEA",
+      "amount": "2185.00",
+      "currency": "AED",
+      "date": "2026-11-15"
+    }
+  },
+  {
+    "id": "judge-ord-06",
+    "from": {
+      "name": "Etsy",
+      "address": "transaction@etsy.com"
+    },
+    "subject": "Your Etsy Purchase from LinenLoomStudio (3288104471)",
+    "date": "2026-11-17T08:05:00-05:00",
+    "text": "Hi there,\n\nYour order has been placed. LinenLoomStudio will ship it soon.\n\nOrder #3288104471\nNov 17, 2026\n\nStonewashed linen napkins, set of 6     $62.00\nShipping                                $18.00\nSales tax                               $6.40\nOrder total                             $86.40\n\nPaid with PayPal",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Etsy",
+      "amount": "86.40",
+      "currency": "USD",
+      "date": "2026-11-17"
+    }
+  },
+  {
+    "id": "judge-ord-07",
+    "from": {
+      "name": "Namshi",
+      "address": "orders@namshi.com"
+    },
+    "subject": "We've received your order #NM-7720184",
+    "date": "2026-11-19T20:30:00+04:00",
+    "text": "Thanks for your order, Huda!\n\nOrder number: NM-7720184\nOrder date: 19/11/2026\n\nAdidas Samba OG - 39 1/3       AED 399.00\nShipping                       AED 13.00\nGrand total                    AED 412.00\n\nPaid by card ending 2875\nDelivering to: Dubai, Al Nahda 1",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Namshi",
+      "amount": "412.00",
+      "currency": "AED",
+      "date": "2026-11-19"
+    }
+  },
+  {
+    "id": "judge-ord-08",
+    "from": {
+      "name": "Carrefour UAE",
+      "address": "noreply@mafcarrefour.com"
+    },
+    "subject": "Order confirmation - Carrefour",
+    "date": "2026-11-23T10:40:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#1e5bc6;color:#fff;padding:16px;font-size:20px\">Your order is confirmed</td></tr><tr><td style=\"padding:16px\">Final amount may change slightly for weighed items.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order</td><td style=\"padding:6px 12px;text-align:right\"><b>#410992218</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Placed</td><td style=\"padding:6px 12px;text-align:right\"><b>23 Nov 2026 10:36</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Delivery slot</td><td style=\"padding:6px 12px;text-align:right\"><b>Today, 2pm - 4pm</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Items (27)</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 318.15</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Delivery fee</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 9.50</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Estimated total</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 327.65</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Majid Al Futtaim Retail</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Carrefour",
+      "amount": "327.65",
+      "currency": "AED",
+      "date": "2026-11-23"
+    }
+  },
+  {
+    "id": "judge-ord-09",
+    "from": {
+      "name": "Zalando",
+      "address": "info@service-mail.zalando.de"
+    },
+    "subject": "Danke für deine Bestellung",
+    "date": "2026-11-24T19:15:00+01:00",
+    "text": "Hallo Lena,\n\nvielen Dank für deine Bestellung bei Zalando.\n\nBestellnummer: 10106622873310\nBestelldatum: 24.11.2026\n\nLevi's 501 Original Jeans        99,95 €\nTommy Hilfiger Gürtel            30,00 €\nVersand                           0,00 €\nGesamtsumme                     129,95 €\n\nZahlungsart: Rechnung\nZalando SE, Berlin",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Zalando",
+      "amount": "129.95",
+      "currency": "EUR",
+      "date": "2026-11-24"
+    }
+  },
+  {
+    "id": "judge-ord-10",
+    "from": {
+      "name": "Lulu Hypermarket",
+      "address": "online@luluhypermarket.com"
+    },
+    "subject": "Your order LH-KW-55102 is confirmed",
+    "date": "2026-11-26T11:00:00+03:00",
+    "text": "Dear Fatima,\n\nThank you for shopping at Lulu Hypermarket Kuwait.\n\nOrder No: LH-KW-55102\nDate: 26-11-2026\n\nBasmati rice 10kg          KWD 6.250\nSunflower oil 3L           KWD 2.500\nFresh vegetables           KWD 4.000\nHousehold items            KWD 5.250\nDelivery                   KWD 0.750\nTotal                      KWD 18.750\n\nPayment: KNET",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Lulu",
+      "amount": "18.75",
+      "currency": "KWD",
+      "date": "2026-11-26"
+    }
+  },
+  {
+    "id": "judge-ord-11",
+    "from": {
+      "name": "Walmart.com",
+      "address": "help@walmart.com"
+    },
+    "subject": "Thanks for your order, Marcus",
+    "date": "2026-11-27T07:50:00-05:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#0071dc;color:#fff;padding:16px;font-size:20px\">Order received</td></tr><tr><td style=\"padding:16px\"></td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Order#</td><td style=\"padding:6px 12px;text-align:right\"><b>2000118-55428812</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Order date</td><td style=\"padding:6px 12px;text-align:right\"><b>Nov 27, 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">onn. 50&quot; 4K TV</td><td style=\"padding:6px 12px;text-align:right\"><b>$128.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Delivery</td><td style=\"padding:6px 12px;text-align:right\"><b>Free</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Est. tax</td><td style=\"padding:6px 12px;text-align:right\"><b>$15.27</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Total</td><td style=\"padding:6px 12px;text-align:right\"><b>$143.27</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Walmart Inc.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Walmart",
+      "amount": "143.27",
+      "currency": "USD",
+      "date": "2026-11-27"
+    }
+  },
+  {
+    "id": "judge-ord-12",
+    "from": {
+      "name": "Instashop",
+      "address": "orders@instashop.ae"
+    },
+    "subject": "Order placed with Al Maya Supermarket",
+    "date": "2026-12-02T18:25:00+04:00",
+    "text": "Your order has been placed!\n\nStore: Al Maya Supermarket - Sports City\nOrder ID: IS-8812094\n2 December 2026, 18:21\n\nItems subtotal      AED 89.80\nDelivery fee        AED 6.50\nTotal               AED 96.30\n\nPayment: Card ****5004",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "order",
+      "merchant": "Instashop",
+      "amount": "96.30",
+      "currency": "AED",
+      "date": "2026-12-02"
+    }
+  }
+]
