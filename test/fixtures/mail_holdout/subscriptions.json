@@ -1,0 +1,254 @@
+[
+  {
+    "id": "holdout-sub-001",
+    "from": {
+      "name": "Netflix",
+      "address": "info@account.netflix.com"
+    },
+    "subject": "Your Netflix membership has been renewed",
+    "date": "2026-11-14T06:30:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"NETFLIX\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<h2>Thanks for watching with us, Karim</h2>\n<p>We've received your payment for the Standard plan.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Plan</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Standard</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Billing date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">14 November 2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Amount</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 56.00 (VAT included)</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment method</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Visa •••• 4417</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Next billing date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">14 December 2026</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Netflix International B.V. Questions? Visit the Help Centre.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Netflix",
+      "amount": "56.00",
+      "currency": "AED",
+      "date": "2026-11-14"
+    }
+  },
+  {
+    "id": "holdout-sub-002",
+    "from": {
+      "name": "Google Payments",
+      "address": "payments-noreply@google.com"
+    },
+    "subject": "Your YouTube Premium Family receipt",
+    "date": "2026-12-01T03:02:00+04:00",
+    "attachments": [],
+    "text": "Google Play\n\nThanks for your continued membership.\n\nYouTube Premium Family (YouTube)\nMonthly subscription\nOrder number: GPA.3388-1102-9931-22014\nOrder date: 1 Dec 2026 03:02:11 GST\n\nItem price: AED 38.09\nVAT (5%): AED 1.90\nTotal: AED 39.99/month\n\nPayment method: Mastercard-2298\nAuto-renewing on 1 Jan 2027. Cancel anytime in Play Store > Subscriptions.",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "YouTube Premium",
+      "amount": "39.99",
+      "currency": "AED",
+      "date": "2026-12-01"
+    }
+  },
+  {
+    "id": "holdout-sub-003",
+    "from": {
+      "name": "Shahid",
+      "address": "noreply@shahid.net"
+    },
+    "subject": "تم تجديد اشتراكك في شاهد VIP",
+    "date": "2026-10-22T00:10:00+04:00",
+    "attachments": [],
+    "text": "مرحباً،\n\nتم تجديد اشتراكك في باقة شاهد VIP بنجاح.\n\nالمبلغ: 29.99 درهم إماراتي\nتاريخ التجديد: 22/10/2026\nالتجديد القادم: 22/11/2026\nوسيلة الدفع: بطاقة تنتهي بـ 0034\n\nشاهد - MBC Group",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Shahid",
+      "amount": "29.99",
+      "currency": "AED",
+      "date": "2026-10-22"
+    }
+  },
+  {
+    "id": "holdout-sub-004",
+    "from": {
+      "name": "OSN+",
+      "address": "billing@osnplus.com"
+    },
+    "subject": "Payment confirmation - OSN+ monthly",
+    "date": "2026-11-06T09:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"OSN+\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Hi there, your OSN+ subscription has been renewed.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Plan</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">OSN+ Monthly</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Amount charged</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">35.00 AED</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">06/11/2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Reference</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">OSN-RN-77120393</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">OSN Streaming Limited</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "OSN+",
+      "amount": "35.00",
+      "currency": "AED",
+      "date": "2026-11-06"
+    }
+  },
+  {
+    "id": "holdout-sub-005",
+    "from": {
+      "name": "Anghami",
+      "address": "billing@anghami.com"
+    },
+    "subject": "Your Anghami Plus receipt",
+    "date": "2026-09-25T12:01:00+04:00",
+    "attachments": [],
+    "text": "Anghami Plus renewed\n\nHey Layla, thanks for staying Plus!\n\nPlan: Anghami Plus Monthly\nCharged: AED 21.99 on Sep 25, 2026\nNext charge: Oct 25, 2026\nPayment: Visa ending 6621\n\nKeep listening!",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Anghami",
+      "amount": "21.99",
+      "currency": "AED",
+      "date": "2026-09-25"
+    }
+  },
+  {
+    "id": "holdout-sub-006",
+    "from": {
+      "name": "Disney+ Hotstar",
+      "address": "noreply@hotstar.com"
+    },
+    "subject": "Your Disney+ Hotstar Super subscription is renewed",
+    "date": "2026-10-30T07:45:00+05:30",
+    "attachments": [],
+    "text": "Hi,\nYour Disney+ Hotstar Super (Annual) membership has been renewed successfully.\n\nAmount: ₹899\nValid till: 29 Oct 2027\nTransaction ID: HS2610307789120\nPaid via: UPI AutoPay\n\nHappy streaming!",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Hotstar",
+      "amount": "899.00",
+      "currency": "INR",
+      "date": "2026-10-30"
+    }
+  },
+  {
+    "id": "holdout-sub-007",
+    "from": {
+      "name": "Notion",
+      "address": "team@makenotion.com"
+    },
+    "subject": "Your receipt from Notion Labs, Inc. #2281-4410",
+    "date": "2026-11-09T16:22:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ffffff;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Notion\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p style=\"font-size:13px;color:#777\">Receipt from Notion Labs, Inc.</p>\n<p style=\"font-size:32px\">$12.00</p><p>Paid November 9, 2026</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Receipt number</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">2281-4410</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Invoice number</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">B7A1C2D3-0012</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment method</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Mastercard - 2298</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Description</th><th align=\"left\" style=\"font-size:12px;color:#888\">Qty</th><th align=\"left\" style=\"font-size:12px;color:#888\">Amount</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Plus plan (per member, monthly) Nov 9 – Dec 9, 2026</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$12.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$12.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Amount paid</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$12.00</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Notion Labs, Inc. 2300 Harrison St, San Francisco</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Notion",
+      "amount": "12.00",
+      "currency": "USD",
+      "date": "2026-11-09"
+    }
+  },
+  {
+    "id": "holdout-sub-008",
+    "from": {
+      "name": "GitHub",
+      "address": "noreply@github.com"
+    },
+    "subject": "[GitHub] Payment Receipt for farid-dev",
+    "date": "2026-12-11T05:14:00+04:00",
+    "attachments": [],
+    "text": "We received payment for your GitHub.com subscription. Thanks for your business!\n\nQuestions? Visit https://github.com/contact\n\n------------------------------------\nGITHUB RECEIPT - PERSONAL SUBSCRIPTION - farid-dev\n\nDate:            2026-12-11 01:14AM UTC\nTransaction ID:  9XK2Q1HZ\nProduct:         GitHub Copilot Pro (monthly)\nAmount:          $10.00 USD\nCharged to:      Visa (4*** **** **** 4417)\n------------------------------------",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "GitHub",
+      "amount": "10.00",
+      "currency": "USD",
+      "date": "2026-12-11"
+    }
+  },
+  {
+    "id": "holdout-sub-009",
+    "from": {
+      "name": "Dropbox",
+      "address": "no-reply@dropbox.com"
+    },
+    "subject": "Your Dropbox Plus subscription has renewed",
+    "date": "2026-10-02T19:05:00+04:00",
+    "attachments": [],
+    "text": "Hi Samir,\n\nThanks for being a Dropbox Plus customer. Your yearly subscription has renewed and we've charged US$119.88 to your Visa ending in 0034.\n\nPlan: Dropbox Plus (yearly)\nBilling period: Oct 2, 2026 - Oct 1, 2027\nInvoice: INV-DBX-77012938\n\n- The Dropbox team",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Dropbox",
+      "amount": "119.88",
+      "currency": "USD",
+      "date": "2026-10-02"
+    }
+  },
+  {
+    "id": "holdout-sub-010",
+    "from": {
+      "name": "Microsoft",
+      "address": "microsoft-noreply@microsoft.com"
+    },
+    "subject": "Your Microsoft 365 Family subscription renewed",
+    "date": "2026-11-20T10:48:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#2f2f2f;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Microsoft\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>Thanks for renewing</h2><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Product</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Microsoft 365 Family</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Order number</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">8821003910</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Renewal date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">20/11/2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Subtotal</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 380.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Tax</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 19.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 399.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Billed to</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">PayPal (f***@mail.example)</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Microsoft Ireland Operations Ltd, One Microsoft Place, Dublin</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Microsoft 365",
+      "amount": "399.00",
+      "currency": "AED",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "id": "holdout-sub-011",
+    "from": {
+      "name": "Canva",
+      "address": "billing@canva.com"
+    },
+    "subject": "Canva Pro: payment received",
+    "date": "2026-09-17T11:20:00+05:30",
+    "attachments": [],
+    "text": "Hi Divya,\n\nThanks for your payment. Here are the details:\n\nSubscription: Canva Pro (Monthly)\nAmount: Rs 499.00 (incl. 18% GST)\nBilling date: Sep 17, 2026\nNext payment: Oct 17, 2026\nInvoice no: 04411299-0019\n\nCanva Pty Ltd",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "Canva",
+      "amount": "499.00",
+      "currency": "INR",
+      "date": "2026-09-17"
+    }
+  },
+  {
+    "id": "holdout-sub-012",
+    "from": {
+      "name": "talabat",
+      "address": "no-reply@talabat.com"
+    },
+    "subject": "Your talabat pro membership is renewed",
+    "date": "2026-12-04T13:30:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ff5a00;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"talabat\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>pro, renewed!</h2><p>Free delivery and exclusive deals for another month.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Membership</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">talabat pro monthly</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Charged</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 29</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">On</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">4 Dec 2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Next renewal</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">4 Jan 2027</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Talabat Services Co. LLC, Dubai</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "talabat",
+      "amount": "29.00",
+      "currency": "AED",
+      "date": "2026-12-04"
+    }
+  },
+  {
+    "id": "holdout-sub-013",
+    "from": {
+      "name": "LinkedIn",
+      "address": "billing-noreply@linkedin.com"
+    },
+    "subject": "Your LinkedIn Premium Career receipt",
+    "date": "2026-10-13T08:12:00+04:00",
+    "attachments": [],
+    "text": "Thank you for your purchase, Daniyal.\n\nPremium Career - Monthly\nOrder ID: 9912002288\nBilling date: Oct 13, 2026\n\nSubscription price   USD 39.99\nTax                  USD 0.00\nTotal charged        USD 39.99\n\nPayment method: Visa ****8813\nYour subscription will renew automatically on Nov 13, 2026.",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "LinkedIn",
+      "amount": "39.99",
+      "currency": "USD",
+      "date": "2026-10-13"
+    }
+  },
+  {
+    "id": "holdout-sub-014",
+    "from": {
+      "name": "STARZPLAY",
+      "address": "subscriptions@starzplay.com"
+    },
+    "subject": "STARZPLAY subscription renewed",
+    "date": "2026-11-25T02:45:00+04:00",
+    "attachments": [],
+    "text": "Your STARZPLAY subscription has been renewed.\n\nAmount: 25.00 AED + VAT 1.25 AED = 26.25 AED\nRenewal date: 25-11-2026\nPayment: e& postpaid billing\n\nEnjoy unlimited entertainment.",
+    "expect": {
+      "kind": "subscription_renewal",
+      "merchant": "STARZPLAY",
+      "amount": "26.25",
+      "currency": "AED",
+      "date": "2026-11-25"
+    }
+  }
+]
