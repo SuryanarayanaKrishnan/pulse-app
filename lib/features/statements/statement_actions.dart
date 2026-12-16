@@ -160,14 +160,21 @@ Future<bool> disconnectGmail(
 ) async {
   try {
     final device = ref.read(deviceGmailProvider);
+    var revoked = true;
     if (device != null) {
-      await device.disconnect(connectionId);
+      revoked = await device.disconnect(connectionId);
     } else {
       await ref.read(repositoryProvider).disconnectEmail(connectionId);
     }
     ref.invalidate(emailConnectionsProvider);
     if (context.mounted) {
-      _toast(context, 'Gmail is off. Statements already saved stay.');
+      _toast(
+        context,
+        revoked
+            ? 'Gmail is off. Statements already saved stay.'
+            : 'Gmail is off. Pulse could not reach Google, so also remove '
+                  "Pulse from your Google account's third-party connections.",
+      );
     }
     return true;
   } on ApiException catch (e) {

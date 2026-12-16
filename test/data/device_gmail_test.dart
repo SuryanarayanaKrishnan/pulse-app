@@ -25,8 +25,11 @@ class _Auth implements GoogleAuthPort {
   Future<String?> token(DeviceGoogleAccount a) async =>
       granted.contains(a.userId) ? 'tok-${a.userId}' : null;
 
+  bool offline = false;
+
   @override
   Future<void> revoke(DeviceGoogleAccount a) async {
+    if (offline) throw StateError('offline');
     granted.remove(a.userId);
     revoked.add(a.email);
   }
@@ -120,6 +123,18 @@ void main() {
     expect((await gmail.connections()).map((c) => c.id), [b.id]);
     expect((await gmail.access(b.id))!.token, 'tok-u2');
     expect(await gmail.access(a.id), isNull);
+  });
+
+  test('offline, the mailbox still goes and the caller is told', () async {
+    auth.next = me;
+    final a = (await gmail.connect())!;
+    auth.offline = true;
+    expect(await gmail.disconnect(a.id), isFalse);
+    expect(await gmail.connections(), isEmpty);
+    auth.offline = false;
+    auth.next = work;
+    final b = (await gmail.connect())!;
+    expect(await gmail.disconnect(b.id), isTrue);
   });
 
   test('last read time comes from the bank-email fill mark', () async {

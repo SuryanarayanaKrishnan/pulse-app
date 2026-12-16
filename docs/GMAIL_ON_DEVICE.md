@@ -46,6 +46,8 @@ All of these are free. Client ids are public, not secrets.
 
 * iOS restores only the last signed-in Google account after a restart. A second mailbox may ask to sign in again
   after the app is closed. Android keeps each account.
+* Disconnecting offline removes the mailbox from Pulse but cannot reach Google; the message then asks the person to
+  remove Pulse from their Google account's third-party connections.
 * Moving to a new phone: the addresses come back with the backup and show "Sign in again"; the grant does not move.
 * Server cleanup (stop storing refresh tokens, retire the Gmail routes) is a follow-up in the backend repo once
   every build uses this mode.

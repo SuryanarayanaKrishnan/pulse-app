@@ -245,20 +245,25 @@ class DeviceGmail {
 
   /// Stops reading a mailbox and takes back its Gmail permission at Google.
   /// What was already read stays. The address is removed even offline.
-  Future<void> disconnect(String connectionId) async {
+  /// Returns false when Google could not be reached to take the permission
+  /// back, so the person can be told to remove it in their Google account.
+  Future<bool> disconnect(String connectionId) async {
     final boxes = await _load();
     final gone = boxes.where((b) => idFor(b.email) == connectionId).toList();
-    if (gone.isEmpty) return;
+    if (gone.isEmpty) return true;
     boxes.removeWhere((b) => idFor(b.email) == connectionId);
     await _save(boxes);
+    var revoked = true;
     for (final b in gone) {
       try {
         await auth.revoke(b.account);
       } on Object {
-        // Offline: the person can also remove Pulse in their Google
-        // account settings; Pulse no longer asks for this mailbox anyway.
+        // Offline: Pulse no longer asks for this mailbox, but Google still
+        // lists the permission until the person removes it there.
+        revoked = false;
       }
     }
+    return revoked;
   }
 
   /// A Gmail token for one mailbox. Throws the same `gmail_needs_reauth`
