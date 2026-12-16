@@ -155,19 +155,20 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
 
   bool _scanned = false;
 
-  /// Expiry month/year read off the card front, kept for the save.
-  /// Month/year only — the scan never keeps PAN, CVV, name or photo.
-  int? _expiryMonth;
-  int? _expiryYear;
+  /// Other catalogue cards the scanned front could be, best first, so a
+  /// wrong match is one tap to fix. Catalogue cards only — nothing read
+  /// off the card is kept here.
+  List<CreditCard> _alternatives = const [];
 
   /// Issuer+catalogue+last4 the duplicate warning was already shown for;
   /// a second tap on Add card then means "different card, add it anyway".
   String? _duplicateWarnedFor;
 
   /// Scan/photo add (user, 2026-12-13): on-device OCR only, image deleted
-  /// immediately after, parser keeps issuer/product/last4/expiry only.
-  /// Confirm/correct happens on the normal picked/custom form — scan
-  /// never saves anything by itself.
+  /// immediately after, parser keeps the catalogue match and last 4 only
+  /// (never the number, expiry, name, OCR text or photo). Confirm/correct
+  /// happens on the normal picked/custom form — scan never saves anything
+  /// by itself.
   Future<void> _scan(PhotoSource source) async {
     final ocr = ref.read(ocrServiceProvider);
     if (!ocr.available || _busy) return;
@@ -176,10 +177,11 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
     try {
       path = await ref.read(photoPickerProvider).pick(source);
       if (path == null) return;
-      final text = await ocr.read(path);
       final list = await ref.read(catalogProvider.future);
+      // The OCR text lives only inside this expression: parsed straight
+      // away, never assigned to state, logged or sent.
       final result = parseCardScan(
-        text,
+        await ocr.read(path),
         CardCatalog(
           version: 0,
           updatedOn: '',
@@ -199,23 +201,36 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
         ),
       );
       if (!mounted) return;
+      CreditCard? byId(String? id) {
+        for (final k in list) {
+          if ((k.catalogId ?? k.id) == id) return k;
+        }
+        return null;
+      }
+
       setState(() {
         _scanned = true;
-        _expiryMonth = result.expiryMonth;
-        _expiryYear = result.expiryYear;
+        _error = null;
+        _duplicateWarnedFor = null;
         if (result.last4 != null) _last4.text = result.last4!;
-        final matchId = result.catalogCard?.id;
-        final match = list.where((k) => (k.catalogId ?? k.id) == matchId);
-        if (match.isNotEmpty) {
-          _picked = match.first;
+        _alternatives = [for (final a in result.alternatives) ?byId(a.id)];
+        final match = byId(result.catalogCard?.id);
+        if (match != null) {
+          _picked = match;
           _custom = false;
+        } else if (_alternatives.isNotEmpty && result.issuerGuess == null) {
+          _error =
+              "We couldn't read the bank. Is it one of these? "
+              'Or search below.';
         } else if (result.issuerGuess != null) {
           _customIssuer.text = result.issuerGuess!;
           _search.text = result.issuerGuess!;
           _query = result.issuerGuess!.toLowerCase();
-          _error =
-              'We read the bank but not the exact card. Pick it below, '
-              'or add it yourself.';
+          _error = _alternatives.isEmpty
+              ? 'We read the bank but not the exact card. Pick it below, '
+                    'or add it yourself.'
+              : 'We read the bank but not the exact card. Is it one of '
+                    'these? Or pick it below, or add it yourself.';
         } else {
           _error =
               "Couldn't read that card. Try the front in good light, "
@@ -237,6 +252,21 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// A different match from the scan: the old one joins the alternatives
+  /// so switching back is one tap too.
+  void _pickFromScan(CreditCard k) => setState(() {
+    final old = _picked;
+    _alternatives = [
+      ?old,
+      for (final a in _alternatives)
+        if (a.id != k.id) a,
+    ];
+    _picked = k;
+    _custom = false;
+    _error = null;
+    _duplicateWarnedFor = null;
+  });
 
   Future<void> _createCustom() async {
     setState(() => _busy = true);
@@ -316,8 +346,6 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
         owed: _parseAmount(_owed.text) ?? 0,
         statementDay: _parseDay(_statement.text),
         dueDay: _parseDay(_due.text),
-        expiryMonth: _expiryMonth,
-        expiryYear: _expiryYear,
       );
       invalidateWallet(ref);
       if (mounted) Navigator.of(context).pop(created.id);
@@ -414,7 +442,9 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               Text(
                 'Scan the front only — never the back. Read on this phone '
                 'only, and the photo is deleted straight after; only the '
-                'bank, card, last 4 and expiry month are kept.',
+                'bank, card and last 4 digits are kept. Your card number, '
+                'expiry and name are never stored or sent.',
+                key: const Key('scan_card_privacy'),
                 style: context.tt.bodySmall,
               ),
               const SizedBox(height: Space.md),
@@ -425,6 +455,14 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
                 style: context.tt.bodySmall!.copyWith(
                   color: context.pc.warning,
                 ),
+              ),
+              const SizedBox(height: Space.md),
+            ],
+            if (_alternatives.isNotEmpty) ...[
+              _ScanAlternatives(
+                title: 'Closest matches',
+                cards: _alternatives,
+                onPick: _pickFromScan,
               ),
               const SizedBox(height: Space.md),
             ],
@@ -507,8 +545,10 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               Expanded(
                 child: Text(
                   _scanned
-                      ? 'Check this is your card — correct anything below.'
+                      ? 'Matched from the card front. Check this is your '
+                            'card — correct anything below.'
                       : '${picked.issuer} ${picked.name}',
+                  key: _scanned ? const Key('scan_match') : null,
                   style: context.tt.titleSmall,
                 ),
               ),
@@ -533,13 +573,12 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
               _duplicateWarnedFor = null;
             }),
           ),
-          if (_expiryMonth != null && _expiryYear != null) ...[
-            const SizedBox(height: Space.sm),
-            Text(
-              'Expires ${_expiryMonth!.toString().padLeft(2, '0')}/$_expiryYear'
-              ' — read from the card front.',
-              key: const Key('add_card_expiry'),
-              style: context.tt.bodySmall,
+          if (_scanned && _alternatives.isNotEmpty) ...[
+            const SizedBox(height: Space.md),
+            _ScanAlternatives(
+              title: 'Not this card?',
+              cards: _alternatives,
+              onPick: _pickFromScan,
             ),
           ],
           const SizedBox(height: Space.md),
@@ -655,13 +694,56 @@ class _AddCardSheetState extends ConsumerState<AddCardSheet> {
             secondary: true,
             onPressed: () => setState(() {
               _picked = null;
-              _expiryMonth = null;
-              _expiryYear = null;
               _duplicateWarnedFor = null;
+              if (_scanned) {
+                // Back to the list, filtered to the bank that was matched.
+                _search.text = picked.issuer;
+                _query = picked.issuer.toLowerCase();
+              }
             }),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Catalogue cards a scanned front could also be, each with its bank logo,
+/// one tap to pick.
+class _ScanAlternatives extends StatelessWidget {
+  const _ScanAlternatives({
+    required this.title,
+    required this.cards,
+    required this.onPick,
+  });
+
+  final String title;
+  final List<CreditCard> cards;
+  final ValueChanged<CreditCard> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const Key('scan_alternatives'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: context.tt.labelLarge),
+        const SizedBox(height: Space.sm),
+        RowGroup(
+          padding: EdgeInsets.zero,
+          indent: 36 + Space.md,
+          children: [
+            for (final k in cards)
+              ListRow(
+                key: Key('scan_alt_${k.catalogId ?? k.id}'),
+                leading: BankMark(issuer: k.issuer),
+                title: '${k.issuer} ${k.name}',
+                chevron: true,
+                onTap: () => onPick(k),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
