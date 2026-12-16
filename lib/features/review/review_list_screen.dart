@@ -677,11 +677,13 @@ class _HeldReceiptRow extends StatelessWidget {
     final c = context.pc;
     final r = held.receipt;
     final name = (r.venue?.isNotEmpty ?? false) ? r.venue! : r.merchantName;
-    final amount = r.totalMinor == null
+    final shown = r.totalMinor == null
         ? 'No amount on receipt'
         : r.currency == 'AED'
         ? Money.aed(r.totalMinor! / 100)
         : '${r.currency} ${(r.totalMinor! / 100).toStringAsFixed(2)}';
+    // A refund email (#511) waits for the money coming back to the card.
+    final amount = r.isRefund && r.totalMinor != null ? '+$shown' : shown;
     final when = DateFormat('d MMM, HH:mm').format(r.when.toLocal());
     final via = name == r.merchantName ? '' : ' via ${r.merchantName}';
     final card = r.cardLast4 == null ? '' : ' · card ····${r.cardLast4}';
@@ -744,8 +746,12 @@ class _HeldReceiptRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     candidates.isEmpty
-                        ? 'No matching charge yet, so this receipt is not '
-                              'counted in your spending.'
+                        ? r.isRefund
+                              ? 'Refund email with no matching card credit '
+                                    'yet, so it is not counted in your '
+                                    'spending.'
+                              : 'No matching charge yet, so this receipt is not '
+                                    'counted in your spending.'
                         : 'This receipt fits more than one charge, so it is '
                               'not counted yet. Pick the charge it belongs to.',
                     style: context.tt.bodySmall,

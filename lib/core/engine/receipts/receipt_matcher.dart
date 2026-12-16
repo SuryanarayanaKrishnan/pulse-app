@@ -19,10 +19,15 @@
 library;
 
 import '../fuzzy.dart';
+import '../mail_detector.dart' show descriptorAliasesFor;
 import '../split_settle.dart' show normaliseName;
 import 'receipt_models.dart';
 
 const matchWindowDays = 3;
+
+/// A refund can take a week or more to reach the card after the shop's
+/// email says it was issued (#511).
+const refundMatchWindowDays = 10;
 
 /// Charge amounts may exceed the receipt by up to this share (tip, VAT).
 const tipVatAllowance = 0.15;
@@ -148,6 +153,8 @@ double merchantSimilarity(ParsedReceipt r, String chargeMerchant) {
     r.merchantName,
     ?r.venue,
     ..._aliases[r.kind] ?? const <String>[],
+    // The bank's card text for the shop (#511): "CLAUDE.AI" is Anthropic.
+    ...descriptorAliasesFor(r.merchantName),
   ];
   for (final n in names) {
     final nn = normaliseName(n);
@@ -231,10 +238,14 @@ double _dayDistance(DateTime a, DateTime b) {
 
 /// Scores one charge; null when it cannot be the one.
 double? scoreCharge(ParsedReceipt r, Charge c) {
-  if (!c.isDebit) return null;
+  // A refund email (#511) belongs to the money coming back, a purchase to
+  // the money going out.
+  if (r.isRefund ? c.isDebit : !c.isDebit) return null;
   final sameCurrency = _normCurrency(c.currency) == _normCurrency(r.currency);
   final days = _dayDistance(r.when, c.postedAt);
-  if (days > matchWindowDays) return null;
+  if (days > (r.isRefund ? refundMatchWindowDays : matchWindowDays)) {
+    return null;
+  }
   final sim = merchantSimilarity(r, c.merchant);
   if (sim < 60) return null;
   if (r.cardLast4 != null && c.cardLast4 != null && r.cardLast4 != c.cardLast4)
@@ -245,7 +256,7 @@ double? scoreCharge(ParsedReceipt r, Charge c) {
   final dateScore = 1 - days * 0.15;
   if (r.hasAmount) {
     final a = sameCurrency
-        ? _amountScore(r, c.amountMinor)
+        ? _amountScore(r, c.amountMinor.abs())
         : _fxAmountScore(r, c);
     if (a == 0) return null;
     return a * 0.5 + dateScore * 0.2 + (sim / 100) * 0.15 + cardBonus + 0.0;

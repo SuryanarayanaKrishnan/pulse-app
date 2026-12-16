@@ -10,6 +10,7 @@
 ///  * generic: a best-effort label/amount reader for any other merchant.
 library;
 
+import '../mail_detector.dart';
 import 'receipt_models.dart';
 import 'receipt_source.dart' show receiptProcessorDomains;
 
@@ -217,6 +218,12 @@ DateTime? _findWhen(List<String> lines) {
   for (final l in lines) {
     if (!RegExp(
       r'date|placed|ordered|delivered on|time|^paid\b|paid on',
+      caseSensitive: false,
+    ).hasMatch(l))
+      continue;
+    // A due date, a renewal or a showtime is not when the money moved.
+    if (RegExp(
+      r'\bdue\b|next|renew|expir|showtime|depart|arriv|check-?in',
       caseSensitive: false,
     ).hasMatch(l))
       continue;
@@ -536,7 +543,7 @@ String receiptMerchantName(String from, String subject) {
   return domain ?? 'Unknown';
 }
 
-ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
+ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
   final s = _sort(lines);
   final text = '${m.subject}\n${lines.join('\n')}'.toLowerCase();
   // Promo guard (#404): an offer with a total-looking figure is not a
@@ -550,25 +557,101 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
     r'% off|sale ends|limited time|shop now|win |free trial ends|upgrade to|'
     r'pre-?approved|offer ends|discount code|promo code',
   ).hasMatch(text);
-  final name = receiptMerchantName(m.from, m.subject);
+  // The any-sender detector (#511) names the shop, and finds the total
+  // when the label/amount sorter does not ("You'll be charged $20").
+  final total = s.total ?? d.amountMinor;
+  final currency = s.total != null ? s.currency : (d.currency ?? s.currency);
+  // A reminder, the bank's own mail or a statement is never a purchase,
+  // whatever figures it shows.
+  final never =
+      d.kind == MailKind.renewalReminder ||
+      d.kind == MailKind.bankAlert ||
+      d.kind == MailKind.statement;
+  final byDetector =
+      (d.kind.isSpend || d.kind == MailKind.refund) && total != null;
+  final byOldRule =
+      s.total != null &&
+      evidence &&
+      !promo &&
+      (d.kind != MailKind.notTransaction || !_hardNo(d));
   return ParsedReceipt(
     messageId: m.id,
     kind: MerchantKind.other,
-    stage: s.total != null && evidence && !promo
+    stage: !never && (byDetector || byOldRule)
         ? ReceiptStage.confirmed
         : ReceiptStage.unknown,
-    merchantName: name,
+    merchantName: d.merchant,
     orderId: _findOrderId(lines),
-    totalMinor: s.total,
+    totalMinor: total,
     subtotalMinor: s.subtotal,
-    currency: s.currency,
+    currency: currency,
     items: s.items,
     fees: s.fees,
     discounts: s.discounts,
     cashbackMinor: s.cashback,
     cardLast4: _findLast4(lines),
-    when: _findWhen(lines) ?? m.receivedAt,
+    // The detector's date skips due dates, showtimes and departures.
+    when: d.dateFound
+        ? _sameDayOr(d.date, m.receivedAt)
+        : (_findWhen(lines) ?? m.receivedAt),
     dining: _looksFood(m.subject),
+    mailKind: d.kind == MailKind.notTransaction && byOldRule
+        ? MailKind.receipt.wire
+        : d.kind.wire,
+    dueDate: d.dueDate,
+  );
+}
+
+/// Sign-in codes, failed payments and shipping updates never confirm, even
+/// when an older, looser rule would have read a total.
+bool _hardNo(MailDetection d) =>
+    RegExp(r'otp|failed|shipping|promo').hasMatch(d.reason);
+
+DateTime _sameDayOr(DateTime day, DateTime receivedAt) =>
+    day.year == receivedAt.year &&
+        day.month == receivedAt.month &&
+        day.day == receivedAt.day
+    ? receivedAt
+    : day;
+
+/// Adds the detector's kind to a merchant-specific parse (noon, Talabat,
+/// Careem): their own parsers know the layout, the detector knows a refund
+/// or a renewal reminder from an order.
+ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
+  final sold =
+      r.stage == ReceiptStage.confirmed || r.stage == ReceiptStage.accepted;
+  final refund = d.kind == MailKind.refund;
+  final String kind;
+  if (refund) {
+    kind = MailKind.refund.wire;
+  } else if (sold) {
+    kind = d.kind.isSpend ? d.kind.wire : MailKind.order.wire;
+  } else {
+    kind = d.kind.wire;
+  }
+  final total = r.totalMinor ?? (refund ? d.amountMinor : null);
+  return ParsedReceipt(
+    messageId: r.messageId,
+    kind: r.kind,
+    stage: refund && total != null ? ReceiptStage.confirmed : r.stage,
+    merchantName: r.merchantName,
+    venue: r.venue,
+    orderId: r.orderId,
+    totalMinor: total,
+    subtotalMinor: r.subtotalMinor,
+    currency: r.totalMinor == null && refund
+        ? (d.currency ?? r.currency)
+        : r.currency,
+    cardLast4: r.cardLast4,
+    items: r.items,
+    fees: r.fees,
+    discounts: r.discounts,
+    cashbackMinor: r.cashbackMinor,
+    dining: r.dining,
+    verified: r.verified,
+    when: r.when,
+    mailKind: kind,
+    dueDate: d.dueDate,
   );
 }
 
@@ -577,13 +660,28 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
 ParsedReceipt parseReceipt(ReceiptMessage m) {
   try {
     final lines = _bodyLines(m);
+    final d = detectMail(
+      from: m.from,
+      subject: m.subject,
+      body: m.body,
+      receivedAt: m.receivedAt,
+      isHtml: m.isHtml,
+    );
     final from = m.from.toLowerCase();
-    if (from.contains('noon.com')) return _noon(m, lines);
-    if (from.contains('talabat'))
-      return _marketplace(m, lines, MerchantKind.talabat, 'Talabat');
-    if (from.contains('careem'))
-      return _marketplace(m, lines, MerchantKind.careem, 'Careem');
-    return _generic(m, lines);
+    if (from.contains('noon.com')) return _withKind(_noon(m, lines), d);
+    if (from.contains('talabat')) {
+      return _withKind(
+        _marketplace(m, lines, MerchantKind.talabat, 'Talabat'),
+        d,
+      );
+    }
+    if (from.contains('careem')) {
+      return _withKind(
+        _marketplace(m, lines, MerchantKind.careem, 'Careem'),
+        d,
+      );
+    }
+    return _generic(m, lines, d);
   } catch (_) {
     return ParsedReceipt(
       messageId: m.id,
