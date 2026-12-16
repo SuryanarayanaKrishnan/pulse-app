@@ -22,6 +22,7 @@ import '../coach/coach.dart';
 import '../statements/found_card_prompt.dart';
 import '../statements/locked_prompt.dart';
 import '../goals/round_ups.dart' show RoundUpCard;
+import '../salary/salary_sorter_screen.dart' show SalaryDayCard;
 
 /// Home answers one question: how much can I safely spend today?
 class HomeScreen extends ConsumerWidget {
@@ -140,6 +141,8 @@ class HomeScreen extends ConsumerWidget {
                       if (!widgets.any((w) => w.kind == DashKind.review))
                         const ReviewTile(),
                       const HomeQuickChips(),
+                      // Salary day: only once salary lands, until sorted.
+                      const SalaryDayCard(),
                       // Before-you-pay is the decision Home is opened for
                       // several times a day: its picks stay near the top.
                       const WhichCardRow(),
@@ -178,6 +181,7 @@ class HomeScreen extends ConsumerWidget {
                           // count, right under the lead number.
                           if (!widgets.any((w) => w.kind == DashKind.review))
                             const ReviewTile(),
+                          const SalaryDayCard(),
                           // Before-you-pay outranks the rotating insight: it is
                           // the decision Home is opened for, several times a day.
                           const WhichCardRow(),

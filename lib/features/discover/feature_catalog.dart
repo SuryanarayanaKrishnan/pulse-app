@@ -317,6 +317,15 @@ const pulseFeatures = <PulseFeature>[
     keywords: ['pay', 'income', 'payday', 'paycheck'],
   ),
   PulseFeature(
+    id: 'salary-plan',
+    title: 'Salary day plan',
+    subtitle: 'Split your pay into bills, card payments, goals and spending',
+    icon: Icons.call_split_rounded,
+    route: Routes.salaryPlan,
+    group: 'Money',
+    keywords: ['payday', 'sorter', 'split salary', 'allocate', 'pay day'],
+  ),
+  PulseFeature(
     id: 'look',
     title: 'Theme and colour',
     subtitle: 'Light, dark, Sage or Stone, currency, notifications',
