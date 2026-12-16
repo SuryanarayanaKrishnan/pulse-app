@@ -599,6 +599,9 @@ void main() {
         isEmpty,
         reason: 'the NOON payment already logged by Apple Pay + SMS was added again',
       );
+      // Activity opens on the month's green card; three days back is a
+      // scroll down on a small phone, as a person would scroll.
+      await qa.scrollTo(find.textContaining('ENOC'));
       await qa.see(find.textContaining('ENOC'), 'ENOC on Activity');
     });
 

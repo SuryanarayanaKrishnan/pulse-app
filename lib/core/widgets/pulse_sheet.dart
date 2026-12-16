@@ -61,7 +61,10 @@ class PulseSheetFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final kb = mq.viewInsets.bottom;
+    // iOS can report a negative or not-a-number inset for a frame while the
+    // keyboard slides; a padding below zero is an error, so treat it as none.
+    final raw = mq.viewInsets.bottom;
+    final kb = raw.isFinite && raw > 0 ? raw : 0.0;
     return LayoutBuilder(
       builder: (context, box) {
         // What the route offers: the screen minus the status bar.

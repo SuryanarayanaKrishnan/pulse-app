@@ -79,12 +79,22 @@ void main() {
         find.textContaining('to review', skipOffstage: false),
         findsWidgets,
       );
+      // The payments card is headed "Today" when something was paid today
+      // and "Recent" otherwise, so the test does not hang on the clock.
       await tester.scrollUntilVisible(
-        find.text('Recent'),
+        find.byKey(const Key('home_today_card')),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Recent'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home_today_card')),
+          matching: find.byWidgetPredicate(
+            (w) => w is Text && (w.data == 'Recent' || w.data == 'Today'),
+          ),
+        ),
+        findsOneWidget,
+      );
       // Everything else is opt-in.
       expect(find.textContaining('Financial health'), findsNothing);
       expect(find.text('Best moves'), findsNothing);

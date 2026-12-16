@@ -264,7 +264,13 @@ class Qa {
   Future<bool> scrollTo(Finder f) async {
     for (var i = 0; i < 12; i++) {
       if (f.hitTestable().evaluate().isNotEmpty) return true;
-      final s = find.byType(Scrollable);
+      // The screen's main list scrolls up and down; a row of filter chips
+      // above it scrolls sideways and must not be the one dragged.
+      final s = find.byWidgetPredicate(
+        (w) =>
+            w is Scrollable &&
+            axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+      );
       if (s.evaluate().isEmpty) return false;
       await t.drag(s.first, const Offset(0, -300), warnIfMissed: false);
       await wait(const Duration(milliseconds: 400));
