@@ -110,9 +110,11 @@ class MerchantLogos extends ChangeNotifier {
       _memory.clear();
       _misses.clear();
       _waitUntil.clear();
-      await _clearDisk();
     }
+    // The switch and every row change at once; deleting the saved files
+    // can take a moment on a slow disk and must not hold the switch back.
     notifyListeners();
+    if (!on) await _clearDisk();
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(prefsKey, on);
