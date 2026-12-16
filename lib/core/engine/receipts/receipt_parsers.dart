@@ -11,6 +11,7 @@
 library;
 
 import 'receipt_models.dart';
+import 'receipt_source.dart' show receiptProcessorDomains;
 
 // ---- text preparation ---------------------------------------------------------
 
@@ -42,7 +43,12 @@ List<String> htmlToLines(String html) {
       .replaceAll('&quot;', '"')
       .replaceAll('&#39;', "'")
       .replaceAll('&rsquo;', "'")
-      .replaceAll('&#x20AC;', '€');
+      .replaceAll('&#x20AC;', '€')
+      .replaceAll('&euro;', '€')
+      .replaceAll('&pound;', '£')
+      .replaceAll('&#36;', r'$')
+      .replaceAll('&ndash;', '–')
+      .replaceAll('&mdash;', '—');
   return _lines(s);
 }
 
@@ -65,7 +71,9 @@ List<String> _bodyLines(ReceiptMessage m) =>
 
 final _amountCore =
     r'(-?\s*[\d]{1,3}(?:,\d{3})*(?:\.\d{1,2})?|-?\s*\d+(?:\.\d{1,2})?)';
-final _cur = r'(AED|USD|EUR|GBP|SAR|Dhs?\.?)';
+// Symbols too (#494): Stripe-sent subscription receipts read "$21.00".
+// A bare "$" is US dollars, which is what these receipts bill in.
+final _cur = r'(AED|USD|EUR|GBP|SAR|Dhs?\.?|US\$|\$|€|£)';
 final _amountOnly = RegExp(
   '^(?:-\\s*)?(?:$_cur\\s*)?$_amountCore(?:\\s*$_cur)?\$',
   caseSensitive: false,
@@ -90,7 +98,13 @@ String _curOf(String s) {
   final m = RegExp(_cur, caseSensitive: false).firstMatch(s);
   if (m == null) return 'AED';
   final c = m.group(1)!.toUpperCase();
-  return c.startsWith('DH') ? 'AED' : c;
+  if (c.startsWith('DH')) return 'AED';
+  return switch (c) {
+    r'$' || r'US$' => 'USD',
+    '€' => 'EUR',
+    '£' => 'GBP',
+    _ => c,
+  };
 }
 
 class _Pair {
@@ -155,7 +169,10 @@ List<_Pair> _pairs(List<String> lines) {
 // ---- shared extraction --------------------------------------------------------
 
 final _last4 = RegExp(
-  r'(?:ending(?:\s+in|\s+with)?|ends\s+with|last\s*4(?:\s+digits)?(?:\s+of)?|[•*·]{2,}|x{2,})\s*:?\s*(\d{4})\b',
+  r'(?:ending(?:\s+in|\s+with)?|ends\s+with|last\s*4(?:\s+digits)?(?:\s+of)?|[•*·]{2,}|x{2,}'
+  // "Visa - 4242", "Mastercard – 4242" (Stripe's payment method line).
+  r'|\b(?:visa|mastercard|master card|amex|american express|discover|diners|jcb|unionpay)\s*[-–—]\s*)'
+  r'\s*:?\s*(\d{4})\b',
   caseSensitive: false,
 );
 
@@ -186,34 +203,43 @@ const _months = {
   'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12, //
 };
 
-/// "12 Mar 2026, 19:42" or "12 March 2026 7:42 PM" in a labelled line.
+/// "12 Mar 2026, 19:42", "12 March 2026 7:42 PM" or (US style, as Stripe
+/// writes it) "Paid December 10, 2026" in a labelled line.
 DateTime? _findWhen(List<String> lines) {
   final re = RegExp(
     r'(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})(?:[,\sat]+(\d{1,2}):(\d{2})\s*(AM|PM)?)?',
     caseSensitive: false,
   );
+  final us = RegExp(
+    r'\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:[,\sat]+(\d{1,2}):(\d{2})\s*(AM|PM)?)?',
+    caseSensitive: false,
+  );
   for (final l in lines) {
     if (!RegExp(
-      r'date|placed|ordered|delivered on|time',
+      r'date|placed|ordered|delivered on|time|^paid\b|paid on',
       caseSensitive: false,
     ).hasMatch(l))
       continue;
-    final m = re.firstMatch(l);
-    if (m == null) continue;
-    final mon = _months[m.group(2)!.toLowerCase()];
-    if (mon == null) continue;
-    var h = int.tryParse(m.group(4) ?? '') ?? 12;
-    final min = int.tryParse(m.group(5) ?? '') ?? 0;
-    final ap = m.group(6)?.toUpperCase();
+    int? day, mon, year;
+    var at = re.firstMatch(l);
+    if (at != null && _months[at.group(2)!.toLowerCase()] != null) {
+      day = int.parse(at.group(1)!);
+      mon = _months[at.group(2)!.toLowerCase()];
+      year = int.parse(at.group(3)!);
+    } else {
+      at = us.firstMatch(l);
+      if (at == null) continue;
+      mon = _months[at.group(1)!.toLowerCase()];
+      day = int.parse(at.group(2)!);
+      year = int.parse(at.group(3)!);
+    }
+    if (mon == null || day < 1 || day > 31) continue;
+    var h = int.tryParse(at.group(4) ?? '') ?? 12;
+    final min = int.tryParse(at.group(5) ?? '') ?? 0;
+    final ap = at.group(6)?.toUpperCase();
     if (ap == 'PM' && h < 12) h += 12;
     if (ap == 'AM' && h == 12) h = 0;
-    return DateTime(
-      int.parse(m.group(3)!),
-      mon,
-      int.parse(m.group(1)!),
-      h,
-      min,
-    );
+    return DateTime(year, mon, day, h, min);
   }
   return null;
 }
@@ -258,7 +284,10 @@ _Sorted _sort(List<String> lines) {
       r.cashback ??= p.minor.abs();
       continue;
     }
-    if (RegExp(r'sub\s?-?total').hasMatch(low)) {
+    // "Total excluding tax" is the pre-tax figure, not what was charged.
+    if (RegExp(r'sub\s?-?total').hasMatch(low) ||
+        RegExp(r'^total\b.*\b(excl|excluding|before|without|ex\.?)\b')
+            .hasMatch(low)) {
       r.subtotal ??= p.minor;
       continue;
     }
@@ -442,6 +471,71 @@ const _brandByDomain = {
   'deliveroo': 'Deliveroo',
 };
 
+/// The sender's domain labels, lower-case ("mail", "anthropic", "com").
+List<String> _domainLabels(String from) {
+  final d = RegExp(r'@([A-Za-z0-9.-]+)').firstMatch(from)?.group(1);
+  return d == null ? const [] : d.toLowerCase().split('.');
+}
+
+String _brandOf(String name) {
+  final first = name
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9]+'))
+      .firstWhere((w) => w.isNotEmpty, orElse: () => '');
+  return _brandByDomain[first] ?? name;
+}
+
+/// "Anthropic, PBC" is "Anthropic": legal suffixes say nothing about the
+/// shop and keep the bank's "ANTHROPIC" from looking alike.
+String _cleanCompany(String name) => name
+    .replaceAll(
+      RegExp(
+        r'[,\s]+(pbc|inc|llc|l\.l\.c|ltd|limited|gmbh|corp|corporation|co|plc|b\.v|s\.a|s\.a\.r\.l|pte|fz-?llc|fze)\.?$',
+        caseSensitive: false,
+      ),
+      '',
+    )
+    .trim();
+
+/// Who a receipt email is from, as a shop name.
+///
+/// A known brand anywhere in the sender's domain wins ("mail.anthropic.com"
+/// is Anthropic). Mail from a payment processor (#494: Stripe, Paddle…)
+/// is named after the business it was sent for: the sender name, as in
+/// `Anthropic, PBC <invoice+statements@stripe.com>`, or failing that the
+/// subject ("Your receipt from Anthropic, PBC #1234"). Never the processor,
+/// unless the receipt really is the processor's own.
+String receiptMerchantName(String from, String subject) {
+  final labels = _domainLabels(from);
+  final nameM = RegExp(r'^\s*"?([^"<@]+?)"?\s*<').firstMatch(from);
+  final display = nameM?.group(1)?.trim() ?? '';
+  final domain = labels.length >= 2 ? labels[labels.length - 2] : null;
+  final viaProcessor =
+      labels.length >= 2 &&
+      receiptProcessorDomains.contains(
+        labels.sublist(labels.length - 2).join('.'),
+      );
+  if (viaProcessor) {
+    bool isProcessor(String n) =>
+        n.isEmpty || n.toLowerCase().contains(domain!);
+    final fromName = _cleanCompany(display);
+    if (!isProcessor(fromName)) return _brandOf(fromName);
+    final subj = RegExp(
+      r'\b(?:receipt|invoice|payment|order)\s+(?:from|for|to)\s+(.+?)(?:\s*[#(\[]|\s+-\s|[.!]?\s*$)',
+      caseSensitive: false,
+    ).firstMatch(subject);
+    final fromSubject = _cleanCompany(subj?.group(1)?.trim() ?? '');
+    if (!isProcessor(fromSubject)) return _brandOf(fromSubject);
+    return _brandByDomain[domain] ?? display;
+  }
+  for (final l in labels.reversed.skip(1)) {
+    final b = _brandByDomain[l];
+    if (b != null) return b;
+  }
+  if (display.isNotEmpty) return display;
+  return domain ?? 'Unknown';
+}
+
 ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
   final s = _sort(lines);
   final text = '${m.subject}\n${lines.join('\n')}'.toLowerCase();
@@ -456,15 +550,7 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
     r'% off|sale ends|limited time|shop now|win |free trial ends|upgrade to|'
     r'pre-?approved|offer ends|discount code|promo code',
   ).hasMatch(text);
-  final from = m.from;
-  final nameM = RegExp(r'^\s*"?([^"<@]+?)"?\s*<').firstMatch(from);
-  final domain = RegExp(r'@([A-Za-z0-9-]+)\.').firstMatch(from)?.group(1);
-  final brand = domain == null ? null : _brandByDomain[domain];
-  final name =
-      brand ??
-      ((nameM?.group(1)?.trim().isNotEmpty ?? false)
-          ? nameM!.group(1)!.trim()
-          : (domain ?? 'Unknown'));
+  final name = receiptMerchantName(m.from, m.subject);
   return ParsedReceipt(
     messageId: m.id,
     kind: MerchantKind.other,
