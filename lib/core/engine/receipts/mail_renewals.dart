@@ -153,21 +153,27 @@ SubRadar withMailRenewals(
     final i = items.indexWhere((x) => _sameShop(x.merchant, x.key, r));
     if (i >= 0) {
       final x = items[i];
-      items[i] = SubItem(
-        key: x.key,
-        merchant: x.merchant,
-        cadence: x.cadence,
+      // The amount the email names against the last charge: only in AED,
+      // where no exchange rate can make a false change.
+      final last =
+          x.series?.lastAmountMinor ??
+          x.candidate?.amountMinor ??
+          x.amountMinor;
+      final aed = (r.currency ?? 'AED').toUpperCase() == 'AED';
+      final changed =
+          aed && r.amountMinor != null && priceChanged(last, r.amountMinor!);
+      items[i] = x.copyWith(
         amountMinor: r.aedMinor ?? x.amountMinor,
         nextOn: due,
         flags: [
           for (final f in x.flags)
-            if (f != SubFlag.renewsSoon) f,
+            if (f != SubFlag.renewsSoon &&
+                !(changed && f == SubFlag.priceChange))
+              f,
+          if (changed) SubFlag.priceChange,
           if (soon) SubFlag.renewsSoon,
         ],
-        confirmed: x.confirmed,
-        series: x.series,
-        candidate: x.candidate,
-        overlapWith: x.overlapWith,
+        priceWasMinor: changed ? last : null,
       );
     } else {
       final seen = CalDate(r.seenOn.year, r.seenOn.month, r.seenOn.day);
