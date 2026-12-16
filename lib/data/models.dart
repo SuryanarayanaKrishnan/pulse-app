@@ -680,6 +680,7 @@ class BudgetOverview {
     required this.topMerchants,
     required this.byCard,
     required this.byAccount,
+    this.sourceLabels = const {},
     required this.autoCaptured,
     required this.manual,
     this.spentToday = 0,
@@ -698,8 +699,15 @@ class BudgetOverview {
   final List<BudgetLine> lines;
   final List<MonthlyTotal> trend;
   final List<MerchantTotal> topMerchants;
+
+  /// Spending by the account id it came from (cards, and other accounts).
+  /// Screens name each id with the one source resolver (#512).
   final Map<String, double> byCard;
   final Map<String, double> byAccount;
+
+  /// The label captured with the payments of each id, for an account that
+  /// is not (or no longer) one of yours.
+  final Map<String, String> sourceLabels;
   final int autoCaptured;
   final int manual;
 

@@ -4,6 +4,7 @@
 /// implementation (Riverpod) is in `assistant_providers.dart`.
 library;
 
+import '../source/payment_source.dart' show SourceBook;
 import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
 
@@ -104,6 +105,10 @@ class DashboardLine {
 }
 
 abstract interface class AssistantServices {
+  /// The one payment-source resolver the screens use (#512), so an answer
+  /// names the same card or account as Activity does.
+  Future<SourceBook> paymentSources();
+
   /// Every benefit of the held cards (catalog perks, derived points/cap,
   /// the user's vouchers), the same items the Benefits wallet shows.
   Future<List<BenefitItem>> benefits();

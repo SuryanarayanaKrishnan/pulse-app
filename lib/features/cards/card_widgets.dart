@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/router/router.dart';
+import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -32,11 +33,8 @@ const recommendableCategories = [
 ];
 
 /// The card's name: the person's own nickname when they gave one, else the
-/// product ("Mashreq Cashback").
-String cardName(CreditCard c) {
-  final nick = c.nickname?.trim() ?? '';
-  return nick.isNotEmpty ? nick : '${c.issuer} ${c.name}';
-}
+/// product ("Mashreq Cashback"). The one naming rule (#512).
+String cardName(CreditCard c) => cardSourceName(c);
 
 String _days(int d) => d == 0
     ? 'Today'

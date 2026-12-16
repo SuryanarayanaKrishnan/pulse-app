@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/benefits_wallet.dart';
+import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../core/theme/tokens.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/widgets/bank_mark.dart';
@@ -413,9 +414,7 @@ Future<void> showAddBenefitSheet(
     context,
     builder: (_) => _BenefitForm(
       existing: existing,
-      cardLabels: [
-        for (final k in cards) k.nickname ?? '${k.issuer} ${k.name}',
-      ],
+      cardLabels: [for (final k in cards) cardSourceName(k)],
     ),
   );
 }

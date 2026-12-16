@@ -12,6 +12,7 @@ import '../../core/engine/dedupe.dart'
     show AlertMarker, alertMarkerFor, identicalAlertKey;
 import '../../core/engine/review.dart';
 import '../../core/engine/review_inbox.dart';
+import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../data/capture_health_providers.dart';
 import '../../data/models.dart';
 import '../../core/engine/recurring_plan.dart' show RecChoice;
@@ -208,7 +209,7 @@ String? rewardsNote(Transaction tx, List<CreditCard> cards) {
   final amount = earned >= 10
       ? earned.toStringAsFixed(0)
       : earned.toStringAsFixed(2);
-  return 'Earns about AED $amount on ${card.name} (${_pct(rate)})';
+  return 'Earns about AED $amount on ${cardSourceName(card)} (${_pct(rate)})';
 }
 
 String _pct(double r) =>

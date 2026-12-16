@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart'
     show ScaffoldMessenger, SnackBar, SnackBarBehavior;
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/source/payment_source_provider.dart';
 import '../../data/providers.dart';
 import '../../data/spreadsheet_export.dart';
 
@@ -23,12 +24,19 @@ Future<void> exportSpreadsheet(
     final plan = await ref.read(budgetPlanProvider.future);
     final cats = await ref.read(categoriesProvider.future);
     final txs = await ref.read(repositoryProvider).transactions();
+    final (cards, banks, plans) = await (
+      ref.read(myCardsProvider.future),
+      ref.read(bankAccountsProvider.future),
+      ref.read(instalmentPlansProvider.future),
+    ).wait;
+    // Account names by the one resolver the screens use (#512).
+    final sources = SourceBook(cards: cards, banks: banks, plans: plans);
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
     final List<XFile> files;
     if (format == ExportFormat.xlsx) {
       files = [
         XFile.fromData(
-          SpreadsheetExport.xlsx(plan, cats, txs),
+          SpreadsheetExport.xlsx(plan, cats, txs, sources: sources),
           mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           name: 'pulse-$stamp.xlsx',
         ),
@@ -42,7 +50,7 @@ Future<void> exportSpreadsheet(
           name: 'pulse-budget-$stamp.csv',
         ),
         XFile.fromData(
-          utf8Bytes(SpreadsheetExport.transactionsCsv(txs)),
+          utf8Bytes(SpreadsheetExport.transactionsCsv(txs, sources: sources)),
           mimeType: 'text/csv',
           name: 'pulse-transactions-$stamp.csv',
         ),

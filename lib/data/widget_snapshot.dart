@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../core/source/payment_source.dart' show cardSourceName;
 import '../core/utils/money.dart';
 import 'card_util.dart';
 import 'insights.dart' show SafeToSpend;
@@ -133,7 +134,7 @@ String? nextCardBill(List<CreditCard> cards, {required DateTime today}) {
       ? 'tomorrow'
       : 'on ${DateFormat('d MMM').format(first.card.dueDate)}';
   final who = same.length == 1
-      ? '${first.card.issuer} ${first.card.name}'
+      ? cardSourceName(first.card)
       : '${same.length} cards';
   return '$who, ${Money.aed(total, decimals: false)} $when';
 }

@@ -14,6 +14,7 @@ import '../../core/engine/types.dart';
 import '../../core/engine/unread_message.dart';
 import '../../core/learning/learning_controller.dart';
 import '../../core/router/router.dart';
+import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -780,13 +781,13 @@ class _HeldReceiptRow extends StatelessWidget {
 
 /// One charge a held receipt could belong to: tap to link. At least 52pt
 /// tall so the pick is an easy, accessible target.
-class _ReceiptCandidate extends StatelessWidget {
+class _ReceiptCandidate extends ConsumerWidget {
   const _ReceiptCandidate(this.tx, {super.key, required this.onTap});
   final Transaction tx;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final when = DateFormat('d MMM, HH:mm').format(tx.date);
     return Semantics(
@@ -821,7 +822,7 @@ class _ReceiptCandidate extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      '$when · ${tx.accountLabel}',
+                      '$when · ${sourceOfTx(ref, tx).label}',
                       style: context.tt.bodySmall,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

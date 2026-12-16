@@ -13,6 +13,7 @@
 /// "I could not finish that" (tester report 2026-12-07, fifth try).
 library;
 
+import '../source/payment_source.dart' show cardLabelOf;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
 import '../../data/splits_util.dart' show peopleBalances;
@@ -389,8 +390,7 @@ Future<AssistantTurn?> quickAnswer(
       if (d.cardCandidates.length > 1) {
         final names = [
           for (final c in cards)
-            if (d.cardCandidates.contains(c.id))
-              '${c.issuer} ${c.name}${c.last4.isEmpty ? '' : ' ••${c.last4}'}',
+            if (d.cardCandidates.contains(c.id)) cardLabelOf(c),
         ];
         return AssistantTurn(
           'Which card was that on — ${names.join(' or ')}? '
@@ -410,10 +410,7 @@ Future<AssistantTurn?> quickAnswer(
               '${on.year}-${on.month.toString().padLeft(2, '0')}-'
               '${on.day.toString().padLeft(2, '0')}',
         if (card != null) 'account_id': card.id,
-        if (card != null)
-          'card_label':
-              '${card.issuer} ${card.name}'
-              '${card.last4.isEmpty ? '' : ' ••${card.last4}'}',
+        if (card != null) 'card_label': cardLabelOf(card),
         if (d.isSplit)
           'note':
               'Split with ${d.splitWith.join(', ')} '

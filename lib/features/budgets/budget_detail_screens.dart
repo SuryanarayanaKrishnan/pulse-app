@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
+import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -63,14 +65,14 @@ class BudgetPlanScreen extends StatelessWidget {
 enum _By { merchants, cards, accounts }
 
 /// Top merchants, cards and accounts for the month.
-class WhereItWent extends StatefulWidget {
+class WhereItWent extends ConsumerStatefulWidget {
   const WhereItWent(this.o, {super.key});
   final BudgetOverview o;
   @override
-  State<WhereItWent> createState() => _WhereItWentState();
+  ConsumerState<WhereItWent> createState() => _WhereItWentState();
 }
 
-class _WhereItWentState extends State<WhereItWent> {
+class _WhereItWentState extends ConsumerState<WhereItWent> {
   _By _by = _By.merchants;
 
   @override
@@ -146,10 +148,14 @@ class _WhereItWentState extends State<WhereItWent> {
   ) {
     final total = m.values.fold(0.0, (a, b) => a + b);
     final e = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    // Keys are account ids, named by the one resolver (#512).
+    final sources = ref.watch(paymentSourcesProvider);
     return [
       for (final x in e)
         (
-          x.key,
+          sources
+              .account(x.key, captured: widget.o.sourceLabels[x.key] ?? '')
+              .label,
           total == 0 ? null : '${(x.value / total * 100).round()}% of spend',
           x.value,
           icon,

@@ -12,6 +12,7 @@ import '../engine/investing.dart';
 import '../engine/recurring_plan.dart';
 import '../engine/sms_parser.dart';
 import '../entitlement/entitlement.dart';
+import '../source/payment_source_provider.dart';
 import 'ai_providers.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
 import 'answer_card.dart';
@@ -25,6 +26,16 @@ import 'assistant_tools.dart';
 class AppAssistantServices implements AssistantServices {
   AppAssistantServices(this.ref);
   final Ref ref;
+
+  @override
+  Future<SourceBook> paymentSources() async {
+    final (cards, banks, plans) = await (
+      ref.read(myCardsProvider.future),
+      ref.read(bankAccountsProvider.future),
+      ref.read(instalmentPlansProvider.future),
+    ).wait;
+    return SourceBook(cards: cards, banks: banks, plans: plans);
+  }
 
   @override
   Future<List<BenefitItem>> benefits() =>
