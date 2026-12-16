@@ -29,22 +29,13 @@ import '../transactions/tx_tile.dart';
 /// to the number. One rounded unit with a side margin, never a full-width
 /// slab.
 class HomePocket extends StatelessWidget {
-  const HomePocket({
-    super.key,
-    required this.card,
-    required this.child,
-    this.bottom,
-  });
+  const HomePocket({super.key, required this.card, required this.child});
 
   /// The forest-green card with the number.
   final Widget card;
 
   /// What sits in the pocket under it.
   final Widget child;
-
-  /// A full-width row at the foot of the pocket, inset evenly on all sides
-  /// (Ask Pulse).
-  final Widget? bottom;
 
   static const radius = 28.0;
   static const margin = 16.0;
@@ -81,16 +72,6 @@ class HomePocket extends StatelessWidget {
               ),
               child: child,
             ),
-            if (bottom != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.md,
-                  0,
-                  Space.md,
-                  Space.md,
-                ),
-                child: bottom,
-              ),
           ],
         ),
       ),
@@ -98,13 +79,12 @@ class HomePocket extends StatelessWidget {
   }
 }
 
-/// Ask Pulse, in plain sight at the foot of Home's green pocket (#498): the
-/// AI sparkle and one line on what it is for. Free users see the Plus page,
-/// exactly as the floating button does.
+/// Ask Pulse, in plain sight on Home (#498): its own full-width row on a
+/// soft green tint, with the AI sparkle and one line on what it is for,
+/// right under Review and above the Add / Which card chips. Free users see
+/// the Plus page, exactly as the floating button does.
 class HomeAskPulse extends StatelessWidget {
   const HomeAskPulse({super.key});
-
-  static const radius = HomePocket.radius - Space.md;
 
   @override
   Widget build(BuildContext context) {
@@ -130,53 +110,58 @@ class HomeAskPulse extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: c.accent.withValues(alpha: c.isDark ? 0.16 : 0.09),
-            borderRadius: BorderRadius.circular(radius),
+            borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(
               color: c.accent.withValues(alpha: c.isDark ? 0.30 : 0.22),
             ),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  shape: BoxShape.circle,
+          // Like a Pill, the row's words grow to 2x at most, so at the
+          // largest text sizes it stays one compact row of the pocket.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 2,
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.accent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 19,
+                    color: c.onAccent,
+                  ),
                 ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 19,
-                  color: c.onAccent,
-                ),
-              ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Ask Pulse',
-                      style: context.tt.titleSmall?.copyWith(
-                        color: c.ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Ask Pulse',
+                        style: context.tt.titleSmall?.copyWith(
+                          color: c.ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      'Ask anything about your money',
-                      style: context.tt.bodySmall?.copyWith(
-                        color: c.textSecondary,
+                      const SizedBox(height: 1),
+                      Text(
+                        'Ask anything about your money',
+                        style: context.tt.bodySmall?.copyWith(
+                          color: c.textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded, size: 22, color: c.accent),
-            ],
+                Icon(Icons.chevron_right_rounded, size: 22, color: c.accent),
+              ],
+            ),
           ),
         ),
       ),
@@ -184,9 +169,9 @@ class HomeAskPulse extends StatelessWidget {
   }
 }
 
-/// Quick chips under the hero, each one an action Pulse already has: add a
-/// payment by hand and which card to use. Ask Pulse has its own, larger row
-/// in the pocket ([HomeAskPulse]).
+/// Quick actions under the hero, each one Pulse already has: Ask Pulse in
+/// its own row ([HomeAskPulse]), then two chips to add a payment by hand and
+/// see which card to use.
 class HomeQuickChips extends ConsumerWidget {
   const HomeQuickChips({super.key});
 
@@ -223,9 +208,15 @@ class HomeQuickChips extends ConsumerWidget {
         Space.gutter,
         0,
       ),
-      child: context.largeText
-          ? Wrap(spacing: Space.sm, runSpacing: Space.sm, children: chips)
-          : Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HomeAskPulse(),
+          const SizedBox(height: Space.sm),
+          if (context.largeText)
+            Wrap(spacing: Space.sm, runSpacing: Space.sm, children: chips)
+          else
+            Row(
               children: [
                 for (var i = 0; i < chips.length; i++) ...[
                   if (i > 0) const SizedBox(width: Space.sm),
@@ -233,6 +224,8 @@ class HomeQuickChips extends ConsumerWidget {
                 ],
               ],
             ),
+        ],
+      ),
     );
   }
 }

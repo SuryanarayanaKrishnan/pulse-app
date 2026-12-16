@@ -230,9 +230,17 @@ void main() {
         greaterThanOrEqualTo(ask.height),
         reason: '$tab: pill at least as tall as a choice',
       );
-      for (final w in ['Ask Pulse', 'Type it']) {
-        expect(find.text(w), findsOneWidget, reason: '$tab: $w');
-      }
+      // Home also has its own Ask Pulse row in the pocket (#498): the
+      // floating choice is the one inside the Ask button.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('assistant_button')),
+          matching: find.text('Ask Pulse'),
+        ),
+        findsOneWidget,
+        reason: '$tab: Ask Pulse',
+      );
+      expect(find.text('Type it'), findsOneWidget, reason: '$tab: Type it');
       // Say it is both the 1-tap main segment and a chevron choice.
       expect(find.text('Say it'), findsNWidgets(2), reason: '$tab: Say it');
       // A second tap on the chevron closes the choices.

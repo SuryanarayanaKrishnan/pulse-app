@@ -7,8 +7,8 @@ import '../../qa/harness.dart';
 import '../../qa/seed.dart';
 
 /// "Ask Pulse highlight please, AI is hidden" (#498, build 51, Home). Ask
-/// Pulse has its own row in Home's green pocket, with the AI sparkle and
-/// one line on what it is for, on the first screen. It is not a second
+/// Pulse has its own full-width row on Home, with the AI sparkle and one
+/// line on what it is for, right under Review and on the first screen. It is not a second
 /// floating button, and free users still get the Plus page when they open
 /// it.
 void main() {
@@ -37,7 +37,7 @@ void main() {
   final ask = find.byKey(const Key('home_ask_pulse'));
 
   for (final dark in [false, true]) {
-    testWidgets('Ask Pulse sits in the green pocket, on the first screen '
+    testWidgets('Ask Pulse has its own row under Review, on the first screen '
         '(${dark ? 'dark' : 'light'})', (tester) async {
       final app = await open(tester, dark: dark);
       await qaGuard(app, () async {
@@ -57,24 +57,23 @@ void main() {
           ),
           findsOneWidget,
         );
-        // Inside the pocket, under the number and above Review.
+        // Under the green pocket and Review (which stay first), above the
+        // Add / Which card chips, full width like the cards around it.
+        final box = tester.getRect(ask);
+        final review = tester.getRect(
+          find.byKey(const ValueKey('review-card-home')),
+        );
         expect(
           find.descendant(of: find.byType(HomePocket), matching: ask),
-          findsOneWidget,
+          findsNothing,
         );
-        final box = tester.getRect(ask);
-        expect(
-          box.top,
-          greaterThan(
-            tester.getRect(find.byKey(const Key('hero_band_amount'))).bottom,
-          ),
-        );
+        expect(box.top, greaterThan(review.bottom));
+        expect(box.top - review.bottom, lessThan(32));
         expect(
           box.bottom,
-          lessThan(
-            tester.getRect(find.byKey(const ValueKey('review-card-home'))).top,
-          ),
+          lessThan(tester.getRect(find.byKey(const Key('home_chip_add'))).top),
         );
+        expect(box.width, closeTo(review.width, 1));
         // Visible without scrolling, and big enough to tap.
         expect(box.bottom, lessThan(852 - 120));
         expect(ask.hitTestable(), findsOneWidget);
@@ -102,7 +101,11 @@ void main() {
   testWidgets('small iPhone at large text: no overflow', (tester) async {
     final app = await open(tester, size: const Size(375, 667), textScale: 1.3);
     await qaGuard(app, () async {
-      await tester.ensureVisible(ask);
+      await tester.scrollUntilVisible(
+        ask,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await app.settle(2);
       expect(app.errors.drain(), isEmpty);
       expect(ask.hitTestable(), findsOneWidget);

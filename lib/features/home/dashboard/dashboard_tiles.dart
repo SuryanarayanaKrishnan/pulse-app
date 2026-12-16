@@ -328,7 +328,6 @@ class _SafeHero extends ConsumerWidget {
     );
     return HomePocket(
       card: card,
-      bottom: const HomeAskPulse(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [_HeroFooter(v)],
