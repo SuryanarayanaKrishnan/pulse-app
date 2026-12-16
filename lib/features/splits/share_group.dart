@@ -18,10 +18,14 @@ import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
 /// The text sent to a friend: one line to read, the code on its own line.
 /// Their phone finds the code inside the whole message.
-String inviteMessage(SplitInvite inv, String fromName) =>
-    'Hi ${inv.memberName}, I added you to "${inv.groupName}" on Pulse so we '
-    'can split bills. Copy this whole message, then open Pulse > Splits > '
-    'Join a group.\n\n${inv.encode()}';
+String inviteMessage(SplitInvite inv, String fromName, {bool direct = false}) =>
+    direct
+    ? 'Hi ${inv.memberName}, I keep what we split on Pulse, so we both see '
+          'who owes whom. Copy this whole message, then open Pulse > Splits '
+          '> Join a group.\n\n${inv.encode()}'
+    : 'Hi ${inv.memberName}, I added you to "${inv.groupName}" on Pulse so '
+          'we can split bills. Copy this whole message, then open Pulse > '
+          'Splits > Join a group.\n\n${inv.encode()}';
 
 /// "Invite to Pulse": the people in a group who do not see it yet. Shown
 /// only where groups can be shared (a signed-in build with a server).
@@ -92,7 +96,9 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
       // Put the group on the relay now, so it is there when they join.
       svc.sync(widget.group.id).ignore();
       await SharePlus.instance.share(
-        ShareParams(text: inviteMessage(inv, name)),
+        ShareParams(
+          text: inviteMessage(inv, name, direct: widget.group.isDirect),
+        ),
       );
       if (mounted) {
         setState(() {

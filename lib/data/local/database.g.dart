@@ -23278,6 +23278,16 @@ class $SplitGroupsTable extends SplitGroups
     requiredDuringInsert: false,
     defaultValue: const Constant('👥'),
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('group'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -23317,6 +23327,7 @@ class $SplitGroupsTable extends SplitGroups
     id,
     name,
     emoji,
+    kind,
     createdAt,
     syncedAt,
     deletedAt,
@@ -23350,6 +23361,12 @@ class $SplitGroupsTable extends SplitGroups
       context.handle(
         _emojiMeta,
         emoji.isAcceptableOrUnknown(data['emoji']!, _emojiMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -23391,6 +23408,10 @@ class $SplitGroupsTable extends SplitGroups
         DriftSqlType.string,
         data['${effectivePrefix}emoji'],
       )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -23416,6 +23437,11 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
   final String id;
   final String name;
   final String emoji;
+
+  /// `group` for a group you made (Flat 4B, Trip), `direct` for the hidden
+  /// holder of splits with one or more people outside any group (Splitwise's
+  /// "non-group expenses"). Direct ones show under People, never Groups.
+  final String kind;
   final DateTime createdAt;
 
   /// When the server last accepted this group; null until it has.
@@ -23425,6 +23451,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     required this.id,
     required this.name,
     required this.emoji,
+    required this.kind,
     required this.createdAt,
     this.syncedAt,
     this.deletedAt,
@@ -23435,6 +23462,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['emoji'] = Variable<String>(emoji);
+    map['kind'] = Variable<String>(kind);
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || syncedAt != null) {
       map['synced_at'] = Variable<DateTime>(syncedAt);
@@ -23450,6 +23478,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       id: Value(id),
       name: Value(name),
       emoji: Value(emoji),
+      kind: Value(kind),
       createdAt: Value(createdAt),
       syncedAt: syncedAt == null && nullToAbsent
           ? const Value.absent()
@@ -23469,6 +23498,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       emoji: serializer.fromJson<String>(json['emoji']),
+      kind: serializer.fromJson<String>(json['kind']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -23481,6 +23511,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'emoji': serializer.toJson<String>(emoji),
+      'kind': serializer.toJson<String>(kind),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -23491,6 +23522,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     String? id,
     String? name,
     String? emoji,
+    String? kind,
     DateTime? createdAt,
     Value<DateTime?> syncedAt = const Value.absent(),
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -23498,6 +23530,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     id: id ?? this.id,
     name: name ?? this.name,
     emoji: emoji ?? this.emoji,
+    kind: kind ?? this.kind,
     createdAt: createdAt ?? this.createdAt,
     syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -23507,6 +23540,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       emoji: data.emoji.present ? data.emoji.value : this.emoji,
+      kind: data.kind.present ? data.kind.value : this.kind,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -23519,6 +23553,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('emoji: $emoji, ')
+          ..write('kind: $kind, ')
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -23528,7 +23563,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
 
   @override
   int get hashCode =>
-      Object.hash(id, name, emoji, createdAt, syncedAt, deletedAt);
+      Object.hash(id, name, emoji, kind, createdAt, syncedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -23536,6 +23571,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
           other.id == this.id &&
           other.name == this.name &&
           other.emoji == this.emoji &&
+          other.kind == this.kind &&
           other.createdAt == this.createdAt &&
           other.syncedAt == this.syncedAt &&
           other.deletedAt == this.deletedAt);
@@ -23545,6 +23581,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> emoji;
+  final Value<String> kind;
   final Value<DateTime> createdAt;
   final Value<DateTime?> syncedAt;
   final Value<DateTime?> deletedAt;
@@ -23553,6 +23590,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.emoji = const Value.absent(),
+    this.kind = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -23562,6 +23600,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     required String id,
     required String name,
     this.emoji = const Value.absent(),
+    this.kind = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -23572,6 +23611,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? emoji,
+    Expression<String>? kind,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? syncedAt,
     Expression<DateTime>? deletedAt,
@@ -23581,6 +23621,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (emoji != null) 'emoji': emoji,
+      if (kind != null) 'kind': kind,
       if (createdAt != null) 'created_at': createdAt,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -23592,6 +23633,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? emoji,
+    Value<String>? kind,
     Value<DateTime>? createdAt,
     Value<DateTime?>? syncedAt,
     Value<DateTime?>? deletedAt,
@@ -23601,6 +23643,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
       id: id ?? this.id,
       name: name ?? this.name,
       emoji: emoji ?? this.emoji,
+      kind: kind ?? this.kind,
       createdAt: createdAt ?? this.createdAt,
       syncedAt: syncedAt ?? this.syncedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -23619,6 +23662,9 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     }
     if (emoji.present) {
       map['emoji'] = Variable<String>(emoji.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -23641,6 +23687,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('emoji: $emoji, ')
+          ..write('kind: $kind, ')
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -23731,6 +23778,17 @@ class $SplitMembersTable extends SplitMembers
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -23763,6 +23821,7 @@ class $SplitMembersTable extends SplitMembers
     phone,
     onPulse,
     ibanTail,
+    personId,
     createdAt,
     syncedAt,
   ];
@@ -23825,6 +23884,12 @@ class $SplitMembersTable extends SplitMembers
         ibanTail.isAcceptableOrUnknown(data['iban_tail']!, _ibanTailMeta),
       );
     }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -23874,6 +23939,10 @@ class $SplitMembersTable extends SplitMembers
         DriftSqlType.string,
         data['${effectivePrefix}iban_tail'],
       ),
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -23903,6 +23972,11 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
   final String? phone;
   final bool onPulse;
   final String? ibanTail;
+
+  /// The person ([SplitPeople]) this member is, so one friend in many groups
+  /// is one person with one balance. Kept on this phone only (never shared);
+  /// null until linked (rows from a friend's phone are linked on load).
+  final String? personId;
   final DateTime createdAt;
   final DateTime? syncedAt;
   const SplitMemberRow({
@@ -23913,6 +23987,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
     this.phone,
     required this.onPulse,
     this.ibanTail,
+    this.personId,
     required this.createdAt,
     this.syncedAt,
   });
@@ -23929,6 +24004,9 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
     map['on_pulse'] = Variable<bool>(onPulse);
     if (!nullToAbsent || ibanTail != null) {
       map['iban_tail'] = Variable<String>(ibanTail);
+    }
+    if (!nullToAbsent || personId != null) {
+      map['person_id'] = Variable<String>(personId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || syncedAt != null) {
@@ -23950,6 +24028,9 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
       ibanTail: ibanTail == null && nullToAbsent
           ? const Value.absent()
           : Value(ibanTail),
+      personId: personId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personId),
       createdAt: Value(createdAt),
       syncedAt: syncedAt == null && nullToAbsent
           ? const Value.absent()
@@ -23970,6 +24051,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
       phone: serializer.fromJson<String?>(json['phone']),
       onPulse: serializer.fromJson<bool>(json['onPulse']),
       ibanTail: serializer.fromJson<String?>(json['ibanTail']),
+      personId: serializer.fromJson<String?>(json['personId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
     );
@@ -23985,6 +24067,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
       'phone': serializer.toJson<String?>(phone),
       'onPulse': serializer.toJson<bool>(onPulse),
       'ibanTail': serializer.toJson<String?>(ibanTail),
+      'personId': serializer.toJson<String?>(personId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
     };
@@ -23998,6 +24081,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
     Value<String?> phone = const Value.absent(),
     bool? onPulse,
     Value<String?> ibanTail = const Value.absent(),
+    Value<String?> personId = const Value.absent(),
     DateTime? createdAt,
     Value<DateTime?> syncedAt = const Value.absent(),
   }) => SplitMemberRow(
@@ -24008,6 +24092,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
     phone: phone.present ? phone.value : this.phone,
     onPulse: onPulse ?? this.onPulse,
     ibanTail: ibanTail.present ? ibanTail.value : this.ibanTail,
+    personId: personId.present ? personId.value : this.personId,
     createdAt: createdAt ?? this.createdAt,
     syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
   );
@@ -24022,6 +24107,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
       phone: data.phone.present ? data.phone.value : this.phone,
       onPulse: data.onPulse.present ? data.onPulse.value : this.onPulse,
       ibanTail: data.ibanTail.present ? data.ibanTail.value : this.ibanTail,
+      personId: data.personId.present ? data.personId.value : this.personId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
     );
@@ -24037,6 +24123,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
           ..write('phone: $phone, ')
           ..write('onPulse: $onPulse, ')
           ..write('ibanTail: $ibanTail, ')
+          ..write('personId: $personId, ')
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt')
           ..write(')'))
@@ -24052,6 +24139,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
     phone,
     onPulse,
     ibanTail,
+    personId,
     createdAt,
     syncedAt,
   );
@@ -24066,6 +24154,7 @@ class SplitMemberRow extends DataClass implements Insertable<SplitMemberRow> {
           other.phone == this.phone &&
           other.onPulse == this.onPulse &&
           other.ibanTail == this.ibanTail &&
+          other.personId == this.personId &&
           other.createdAt == this.createdAt &&
           other.syncedAt == this.syncedAt);
 }
@@ -24078,6 +24167,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
   final Value<String?> phone;
   final Value<bool> onPulse;
   final Value<String?> ibanTail;
+  final Value<String?> personId;
   final Value<DateTime> createdAt;
   final Value<DateTime?> syncedAt;
   final Value<int> rowid;
@@ -24089,6 +24179,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
     this.phone = const Value.absent(),
     this.onPulse = const Value.absent(),
     this.ibanTail = const Value.absent(),
+    this.personId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -24101,6 +24192,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
     this.phone = const Value.absent(),
     this.onPulse = const Value.absent(),
     this.ibanTail = const Value.absent(),
+    this.personId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -24116,6 +24208,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
     Expression<String>? phone,
     Expression<bool>? onPulse,
     Expression<String>? ibanTail,
+    Expression<String>? personId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? syncedAt,
     Expression<int>? rowid,
@@ -24128,6 +24221,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
       if (phone != null) 'phone': phone,
       if (onPulse != null) 'on_pulse': onPulse,
       if (ibanTail != null) 'iban_tail': ibanTail,
+      if (personId != null) 'person_id': personId,
       if (createdAt != null) 'created_at': createdAt,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (rowid != null) 'rowid': rowid,
@@ -24142,6 +24236,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
     Value<String?>? phone,
     Value<bool>? onPulse,
     Value<String?>? ibanTail,
+    Value<String?>? personId,
     Value<DateTime>? createdAt,
     Value<DateTime?>? syncedAt,
     Value<int>? rowid,
@@ -24154,6 +24249,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
       phone: phone ?? this.phone,
       onPulse: onPulse ?? this.onPulse,
       ibanTail: ibanTail ?? this.ibanTail,
+      personId: personId ?? this.personId,
       createdAt: createdAt ?? this.createdAt,
       syncedAt: syncedAt ?? this.syncedAt,
       rowid: rowid ?? this.rowid,
@@ -24184,6 +24280,9 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
     if (ibanTail.present) {
       map['iban_tail'] = Variable<String>(ibanTail.value);
     }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -24206,6 +24305,7 @@ class SplitMembersCompanion extends UpdateCompanion<SplitMemberRow> {
           ..write('phone: $phone, ')
           ..write('onPulse: $onPulse, ')
           ..write('ibanTail: $ibanTail, ')
+          ..write('personId: $personId, ')
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('rowid: $rowid')
@@ -25401,6 +25501,369 @@ class SplitSettlementsCompanion extends UpdateCompanion<SplitSettlementRow> {
   }
 }
 
+class $SplitPeopleTable extends SplitPeople
+    with TableInfo<$SplitPeopleTable, SplitPersonRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SplitPeopleTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _colorValueMeta = const VerificationMeta(
+    'colorValue',
+  );
+  @override
+  late final GeneratedColumn<int> colorValue = GeneratedColumn<int>(
+    'color_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    phone,
+    colorValue,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'split_people';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SplitPersonRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    }
+    if (data.containsKey('color_value')) {
+      context.handle(
+        _colorValueMeta,
+        colorValue.isAcceptableOrUnknown(data['color_value']!, _colorValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorValueMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SplitPersonRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SplitPersonRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      ),
+      colorValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_value'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SplitPeopleTable createAlias(String alias) {
+    return $SplitPeopleTable(attachedDatabase, alias);
+  }
+}
+
+class SplitPersonRow extends DataClass implements Insertable<SplitPersonRow> {
+  final String id;
+  final String name;
+
+  /// E.164, when picked from contacts.
+  final String? phone;
+
+  /// ARGB colour of the avatar.
+  final int colorValue;
+  final DateTime createdAt;
+  const SplitPersonRow({
+    required this.id,
+    required this.name,
+    this.phone,
+    required this.colorValue,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || phone != null) {
+      map['phone'] = Variable<String>(phone);
+    }
+    map['color_value'] = Variable<int>(colorValue);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SplitPeopleCompanion toCompanion(bool nullToAbsent) {
+    return SplitPeopleCompanion(
+      id: Value(id),
+      name: Value(name),
+      phone: phone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phone),
+      colorValue: Value(colorValue),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SplitPersonRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SplitPersonRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      phone: serializer.fromJson<String?>(json['phone']),
+      colorValue: serializer.fromJson<int>(json['colorValue']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'phone': serializer.toJson<String?>(phone),
+      'colorValue': serializer.toJson<int>(colorValue),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SplitPersonRow copyWith({
+    String? id,
+    String? name,
+    Value<String?> phone = const Value.absent(),
+    int? colorValue,
+    DateTime? createdAt,
+  }) => SplitPersonRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    phone: phone.present ? phone.value : this.phone,
+    colorValue: colorValue ?? this.colorValue,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SplitPersonRow copyWithCompanion(SplitPeopleCompanion data) {
+    return SplitPersonRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      colorValue: data.colorValue.present
+          ? data.colorValue.value
+          : this.colorValue,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SplitPersonRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, phone, colorValue, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SplitPersonRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.phone == this.phone &&
+          other.colorValue == this.colorValue &&
+          other.createdAt == this.createdAt);
+}
+
+class SplitPeopleCompanion extends UpdateCompanion<SplitPersonRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> phone;
+  final Value<int> colorValue;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const SplitPeopleCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.colorValue = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SplitPeopleCompanion.insert({
+    required String id,
+    required String name,
+    this.phone = const Value.absent(),
+    required int colorValue,
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       colorValue = Value(colorValue);
+  static Insertable<SplitPersonRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? phone,
+    Expression<int>? colorValue,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (phone != null) 'phone': phone,
+      if (colorValue != null) 'color_value': colorValue,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SplitPeopleCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? phone,
+    Value<int>? colorValue,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return SplitPeopleCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      colorValue: colorValue ?? this.colorValue,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (colorValue.present) {
+      map['color_value'] = Variable<int>(colorValue.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SplitPeopleCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('phone: $phone, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PulseDatabase extends GeneratedDatabase {
   _$PulseDatabase(QueryExecutor e) : super(e);
   $PulseDatabaseManager get managers => $PulseDatabaseManager(this);
@@ -25466,6 +25929,7 @@ abstract class _$PulseDatabase extends GeneratedDatabase {
   late final $SplitSettlementsTable splitSettlements = $SplitSettlementsTable(
     this,
   );
+  late final $SplitPeopleTable splitPeople = $SplitPeopleTable(this);
   late final Index ixTransactionsPostedAt = Index(
     'ix_transactions_posted_at',
     'CREATE INDEX ix_transactions_posted_at ON transactions (posted_at)',
@@ -25524,6 +25988,7 @@ abstract class _$PulseDatabase extends GeneratedDatabase {
     splitMembers,
     splitExpenses,
     splitSettlements,
+    splitPeople,
     ixTransactionsPostedAt,
     ixTransactionsAccountPosted,
     ixTransactionsStatement,
@@ -39737,6 +40202,7 @@ typedef $$SplitGroupsTableCreateCompanionBuilder =
       required String id,
       required String name,
       Value<String> emoji,
+      Value<String> kind,
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<DateTime?> deletedAt,
@@ -39747,6 +40213,7 @@ typedef $$SplitGroupsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String> emoji,
+      Value<String> kind,
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<DateTime?> deletedAt,
@@ -39774,6 +40241,11 @@ class $$SplitGroupsTableFilterComposer
 
   ColumnFilters<String> get emoji => $composableBuilder(
     column: $table.emoji,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -39817,6 +40289,11 @@ class $$SplitGroupsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -39850,6 +40327,9 @@ class $$SplitGroupsTableAnnotationComposer
 
   GeneratedColumn<String> get emoji =>
       $composableBuilder(column: $table.emoji, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -39895,6 +40375,7 @@ class $$SplitGroupsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> emoji = const Value.absent(),
+                Value<String> kind = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -39903,6 +40384,7 @@ class $$SplitGroupsTableTableManager
                 id: id,
                 name: name,
                 emoji: emoji,
+                kind: kind,
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 deletedAt: deletedAt,
@@ -39913,6 +40395,7 @@ class $$SplitGroupsTableTableManager
                 required String id,
                 required String name,
                 Value<String> emoji = const Value.absent(),
+                Value<String> kind = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -39921,6 +40404,7 @@ class $$SplitGroupsTableTableManager
                 id: id,
                 name: name,
                 emoji: emoji,
+                kind: kind,
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 deletedAt: deletedAt,
@@ -39969,6 +40453,7 @@ typedef $$SplitMembersTableCreateCompanionBuilder =
       Value<String?> phone,
       Value<bool> onPulse,
       Value<String?> ibanTail,
+      Value<String?> personId,
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<int> rowid,
@@ -39982,6 +40467,7 @@ typedef $$SplitMembersTableUpdateCompanionBuilder =
       Value<String?> phone,
       Value<bool> onPulse,
       Value<String?> ibanTail,
+      Value<String?> personId,
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<int> rowid,
@@ -40028,6 +40514,11 @@ class $$SplitMembersTableFilterComposer
 
   ColumnFilters<String> get ibanTail => $composableBuilder(
     column: $table.ibanTail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get personId => $composableBuilder(
+    column: $table.personId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -40086,6 +40577,11 @@ class $$SplitMembersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get personId => $composableBuilder(
+    column: $table.personId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -40128,6 +40624,9 @@ class $$SplitMembersTableAnnotationComposer
 
   GeneratedColumn<String> get ibanTail =>
       $composableBuilder(column: $table.ibanTail, builder: (column) => column);
+
+  GeneratedColumn<String> get personId =>
+      $composableBuilder(column: $table.personId, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -40174,6 +40673,7 @@ class $$SplitMembersTableTableManager
                 Value<String?> phone = const Value.absent(),
                 Value<bool> onPulse = const Value.absent(),
                 Value<String?> ibanTail = const Value.absent(),
+                Value<String?> personId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -40185,6 +40685,7 @@ class $$SplitMembersTableTableManager
                 phone: phone,
                 onPulse: onPulse,
                 ibanTail: ibanTail,
+                personId: personId,
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 rowid: rowid,
@@ -40198,6 +40699,7 @@ class $$SplitMembersTableTableManager
                 Value<String?> phone = const Value.absent(),
                 Value<bool> onPulse = const Value.absent(),
                 Value<String?> ibanTail = const Value.absent(),
+                Value<String?> personId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -40209,6 +40711,7 @@ class $$SplitMembersTableTableManager
                 phone: phone,
                 onPulse: onPulse,
                 ibanTail: ibanTail,
+                personId: personId,
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 rowid: rowid,
@@ -40864,6 +41367,217 @@ typedef $$SplitSettlementsTableProcessedTableManager =
       SplitSettlementRow,
       PrefetchHooks Function()
     >;
+typedef $$SplitPeopleTableCreateCompanionBuilder =
+    SplitPeopleCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> phone,
+      required int colorValue,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$SplitPeopleTableUpdateCompanionBuilder =
+    SplitPeopleCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> phone,
+      Value<int> colorValue,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$SplitPeopleTableFilterComposer
+    extends Composer<_$PulseDatabase, $SplitPeopleTable> {
+  $$SplitPeopleTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SplitPeopleTableOrderingComposer
+    extends Composer<_$PulseDatabase, $SplitPeopleTable> {
+  $$SplitPeopleTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SplitPeopleTableAnnotationComposer
+    extends Composer<_$PulseDatabase, $SplitPeopleTable> {
+  $$SplitPeopleTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$SplitPeopleTableTableManager
+    extends
+        RootTableManager<
+          _$PulseDatabase,
+          $SplitPeopleTable,
+          SplitPersonRow,
+          $$SplitPeopleTableFilterComposer,
+          $$SplitPeopleTableOrderingComposer,
+          $$SplitPeopleTableAnnotationComposer,
+          $$SplitPeopleTableCreateCompanionBuilder,
+          $$SplitPeopleTableUpdateCompanionBuilder,
+          (
+            SplitPersonRow,
+            BaseReferences<_$PulseDatabase, $SplitPeopleTable, SplitPersonRow>,
+          ),
+          SplitPersonRow,
+          PrefetchHooks Function()
+        > {
+  $$SplitPeopleTableTableManager(_$PulseDatabase db, $SplitPeopleTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SplitPeopleTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SplitPeopleTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SplitPeopleTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> phone = const Value.absent(),
+                Value<int> colorValue = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SplitPeopleCompanion(
+                id: id,
+                name: name,
+                phone: phone,
+                colorValue: colorValue,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> phone = const Value.absent(),
+                required int colorValue,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SplitPeopleCompanion.insert(
+                id: id,
+                name: name,
+                phone: phone,
+                colorValue: colorValue,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SplitPeopleTable, SplitPersonRow>(table),
+                  BaseReferences<
+                    _$PulseDatabase,
+                    $SplitPeopleTable,
+                    SplitPersonRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SplitPeopleTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PulseDatabase,
+      $SplitPeopleTable,
+      SplitPersonRow,
+      $$SplitPeopleTableFilterComposer,
+      $$SplitPeopleTableOrderingComposer,
+      $$SplitPeopleTableAnnotationComposer,
+      $$SplitPeopleTableCreateCompanionBuilder,
+      $$SplitPeopleTableUpdateCompanionBuilder,
+      (
+        SplitPersonRow,
+        BaseReferences<_$PulseDatabase, $SplitPeopleTable, SplitPersonRow>,
+      ),
+      SplitPersonRow,
+      PrefetchHooks Function()
+    >;
 
 class $PulseDatabaseManager {
   final _$PulseDatabase _db;
@@ -40950,4 +41664,6 @@ class $PulseDatabaseManager {
       $$SplitExpensesTableTableManager(_db, _db.splitExpenses);
   $$SplitSettlementsTableTableManager get splitSettlements =>
       $$SplitSettlementsTableTableManager(_db, _db.splitSettlements);
+  $$SplitPeopleTableTableManager get splitPeople =>
+      $$SplitPeopleTableTableManager(_db, _db.splitPeople);
 }

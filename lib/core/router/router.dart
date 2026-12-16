@@ -35,6 +35,7 @@ import '../../features/reports/reports_screen.dart';
 import '../../features/review/review_list_screen.dart';
 import '../../features/review/review_screen.dart';
 import '../../features/splits/group_screen.dart';
+import '../../features/splits/person_screen.dart';
 import '../../features/statements/statements_screen.dart';
 import '../../features/cards/cards_screen.dart';
 import '../../features/cards/checkout_view.dart';
@@ -134,6 +135,9 @@ abstract class Routes {
 
   /// `/group/<id>`
   static const group = '/group';
+
+  /// `/person/<key>`: one person you split with, across all groups.
+  static const person = '/person';
 
   /// `/jewellery/<id>`, `/document/<id>`, `/fund/<id>` (Wealth detail pages)
   static const jewellery = '/jewellery';
@@ -557,6 +561,11 @@ GoRouter buildRouter({
         path: '${Routes.group}/:id',
         name: 'group',
         builder: (c, s) => GroupScreen(groupId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '${Routes.person}/:key',
+        name: 'person',
+        builder: (c, s) => PersonScreen(personKey: s.pathParameters['key']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),

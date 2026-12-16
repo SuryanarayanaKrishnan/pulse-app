@@ -80,7 +80,7 @@ class GroupScreen extends ConsumerWidget {
     final g = groups.value?.where((x) => x.id == groupId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
-        title: Text(g?.name ?? ''),
+        title: Text(g?.title ?? ''),
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
