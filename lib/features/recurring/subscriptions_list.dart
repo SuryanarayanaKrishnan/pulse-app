@@ -418,6 +418,18 @@ class _UpcomingCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: Space.xs),
                   child: Row(
                     children: [
+                      // The shop's mark, as on its row below (#338).
+                      if (MerchantMark.showsMonogram(
+                        i.merchant,
+                        SpendCategory.other,
+                      )) ...[
+                        MerchantMark(
+                          merchant: i.merchant,
+                          category: SpendCategory.other,
+                          size: 28,
+                        ),
+                        const SizedBox(width: Space.md),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
