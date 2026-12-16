@@ -64,19 +64,39 @@ const receiptSenderDomains = [
   'paypal.com',
   'deliveroo.ae',
   'deliveroo.com',
+  // Pay-later apps: their monthly summaries and instalment mail (Tabby is
+  // read by the bank search).
+  'tamara.co',
+  'postpay.io',
+  'cashew.ae',
   ...receiptProcessorDomains,
+];
+
+/// Subject words that count for a known sender only ("shipment", "summary").
+const knownSenderSubjectWords = [
+  'order',
+  'receipt',
+  'shipment',
+  'invoice',
+  'subscription',
+  'payment',
+  'renewal',
+  'summary',
+  'statement',
 ];
 
 /// Bumped whenever [gmailReceiptQuery] starts finding mail it used to miss,
 /// so the next scan looks back the full first-scan window once instead of
 /// only the last fortnight (#494; 3 for the any-sender search, #511).
-const receiptQueryVersion = 3;
+const receiptQueryVersion = 4;
 
 /// Subject words that mark transaction mail from ANY sender (#511): receipts,
-/// orders, invoices, renewals and renewal reminders, refunds, bookings, plus
-/// the Arabic words for receipt, invoice, order, payment, renewal,
-/// subscription and refund. Gmail matches whole words, so each form a
-/// subject uses is listed.
+/// orders, invoices, bills and fines, renewals and renewal reminders,
+/// refunds, bookings, top-ups and tickets, bank alerts from banks outside
+/// the bank list, plus the Arabic words for receipt, invoice, order,
+/// purchase, payment, renewal, subscription, refund and fine. Gmail matches
+/// whole words and does not strip Arabic prefixes or suffixes, so each form
+/// a subject uses is listed ("فاتورة", "فاتورتك", "الفاتورة").
 const receiptSubjectWords = [
   'receipt',
   'receipts',
@@ -106,15 +126,48 @@ const receiptSubjectWords = [
   'confirmation',
   'tickets',
   'statement',
+  'paid',
+  'purchased',
+  'ticket',
+  'folio',
+  'topup',
+  'due',
+  'instalment',
+  'installment',
+  'fine',
+  'violation',
+  'transaction',
+  'debited',
+  'credited',
+  'debit',
+  'spent',
+  'alert',
   'إيصال',
+  'ايصال',
   'فاتورة',
+  'فاتورتك',
+  'الفاتورة',
   'طلب',
+  'طلبك',
+  'الطلب',
+  'شراء',
+  'الشراء',
+  'دفع',
   'الدفع',
+  'دفعة',
   'تجديد',
   'اشتراك',
+  'اشتراكك',
   'استرداد',
   'حجز',
+  'حجزك',
+  'مخالفة',
+  'عملية',
+  'خصم',
 ];
+
+/// Subject phrases (Gmail `subject:"…"`), for words too common alone.
+const receiptSubjectPhrases = ['top up', 'top-up', 'topped up'];
 
 /// Phrases matched anywhere in a message (Gmail searches the text), for
 /// receipts whose subject says only "Thank you".
@@ -127,6 +180,16 @@ const receiptPhrases = [
   'payment confirmation',
   'has been renewed',
   'will renew on',
+  'amount paid',
+  'total paid',
+  'amount charged',
+  'amount due',
+  'amount payable',
+  'payment received',
+  'has been debited',
+  'was debited',
+  'here is your receipt',
+  "here's your receipt",
 ];
 
 /// Sign-in and security mail is never read, whatever its subject says.
@@ -161,10 +224,11 @@ String gmailReceiptQuery(DateTime since) {
   final from = receiptSenderDomains.map((x) => 'from:$x').join(' OR ');
   final known =
       '($from) '
-      '(subject:order OR subject:receipt OR subject:shipment OR '
-      'subject:invoice OR subject:subscription OR subject:payment OR '
-      'subject:renewal)';
-  final subjects = receiptSubjectWords.map((w) => 'subject:$w').join(' OR ');
+      '(${knownSenderSubjectWords.map((w) => 'subject:$w').join(' OR ')})';
+  final subjects = [
+    ...receiptSubjectWords.map((w) => 'subject:$w'),
+    ...receiptSubjectPhrases.map((p) => 'subject:"$p"'),
+  ].join(' OR ');
   final phrases = receiptPhrases.map((p) => '"$p"').join(' OR ');
   final noSignIn = receiptExcludedSubjects.map((w) => '-subject:$w').join(' ');
   return '(($known) OR $subjects OR $phrases) '
@@ -229,6 +293,11 @@ bool receiptQueryFinds({
     }
   }
   if (receiptSubjectWords.any(words.contains)) return true;
+  if (receiptSubjectPhrases.any(
+    (p) => hasPhrase(subj.replaceAll('-', ' '), p.replaceAll('-', ' ')),
+  )) {
+    return true;
+  }
   final body = '$subj\n${text.toLowerCase()}';
   if (receiptPhrases.any((p) => hasPhrase(body, p))) return true;
   final at = from.lastIndexOf('@');
@@ -238,14 +307,5 @@ bool receiptQueryFinds({
   final known = receiptSenderDomains.any(
     (d) => domain == d || domain.endsWith('.$d'),
   );
-  return known &&
-      [
-        'order',
-        'receipt',
-        'shipment',
-        'invoice',
-        'subscription',
-        'payment',
-        'renewal',
-      ].any(words.contains);
+  return known && knownSenderSubjectWords.any(words.contains);
 }

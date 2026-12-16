@@ -221,5 +221,59 @@
    "currency": "AED",
    "date": "2026-11-22"
   }
+ },
+ {
+  "id": "bank-013",
+  "from": {
+   "name": "Kotak Alerts",
+   "address": "creditcardalerts@kotak.com"
+  },
+  "subject": "Transaction Alert on your Kotak Credit Card",
+  "date": "2026-11-12T13:05:00+04:00",
+  "text": "Dear Customer,\nRs.2,150.00 has been spent on your Kotak Credit Card xx9012 at SWIGGY on 12-Nov-2026 14:31:08.\nAvailable limit: Rs.1,12,480.00\nNot you? Call 1860 266 2666 immediately.",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "SWIGGY",
+   "amount": "2150.00",
+   "currency": "INR",
+   "date": "2026-11-12"
+  }
+ },
+ {
+  "id": "bank-014",
+  "from": {
+   "name": "Riyad Bank",
+   "address": "alerts@riyadbank.com"
+  },
+  "subject": "عملية شراء",
+  "date": "2026-11-14T18:22:00+03:00",
+  "text": "شراء نقاط بيع\nبطاقة ائتمانية ***2231\nمبلغ: 89.50 SAR\nلدى: JARIR BOOKSTORE\nفي: 14/11/26 18:20\nبنك الرياض",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "JARIR BOOKSTORE",
+   "amount": "89.50",
+   "currency": "SAR",
+   "date": "2026-11-14"
+  }
+ },
+ {
+  "id": "bank-015",
+  "from": {
+   "name": "QNB Alerts",
+   "address": "alerts@qnb.com"
+  },
+  "subject": "Card transaction alert",
+  "date": "2026-12-03T20:11:00+03:00",
+  "html": "<html><body><p>Dear Customer,</p><p>Your QNB card ending 5512 was used for QAR 245.00 at LULU HYPERMARKET DOHA on 03 Dec 2026.</p><p>QNB</p></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "LULU HYPERMARKET DOHA",
+   "amount": "245.00",
+   "currency": "QAR",
+   "date": "2026-12-03"
+  }
  }
 ]

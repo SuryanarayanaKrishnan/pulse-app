@@ -402,5 +402,113 @@
    "currency": "GBP",
    "date": "2026-09-16"
   }
+ },
+ {
+  "id": "receipts-023",
+  "from": {
+   "name": "Mawaqif",
+   "address": "noreply@itc.gov.ae"
+  },
+  "subject": "Parking paid - Zone 207",
+  "date": "2026-11-19T10:12:00+04:00",
+  "text": "Mawaqif\nYour parking is active until 12:10.\nZone: 207 (Al Khalidiya)\nPlate: AD 1 77120\nDuration: 1 hour\nParking fee: AED 4.00\nPaid with Apple Pay",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Mawaqif",
+   "amount": "4.00",
+   "currency": "AED",
+   "date": "2026-11-19"
+  }
+ },
+ {
+  "id": "receipts-024",
+  "from": {
+   "name": "Hafilat",
+   "address": "hafilat@itc.gov.ae"
+  },
+  "subject": "Your Hafilat card was topped up",
+  "date": "2026-10-28T08:01:00+04:00",
+  "text": "Hafilat\nYour card ending 4410 was topped up.\nTop-up amount: AED 100.00\nNew balance: AED 131.50\nPayment method: Visa ****2290",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Hafilat",
+   "amount": "100.00",
+   "currency": "AED",
+   "date": "2026-10-28"
+  }
+ },
+ {
+  "id": "receipts-025",
+  "from": {
+   "name": "Hilton Honors",
+   "address": "hilton@email.hilton.com"
+  },
+  "subject": "Your folio from Conrad Dubai",
+  "date": "2026-10-11T12:40:00+04:00",
+  "html": "<html><body><p>Thank you for staying with us.</p><table><tr><td>Arrival</td><td>08 Oct 2026</td></tr><tr><td>Departure</td><td>11 Oct 2026</td></tr><tr><td>Room charges</td><td>AED 1,800.00</td></tr><tr><td>Tourism Dirham</td><td>AED 60.00</td></tr><tr><td>VAT</td><td>AED 93.00</td></tr><tr><td>Total</td><td>AED 1,953.00</td></tr><tr><td>Payment - Mastercard</td><td>-AED 1,953.00</td></tr><tr><td>Balance</td><td>AED 0.00</td></tr></table><p>Conrad Dubai, Sheikh Zayed Road</p></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Conrad Dubai",
+   "amount": "1953.00",
+   "currency": "AED",
+   "date": "2026-10-11"
+  }
+ },
+ {
+  "id": "receipts-026",
+  "from": {
+   "name": "Bolt",
+   "address": "receipts@bolt.eu"
+  },
+  "subject": "Your ride summary - 4 December",
+  "date": "2026-12-04T19:30:00+04:00",
+  "text": "Bolt\nRide summary\n4 December 2026, 19:02\nFrom: Business Bay\nTo: Jumeirah Lake Towers\nRide cost 34 AED\n  VAT included 1.62 AED\nPayment method: card **** 3302\nDriver: Rahim A.",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Bolt",
+   "amount": "34.00",
+   "currency": "AED",
+   "date": "2026-12-04"
+  }
+ },
+ {
+  "id": "receipts-027",
+  "from": {
+   "name": "InstaShop",
+   "address": "orders@instashop.ae"
+  },
+  "subject": "Your order is out for delivery",
+  "date": "2026-11-27T13:15:00+04:00",
+  "text": "Your order is out for delivery. Here's your receipt.\nOrder #IS-551203 from Spinneys Al Barsha\n2x Greek yoghurt AED 19.00\n1x Sourdough loaf AED 16.50\n1x Bananas 1kg AED 8.90\nSubtotal AED 79.40\nDelivery fee AED 7.00\nTotal AED 86.40\nPaid with card",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "InstaShop",
+   "amount": "86.40",
+   "currency": "AED",
+   "date": "2026-11-27"
+  }
+ },
+ {
+  "id": "receipts-028",
+  "from": {
+   "name": "ADNOC Distribution",
+   "address": "ereceipt@adnoc.ae"
+  },
+  "subject": "ADNOC e-receipt",
+  "date": "2026-12-08T07:48:00+04:00",
+  "html": "<html><body><p>ADNOC Station 512 - Khalifa City</p><table><tr><td>Product</td><td>Litres</td><td>Rate</td><td>Amount</td></tr><tr><td>Special 95</td><td>40.44 L</td><td>AED 2.98/L</td><td>120.50</td></tr><tr><td>Total incl. VAT</td><td></td><td></td><td>120.50</td></tr><tr><td>Paid by</td><td>Visa ****8812</td><td></td><td></td></tr></table><p>08-12-2026 07:41</p></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "ADNOC",
+   "amount": "120.50",
+   "currency": "AED",
+   "date": "2026-12-08"
+  }
  }
 ]

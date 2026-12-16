@@ -123,5 +123,24 @@
    "date": "2026-12-02",
    "due_date": "2026-12-20"
   }
+ },
+ {
+  "id": "statements-007",
+  "from": {
+   "name": "Tamara",
+   "address": "hello@tamara.co"
+  },
+  "subject": "Your Tamara monthly summary",
+  "date": "2026-12-01T09:00:00+04:00",
+  "text": "Here is your Tamara summary for November.\nPurchases this month: 3\nTotal due: AED 412.20\nDue date: 10 Jan 2027\nAutopay is on.",
+  "attachments": [],
+  "expect": {
+   "kind": "statement",
+   "merchant": "Tamara",
+   "amount": "412.20",
+   "currency": "AED",
+   "date": "2026-12-01",
+   "due_date": "2027-01-10"
+  }
  }
 ]

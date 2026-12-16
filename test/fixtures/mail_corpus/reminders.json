@@ -239,5 +239,43 @@
    "date": "2026-11-10",
    "due_date": "2026-11-13"
   }
+ },
+ {
+  "id": "reminders-014",
+  "from": {
+   "name": "AXA Gulf Motor",
+   "address": "motor@axa-gulf.com"
+  },
+  "subject": "Your motor policy renews on 2 January",
+  "date": "2026-12-12T09:00:00+04:00",
+  "text": "Dear Customer,\nYour motor policy MTR-2026-55102 will auto-renew.\nRenewal date: 02/01/2027\nAnnual premium (incl. VAT): AED 1,850.00\nInsured value: AED 85,000\nThe premium will be charged to your card ending 6620.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "AXA",
+   "amount": "1850.00",
+   "currency": "AED",
+   "date": "2026-12-12",
+   "due_date": "2027-01-02"
+  }
+ },
+ {
+  "id": "reminders-015",
+  "from": {
+   "name": "Calm",
+   "address": "hello@calm.com"
+  },
+  "subject": "Your trial is almost over",
+  "date": "2026-12-30T08:00:00+04:00",
+  "text": "Your Calm trial ends on 5 Jan 2027.\nYour plan starts automatically at 39.00 AED/month after your trial ends.\nCancel before 5 Jan to avoid being charged.",
+  "attachments": [],
+  "expect": {
+   "kind": "renewal_reminder",
+   "merchant": "Calm",
+   "amount": "39.00",
+   "currency": "AED",
+   "date": "2026-12-30",
+   "due_date": "2027-01-05"
+  }
  }
 ]

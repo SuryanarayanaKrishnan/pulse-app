@@ -384,5 +384,59 @@
    "currency": "AED",
    "date": "2026-11-01"
   }
+ },
+ {
+  "id": "orders-022",
+  "from": {
+   "name": "Nykaa",
+   "address": "no-reply@nykaa.com"
+  },
+  "subject": "Your Nykaa order has been placed",
+  "date": "2026-10-22T16:20:00+05:30",
+  "text": "Hi Priya, thank you for shopping with Nykaa!\nOrder ID: NYK-88120931\nLakme 9to5 Primer 30ml  1  ₹649\nMinimalist Niacinamide Serum  2  ₹1,198\nTotal Price ₹1,847\nCoupon (GLOW15) −₹277\nShipping ₹41\nAmount Payable ₹1,611\nPayment mode: UPI",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Nykaa",
+   "amount": "1611.00",
+   "currency": "INR",
+   "date": "2026-10-22"
+  }
+ },
+ {
+  "id": "orders-023",
+  "from": {
+   "name": "Faces",
+   "address": "orders@faces.com"
+  },
+  "subject": "Order confirmation FC-2209183",
+  "date": "2026-11-03T11:00:00+04:00",
+  "text": "Thanks for your order!\nOrder number: FC-2209183\nCharlotte Tilbury Pillow Talk Lipstick  AED 165.00\nDior Sauvage EDT 60ml  AED 227.00\nOrder total  AED 392.00\nGift wrapping  AED 20.00\nTotal charged  AED 412.00\nVisa ending 7731",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Faces",
+   "amount": "412.00",
+   "currency": "AED",
+   "date": "2026-11-03"
+  }
+ },
+ {
+  "id": "orders-024",
+  "from": {
+   "name": "Ounass",
+   "address": "orders@ounass.ae"
+  },
+  "subject": "Your Ounass order is confirmed",
+  "date": "2026-11-29T21:05:00+04:00",
+  "html": "<html><body><p>Your order OUN-772013 is confirmed.</p><table><tr><td>Linen shirt</td><td><del>AED 950.00</del> AED 570.00</td></tr><tr><td>Leather loafers</td><td><s>AED 1,220.00</s> AED 610.00</td></tr><tr><td>You saved</td><td>AED 990.00</td></tr><tr><td>Delivery</td><td>Free</td></tr><tr><td>Total</td><td>AED 1,180.00</td></tr></table><p>Paid with Mastercard ending 4410</p></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Ounass",
+   "amount": "1180.00",
+   "currency": "AED",
+   "date": "2026-11-29"
+  }
  }
 ]

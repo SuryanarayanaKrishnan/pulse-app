@@ -242,5 +242,80 @@
    "currency": "USD",
    "date": "2026-12-03"
   }
+ },
+ {
+  "id": "invoices-013",
+  "from": {
+   "name": "ADDC",
+   "address": "ebill@addc.ae"
+  },
+  "subject": "فاتورة الكهرباء والمياه | Electricity & Water Bill",
+  "date": "2026-11-30T09:15:00+04:00",
+  "html": "<html><body><p>عزيزي العميل، فاتورتك متاحة الآن. Your bill is now available.</p><table><tr><td>رقم الحساب / Account</td><td>7710293841</td></tr><tr><td>الكهرباء / Electricity</td><td>401.20</td></tr><tr><td>المياه / Water</td><td>182.00</td></tr><tr><td>ضريبة القيمة المضافة / VAT</td><td>29.15</td></tr><tr><td>المبلغ المستحق / Total Due (AED)</td><td>612.35</td></tr><tr><td>تاريخ الاستحقاق / Due Date</td><td>20/12/2026</td></tr></table><p>Abu Dhabi Distribution Company</p></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "ADDC",
+   "amount": "612.35",
+   "currency": "AED",
+   "date": "2026-11-30",
+   "due_date": "2026-12-20"
+  }
+ },
+ {
+  "id": "invoices-014",
+  "from": {
+   "name": "موبايلي",
+   "address": "ebill@mobily.com.sa"
+  },
+  "subject": "فاتورتك لشهر نوفمبر",
+  "date": "2026-11-05T10:40:00+03:00",
+  "text": "عزيزي العميل،\nفاتورتك لشهر نوفمبر جاهزة.\nرقم الحساب: 5509182\nالمبلغ المستحق: 199.00 ر.س\nتاريخ الاستحقاق: 28/11/2026\nشكراً لاختيارك موبايلي",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Mobily",
+   "amount": "199.00",
+   "currency": "SAR",
+   "date": "2026-11-05",
+   "due_date": "2026-11-28"
+  }
+ },
+ {
+  "id": "invoices-015",
+  "from": {
+   "name": "Abu Dhabi Police",
+   "address": "noreply@adpolice.gov.ae"
+  },
+  "subject": "Traffic fine issued - ref 7712093",
+  "date": "2026-12-04T11:02:00+04:00",
+  "text": "A traffic fine has been registered against vehicle 4-55120.\nViolation: Exceeding the speed limit by 30 km/h\nLocation: Sheikh Zayed Road, Abu Dhabi\nFine amount: AED 600.00\nBlack points: 0\nPay through the TAMM app or any service centre.",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Abu Dhabi Police",
+   "amount": "600.00",
+   "currency": "AED",
+   "date": "2026-12-04"
+  }
+ },
+ {
+  "id": "invoices-016",
+  "from": {
+   "name": "Sukoon Insurance",
+   "address": "renewals@sukoon.com"
+  },
+  "subject": "Payment due notice - Policy HOME-5512",
+  "date": "2026-12-10T08:30:00+04:00",
+  "text": "Dear Policyholder,\nYour home insurance premium for policy HOME-5512 is due.\nPremium amount due: AED 940.00 (VAT inclusive)\nSum insured: AED 250,000\nPlease pay by 30 Dec 2026 to keep your cover active.\nSukoon Insurance PJSC",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Sukoon",
+   "amount": "940.00",
+   "currency": "AED",
+   "date": "2026-12-10",
+   "due_date": "2026-12-30"
+  }
  }
 ]

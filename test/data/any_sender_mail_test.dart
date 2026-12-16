@@ -123,6 +123,41 @@ void main() {
       expect(receiptQueryVersion, greaterThanOrEqualTo(3));
     });
 
+    test(
+      'reaches top-ups, fines, Arabic subjects and other banks\' alerts',
+      () {
+        bool finds(String from, String subject, [String text = '']) =>
+            receiptQueryFinds(from: from, subject: subject, text: text);
+        expect(
+          finds('Transit <x@transit.example>', 'Card top-up successful'),
+          isTrue,
+        );
+        expect(
+          finds('Police <x@police.example>', 'Traffic violation notice'),
+          isTrue,
+        );
+        expect(finds('Telco <x@telco.example>', 'فاتورتك الشهرية'), isTrue);
+        expect(finds('Books <x@books.example>', 'تأكيد الطلب رقم 1'), isTrue);
+        expect(finds('Bank <x@examplebank.com>', 'شراء عبر الإنترنت'), isTrue);
+        expect(finds('Bank <x@examplebank.com>', 'Transaction alert'), isTrue);
+        expect(
+          finds('Hotel <x@hotel.example>', 'Your folio from Example Resort'),
+          isTrue,
+        );
+        expect(finds('Pay <x@postpay.io>', 'Your monthly summary'), isTrue);
+        expect(
+          finds('Anyone <x@any.example>', 'Hello', 'Amount paid AED 10.00'),
+          isTrue,
+        );
+        // Sign-in mail stays out whatever else the subject says.
+        expect(finds('Bank <x@examplebank.com>', 'Login alert'), isFalse);
+        final q = gmailReceiptQuery(DateTime(2026, 12, 1));
+        expect(q, contains('subject:"top-up"'));
+        expect(q, contains('subject:فاتورتك'));
+        expect(q, contains('subject:alert'));
+      },
+    );
+
     test('runs in BOTH connected mailboxes and finds any sender', () async {
       final at = DateTime.utc(2026, 12, 10, 9);
       final boxes = {

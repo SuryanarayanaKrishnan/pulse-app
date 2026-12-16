@@ -635,5 +635,23 @@
    "currency": "USD",
    "date": "2026-11-27"
   }
+ },
+ {
+  "id": "subscriptions-034",
+  "from": {
+   "name": "OSN+",
+   "address": "billing@osnplus.com"
+  },
+  "subject": "OSN+ subscription renewed",
+  "date": "2026-11-18T06:00:00+04:00",
+  "text": "Your OSN+ subscription has been renewed.\nAmount: 35.00 AED + VAT 1.75 AED = 36.75 AED\nRenewal date: 18-11-2026\nPayment: Visa ****9021",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "OSN+",
+   "amount": "36.75",
+   "currency": "AED",
+   "date": "2026-11-18"
+  }
  }
 ]
