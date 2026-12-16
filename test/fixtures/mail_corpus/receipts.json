@@ -1,0 +1,406 @@
+[
+ {
+  "id": "receipts-001",
+  "from": {
+   "name": "Careem",
+   "address": "receipts@careem.com"
+  },
+  "subject": "Your ride receipt",
+  "date": "2026-12-14T16:18:00+04:00",
+  "text": "Careem\nThanks for riding with Careem, Sam\nRide date: 14 Dec 2026, 16:18\nFrom: Al Barsha 1\nTo: Dubai Marina\nTrip fare AED 44.85\nSalik AED 4.00\nPromo -AED 2.00\nTotal AED 46.85\nPaid by card •••• 4453",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Careem</div><table><tr><td colspan=\"2\">Careem</td></tr><tr><td colspan=\"2\">Thanks for riding with Careem, Sam</td></tr><tr><td colspan=\"2\">Ride date: 14 Dec 2026, 16:18</td></tr><tr><td colspan=\"2\">From: Al Barsha 1</td></tr><tr><td colspan=\"2\">To: Dubai Marina</td></tr><tr><td>Trip fare</td><td style=\"text-align:right\">AED 44.85</td></tr><tr><td>Salik</td><td style=\"text-align:right\">AED 4.00</td></tr><tr><td>Promo</td><td style=\"text-align:right\">-AED 2.00</td></tr><tr><td>Total</td><td style=\"text-align:right\">AED 46.85</td></tr><tr><td colspan=\"2\">Paid by card •••• 4453</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Careem",
+   "amount": "46.85",
+   "currency": "AED",
+   "date": "2026-12-14"
+  }
+ },
+ {
+  "id": "receipts-002",
+  "from": {
+   "name": "Careem",
+   "address": "receipts@careem.com"
+  },
+  "subject": "Your ride receipt",
+  "date": "2026-10-08T13:59:00+04:00",
+  "text": "Careem\nThanks for riding with Careem, Alex\nRide date: 8 Oct 2026, 13:59\nFrom: Al Barsha 1\nTo: Dubai Marina\nTrip fare AED 87.41\nSalik AED 4.00\nPromo -AED 2.00\nTotal AED 89.41\nPaid by card •••• 0298",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Careem",
+   "amount": "89.41",
+   "currency": "AED",
+   "date": "2026-10-08"
+  }
+ },
+ {
+  "id": "receipts-003",
+  "from": {
+   "name": "Careem",
+   "address": "receipts@careem.com"
+  },
+  "subject": "Your ride receipt",
+  "date": "2026-11-03T22:16:00+04:00",
+  "text": "Careem\nThanks for riding with Careem, Maya\nRide date: 3 Nov 2026, 22:16\nFrom: Al Barsha 1\nTo: Dubai Marina\nTrip fare AED 54.81\nSalik AED 4.00\nPromo -AED 2.00\nTotal AED 56.81\nPaid by card •••• 4472",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Careem",
+   "amount": "56.81",
+   "currency": "AED",
+   "date": "2026-11-03"
+  }
+ },
+ {
+  "id": "receipts-004",
+  "from": {
+   "name": "Uber Receipts",
+   "address": "noreply@uber.com"
+  },
+  "subject": "Your Wednesday evening trip with Uber",
+  "date": "2026-09-22T09:54:00+04:00",
+  "text": "Uber\nThanks for tipping, Tara\n22 September 2026\nTotal AED 47.20\nTrip fare AED 41.20\nTip AED 6.00\nPayments: Mastercard ••••5769",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Uber",
+   "amount": "47.20",
+   "currency": "AED",
+   "date": "2026-09-22"
+  }
+ },
+ {
+  "id": "receipts-005",
+  "from": {
+   "name": "Salik",
+   "address": "noreply@salik.ae"
+  },
+  "subject": "Salik recharge confirmation",
+  "date": "2026-11-02T15:08:00+04:00",
+  "text": "Salik\nDear Customer,\nYour Salik account has been recharged successfully.\nDate: 02/11/2026\nRecharge amount: AED 100.00\nTransaction reference: SLK0090738306\nتم شحن حساب سالك بنجاح بمبلغ 100.00 درهم",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Salik",
+   "amount": "100.00",
+   "currency": "AED",
+   "date": "2026-11-02"
+  }
+ },
+ {
+  "id": "receipts-006",
+  "from": {
+   "name": "RTA",
+   "address": "noreply@rta.ae"
+  },
+  "subject": "RTA payment receipt",
+  "date": "2026-10-18T09:52:00+04:00",
+  "text": "RTA Dubai\nPayment receipt\nTransaction date: 18/10/2026\nService: mParking - Zone 365C\nAmount paid: AED 12.00\nPayment method: Card",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "RTA",
+   "amount": "12.00",
+   "currency": "AED",
+   "date": "2026-10-18"
+  }
+ },
+ {
+  "id": "receipts-007",
+  "from": {
+   "name": "VOX Cinemas",
+   "address": "tickets@voxcinemas.com"
+  },
+  "subject": "Your booking confirmation",
+  "date": "2026-12-13T21:49:00+04:00",
+  "text": "Booking confirmed, Alex!\nBooking ID: QRFENGEL\nMovie: The Example Returns (PG-13)\nShowtime: 15 Dec 2026, 19:45\nSeats: F11, F12\nTickets (2) AED 105.00\nBooking fee AED 10.50\nTotal paid AED 115.50\nBooked on 13 Dec 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "VOX Cinemas",
+   "amount": "115.50",
+   "currency": "AED",
+   "date": "2026-12-13"
+  }
+ },
+ {
+  "id": "receipts-008",
+  "from": {
+   "name": "Reel Cinemas",
+   "address": "bookings@reelcinemas.com"
+  },
+  "subject": "Your booking confirmation",
+  "date": "2026-11-08T11:27:00+04:00",
+  "text": "Booking confirmed, Noor!\nBooking ID: DEN1FWUQ\nMovie: The Example Returns (PG-13)\nShowtime: 10 Nov 2026, 19:45\nSeats: F11, F12\nTickets (2) AED 79.50\nBooking fee AED 10.50\nTotal paid AED 90.00\nBooked on 8 Nov 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Reel Cinemas",
+   "amount": "90.00",
+   "currency": "AED",
+   "date": "2026-11-08"
+  }
+ },
+ {
+  "id": "receipts-009",
+  "from": {
+   "name": "Emirates",
+   "address": "do-not-reply@emirates.com"
+  },
+  "subject": "Your Emirates booking confirmation - 2VTL3V",
+  "date": "2026-10-09T15:40:00+04:00",
+  "text": "Emirates\nYour booking is confirmed\nBooking reference: FUE11Z\nIssued: 9 October 2026\nDubai (DXB) to Colombo (CMB), EK 650, 20 Dec 2026\nColombo (CMB) to Dubai (DXB), EK 651, 3 Jan 2027\nFare AED 1,640.00\nTaxes, fees and charges AED 455.00\nTotal price AED 2,095.00\nPaid by Visa ending 2448",
+  "attachments": [
+   "e-ticket.pdf"
+  ],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Emirates",
+   "amount": "2095.00",
+   "currency": "AED",
+   "date": "2026-10-09"
+  }
+ },
+ {
+  "id": "receipts-010",
+  "from": {
+   "name": "flydubai",
+   "address": "no-reply@flydubai.com"
+  },
+  "subject": "flydubai booking confirmation",
+  "date": "2026-11-03T20:01:00+04:00",
+  "text": "flydubai\nThank you for booking with flydubai\nBooking reference (PNR): A9JB3S\nBooking date: 03/11/2026\nFZ 1457 DXB - TBS, 12 Feb 2027, Economy Lite\nBase fare AED 495.00\nTaxes AED 189.00\nSeat selection AED 35.00\nTotal amount AED 719.00\nشكراً لحجزك مع فلاي دبي",
+  "attachments": [
+   "Itinerary.pdf"
+  ],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "flydubai",
+   "amount": "719.00",
+   "currency": "AED",
+   "date": "2026-11-03"
+  }
+ },
+ {
+  "id": "receipts-011",
+  "from": {
+   "name": "Booking.com",
+   "address": "noreply@booking.com"
+  },
+  "subject": "Your booking is confirmed at Example Seaside Resort",
+  "date": "2026-11-25T08:36:00+04:00",
+  "text": "Booking.com\nThanks, Sam! Your booking in Muscat is confirmed.\nConfirmation number: 2146843027\nExample Seaside Resort, Muscat\nCheck-in: Thu 25 Dec 2026\nCheck-out: Sun 28 Dec 2026\nPrice OMR 186.000\nYou paid AED 1,776.30\nPaid on 25 Nov 2026",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Booking.com</div><table><tr><td colspan=\"2\">Booking.com</td></tr><tr><td colspan=\"2\">Thanks, Sam! Your booking in Muscat is confirmed.</td></tr><tr><td colspan=\"2\">Confirmation number: 2146843027</td></tr><tr><td colspan=\"2\">Example Seaside Resort, Muscat</td></tr><tr><td colspan=\"2\">Check-in: Thu 25 Dec 2026</td></tr><tr><td colspan=\"2\">Check-out: Sun 28 Dec 2026</td></tr><tr><td>Price</td><td style=\"text-align:right\">OMR 186.000</td></tr><tr><td>You paid</td><td style=\"text-align:right\">AED 1,776.30</td></tr><tr><td colspan=\"2\">Paid on 25 Nov 2026</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Booking.com",
+   "amount": "1776.30",
+   "currency": "AED",
+   "date": "2026-11-25"
+  }
+ },
+ {
+  "id": "receipts-012",
+  "from": {
+   "name": "Jumeirah Reservations",
+   "address": "reservations@jumeirah.com"
+  },
+  "subject": "Your stay is confirmed",
+  "date": "2026-10-12T08:36:00+04:00",
+  "text": "JUMEIRAH\nReservation confirmation\nDear Omar,\nConfirmation: JB02922950\nArrival: 31 Oct 2026  Departure: 1 Nov 2026\nRoom rate (1 night) AED 1,050.00\nTourism Dirham AED 20.00\nService charge 10% AED 105.00\nMunicipality fee 7% AED 73.50\nVAT 5% AED 61.43\nTotal charged AED 1,309.93\nCharged on 12 Oct 2026 to Mastercard ending 4826",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Jumeirah",
+   "amount": "1309.93",
+   "currency": "AED",
+   "date": "2026-10-12"
+  }
+ },
+ {
+  "id": "receipts-013",
+  "from": {
+   "name": "Steam Store",
+   "address": "noreply@steampowered.com"
+  },
+  "subject": "Thank you for your Steam purchase!",
+  "date": "2026-11-26T14:23:00+04:00",
+  "text": "Thank you for your recent transaction on Steam.\nDate issued: 26 Nov 2026\nInvoice: 989784810039995062\nExample Quest Deluxe Edition 24,99€\nTotal: 24,99€\nPayment method: PayPal",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Steam",
+   "amount": "24.99",
+   "currency": "EUR",
+   "date": "2026-11-26"
+  }
+ },
+ {
+  "id": "receipts-014",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your receipt from Apple.",
+  "date": "2026-09-09T10:35:00+04:00",
+  "text": "Apple\nReceipt\nDATE 9 Sep 2026\nORDER ID MXX7PGX7NT\nApp Store\nExample Puzzles - 500 Gems In-App Purchase AED 18.99\nTOTAL AED 18.99",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Apple",
+   "amount": "18.99",
+   "currency": "AED",
+   "date": "2026-09-09"
+  }
+ },
+ {
+  "id": "receipts-015",
+  "from": {
+   "name": "ENOC",
+   "address": "ereceipt@enoc.com"
+  },
+  "subject": "Your ENOC e-receipt",
+  "date": "2026-10-20T15:00:00+04:00",
+  "text": "ENOC\ne-Receipt\nDate/Time: 20/10/2026 15:00\nStation: ENOC 1027 Al Khail\nProduct: Super 98\nLitres: 41.20\nUnit price: AED 2.61\nAmount: AED 107.53\nVAT included\nإيصال إلكتروني",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">ENOC</div><table><tr><td colspan=\"2\">ENOC</td></tr><tr><td colspan=\"2\">e-Receipt</td></tr><tr><td colspan=\"2\">Date/Time: 20/10/2026 15:00</td></tr><tr><td colspan=\"2\">Station: ENOC 1027 Al Khail</td></tr><tr><td colspan=\"2\">Product: Super 98</td></tr><tr><td colspan=\"2\">Litres: 41.20</td></tr><tr><td colspan=\"2\">Unit price: AED 2.61</td></tr><tr><td colspan=\"2\">Amount: AED 107.53</td></tr><tr><td colspan=\"2\">VAT included</td></tr><tr><td colspan=\"2\">إيصال إلكتروني</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "ENOC",
+   "amount": "107.53",
+   "currency": "AED",
+   "date": "2026-10-20"
+  }
+ },
+ {
+  "id": "receipts-016",
+  "from": {
+   "name": "FitHub Dubai",
+   "address": "accounts@fithub-dubai.example"
+  },
+  "subject": "Payment received",
+  "date": "2026-12-01T12:56:00+04:00",
+  "text": "Hi Noor,\nPayment received - thank you!\nPayment date: 1 Dec 2026\nMembership: Monthly Unlimited\nAmount paid: AED 299.00\nReference: GYM598058",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "FitHub Dubai",
+   "amount": "299.00",
+   "currency": "AED",
+   "date": "2026-12-01"
+  }
+ },
+ {
+  "id": "receipts-017",
+  "from": {
+   "name": "Tabby",
+   "address": "notifications@tabby.ai"
+  },
+  "subject": "Thanks! Here's your Tabby payment confirmation.",
+  "date": "2026-11-02T18:08:00+04:00",
+  "text": "Here's your receipt for SHEIN.\nOrder # 91589209\nPaid today 52.25\nTotal due 52.25\nNext payment 2 Dec 2026",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Tabby</div><table><tr><td colspan=\"2\">Here's your receipt for SHEIN.</td></tr><tr><td colspan=\"2\">Order # 91589209</td></tr><tr><td colspan=\"2\">Paid today 52.25</td></tr><tr><td colspan=\"2\">Total due 52.25</td></tr><tr><td colspan=\"2\">Next payment 2 Dec 2026</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "SHEIN",
+   "amount": "52.25",
+   "currency": "AED",
+   "date": "2026-11-02"
+  }
+ },
+ {
+  "id": "receipts-018",
+  "from": {
+   "name": "Tabby",
+   "address": "notifications@tabby.ai"
+  },
+  "subject": "Thanks! Here's your Tabby payment confirmation.",
+  "date": "2026-11-18T09:31:00+04:00",
+  "text": "Here's your receipt for Noon.\nOrder # 05154044\nPaid today 210.00\nTotal due 210.00\nNext payment 18 Dec 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Noon",
+   "amount": "210.00",
+   "currency": "AED",
+   "date": "2026-11-18"
+  }
+ },
+ {
+  "id": "receipts-019",
+  "from": {
+   "name": "Tamara",
+   "address": "noreply@tamara.co"
+  },
+  "subject": "Payment received - Tamara",
+  "date": "2026-10-15T22:03:00+04:00",
+  "text": "Tamara\nPayment successful\nWe received your payment of AED 133.33 for your Noon order on 15 October 2026.\nRemaining: 2 payments of AED 133.33\nتم استلام دفعتك بنجاح",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Noon",
+   "amount": "133.33",
+   "currency": "AED",
+   "date": "2026-10-15"
+  }
+ },
+ {
+  "id": "receipts-020",
+  "from": {
+   "name": "service@paypal.com",
+   "address": "service@paypal.com"
+  },
+  "subject": "Receipt for your payment to Example Fonts Co.",
+  "date": "2026-10-02T12:44:00+04:00",
+  "text": "Hello Riya,\nYou sent a payment of $35.00 USD to Example Fonts Co.\nTransaction date: October 2, 2026\nTransaction ID: 860MDRDDH3R4XM27W\nPurchase details: Font licence (desktop)\nTotal $35.00 USD",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Example Fonts Co.",
+   "amount": "35.00",
+   "currency": "USD",
+   "date": "2026-10-02"
+  }
+ },
+ {
+  "id": "receipts-021",
+  "from": {
+   "name": "BookMyShow",
+   "address": "tickets@bookmyshow.com"
+  },
+  "subject": "Your tickets: booking confirmed",
+  "date": "2026-11-07T22:35:00+04:00",
+  "text": "BookMyShow\nYour booking is confirmed\nDate: 7 Nov 2026\nTicket(s): 2\nTicket amount: Rs. 500.00\nConvenience fee: Rs. 59.00\nAmount paid: ₹559.00",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "BookMyShow",
+   "amount": "559.00",
+   "currency": "INR",
+   "date": "2026-11-07"
+  }
+ },
+ {
+  "id": "receipts-022",
+  "from": {
+   "name": "Trainline",
+   "address": "auto-confirm@info.thetrainline.com"
+  },
+  "subject": "Your booking confirmation",
+  "date": "2026-09-16T15:18:00+04:00",
+  "text": "Trainline\nYour tickets are booked.\nBooked on 16 Sep 2026\nLondon Euston to Manchester Piccadilly\nAdvance Single £32.40\nBooking fee £1.50\nTotal paid £33.90",
+  "attachments": [],
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Trainline",
+   "amount": "33.90",
+   "currency": "GBP",
+   "date": "2026-09-16"
+  }
+ }
+]

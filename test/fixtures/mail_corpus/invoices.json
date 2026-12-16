@@ -1,0 +1,246 @@
+[
+ {
+  "id": "invoices-001",
+  "from": {
+   "name": "du",
+   "address": "ebill@du.ae"
+  },
+  "subject": "Your du bill for September 2026",
+  "date": "2026-09-06T16:42:00+04:00",
+  "text": "du\nDear Zara,\nYour du bill is ready.\nAccount number: 1.28972126\nBill date: 6 Sep 2026\nBill period: 1 Aug - Sep 2026\nTotal amount due: AED 345.45\nDue date: 27 Sep 2026\nPay easily in the du app.\nفاتورتك من دو جاهزة",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">du</div><table><tr><td colspan=\"2\">du</td></tr><tr><td colspan=\"2\">Dear Zara,</td></tr><tr><td colspan=\"2\">Your du bill is ready.</td></tr><tr><td colspan=\"2\">Account number: 1.28972126</td></tr><tr><td colspan=\"2\">Bill date: 6 Sep 2026</td></tr><tr><td colspan=\"2\">Bill period: 1 Aug - Sep 2026</td></tr><tr><td colspan=\"2\">Total amount due: AED 345.45</td></tr><tr><td colspan=\"2\">Due date: 27 Sep 2026</td></tr><tr><td colspan=\"2\">Pay easily in the du app.</td></tr><tr><td colspan=\"2\">فاتورتك من دو جاهزة</td></tr></table></body></html>",
+  "attachments": [
+   "du_bill.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "du",
+   "amount": "345.45",
+   "currency": "AED",
+   "date": "2026-09-06",
+   "due_date": "2026-09-27"
+  }
+ },
+ {
+  "id": "invoices-002",
+  "from": {
+   "name": "du",
+   "address": "ebill@du.ae"
+  },
+  "subject": "Your du bill for October 2026",
+  "date": "2026-10-06T09:53:00+04:00",
+  "text": "du\nDear Riya,\nYour du bill is ready.\nAccount number: 1.16551669\nBill date: 6 Oct 2026\nBill period: 1 Sep - Oct 2026\nTotal amount due: AED 412.30\nDue date: 27 Oct 2026\nPay easily in the du app.\nفاتورتك من دو جاهزة",
+  "attachments": [
+   "du_bill.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "du",
+   "amount": "412.30",
+   "currency": "AED",
+   "date": "2026-10-06",
+   "due_date": "2026-10-27"
+  }
+ },
+ {
+  "id": "invoices-003",
+  "from": {
+   "name": "du",
+   "address": "ebill@du.ae"
+  },
+  "subject": "Your du bill for November 2026",
+  "date": "2026-11-06T21:03:00+04:00",
+  "text": "du\nDear Tara,\nYour du bill is ready.\nAccount number: 1.20764514\nBill date: 6 Nov 2026\nBill period: 1 Oct - Nov 2026\nTotal amount due: AED 389.00\nDue date: 27 Nov 2026\nPay easily in the du app.\nفاتورتك من دو جاهزة",
+  "attachments": [
+   "du_bill.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "du",
+   "amount": "389.00",
+   "currency": "AED",
+   "date": "2026-11-06",
+   "due_date": "2026-11-27"
+  }
+ },
+ {
+  "id": "invoices-004",
+  "from": {
+   "name": "e&",
+   "address": "ebill@etisalat.ae"
+  },
+  "subject": "Your e& bill is now available",
+  "date": "2026-11-04T07:17:00+04:00",
+  "text": "e& (etisalat)\nYour e-bill is ready\nAccount: 8000339953\nInvoice date: 04/11/2026\nCurrent charges: AED 499.00\nVAT 5%: AED 24.95\nAmount due: AED 523.95\nPay by: 24/11/2026\nالمبلغ المستحق: 523.95 درهم",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">e&</div><table><tr><td colspan=\"2\">e&amp; (etisalat)</td></tr><tr><td colspan=\"2\">Your e-bill is ready</td></tr><tr><td colspan=\"2\">Account: 8000339953</td></tr><tr><td colspan=\"2\">Invoice date: 04/11/2026</td></tr><tr><td colspan=\"2\">Current charges: AED 499.00</td></tr><tr><td colspan=\"2\">VAT 5%: AED 24.95</td></tr><tr><td colspan=\"2\">Amount due: AED 523.95</td></tr><tr><td colspan=\"2\">Pay by: 24/11/2026</td></tr><tr><td colspan=\"2\">المبلغ المستحق: 523.95 درهم</td></tr></table></body></html>",
+  "attachments": [
+   "eBill.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "e&",
+   "amount": "523.95",
+   "currency": "AED",
+   "date": "2026-11-04",
+   "due_date": "2026-11-24"
+  }
+ },
+ {
+  "id": "invoices-005",
+  "from": {
+   "name": "DEWA",
+   "address": "noreply@dewa.gov.ae"
+  },
+  "subject": "Your DEWA bill",
+  "date": "2026-10-12T10:37:00+04:00",
+  "text": "Dubai Electricity & Water Authority\nDear Customer,\nYour DEWA bill has been issued.\nAccount number: 6862738550\nBill date: 12/10/2026\nAmount due: AED 612.84\nDue date: 27/10/2026\nElectricity AED 367.70\nWater AED 153.21\nHousing fee AED 91.93",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "DEWA",
+   "amount": "612.84",
+   "currency": "AED",
+   "date": "2026-10-12",
+   "due_date": "2026-10-27"
+  }
+ },
+ {
+  "id": "invoices-006",
+  "from": {
+   "name": "DEWA",
+   "address": "noreply@dewa.gov.ae"
+  },
+  "subject": "Your DEWA bill",
+  "date": "2026-11-12T07:01:00+04:00",
+  "text": "Dubai Electricity & Water Authority\nDear Customer,\nYour DEWA bill has been issued.\nAccount number: 0475700590\nBill date: 12/11/2026\nAmount due: AED 498.10\nDue date: 27/11/2026\nElectricity AED 298.86\nWater AED 124.53\nHousing fee AED 74.72",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "DEWA",
+   "amount": "498.10",
+   "currency": "AED",
+   "date": "2026-11-12",
+   "due_date": "2026-11-27"
+  }
+ },
+ {
+  "id": "invoices-007",
+  "from": {
+   "name": "Empower",
+   "address": "billing@empower.ae"
+  },
+  "subject": "Empower bill for October 2026",
+  "date": "2026-11-01T11:42:00+04:00",
+  "text": "Empower\nDistrict cooling bill\nInvoice date: 1 Nov 2026\nConsumption charges AED 210.00\nCapacity charges AED 145.00\nVAT AED 17.75\nTotal due AED 372.75\nDue date: 15 Nov 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Empower",
+   "amount": "372.75",
+   "currency": "AED",
+   "date": "2026-11-01",
+   "due_date": "2026-11-15"
+  }
+ },
+ {
+  "id": "invoices-008",
+  "from": {
+   "name": "Example Analytics Ltd",
+   "address": "invoice+statements@stripe.com"
+  },
+  "subject": "New invoice from Example Analytics Ltd #1521",
+  "date": "2026-12-01T22:03:00+04:00",
+  "text": "Example Analytics Ltd\nInvoice from Example Analytics Ltd\n$240.00 due December 16, 2026\nInvoice number PJF9X8D2-0007\nDue date December 16, 2026\nTeam plan (Dec 2026) $240.00\nAmount due $240.00\nPay this invoice",
+  "attachments": [
+   "Invoice.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Example Analytics",
+   "amount": "240.00",
+   "currency": "USD",
+   "date": "2026-12-01",
+   "due_date": "2026-12-16"
+  }
+ },
+ {
+  "id": "invoices-009",
+  "from": {
+   "name": "Example Design Studio",
+   "address": "invoices@zohoinvoice.com"
+  },
+  "subject": "Invoice INV-000231 from Example Design Studio",
+  "date": "2026-10-25T14:55:00+04:00",
+  "text": "Dear Omar,\nPlease find attached invoice INV-000231.\nInvoice date: 25/10/2026\nBalance due: ₹18,500.00\nDue date: 04/11/2026\nThank you for your business.\nExample Design Studio",
+  "attachments": [
+   "INV-000231.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Example Design Studio",
+   "amount": "18500.00",
+   "currency": "INR",
+   "date": "2026-10-25",
+   "due_date": "2026-11-04"
+  }
+ },
+ {
+  "id": "invoices-010",
+  "from": {
+   "name": "Example Academy Accounts",
+   "address": "accounts@exampleacademy.example"
+  },
+  "subject": "Term 2 fee invoice",
+  "date": "2026-09-01T14:38:00+04:00",
+  "text": "Example Academy Dubai\nTerm 2 fee invoice\nInvoice date: 1 September 2026\nTuition (Term 2) AED 12,450.00\nTransport AED 1,800.00\nTotal payable AED 14,250.00\nDue by 15 September 2026",
+  "attachments": [
+   "Invoice_T2.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Example Academy",
+   "amount": "14250.00",
+   "currency": "AED",
+   "date": "2026-09-01",
+   "due_date": "2026-09-15"
+  }
+ },
+ {
+  "id": "invoices-011",
+  "from": {
+   "name": "Hetzner Online",
+   "address": "billing@hetzner.com"
+  },
+  "subject": "Hetzner Online GmbH - Invoice",
+  "date": "2026-11-03T13:36:00+04:00",
+  "text": "Dear Client,\nYour invoice R8097437253 is now available.\nInvoice date: 03/11/2026\nTotal: 5,94 €\nThe amount will be debited from your credit card in the next few days.",
+  "attachments": [
+   "invoice.pdf"
+  ],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "Hetzner",
+   "amount": "5.94",
+   "currency": "EUR",
+   "date": "2026-11-03"
+  }
+ },
+ {
+  "id": "invoices-012",
+  "from": {
+   "name": "Amazon Web Services",
+   "address": "no-reply-aws@amazon.com"
+  },
+  "subject": "Amazon Web Services Invoice Available [Account: 0305]",
+  "date": "2026-12-03T09:17:00+04:00",
+  "text": "Amazon Web Services\nGreetings from Amazon Web Services, we're writing to provide you with an electronic invoice for your use of AWS services.\nInvoice date: December 3, 2026\nBilling period: November 1 - November 30, 2026\nTotal amount: USD 3.47\nThe amount will be charged to your card on file.",
+  "attachments": [],
+  "expect": {
+   "kind": "invoice",
+   "merchant": "AWS",
+   "amount": "3.47",
+   "currency": "USD",
+   "date": "2026-12-03"
+  }
+ }
+]

@@ -1,0 +1,151 @@
+[
+ {
+  "id": "existing-001",
+  "text_file": "receipts/synthetic/careem_food_confirmed.txt",
+  "expect": {
+   "kind": "order",
+   "merchant": "Careem",
+   "amount": "66.00",
+   "currency": "AED",
+   "date": "2026-03-21"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-002",
+  "text_file": "receipts/synthetic/careem_quik_confirmed.txt",
+  "expect": {
+   "kind": "order",
+   "merchant": "Careem",
+   "amount": "16.00",
+   "currency": "AED",
+   "date": "2026-03-20"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-003",
+  "text_file": "receipts/synthetic/generic_shop.txt",
+  "expect": {
+   "kind": "receipt",
+   "merchant": "Example Shop",
+   "amount": "110.00",
+   "currency": "AED",
+   "date": "2026-03-12"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-004",
+  "text_file": "receipts/synthetic/stripe_subscription_receipt.txt",
+  "html_file": "receipts/synthetic/stripe_subscription_receipt.html",
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Anthropic",
+   "amount": "21.00",
+   "currency": "USD",
+   "date": "2026-12-10"
+  },
+  "date": "2026-12-10T08:00:00+04:00",
+  "attachments": [
+   "Receipt-9999-0001.pdf",
+   "Invoice-SYNTH0001-0001.pdf"
+  ]
+ },
+ {
+  "id": "existing-005",
+  "html_file": "receipts/synthetic/talabat_confirmed.html",
+  "from": {
+   "name": "talabat",
+   "address": "no-reply@talabat.example"
+  },
+  "subject": "Your talabat order is confirmed",
+  "expect": {
+   "kind": "order",
+   "merchant": "talabat",
+   "amount": "61.00",
+   "currency": "AED",
+   "date": "2026-03-12"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-006",
+  "text_file": "receipts/synthetic/talabat_mart_confirmed.txt",
+  "expect": {
+   "kind": "order",
+   "merchant": "talabat",
+   "amount": "74.00",
+   "currency": "AED",
+   "date": "2026-03-14"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-007",
+  "text_file": "receipts/synthetic/talabat_promo.txt",
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-008",
+  "text_file": "receipts/noon/noon_food_order_accepted_1.txt",
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-009",
+  "text_file": "receipts/noon/noon_food_order_accepted_2.txt",
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-010",
+  "text_file": "receipts/noon/noon_order_confirmed.txt",
+  "expect": {
+   "kind": "order",
+   "merchant": "noon",
+   "amount": "1200.00",
+   "currency": "AED",
+   "date": "2026-03-12"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-011",
+  "text_file": "receipts/noon/noon_shipment_delivered.txt",
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ },
+ {
+  "id": "existing-012",
+  "text_file": "receipts/noon/noon_supermall_order_confirmed.txt",
+  "expect": {
+   "kind": "order",
+   "merchant": "noon",
+   "amount": "162.50",
+   "currency": "AED",
+   "date": "2026-03-12"
+  },
+  "date": "2026-03-12T19:50:00+04:00",
+  "attachments": []
+ }
+]

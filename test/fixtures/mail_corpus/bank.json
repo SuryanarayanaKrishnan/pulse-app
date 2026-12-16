@@ -1,0 +1,225 @@
+[
+ {
+  "id": "bank-001",
+  "from": {
+   "name": "Mashreq Alerts",
+   "address": "MashreqAlerts@mashreq.com"
+  },
+  "subject": "Transaction Confirmation on Mashreq Card",
+  "date": "2026-11-03T21:41:00+04:00",
+  "text": "Dear Customer, Thank you for banking with Mashreq Bank. Please note the details of a recent transaction on your Mashreq Card.\nYour Mashreq Cashback Card ending with 4821 was used for a purchase of EUR 12.50 at SPOTIFY STOCKHOLM SE on 03-NOV-2026 09:41 PM.\nAvailable limit is AED 14,230.55\nThis is a system generated alert.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Mashreq Alerts</div><table><tr><td colspan=\"2\">Dear Customer, Thank you for banking with Mashreq Bank. Please note the details of a recent transaction on your Mashreq Card.</td></tr><tr><td colspan=\"2\">Your Mashreq Cashback Card ending with 4821 was used for a purchase of EUR 12.50 at SPOTIFY STOCKHOLM SE on 03-NOV-2026 09:41 PM.</td></tr><tr><td colspan=\"2\">Available limit is AED 14,230.55</td></tr><tr><td colspan=\"2\">This is a system generated alert.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "SPOTIFY STOCKHOLM SE",
+   "amount": "12.50",
+   "currency": "EUR",
+   "date": "2026-11-03"
+  }
+ },
+ {
+  "id": "bank-002",
+  "from": {
+   "name": "Mashreq Alerts",
+   "address": "MashreqAlerts@mashreq.com"
+  },
+  "subject": "Transaction Confirmation on Mashreq Card",
+  "date": "2026-11-14T13:05:00+04:00",
+  "text": "Dear Customer, Thank you for banking with Mashreq Bank.\nYour Mashreq Cashback Card ending with 4821 was used for a purchase of AED 56.50 at CARREFOUR MOE on 14-NOV-2026 01:05 PM.\nAvailable limit is AED 13,980.05",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Mashreq Alerts</div><table><tr><td colspan=\"2\">Dear Customer, Thank you for banking with Mashreq Bank.</td></tr><tr><td colspan=\"2\">Your Mashreq Cashback Card ending with 4821 was used for a purchase of AED 56.50 at CARREFOUR MOE on 14-NOV-2026 01:05 PM.</td></tr><tr><td colspan=\"2\">Available limit is AED 13,980.05</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "CARREFOUR MOE",
+   "amount": "56.50",
+   "currency": "AED",
+   "date": "2026-11-14"
+  }
+ },
+ {
+  "id": "bank-003",
+  "from": {
+   "name": "Mashreq Alerts",
+   "address": "MashreqAlerts@mashreq.com"
+  },
+  "subject": "Transaction Notification",
+  "date": "2026-11-20T10:36:00+04:00",
+  "text": "Transaction notification on your Mashreq NEO Account\nDear Customer,\nAmount of AED 1300.00 has been debited from your Mashreq account no. XXXXXXXX7731 for Account to Account Transfer.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Mashreq Alerts</div><table><tr><td colspan=\"2\">Transaction notification on your Mashreq NEO Account</td></tr><tr><td colspan=\"2\">Dear Customer,</td></tr><tr><td colspan=\"2\">Amount of AED 1300.00 has been debited from your Mashreq account no. XXXXXXXX7731 for Account to Account Transfer.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "Account to Account Transfer",
+   "amount": "1300.00",
+   "currency": "AED",
+   "date": "2026-11-20"
+  }
+ },
+ {
+  "id": "bank-004",
+  "from": {
+   "name": "Mashreq Alerts",
+   "address": "MashreqAlerts@mashreq.com"
+  },
+  "subject": "Transaction Notification",
+  "date": "2026-11-21T20:33:00+04:00",
+  "text": "Dear Customer, Your AC No:XXXXXXXX7731 is credited with AED 200.00 for Aani Instant Payments (Local IPP Transfer).",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "Aani Instant Payments",
+   "amount": "200.00",
+   "currency": "AED",
+   "date": "2026-11-21"
+  }
+ },
+ {
+  "id": "bank-005",
+  "from": {
+   "name": "Al Hilal Bank",
+   "address": "noreply@alhilal.abudhabi"
+  },
+  "subject": "Al Hilal Transaction Notification",
+  "date": "2026-12-05T18:22:00+04:00",
+  "text": "Purchase of 129.00 AED at CARREFOUR MOE Dubai AE on 05-12-2026, 18:22:09, card 3390. Limit: 6,410.25 AED.\nتمت عملية شراء بمبلغ 129.00 درهم لدى CARREFOUR MOE Dubai AE بتاريخ 05-12-2026 باستخدام البطاقة 3390",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Al Hilal Bank</div><table><tr><td colspan=\"2\">Purchase of 129.00 AED at CARREFOUR MOE Dubai AE on 05-12-2026, 18:22:09, card 3390. Limit: 6,410.25 AED.</td></tr><tr><td colspan=\"2\">تمت عملية شراء بمبلغ 129.00 درهم لدى CARREFOUR MOE Dubai AE بتاريخ 05-12-2026 باستخدام البطاقة 3390</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "CARREFOUR MOE Dubai AE",
+   "amount": "129.00",
+   "currency": "AED",
+   "date": "2026-12-05"
+  }
+ },
+ {
+  "id": "bank-006",
+  "from": {
+   "name": "Al Hilal Bank",
+   "address": "noreply@alhilal.abudhabi"
+  },
+  "subject": "A new transaction",
+  "date": "2026-12-07T19:41:00+04:00",
+  "text": "A cashback amount of 4.89 AED was credited to your credit card ending with 3390. Your available limit is now 5,725.80 AED.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Al Hilal Bank</div><table><tr><td colspan=\"2\">A cashback amount of 4.89 AED was credited to your credit card ending with 3390. Your available limit is now 5,725.80 AED.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "Cashback",
+   "amount": "4.89",
+   "currency": "AED",
+   "date": "2026-12-07"
+  }
+ },
+ {
+  "id": "bank-007",
+  "from": {
+   "name": "Emirates NBD",
+   "address": "alert@emiratesnbd.com"
+  },
+  "subject": "Credit transaction alert for your Emirates NBD Credit Card ending 6614",
+  "date": "2026-11-28T21:53:00+04:00",
+  "text": "Purchase amount has been refunded to your card account CIF:XXX12XXX\nDear Customer,\nAmount of AED 33.75 from NOON has been credited to your card ending 6614. Available Limit is AED 18,130.12",
+  "attachments": [],
+  "expect": {
+   "kind": "refund",
+   "merchant": "NOON",
+   "amount": "33.75",
+   "currency": "AED",
+   "date": "2026-11-28"
+  }
+ },
+ {
+  "id": "bank-008",
+  "from": {
+   "name": "Emirates NBD",
+   "address": "alert@emiratesnbd.com"
+  },
+  "subject": "Debit transaction alert for your Emirates NBD Credit Card ending 6614",
+  "date": "2026-11-18T10:12:00+04:00",
+  "text": "Dear Customer,\nYour Credit Card ending 6614 has been used for AED 245.00 at IKEA DUBAI FESTIVAL CITY on 18/11/2026 10:12.\nAvailable Limit is AED 17,885.12",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "IKEA DUBAI FESTIVAL CITY",
+   "amount": "245.00",
+   "currency": "AED",
+   "date": "2026-11-18"
+  }
+ },
+ {
+  "id": "bank-009",
+  "from": {
+   "name": "Mashreq Digital",
+   "address": "MashreqDigital@mashreq.com"
+  },
+  "subject": "Your credit card payment has been initiated",
+  "date": "2026-12-01T10:33:00+04:00",
+  "text": "Reference number : MPMT20261201000123456\nAmount : AED 2,500\nBeneficiary nickname : MyCard\nCard number : ****5108\nBank name : SHARJAH ISLAMIC BANK",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "SHARJAH ISLAMIC BANK",
+   "amount": "2500.00",
+   "currency": "AED",
+   "date": "2026-12-01"
+  }
+ },
+ {
+  "id": "bank-010",
+  "from": {
+   "name": "ADCB",
+   "address": "alerts@adcb.com"
+  },
+  "subject": "ADCB Card Transaction Alert",
+  "date": "2026-10-30T19:03:00+04:00",
+  "text": "Dear Customer, your ADCB Credit Card XXX9087 was used for AED 76.25 at TALABAT.COM DUBAI on 30/10/2026 19:03.\nAvl Cr. Limit is AED 9,800.00",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">ADCB</div><table><tr><td colspan=\"2\">Dear Customer, your ADCB Credit Card XXX9087 was used for AED 76.25 at TALABAT.COM DUBAI on 30/10/2026 19:03.</td></tr><tr><td colspan=\"2\">Avl Cr. Limit is AED 9,800.00</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "TALABAT.COM DUBAI",
+   "amount": "76.25",
+   "currency": "AED",
+   "date": "2026-10-30"
+  }
+ },
+ {
+  "id": "bank-011",
+  "from": {
+   "name": "FAB",
+   "address": "alerts@bankfab.com"
+  },
+  "subject": "Card transaction",
+  "date": "2026-11-08T15:30:00+04:00",
+  "text": "Your FAB card ending 2234 was used for USD 21.00 at ANTHROPIC SAN FRANCISCO on 08/11/2026 15:30.\nAvailable balance AED 4,410.20",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">FAB</div><table><tr><td colspan=\"2\">Your FAB card ending 2234 was used for USD 21.00 at ANTHROPIC SAN FRANCISCO on 08/11/2026 15:30.</td></tr><tr><td colspan=\"2\">Available balance AED 4,410.20</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "ANTHROPIC SAN FRANCISCO",
+   "amount": "21.00",
+   "currency": "USD",
+   "date": "2026-11-08"
+  }
+ },
+ {
+  "id": "bank-012",
+  "from": {
+   "name": "Emirates Islamic",
+   "address": "alerts@emiratesislamic.ae"
+  },
+  "subject": "Transaction alert",
+  "date": "2026-11-22T09:15:00+04:00",
+  "text": "Dear Customer, a purchase of AED 18.00 was made at SALIK on your Emirates Islamic Credit Card ending 7710 on 22-11-2026.\nAvailable limit AED 12,010.00",
+  "attachments": [],
+  "expect": {
+   "kind": "bank_alert",
+   "merchant": "SALIK",
+   "amount": "18.00",
+   "currency": "AED",
+   "date": "2026-11-22"
+  }
+ }
+]

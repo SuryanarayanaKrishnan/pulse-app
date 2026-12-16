@@ -854,10 +854,15 @@ class Member {
     this.phone,
     this.onPulse = false,
     this.ibanTail,
+    this.personId,
   });
   final String id;
   final String name;
   final Color color;
+
+  /// The [Friend] this member is (one person across many groups). Null for
+  /// you, and on builds without the on-device ledger (sample data).
+  final String? personId;
 
   /// Last digits of the member's IBAN, for matching Aani transfers.
   final String? ibanTail;
@@ -948,6 +953,31 @@ class SplitExpense {
   final Map<String, double>? shares;
 }
 
+/// Someone you split with, apart from any group (Splitwise's "friend"). One
+/// person can be in many groups; their balance with you adds up across all.
+class Friend {
+  const Friend({
+    required this.id,
+    required this.name,
+    required this.color,
+    this.phone,
+  });
+  final String id;
+  final String name;
+  final Color color;
+
+  /// E.164, when picked from contacts.
+  final String? phone;
+  String get initial => name.isEmpty ? '?' : name[0];
+
+  /// This friend drawn the way a group member is (avatar, colour).
+  Member get asMember => Member(id, name, color, phone: phone, personId: id);
+}
+
+/// Whether a [SplitGroup] is a group you made, or the hidden holder of
+/// splits with people outside any group.
+enum SplitGroupKind { group, direct }
+
 class SplitGroup {
   const SplitGroup({
     required this.id,
@@ -956,10 +986,31 @@ class SplitGroup {
     required this.members,
     required this.expenses,
     this.settlements = const [],
+    this.kind = SplitGroupKind.group,
   });
   final String id;
   final String name;
   final String emoji;
+
+  /// A group you made, or `direct`: splits with one or more people that
+  /// belong to no group. Direct ones show under People, never under Groups.
+  final SplitGroupKind kind;
+  bool get isDirect => kind == SplitGroupKind.direct;
+
+  /// What to call it: a group by its name; a direct split by the people in
+  /// it ("Ali", "Ali & Sara"), so it reads right on every phone.
+  String get title {
+    if (!isDirect) return name;
+    final names = [
+      for (final m in members)
+        if (m.id != 'me') m.name,
+    ];
+    if (names.isEmpty) return name;
+    return names.length == 1
+        ? names.single
+        : '${names.sublist(0, names.length - 1).join(', ')} & ${names.last}';
+  }
+
   final List<Member> members;
   final List<SplitExpense> expenses;
   final List<SettlementRecord> settlements;
@@ -982,6 +1033,7 @@ class SplitGroup {
     members: members ?? this.members,
     expenses: expenses ?? this.expenses,
     settlements: settlements ?? this.settlements,
+    kind: kind,
   );
 
   double get total => expenses.fold(0, (a, e) => a + e.amount);

@@ -114,7 +114,8 @@ class LocalPulseRepository
         NetWorthHistorySource,
         CapSource,
         CapShareSettings,
-        SplitLedger {
+        SplitLedger,
+        SplitPeopleLedger {
   LocalPulseRepository({
     required this.db,
     required this.catalog,
@@ -3668,6 +3669,37 @@ class LocalPulseRepository
             );
       }
     }
+  }
+
+  // ---- people you split with ------------------------------------------------
+
+  @override
+  Future<List<Friend>> splitFriends() => _splits.people();
+
+  @override
+  Future<Friend> addSplitFriend(String name, {String? phone}) =>
+      _splits.findOrAddPerson(name, phone: phone);
+
+  @override
+  Future<void> renameSplitFriend(String personId, String name) =>
+      _splits.renamePerson(personId, name);
+
+  @override
+  Future<SplitGroup> directSplitWith(List<String> personIds) =>
+      _splits.directGroupFor(personIds);
+
+  @override
+  Future<Member> addFriendToGroup(String groupId, String personId) async {
+    final g = await _splits.group(groupId);
+    final there = g.members.where((m) => m.personId == personId).firstOrNull;
+    if (there != null) return there;
+    final f = (await _splits.people()).firstWhere((p) => p.id == personId);
+    return _splits.addMember(
+      groupId,
+      name: f.name,
+      phone: f.phone,
+      personId: f.id,
+    );
   }
 
   @override

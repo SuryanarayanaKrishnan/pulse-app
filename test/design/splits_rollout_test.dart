@@ -76,7 +76,8 @@ void main() {
         expect(find.text('You are owed'), findsOneWidget);
         expect(find.byKey(const Key('splits_next')), findsOneWidget);
         expect(find.textContaining('Next:'), findsOneWidget);
-        expect(find.text('Who owes whom'), findsOneWidget);
+        // People and Groups side by side, People first.
+        expect(find.byKey(const Key('splits-view')), findsOneWidget);
         // Settle actions preserved per person, Add expense still reachable.
         expect(find.byKey(const ValueKey('settle-Priya')), findsOneWidget);
         expect(find.byKey(const ValueKey('settle-Lina')), findsOneWidget);
@@ -86,6 +87,11 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Groups'), findsOneWidget);
+        final groupsTab = find.byKey(const ValueKey('splits-view-groups'));
+        await tester.ensureVisible(groupsTab);
+        await tester.pump();
+        await tester.tap(groupsTab, warnIfMissed: false);
+        await app.settle();
         expect(find.byKey(const Key('splits-join-row')), findsOneWidget);
         // No overflow at this size/scale.
         expect(app.errors.drain(), isEmpty);
