@@ -688,10 +688,10 @@ class EverythingFoundLink extends ConsumerWidget {
   }
 }
 
-/// One-tap shop-logo opt-in where the logos would first be seen, instead of
-/// buried in Settings. Consent stays explicit and off by default: only the
-/// shop's website is sent to Logo.dev, never amounts/dates/cards/messages.
-/// Answering either way hides it for good; Settings keeps the switch.
+/// One-tap shop-logo switch where the logos would first be seen. Logos are on
+/// by default now, so this shows only when they are off and the person has
+/// not answered before. Only the shop's website is sent to Logo.dev, never
+/// amounts/dates/cards/messages. Settings keeps the switch.
 class _ShopLogosPrompt extends StatelessWidget {
   const _ShopLogosPrompt();
 

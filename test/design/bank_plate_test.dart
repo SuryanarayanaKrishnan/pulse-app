@@ -104,15 +104,16 @@ void main() {
     expect(bankBrand('First Abu Dhabi Bank Cashback').shortName, 'FAB');
   });
 
-  test('bank logos default on, shop logos stay opt-in', () async {
+  test('bank and shop logos default on, each with its own switch', () async {
     final logos = store();
     expect(logos.bankEnabled, isTrue);
-    expect(logos.enabled, isFalse);
+    expect(logos.enabled, isTrue);
+    await logos.setEnabled(false);
     expect(logos.logoFor('mashreq.com', bank: true), isNull);
     await logos.settle();
     expect(asked, ['mashreq.com']);
     expect(logos.logoFor('mashreq.com', bank: true), isNotNull);
-    // Shop domain is never fetched without opt-in.
+    // With Shop logos off, a shop's website is never fetched.
     expect(logos.logoFor('example-shop.com'), isNull);
     await logos.settle();
     expect(asked, ['mashreq.com']);
