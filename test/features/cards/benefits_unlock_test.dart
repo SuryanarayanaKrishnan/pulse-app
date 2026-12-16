@@ -9,6 +9,8 @@ import 'package:pulse/core/engine/catalog.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/benefits_providers.dart';
+import 'package:pulse/data/models.dart';
+import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/cards/benefits_wallet_screen.dart';
 import 'package:pulse/features/cards/benefits_wallet_section.dart';
 
@@ -262,6 +264,7 @@ void main() {
       Size size = const Size(393, 852),
       double textScale = 1,
       List<BenefitItem>? items,
+      List<CreditCard> cards = const [],
     }) async {
       PulseTheme.useGoogleFonts = false;
       tester.view.physicalSize = size;
@@ -271,6 +274,7 @@ void main() {
         ProviderScope(
           overrides: [
             benefitsItemsProvider.overrideWith((ref) async => items ?? seed()),
+            myCardsProvider.overrideWith((ref) async => cards),
           ],
           child: MaterialApp(
             theme: dark ? PulseTheme.dark : PulseTheme.light,
@@ -348,6 +352,35 @@ void main() {
       await pump(tester);
       await tester.tap(find.byKey(const Key('benefits_add_voucher')));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('benefit-title')), findsOneWidget);
+    });
+
+    testWidgets('two cards of one product: picker lists it once', (
+      tester,
+    ) async {
+      CreditCard held(String id, String last4) => CreditCard(
+        id: id,
+        issuer: 'Example Bank',
+        name: 'Gold',
+        last4: last4,
+        network: CardNetwork.visa,
+        gradient: const [Colors.black, Colors.black],
+        limit: 10000,
+        balance: 0,
+        dueDate: DateTime(2027, 1, 5),
+        minDue: 0,
+        rewardsLabel: '',
+        rewardPoints: 0,
+        rewardValueAed: 0,
+        categoryRates: const {},
+      );
+      await pump(
+        tester,
+        cards: [held('a', '1111'), held('b', '2222'), held('c', '3333')],
+      );
+      await tester.tap(find.byKey(const Key('benefits_add_voucher')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('benefit-title')), findsOneWidget);
     });
   });

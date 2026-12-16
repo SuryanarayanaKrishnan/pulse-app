@@ -488,19 +488,31 @@ Future<void> showAddBenefitSheet(
   BenefitItem? existing,
 }) {
   final cards = ref.read(myCardsProvider).value ?? const [];
+  // Label -> held card id. Two cards of one product share a label; the
+  // picker lists it once (a dropdown with a repeated value throws).
+  final byLabel = <String, String>{};
+  for (final k in cards) {
+    byLabel.putIfAbsent(cardSourceName(k), () => k.id);
+  }
   return showPulseSheet<void>(
     context,
-    builder: (_) => _BenefitForm(
-      existing: existing,
-      cardLabels: [for (final k in cards) cardSourceName(k)],
-    ),
+    builder: (_) => _BenefitForm(existing: existing, cards: byLabel),
   );
 }
 
 class _BenefitForm extends ConsumerStatefulWidget {
-  const _BenefitForm({this.existing, required this.cardLabels});
+  const _BenefitForm({this.existing, required this.cards});
   final BenefitItem? existing;
-  final List<String> cardLabels;
+
+  /// Card label -> held card id, one entry per label.
+  final Map<String, String> cards;
+  List<String> get cardLabels => [
+    ...cards.keys,
+    if (existing != null &&
+        existing!.cardLabel.isNotEmpty &&
+        !cards.containsKey(existing!.cardLabel))
+      existing!.cardLabel,
+  ];
   @override
   ConsumerState<_BenefitForm> createState() => _BenefitFormState();
 }
@@ -543,7 +555,7 @@ class _BenefitFormState extends ConsumerState<_BenefitForm> {
                   id:
                       existing?.id ??
                       'user-${AppClock.now().microsecondsSinceEpoch}',
-                  cardKey: existing?.cardKey ?? '',
+                  cardKey: existing?.cardKey ?? widget.cards[_cardLabel] ?? '',
                   cardLabel: _cardLabel,
                   kind: existing?.kind ?? BenefitKind.voucher,
                   title: _title.text.trim(),
