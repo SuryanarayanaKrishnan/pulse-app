@@ -23,6 +23,7 @@ import '../../core/theme/theme_mode.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../data/recurring_providers.dart' show renewalHeadsUpProvider;
 import '../cards/digit_widgets.dart';
 import '../cards/upsell_widgets.dart';
 import '../../data/card_upsell_providers.dart';
@@ -401,8 +402,20 @@ class LookSettings extends ConsumerWidget {
                       dense: true,
                       title: 'Notifications',
                       trailing: Text(
-                        'Due dates, budgets',
+                        'Due dates, budgets, renewals',
                         style: context.tt.bodyMedium,
+                      ),
+                    ),
+                    ListRow(
+                      key: const Key('settings_renewal_heads_up'),
+                      dense: true,
+                      title: 'Renewal heads-up',
+                      subtitle: '3 days before a subscription renews, a week for yearly ones',
+                      trailing: Switch(
+                        key: const Key('settings_renewal_heads_up_switch'),
+                        value: ref.watch(renewalHeadsUpProvider).value ?? true,
+                        onChanged: (v) =>
+                            ref.read(renewalHeadsUpProvider.notifier).set(v),
                       ),
                     ),
                     ListRow(

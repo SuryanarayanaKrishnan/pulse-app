@@ -100,6 +100,7 @@ const subscriptionMerchants = [
   // the key no longer holds "claude" (#494).
   'anthropic',
   'notion',
+  'perplexity',
   'dropbox',
   'canva',
   'linkedin',
