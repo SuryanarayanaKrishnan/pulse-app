@@ -87,6 +87,7 @@ class Segmented<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.badges = const {},
+    this.segmentKey,
   });
   final Map<T, String> segments;
   final T value;
@@ -94,6 +95,9 @@ class Segmented<T> extends StatelessWidget {
 
   /// Segments that carry a small dot: something new in there.
   final Set<T> badges;
+
+  /// A key for each segment's tap target, so a test can find it.
+  final Key Function(T)? segmentKey;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +138,7 @@ class Segmented<T> extends StatelessWidget {
                         button: true,
                         selected: k == value,
                         child: GestureDetector(
+                          key: segmentKey?.call(k),
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
                             if (k == value) return;

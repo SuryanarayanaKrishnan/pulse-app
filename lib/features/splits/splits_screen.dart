@@ -969,14 +969,23 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     }
   }
 
-  /// What is left to share out, under the per-person fields.
-  String? _leftLine() {
-    if (_mode == SplitMode.equally) return null;
+  /// How the shares stand, by amount or by %: null when split equally.
+  /// [ok] once they add up to the total (or 100%); [wrong] when they
+  /// cannot (more than the total, below zero), not just short of it.
+  ({String text, bool ok, bool wrong})? _shareState() {
+    if (_mode == SplitMode.equally || _order.length < 2) return null;
     final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
-    final r = sharesFrom(_mode, total, {
+    if (total <= 0) {
+      return (text: 'Enter the amount first.', ok: false, wrong: false);
+    }
+    final p = sharesFrom(_mode, total, {
       for (final k in _order) k: _ctl(k).text,
-    });
-    return r.problem ?? 'Adds up.';
+    }).problem;
+    return (
+      text: p ?? 'Adds up.',
+      ok: p == null,
+      wrong: p != null && !p.endsWith('left to assign.'),
+    );
   }
 
   @override
@@ -984,22 +993,28 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     final order = _order;
     final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
     final each = order.isEmpty ? 0.0 : total / order.length;
+    final shares = _shareState();
     return SheetScaffold(
       title: _editing ? 'Edit split' : 'Add expense',
       subtitle: _editing
           ? 'Change the amount, the people or the shares.'
           : widget.fromTransaction != null
           ? 'Your payment. Pick who shares it.'
-          : 'Pick who shares it. Equal unless you change it.',
+          : 'Split equally, or give each person an exact share.',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (shares != null) ...[
+            _ShareStatus(shares.text, ok: shares.ok, wrong: shares.wrong),
+            const SizedBox(height: Space.sm),
+          ],
           PrimaryButton(
             key: const Key('split-save'),
             label: _editing ? 'Save changes' : 'Add expense',
             loading: _busy,
-            onPressed: _save,
+            // By amount or by %: saves once the shares add up.
+            onPressed: shares == null || shares.ok ? _save : null,
           ),
           if (_editing) ...[
             const SizedBox(height: Space.sm),
@@ -1035,6 +1050,87 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
           ),
+          // How it is shared, right under the amount (#497): equal to start
+          // with, exact amounts or percentages one tap away.
+          const SizedBox(height: Space.lg),
+          Segmented<SplitMode>(
+            key: const Key('split-mode'),
+            segments: const {
+              SplitMode.equally: 'Equally',
+              SplitMode.amounts: 'Exact AED',
+              SplitMode.percent: 'By %',
+            },
+            segmentKey: (m) => ValueKey('split-mode-${m.name}'),
+            value: _mode,
+            onChanged: (m) => setState(() {
+              _mode = m;
+              _fillRest();
+            }),
+          ),
+          const SizedBox(height: Space.sm),
+          if (order.length < 2)
+            Text(
+              'Pick who shares it below.',
+              key: const Key('split-pick-first'),
+              style: context.tt.bodySmall,
+            )
+          else if (_mode == SplitMode.equally)
+            Text(
+              '${Money.aed(each)} each',
+              key: const Key('split-each'),
+              style: context.tt.bodyMedium,
+            )
+          else ...[
+            Text(
+              _mode == SplitMode.amounts
+                  ? 'Type what each person owes. The last one fills itself in.'
+                  : 'Type each person\'s %. The last one fills itself in.',
+              style: context.tt.bodySmall,
+            ),
+            const SizedBox(height: Space.sm),
+            for (final k in order)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.sm),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _nameOf(k),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.bodyLarge,
+                      ),
+                    ),
+                    const SizedBox(width: Space.sm),
+                    SizedBox(
+                      width: 140,
+                      child: TextField(
+                        key: ValueKey('split-share-${_nameOf(k)}'),
+                        controller: _ctl(k),
+                        focusNode: _focusOf(k),
+                        onChanged: (_) => setState(() {
+                          // Their own value, even for the one left.
+                          _typedShares.add(k);
+                          if (_restKey == k) _restKey = null;
+                          _fillRest();
+                        }),
+                        textAlign: TextAlign.end,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: _mode == SplitMode.percent ? '%' : '0.00',
+                          prefixText: _mode == SplitMode.amounts
+                              ? 'AED '
+                              : null,
+                          suffixText: _mode == SplitMode.percent ? '%' : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           const SizedBox(height: Space.xl),
           Text('Split with', style: context.tt.bodySmall),
           const SizedBox(height: Space.sm),
@@ -1114,77 +1210,6 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
               ],
             ),
           ],
-          if (order.length > 1) ...[
-            const SizedBox(height: Space.xl),
-            Text('How', style: context.tt.bodySmall),
-            const SizedBox(height: Space.sm),
-            Wrap(
-              spacing: Space.sm,
-              children: [
-                for (final (m, label) in [
-                  (SplitMode.equally, 'Equally'),
-                  (SplitMode.amounts, 'By amount'),
-                  (SplitMode.percent, 'By %'),
-                ])
-                  Pill(
-                    label,
-                    key: ValueKey('split-mode-${m.name}'),
-                    selected: _mode == m,
-                    onTap: () => setState(() {
-                      _mode = m;
-                      _fillRest();
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.sm),
-            if (_mode == SplitMode.equally)
-              Text(
-                '${Money.aed(each)} each',
-                key: const Key('split-each'),
-                style: context.tt.bodyMedium,
-              )
-            else ...[
-              for (final k in order)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(_nameOf(k), style: context.tt.bodyLarge),
-                      ),
-                      SizedBox(
-                        width: 130,
-                        child: TextField(
-                          key: ValueKey('split-share-${_nameOf(k)}'),
-                          controller: _ctl(k),
-                          focusNode: _focusOf(k),
-                          onChanged: (_) => setState(() {
-                            // Their own value, even for the one left.
-                            _typedShares.add(k);
-                            if (_restKey == k) _restKey = null;
-                            _fillRest();
-                          }),
-                          textAlign: TextAlign.end,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: _mode == SplitMode.percent ? '%' : '0.00',
-                            suffixText: _mode == SplitMode.percent ? '%' : null,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              Text(
-                _leftLine() ?? '',
-                key: const Key('split-left'),
-                style: context.tt.bodySmall,
-              ),
-            ],
-          ],
           if (_error != null) ...[
             const SizedBox(height: Space.md),
             Text(
@@ -1195,6 +1220,48 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Live word on the shares, by amount or by %, just above the save button:
+/// what is left to assign (amber), too much (red) or that it adds up (green).
+class _ShareStatus extends StatelessWidget {
+  const _ShareStatus(this.text, {required this.ok, required this.wrong});
+  final String text;
+  final bool ok;
+  final bool wrong;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final over =
+        text.startsWith('Shares are') || text.startsWith('Percentages');
+    final color = ok
+        ? c.positive
+        : over
+        ? c.negative
+        : c.warning;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+          size: 18,
+          color: color,
+        ),
+        const SizedBox(width: Space.xs + 2),
+        Flexible(
+          child: Text(
+            text,
+            key: const Key('split-left'),
+            style: context.tt.bodyMedium!.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

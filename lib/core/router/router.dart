@@ -396,8 +396,13 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: Routes.gmailFill,
-        pageBuilder: (c, s) =>
-            fade(s, GmailFillScreen(status: s.uri.queryParameters['status'])),
+        pageBuilder: (c, s) => fade(
+          s,
+          GmailFillScreen(
+            status: s.uri.queryParameters['status'],
+            error: s.uri.queryParameters['error'],
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.everythingFound,

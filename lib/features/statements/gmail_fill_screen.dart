@@ -14,10 +14,20 @@ import 'statement_actions.dart';
 /// ones Pulse already had, and the cards it found. The person can leave at
 /// any time; the reading carries on.
 class GmailFillScreen extends ConsumerStatefulWidget {
-  const GmailFillScreen({super.key, this.status});
+  const GmailFillScreen({super.key, this.status, this.error});
 
   /// `connected` or `failed`, from the link.
   final String? status;
+
+  /// Google's reason, when the link passes one on (`access_denied`).
+  final String? error;
+
+  /// The link says Gmail was not connected: `failed`, an error, or any
+  /// status other than `connected`. Reading must not start then: it would
+  /// read the mailboxes already connected and look as if the new address
+  /// worked (#494). No status at all (opened from Home) is not a failure.
+  bool get linkFailed =>
+      (error ?? '').isNotEmpty || (status != null && status != 'connected');
 
   @override
   ConsumerState<GmailFillScreen> createState() => _GmailFillScreenState();
@@ -27,7 +37,7 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.status != 'failed') {
+    if (!widget.linkFailed) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => ref.read(gmailFillProvider.notifier).start(force: true),
       );
@@ -38,7 +48,7 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
   Widget build(BuildContext context) {
     final p = ref.watch(gmailFillProvider);
     final c = context.pc;
-    final failedLink = widget.status == 'failed';
+    final failedLink = widget.linkFailed;
     // Which Gmail is being read: it can differ from the sign-in email.
     final mailbox = p == null
         ? null
@@ -67,7 +77,9 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
             'testing). One tap to sign in again; nothing is lost.',
       GmailFillPhase.failed =>
         failedLink
-            ? 'Nothing was changed. Try again, and tap Allow on the Google page.'
+            ? 'Nothing was changed. Try again, and tap Allow on the Google '
+                  'page. If Google said the app is only for approved testers, '
+                  'that Gmail address has to be added as a tester first.'
             : 'Could not reach Gmail. Pulse tries again next time you open it.',
     };
     final hasSome = p != null && (p.added + p.matched) > 0;
