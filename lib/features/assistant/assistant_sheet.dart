@@ -370,7 +370,7 @@ class _HistoryState extends State<_History> {
                           children: [
                             Text(
                               r.title,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: tt.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
@@ -597,9 +597,12 @@ class _Chat extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Two lines, so a question like "What's due in
+                          // the next 14 days?" reads in full (#509).
                           Text(
                             chat.history.first.title,
-                            maxLines: 1,
+                            key: const Key('ask_resume_title'),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: tt.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,

@@ -108,7 +108,19 @@ const brandDomains = <String, List<String>>{
   'eppco.com': ['EPPCO'],
   'cafu.com': ['CAFU'],
   'tfl.gov.uk': ['TFL', 'TRANSPORT FOR LONDON'],
-  'tesla.com': ['TESLA'],
+  // "TESLA" alone must be the whole name (a common word elsewhere), so the
+  // names Tesla's own charges and receipts carry are listed in full (#509).
+  'tesla.com': [
+    'TESLA',
+    'TESLA INC',
+    'TESLA MOTORS',
+    'TESLA PREMIUM CONNECTIVITY',
+    'TESLA CONNECTIVITY',
+    'TESLA SUPERCHARGER',
+    'TESLA SUPERCHARGING',
+    'TESLA SUBSCRIPTION',
+    'TESLA SUBSCRIPTIONS',
+  ],
 
   // ---- Utilities and phone -------------------------------------------------
   'dewa.gov.ae': ['DEWA', 'DUBAI ELECTRICITY'],
