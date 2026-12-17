@@ -50,9 +50,20 @@ class VoiceDraft {
     this.paidCash = false,
     this.repaidBy,
     this.shares = const {},
+    this.note,
+    this.newPeople = const [],
   });
 
   final String transcript;
+
+  /// Words said that are not the amount, the shop, the category, the
+  /// people or the day ("for her birthday", "idc"): kept as the payment's
+  /// note so nothing said is lost. Null when nothing was left over.
+  final String? note;
+
+  /// People in [splitWith] who are not in Splits yet: saving adds them, and
+  /// the result says so (one tap to undo).
+  final List<String> newPeople;
 
   /// Null when no amount was heard: nothing is saved then.
   final double? amount;
@@ -144,6 +155,8 @@ class VoiceDraft {
         paidCash: paidCash,
         repaidBy: repaidBy,
         shares: shares,
+        note: note,
+        newPeople: newPeople,
       );
 
   @override
@@ -152,7 +165,8 @@ class VoiceDraft {
       'daysAgo=$daysAgo, split=$splitWith, paidBy=$paidBy, card=$cardId, '
       'hint=$cardHint, cash=$paidCash'
       '${repaidBy == null ? '' : ', repaidBy=$repaidBy'}'
-      '${shares.isEmpty ? '' : ', shares=$shares'})';
+      '${shares.isEmpty ? '' : ', shares=$shares'}'
+      '${note == null ? '' : ', note=$note'})';
 }
 
 // ---- money back from a person ----------------------------------------------
@@ -668,8 +682,9 @@ const _ordinal = r'(\d{1,2})(?: ?(?:st|nd|rd|th))?';
       null) {
     return hit(m!, 1);
   }
-  if ((m = RegExp(r'\b(?:today|tonight|(?:this|in the) (?:morning|afternoon|evening))\b')
-          .firstMatch(s)) !=
+  if ((m = RegExp(
+        r'\b(?:today|tonight|(?:this|in the) (?:morning|afternoon|evening))\b',
+      ).firstMatch(s)) !=
       null) {
     return hit(m!, 0);
   }
@@ -1085,7 +1100,14 @@ VoiceDraft parseVoiceEntry(
   bool spoken = false,
 }) {
   final transcript = text.trim();
-  var s = ' ${transcript.toLowerCase()} ';
+  // "٥٠", "۱٫۵k", "١٢٠ درهم كارفور": Arabic-Indic digits, the Arabic decimal
+  // and thousands marks, dirhams and well-known shops in Arabic, read as
+  // their Latin forms before anything else.
+  final latin = _latinForms(transcript);
+  // Names written with a capital ("with Sam and Ali"): people, when typed
+  // or when the recogniser capitalised them.
+  final capitalised = _capitalisedWords(latin);
+  var s = ' ${latin.toLowerCase()} ';
   // Punctuation the recogniser adds, and thousands separators.
   s = s.replaceAllMapped(RegExp(r'(\d),(\d{3})\b'), (m) => '${m[1]}${m[2]}');
   s = s.replaceAll('%', ' percent ');
@@ -1234,6 +1256,28 @@ VoiceDraft parseVoiceEntry(
     );
   }
 
+  // Words that are none of the fields, kept as the note ("idc", "for her
+  // birthday").
+  final noteParts = <String>[];
+
+  // Someone you split with: a name in Splits, initials ("kp", "jd"), or a
+  // name written with a capital that is not a shop or a category.
+  bool looksLikePerson(String n) {
+    final k = _key(n);
+    if (k.isEmpty || _notNames.contains(n) || _notPeople.contains(n)) {
+      return false;
+    }
+    if (_filler.hasMatch(n) && !n.contains(' ')) return false;
+    final m = _matchPerson(n, knownPeople);
+    if (knownPeople.contains(m)) return true;
+    if (k.length <= 3 && !RegExp('[aeiou]').hasMatch(k)) return true;
+    final words = n.split(' ');
+    return words.every(capitalised.contains) &&
+        matchEntry(n.toUpperCase()) == null &&
+        _voiceCategory(n) == null &&
+        matchCategory(n) == null;
+  }
+
   // Split: "split with kp equally", "split equally between kp and ali",
   // "kp paid 100 at vox split".
   var splitWith = <String>[];
@@ -1253,6 +1297,24 @@ VoiceDraft parseVoiceEntry(
         RegExp(r'\b(?:with|between) (.+)$').firstMatch(rest);
     if (listMatch != null) {
       splitWith = _names(listMatch[1]!);
+      // "split with kp idc": KP, and "idc" is the note, not a surname.
+      final last = splitWith.lastOrNull;
+      final ws = last?.split(' ') ?? const <String>[];
+      if (ws.length > 1 &&
+          !knownPeople.contains(_matchPerson(last!, knownPeople)) &&
+          looksLikePerson(ws.first) &&
+          !ws.every(looksLikePerson)) {
+        var n = 1;
+        while (n < ws.length && looksLikePerson(ws[n])) {
+          n++;
+        }
+        splitWith = [
+          ...splitWith.take(splitWith.length - 1),
+          ws.take(n).join(' '),
+        ];
+        final tail = _noteWords(_tidy(ws.skip(n).join(' ')));
+        if (_plainNote(tail)) noteParts.add(tail);
+      }
       final idx = rest.indexOf(listMatch[0]!);
       if (idx >= 0) {
         final cut = _nameStop.firstMatch(listMatch[1]!);
@@ -1299,18 +1361,18 @@ VoiceDraft parseVoiceEntry(
         .firstMatch(rest.trim());
     if (w != null) {
       final names = _names(w[1]!);
-      bool person(String n) {
-        final k = _key(n);
-        if (k.isEmpty) return false;
-        final m = _matchPerson(n, knownPeople);
-        if (knownPeople.contains(m)) return true;
-        // Initials: "kp", "k p", "jd".
-        return k.length <= 3 && !RegExp('[aeiou]').hasMatch(k);
-      }
-
-      if (names.isNotEmpty && names.every(person)) {
+      // Initials ("kp", "k p", "jd"), a name in Splits, or a capitalised
+      // name.
+      if (names.isNotEmpty && names.every(looksLikePerson)) {
         splitWith = names;
-        rest = rest.replaceFirst(RegExp(r'\bwith [a-z ,]+$'), ' ');
+        // Only the names go: "for her birthday" after them is still said.
+        final r = rest.trim();
+        final cut = _nameStop.firstMatch(w[1]!);
+        rest = r.replaceRange(
+          w.start,
+          w.start + 'with '.length + (cut?.start ?? w[1]!.length),
+          ' ',
+        );
       }
     }
     // "lunch with ali 60 at al safadi": people you split with, anywhere.
@@ -1338,6 +1400,30 @@ VoiceDraft parseVoiceEntry(
         break;
       }
     }
+    // "50 at din tai fung with kp idc": the people right after "with",
+    // and whatever follows them is the note.
+    if (splitWith.isEmpty) {
+      final (names, span, tail) = _peopleAfterWith(rest, looksLikePerson);
+      if (names.isNotEmpty) {
+        splitWith = names;
+        if (_plainNote(tail)) {
+          rest = rest.replaceRange(span.$1, rest.length, ' ');
+          final w = _noteWords(_tidy(tail));
+          if (w.isNotEmpty) noteParts.add(w);
+        } else {
+          rest = rest.replaceRange(span.$1, span.$2, ' ');
+        }
+      }
+    }
+  }
+  if (splitWith.isNotEmpty) {
+    rest = rest.replaceAll(
+      RegExp(
+        r'\b(?:equally|evenly|equal|half and half|halves|50 50|fifty fifty|'
+        r'between us)\b',
+      ),
+      ' ',
+    );
   }
   // "between rahul sara and kp": names said without "and" between them;
   // "kp analy": "and ali" run together.
@@ -1432,19 +1518,55 @@ VoiceDraft parseVoiceEntry(
   final at = RegExp(r'\b(?:at|in|from|to|@)\s+(.+?)(?=\s+\b(?:for|on)\b|$)')
       .firstMatch(rest);
   if (at != null) place = _clean(at[1]!);
+  var placeFromLead = false;
+  final whereTo = at != null && at[0]!.startsWith('to ');
   // "uber to the airport": the merchant said first wins over where to.
   if (place != null && matchEntry(place.toUpperCase()) == null) {
     final lead = _clean(rest.substring(0, at!.start)).split(' ');
     for (var n = lead.length < 2 ? lead.length : 2; n >= 1; n--) {
       final w = lead.take(n).join(' ');
       if (w.length >= 3 && matchEntry(w.toUpperCase()) != null) {
+        if (whereTo && place!.isNotEmpty) noteParts.add('to $place');
         place = w;
+        placeFromLead = true;
         break;
       }
+    }
+    // "taxi 32 to office": a ride said first, then where it went.
+    final ride = _clean(rest.substring(0, at.start));
+    if (!placeFromLead &&
+        whereTo &&
+        ride.isNotEmpty &&
+        ride.split(' ').length <= 2 &&
+        _voiceCategory(ride) == 'transport') {
+      if (place!.isNotEmpty) noteParts.add('to $place');
+      place = ride;
+      placeFromLead = true;
     }
   }
   final leftover = _clean(rest);
   place = (place == null || place.isEmpty) ? null : place;
+  if (place != null && !placeFromLead) {
+    // "new lamp 200 at ikea": words before the place that are not only a
+    // category ("coffee 18 at starbucks") are the note. A "for ..." part is
+    // read below.
+    final lead = _noteWords(
+      _clean(
+        rest
+            .substring(0, at!.start)
+            .replaceAll(RegExp(r'\b(?:for|on)\s.*$'), ' '),
+      ),
+    );
+    if (lead.isNotEmpty && !_onlyCategory(lead)) noteParts.add(lead);
+    // "50 at din tai fung for her birthday": what it was for, when that
+    // is not a category.
+    final f = RegExp(r'\b(?:for|on)\s+(.+?)(?=\s+\b(?:at|in|from|@)\b|$)')
+        .firstMatch(rest);
+    if (f != null) {
+      final w = _noteWords(_tidy(f[1]!));
+      if (w.isNotEmpty && !_onlyCategory(w)) noteParts.add(w);
+    }
+  }
 
   // Category: a word the person said ("for groceries", "movies") wins; then
   // what they chose for this merchant before; then the merchant dictionary.
@@ -1465,10 +1587,33 @@ VoiceDraft parseVoiceEntry(
     }
   }
 
-  final merchantRaw = _snapMerchant(
-    place ?? (leftover.isEmpty ? null : leftover),
-    knownMerchants,
-  );
+  // "din tai fung idc", "starbucks team meeting", "lunch idc": the shop
+  // or the thing bought first, the words after it are the note.
+  var said = place ?? (leftover.isEmpty ? null : leftover);
+  if (said != null) {
+    final (head, tail) = _shopHead(
+      said,
+      knownMerchants,
+      generic: place == null,
+    );
+    if (tail.isNotEmpty) {
+      said = head;
+      final w = _noteWords(tail);
+      final people = _names(w);
+      // "50 aed din tai fung sam": someone in Splits, said after the shop.
+      if (splitWith.isEmpty &&
+          !income &&
+          people.isNotEmpty &&
+          people.every(
+            (n) => knownPeople.contains(_matchPerson(n, knownPeople)),
+          )) {
+        splitWith = [for (final n in people) _matchPerson(n, knownPeople)];
+      } else if (w.isNotEmpty) {
+        noteParts.add(w);
+      }
+    }
+  }
+  final merchantRaw = _snapMerchant(said, knownMerchants);
   String? merchant;
   if (merchantRaw != null) {
     final entry = matchEntry(
@@ -1498,6 +1643,26 @@ VoiceDraft parseVoiceEntry(
   if (income && categoryId == null) {
     categoryId = refund ? 'other_income' : 'salary';
   }
+  // The note: what is left once the fields are read, once each, without
+  // repeating the shop or a person.
+  final taken = {
+    ...?merchant?.toLowerCase().split(' '),
+    for (final n in splitWith) ...n.toLowerCase().split(' '),
+  };
+  final noteSeen = <String>{};
+  final noteText = [
+    for (final part in noteParts)
+      if (part
+              .split(' ')
+              .where((w) => w.isNotEmpty && !taken.contains(w))
+              .isNotEmpty &&
+          noteSeen.add(part))
+        part,
+  ].join(', ');
+  final newPeople = [
+    for (final n in splitWith)
+      if (!knownPeople.any((k) => _key(k) == _key(n))) n,
+  ];
   // A merchant name that is only a category word ("coffee") is fine as the
   // name; a sentence with nothing but an amount has no merchant.
   return VoiceDraft(
@@ -1516,8 +1681,293 @@ VoiceDraft parseVoiceEntry(
     cardCandidates: income ? const [] : cardCandidates,
     paidCash: paidCash,
     shares: income ? const {} : shares,
+    note: noteText.isEmpty ? null : noteText,
+    newPeople: income ? const [] : newPeople,
   );
 }
+
+/// [words] for a note: no numbers, and no framing word at either end ("the
+/// team meeting" -> "team meeting", "flowers for mom" stays).
+String _tidy(String words) {
+  const edge = {
+    'the',
+    'a',
+    'an',
+    'my',
+    'our',
+    'some',
+    'for',
+    'on',
+    'with',
+    'at',
+    'to',
+    'just',
+    'and',
+    'of',
+    'um',
+    'uh',
+  };
+  final ws = words
+      .replaceAll(RegExp(r'\b\d+(?:\.\d+)?\b'), ' ')
+      .split(' ')
+      .where((w) => w.isNotEmpty)
+      .toList();
+  while (ws.isNotEmpty && edge.contains(ws.first)) {
+    ws.removeAt(0);
+  }
+  while (ws.isNotEmpty && edge.contains(ws.last)) {
+    ws.removeLast();
+  }
+  return ws.join(' ');
+}
+
+/// Words that add nothing to a note ("order", "ride", "um").
+const _noteStop = {
+  'order',
+  'orders',
+  'ordered',
+  'ride',
+  'rides',
+  'bill',
+  'bills',
+  'trip',
+  'purchase',
+  'stuff',
+  'thing',
+  'things',
+  'item',
+  'items',
+  'had',
+  'grabbed',
+  'also',
+  'really',
+  'ok',
+  'okay',
+  'so',
+  'yeah',
+  'hey',
+  'pulse',
+  'split',
+  'splitting',
+  'shared',
+  'share',
+  'equally',
+  'evenly',
+  'each',
+  'went',
+  'go',
+  'did',
+  'do',
+  'note',
+  'comment',
+  'saying',
+  'say',
+  'said',
+};
+
+/// [words] without the ones that add nothing to a note.
+String _noteWords(String words) => words
+    .split(' ')
+    .where((w) => w.isNotEmpty && !_noteStop.contains(w))
+    .join(' ');
+
+/// True when [words] only name a category ("coffee", "groceries", "ice
+/// cream"), so they file the payment and need no note.
+bool _onlyCategory(String words) {
+  bool one(String w) =>
+      _voiceWords.values.any((l) => l.contains(w)) ||
+      (matchCategory(w)?.exact ?? false);
+  if (one(words)) return true;
+  final ws = words.split(' ').where((w) => w.isNotEmpty);
+  return ws.isNotEmpty && ws.every(one);
+}
+
+/// Words that name what was bought when said first with no place ("lunch
+/// idc", "taxi home"): the name, and the words after it are the note.
+const _thingFirst = {
+  'lunch',
+  'dinner',
+  'breakfast',
+  'brunch',
+  'snack',
+  'snacks',
+  'meal',
+  'taxi',
+  'cab',
+  'metro',
+  'bus',
+  'tram',
+  'parking',
+  'petrol',
+  'fuel',
+  'toll',
+  'rent',
+  'movie',
+  'movies',
+  'groceries',
+  'grocery',
+  'medicine',
+  'recharge',
+  'electricity',
+  'flight',
+  'hotel',
+  'karak',
+  'tea',
+};
+
+/// [words] as the shop (or thing bought) and the words after it: "din tai
+/// fung idc" -> ("din tai fung", "idc"), "ikea new lamp" -> ("ikea", "new
+/// lamp"). A dictionary shop, one of this person's shops or a well-known
+/// chain must start [words]; with [generic], so may a word like "lunch".
+/// Otherwise all of [words] is the name and the tail is empty.
+(String, String) _shopHead(
+  String words,
+  List<String> known, {
+  required bool generic,
+}) {
+  final ws = words.split(' ');
+  if (ws.length < 2) return (words, '');
+  final entry = matchEntry(words.toUpperCase());
+  if (entry != null) {
+    final nameWords = entry.name.toLowerCase().split(RegExp('[^a-z0-9]+'));
+    for (var n = 1; n < ws.length; n++) {
+      final head = ws.take(n).join(' ');
+      if (matchEntry(head.toUpperCase())?.name != entry.name) continue;
+      final tail = ws.skip(n).where((w) => !nameWords.contains(w));
+      return (head, tail.join(' '));
+    }
+    return (words, '');
+  }
+  for (var n = ws.length - 1; n >= 1; n--) {
+    final head = ws.take(n).join(' ');
+    final chain = n >= 2 && _voiceWords.values.any((l) => l.contains(head));
+    if (chain || known.any((k) => _key(k) == _key(head))) {
+      return (head, ws.skip(n).join(' '));
+    }
+  }
+  if (generic && _thingFirst.contains(ws.first)) {
+    return (ws.first, ws.skip(1).join(' '));
+  }
+  return (words, '');
+}
+
+/// The people named right after a "with" in [rest] ("with kp", "with sam
+/// and ali", "with k p"): their names, where "with" and the names start
+/// and end in [rest], and the words after them. No names: an empty list.
+(List<String>, (int, int), String) _peopleAfterWith(
+  String rest,
+  bool Function(String) person,
+) {
+  for (final m in RegExp(r'\bwith ').allMatches(rest)) {
+    final tokens = RegExp(r'\S+').allMatches(rest.substring(m.end)).toList();
+    final names = <String>[];
+    var end = m.end;
+    var i = 0;
+    while (i < tokens.length) {
+      // Spoken initials: "k p", "kay pee".
+      var j = i;
+      final letters = StringBuffer();
+      while (j < tokens.length && j - i < 3) {
+        final w = tokens[j][0]!;
+        final l = w.length == 1 && RegExp('[a-z]').hasMatch(w)
+            ? w
+            : _letterNames[w];
+        if (l == null) break;
+        letters.write(l);
+        j++;
+      }
+      String? name;
+      if (j - i >= 2) {
+        name = letters.toString();
+      } else if (person(tokens[i][0]!)) {
+        name = tokens[i][0]!;
+        j = i + 1;
+      }
+      if (name == null) break;
+      names.add(name);
+      end = m.end + tokens[j - 1].end;
+      i = j;
+      if (i < tokens.length - 1 &&
+          (tokens[i][0] == 'and' || tokens[i][0] == '&')) {
+        i++;
+      }
+    }
+    if (names.isNotEmpty) {
+      return (names, (m.start, end), rest.substring(end).trim());
+    }
+  }
+  return (const <String>[], (0, 0), '');
+}
+
+/// True when [words] are only a remark ("idc", "team dinner"): no amount,
+/// no place, no day and nothing about splitting.
+bool _plainNote(String words) =>
+    words.trim().isNotEmpty &&
+    !RegExp(
+      r'\d|\b(?:at|in|from|to|for|on|split|paid|owes?|owe|yesterday|today|'
+      r'aed|usd|eur|gbp|inr|sar)\b|@',
+    ).hasMatch(words);
+
+final _arabicScript = RegExp('[؀-ۿ]');
+final _arabicDirhams = RegExp(
+  '(?<![؀-ۿ])(?:دراهم|درهما|درهم|د\\.إ|د\\. إ)(?![؀-ۿ])',
+);
+
+/// [t] with Arabic-Indic and Persian digits as 0-9, the Arabic decimal mark
+/// as "." and its thousands mark as ",", and, in Arabic text, dirhams as
+/// "AED" and known shops by their Latin names.
+String _latinForms(String t) {
+  final b = StringBuffer();
+  for (final r in t.runes) {
+    if (r >= 0x0660 && r <= 0x0669) {
+      b.writeCharCode(0x30 + r - 0x0660);
+    } else if (r >= 0x06F0 && r <= 0x06F9) {
+      b.writeCharCode(0x30 + r - 0x06F0);
+    } else if (r == 0x066B) {
+      b.write('.');
+    } else if (r == 0x066C) {
+      b.write(',');
+    } else {
+      b.writeCharCode(r);
+    }
+  }
+  var out = b.toString();
+  if (!_arabicScript.hasMatch(out)) return out;
+  out = latinBrands(out).replaceAll(_arabicDirhams, ' AED ');
+  return out;
+}
+
+/// Words written with a capital, lower-cased, leaving out the first word
+/// and currency codes. Empty when small joining words are capitalised too
+/// ("With", "AT"): title case or all capitals say nothing about names.
+Set<String> _capitalisedWords(String t) {
+  final words = RegExp(r"[A-Za-z][A-Za-z']*").allMatches(t).toList();
+  final caps = <String>{};
+  for (final (i, m) in words.indexed) {
+    final w = m[0]!;
+    if (w[0] != w[0].toUpperCase()) continue;
+    final low = w.toLowerCase().replaceAll("'s", '').replaceAll("'", '');
+    if (i > 0 && _joiningWords.contains(low)) return const {};
+    if (i == 0) continue;
+    if (RegExp(r'^(?:aed|usd|eur|gbp|inr|sar|i)$').hasMatch(low)) continue;
+    caps.add(low);
+  }
+  return caps;
+}
+
+const _joiningWords = {
+  'at',
+  'with',
+  'and',
+  'for',
+  'on',
+  'in',
+  'to',
+  'from',
+  'split',
+  'the',
+  'my',
+};
 
 /// "1.5" thousand as "1500"; "2.25" as "2250".
 String _thousands(String n) {
@@ -1538,180 +1988,246 @@ String _corrected(String s) {
   return s.replaceRange(m.start, m.end, '${m[3]}${m[2]}').replaceAll(_ws, ' ');
 }
 
-/// Everyday spoken words the sheet-import aliases do not cover.
+/// Everyday spoken words the sheet-import aliases do not cover: generic
+/// words ("lunch", "taxi"), food words that say a place is somewhere to eat
+/// ("kitchen", "bakery", "diner"), and well-known chains.
+const _voiceWords = <String, List<String>>{
+  'dining': [
+    'kitchen',
+    'bakery',
+    'bakehouse',
+    'patisserie',
+    'eatery',
+    'cafeteria',
+    'canteen',
+    'steakhouse',
+    'pizzeria',
+    'trattoria',
+    'noodles',
+    'noodle',
+    'ramen',
+    'dumplings',
+    'dumpling',
+    'dim sum',
+    'kebab',
+    'kebabs',
+    'bbq',
+    'barbecue',
+    'tandoor',
+    'dhaba',
+    'mandi',
+    'wings',
+    'tacos',
+    'taco',
+    'donuts',
+    'doughnuts',
+    'dessert',
+    'desserts',
+    'ice cream',
+    'gelato',
+    'juice',
+    'smoothie',
+    'takeaway',
+    'takeout',
+    'food',
+    'restaurants',
+    'pub',
+    'shake shack',
+    'tim hortons',
+    'dunkin',
+    'krispy kreme',
+    'baskin robbins',
+    'subway',
+    'popeyes',
+    'hardees',
+    'texas chicken',
+    'carluccios',
+    'eataly',
+    'pret',
+    'wagamama',
+    'chipotle',
+    'taco bell',
+    'black tap',
+    'bait maryam',
+    'logma',
+    'parkers',
+    'salt bae',
+    'lunch',
+    'dinner',
+    'breakfast',
+    'brunch',
+    'snack',
+    'snacks',
+    'tea',
+    'karak',
+    'shawarma',
+    'pizza',
+    'burger',
+    'meal',
+    'eat',
+    'eating',
+    'restaurant',
+    'cafe',
+    'bistro',
+    'grill',
+    'diner',
+    'sushi',
+    'falafel',
+    'biryani',
+    'din tai fung',
+    'pf changs',
+    'cheesecake factory',
+    'five guys',
+    'texas roadhouse',
+    'nandos',
+    'zuma',
+    'ravi',
+    'al safadi',
+    'allo beirut',
+    'operation falafel',
+    'set al sham',
+    'karak house',
+    'paul',
+    'salt',
+    'wingstop',
+    'jollibee',
+    'chilis',
+    'applebees',
+    'ihop',
+    'pizza express',
+    'la petite maison',
+    'coya',
+    'nobu',
+  ],
+  'groceries': [
+    'grocery',
+    'vegetables',
+    'fruits',
+    'milk',
+    'bread',
+    'viva',
+    'emirates coop',
+    'emirates co op',
+    'union coop',
+    'al maya',
+    'grandiose',
+    'kibsons',
+    'west zone',
+    'nesto',
+    'geant',
+    'choithrams',
+    'spinneys',
+    'waitrose',
+    'lulu',
+    'carrefour',
+    'instashop',
+    'supermarket',
+    'hypermarket',
+    'baqala',
+    'grocery store',
+  ],
+  'transport': [
+    'cab',
+    'taxi',
+    'bus',
+    'metro',
+    'tram',
+    'toll',
+    'diesel',
+    'rta',
+    'nol',
+    'parking',
+    'petrol',
+    'fuel',
+    'emarat',
+  ],
+  'entertainment': [
+    'movie',
+    'movies',
+    'film',
+    'cinema',
+    'concert',
+    'bowling',
+    'ski dubai',
+    'global village',
+    'the top',
+    'burj khalifa',
+    'dubai parks',
+    'img worlds',
+    'wild wadi',
+    'aquaventure',
+    'dubai frame',
+    'museum of the future',
+    'novo',
+    'roxy',
+    'vox',
+    'reel cinemas',
+    'arcade',
+    'theme park',
+    'waterpark',
+  ],
+  'health': [
+    'pharmacy',
+    'medicine',
+    'doctor',
+    'clinic',
+    'hospital',
+    'gym',
+    'fitness first',
+    'gymnation',
+    'golds gym',
+    'dentist',
+    'life pharmacy',
+    'boots',
+    'aster',
+  ],
+  'shopping': [
+    'clothes',
+    'shoes',
+    'shirt',
+    'shirts',
+    'gift',
+    'gifts',
+    'flowers',
+    'florist',
+    'bouquet',
+    'amazon',
+    'noon',
+    'max',
+    'h m',
+    'hm',
+    'h and m',
+    'zara',
+    'splash',
+    'centrepoint',
+    'centerpoint',
+    'namshi',
+    'shein',
+    'mango',
+    'uniqlo',
+    'nike',
+    'adidas',
+    'sephora',
+    'daiso',
+  ],
+  'utilities': ['dewa', 'sewa', 'addc', 'electricity', 'water bill'],
+  'telecom': [
+    'recharge',
+    'du',
+    'etisalat',
+    'e and',
+    'e&',
+    'virgin mobile',
+    'mobile bill',
+    'phone bill',
+    'internet',
+  ],
+  'travel': ['flight', 'flights', 'fly', 'hotel', 'visa', 'airline'],
+  'rent': ['rent'],
+};
+
 String? _voiceCategory(String words) {
-  const map = {
-    'dining': [
-      'lunch',
-      'dinner',
-      'breakfast',
-      'brunch',
-      'snack',
-      'snacks',
-      'tea',
-      'karak',
-      'shawarma',
-      'pizza',
-      'burger',
-      'meal',
-      'eat',
-      'eating',
-      'restaurant',
-      'cafe',
-      'bistro',
-      'grill',
-      'diner',
-      'sushi',
-      'falafel',
-      'biryani',
-      'din tai fung',
-      'pf changs',
-      'cheesecake factory',
-      'five guys',
-      'texas roadhouse',
-      'nandos',
-      'zuma',
-      'ravi',
-      'al safadi',
-      'allo beirut',
-      'operation falafel',
-      'set al sham',
-      'karak house',
-      'paul',
-      'salt',
-      'wingstop',
-      'jollibee',
-      'chilis',
-      'applebees',
-      'ihop',
-      'pizza express',
-      'la petite maison',
-      'coya',
-      'nobu',
-    ],
-    'groceries': [
-      'grocery',
-      'vegetables',
-      'fruits',
-      'milk',
-      'bread',
-      'viva',
-      'emirates coop',
-      'emirates co op',
-      'union coop',
-      'al maya',
-      'grandiose',
-      'kibsons',
-      'west zone',
-      'nesto',
-      'geant',
-      'choithrams',
-      'spinneys',
-      'waitrose',
-      'lulu',
-      'carrefour',
-      'instashop',
-      'supermarket',
-      'hypermarket',
-      'baqala',
-      'grocery store',
-    ],
-    'transport': [
-      'cab',
-      'taxi',
-      'bus',
-      'metro',
-      'tram',
-      'toll',
-      'diesel',
-      'rta',
-      'nol',
-      'parking',
-      'petrol',
-      'fuel',
-      'emarat',
-    ],
-    'entertainment': [
-      'movie',
-      'movies',
-      'film',
-      'cinema',
-      'concert',
-      'bowling',
-      'ski dubai',
-      'global village',
-      'the top',
-      'burj khalifa',
-      'dubai parks',
-      'img worlds',
-      'wild wadi',
-      'aquaventure',
-      'dubai frame',
-      'museum of the future',
-      'novo',
-      'roxy',
-      'vox',
-      'reel cinemas',
-      'arcade',
-      'theme park',
-      'waterpark',
-    ],
-    'health': [
-      'pharmacy',
-      'medicine',
-      'doctor',
-      'clinic',
-      'hospital',
-      'gym',
-      'fitness first',
-      'gymnation',
-      'golds gym',
-      'dentist',
-      'life pharmacy',
-      'boots',
-      'aster',
-    ],
-    'shopping': [
-      'clothes',
-      'shoes',
-      'shirt',
-      'shirts',
-      'gift',
-      'gifts',
-      'amazon',
-      'noon',
-      'max',
-      'h m',
-      'hm',
-      'h and m',
-      'zara',
-      'splash',
-      'centrepoint',
-      'centerpoint',
-      'namshi',
-      'shein',
-      'mango',
-      'uniqlo',
-      'nike',
-      'adidas',
-      'sephora',
-      'daiso',
-    ],
-    'utilities': ['dewa', 'sewa', 'addc', 'electricity', 'water bill'],
-    'telecom': [
-      'recharge',
-      'du',
-      'etisalat',
-      'e and',
-      'e&',
-      'virgin mobile',
-      'mobile bill',
-      'phone bill',
-      'internet',
-    ],
-    'travel': ['flight', 'flights', 'fly', 'hotel', 'visa', 'airline'],
-    'rent': ['rent'],
-  };
+  const map = _voiceWords;
   final w = ' $words ';
   final squashed = _letters(words);
   for (final e in map.entries) {

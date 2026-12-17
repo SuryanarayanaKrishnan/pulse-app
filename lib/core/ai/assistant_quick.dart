@@ -428,10 +428,13 @@ Future<AssistantTurn?> quickAnswer(
               '${on.day.toString().padLeft(2, '0')}',
         if (card != null) 'account_id': card.id,
         if (card != null) 'card_label': cardLabelOf(card),
-        if (d.isSplit)
-          'note':
+        if (d.isSplit || d.note != null)
+          'note': [
+            ?d.note,
+            if (d.isSplit)
               'Split with ${d.splitWith.join(', ')} '
-              '(total AED ${amount.toStringAsFixed(2)})',
+                  '(total AED ${amount.toStringAsFixed(2)})',
+          ].join(' · '),
       });
     }
   }
