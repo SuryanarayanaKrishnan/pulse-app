@@ -11,7 +11,8 @@ import '../../qa/harness.dart';
 import '../../support/quick_actions.dart';
 
 /// Goldens for the structured Ask Pulse answers (#501, #503), light and
-/// dark, on an iPhone 15 Pro (393x852). Fixed dates, synthetic data only.
+/// dark, in the Ask sheet on an iPhone 15 Pro (393 pt wide). Fixed dates,
+/// synthetic data only.
 class _Preset extends AssistantChatController {
   _Preset(this.preset);
   final AssistantChat preset;
@@ -203,8 +204,11 @@ void main() {
             find.byKey(const Key('assistant_answer_card')),
             findsOneWidget,
           );
+          // The answer alone (its list item has its own repaint
+          // boundary): the Home behind the sheet shows today's date, which
+          // would change the picture every day.
           await expectLater(
-            find.byType(WidgetsApp),
+            find.byKey(const Key('assistant_answer_card')),
             matchesGoldenFile('goldens/answer_${e.key}_$mode.png'),
           );
         } finally {
