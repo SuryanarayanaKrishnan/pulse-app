@@ -187,7 +187,10 @@ void main() {
     test('no mail reader (demo, tests): answers stay as before', () async {
       final t = await ask('when are my cards due', null);
       expect(t.connectMail, isFalse);
-      expect(t.card, isNull);
+      // Structured answer cards (#501) give card dues a card of their own;
+      // with no mail reader it must name no statement or email.
+      expect(t.card?.provenance ?? '', isNot(contains('statement')));
+      expect(t.card?.provenance ?? '', isNot(contains('email')));
       expect(steps, isNot(contains('Checking your statements and email')));
     });
   });

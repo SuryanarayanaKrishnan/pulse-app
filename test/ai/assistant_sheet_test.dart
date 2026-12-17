@@ -408,6 +408,9 @@ void main() {
     );
     await t.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('ask_context_strip')), findsOneWidget);
+    // The trust line sits under the questions (#500): scroll to it.
+    await t.drag(find.byKey(const Key('ask_start')), const Offset(0, -900));
+    await t.pump(const Duration(milliseconds: 400));
     expect(
       find.textContaining('asks before changing anything'),
       findsOneWidget,

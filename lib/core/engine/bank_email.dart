@@ -186,12 +186,20 @@ List<String> bankEmailDomains() {
 /// Gmail search for bank alert emails since [after] (a whole day: Gmail's
 /// `after:` is date-only, the overlap is harmless because every message has
 /// a stable id). Statement emails with a PDF are left to the statement import;
-/// promotions are left out by Gmail's own tab.
-String bankAlertQuery(DateTime after, {List<String>? domains}) {
+/// promotions are left out by Gmail's own tab. [before] bounds the older
+/// stretch read by the 12-month look-back (#428); `before:` is date-only and
+/// excludes that day, so callers pass the day after the last one they want.
+String bankAlertQuery(
+  DateTime after, {
+  List<String>? domains,
+  DateTime? before,
+}) {
   final ds = domains ?? bankEmailDomains();
   final from = ds.map((d) => 'from:$d').join(' OR ');
-  final y = after.year.toString().padLeft(4, '0');
-  final m = after.month.toString().padLeft(2, '0');
-  final d = after.day.toString().padLeft(2, '0');
-  return '($from) after:$y/$m/$d -filename:pdf -category:promotions';
+  String day(DateTime t) =>
+      '${t.year.toString().padLeft(4, '0')}/'
+      '${t.month.toString().padLeft(2, '0')}/'
+      '${t.day.toString().padLeft(2, '0')}';
+  final upTo = before == null ? '' : ' before:${day(before)}';
+  return '($from) after:${day(after)}$upTo -filename:pdf -category:promotions';
 }

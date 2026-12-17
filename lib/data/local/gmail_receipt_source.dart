@@ -10,7 +10,7 @@ import 'gmail_fill.dart';
 /// The narrow [gmailReceiptQuery] is the only search run; bodies are handed
 /// to the parser and dropped, extracted fields only are kept downstream.
 /// A mailbox that needs re-auth is skipped; the others still read.
-class GmailBackedReceiptSource implements ReceiptSource {
+class GmailBackedReceiptSource implements PartialReceiptSource {
   GmailBackedReceiptSource({
     required this.connections,
     required this.access,
@@ -31,14 +31,23 @@ class GmailBackedReceiptSource implements ReceiptSource {
   bool get isConfigured => true;
 
   @override
-  Future<List<ReceiptMessage>> fetch({required DateTime since}) async {
+  bool get lastFetchComplete => _complete;
+  var _complete = true;
+
+  @override
+  Future<List<ReceiptMessage>> fetch({
+    required DateTime since,
+    DateTime? until,
+  }) async {
+    _complete = true;
     final out = <ReceiptMessage>[];
     for (final conn in await connections()) {
       if (!conn.active) continue;
       try {
-        out.addAll(await _fetchMailbox(conn, since));
+        out.addAll(await _fetchMailbox(conn, since, until));
       } on Object {
         // Needs re-auth / offline for this mailbox: skip it this run.
+        _complete = false;
         continue;
       }
     }
@@ -49,6 +58,7 @@ class GmailBackedReceiptSource implements ReceiptSource {
   Future<List<ReceiptMessage>> _fetchMailbox(
     EmailConnection conn,
     DateTime since,
+    DateTime? until,
   ) async {
     GmailAccess? current;
     Future<String> token({bool fresh = false}) async {
@@ -66,7 +76,10 @@ class GmailBackedReceiptSource implements ReceiptSource {
     final ids = <String>[];
     String? page;
     do {
-      final r = await reader.search(gmailReceiptQuery(since), pageToken: page);
+      final r = await reader.search(
+        gmailReceiptQuery(since, until: until),
+        pageToken: page,
+      );
       ids.addAll(r.ids);
       page = r.next;
     } while (page != null && ids.length < maxPerMailbox);

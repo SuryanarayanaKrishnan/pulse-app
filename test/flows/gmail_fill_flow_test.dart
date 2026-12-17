@@ -59,11 +59,15 @@ Map<String, Object?> _mail(
   },
 };
 
-/// Gmail, faked at the API: search honours `after:` and the sender domains,
-/// and answers newest first like the real one.
+/// Gmail, faked at the API: search honours `after:`, `before:` and the
+/// sender domains, and answers newest first like the real one, [page] ids
+/// at a time.
 class FakeGmail implements GmailReader {
+  FakeGmail({this.page = 500});
+  final int page;
   final messages = <String, Map<String, Object?>>{};
   final queries = <String>[];
+  final read = <String>[];
   var reads = 0;
 
   void add(Map<String, Object?> m) => messages[m['id']! as String] = m;
@@ -77,6 +81,10 @@ class FakeGmail implements GmailReader {
       int.parse(a[2]!),
       int.parse(a[3]!),
     );
+    final b = RegExp(r'before:(\d{4})/(\d{2})/(\d{2})').firstMatch(query);
+    final before = b == null
+        ? null
+        : DateTime.utc(int.parse(b[1]!), int.parse(b[2]!), int.parse(b[3]!));
     final hits =
         messages.values.where((m) {
           final at = DateTime.fromMillisecondsSinceEpoch(
@@ -86,16 +94,23 @@ class FakeGmail implements GmailReader {
           final from =
               '${((m['payload']! as Map)['headers'] as List).first['value']}';
           final domain = from.split('@').last.replaceAll('>', '');
-          return !at.isBefore(after) && query.contains('from:$domain');
+          return !at.isBefore(after) &&
+              (before == null || at.isBefore(before)) &&
+              query.contains('from:$domain');
         }).toList()..sort(
           (x, y) => '${y['internalDate']}'.compareTo('${x['internalDate']}'),
         );
-    return GmailPage([for (final m in hits) m['id']! as String], null);
+    final start = int.tryParse(pageToken ?? '') ?? 0;
+    final end = (start + page).clamp(0, hits.length);
+    return GmailPage([
+      for (final m in hits.sublist(start, end)) m['id']! as String,
+    ], end < hits.length ? '$end' : null);
   }
 
   @override
   Future<Map<String, Object?>> message(String id) async {
     reads++;
+    read.add(id);
     return messages[id]!;
   }
 }
@@ -155,15 +170,15 @@ Future<List<GmailFillProgress>> _fill(
 Future<List<Transaction>> _txs(Flow f) => f.c.read(transactionsProvider.future);
 
 void main() {
-  test('first fill: payments from 6 months of emails land on every screen, no banners', () async {
+  test('first fill: payments from 12 months of emails land on every screen, no banners', () async {
     final now = dubai(2026, 12, 2, 9);
     final f = await _open(now);
     final gmail = FakeGmail()
       ..add(_mail('m1', dubai(2026, 12, 1, 13), _alert(45, 'CARREFOUR')))
       ..add(_mail('m2', dubai(2026, 11, 20, 20), _alert(120, 'NOON.COM')))
       ..add(_mail('m3', dubai(2026, 7, 3, 10), _alert(80, 'ENOC'), html: true))
-      // Older than six months: not read.
-      ..add(_mail('old', dubai(2026, 3, 1), _alert(999, 'IKEA')))
+      // Older than a year (#428): not read.
+      ..add(_mail('old', dubai(2025, 11, 20), _alert(999, 'IKEA')))
       // Not a bank: never asked for.
       ..add(
         _mail(
@@ -191,8 +206,11 @@ void main() {
     expect(steps.last.phase, GmailFillPhase.done);
     expect(steps.last.found, 4, reason: 'm1, m2, m3 and the promo');
     expect(steps.last.added, 3);
-    expect(gmail.queries.single, contains('-category:promotions'));
-    expect(gmail.queries.single, isNot(contains('from:shop.ae')));
+    // The recent six months, then the older half of the year (#428).
+    expect(gmail.queries, hasLength(2));
+    expect(gmail.queries, everyElement(contains('-category:promotions')));
+    expect(gmail.queries, everyElement(isNot(contains('from:shop.ae'))));
+    expect(steps.last.lookbackDone, isTrue);
     // The newest batch was on screen before the oldest email was read.
     final firstWithPayments = steps.firstWhere((s) => s.added > 0);
     expect(firstWithPayments.read, lessThan(steps.last.found));
@@ -501,4 +519,155 @@ void main() {
       );
     },
   );
+
+  group('12-month look-back (#428)', () {
+    test('first connect reads back a year, older is never asked for, and the '
+        'next fill reads only what is new', () async {
+      final now = dubai(2026, 12, 2, 9);
+      final f = await _open(now);
+      final gmail = FakeGmail()
+        ..add(_mail('new', dubai(2026, 11, 30, 10), _alert(45, 'CARREFOUR')))
+        ..add(_mail('m9', dubai(2026, 3, 4, 10), _alert(320, 'IKEA')))
+        ..add(_mail('m11', dubai(2026, 1, 10, 10), _alert(75, 'ENOC')))
+        ..add(_mail('m13', dubai(2025, 11, 1, 10), _alert(999, 'GUCCI')));
+      final banners = <IngestOutcome>[];
+      final sub = f.c.read(ingestPipelineProvider)!.results.listen(banners.add);
+      addTearDown(sub.cancel);
+      final steps = await _fill(f, gmail);
+      expect(steps.last.phase, GmailFillPhase.done);
+      expect(steps.last.added, 3);
+      expect(steps.last.lookbackDone, isTrue);
+      expect(steps.last.lookbackDay, const CalDate(2025, 12, 2));
+      expect(gmail.read, isNot(contains('m13')), reason: 'over a year');
+      expect(gmail.queries.last, contains('before:'));
+      // Progress said how far back it was reading while it ran.
+      expect(
+        steps
+            .where((s) => s.running && s.phase != GmailFillPhase.connecting)
+            .every((s) => s.lookbackDay != null),
+        isTrue,
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(banners, isEmpty, reason: 'old payments are history');
+
+      f.setNow(dubai(2026, 12, 3, 9));
+      gmail.add(_mail('m2', dubai(2026, 12, 3, 8), _alert(15, 'STARBUCKS')));
+      final readBefore = gmail.reads;
+      final again = await _fill(f, gmail);
+      expect(again.last.added, 1);
+      expect(gmail.reads - readBefore, 2, reason: 'm2 and the overlap');
+      expect(gmail.queries.last, isNot(contains('before:')));
+      expect((await _txs(f)).map((t) => t.amount).toList()..sort(), [
+        15.0,
+        45.0,
+        75.0,
+        320.0,
+      ]);
+    });
+
+    test('a year over the per-fill cap carries on next fill: nothing skipped, '
+        'nothing twice', () async {
+      final f = await _open(dubai(2026, 12, 2, 9));
+      final gmail = FakeGmail(page: 2)
+        ..add(_mail('r1', dubai(2026, 11, 30, 10), _alert(10, 'CARREFOUR')));
+      // Ten older payments, every 18 days from 6 to 12 months ago.
+      for (var i = 0; i < 10; i++) {
+        gmail.add(
+          _mail(
+            'o$i',
+            dubai(2026, 5, 20).subtract(Duration(days: 18 * i)),
+            _alert(100.0 + i, 'SHOP $i'),
+          ),
+        );
+      }
+      final svc = _service(f, gmail, maxMessages: 4);
+      final one = await svc.run(_conn).toList();
+      expect(one.last.found, 4, reason: 'the cap holds');
+      expect(one.last.truncated, isFalse, reason: 'recent emails all read');
+      expect(one.last.lookbackDone, isFalse);
+      expect(await svc.lastFilled(_conn.email), isNotNull);
+      final reached = one.last.lookbackDay!;
+      expect(reached < const CalDate(2026, 6, 2), isTrue);
+
+      var fills = 1;
+      var last = one.last;
+      while (!last.lookbackDone && fills < 10) {
+        f.setNow(dubai(2026, 12, 2, 9 + fills));
+        last = (await svc.run(_conn).toList()).last;
+        fills++;
+        expect(last.phase, GmailFillPhase.done);
+      }
+      expect(last.lookbackDone, isTrue);
+      expect(fills, greaterThan(2), reason: 'read over several fills');
+      f.refresh();
+      final amounts = (await _txs(f)).map((t) => t.amount).toList()..sort();
+      expect(amounts, [
+        10.0,
+        for (var i = 0; i < 10; i++) 100.0 + i,
+      ], reason: 'every payment once, even where fills overlapped');
+    });
+
+    test(
+      'a mailbox read before the look-back existed reads only the older half '
+      'of the year, once',
+      () async {
+        final f = await _open(dubai(2026, 12, 2, 9));
+        // Its six months were read yesterday.
+        await f.db.putSetting(
+          GmailFillService.syncedKey(_conn.email),
+          dubai(2026, 12, 1, 9).toUtc().toIso8601String(),
+        );
+        final gmail = FakeGmail()
+          ..add(_mail('two', dubai(2026, 10, 1, 10), _alert(60, 'LULU')))
+          ..add(_mail('nine', dubai(2026, 3, 1, 10), _alert(250, 'IKEA')));
+        final steps = await _fill(f, gmail);
+        expect(steps.last.lookbackDone, isTrue);
+        expect(gmail.read, contains('nine'));
+        expect(gmail.read, isNot(contains('two')), reason: 'already read');
+        expect(gmail.queries.last, contains('before:2026/06/0'));
+        final reads = gmail.reads;
+        f.setNow(dubai(2026, 12, 2, 15));
+        await _fill(f, gmail);
+        expect(gmail.reads, reads, reason: 'the look-back runs once');
+      },
+    );
+
+    test('an old payment a text already logged, or sent to two mailboxes, '
+        'counts once', () async {
+      final f = await _open(dubai(2026, 12, 2, 9));
+      await f.c
+          .read(ingestPipelineProvider)!
+          .ingest(
+            IngestInput(
+              channel: TxnSource.sms,
+              sender: 'ENBD',
+              rawText:
+                  'Purchase of AED 410.00 with Credit Card ending 1234 at '
+                  'EMIRATES, DUBAI.',
+              receivedAt: dubai(2026, 2, 14, 11),
+            ),
+          );
+      final first = FakeGmail()
+        ..add(_mail('a', dubai(2026, 2, 14, 12), _alert(410, 'EMIRATES')))
+        ..add(_mail('b', dubai(2026, 4, 2, 9), _alert(88, 'AMAZON')));
+      final one = await _fill(f, first);
+      expect(one.last.matched, 1);
+      expect(one.last.added, 1);
+      // The same Amazon alert, in a second mailbox under its own id.
+      const other = EmailConnection(
+        id: 'c2',
+        email: 'other@example.com',
+        status: 'active',
+      );
+      final second = FakeGmail()
+        ..add(_mail('z', dubai(2026, 4, 2, 9, 3), _alert(88, 'AMAZON')));
+      final two = await _service(f, second).run(other).toList();
+      expect(two.last.added, 0);
+      f.refresh();
+      expect((await _txs(f)).map((t) => t.amount).toList()..sort(), [
+        88.0,
+        410.0,
+      ]);
+    });
+  });
 }

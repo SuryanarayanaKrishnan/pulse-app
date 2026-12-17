@@ -9,6 +9,8 @@ import '../capture/kv_store.dart';
 import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
 import '../data/local/open.dart';
+import '../data/mail_background.dart'
+    show mailRefreshTaskId, runBackgroundMailRefresh;
 import 'backup_controller.dart';
 import 'backup_keystore.dart';
 import 'backup_provider.dart';
@@ -27,9 +29,11 @@ bool get backgroundBackupSupported =>
 void backupCallbackDispatcher() {
   Workmanager().executeTask((task, input) async {
     try {
+      // One dispatcher serves every OS task: the mail read has its own id.
+      if (task == mailRefreshTaskId) return await runBackgroundMailRefresh();
       return await runBackgroundBackup();
     } catch (e) {
-      debugPrint('Background backup failed: $e');
+      debugPrint('Background task $task failed: $e');
       return false; // let the OS retry with backoff
     }
   });

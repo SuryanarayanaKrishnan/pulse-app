@@ -37,6 +37,7 @@ import '../../features/review/review_screen.dart';
 import '../../features/splits/group_screen.dart';
 import '../../features/splits/person_screen.dart';
 import '../../features/statements/statements_screen.dart';
+import '../../features/cards/benefits_wallet_screen.dart';
 import '../../features/cards/cards_screen.dart';
 import '../../features/cards/checkout_view.dart';
 import '../../features/cards/ranked_screen.dart';
@@ -109,6 +110,7 @@ abstract class Routes {
   static const statements = '/statements';
   static const family = '/family';
   static const cardsRanked = '/cards-ranked';
+  static const benefits = '/benefits';
   static const whichCard = '/which-card';
   static const legacy = '/legacy';
   static const backup = '/backup';
@@ -520,6 +522,11 @@ GoRouter buildRouter({
         path: Routes.cardsRanked,
         name: 'cards-ranked',
         builder: (c, s) => const RankedCardsScreen(),
+      ),
+      GoRoute(
+        path: Routes.benefits,
+        name: 'benefits',
+        builder: (c, s) => const BenefitsWalletScreen(),
       ),
       GoRoute(
         path: Routes.household,

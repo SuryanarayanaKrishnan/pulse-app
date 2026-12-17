@@ -102,6 +102,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>pulse.backup.daily</string>
+		<string>pulse.mail.refresh</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
