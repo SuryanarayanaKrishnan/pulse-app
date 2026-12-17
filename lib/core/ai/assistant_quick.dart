@@ -13,6 +13,8 @@
 /// "I could not finish that" (tester report 2026-12-07, fifth try).
 library;
 
+export 'answer_builders.dart';
+
 import '../source/payment_source.dart' show cardLabelOf;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
@@ -20,7 +22,7 @@ import '../../data/splits_util.dart' show peopleBalances;
 import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
-import 'answer_card.dart';
+import 'answer_builders.dart';
 import 'assistant_mail.dart';
 import 'assistant_mail_answers.dart';
 import 'assistant_catalog.dart';
@@ -503,6 +505,8 @@ Future<AssistantTurn?> quickAnswer(
         ?.group(2)
         ?.trim();
     var card = '';
+    BestCardPick? pick;
+    double? pickBack;
     if (where != null && where.isNotEmpty) {
       final cats = await env.repo.categories();
       var cat = matchCategories(where, cats).firstOrNull;
@@ -519,6 +523,8 @@ Future<AssistantTurn?> quickAnswer(
         if (p != null && p.ratePct > 0) {
           final back = p.estimate > 0 ? p.estimate : amount * p.ratePct / 100;
           card = ' Pay with ${p.name}: about ${_money(back)} back.';
+          pick = p;
+          pickBack = back;
         }
       }
     }
@@ -531,7 +537,19 @@ Future<AssistantTurn?> quickAnswer(
         if (g != null) goal = ' ${goalDelayLine(amount, g)}';
       } catch (_) {}
     }
-    return AssistantTurn('$verdict$card$goal', const []);
+    return AssistantTurn(
+      '$verdict$card$goal',
+      const [],
+      card: affordCard(
+        amount: amount,
+        s: s,
+        now: q.now,
+        where: where == null || where.isEmpty ? null : _title(where),
+        card: pick,
+        cardBack: pickBack,
+        goalLine: goal.isEmpty ? null : goal.trim(),
+      ),
+    );
   }
 
   // "How much is left in groceries?": that category's budget, not the
@@ -572,10 +590,15 @@ Future<AssistantTurn?> quickAnswer(
     final cards = await env.repo.myCards();
     q.step('Checking your subscriptions');
     final subs = await env.services.subscriptions();
-    final items = <DueItem>[
+    // The statement amount when there is one: that is what is due, and
+    // what the plan holds back (safe to spend's card dues).
+    final owing = [
       for (final c in cards)
-        if (c.hasDueDate && c.balance > 0)
-          (what: '${c.name} ••${c.last4}', amount: c.balance, on: c.dueDate),
+        if (c.hasDueDate && c.totalDue > 0) c,
+    ];
+    final items = <DueItem>[
+      for (final c in owing)
+        (what: '${c.name} ••${c.last4}', amount: c.totalDue, on: c.dueDate),
       for (final sub in subs)
         if (DateTime.tryParse(sub.nextOn) case final on?)
           (what: sub.merchant, amount: sub.amountMinor / 100, on: on),
@@ -595,10 +618,23 @@ Future<AssistantTurn?> quickAnswer(
       offerMail = book.offerConnect;
     }
     q.step('Adding up what is due');
+    final plan = await env.repo.safeToSpend();
+    final today = DateTime(q.now.year, q.now.month, q.now.day);
     return AssistantTurn(
       dueSoonAnswer(items, q.now, days: days),
       const [],
-      card: dueSoonCard(items, q.now, days: days, sources: sources),
+      card: dueSoonCard(
+        items,
+        q.now,
+        days: days,
+        payday: plan.nextPayday,
+        reservedMinor: ((plan.bills + plan.cardDues) * 100).round(),
+        reservedUntil:
+            plan.nextPayday ?? today.add(Duration(days: plan.daysLeft)),
+        cardsRead: owing.length,
+        subsRead: subs.length,
+        sources: sources,
+      ),
       connectMail: offerMail,
     );
   }
@@ -621,6 +657,7 @@ Future<AssistantTurn?> quickAnswer(
       '${_money(s.available)} is free until payday, ${s.daysLeft} days away, '
       'after bills and card dues.',
       const [],
+      card: safeToSpendCard(s, q.now),
     );
   }
 
@@ -862,6 +899,7 @@ Future<AssistantTurn?> quickAnswer(
         ...lines,
       ].join('\n'),
       const [],
+      card: balancesCard(cards, q.now),
     );
   }
 
@@ -893,6 +931,33 @@ Future<AssistantTurn?> quickAnswer(
     );
   }
 
+  // "When did I last pay Streamly?" / "how much was my last payment at
+  // Carrefour?": one payment, found by shop name in a year of payments.
+  final lookup = RegExp(
+    r'^(?:when did i (?:last )?(?:pay|buy|spend|shop|order)(?: anything)?(?: at| to| for| on| from)?|(?:what|how much) was (?:my )?(?:last|latest) (?:payment|purchase|spend|charge|transaction|order)(?: at| to| for| on| from)|(?:show )?(?:my )?(?:last|latest) (?:payment|purchase|charge|transaction|order) (?:at|to|for|on|from)) (?:my |the )?(.+?)(?: last| again)?$',
+  ).firstMatch(t);
+  if (lookup != null) {
+    final shop = lookup.group(1)!.trim();
+    q.step('Searching your payments');
+    final txs = (await q.recent(q.now.subtract(const Duration(days: 365))))
+        .where((x) => q.spend(x) && _norm(x.merchant).contains(shop))
+        .toList();
+    if (txs.isEmpty) {
+      return AssistantTurn(
+        'I found no payment at "$shop" in the last year.',
+        const [],
+      );
+    }
+    txs.sort((a, b) => b.date.compareTo(a.date));
+    final last = txs.first;
+    return AssistantTurn(
+      'Your last payment at ${last.merchant} was ${_money(last.spendAmount)} '
+      'on ${_date(last.date)}.',
+      const [],
+      card: transactionCard(txs, q.now),
+    );
+  }
+
   final recentAsk = RegExp(
     r'(last|latest|recent) (few )?(payments?|transactions?|spends?|purchases?)|what did i (buy|spend on)( today| recently| yesterday)?$',
   ).hasMatch(t);
@@ -910,6 +975,13 @@ Future<AssistantTurn?> quickAnswer(
           '${_date(x.date)}  ${x.merchant}  ${_money(x.spendAmount)}',
       ].join('\n'),
       const [],
+      card: paymentsCard(
+        txs,
+        q.now,
+        from: txs.last.date,
+        periodLabel: 'lately',
+        recent: true,
+      ),
     );
   }
 
@@ -986,7 +1058,17 @@ Future<AssistantTurn?> quickAnswer(
           'Biggest payment: ${txs.first.merchant} ${_money(txs.first.spendAmount)} on ${_date(txs.first.date)}.',
       ].join(' '),
       const [],
-      card: spendByCategoryCard(o.lines, q.now),
+      card: spendByCategoryCard(
+        o.lines,
+        q.now,
+        from: DateTime(
+          q.now.year,
+          q.now.month,
+          q.now.day,
+        ).subtract(Duration(days: (o.daysInMonth - o.daysLeft).clamp(0, 31))),
+        planned: o.planned,
+        daysLeft: o.daysLeft,
+      ),
     );
   }
 
@@ -1007,14 +1089,29 @@ Future<AssistantTurn?> quickAnswer(
     double sum(DateTime from, DateTime to) => txs
         .where((x) => !x.date.isBefore(from) && x.date.isBefore(to))
         .fold<double>(0, (a, x) => a + x.spendAmount);
+    final lastTo = sameDay.isAfter(start) ? start : sameDay;
+    final thisMonth = sum(start, today.add(const Duration(days: 1)));
+    final lastToSameDay = sum(lastStart, lastTo);
+    final lastWhole = sum(lastStart, start);
     return AssistantTurn(
       monthCompareAnswer(
-        thisMonth: sum(start, today.add(const Duration(days: 1))),
-        lastToSameDay: sum(lastStart, sameDay.isAfter(start) ? start : sameDay),
-        lastWhole: sum(lastStart, start),
+        thisMonth: thisMonth,
+        lastToSameDay: lastToSameDay,
+        lastWhole: lastWhole,
         days: into + 1,
       ),
       const [],
+      card: monthCompareCard(
+        thisMonth: thisMonth,
+        lastToSameDay: lastToSameDay,
+        lastWhole: lastWhole,
+        start: start,
+        today: today,
+        lastStart: lastStart,
+        lastSameDay: lastTo.subtract(const Duration(days: 1)),
+        lastEnd: start.subtract(const Duration(days: 1)),
+        now: q.now,
+      ),
     );
   }
 
@@ -1042,16 +1139,32 @@ Future<AssistantTurn?> quickAnswer(
         'with ${o.daysLeft} days left.'
         '${over.isEmpty ? ' Every category is within budget.' : ' Over budget: ${over.take(3).map((l) => '${l.category.label} by ${_money(l.spent - l.planned)}').join(', ')}.'}',
         const [],
+        card: spendByCategoryCard(
+          o.lines,
+          q.now,
+          from: per.label == 'this month' ? per.from : null,
+          planned: o.planned,
+          daysLeft: o.daysLeft,
+        ),
       );
     }
     final txs = (await q.recent(per.from))
         .where((x) => q.spend(x) && per.contains(x.date))
         .toList();
+    final today = DateTime(q.now.year, q.now.month, q.now.day);
+    final perTo = per.to?.subtract(const Duration(days: 1)) ?? today;
     if (target == null || target.isEmpty) {
       final total = txs.fold<double>(0, (s, x) => s + x.spendAmount);
       return AssistantTurn(
         'You spent ${_money(total)} ${per.label} across ${txs.length} payment${txs.length == 1 ? '' : 's'}.',
         const [],
+        card: paymentsCard(
+          txs,
+          q.now,
+          from: per.from,
+          to: perTo,
+          periodLabel: per.label,
+        ),
       );
     }
     final cats = matchCategories(target, await env.repo.categories());
@@ -1064,6 +1177,14 @@ Future<AssistantTurn?> quickAnswer(
         'You spent ${_money(total)} at ${byShop.first.merchant} ${per.label} '
         '(${byShop.length} payment${byShop.length == 1 ? '' : 's'}).',
         const [],
+        card: paymentsCard(
+          byShop,
+          q.now,
+          from: per.from,
+          to: perTo,
+          periodLabel: per.label,
+          what: 'at **${byShop.first.merchant}**',
+        ),
       );
     }
     if (cats.isNotEmpty) {
@@ -1079,18 +1200,36 @@ Future<AssistantTurn?> quickAnswer(
       }
 
       final picked = cats.take(2).toList();
+      final inCats = txs
+          .where((x) => picked.any((c) => c.id == x.category.id))
+          .toList();
+      final line = picked.length == 1 && per.label == 'this month'
+          ? o.lines.where((l) => l.category.id == picked.first.id).firstOrNull
+          : null;
+      final catCard = paymentsCard(
+        inCats,
+        q.now,
+        from: per.from,
+        to: perTo,
+        periodLabel: per.label,
+        what: 'on ${picked.map((c) => '**${c.label}**').join(' and ')}',
+        budgetNote: line != null && line.planned > 0
+            ? 'Budget ${_money(line.planned)} · '
+                  '${line.spent > line.planned ? '${_money(line.spent - line.planned)} over' : '${_money(line.planned - line.spent)} left'}'
+            : null,
+      );
       if (picked.length == 1) {
         return AssistantTurn(
           'You spent ${part(picked.first)} ${per.label}.',
           const [],
+          card: catCard,
         );
       }
-      final total = txs
-          .where((x) => picked.any((c) => c.id == x.category.id))
-          .fold<double>(0, (s, x) => s + x.spendAmount);
+      final total = inCats.fold<double>(0, (s, x) => s + x.spendAmount);
       return AssistantTurn(
         'You spent ${_money(total)} ${per.label}: ${part(picked[0])} and ${part(picked[1])}.',
         const [],
+        card: catCard,
       );
     }
     return AssistantTurn(
@@ -1245,9 +1384,6 @@ String goalsAnswer(List<GoalStatusLine> goals) {
   return goals.map(line).join('\n');
 }
 
-/// A payment that comes off on a date: a card due or a subscription.
-typedef DueItem = ({String what, double amount, DateTime on});
-
 /// What comes off from today through the next [days] days, soonest first,
 /// with the total on top.
 String dueSoonAnswer(List<DueItem> items, DateTime now, {required int days}) {
@@ -1395,254 +1531,6 @@ String unusualAnswer(List<DueItem> payments, DateTime now) {
   ].join('\n');
 }
 
-const _mon = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/// The due-soon answer as a structured card: date/logo/name/amount rows,
-/// All + Due-this-week filters, summed total, provenance. Null when empty
-/// (the plain sentence is clearer than an empty table).
-AnswerCard? dueSoonCard(
-  List<DueItem> items,
-  DateTime now, {
-  required int days,
-  List<String> sources = const ['your cards', 'subscriptions'],
-}) {
-  final today = DateTime(now.year, now.month, now.day);
-  final end = today.add(Duration(days: days));
-  final soon = [
-    for (final i in items)
-      if (!i.on.isBefore(today) && !i.on.isAfter(end)) i,
-  ]..sort((a, b) => a.on.compareTo(b.on));
-  if (soon.isEmpty) return null;
-  final sameDay = soon.every(
-    (i) => i.on.day == soon.first.on.day && i.on.month == soon.first.on.month,
-  );
-  return AnswerCard(
-    eyebrow:
-        'DUE · ${today.day} ${_mon[today.month - 1].toUpperCase()} – ${end.day} ${_mon[end.month - 1].toUpperCase()}',
-    headline: soon.length == 1
-        ? '1 payment on ${_date(soon.first.on)}'
-        : '${soon.length} payments${sameDay ? ', all on ${_date(soon.first.on)}' : ''}',
-    rows: [
-      for (final i in soon)
-        AnswerRow(
-          name: i.what,
-          amountMinor: (i.amount * 100).round(),
-          date: i.on,
-          kind: i.what.contains('••')
-              ? AnswerRowKind.bank
-              : AnswerRowKind.merchant,
-        ),
-    ],
-    provenance: provenanceLine(sources),
-    asOf: now,
-    filters: const [
-      AnswerFilter('All', null),
-      AnswerFilter('Due this week', 7),
-    ],
-    followUps: const [
-      'Which subscriptions should I look at?',
-      'What is my cashback so far?',
-    ],
-  );
-}
-
-/// Monthly equivalent of a subscription charge, so mixed cadences add up
-/// honestly. Unknown/custom cadence counts as monthly (its next date and
-/// per-charge price still show in the row detail).
-int subMonthlyMinor(SubLine s) {
-  final f = switch (s.cadence) {
-    'weekly' => 52 / 12,
-    'fortnightly' => 26 / 12,
-    'quarterly' => 1 / 3,
-    'half_yearly' => 1 / 6,
-    'yearly' => 1 / 12,
-    _ => 1.0,
-  };
-  return (s.amountMinor * f).round();
-}
-
-String _flagWords(String f) => switch (f) {
-  'priceRise' => 'price went up',
-  'trialEnding' => 'free trial ending',
-  'unused' => 'not used lately',
-  _ => f,
-};
-
-/// Subscriptions as a structured card: merchant logo, monthly-equivalent
-/// amount, next date, cadence + flags in the detail. Total is per month.
-AnswerCard? subscriptionsCard(
-  List<SubLine> subs,
-  DateTime now, {
-  Set<String> fromMail = const {},
-}) {
-  if (subs.isEmpty) return null;
-  final sorted = [...subs]
-    ..sort((a, b) => subMonthlyMinor(b).compareTo(subMonthlyMinor(a)));
-  final flagged = subs.where((s) => s.flags.isNotEmpty).length;
-  return AnswerCard(
-    eyebrow: 'SUBSCRIPTIONS · PER MONTH',
-    headline:
-        '${subs.length} subscription${subs.length == 1 ? '' : 's'}'
-        '${flagged > 0 ? ', $flagged to look at' : ''}',
-    rows: [
-      for (final s in sorted)
-        AnswerRow(
-          name: s.merchant,
-          amountMinor: subMonthlyMinor(s),
-          date: DateTime.tryParse(s.nextOn),
-          detail:
-              '${_money(s.amountMinor / 100)} ${s.cadence.replaceAll('_', ' ')}'
-              '${s.flags.isEmpty ? '' : ' · ${s.flags.map(_flagWords).join(', ')}'}'
-              '${fromMail.contains(s.key) ? ' · renewal email' : ''}',
-        ),
-    ],
-    provenance: provenanceLine([
-      'your detected subscriptions',
-      if (fromMail.isNotEmpty) 'renewal emails',
-    ]),
-    asOf: now,
-    filters: const [
-      AnswerFilter('All', null),
-      AnswerFilter('Due this week', 7),
-      AnswerFilter('Due in 30 days', 30),
-    ],
-    followUps: const [
-      'Which subscriptions should I look at?',
-      'What is due this week?',
-    ],
-    totalLabel: 'Per month',
-    rowNoun: 'subscription',
-    confidence: 'Detected from your payments — check anything flagged',
-  );
-}
-
-/// Cashback earned this month per card, bank logo rows, biggest first.
-/// Cards that earned nothing are left out, same as the plain answer.
-AnswerCard? cashbackCard(List<CardStanding> standings, DateTime now) {
-  final earning = [
-    for (final s in standings)
-      if (s.rewards >= 0.5) s,
-  ]..sort((a, b) => b.rewards.compareTo(a.rewards));
-  if (earning.isEmpty) return null;
-  return AnswerCard(
-    eyebrow: 'CASHBACK · THIS MONTH',
-    headline: earning.length == 1
-        ? 'All on ${earning.first.card.name}'
-        : 'Across ${earning.length} cards',
-    rows: [
-      for (final s in earning)
-        AnswerRow(
-          name: '${s.card.name} ••${s.card.last4}',
-          amountMinor: (s.rewards * 100).round(),
-          kind: AnswerRowKind.bank,
-          issuer: s.card.issuer,
-          detail:
-              'on ${_money(s.spend)} spent · ${s.count} payment${s.count == 1 ? '' : 's'}',
-        ),
-    ],
-    provenance: 'From your card rates + payments · checked on this phone',
-    asOf: now,
-    followUps: const [
-      'Which card should I use for groceries?',
-      'What is due this week?',
-    ],
-    totalLabel: 'Earned',
-    rowNoun: 'card',
-    confidence: 'Estimate from your card rates and caps',
-  );
-}
-
-/// Best-card picks as a card: bank rows ranked, amount = estimated back
-/// per AED 100 so rows compare like for like; rate in the detail.
-AnswerCard? bestCardCard(
-  List<BestCardPick> picks,
-  String categoryLabel,
-  DateTime now,
-) {
-  final ranked = [
-    for (final p in picks)
-      if (p.ratePct > 0) p,
-  ]..sort((a, b) => b.ratePct.compareTo(a.ratePct));
-  if (ranked.isEmpty) return null;
-  return AnswerCard(
-    eyebrow: 'BEST CARD · ${categoryLabel.toUpperCase()}',
-    headline: 'Use ${ranked.first.name}',
-    rows: [
-      for (final p in ranked.take(4))
-        AnswerRow(
-          name: p.name,
-          // Estimated back per AED 100 at this rate.
-          amountMinor: (p.ratePct * 100).round(),
-          kind: AnswerRowKind.bank,
-          issuer: p.name,
-          detail:
-              '${p.ratePct.toStringAsFixed(1)}% back'
-              '${p.hitsCap ? ' · near its monthly cap' : ''}'
-              '${p.verified ? ' · rate verified' : ''}',
-        ),
-    ],
-    provenance: 'From your cards and their rates · checked on this phone',
-    asOf: now,
-    followUps: const ['What is my cashback so far?', 'What is due this week?'],
-    totalLabel: 'Back per AED 100, best',
-    rowNoun: 'card',
-    sumRows: false,
-    confidence: ranked.first.verified
-        ? 'Rates verified against the card terms'
-        : 'Estimate from saved card rates — caps can change it',
-  );
-}
-
-/// Spend by category this month: biggest first, budget in the detail,
-/// total summed from the rows shown.
-AnswerCard? spendByCategoryCard(List<BudgetLine> lines, DateTime now) {
-  final spent = [
-    for (final l in lines)
-      if (l.spent > 0) l,
-  ]..sort((a, b) => b.spent.compareTo(a.spent));
-  if (spent.isEmpty) return null;
-  final shown = spent.take(6).toList();
-  return AnswerCard(
-    eyebrow: 'SPENDING · THIS MONTH',
-    headline: 'Most went to ${shown.first.category.label}',
-    rows: [
-      for (final l in shown)
-        AnswerRow(
-          name: l.category.label,
-          amountMinor: (l.spent * 100).round(),
-          kind: AnswerRowKind.other,
-          categoryId: l.category.id,
-          detail: l.planned <= 0
-              ? 'no budget set'
-              : l.spent > l.planned
-              ? 'over its ${_money(l.planned)} budget'
-              : 'of ${_money(l.planned)} budget',
-        ),
-    ],
-    provenance: 'From your payments this month · checked on this phone',
-    asOf: now,
-    followUps: const [
-      'Compare this month to last month',
-      'What is due this week?',
-    ],
-    totalLabel: shown.length < spent.length ? 'Top ${shown.length}' : 'Total',
-    rowNoun: 'category',
-  );
-}
-
 /// The benefit kind a question names, or null. Dining/travel alone are
 /// spend categories, not benefits, so they need a perk word beside them;
 /// "which card should I use for dining" must stay a best-card question.
@@ -1674,126 +1562,4 @@ BenefitKind? benefitKindFor(String t) {
     return BenefitKind.other;
   }
   return null;
-}
-
-/// Benefits as a structured card: bank rows, soonest expiry first, the
-/// trailing label carries the point ("3 left", "expires in 5d",
-/// "4 per year") instead of a made-up AED figure. Null when empty (the
-/// plain sentence is clearer). [BenefitKind.other] means "all benefits".
-AnswerCard? benefitsCard(
-  List<BenefitItem> items, {
-  BenefitKind? kind,
-  bool expiringOnly = false,
-  required DateTime now,
-}) {
-  final all = kind == null || kind == BenefitKind.other;
-  final live =
-      [
-        for (final b in items)
-          if ((all || b.kind == kind) &&
-              b.state(now) != BenefitState.expired &&
-              b.state(now) != BenefitState.usedUp &&
-              (!expiringOnly ||
-                  (b.daysLeft(now) != null &&
-                      b.daysLeft(now)! >= 0 &&
-                      b.daysLeft(now)! <= expiringSoonDays)))
-            b,
-      ]..sort((a, b) {
-        final ad = a.daysLeft(now), bd = b.daysLeft(now);
-        if (ad != bd) {
-          if (ad == null) return 1;
-          if (bd == null) return -1;
-          return ad.compareTo(bd);
-        }
-        return a.cardLabel.compareTo(b.cardLabel);
-      });
-  if (live.isEmpty) return null;
-  final shown = live.take(6).toList();
-  final soon = live.first.daysLeft(now);
-  final atRisk = live
-      .where(
-        (b) => b.daysLeft(now) != null && b.daysLeft(now)! <= expiringSoonDays,
-      )
-      .fold<int>(0, (a, b) => a + (b.valueMinor ?? 0));
-  String trailing(BenefitItem b) {
-    final days = b.daysLeft(now);
-    if (days != null && days <= expiringSoonDays) {
-      return days == 0
-          ? 'expires today'
-          : days == 1
-          ? 'expires tomorrow'
-          : 'expires in ${days}d';
-    }
-    final left = b.countLeft;
-    if (left != null) return '$left left';
-    if (b.countTotal != null) {
-      return '${b.countTotal} per ${b.countPeriod ?? 'period'}';
-    }
-    final capLeft = b.capLeftMinor;
-    if (capLeft != null) return '${_money(capLeft / 100)} cap left';
-    final spendLeft = b.spendLeftMinor;
-    if (spendLeft != null && spendLeft > 0 && b.kind != BenefitKind.cashback) {
-      return '${_money(spendLeft / 100)} to unlock';
-    }
-    if (b.valueMinor != null && b.valueMinor! > 0) {
-      return _money(b.valueMinor! / 100);
-    }
-    return 'ready';
-  }
-
-  return AnswerCard(
-    eyebrow: expiringOnly
-        ? 'BENEFITS · EXPIRING IN $expiringSoonDays DAYS'
-        : all
-        ? 'BENEFITS · YOUR CARDS'
-        : 'BENEFITS · ${benefitKindTitle(kind).toUpperCase()}',
-    headline: soon != null && soon <= 7
-        ? 'Use it or lose it: ${live.first.title} '
-              '${soon == 0
-                  ? 'expires today'
-                  : soon == 1
-                  ? 'expires tomorrow'
-                  : 'expires in $soon days'}'
-              '${atRisk > 0 ? ' · at least AED ${(atRisk / 100).round()} at risk' : ''}'
-        : '${live.length} ${all ? 'benefit' : benefitKindTitle(kind).toLowerCase()}'
-              '${live.length == 1 ? '' : 's'} on your cards'
-              '${live.length > shown.length ? ' · showing ${shown.length}' : ''}',
-    rows: [
-      for (final b in shown)
-        AnswerRow(
-          name: b.title,
-          amountMinor: b.valueMinor ?? 0,
-          date: b.expiresOn,
-          kind: AnswerRowKind.bank,
-          issuer: b.cardLabel,
-          detail: [
-            b.cardLabel,
-            if (b.countLeft != null)
-              '${b.countLeft} of ${b.countTotal} left'
-            else if (b.countTotal != null)
-              '${b.countTotal} per ${b.countPeriod ?? 'period'}, '
-                  'used not tracked yet'
-            else if (b.detail.isNotEmpty)
-              b.detail,
-            if (b.isStale(now)) 'check with your bank',
-          ].join(' · '),
-          trailingLabel: trailing(b),
-          trailingUrgent: b.daysLeft(now) != null && b.daysLeft(now)! <= 7,
-        ),
-    ],
-    provenance: 'From your Benefits wallet · checked on this phone',
-    asOf: now,
-    filters: const [
-      AnswerFilter('All', null),
-      AnswerFilter('Expiring in 30 days', expiringSoonDays),
-    ],
-    followUps: const [
-      'Any vouchers expiring?',
-      'Do I have any lounge visits left?',
-    ],
-    totalLabel: 'Benefits',
-    rowNoun: 'benefit',
-    showTotal: false,
-    confidence: 'Catalog perks can change — stale ones say check your bank',
-  );
 }

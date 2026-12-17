@@ -4,13 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/ai/answer_card.dart';
 import '../../core/ai/assistant_providers.dart';
-import '../../data/models.dart' show SpendCategory;
 import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
@@ -19,6 +16,7 @@ import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 import '../../core/ai/assistant_routes.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../voice/voice_sheet.dart' show showVoiceLog;
+import 'answers/answer_view.dart';
 import 'ask_chats.dart';
 import 'ask_start.dart';
 import 'connect_mail_card.dart';
@@ -634,17 +632,16 @@ class _Bubble extends StatelessWidget {
     final c = context.pc;
     final tt = context.tt;
     if (!line.mine && line.card != null) {
+      // Structured answer (#501, #503): lead, hero, list/verdict, where it
+      // came from, how it was worked out, follow-ups.
       return Padding(
-        padding: const EdgeInsets.only(bottom: Space.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // The card carries its own headline; printing it again above
-            // the card read as a stutter.
-            _AnswerCardView(card: line.card!),
-            _HowWorked(line: line),
-            _FollowUps(card: line.card!, onPick: onPick, onCorrect: onCorrect),
-          ],
+        padding: const EdgeInsets.only(top: Space.sm, bottom: Space.xl),
+        child: AnswerView(
+          card: line.card!,
+          checks: line.checks,
+          elapsed: line.elapsed,
+          onPick: onPick,
+          onCorrect: onCorrect,
         ),
       );
     }
@@ -742,215 +739,6 @@ class _HowWorked extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _FollowUps extends StatelessWidget {
-  const _FollowUps({
-    required this.card,
-    required this.onPick,
-    required this.onCorrect,
-  });
-  final AnswerCard card;
-  final void Function(String) onPick;
-  final VoidCallback onCorrect;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.sm),
-    child: Wrap(
-      spacing: Space.sm,
-      runSpacing: Space.sm,
-      children: [
-        for (final f in card.followUps) Pill(f, onTap: () => onPick(f)),
-        Pill('That’s not right', icon: Icons.flag_outlined, onTap: onCorrect),
-      ],
-    ),
-  );
-}
-
-const _monthsShort = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
-];
-
-/// The structured answer: eyebrow, big total, filter chips, then a
-/// date | logo | name | amount table with a summed total footer.
-class _AnswerCardView extends StatefulWidget {
-  const _AnswerCardView({required this.card});
-  final AnswerCard card;
-  @override
-  State<_AnswerCardView> createState() => _AnswerCardViewState();
-}
-
-class _AnswerCardViewState extends State<_AnswerCardView> {
-  int _filter = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pc;
-    final tt = context.tt;
-    final card = widget.card;
-    final f = card.filters.isEmpty ? null : card.filters[_filter];
-    final rows = card.rowsFor(f);
-    return Container(
-      key: const Key('assistant_answer_card'),
-      padding: const EdgeInsets.all(Space.lg),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: c.border, width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            card.eyebrow,
-            style: tt.labelSmall?.copyWith(
-              color: c.textSecondary,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: Space.xs),
-          Text(card.headline, style: tt.titleMedium),
-          // Benefits have no honest money total: the headline is the hero.
-          if (card.showTotal)
-            AmountText(card.totalMinorFor(f) / 100, size: 34, animate: false),
-          if (card.filters.length > 1) ...[
-            const SizedBox(height: Space.md),
-            Wrap(
-              spacing: Space.sm,
-              children: [
-                for (var i = 0; i < card.filters.length; i++)
-                  Pill(
-                    '${card.filters[i].label} ${card.rowsFor(card.filters[i]).length}',
-                    selected: i == _filter,
-                    onTap: () => setState(() => _filter = i),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: Space.md),
-          for (final r in rows) ...[
-            Row(
-              children: [
-                SizedBox(
-                  width: 40,
-                  child: r.date == null
-                      ? const SizedBox.shrink()
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${r.date!.day}', style: tt.titleMedium),
-                            Text(
-                              _monthsShort[r.date!.month - 1],
-                              style: tt.labelSmall?.copyWith(
-                                color: c.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-                if (r.kind == AnswerRowKind.bank)
-                  BankPlate(
-                    issuer:
-                        r.issuer ?? r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                    height: 30,
-                  )
-                else if (r.kind == AnswerRowKind.other)
-                  // A category row (spend by category) shows that
-                  // category's own icon, not a merchant monogram.
-                  CategoryIcon.well(
-                    SpendCategory.byId(r.categoryId ?? '') ??
-                        SpendCategory.other,
-                    size: 36,
-                  )
-                else
-                  MerchantMark(
-                    merchant: r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                    // Neutral when unknown: guessing Bills could also
-                    // resolve the wrong shop-logo domain.
-                    category:
-                        SpendCategory.byId(r.categoryId ?? '') ??
-                        SpendCategory.other,
-                    size: 36,
-                  ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        r.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.bodyMedium,
-                      ),
-                      if (r.detail != null)
-                        Text(
-                          r.detail!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: tt.bodySmall?.copyWith(color: c.textSecondary),
-                        ),
-                    ],
-                  ),
-                ),
-                if (r.trailingLabel != null)
-                  Flexible(
-                    child: Text(
-                      r.trailingLabel!,
-                      textAlign: TextAlign.end,
-                      style: tt.titleSmall?.copyWith(
-                        color: r.trailingUrgent ? c.warning : c.accent,
-                      ),
-                    ),
-                  )
-                else
-                  AmountText(r.amountMinor / 100, size: 16, animate: false),
-              ],
-            ),
-            Divider(height: Space.lg, color: c.border),
-          ],
-          if (card.showTotal)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${card.totalLabel.toUpperCase()} · ${rows.length} ${card.rowNoun.toUpperCase()}${rows.length == 1 ? '' : 'S'}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.labelSmall?.copyWith(
-                      color: c.textSecondary,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                ),
-                AmountText(
-                  card.totalMinorFor(f) / 100,
-                  size: 17,
-                  animate: false,
-                ),
-              ],
-            ),
-          const SizedBox(height: Space.sm),
-          Text(
-            '${card.provenance} · ${card.confidence}',
-            style: tt.bodySmall?.copyWith(color: c.textSecondary),
-          ),
-        ],
-      ),
     );
   }
 }
