@@ -10,6 +10,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/models.dart' show SpendCategory;
 import '../../data/recurring_providers.dart';
 import 'recurring_calendar.dart';
 import 'recurring_detail_sheet.dart';
@@ -327,6 +328,35 @@ class _Section extends StatelessWidget {
 }
 
 /// One recurring item as a list row.
+/// A recurring row's mark (#338): the shop's logo or monogram for a
+/// subscription, repeat payment or household bill, the same mark its payments
+/// carry in Activity. A card's own due date keeps the card icon, and a name
+/// with no letters keeps the kind's icon.
+class RecMark extends StatelessWidget {
+  const RecMark(this.item, {super.key, this.size = 32});
+  final RecItem item;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final category =
+        SpendCategory.byId(item.series?.categorySlug) ?? SpendCategory.other;
+    if (item.kind == RecKind.cardDue ||
+        !MerchantMark.showsMonogram(item.title, category)) {
+      return IconWell(iconFor(item.kind));
+    }
+    return MerchantMark(merchant: item.title, category: category, size: size);
+  }
+}
+
+/// A detected series' mark: its logo or monogram, in its own category so a
+/// shop's logo is never put on the wrong kind of payment.
+Widget seriesMark(Series s, {double size = 32}) => MerchantMark(
+  merchant: s.merchant,
+  category: SpendCategory.byId(s.categorySlug) ?? SpendCategory.other,
+  size: size,
+);
+
 class RecRow extends StatelessWidget {
   const RecRow(this.item, {super.key, this.tint});
   final RecItem item;
@@ -353,7 +383,7 @@ class RecRow extends StatelessWidget {
     final s = item.series;
     return ListRow(
       key: Key('rec_item_${item.id}_${item.dueOn.toIso()}'),
-      leading: IconWell(iconFor(item.kind)),
+      leading: RecMark(item),
       title: item.title,
       subtitle: _subtitle,
       subtitleColor: item.state == RecState.overdue ? c.warning : null,

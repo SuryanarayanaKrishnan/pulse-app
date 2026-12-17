@@ -201,6 +201,21 @@ class _CandidateSheet extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Identity first, the same mark as its row in the list (#338).
+          if (MerchantMark.showsMonogram(
+            cand.merchant,
+            SpendCategory.other,
+          )) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: MerchantMark(
+                merchant: cand.merchant,
+                category: SpendCategory.other,
+                size: 48,
+              ),
+            ),
+            const SizedBox(height: Space.md),
+          ],
           Text(
             Money.aed(cand.amountMinor / 100, decimals: false),
             style: PulseTheme.amount(c.textPrimary, size: 32),
@@ -403,6 +418,18 @@ class _UpcomingCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: Space.xs),
                   child: Row(
                     children: [
+                      // The shop's mark, as on its row below (#338).
+                      if (MerchantMark.showsMonogram(
+                        i.merchant,
+                        SpendCategory.other,
+                      )) ...[
+                        MerchantMark(
+                          merchant: i.merchant,
+                          category: SpendCategory.other,
+                          size: 28,
+                        ),
+                        const SizedBox(width: Space.md),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

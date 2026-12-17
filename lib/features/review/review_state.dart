@@ -120,6 +120,7 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
           confidence: 0.4,
           date: _at(i.candidate?.lastOn ?? i.series!.lastChargeOn),
           title: i.merchant,
+          merchant: i.merchant,
           subtitle: flagText(i),
           acceptLabel: 'Keep, remind me',
           rejectLabel: 'Not a subscription',
