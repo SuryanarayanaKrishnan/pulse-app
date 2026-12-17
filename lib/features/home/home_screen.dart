@@ -22,6 +22,7 @@ import '../coach/coach.dart';
 import '../statements/found_card_prompt.dart';
 import '../statements/locked_prompt.dart';
 import '../goals/round_ups.dart' show RoundUpCard;
+import '../salary/salary_sorter_screen.dart' show SalaryDayCard;
 
 /// Home answers one question: how much can I safely spend today?
 class HomeScreen extends ConsumerWidget {
@@ -147,6 +148,8 @@ class HomeScreen extends ConsumerWidget {
                       // look.
                       TodaySlot(skip: {for (final w in widgets) w.kind}),
                       const NextUpCard(),
+                      // Salary day: only once salary lands, until sorted.
+                      const SalaryDayCard(),
                       // Today's payments take the place of the Recent
                       // widget; a person who removed it does not get it back.
                       if (widgets.any((w) => w.kind == DashKind.recentCaptures))
@@ -182,6 +185,7 @@ class HomeScreen extends ConsumerWidget {
                           // the decision Home is opened for, several times a day.
                           const WhichCardRow(),
                           TodaySlot(skip: {for (final w in widgets) w.kind}),
+                          const SalaryDayCard(),
                         ],
                       ],
                     if (widgets.isEmpty) ...[

@@ -42,6 +42,7 @@ import '../../features/cards/checkout_view.dart';
 import '../../features/cards/ranked_screen.dart';
 import '../../features/goals/goal_detail_screen.dart';
 import '../../features/goals/goals_screen.dart';
+import '../../features/salary/salary_sorter_screen.dart';
 import '../../features/household/household_screen.dart';
 import '../../features/vault/vault_screen.dart';
 import '../../features/home/home_screen.dart';
@@ -120,6 +121,7 @@ abstract class Routes {
   static const review = '/review';
   static const reviewStack = '/review/stack';
   static const goals = '/goals';
+  static const salaryPlan = '/salary-plan';
   static const recurring = '/recurring';
   static const reports = '/reports';
   static const remittances = '/remittances';
@@ -442,6 +444,11 @@ GoRouter buildRouter({
         path: Routes.goals,
         name: 'goals',
         builder: (c, s) => const GoalsScreen(),
+      ),
+      GoRoute(
+        path: Routes.salaryPlan,
+        name: 'salary-plan',
+        builder: (c, s) => const SalarySorterScreen(),
       ),
       GoRoute(
         path: '${Routes.goals}/:id',
