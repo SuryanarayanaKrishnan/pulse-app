@@ -466,6 +466,40 @@ class AssistantChatController extends Notifier<AssistantChat> {
       pending: turn.proposals,
       history: state.history,
     );
+    await _persist();
+  }
+
+  /// The id of the chat on screen in history, once it has been saved.
+  String? _chatId;
+
+  /// The chat on screen was deleted from history: "New chat" must not
+  /// quietly save it back.
+  bool _dropped = false;
+
+  /// Saves the chat on screen to on-device history after each answer, so
+  /// it survives the app closing and "Pick up where you left off" always
+  /// has the latest (#500). Kept 12 months after it was last used.
+  Future<void> _persist() async {
+    if (!state.lines.any((l) => l.mine)) return;
+    _dropped = false;
+    final now = DateTime.now();
+    final id = _chatId ??= '${now.microsecondsSinceEpoch}';
+    final history = await _history.put(
+      AskChatRecord(
+        id: id,
+        at: now,
+        lines: [for (final l in state.lines) (l.mine, l.text)],
+      ),
+    );
+    if (!ref.mounted) return;
+    state = AssistantChat(
+      lines: state.lines,
+      busy: state.busy,
+      pending: state.pending,
+      step: state.step,
+      stepsDone: state.stepsDone,
+      history: history,
+    );
   }
 
   /// The person said yes: apply what was proposed, in order.
@@ -494,6 +528,7 @@ class AssistantChatController extends Notifier<AssistantChat> {
       lines: [...state.lines, ChatLine.bot(msg)],
       history: state.history,
     );
+    await _persist();
   }
 
   void cancel() {
@@ -507,20 +542,24 @@ class AssistantChatController extends Notifier<AssistantChat> {
   /// Start a new chat, keeping the current one in on-device history.
   Future<void> clear() async {
     var history = state.history;
-    if (state.lines.any((l) => l.mine)) {
-      history = await _history.add(
+    if (state.lines.any((l) => l.mine) && !_dropped) {
+      history = await _history.put(
         AskChatRecord(
-          id: '${DateTime.now().microsecondsSinceEpoch}',
+          id: _chatId ?? '${DateTime.now().microsecondsSinceEpoch}',
           at: DateTime.now(),
           lines: [for (final l in state.lines) (l.mine, l.text)],
         ),
       );
     }
+    _chatId = null;
+    _dropped = false;
     if (ref.mounted) state = AssistantChat(history: history);
   }
 
   void restore(AskChatRecord chat) {
     if (state.busy) return;
+    _chatId = chat.id;
+    _dropped = false;
     state = AssistantChat(
       lines: [
         for (final (mine, text) in chat.lines)
@@ -531,6 +570,11 @@ class AssistantChatController extends Notifier<AssistantChat> {
   }
 
   Future<void> deleteHistory(String id) async {
+    // Deleting the chat on screen: it is not saved again unless it goes on.
+    if (id == _chatId) {
+      _chatId = null;
+      _dropped = true;
+    }
     final history = await _history.delete(id);
     if (ref.mounted) {
       state = AssistantChat(
