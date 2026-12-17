@@ -1167,6 +1167,13 @@ class LocalStatementService {
       cardNotSet: cardNotSet,
       isCard: r.kind != 'bank_account',
       last4: last4,
+      // What the parser read (dates, minimum due) and the printed closing
+      // balance, so Ask Pulse can quote them with their source (#502).
+      summary: {
+        ...s,
+        if (r.closingBalanceMinor != null)
+          'closing_balance_minor': r.closingBalanceMinor,
+      },
     );
   }
 

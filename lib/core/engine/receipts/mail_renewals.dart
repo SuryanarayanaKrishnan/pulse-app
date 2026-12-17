@@ -130,6 +130,12 @@ bool _sameShop(String itemMerchant, String itemKey, MailRenewal r) {
   );
 }
 
+/// Whether renewal email [r] is about the subscription shown as
+/// [merchant] (series [key]): the same test the Subscriptions list uses, so
+/// Ask Pulse names the same email as the source (#502).
+bool renewalIsFor(String merchant, String key, MailRenewal r) =>
+    _sameShop(merchant, key, r);
+
 /// Subscriptions with what the emails say is coming (#511): a known
 /// subscription takes the emailed renewal date (and amount, when it is in
 /// AED or a known rate); a shop the card history has not shown yet is added

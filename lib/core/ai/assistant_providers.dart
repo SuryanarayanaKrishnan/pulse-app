@@ -16,6 +16,8 @@ import '../source/payment_source_provider.dart';
 import 'ai_providers.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
 import 'answer_card.dart';
+import 'assistant_mail.dart';
+import '../engine/receipts/mail_renewals.dart' show MailRenewal;
 import 'ask_history.dart';
 import 'ai_review_providers.dart';
 import 'assistant_services.dart';
@@ -232,6 +234,42 @@ class AppAssistantServices implements AssistantServices {
   Future<void> deleteDashboard() async => _dash.deleteActive();
 }
 
+/// The real [AssistantMail] (#502): statements, renewal emails and waiting
+/// receipts the app already keeps, through the providers the screens use.
+/// Reads only what is stored; it never fetches mail itself.
+class AppAssistantMail implements AssistantMail {
+  AppAssistantMail(this.ref);
+  final Ref ref;
+
+  Future<T> _or<T>(Future<T> Function() f, T fallback) async {
+    try {
+      return await f();
+    } on Object {
+      return fallback;
+    }
+  }
+
+  @override
+  Future<MailBook> read() async {
+    final (conns, statements, renewals, waiting) = await (
+      _or(() => ref.read(emailConnectionsProvider.future), const []),
+      _or(() => ref.read(statementsProvider.future), const []),
+      _or(() => ref.read(mailRenewalsProvider.future), const <MailRenewal>[]),
+      _or(() => ref.read(receiptsWaitingProvider.future), 0),
+    ).wait;
+    return MailBook(
+      mailboxConnected: conns.any((c) => c.status == 'active'),
+      statements: [for (final s in statements) ?statementFactOf(s)],
+      renewals: renewals,
+      receiptsWaiting: waiting,
+    );
+  }
+}
+
+final assistantMailProvider = Provider<AssistantMail>(
+  (ref) => AppAssistantMail(ref),
+);
+
 final assistantServicesProvider = Provider<AssistantServices>(
   (ref) => AppAssistantServices(ref),
 );
@@ -263,14 +301,27 @@ class ChatLine {
       proposals = const [],
       card = null,
       checks = const [],
-      elapsed = null;
+      elapsed = null,
+      connectMail = false;
   const ChatLine.bot(
     this.text, [
     this.proposals = const [],
     this.card,
     this.checks = const [],
     this.elapsed,
-  ]) : mine = false;
+  ]) : mine = false,
+       connectMail = false;
+
+  /// A bot line that also offers "Add your email to check statements"
+  /// (#502).
+  const ChatLine.botWithMail(
+    this.text, {
+    this.proposals = const [],
+    this.card,
+    this.checks = const [],
+    this.elapsed,
+    this.connectMail = false,
+  }) : mine = false;
   final bool mine;
   final String text;
   final List<ProposedChange> proposals;
@@ -281,6 +332,9 @@ class ChatLine {
   /// Real steps that ran for this answer, in order (never invented).
   final List<String> checks;
   final Duration? elapsed;
+
+  /// Show the connect-email card under this answer.
+  final bool connectMail;
 }
 
 @immutable
@@ -340,6 +394,7 @@ class AssistantChatController extends Notifier<AssistantChat> {
       navigate: (r) => navigator?.call(r),
       services: ref.read(assistantServicesProvider),
       memory: ref.read(aiMemoryProvider),
+      mail: ref.read(assistantMailProvider),
     ),
   );
 
@@ -399,7 +454,14 @@ class AssistantChatController extends Notifier<AssistantChat> {
     state = AssistantChat(
       lines: [
         ...state.lines,
-        ChatLine.bot(turn.say, turn.proposals, turn.card, done, sw.elapsed),
+        ChatLine.botWithMail(
+          turn.say,
+          proposals: turn.proposals,
+          card: turn.card,
+          checks: done,
+          elapsed: sw.elapsed,
+          connectMail: turn.connectMail,
+        ),
       ],
       pending: turn.proposals,
       history: state.history,

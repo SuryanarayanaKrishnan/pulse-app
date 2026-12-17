@@ -10,6 +10,7 @@ import '../../data/goal_models.dart';
 import '../../data/providers.dart';
 import 'goal_sheet.dart';
 import 'goal_widgets.dart';
+import 'round_ups.dart';
 
 Future<void> newGoal(BuildContext context, {GoalKind kind = GoalKind.save}) =>
     showPulseSheet<void>(
@@ -103,6 +104,20 @@ class GoalsScreen extends ConsumerWidget {
                       children: [for (final g in active) GoalRow(g)],
                     ),
                   ],
+                  // Round-ups: off by default, one row until turned on.
+                  const SectionHeader('Round-ups'),
+                  const RoundUpCard(
+                    padding: EdgeInsets.fromLTRB(
+                      Space.gutter,
+                      0,
+                      Space.gutter,
+                      Space.sm,
+                    ),
+                  ),
+                  const RowGroup(
+                    indent: ListRow.leadingInset,
+                    children: [RoundUpRow()],
+                  ),
                   if (done.isNotEmpty) ...[
                     const SectionHeader('Reached'),
                     RowGroup(
