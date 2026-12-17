@@ -205,6 +205,15 @@ const pulseFeatures = <PulseFeature>[
     keywords: ['saving', 'target', 'savings'],
   ),
   PulseFeature(
+    id: 'roundups',
+    title: 'Round-ups',
+    subtitle: 'Tally the change from card payments towards a goal',
+    icon: Icons.savings_outlined,
+    route: Routes.goals,
+    group: 'Money',
+    keywords: ['round up', 'spare change', 'roundup'],
+  ),
+  PulseFeature(
     id: 'categories',
     title: 'Categories & budgets',
     subtitle: 'Add your own, set budgets and icons',
