@@ -20,6 +20,7 @@ import '../../data/repository.dart';
 import '../engine/sms_parser.dart';
 import 'ai_memory.dart';
 import 'answer_card.dart';
+import 'assistant_mail.dart';
 import 'assistant_catalog.dart';
 import 'assistant_quick.dart';
 import 'assistant_services.dart';
@@ -37,9 +38,18 @@ class ProposedChange {
 }
 
 class AssistantTurn {
-  const AssistantTurn(this.say, this.proposals, {this.card});
+  const AssistantTurn(
+    this.say,
+    this.proposals, {
+    this.card,
+    this.connectMail = false,
+  });
   final String say;
   final List<ProposedChange> proposals;
+
+  /// The answer needed mail (statements, receipts) and none is connected:
+  /// the sheet shows the "Add your email to check statements" card (#502).
+  final bool connectMail;
 
   /// Structured table/card answer when rules built one from real records.
   /// [say] stays as the plain-text/accessibility fallback.
@@ -140,8 +150,13 @@ class AssistantEnv {
     required this.navigate,
     required this.services,
     required this.memory,
+    this.mail,
   });
   final PulseRepository repo;
+
+  /// Statements and receipts the app already keeps from mail (#502). Null
+  /// when there is no reader (tests, demo): answers then stay mail-free.
+  final AssistantMail? mail;
   final LearnedTemplateStore learned;
   final ParserRegistry registry;
 

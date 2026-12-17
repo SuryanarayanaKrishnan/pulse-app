@@ -91,6 +91,7 @@ AnswerCard? dueSoonCard(
   DateTime? reservedUntil,
   int? cardsRead,
   int? subsRead,
+  List<String> sources = const ['your cards', 'subscriptions'],
 }) {
   final today = _day(now);
   final end = today.add(Duration(days: days));
@@ -137,11 +138,16 @@ AnswerCard? dueSoonCard(
               : AnswerRowKind.merchant,
         ),
     ],
-    provenance: cards > 0 && subs > 0
-        ? 'From your card bills + subscriptions'
-        : cards > 0
-        ? 'From your card bills'
-        : 'From your subscriptions',
+    // Statement and renewal-email sources (#502) join the line when used.
+    provenance: () {
+      final extra = sources.skip(2).toList();
+      final base = cards > 0 && subs > 0
+          ? 'From your card bills + subscriptions'
+          : cards > 0
+          ? 'From your card bills'
+          : 'From your subscriptions';
+      return extra.isEmpty ? base : '$base + ${extra.join(' + ')}';
+    }(),
     from: today,
     to: end,
     asOf: now,
@@ -192,7 +198,11 @@ String _flagWords(String f) => switch (f) {
 
 /// Subscriptions: merchant logo, monthly-equivalent amount, next date,
 /// cadence + flags in the detail. The hero is the monthly total.
-AnswerCard? subscriptionsCard(List<SubLine> subs, DateTime now) {
+AnswerCard? subscriptionsCard(
+  List<SubLine> subs,
+  DateTime now, {
+  Set<String> fromMail = const {},
+}) {
   if (subs.isEmpty) return null;
   final sorted = [...subs]
     ..sort((a, b) => subMonthlyMinor(b).compareTo(subMonthlyMinor(a)));
@@ -220,10 +230,13 @@ AnswerCard? subscriptionsCard(List<SubLine> subs, DateTime now) {
           flagged: s.flags.isNotEmpty,
           detail:
               '${aedMinor(s.amountMinor)} ${s.cadence.replaceAll('_', ' ')}'
-              '${s.flags.isEmpty ? '' : ' · ${s.flags.map(_flagWords).join(', ')}'}',
+              '${s.flags.isEmpty ? '' : ' · ${s.flags.map(_flagWords).join(', ')}'}'
+              '${fromMail.contains(s.key) ? ' · renewal email' : ''}',
         ),
     ],
-    provenance: 'From your subscriptions, found in your payments',
+    provenance: fromMail.isEmpty
+        ? 'From your subscriptions, found in your payments'
+        : 'From your subscriptions, found in your payments + renewal emails',
     asOf: now,
     workings: [
       'Read ${_plural(subs.length, 'subscription')} found in your payments',

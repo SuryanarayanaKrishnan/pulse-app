@@ -22,6 +22,7 @@ import '../../core/ai/assistant_routes.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../voice/voice_sheet.dart' show showVoiceLog;
 import 'answers/answer_view.dart';
+import 'connect_mail_card.dart';
 import 'quick_button.dart';
 
 const _tabRoutes = {
@@ -703,8 +704,10 @@ class _Chat extends ConsumerWidget {
       controller: scroll,
       padding: const EdgeInsets.all(Space.lg),
       children: [
-        for (final l in chat.lines)
+        for (final l in chat.lines) ...[
           _Bubble(line: l, onPick: onPick, onCorrect: onCorrect),
+          if (l.connectMail) const ConnectMailCard(),
+        ],
         if (chat.busy) _Working(chat: chat, onCancel: onCancel),
       ],
     );

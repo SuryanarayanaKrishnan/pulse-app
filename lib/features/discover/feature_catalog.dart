@@ -205,6 +205,15 @@ const pulseFeatures = <PulseFeature>[
     keywords: ['saving', 'target', 'savings'],
   ),
   PulseFeature(
+    id: 'roundups',
+    title: 'Round-ups',
+    subtitle: 'Tally the change from card payments towards a goal',
+    icon: Icons.savings_outlined,
+    route: Routes.goals,
+    group: 'Money',
+    keywords: ['round up', 'spare change', 'roundup'],
+  ),
+  PulseFeature(
     id: 'categories',
     title: 'Categories & budgets',
     subtitle: 'Add your own, set budgets and icons',
@@ -306,6 +315,15 @@ const pulseFeatures = <PulseFeature>[
     route: '/settings/money',
     group: 'Settings',
     keywords: ['pay', 'income', 'payday', 'paycheck'],
+  ),
+  PulseFeature(
+    id: 'salary-plan',
+    title: 'Salary day plan',
+    subtitle: 'Split your pay into bills, card payments, goals and spending',
+    icon: Icons.call_split_rounded,
+    route: Routes.salaryPlan,
+    group: 'Money',
+    keywords: ['payday', 'sorter', 'split salary', 'allocate', 'pay day'],
   ),
   PulseFeature(
     id: 'look',

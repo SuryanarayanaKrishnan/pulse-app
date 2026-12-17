@@ -23,6 +23,8 @@ import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
 import 'answer_builders.dart';
+import 'assistant_mail.dart';
+import 'assistant_mail_answers.dart';
 import 'assistant_catalog.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
@@ -206,6 +208,21 @@ class _Q {
       if (cursor == null || older) break;
     }
     return out;
+  }
+
+  MailBook? _mail;
+
+  /// What the app keeps from mail (#502), read once per question.
+  Future<MailBook> mail() async {
+    final m = env.mail;
+    if (m == null) return const MailBook.unknown();
+    if (_mail != null) return _mail!;
+    step('Checking your statements and email');
+    try {
+      return _mail = await m.read();
+    } on Object {
+      return _mail = const MailBook();
+    }
   }
 
   bool spend(Transaction t) =>
@@ -413,10 +430,13 @@ Future<AssistantTurn?> quickAnswer(
               '${on.day.toString().padLeft(2, '0')}',
         if (card != null) 'account_id': card.id,
         if (card != null) 'card_label': cardLabelOf(card),
-        if (d.isSplit)
-          'note':
+        if (d.isSplit || d.note != null)
+          'note': [
+            ?d.note,
+            if (d.isSplit)
               'Split with ${d.splitWith.join(', ')} '
-              '(total AED ${amount.toStringAsFixed(2)})',
+                  '(total AED ${amount.toStringAsFixed(2)})',
+          ].join(' · '),
       });
     }
   }
@@ -437,6 +457,19 @@ Future<AssistantTurn?> quickAnswer(
   }
 
   // ---- questions -------------------------------------------------------------
+  // Mail-only asks (#502): "add my email", "what is on my statement",
+  // "what did my emails show". Skipped without a mail reader.
+  if (env.mail != null) {
+    final m = await mailAsk(
+      t,
+      await q.mail(),
+      recent: q.recent,
+      step: q.step,
+      now: q.now,
+    );
+    if (m != null) return m;
+  }
+
   // "Can I afford 800 at IKEA?": yes, almost or not yet against today's
   // number and what is free until payday, and the card to pay with.
   final afford = RegExp(
@@ -570,6 +603,20 @@ Future<AssistantTurn?> quickAnswer(
         if (DateTime.tryParse(sub.nextOn) case final on?)
           (what: sub.merchant, amount: sub.amountMinor / 100, on: on),
     ];
+    // What only a statement knows (#502), and which emails the rows
+    // came from, so the provenance line names them.
+    final sources = ['your cards', 'subscriptions'];
+    var offerMail = false;
+    if (env.mail != null) {
+      final book = await q.mail();
+      final extra = statementDues(cards, book, q.now);
+      items.addAll(extra.items);
+      sources.addAll(extra.sources);
+      if (subs.any((s) => book.renewalFor(s.merchant, s.key) != null)) {
+        sources.add('renewal emails');
+      }
+      offerMail = book.offerConnect;
+    }
     q.step('Adding up what is due');
     final plan = await env.repo.safeToSpend();
     final today = DateTime(q.now.year, q.now.month, q.now.day);
@@ -586,7 +633,9 @@ Future<AssistantTurn?> quickAnswer(
             plan.nextPayday ?? today.add(Duration(days: plan.daysLeft)),
         cardsRead: owing.length,
         subsRead: subs.length,
+        sources: sources,
       ),
+      connectMail: offerMail,
     );
   }
 
@@ -632,12 +681,20 @@ Future<AssistantTurn?> quickAnswer(
         .replaceAll('[unused]', '(not used lately)')
         .replaceAll(RegExp(r'\[\w+\]'), '')
         .replaceAll('; ', '\n');
+    final subs = await env.services.subscriptions();
+    final book = await q.mail();
+    final fromMail = {
+      for (final s in subs)
+        if (book.renewalFor(s.merchant, s.key) != null) s.key,
+    };
     return AssistantTurn(
       text.isEmpty || text.startsWith('no ')
           ? 'I have not found any subscriptions yet.'
           : 'Your subscriptions: $text',
       const [],
-      card: subscriptionsCard(await env.services.subscriptions(), q.now),
+      card: subscriptionsCard(subs, q.now, fromMail: fromMail),
+      // Renewal emails find subscriptions the card history has not shown.
+      connectMail: book.known && !book.mailboxConnected,
     );
   }
 
@@ -812,6 +869,14 @@ Future<AssistantTurn?> quickAnswer(
           (what: '${c.name} ••${c.last4}', balance: c.balance, limit: c.limit),
     ];
     return AssistantTurn(utilisationAnswer(cards), const []);
+  }
+
+  // With mail (#502): each card's current statement balance, minimum and
+  // due date as printed, and which statement it came from.
+  if (env.mail != null && cardOweAsk.hasMatch(t)) {
+    q.step('Looking at your cards');
+    final cards = await env.repo.myCards();
+    return cardsOweAnswer(cards, await q.mail(), q.now);
   }
 
   if (RegExp(
