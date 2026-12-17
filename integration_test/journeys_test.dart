@@ -1036,11 +1036,23 @@ void main() {
             of: sheet.last,
             matching: find.byType(Scrollable),
           );
-          for (final e in scrolls.evaluate()) {
+          // Take the list once: the finder is lazy, and scrolling builds and
+          // drops children while we walk it.
+          for (final e in scrolls.evaluate().toList()) {
+            if (!e.mounted) continue;
             final s = (e as StatefulElement).state as ScrollableState;
             final p = s.position;
             if (p.axis != Axis.vertical) continue;
-            for (var k = 0; k < 4 && p.pixels < p.maxScrollExtent - 1; k++) {
+            // Built but not laid out yet (nothing on screen to scroll); the
+            // reach check below still covers what the person can see.
+            if (!p.hasContentDimensions || !p.hasPixels) continue;
+            for (
+              var k = 0;
+              k < 4 &&
+                  p.hasContentDimensions &&
+                  p.pixels < p.maxScrollExtent - 1;
+              k++
+            ) {
               p.jumpTo(p.maxScrollExtent);
               await qa.wait(const Duration(milliseconds: 400));
             }
