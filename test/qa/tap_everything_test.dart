@@ -22,6 +22,7 @@ const _screens = [
   '/reports',
   '/review',
   '/cards-ranked',
+  '/benefits',
   '/household',
   '/statements',
 ];
