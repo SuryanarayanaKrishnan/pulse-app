@@ -10,6 +10,7 @@ import '../../core/engine/receipts/receipt_models.dart';
 import '../../core/engine/receipts/receipt_parsers.dart';
 import '../../core/engine/receipts/receipt_source.dart';
 import 'database.dart';
+import 'gmail_lookback.dart' show mailLookbackDays;
 import '../../core/utils/app_clock.dart';
 
 class ReceiptScanResult {
@@ -41,12 +42,16 @@ class ReceiptService {
     required this.source,
     required this.analytics,
     DateTime Function()? now,
+    this.lookbackBudget = defaultLookbackBudget,
   }) : _now = now ?? AppClock.now;
 
   final PulseDatabase db;
   final ReceiptSource source;
   final Analytics analytics;
   final DateTime Function() _now;
+
+  /// Most messages the look-back reads in one scan.
+  final int lookbackBudget;
 
   static const inboxKey = 'receipts.inbox';
 
@@ -65,6 +70,14 @@ class ReceiptService {
   /// overlap a fortnight (seen ids make re-reads free of double-counts).
   static const firstLookbackDays = 183;
   static const lookbackDays = 14;
+
+  /// The 12-month look-back (#428): the oldest moment every mailbox is read
+  /// back to. Older months are read a slice at a time, newest first, at
+  /// most [defaultLookbackBudget] messages a scan, until a year is covered. A new
+  /// search ([receiptQueryVersion]) starts it again from today.
+  static const lookbackKey = 'receipts.lookbackTo';
+  static const lookbackSliceDays = 31;
+  static const defaultLookbackBudget = 1500;
 
   Future<ReceiptInbox> _load() async =>
       ReceiptInbox.decode(await db.setting(inboxKey));
@@ -121,11 +134,49 @@ class ReceiptService {
     final first =
         await db.setting(lastScanKey) == null ||
         (ranWith ?? 1) < receiptQueryVersion;
-    final since = now.subtract(
-      Duration(days: first ? firstLookbackDays : lookbackDays),
-    );
+    final since = now.subtract(const Duration(days: lookbackDays));
     final inbox = await _load();
-    final messages = await source.fetch(since: since);
+    final byId = <String, ReceiptMessage>{
+      for (final m in await source.fetch(since: since)) m.id: m,
+    };
+    var complete = _fetchComplete();
+    // Then older months, up to a year back (#428). A phone that scanned
+    // before the look-back existed has read [firstLookbackDays] already.
+    final target = now.subtract(const Duration(days: mailLookbackDays));
+    var reachedTo = first
+        ? since
+        : DateTime.tryParse(await db.setting(lookbackKey) ?? '') ??
+              now.subtract(const Duration(days: firstLookbackDays));
+    final firstReached = reachedTo;
+    final stale = <String>{};
+    final staleBefore = now.subtract(const Duration(days: firstLookbackDays));
+    var read = 0;
+    while (complete && reachedTo.isAfter(target) && read < lookbackBudget) {
+      final from =
+          reachedTo
+              .subtract(const Duration(days: lookbackSliceDays))
+              .isBefore(target)
+          ? target
+          : reachedTo.subtract(const Duration(days: lookbackSliceDays));
+      // A day of overlap: Gmail's dates are whole days.
+      final got = await source.fetch(
+        since: from,
+        until: reachedTo.add(const Duration(days: 1)),
+      );
+      if (!_fetchComplete()) {
+        complete = false;
+        break;
+      }
+      for (final m in got) {
+        if (byId.containsKey(m.id)) continue;
+        byId[m.id] = m;
+        if (m.receivedAt.isBefore(staleBefore)) stale.add(m.id);
+      }
+      read += got.length;
+      reachedTo = from;
+    }
+    final messages = byId.values.toList()
+      ..sort((a, b) => a.receivedAt.compareTo(b.receivedAt));
     final incoming = <ParsedReceipt>[];
     var ignored = 0, upcoming = 0;
     var renewals = decodeRenewals(await db.setting(upcomingKey));
@@ -187,10 +238,20 @@ class ReceiptService {
     final retry = [for (final h in inbox.held) h.receipt];
     var matched = 0, held = 0;
     final charges = await _charges(
-      since.subtract(const Duration(days: refundMatchWindowDays)),
+      (reachedTo.isBefore(since) ? reachedTo : since).subtract(
+        const Duration(days: refundMatchWindowDays),
+      ),
     );
     for (final r in [...retry, ...incoming]) {
       final res = matchReceipt(r, charges);
+      if (stale.contains(r.messageId) &&
+          (res.kind == MatchKind.none || res.kind == MatchKind.ambiguous)) {
+        // A receipt from more than six months ago with no charge to link:
+        // nothing to act on so long after, so it never waits in Review.
+        inbox.markDone(r);
+        ignored++;
+        continue;
+      }
       switch (res.kind) {
         case MatchKind.matched:
           if (await _apply(res.charge!.id, r)) {
@@ -233,6 +294,9 @@ class ReceiptService {
       encodeRenewals(pruneRenewals(renewals, today: now)),
     );
     await db.putSetting(lastScanKey, now.toUtc().toIso8601String());
+    if (first || reachedTo != firstReached) {
+      await db.putSetting(lookbackKey, reachedTo.toUtc().toIso8601String());
+    }
     await db.putSetting(queryVersionKey, '$receiptQueryVersion');
     return ReceiptScanResult(
       matched: matched,
@@ -240,6 +304,11 @@ class ReceiptService {
       ignored: ignored,
       upcoming: upcoming,
     );
+  }
+
+  bool _fetchComplete() {
+    final s = source;
+    return s is! PartialReceiptSource || s.lastFetchComplete;
   }
 
   /// How far apart two emails about the same payment may arrive. A shop's

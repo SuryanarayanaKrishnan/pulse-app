@@ -2,9 +2,13 @@
 
 Status: live on the existing Gmail connection (#404). The bank-email fill's
 short-lived read-only token is reused — no second OAuth — and the receipt
-scan runs on the same connect/resume cadence (at most every 3h). First scan
-looks back 183 days, later scans a 14-day overlap; seen message ids and
-content resends across inboxes never double-count.
+scan runs on the same connect/resume cadence (at most every 3h), and in the
+background read (#428). Each scan reads the last 14 days, then older months
+back to a year a 31-day slice at a time (at most 1,500 messages a scan,
+`receipts.lookbackTo` marks how far it got; a mailbox that could not be read
+holds it there). A receipt over six months old with no charge to link is not
+held for Review. Seen message ids and content resends across inboxes never
+double-count.
 
 ## What it does
 

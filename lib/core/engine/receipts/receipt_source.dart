@@ -8,8 +8,20 @@ abstract class ReceiptSource {
   /// True when this source can run (OAuth client configured and signed in).
   bool get isConfigured;
 
-  /// Messages received at or after [since], newest last.
-  Future<List<ReceiptMessage>> fetch({required DateTime since});
+  /// Messages received at or after [since] (and before [until], when
+  /// given: the 12-month look-back reads older mail a month at a time,
+  /// #428), newest last.
+  Future<List<ReceiptMessage>> fetch({
+    required DateTime since,
+    DateTime? until,
+  });
+}
+
+/// A source that can say whether its last [ReceiptSource.fetch] read every
+/// mailbox. One that skipped a mailbox (offline, signed out) must not let
+/// the look-back move past mail it never saw.
+abstract class PartialReceiptSource implements ReceiptSource {
+  bool get lastFetchComplete;
 }
 
 /// Test and demo source.
@@ -20,9 +32,14 @@ class InMemoryReceiptSource implements ReceiptSource {
   @override
   bool get isConfigured => true;
   @override
-  Future<List<ReceiptMessage>> fetch({required DateTime since}) async => [
+  Future<List<ReceiptMessage>> fetch({
+    required DateTime since,
+    DateTime? until,
+  }) async => [
     for (final m in messages)
-      if (!m.receivedAt.isBefore(since)) m,
+      if (!m.receivedAt.isBefore(since) &&
+          (until == null || m.receivedAt.isBefore(until)))
+        m,
   ];
 }
 
@@ -220,7 +237,10 @@ String _gmailDate(DateTime d) =>
 /// downloaded (`bankEmailFromGmail` skips every part that has a file name).
 /// Bank mail that also matches is recognised by the detector and left to
 /// the bank-email fill.
-String gmailReceiptQuery(DateTime since) {
+///
+/// [until] bounds the older months read by the 12-month look-back (#428);
+/// Gmail's `before:` is date-only and leaves that day out.
+String gmailReceiptQuery(DateTime since, {DateTime? until}) {
   final from = receiptSenderDomains.map((x) => 'from:$x').join(' OR ');
   final known =
       '($from) '
@@ -232,7 +252,9 @@ String gmailReceiptQuery(DateTime since) {
   final phrases = receiptPhrases.map((p) => '"$p"').join(' OR ');
   final noSignIn = receiptExcludedSubjects.map((w) => '-subject:$w').join(' ');
   return '(($known) OR $subjects OR $phrases) '
-      'after:${_gmailDate(since)} -category:promotions -category:social '
+      'after:${_gmailDate(since)} '
+      '${until == null ? '' : 'before:${_gmailDate(until)} '}'
+      '-category:promotions -category:social '
       '$noSignIn';
 }
 
@@ -260,7 +282,10 @@ class GmailReceiptSource implements ReceiptSource {
   bool get isConfigured => false;
 
   @override
-  Future<List<ReceiptMessage>> fetch({required DateTime since}) async {
+  Future<List<ReceiptMessage>> fetch({
+    required DateTime since,
+    DateTime? until,
+  }) async {
     throw UnsupportedError(
       'Gmail receipts are not configured. See docs/RECEIPTS.md.',
     );

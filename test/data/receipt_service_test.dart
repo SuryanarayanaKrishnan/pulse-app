@@ -27,8 +27,10 @@ class _Off implements ReceiptSource {
   @override
   bool get isConfigured => false;
   @override
-  Future<List<ReceiptMessage>> fetch({required DateTime since}) async =>
-      throw StateError('must not be called');
+  Future<List<ReceiptMessage>> fetch({
+    required DateTime since,
+    DateTime? until,
+  }) async => throw StateError('must not be called');
 }
 
 void main() {

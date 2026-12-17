@@ -8,6 +8,7 @@ import '../core/utils/app_clock.dart';
 import 'everything_found_providers.dart'
     show foundOfferOpenProvider, markHistoryFound;
 import 'local/gmail_fill.dart';
+import 'mail_background.dart' show mailBackgroundFollows;
 import 'statements.dart' show EmailConnection;
 import 'providers.dart';
 import '../core/demo/demo_gate.dart';
@@ -54,6 +55,7 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
         for (final c in await ref.refresh(emailConnectionsProvider.future))
           if (c.active) c,
       ];
+      await mailBackgroundFollows(ref, conns);
       if (conns.isEmpty) return;
       final last = {for (final c in conns) c.id: await svc.lastFilled(c.email)};
       final fresh = conns.where((c) => last[c.id] == null).toList();
