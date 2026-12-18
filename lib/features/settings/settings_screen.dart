@@ -110,7 +110,7 @@ class SettingsScreen extends ConsumerWidget {
                   color: c.accent,
                 ),
                 title: 'Family and household',
-                subtitle: 'Shared budget, members, family vault',
+                subtitle: 'Partner, shared card, joint budget, family vault',
                 chevron: true,
                 onTap: () => context.push(Routes.settingsSection('family')),
               ),

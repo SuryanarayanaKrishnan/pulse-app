@@ -430,7 +430,9 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.recurring,
         name: 'recurring',
-        builder: (c, s) => const RecurringScreen(),
+        builder: (c, s) => RecurringScreen(
+          subscriptions: s.uri.queryParameters['view'] == 'subs',
+        ),
       ),
       GoRoute(
         path: Routes.remittances,

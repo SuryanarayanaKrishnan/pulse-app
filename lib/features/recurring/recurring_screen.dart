@@ -45,14 +45,17 @@ IconData iconFor(RecKind k) => switch (k) {
 /// Recurring payments: bills and subscriptions found in your own ledger, by
 /// status or on a calendar. Lives under Budget.
 class RecurringScreen extends ConsumerStatefulWidget {
-  const RecurringScreen({super.key});
+  const RecurringScreen({super.key, this.subscriptions = false});
+
+  /// Open on the Subscriptions view (`/recurring?view=subs`, from Search).
+  final bool subscriptions;
 
   @override
   ConsumerState<RecurringScreen> createState() => _RecurringScreenState();
 }
 
 class _RecurringScreenState extends ConsumerState<RecurringScreen> {
-  _View _view = _View.list;
+  late _View _view = widget.subscriptions ? _View.subs : _View.list;
 
   @override
   Widget build(BuildContext context) {

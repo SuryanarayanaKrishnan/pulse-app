@@ -256,7 +256,7 @@ class FamilySettings extends ConsumerWidget {
             leading: const IconWell(Icons.home_outlined),
             title: 'Household',
             subtitle: household == null
-                ? 'Share budgets and goals with your partner or family'
+                ? 'Partner, shared card, joint budget and goals'
                 : '${household.config.name} · ${household.members.length} ${household.members.length == 1 ? 'member' : 'members'}',
             chevron: true,
             onTap: () => context.push(Routes.household),
