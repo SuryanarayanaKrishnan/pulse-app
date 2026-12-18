@@ -515,9 +515,11 @@ class _NextUpRow extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Larger text: two lines each, so "Cashback Card"
+                      // and "Renews · monthly" are read, not cut to "…".
                       Text(
                         item.title,
-                        maxLines: 1,
+                        maxLines: context.textScale > 1.05 ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.bodyLarge?.copyWith(
                           color: c.textPrimary,
@@ -526,7 +528,7 @@ class _NextUpRow extends StatelessWidget {
                       ),
                       Text(
                         item.subtitle,
-                        maxLines: 1,
+                        maxLines: context.textScale > 1.05 ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.bodySmall?.copyWith(
                           color: soon ? c.warning : c.textSecondary,

@@ -126,7 +126,7 @@ void main() {
     );
     await qaGuard(app, () async {
       await seedSalaryDay(app);
-      expect(find.text('Salary landed: AED 18,500'), findsOneWidget);
+      expect(find.text('Salary landed: AED\u00A018,500'), findsOneWidget);
       await tester.tap(find.byKey(const Key('salary_day_dismiss')));
       await app.settle(6);
       expect(find.byKey(const Key('salary_day_card')), findsNothing);
