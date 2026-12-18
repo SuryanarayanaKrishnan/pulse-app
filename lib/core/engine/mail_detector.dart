@@ -64,6 +64,8 @@ class MailDetection {
     this.currency,
     this.dueDate,
     this.dateFound = false,
+    this.paid = false,
+    this.upcoming = false,
     this.reason = '',
   });
 
@@ -85,6 +87,16 @@ class MailDetection {
 
   /// True when [date] was read from the email, not the day it arrived.
   final bool dateFound;
+
+  /// The email itself says the money was paid ("Amount paid", "Payment
+  /// successful", "Thank you for your payment"), not only that it is owed.
+  /// An invoice without it may still be a bill to pay.
+  final bool paid;
+
+  /// The email also speaks of a charge still to come ("will renew on",
+  /// "upcoming payment", "due on"), so it may be a reminder rather than a
+  /// receipt.
+  final bool upcoming;
 
   /// Which rule decided the kind (for tests and debugging only).
   final String reason;
@@ -685,7 +697,11 @@ const merchantDescriptorAliases = <String, List<String>>{
   'etisalat': ['etisalat', 'e&', 'eand'],
   'e&': ['etisalat', 'e&', 'eand'],
   'dewa': ['dewa', 'dubai electricity'],
-  'salik': ['salik'],
+  // Salik and other Dubai government services paid online through
+  // DubaiPay: the card line can name the gateway, the authority or the
+  // service.
+  'salik': ['salik', 'rta salik', 'dubaipay', 'dubai pay', 'dubai epay'],
+  'dubaipay': ['dubaipay', 'dubai pay', 'dubai epay', 'digital dubai'],
   'duolingo': ['duolingo'],
   'audible': ['audible'],
   'playstation': ['playstation', 'sony interactive', 'psn'],
@@ -1909,6 +1925,25 @@ MailDetection detectMail({
           ).firstMatch(subj);
       if (item != null) merchant = item.group(1)!.trim();
     }
+    // DubaiPay, the Dubai government's payment gateway, sends one
+    // notification for every service it takes money for, naming the
+    // service at the end of the subject: "DubaiPay Notification for
+    // Transaction No - 123 - SALIK" is a Salik payment.
+    if (sender.registrable == 'digitaldubai.ae' ||
+        RegExp(
+          r'\bdubai ?pay\b',
+          caseSensitive: false,
+        ).hasMatch(sender.display)) {
+      final service = RegExp(
+        r'\btransaction\b[^\n]*?-\s*\d+\s*-\s*([A-Za-z][A-Za-z&. ]{1,30}?)\s*$',
+        caseSensitive: false,
+      ).firstMatch(subj);
+      if (service != null) {
+        final name = service.group(1)!.trim();
+        final key = name.toLowerCase();
+        merchant = _brandSpelling[key] ?? _titleCase(key);
+      }
+    }
     final due =
         (kind == MailKind.renewalReminder ||
             kind == MailKind.invoice ||
@@ -1928,6 +1963,11 @@ MailDetection detectMail({
       date: when ?? day,
       dateFound: when != null,
       dueDate: due,
+      paid:
+          _has(_paidStrongRe, '$subj\n$head') ||
+          _has(_paidRe, subj) ||
+          _has(_paidRe, head),
+      upcoming: _has(_reminderRe, subj) || _has(_reminderRe, head),
       reason: why.join(','),
     );
   } on Object {

@@ -862,6 +862,8 @@ final receiptServiceProvider = Provider<ReceiptService?>((ref) {
     db: db,
     source: ref.watch(receiptSourceProvider),
     analytics: ref.watch(analyticsProvider),
+    // A receipt whose card charge never comes is booked as a payment.
+    pipeline: ref.watch(ingestPipelineProvider),
   );
 });
 
@@ -871,8 +873,9 @@ final receiptsWaitingProvider = FutureProvider<int>(
 );
 
 /// Held receipts that waited long enough and still have no matching charge:
-/// these surface in Review for a pick or a dismiss (#404). A receipt alone
-/// never counts as spend, so until one is linked it changes no totals.
+/// these surface in Review (#404): "Did you pay this?" (Add / Not mine) for
+/// one Pulse was unsure of, a pick for one that fits two charges. A held
+/// receipt counts as no spend until it is added or linked.
 final heldReceiptsDueProvider = FutureProvider<List<HeldReceipt>>(
   (ref) async =>
       await ref.watch(receiptServiceProvider)?.dueForReview() ?? const [],

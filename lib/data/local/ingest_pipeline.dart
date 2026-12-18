@@ -10,6 +10,9 @@ import '../../core/engine/dedupe.dart';
 import '../../core/engine/habit_model.dart';
 import '../../core/engine/holds.dart';
 import '../../core/engine/institutions.dart';
+import '../../core/engine/mail_detector.dart' show descriptorAliasesFor;
+import '../../core/engine/receipts/receipt_booking.dart';
+import '../../core/engine/receipts/receipt_matcher.dart' show Charge;
 import '../digit_suggestion.dart';
 import '../../core/engine/merchants.dart';
 import '../../core/engine/own_transfers.dart';
@@ -1462,7 +1465,9 @@ class IngestPipeline {
           reason: 'hold_settled',
         );
       }
-      if (looksLikeHold(p.merchantRaw, p.amountMinor, direction)) {
+      // A shop's receipt states the final charge, never a hold.
+      if (channel != TxnSource.emailReceipt &&
+          looksLikeHold(p.merchantRaw, p.amountMinor, direction)) {
         if (await _holdAlreadyClosed(p.merchantRaw, p.amountMinor)) {
           await _markRaw(rawId, 'parsed');
           return const IngestOutcome(
@@ -1519,6 +1524,33 @@ class IngestPipeline {
           direction,
           postedAt,
         );
+    // A payment booked from a shop's receipt alone, before any card charge
+    // was seen (an online Apple Pay payment, a card that sent no alert): this
+    // text, tap or bank email is that charge, so the two are one payment.
+    if (channel != TxnSource.emailReceipt) {
+      final asDupe = dupe == null
+          ? null
+          : nearby.where((t) => t.id == dupe.id).firstOrNull;
+      final receiptRow =
+          asDupe != null &&
+              asDupe.deletedAt == null &&
+              asDupe.sources == receiptOnlySourcesJson
+          ? asDupe
+          : dupe == null
+          ? _receiptOnlyRow(nearby, p, postedAt, direction)
+          : null;
+      if (receiptRow != null) {
+        return _confirmReceiptRow(
+          rawId,
+          receiptRow,
+          account,
+          channel,
+          p,
+          postedAt,
+          text,
+        );
+      }
+    }
     if (dupe != null) {
       final sources = {
         ...(dupe.sources.isEmpty ? [dupe.source.wire] : dupe.sources),
@@ -1622,6 +1654,25 @@ class IngestPipeline {
       ),
     );
     var categoryId = enrichment.categoryId;
+    // A shop's receipt names the shop ("Anthropic"); the maps may know it by
+    // its card text ("claude.ai").
+    if (categoryId == null && channel == TxnSource.emailReceipt) {
+      final resolver = await _resolver();
+      for (final alias in descriptorAliasesFor(p.merchantRaw ?? '')) {
+        final e = resolver.enrich(
+          alias,
+          direction,
+          accountId: account.id,
+          amountMinor: p.amountMinor,
+          source: channel,
+          notes: null,
+        );
+        if (e.categoryId != null) {
+          categoryId = e.categoryId;
+          break;
+        }
+      }
+    }
     final tagList = [
       ...enrichment.tags,
       ...extraTags,
@@ -1765,6 +1816,116 @@ class IngestPipeline {
       reason: transfer == null ? null : 'own_transfer',
     );
   }
+
+  /// The payment booked from a shop's receipt alone that this charge is, or
+  /// null: the best fit by [receiptRowFit] among such rows in [nearby]
+  /// (already this card's, or "Card not known"), the closest in time on a
+  /// tie.
+  TxRow? _receiptOnlyRow(
+    List<TxRow> nearby,
+    ParsedTransaction p,
+    DateTime postedAt,
+    Direction direction,
+  ) {
+    if (direction != Direction.debit) return null;
+    final charge = Charge(
+      id: '',
+      amountMinor: p.amountMinor,
+      postedAt: postedAt,
+      merchant: p.merchantRaw ?? '',
+      currency: p.currency,
+    );
+    TxRow? best;
+    var bestScore = 0.0;
+    var bestGap = 0;
+    for (final t in nearby) {
+      if (t.deletedAt != null ||
+          t.sources != receiptOnlySourcesJson ||
+          t.direction != 'debit') {
+        continue;
+      }
+      final s = receiptRowFit(
+        merchant: t.merchantNormalized ?? t.merchantRaw ?? '',
+        amountMinor: t.amountMinor,
+        currency: t.currency,
+        at: t.postedAt,
+        charge: charge,
+      );
+      if (s == null) continue;
+      final gap = t.postedAt.difference(postedAt).inSeconds.abs();
+      if (best == null || s > bestScore || (s == bestScore && gap < bestGap)) {
+        best = t;
+        bestScore = s;
+        bestGap = gap;
+      }
+    }
+    return best;
+  }
+
+  /// The card's own record of a payment first booked from the shop's
+  /// receipt: the row moves onto this card and takes the bank's amount,
+  /// currency and time; it keeps the shop's name, the receipt link and its
+  /// category. One payment, now seen by both.
+  Future<IngestOutcome> _confirmReceiptRow(
+    String rawId,
+    TxRow row,
+    AccountRow account,
+    TxnSource channel,
+    ParsedTransaction p,
+    DateTime postedAt,
+    String text,
+  ) async {
+    final sources = {
+      for (final s in jsonDecode(row.sources) as List) '$s',
+      channel.wire,
+    }.toList();
+    var tags = [
+      for (final t in (jsonDecode(row.tags) as List))
+        if (!'$t'.startsWith('aed_billed:')) t,
+    ];
+    if (p.currency != 'AED') {
+      final billed = billedAedMinor(text, p.amountMinor);
+      if (billed != null) tags = [...tags, 'aed_billed:$billed'];
+    }
+    await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(
+      TransactionsCompanion(
+        accountId: Value(account.id),
+        amountMinor: Value(p.amountMinor),
+        currency: Value(p.currency),
+        postedAt: Value(postedAt),
+        source: Value(channel.wire),
+        sources: Value(jsonEncode(sources)),
+        merchantRaw: Value(p.merchantRaw ?? row.merchantRaw),
+        merchantNormalized: Value(row.merchantNormalized ?? row.merchantRaw),
+        tags: Value(jsonEncode(tags)),
+      ),
+    );
+    await _markRaw(rawId, 'parsed', txId: row.id);
+    RewardOutcome? reward;
+    if (p.currency == 'AED' && account.type == 'credit_card') {
+      try {
+        reward = await _reward(
+          account,
+          row.id,
+          row.categoryId,
+          row.merchantNormalized ?? p.merchantRaw,
+          p.amountMinor,
+          postedAt,
+        );
+      } on Object catch (e) {
+        debugPrint('Reward calculation failed: $e');
+      }
+    }
+    return IngestOutcome(
+      IngestStatus.merged,
+      transactionId: row.id,
+      reward: reward,
+      reason: 'confirms_receipt',
+    );
+  }
+
+  /// The shared "Card not known" placeholder, when there is one.
+  Future<AccountRow?> unknownCard() => _unknownCard();
 
   /// The categoriser (rules, memory, dictionary), for importers that store
   /// transactions of their own, like a statement.

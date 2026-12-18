@@ -92,6 +92,7 @@ class Charge {
     this.currency = 'AED',
     this.linked = false,
     this.isDebit = true,
+    this.fromReceipt = false,
   });
   final String id;
   final int amountMinor;
@@ -103,6 +104,10 @@ class Charge {
   /// Already carries a receipt.
   final bool linked;
   final bool isDebit;
+
+  /// Booked from a shop's receipt alone: no card charge has been seen for it
+  /// yet (sources are only `email_receipt`).
+  final bool fromReceipt;
 }
 
 enum MatchKind { matched, ambiguous, none, alreadyLinked }
@@ -308,4 +313,21 @@ MatchResult matchReceipt(ParsedReceipt r, List<Charge> charges) {
     score: top.$2,
     candidates: [top.$1],
   );
+}
+
+/// True when [c]'s amount is [r]'s total as the card would book it, without
+/// any tip allowance: the same figure (within rounding) in the same
+/// currency, or the converted figure with at most a bank's FX markup. Used
+/// to spot a charge that may be this purchase under another name, whatever
+/// the merchant text says.
+bool amountFitsClosely(ParsedReceipt r, Charge c) {
+  if (!r.hasAmount) return false;
+  if (_normCurrency(c.currency) == _normCurrency(r.currency)) {
+    for (final a in r.chargeCandidates) {
+      final d = (c.amountMinor.abs() - a).abs();
+      if (d <= amountToleranceMinor || d <= a * 0.005) return true;
+    }
+    return false;
+  }
+  return _fxAmountScore(r, c) >= 0.75;
 }

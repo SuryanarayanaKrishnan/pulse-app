@@ -1,7 +1,10 @@
 /// Unmatched receipts wait here, then are offered for review. Pure Dart.
 ///
-/// A receipt is NEVER turned into spend by itself: only a bank or card
-/// capture creates spend. Held receipts hold extracted fields only.
+/// A receipt waits here for its card charge. A sure one with none is booked
+/// as a payment by the receipt service (see receipt_booking.dart) and
+/// leaves; one Pulse is unsure of is asked about at once ([HeldReceipt.ask]);
+/// one with no amount is offered for review after [holdDays]. Held receipts
+/// hold extracted fields only.
 library;
 
 import 'dart:convert';
@@ -16,6 +19,7 @@ class HeldReceipt {
     this.receipt,
     this.firstSeen, {
     this.ambiguousWith = const [],
+    this.ask = false,
   });
   final ParsedReceipt receipt;
   final DateTime firstSeen;
@@ -23,18 +27,24 @@ class HeldReceipt {
   /// Charge ids it fit equally well (user picks).
   final List<String> ambiguousWith;
 
+  /// Waited for its charge and none came, and Pulse is not sure enough to
+  /// book it: "Did you pay this?" now, with Add and Not mine.
+  final bool ask;
+
   bool dueForReview(DateTime now) =>
-      now.difference(firstSeen).inDays >= holdDays;
+      ask || now.difference(firstSeen).inDays >= holdDays;
 
   Map<String, Object?> toJson() => {
     'r': receipt.toJson(),
     'seen': firstSeen.toUtc().toIso8601String(),
     'amb': ambiguousWith,
+    if (ask) 'ask': true,
   };
   static HeldReceipt fromJson(Map<String, Object?> j) => HeldReceipt(
     ParsedReceipt.fromJson(Map<String, Object?>.from(j['r'] as Map)),
     DateTime.parse(j['seen'] as String),
     ambiguousWith: [for (final x in (j['amb'] as List? ?? const [])) '$x'],
+    ask: j['ask'] == true,
   );
 }
 
@@ -64,6 +74,12 @@ class ReceiptInbox {
       (r.orderId != null && done.contains('o:${r.orderId}:${r.stage.name}')) ||
       held.any((h) => h.receipt.messageId == r.messageId);
 
+  /// Held from before Pulse recorded how sure it was of a receipt: read
+  /// again when its email is fetched again, so a sure one can be booked.
+  bool heldFromBefore(String messageId) => held.any(
+    (h) => h.receipt.messageId == messageId && h.receipt.sure == null,
+  );
+
   void markDone(ParsedReceipt r) {
     done.add('m:${r.messageId}');
     if (r.orderId != null) done.add('o:${r.orderId}:${r.stage.name}');
@@ -74,9 +90,10 @@ class ReceiptInbox {
     ParsedReceipt r,
     DateTime now, {
     List<String> ambiguousWith = const [],
+    bool ask = false,
   }) {
     held.removeWhere((h) => h.receipt.messageId == r.messageId);
-    held.add(HeldReceipt(r, now, ambiguousWith: ambiguousWith));
+    held.add(HeldReceipt(r, now, ambiguousWith: ambiguousWith, ask: ask));
   }
 
   /// Drops a receipt the user dismissed, remembering it so it is not re-held.

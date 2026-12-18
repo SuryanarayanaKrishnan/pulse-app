@@ -15,6 +15,7 @@ import 'dedupe.dart'
         merchantScore,
         minMerchantScore,
         possibleDuplicateWindowFor;
+import 'receipts/receipt_booking.dart' show exactAmountMergeWindow;
 import 'review.dart';
 
 enum ReviewKind {
@@ -113,6 +114,9 @@ class DupCandidate {
   final Map<String, AlertMarker> identicalAlerts;
 }
 
+/// [DupCandidate.source] of a payment booked from a shop's receipt alone.
+const receiptOnlySource = 'emailReceipt';
+
 /// Two captures of the same payment arrive within minutes of each other.
 const duplicateWindow = Duration(minutes: 10);
 
@@ -147,13 +151,27 @@ List<List<String>> findPossibleDuplicates(
       final gap = b.date.difference(a.date);
       if (gap > const Duration(days: 7)) break;
       if (used.contains(b.id)) continue;
-      if (a.amountMinor != b.amountMinor ||
-          a.isIncome != b.isIncome ||
-          a.cardId != b.cardId) {
+      if (a.amountMinor != b.amountMinor || a.isIncome != b.isIncome) {
         continue;
       }
       if (a.reviewed && b.reviewed) continue;
       if (distinct.contains(pairKey(a.id, b.id))) continue;
+      // A payment booked from a shop's receipt alone and a card charge of
+      // exactly that amount soon after under an unrelated name: the card
+      // line may be that payment (it was not merged, since the names do not
+      // match) or a second one. Only the person can tell, so ask.
+      final receiptPair =
+          (a.source == receiptOnlySource) != (b.source == receiptOnlySource) &&
+          gap <= exactAmountMergeWindow;
+      if (receiptPair) {
+        final keepA = a.confidence >= b.confidence;
+        out.add(keepA ? [a.id, b.id] : [b.id, a.id]);
+        used
+          ..add(a.id)
+          ..add(b.id);
+        break;
+      }
+      if (a.cardId != b.cardId) continue;
       final close = gap <= duplicateWindow;
       final otherChannel = a.source != b.source;
       // Word-identical alerts on the same channel: auto-collapse already had

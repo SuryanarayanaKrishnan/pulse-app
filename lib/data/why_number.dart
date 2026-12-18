@@ -31,7 +31,7 @@ Evidence evidenceOf(Transaction t) => switch (t.source) {
   TxSource.applePayShortcut => Evidence.shortcut,
   TxSource.walletNotification => Evidence.wallet,
   TxSource.statement => Evidence.statement,
-  TxSource.email => Evidence.email,
+  TxSource.email || TxSource.emailReceipt => Evidence.email,
   TxSource.manual => t.receiptRef != null ? Evidence.email : Evidence.manual,
 };
 

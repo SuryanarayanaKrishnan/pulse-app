@@ -243,6 +243,25 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
     }
   }
 
+  /// The person said they paid a receipt Pulse asked about: it becomes a
+  /// payment, marked as from the shop's receipt email.
+  Future<void> _addReceipt(HeldReceipt held) async {
+    final svc = ref.read(receiptServiceProvider);
+    if (svc == null || _busy) return;
+    _busy = true;
+    Haptics.light();
+    try {
+      final ok = await svc.addHeld(held.receipt.messageId);
+      await _afterReceiptChange(
+        ok
+            ? 'Added as a payment from the receipt email.'
+            : 'Could not add this receipt.',
+      );
+    } finally {
+      _busy = false;
+    }
+  }
+
   Future<void> _dismissReceipt(HeldReceipt held) async {
     final svc = ref.read(receiptServiceProvider);
     if (svc == null || _busy) return;
@@ -348,6 +367,7 @@ class _ReviewListScreenState extends ConsumerState<ReviewListScreen> {
                               h,
                               byId,
                               onLink: (tx) => _linkReceipt(h, tx),
+                              onAdd: () => _addReceipt(h),
                               onDismiss: () => _dismissReceipt(h),
                             ),
                         ],
@@ -670,22 +690,25 @@ class _UnreadRow extends StatelessWidget {
   }
 }
 
-/// An app receipt whose card charge never arrived (or fitted two charges
+/// A receipt email whose card charge never arrived (or fitted two charges
 /// equally well). It is honest about the money: not counted anywhere until
-/// it is linked to a charge, and linking never changes an amount. With
-/// ambiguous candidates the person picks the charge; otherwise the only
-/// action is dismissing the receipt, which touches no payment.
+/// the person adds it or links it to a charge, and linking never changes an
+/// amount. "Did you pay this?": Add books it as a payment from the receipt
+/// email, Not mine drops the receipt and touches no payment. With candidate
+/// charges the person can instead pick the one it belongs to.
 class _HeldReceiptRow extends StatelessWidget {
   const _HeldReceiptRow(
     this.held,
     this.byId, {
     super.key,
     required this.onLink,
+    required this.onAdd,
     required this.onDismiss,
   });
   final HeldReceipt held;
   final Map<String, Transaction> byId;
   final ValueChanged<Transaction> onLink;
+  final VoidCallback onAdd;
   final VoidCallback onDismiss;
 
   @override
@@ -710,6 +733,8 @@ class _HeldReceiptRow extends StatelessWidget {
       for (final id in held.ambiguousWith)
         if (byId[id] != null) byId[id]!,
     ];
+    // A purchase with a total can be added as a payment in one tap.
+    final canAdd = r.hasAmount && !r.isRefund;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.gutter,
@@ -766,8 +791,16 @@ class _HeldReceiptRow extends StatelessWidget {
                               ? 'Refund email with no matching card credit '
                                     'yet, so it is not counted in your '
                                     'spending.'
+                              : canAdd
+                              ? 'No matching charge yet. Did you pay this? '
+                                    'It is not counted in your spending '
+                                    'until you add it.'
                               : 'No matching charge yet, so this receipt is not '
                                     'counted in your spending.'
+                        : held.ask
+                        ? 'Did you pay this? A charge of the same amount '
+                              'may be it, so it is not counted yet. Pick '
+                              'the charge, or add it as a new payment.'
                         : 'This receipt fits more than one charge, so it is '
                               'not counted yet. Pick the charge it belongs to.',
                     style: context.tt.bodySmall,
@@ -787,9 +820,17 @@ class _HeldReceiptRow extends StatelessWidget {
               ],
             ] else
               const SizedBox(height: Space.md),
+            if (canAdd && (candidates.isEmpty || held.ask)) ...[
+              PrimaryButton(
+                key: ValueKey('review-receipt-add-${r.messageId}'),
+                label: 'Add payment',
+                onPressed: onAdd,
+              ),
+              const SizedBox(height: Space.sm),
+            ],
             PrimaryButton(
               key: ValueKey('review-receipt-dismiss-${r.messageId}'),
-              label: 'Dismiss receipt',
+              label: canAdd ? 'Not mine' : 'Dismiss receipt',
               secondary: true,
               onPressed: onDismiss,
             ),
@@ -898,11 +939,12 @@ class _ReceiptsWaitingNote extends StatelessWidget {
               child: Text(
                 count == 1
                     ? '1 receipt is waiting for its card charge. It is not '
-                          'counted in your spending, and Pulse will ask '
-                          'here if no charge arrives.'
+                          'counted yet: if no charge arrives, Pulse adds it '
+                          'from the receipt or asks you here.'
                     : '$count receipts are waiting for their card charges. '
-                          'They are not counted in your spending, and Pulse '
-                          'will ask here if no charge arrives.',
+                          'They are not counted yet: if no charge arrives, '
+                          'Pulse adds them from the receipts or asks you '
+                          'here.',
                 style: context.tt.bodySmall,
               ),
             ),

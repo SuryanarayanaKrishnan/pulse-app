@@ -146,6 +146,7 @@ String captureHint(TxSource path, String issuer, int days) {
     case TxSource.email:
       return 'No bank emails from $issuer in $span, is Gmail still connected?';
     case TxSource.statement:
+    case TxSource.emailReceipt:
     case TxSource.manual:
       return 'No captures from $issuer in $span.';
   }

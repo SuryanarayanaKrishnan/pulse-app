@@ -394,6 +394,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                               (w) => switch (w) {
                                 'sms' => 'SMS',
                                 'email' => 'Email',
+                                'email_receipt' => 'Receipt email',
                                 'statement' => 'Statement',
                                 'wallet' => 'Wallet',
                                 _ => w,

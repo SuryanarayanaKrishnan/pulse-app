@@ -199,6 +199,26 @@ String? _findOrderId(Iterable<String> texts) {
   return null;
 }
 
+final _txnNoRe = RegExp(
+  r'\b(?:transaction|txn|payment|receipt)\s*(?:no\.?|number|id|#|ref(?:erence)?)\s*[:#.\-]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{5,})\b',
+  caseSensitive: false,
+);
+
+/// A payment's own reference when the email has no order number
+/// ("Transaction No 123456789", also with the value on the next line, as an
+/// HTML table puts it). The same payment's copy in a second mailbox carries
+/// the same one, so it is never counted twice.
+String? _findTxnNo(String subject, List<String> lines) {
+  for (var i = -1; i < lines.length; i++) {
+    final t = i < 0
+        ? subject
+        : (i + 1 < lines.length ? '${lines[i]} ${lines[i + 1]}' : lines[i]);
+    final m = _txnNoRe.firstMatch(t);
+    if (m != null) return m.group(1)!.toUpperCase();
+  }
+  return null;
+}
+
 const _months = {
   'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
   'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12, //
@@ -578,6 +598,25 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
       evidence &&
       !promo &&
       (d.kind != MailKind.notTransaction || !_hardNo(d));
+  // Sure enough to book as a payment when no card charge shows up: the
+  // detector itself read a purchase with its total from a named shop, and
+  // the email says it was paid. One that also speaks of a charge to come
+  // may be a reminder, and an invoice that names a due date may be a bill
+  // still to pay: those are asked about, never booked by themselves.
+  final paidPurchase =
+      d.kind.isSpend &&
+      d.paid &&
+      !d.upcoming &&
+      (d.kind != MailKind.invoice || d.dueDate == null);
+  final namedShop =
+      d.merchant.trim().isNotEmpty && d.merchant.toLowerCase() != 'unknown';
+  final sure =
+      !never &&
+      byDetector &&
+      paidPurchase &&
+      namedShop &&
+      !notOwnPaidPurchase(m, lines) &&
+      RegExp(r'^[A-Z]{3}$').hasMatch(currency);
   return ParsedReceipt(
     messageId: m.id,
     kind: MerchantKind.other,
@@ -585,7 +624,7 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
         ? ReceiptStage.confirmed
         : ReceiptStage.unknown,
     merchantName: d.merchant,
-    orderId: _findOrderId(lines),
+    orderId: _findOrderId(lines) ?? _findTxnNo(m.subject, lines),
     totalMinor: total,
     subtotalMinor: s.subtotal,
     currency: currency,
@@ -609,7 +648,39 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
         ? MailKind.receipt.wire
         : d.kind.wire,
     dueDate: d.dueDate,
+    sure: sure,
   );
+}
+
+/// The email shows a purchase that is not the person's own paid payment:
+/// one booked to pay later ("nothing has been charged", "due at the
+/// property"), or someone else's receipt relayed through a chat, a mention
+/// or a forward. It may still be asked about ("Did you pay this?"), but it
+/// is never booked as a payment by itself.
+bool notOwnPaidPurchase(ReceiptMessage m, List<String> lines) {
+  final text = '${m.subject}\n${lines.join('\n')}'.toLowerCase();
+  final payLater = RegExp(
+    r"nothing (has been|was|is|will be) charged|"
+    r"(has|have|was|were) not (yet )?been charged|not (been )?charged yet|"
+    r"haven't been charged|hasn't been charged|\bpay later\b|"
+    r"due at (the )?(property|hotel|venue|check-?in)|"
+    r"pay (the hotel|at the property|at the hotel|on arrival|at check-?in)|"
+    r"you('ll| will) pay [^.\n]{0,40}directly",
+  ).hasMatch(text);
+  if (payLater) return true;
+  final from = m.from.toLowerCase();
+  final relayer = RegExp(
+    r'chat-noreply@google\.com|@slack\.com|@slackmail|@teams\.microsoft|'
+    r'@microsoft\.teams|@whatsapp|@discord(app)?\.com|@facebookmail\.com|'
+    r'@messenger\.com|@telegram',
+  ).hasMatch(from);
+  final relayed = RegExp(
+    r'mentioned you|shared (a|an|this) [a-z ]{0,20}with you|'
+    r'^\s*(fwd?|fw):|-{3,} ?forwarded message|-{3,} ?original message|'
+    r"you're receiving this because you were mentioned",
+    multiLine: true,
+  ).hasMatch(text);
+  return relayer || relayed;
 }
 
 /// Sign-in codes, failed payments and shipping updates never confirm, even
@@ -627,7 +698,7 @@ DateTime _sameDayOr(DateTime day, DateTime receivedAt) =>
 /// Adds the detector's kind to a merchant-specific parse (noon, Talabat,
 /// Careem): their own parsers know the layout, the detector knows a refund
 /// or a renewal reminder from an order.
-ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
+ParsedReceipt _withKind(ParsedReceipt r, MailDetection d, {bool hold = false}) {
   final sold =
       r.stage == ReceiptStage.confirmed || r.stage == ReceiptStage.accepted;
   final refund = d.kind == MailKind.refund;
@@ -640,6 +711,16 @@ ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
     kind = d.kind.wire;
   }
   final total = r.totalMinor ?? (refund ? d.amountMinor : null);
+  // A layout checked against real email is sure of its total; the others
+  // (synthetic Talabat and Careem layouts) only when the any-sender
+  // detector read the same paid total.
+  final sure =
+      !refund &&
+      !hold &&
+      r.stage == ReceiptStage.confirmed &&
+      r.totalMinor != null &&
+      (r.verified ||
+          (d.kind.isSpend && d.amountMinor == r.totalMinor && d.paid));
   return ParsedReceipt(
     messageId: r.messageId,
     kind: r.kind,
@@ -662,6 +743,7 @@ ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
     when: r.when,
     mailKind: kind,
     dueDate: d.dueDate,
+    sure: sure,
   );
 }
 
@@ -678,17 +760,22 @@ ParsedReceipt parseReceipt(ReceiptMessage m) {
       isHtml: m.isHtml,
     );
     final from = m.from.toLowerCase();
-    if (from.contains('noon.com')) return _withKind(_noon(m, lines), d);
+    final hold = notOwnPaidPurchase(m, lines);
+    if (from.contains('noon.com')) {
+      return _withKind(_noon(m, lines), d, hold: hold);
+    }
     if (from.contains('talabat')) {
       return _withKind(
         _marketplace(m, lines, MerchantKind.talabat, 'Talabat'),
         d,
+        hold: hold,
       );
     }
     if (from.contains('careem')) {
       return _withKind(
         _marketplace(m, lines, MerchantKind.careem, 'Careem'),
         d,
+        hold: hold,
       );
     }
     return _generic(m, lines, d);
