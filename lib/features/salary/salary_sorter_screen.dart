@@ -370,7 +370,9 @@ class SalaryDayCard extends ConsumerWidget {
       if (s.dismissed || today.daysSince(s.landing.on) > 10) {
         return const SizedBox.shrink();
       }
-      title = 'Salary landed: ${_aed(p.salaryMinor)}';
+      // "AED" and the number stay on one line at large text.
+      title =
+          'Salary landed: ${_aed(p.salaryMinor).replaceFirst(' ', '\u00A0')}';
       line = 'Sort it in one tap: bills, cards, goals and spending money';
     }
     final c = context.pc;

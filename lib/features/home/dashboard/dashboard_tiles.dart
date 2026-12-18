@@ -411,7 +411,14 @@ class _Figure extends StatelessWidget {
           children: [
             Text(label, style: context.tt.bodySmall),
             const SizedBox(height: 2),
-            amount,
+            // A third of a small phone at 1.3x text is too narrow for
+            // "AED 11,760": shrink it a touch rather than put "AED" on one
+            // line and the number on the next.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: amount,
+            ),
           ],
         ),
       ),
@@ -565,7 +572,8 @@ class _BudgetTile extends ConsumerWidget {
                   const SizedBox(width: Space.sm),
                   Expanded(
                     child: Text(
-                      'of ${Money.aed(b.planned, decimals: false)}',
+                      // "AED" and the number stay on one line.
+                      'of ${Money.aed(b.planned, decimals: false).replaceFirst(' ', '\u00A0')}',
                       style: context.tt.bodyMedium,
                     ),
                   ),
