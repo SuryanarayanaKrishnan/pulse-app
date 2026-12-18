@@ -33,6 +33,7 @@ final partnerSpendWiringProvider = Provider<void>((ref) {
             t.currency == 'AED' &&
             t.cardCatalogId == catalogId)
           PartnerSpend(
+            id: t.id,
             at: t.postedAt,
             amountMinor: t.amountMinor,
             categoryId: t.categoryId,

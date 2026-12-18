@@ -122,7 +122,12 @@ class PartnerSpend {
     required this.amountMinor,
     this.categoryId,
     this.merchant = '',
+    this.id,
   });
+
+  /// The household log's row id. A row this phone shared (a payment on the
+  /// user's own card tagged to the partner) keeps the local transaction id.
+  final String? id;
   final DateTime at;
   final int amountMinor;
   final String? categoryId;
@@ -212,8 +217,28 @@ cycleSpends(
   final src = partnerSpendSource;
   if (src != null && (await partnerCapCatalogs(db)).contains(card.catalog.id)) {
     try {
+      // Each payment counts once. The household log also carries this
+      // phone's own rows: a payment on this card that the user tagged to the
+      // partner is already in [rows], so it must not come back as the
+      // partner's spend. Same id: the very row. Otherwise a row here tagged
+      // to someone else, same amount, within 36 hours (each used once).
+      final ownIds = {for (final t in rawRows) t.id};
+      final tagged = [
+        for (final t in rawRows)
+          if (t.owner != 'me') t,
+      ];
       for (final p in await src(card.catalog.id)) {
         if (p.amountMinor <= 0 || p.at.isBefore(start) || !p.at.isBefore(end)) {
+          continue;
+        }
+        if (p.id != null && ownIds.contains(p.id)) continue;
+        final twin = tagged.indexWhere(
+          (t) =>
+              t.amountMinor == p.amountMinor &&
+              t.postedAt.difference(p.at).inMinutes.abs() <= 36 * 60,
+        );
+        if (twin >= 0) {
+          tagged.removeAt(twin);
           continue;
         }
         dated.add((
