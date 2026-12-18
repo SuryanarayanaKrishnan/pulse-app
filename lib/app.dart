@@ -44,6 +44,7 @@ import 'features/voice/voice_launch.dart';
 import 'core/widgets/phone_width.dart';
 import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
+import 'features/tour/nudges.dart' show nudgeProvider;
 import 'data/local/ingest_pipeline.dart' show IngestPipeline;
 
 class PulseApp extends ConsumerStatefulWidget {
@@ -242,6 +243,8 @@ class _PulseAppState extends ConsumerState<PulseApp>
     final path = _router.routeInformationProvider.value.uri.path;
     if (path == _fabPath) return;
     _fabPath = path;
+    // A feature found by hand is not introduced again by a nudge.
+    unawaited(ref.read(nudgeProvider.notifier).noteOpened(path));
     if (_fabHidden.value) _fabHidden.value = false;
   }
 

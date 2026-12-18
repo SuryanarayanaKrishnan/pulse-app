@@ -86,6 +86,7 @@ class TopMerchantTiles extends StatelessWidget {
                   width: 124 * scale,
                   child: _Tile(
                     top[i],
+                    width: 124 * scale,
                     key: Key('$keyPrefix${top[i].merchant}'),
                     selected: picked(top[i]),
                     onTap: () => open(top[i]),
@@ -128,6 +129,11 @@ class TopMerchantTiles extends StatelessWidget {
                   child: i < top.length
                       ? _Tile(
                           top[i],
+                          width:
+                              (MediaQuery.sizeOf(context).width -
+                                  2 * Space.gutter -
+                                  (count - 1) * Space.sm) /
+                              count,
                           key: Key('$keyPrefix${top[i].merchant}'),
                           selected: picked(top[i]),
                           onTap: () => open(top[i]),
@@ -151,8 +157,18 @@ class TopMerchantTiles extends StatelessWidget {
 String _payments(int n) => n == 1 ? '1 payment' : '$n payments';
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.m, {super.key, required this.onTap, this.selected = false});
+  const _Tile(
+    this.m, {
+    super.key,
+    required this.onTap,
+    required this.width,
+    this.selected = false,
+  });
   final MerchantTotal m;
+
+  /// The tile's outer width (it sits in an IntrinsicHeight row, where a
+  /// LayoutBuilder cannot measure it).
+  final double width;
   final VoidCallback onTap;
   final bool selected;
 
@@ -176,13 +192,12 @@ class _Tile extends StatelessWidget {
           children: [
             MerchantMark(merchant: m.merchant, category: m.category, size: 36),
             const SizedBox(height: Space.sm),
-            Text(
+            _WholeWords(
               m.merchant,
+              maxWidth: width - 2 * Space.md,
               style: context.tt.bodyMedium!.copyWith(
                 fontWeight: FontWeight.w500,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
             const Spacer(),
             const SizedBox(height: Space.xs),
@@ -200,6 +215,42 @@ class _Tile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A name on up to two lines that never breaks inside a word: at large text
+/// in a third of the screen "Carrefour" came out as "Carrefou / r". When the
+/// longest word is wider than the tile, the name shrinks just enough to fit.
+class _WholeWords extends StatelessWidget {
+  const _WholeWords(this.text, {required this.style, required this.maxWidth});
+  final String text;
+  final TextStyle style;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    var widest = 0.0;
+    for (final w in text.split(RegExp(r'\s+'))) {
+      final p = TextPainter(
+        text: TextSpan(text: w, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (p.width > widest) widest = p.width;
+      p.dispose();
+    }
+    final fit = maxWidth > 0 && widest > maxWidth ? maxWidth / widest : 1.0;
+    return Text(
+      text,
+      style: style,
+      textScaler: fit < 1
+          ? TextScaler.linear(scaler.scale(1) * fit * .97)
+          : scaler,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }

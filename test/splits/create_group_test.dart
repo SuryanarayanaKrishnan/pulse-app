@@ -160,7 +160,7 @@ void main() {
   testWidgets('the empty-state Create group button does the same', (t) async {
     final rec = _Rec();
     await _pump(t, await _repo(t), rec);
-    await t.tap(find.text('Create group'));
+    await t.tap(find.byKey(const Key('splits-create-group')));
     await _settle(t);
     await _createViaSheet(t);
     await _groupsTab(t);
@@ -170,7 +170,7 @@ void main() {
   testWidgets('a new group can take an expense with no backend', (t) async {
     final repo = await _repo(t);
     await _pump(t, repo, _Rec());
-    await t.tap(find.text('Create group'));
+    await t.tap(find.byKey(const Key('splits-create-group')));
     await _settle(t);
     await _createViaSheet(t);
 
@@ -217,7 +217,7 @@ void main() {
 
   testWidgets('creating without a name says so', (t) async {
     await _pump(t, await _repo(t), _Rec());
-    await t.tap(find.text('Create group'));
+    await t.tap(find.byKey(const Key('splits-create-group')));
     await _settle(t);
     await t.tap(find.text('Create group').last);
     await t.pump();

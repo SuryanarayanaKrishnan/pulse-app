@@ -178,40 +178,80 @@ class NetValueRanking extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: Space.sm),
-        RowGroup(
-          indent: 24 + Space.md,
-          children: [
-            for (final (i, v) in r.ranking.indexed)
-              ListRow(
-                key: ValueKey('net-${v.id}'),
-                leading: SizedBox(
-                  width: 24,
-                  child: Text(
-                    '${i + 1}',
-                    style: PulseTheme.amount(c.textTertiary, size: 15),
+        // No rewards in 90 days on any card: the ranking would be fees
+        // alone, every card at AED 0 rewards. Say it plainly instead.
+        if (r.ranking.every(
+          (v) => v.annualRewardsMinor == 0 && v.annualBenefitsMinor == 0,
+        ))
+          Padding(
+            key: const Key('net_value_no_spend'),
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.xs,
+              Space.gutter,
+              0,
+            ),
+            child: Text(
+              'Not enough spending yet. After a few weeks of card payments '
+              'this shows what each card is worth to you.',
+              style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+            ),
+          )
+        else
+          RowGroup(
+            indent: 24 + Space.md,
+            children: [
+              for (final (i, v) in r.ranking.indexed)
+                ListRow(
+                  key: ValueKey('net-${v.id}'),
+                  leading: SizedBox(
+                    width: 24,
+                    child: Text(
+                      '${i + 1}',
+                      style: PulseTheme.amount(c.textTertiary, size: 15),
+                    ),
+                  ),
+                  title: _oneIssuer(v.title),
+                  subtitle: [
+                    if (v.annualRewardsMinor == 0)
+                      'No rewards'
+                    else
+                      '${_signed(v.annualRewardsMinor)} rewards',
+                    if (v.annualBenefitsMinor > 0)
+                      '${_signed(v.annualBenefitsMinor)} benefits',
+                    if (v.annualFeeMinor > 0)
+                      '${_signed(v.annualFeeMinor)} fee',
+                    if (v.feeWaived) 'fee waived',
+                    if (v.estimated) 'unverified terms',
+                  ].join(' · '),
+                  // Nothing earned and nothing charged: a dash, not "AED 0".
+                  trailing: Text(
+                    v.netAnnualMinor == 0 && v.annualRewardsMinor == 0
+                        ? '–'
+                        : _signed(v.netAnnualMinor),
+                    style: PulseTheme.amount(
+                      v.netAnnualMinor < 0
+                          ? c.negative
+                          : v.netAnnualMinor == 0
+                          ? c.textTertiary
+                          : c.textPrimary,
+                    ),
                   ),
                 ),
-                title: v.title,
-                subtitle: [
-                  '${_signed(v.annualRewardsMinor)} rewards',
-                  if (v.annualBenefitsMinor > 0)
-                    '${_signed(v.annualBenefitsMinor)} benefits',
-                  if (v.annualFeeMinor > 0) '${_signed(v.annualFeeMinor)} fee',
-                  if (v.feeWaived) 'fee waived',
-                  if (v.estimated) 'unverified terms',
-                ].join(' · '),
-                trailing: Text(
-                  _signed(v.netAnnualMinor),
-                  style: PulseTheme.amount(
-                    v.netAnnualMinor < 0 ? c.negative : c.textPrimary,
-                  ),
-                ),
-              ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }
+}
+
+/// "Tabby Tabby Card" → "Tabby Card": a card whose name already starts
+/// with its issuer is not named twice.
+String _oneIssuer(String title) {
+  final w = title.split(' ');
+  return w.length > 1 && w[0].toLowerCase() == w[1].toLowerCase()
+      ? w.skip(1).join(' ')
+      : title;
 }
 
 String _host(String url) =>

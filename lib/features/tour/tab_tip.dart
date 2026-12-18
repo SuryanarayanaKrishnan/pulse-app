@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -72,6 +73,76 @@ class TabTip extends ConsumerStatefulWidget {
 class _TabTipState extends ConsumerState<TabTip> {
   late final TipController _ctl = ref.read(tipControllerProvider.notifier);
   late final TipTab _tab = widget.tab;
+  Timer? _reveal;
+  bool _routed = false;
+
+  /// The tip docks above the tab bar and the page above it shrinks, so on
+  /// a small phone or at large text the thing it points at can end up
+  /// below the fold, behind the tip. Once the dock has made its room,
+  /// scroll just enough that the marked thing comes into view above it. It
+  /// looks again a few times while the tip is up, since the page may still
+  /// be filling in (cards and payments load after the tip is due), and
+  /// stops for good at the first touch: the page never moves under a
+  /// finger or while the "+" menu is open.
+  void _revealWhenShown(TipState? prev, TipState next) {
+    if (next.shown != _tab || prev?.shown == _tab) return;
+    _stopReveal();
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onAnyPointer);
+    _routed = true;
+    var tries = 0;
+    _reveal = Timer.periodic(Motion.base + const Duration(milliseconds: 80), (
+      _,
+    ) {
+      if (!mounted ||
+          ++tries > 5 ||
+          ref.read(tipControllerProvider).shown != _tab) {
+        _stopReveal();
+        return;
+      }
+      _revealOnce();
+    });
+  }
+
+  void _onAnyPointer(PointerEvent e) {
+    if (e is PointerDownEvent) _stopReveal();
+  }
+
+  void _stopReveal() {
+    _reveal?.cancel();
+    _reveal = null;
+    if (_routed) {
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onAnyPointer);
+      _routed = false;
+    }
+  }
+
+  void _revealOnce() {
+    final view = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final me = context.findRenderObject();
+    if (view is! RenderBox || me is! RenderBox) return;
+    if (!view.hasSize || !me.hasSize || !me.attached) return;
+    final port = view.localToGlobal(Offset.zero) & view.size;
+    final mine = me.localToGlobal(Offset.zero) & me.size;
+    // Mostly in view already (Home's number card, whose number is at its
+    // top): leave the page where it is. Only a target the dock has pushed
+    // (mostly) out of sight is brought up.
+    final shown = mine.intersect(port);
+    final seen = shown.isEmpty || shown.height < 0 ? 0.0 : shown.height;
+    final need = mine.height < port.height ? mine.height : port.height;
+    if (seen >= need * .6) return;
+    Scrollable.ensureVisible(
+      context,
+      // Fits: just bring its bottom up above the tip. Taller than the room
+      // left: bring its top, where the title or number is, into view.
+      alignmentPolicy: mine.height <= port.height
+          ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+          : ScrollPositionAlignmentPolicy.explicit,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : Motion.base,
+      curve: Motion.curve,
+    );
+  }
 
   @override
   void initState() {
@@ -84,6 +155,7 @@ class _TabTipState extends ConsumerState<TabTip> {
 
   @override
   void dispose() {
+    _stopReveal();
     final c = _ctl;
     final t = _tab;
     Future.microtask(() {
@@ -97,13 +169,16 @@ class _TabTipState extends ConsumerState<TabTip> {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-    behavior: HitTestBehavior.translucent,
-    onPointerDown: (_) {
-      if (ref.read(tipControllerProvider).shown == _tab) _ctl.hide();
-    },
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    ref.listen(tipControllerProvider, _revealWhenShown);
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) {
+        if (ref.read(tipControllerProvider).shown == _tab) _ctl.hide();
+      },
+      child: widget.child,
+    );
+  }
 }
 
 /// Hosts the app body and, when a tip is due, a slim card between the body
@@ -309,14 +384,18 @@ class _TipCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(
-                            // Capped so at the largest system text the tip
-                            // stays a strip above the tabs instead of
-                            // covering the screen; it is also read aloud.
+                            // Capped so at large system text the tip stays
+                            // a slim strip above the tabs and the page keeps
+                            // its room; it is also read aloud in full.
                             child: Text(
                               text,
                               textScaler: MediaQuery.textScalerOf(context)
-                                  .clamp(maxScaleFactor: 1.6),
-                              style: context.tt.bodyMedium!.copyWith(color: fg),
+                                  .clamp(maxScaleFactor: 1.3),
+                              style: context.tt.bodySmall!.copyWith(
+                                color: fg,
+                                fontSize: 14,
+                                height: 1.3,
+                              ),
                             ),
                           ),
                           const SizedBox(width: Space.md),

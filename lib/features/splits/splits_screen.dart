@@ -68,87 +68,7 @@ class SplitsScreen extends ConsumerWidget {
                     final friends =
                         ref.watch(splitFriendsProvider).value ?? const [];
                     if (list.isEmpty && friends.isEmpty) {
-                      return EmptyState(
-                        icon: Icons.people_outline_rounded,
-                        title: 'Nothing split yet',
-                        message:
-                            'Split a bill with a person or a group. Pulse '
-                            'keeps who owes whom straight, until it is '
-                            'settled.',
-                        action: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // A labelled example of the consequence, so the
-                            // first group is created knowing what it gives.
-                            SurfaceCard(
-                              key: const Key('splits_example'),
-                              color: context.pc.tabWash(PulseTab.splits),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.lg,
-                                vertical: Space.md,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  MemberAvatar(null, name: 'Priya'),
-                                  const SizedBox(width: Space.sm),
-                                  Flexible(
-                                    child: Text(
-                                      'Example: Priya owes you AED 120',
-                                      style: context.tt.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: Space.lg),
-                            PrimaryButton(
-                              key: const Key('splits-empty-add'),
-                              label: 'Add expense',
-                              icon: Icons.add_rounded,
-                              expand: false,
-                              onPressed: () => showPulseSheet<void>(
-                                context,
-                                full: true,
-                                builder: (_) => AddSplitSheet(groups: list),
-                              ),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            TextAction(
-                              'Split a payment',
-                              key: const Key('splits-from-transaction'),
-                              onTap: () => showSplitFromTransaction(context),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            TextAction(
-                              'Someone paid for me',
-                              key: const Key('splits-someone-paid'),
-                              onTap: () => showPulseSheet<void>(
-                                context,
-                                full: true,
-                                builder: (_) => AddSplitSheet(
-                                  groups: list,
-                                  someoneElsePaid: true,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            TextAction(
-                              'Create group',
-                              key: const Key('splits-create-group'),
-                              onTap: () => showCreateGroupSheet(context),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            TextAction(
-                              "Join a friend's group",
-                              key: const Key('splits-join'),
-                              onTap: () => showJoinGroupSheet(context),
-                            ),
-                          ],
-                        ),
-                      );
+                      return _SplitsEmpty(groups: list);
                     }
                     return _Body(list);
                   },
@@ -157,6 +77,167 @@ class SplitsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Splits before anything is split: what it does in one line, the two ways
+/// to share (with a person, or in a group), and one clear first step. The
+/// other ways in stay one tap away underneath, quieter.
+class _SplitsEmpty extends ConsumerWidget {
+  const _SplitsEmpty({required this.groups});
+  final List<SplitGroup> groups;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final wash = c.tabWash(PulseTab.splits);
+    Widget way({
+      required Key key,
+      required IconData icon,
+      required String title,
+      required String line,
+      required String action,
+      required VoidCallback onTap,
+    }) => Semantics(
+      button: true,
+      label: '$title. $line. $action',
+      excludeSemantics: true,
+      child: Pressable(
+        key: key,
+        onTap: onTap,
+        scale: 0.99,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.sm),
+          child: Row(
+            children: [
+              IconWell(icon, color: c.tabAccent(PulseTab.splits)),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: context.tt.bodyLarge?.copyWith(
+                        color: c.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(line, style: context.tt.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              Text(
+                action,
+                style: context.tt.labelLarge?.copyWith(color: c.accent),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Padding(
+      key: const Key('splits_empty'),
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.xl,
+        Space.gutter,
+        Space.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(Icons.people_outline_rounded, color: c.textTertiary, size: 40),
+          const SizedBox(height: Space.md),
+          Text(
+            'Nothing split yet',
+            style: context.tt.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.xs),
+          // What Splits does, in one line.
+          Text(
+            'Share a cost. Pulse tracks who owes whom.',
+            key: const Key('splits_empty_line'),
+            style: context.tt.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.lg),
+          // The two ways to share, each a tap to start it.
+          SurfaceCard(
+            key: const Key('splits_ways'),
+            color: wash,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.lg,
+              vertical: Space.sm,
+            ),
+            child: Column(
+              children: [
+                way(
+                  key: const Key('splits-empty-person'),
+                  icon: Icons.person_outline_rounded,
+                  title: 'With a person',
+                  line: 'One bill with a friend, no group needed',
+                  action: 'Add',
+                  onTap: () => showAddPersonSheet(context, ref),
+                ),
+                way(
+                  key: const Key('splits-create-group'),
+                  icon: Icons.groups_outlined,
+                  title: 'In a group',
+                  line: 'A flat, a trip or office lunches',
+                  action: 'Create',
+                  onTap: () => showCreateGroupSheet(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          Center(
+            child: PrimaryButton(
+              key: const Key('splits-empty-add'),
+              label: 'Add expense',
+              icon: Icons.add_rounded,
+              expand: false,
+              onPressed: () => showPulseSheet<void>(
+                context,
+                full: true,
+                builder: (_) => AddSplitSheet(groups: groups),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          // The other ways in, quieter and side by side.
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Space.lg,
+            children: [
+              TextAction(
+                'Split a payment',
+                key: const Key('splits-from-transaction'),
+                onTap: () => showSplitFromTransaction(context),
+              ),
+              TextAction(
+                'Someone paid for me',
+                key: const Key('splits-someone-paid'),
+                onTap: () => showPulseSheet<void>(
+                  context,
+                  full: true,
+                  builder: (_) =>
+                      AddSplitSheet(groups: groups, someoneElsePaid: true),
+                ),
+              ),
+              TextAction(
+                "Join a friend's group",
+                key: const Key('splits-join'),
+                onTap: () => showJoinGroupSheet(context),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

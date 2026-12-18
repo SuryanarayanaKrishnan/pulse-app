@@ -54,9 +54,14 @@ class _RankedCardsScreenState extends ConsumerState<RankedCardsScreen> {
             sort: _sort,
             payday: ref.watch(payCycleProvider).value?.payday ?? 1,
           );
+          // No card spending this month yet: every figure would read AED 0
+          // or 0%, and "Fee > rewards" or "Underused" would be judged on
+          // nothing. Say so in words instead, and keep the cards listed.
+          final noSpend = ranked.every((s) => s.spend <= 0);
           final warnings = [
-            for (final s in ranked)
-              if (s.warning != null) s,
+            if (!noSpend)
+              for (final s in ranked)
+                if (s.warning != null) s,
           ];
           return ListView(
             padding: const EdgeInsets.only(bottom: Space.xxxl),
@@ -76,11 +81,27 @@ class _RankedCardsScreenState extends ConsumerState<RankedCardsScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-                child: Text(switch (_sort) {
-                  CardSort.use => 'Share of your card spending this month.',
-                  CardSort.rewards => 'Rewards earned this month, after caps.',
-                  CardSort.returns => 'Rewards minus a month of the annual fee, as a share of spend.',
-                }, style: context.tt.bodyMedium),
+                child: list.isEmpty
+                    ? Text(
+                        'No cards yet. Add your cards and this compares '
+                        'them by what you spend and earn.',
+                        key: const Key('ranked_no_cards'),
+                        style: context.tt.bodyMedium,
+                      )
+                    : noSpend
+                    ? Text(
+                        'Not enough spending yet. Pay with your cards this '
+                        'month and they rank here.',
+                        key: const Key('ranked_no_spend'),
+                        style: context.tt.bodyMedium,
+                      )
+                    : Text(switch (_sort) {
+                        CardSort.use =>
+                          'Share of your card spending this month.',
+                        CardSort.rewards =>
+                          'Rewards earned this month, after caps.',
+                        CardSort.returns => 'Rewards minus a month of the annual fee, as a share of spend.',
+                      }, style: context.tt.bodyMedium),
               ),
               const SizedBox(height: Space.sm),
               PulseSwitcher(
@@ -90,7 +111,8 @@ class _RankedCardsScreenState extends ConsumerState<RankedCardsScreen> {
                   children: [
                     for (final (i, s) in ranked.indexed)
                       _StandingRow(
-                        rank: i + 1,
+                        // Nothing spent: no order to show.
+                        rank: noSpend ? null : i + 1,
                         s: s,
                         sort: _sort,
                         onTap: () =>
@@ -161,7 +183,7 @@ class _StandingRow extends StatelessWidget {
     required this.sort,
     required this.onTap,
   });
-  final int rank;
+  final int? rank;
   final CardStanding s;
   final CardSort sort;
   final VoidCallback onTap;
@@ -169,17 +191,32 @@ class _StandingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final (value, color) = switch (sort) {
-      CardSort.use => ('${(s.share * 100).round()}%', c.textPrimary),
-      CardSort.rewards => (Money.aed(s.rewards), c.positive),
-      CardSort.returns => (
-        '${s.netReturnPct >= 0 ? '' : '−'}${s.netReturnPct.abs().toStringAsFixed(1)}%',
-        s.netReturnPct < 0 ? c.negative : c.textPrimary,
-      ),
-    };
+    // A card not used this month has no share, rewards or return to show:
+    // a dash, not "AED 0" or "0%".
+    final unused = s.spend <= 0;
+    final (value, color) = unused
+        ? ('–', c.textTertiary)
+        : switch (sort) {
+            CardSort.use => ('${(s.share * 100).round()}%', c.textPrimary),
+            CardSort.rewards =>
+              s.rewards <= 0
+                  ? ('–', c.textTertiary)
+                  : (Money.aed(s.rewards), c.positive),
+            CardSort.returns => (
+              '${s.netReturnPct >= 0 ? '' : '−'}${s.netReturnPct.abs().toStringAsFixed(1)}%',
+              s.netReturnPct < 0 ? c.negative : c.textPrimary,
+            ),
+          };
     final detail = [
-      '${Money.aed(s.spend, decimals: false)} spent',
-      '${Money.aed(s.rewards, decimals: false)} earned',
+      if (unused)
+        'Not used this month'
+      else ...[
+        '${Money.aed(s.spend, decimals: false)} spent',
+        if (s.rewards <= 0)
+          'no rewards'
+        else
+          '${Money.aed(s.rewards, decimals: false)} earned',
+      ],
       if (s.card.annualFee > 0)
         '${Money.aed(s.card.annualFee, decimals: false)} fee'
       else
@@ -192,7 +229,7 @@ class _StandingRow extends StatelessWidget {
           SizedBox(
             width: 24,
             child: Text(
-              '$rank',
+              rank == null ? '' : '$rank',
               style: PulseTheme.amount(c.textTertiary, size: 15),
             ),
           ),
@@ -216,7 +253,7 @@ class _StandingRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(value, style: PulseTheme.amount(color)),
-          if (s.feeNotCovered || s.underused)
+          if (!unused && (s.feeNotCovered || s.underused))
             Text(
               s.feeNotCovered ? 'Fee > rewards' : 'Underused',
               style: context.tt.labelSmall!.copyWith(color: c.warning),
