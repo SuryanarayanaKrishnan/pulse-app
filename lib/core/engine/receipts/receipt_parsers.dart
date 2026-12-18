@@ -199,6 +199,26 @@ String? _findOrderId(Iterable<String> texts) {
   return null;
 }
 
+final _txnNoRe = RegExp(
+  r'\b(?:transaction|txn|payment|receipt)\s*(?:no\.?|number|id|#|ref(?:erence)?)\s*[:#.\-]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{5,})\b',
+  caseSensitive: false,
+);
+
+/// A payment's own reference when the email has no order number
+/// ("Transaction No 123456789", also with the value on the next line, as an
+/// HTML table puts it). The same payment's copy in a second mailbox carries
+/// the same one, so it is never counted twice.
+String? _findTxnNo(String subject, List<String> lines) {
+  for (var i = -1; i < lines.length; i++) {
+    final t = i < 0
+        ? subject
+        : (i + 1 < lines.length ? '${lines[i]} ${lines[i + 1]}' : lines[i]);
+    final m = _txnNoRe.firstMatch(t);
+    if (m != null) return m.group(1)!.toUpperCase();
+  }
+  return null;
+}
+
 const _months = {
   'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
   'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12, //
@@ -578,6 +598,24 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
       evidence &&
       !promo &&
       (d.kind != MailKind.notTransaction || !_hardNo(d));
+  // Sure enough to book as a payment when no card charge shows up: the
+  // detector itself read a purchase with its total from a named shop, and
+  // the email says it was paid. One that also speaks of a charge to come
+  // may be a reminder, and an invoice that names a due date may be a bill
+  // still to pay: those are asked about, never booked by themselves.
+  final paidPurchase =
+      d.kind.isSpend &&
+      d.paid &&
+      !d.upcoming &&
+      (d.kind != MailKind.invoice || d.dueDate == null);
+  final namedShop =
+      d.merchant.trim().isNotEmpty && d.merchant.toLowerCase() != 'unknown';
+  final sure =
+      !never &&
+      byDetector &&
+      paidPurchase &&
+      namedShop &&
+      RegExp(r'^[A-Z]{3}$').hasMatch(currency);
   return ParsedReceipt(
     messageId: m.id,
     kind: MerchantKind.other,
@@ -585,7 +623,7 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
         ? ReceiptStage.confirmed
         : ReceiptStage.unknown,
     merchantName: d.merchant,
-    orderId: _findOrderId(lines),
+    orderId: _findOrderId(lines) ?? _findTxnNo(m.subject, lines),
     totalMinor: total,
     subtotalMinor: s.subtotal,
     currency: currency,
@@ -609,6 +647,7 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
         ? MailKind.receipt.wire
         : d.kind.wire,
     dueDate: d.dueDate,
+    sure: sure,
   );
 }
 
@@ -640,6 +679,15 @@ ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
     kind = d.kind.wire;
   }
   final total = r.totalMinor ?? (refund ? d.amountMinor : null);
+  // A layout checked against real email is sure of its total; the others
+  // (synthetic Talabat and Careem layouts) only when the any-sender
+  // detector read the same paid total.
+  final sure =
+      !refund &&
+      r.stage == ReceiptStage.confirmed &&
+      r.totalMinor != null &&
+      (r.verified ||
+          (d.kind.isSpend && d.amountMinor == r.totalMinor && d.paid));
   return ParsedReceipt(
     messageId: r.messageId,
     kind: r.kind,
@@ -662,6 +710,7 @@ ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
     when: r.when,
     mailKind: kind,
     dueDate: d.dueDate,
+    sure: sure,
   );
 }
 

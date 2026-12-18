@@ -18,6 +18,7 @@ FoundSource foundSourceOf(TxSource s) => switch (s) {
   TxSource.walletNotification ||
   TxSource.applePayShortcut => FoundSource.wallet,
   TxSource.email => FoundSource.email,
+  TxSource.emailReceipt => FoundSource.receipt,
   TxSource.manual => FoundSource.manual,
 };
 

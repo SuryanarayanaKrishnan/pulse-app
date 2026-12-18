@@ -9,6 +9,9 @@ enum TxSource {
   walletNotification('Wallet', Icons.account_balance_wallet_rounded, true),
   applePayShortcut('Apple Pay', Icons.apple, true),
   email('Email', Icons.mail_rounded, true),
+
+  /// A shop's receipt email booked before any card charge for it arrived.
+  emailReceipt('Receipt email', Icons.receipt_long_rounded, true),
   manual('Manual', Icons.edit_rounded, false);
 
   const TxSource(this.label, this.icon, this.automatic);

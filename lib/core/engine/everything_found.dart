@@ -17,6 +17,10 @@ import 'dates.dart';
 /// chips) — the provenance no single-source competitor can show.
 enum FoundSource {
   email('Email'),
+
+  /// A shop's own receipt email (not the bank's): booked when no card
+  /// charge for it arrived.
+  receipt('Receipt'),
   sms('SMS'),
   wallet('Wallet'),
   voice('Voice'),
@@ -32,6 +36,7 @@ enum FoundSource {
   /// names return null rather than guessing a provenance.
   static FoundSource? fromWire(String? s) => switch (s) {
     'email' => FoundSource.email,
+    'email_receipt' => FoundSource.receipt,
     'sms' || 'notification' => FoundSource.sms,
     'wallet' ||
     'walletNotification' ||

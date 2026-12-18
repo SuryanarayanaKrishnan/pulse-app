@@ -236,6 +236,7 @@ class _Summary extends StatelessWidget {
 
 IconData foundSourceIcon(FoundSource s) => switch (s) {
   FoundSource.email => Icons.mail_rounded,
+  FoundSource.receipt => Icons.receipt_long_rounded,
   FoundSource.sms => Icons.sms_rounded,
   FoundSource.wallet => Icons.account_balance_wallet_rounded,
   FoundSource.voice => Icons.mic_rounded,

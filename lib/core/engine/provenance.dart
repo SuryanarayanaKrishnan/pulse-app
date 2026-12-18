@@ -34,6 +34,7 @@ Sureness surenessOf(double confidence) {
 String sourceNoun(FoundSource s) => switch (s) {
   FoundSource.sms => 'a bank text',
   FoundSource.email => 'an email',
+  FoundSource.receipt => "the shop's receipt email",
   FoundSource.statement => 'your statement',
   FoundSource.wallet => 'a wallet tap',
   FoundSource.voice => 'what you said',
@@ -47,6 +48,7 @@ const _trustOrder = [
   FoundSource.statement,
   FoundSource.sms,
   FoundSource.email,
+  FoundSource.receipt,
   FoundSource.wallet,
   FoundSource.imported,
   FoundSource.voice,

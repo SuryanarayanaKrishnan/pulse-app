@@ -3,14 +3,17 @@ import 'package:drift/drift.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/mail_detector.dart' show MailKind;
 import '../../core/engine/receipts/mail_renewals.dart';
+import '../../core/engine/receipts/receipt_booking.dart';
 import '../../core/engine/receipts/receipt_category.dart';
 import '../../core/engine/receipts/receipt_inbox.dart';
 import '../../core/engine/receipts/receipt_matcher.dart';
 import '../../core/engine/receipts/receipt_models.dart';
 import '../../core/engine/receipts/receipt_parsers.dart';
 import '../../core/engine/receipts/receipt_source.dart';
+import '../../core/engine/types.dart' show TxnSource;
 import 'database.dart';
 import 'gmail_lookback.dart' show mailLookbackDays;
+import 'ingest_pipeline.dart';
 import '../../core/utils/app_clock.dart';
 
 class ReceiptScanResult {
@@ -19,9 +22,13 @@ class ReceiptScanResult {
     this.held = 0,
     this.ignored = 0,
     this.upcoming = 0,
+    this.booked = 0,
     this.skipped = false,
   });
   final int matched, held, ignored;
+
+  /// Receipts booked as payments of their own: no card charge came for them.
+  final int booked;
 
   /// Renewal reminders read this run (#511): they feed Subscriptions, never
   /// spending.
@@ -32,7 +39,12 @@ class ReceiptScanResult {
 }
 
 /// Links receipt emails to card charges already on this phone and enriches
-/// them. It never creates a transaction: a receipt with no charge waits, and
+/// them. A receipt from any shop whose card charge never shows up (an online
+/// Apple Pay payment, a card that sends no alert) is still a payment: a sure
+/// one is booked by itself after [receiptBookAfter] through the [pipeline]
+/// (source `email_receipt`), and a later card text, tap, bank email or
+/// statement line merges into it. One Pulse is unsure of is asked about in
+/// Review ("Did you pay this?"); one with no amount waits for its charge and
 /// after [holdDays] is offered for review. Email bodies are parsed and
 /// dropped; only extracted fields are kept (held receipts in `app_settings`,
 /// which never syncs; link and notes on the transaction row).
@@ -41,6 +53,7 @@ class ReceiptService {
     required this.db,
     required this.source,
     required this.analytics,
+    this.pipeline,
     DateTime Function()? now,
     this.lookbackBudget = defaultLookbackBudget,
   }) : _now = now ?? AppClock.now;
@@ -48,6 +61,10 @@ class ReceiptService {
   final PulseDatabase db;
   final ReceiptSource source;
   final Analytics analytics;
+
+  /// Books a receipt with no card charge as a payment. Null: nothing is
+  /// booked, receipts only link or wait (as before).
+  final IngestPipeline? pipeline;
   final DateTime Function() _now;
 
   /// Most messages the look-back reads in one scan.
@@ -122,6 +139,7 @@ class ReceiptService {
           currency: t.currency,
           linked: t.receiptRef != null,
           isDebit: t.direction == 'debit',
+          fromReceipt: t.sources == receiptOnlySourcesJson,
         ),
     ];
   }
@@ -182,7 +200,8 @@ class ReceiptService {
     var renewals = decodeRenewals(await db.setting(upcomingKey));
     for (final m in messages) {
       final r = parseReceipt(m);
-      if (inbox.seen(r)) continue;
+      // A receipt held before Pulse recorded how sure it is is read again.
+      if (inbox.seen(r) && !inbox.heldFromBefore(r.messageId)) continue;
       // "Will renew on 15 Jan" is a charge that has not happened: it goes
       // to Subscriptions as upcoming, never to spending or Review (#511).
       if (r.mailKind == MailKind.renewalReminder.wire) {
@@ -225,7 +244,8 @@ class ReceiptService {
                     (r.orderId == null ||
                         x.orderId == null ||
                         r.orderId == x.orderId) &&
-                    x.when.difference(r.when).abs() <= _resendWindow(x, r))),
+                    x.when.difference(r.when).abs() <=
+                        resendWindow(x.mailKind, r.mailKind))),
       );
       if (resend) {
         inbox.markDone(r);
@@ -235,15 +255,20 @@ class ReceiptService {
       incoming.add(r);
     }
     // Held receipts get another try: their charge may have posted since.
-    final retry = [for (final h in inbox.held) h.receipt];
-    var matched = 0, held = 0;
+    final reread = {for (final r in incoming) r.messageId};
+    final retry = [
+      for (final h in inbox.held)
+        if (!reread.contains(h.receipt.messageId)) h.receipt,
+    ];
+    var matched = 0, held = 0, booked = 0;
     final charges = await _charges(
       (reachedTo.isBefore(since) ? reachedTo : since).subtract(
         const Duration(days: refundMatchWindowDays),
       ),
     );
     for (final r in [...retry, ...incoming]) {
-      final res = matchReceipt(r, charges);
+      final pool = chargesForReceipt(r, charges);
+      final res = matchReceipt(r, pool);
       if (stale.contains(r.messageId) &&
           (res.kind == MatchKind.none || res.kind == MatchKind.ambiguous)) {
         // A receipt from more than six months ago with no charge to link:
@@ -268,6 +293,7 @@ class ReceiptService {
               currency: c.currency,
               linked: true,
               isDebit: c.isDebit,
+              fromReceipt: c.fromReceipt,
             );
             analytics.track(AnalyticsEvent.receiptMatched(r.kind.name));
           }
@@ -283,8 +309,52 @@ class ReceiptService {
             ambiguousWith: [for (final c in res.candidates) c.id],
           );
         case MatchKind.none:
-          if (!inbox.held.any((h) => h.receipt.messageId == r.messageId))
-            held++;
+          final isNew = !inbox.held.any(
+            (h) => h.receipt.messageId == r.messageId,
+          );
+          // A purchase with a total that waited long enough for its card
+          // charge: book it, or ask when Pulse is unsure.
+          // Without a pipeline nothing can be booked or added: wait as before.
+          if (pipeline != null &&
+              receiptWorthAsking(r) &&
+              receiptWaitedEnough(r, now)) {
+            final lookalikes = lookalikeCharges(r, pool);
+            if (receiptBookable(r) && lookalikes.isEmpty) {
+              final (txId, covered) = await _book(r, now);
+              if (txId != null) {
+                booked++;
+                inbox.markDone(r);
+                charges.add(
+                  Charge(
+                    id: txId,
+                    amountMinor: r.totalMinor!,
+                    postedAt: r.when,
+                    merchant: r.merchantName,
+                    cardLast4: r.cardLast4,
+                    currency: r.currency,
+                    linked: true,
+                    fromReceipt: true,
+                  ),
+                );
+                continue;
+              }
+              if (covered) {
+                // The person's own sheet already records those days.
+                inbox.markDone(r);
+                ignored++;
+                continue;
+              }
+            }
+            if (isNew) held++;
+            inbox.hold(
+              r,
+              _heldSince(inbox, r, now),
+              ambiguousWith: [for (final c in lookalikes) c.id],
+              ask: true,
+            );
+            continue;
+          }
+          if (isNew) held++;
           inbox.hold(r, _heldSince(inbox, r, now));
       }
     }
@@ -303,23 +373,60 @@ class ReceiptService {
       held: held,
       ignored: ignored,
       upcoming: upcoming,
+      booked: booked,
     );
+  }
+
+  /// Books [r] as a payment of its own through the ingest pipeline, which
+  /// files it on the card the receipt names (or "Card not known"),
+  /// categorises it like any payment and still folds it into a payment the
+  /// ledger already has. Returns the payment's id, or whether the days are
+  /// already covered by the person's own import (then nothing is added).
+  Future<(String?, bool)> _book(ParsedReceipt r, DateTime now) async {
+    final p = pipeline;
+    final total = r.totalMinor;
+    if (p == null || total == null || total <= 0) return (null, false);
+    final out = await p.ingest(
+      IngestInput(
+        channel: TxnSource.emailReceipt,
+        externalId: 'receipt:${r.messageId}',
+        receivedAt: r.when,
+        // Older than a day: no "Logged" banner, and a stretch the person
+        // brought in from a sheet keeps its own record.
+        historic: now.difference(r.when) > const Duration(days: 1),
+        fields: IngestFields(
+          amountMinor: total,
+          currency: r.currency.toUpperCase(),
+          merchant: r.merchantName,
+          last4: r.cardLast4,
+          postedAt: r.when,
+        ),
+      ),
+    );
+    final id = out.transactionId;
+    if (id == null) return (null, out.reason == 'covered_by_import');
+    await _apply(id, r);
+    return (id, false);
+  }
+
+  /// The person said they paid a receipt Pulse asked about: book it now.
+  /// False when it is gone or has no amount.
+  Future<bool> addHeld(String messageId) async {
+    final inbox = await _load();
+    final h = inbox.held
+        .where((h) => h.receipt.messageId == messageId)
+        .firstOrNull;
+    if (h == null || !h.receipt.hasAmount || h.receipt.isRefund) return false;
+    final (id, _) = await _book(h.receipt, _now());
+    if (id == null) return false;
+    inbox.markDone(h.receipt);
+    await _save(inbox);
+    return true;
   }
 
   bool _fetchComplete() {
     final s = source;
     return s is! PartialReceiptSource || s.lastFetchComplete;
-  }
-
-  /// How far apart two emails about the same payment may arrive. A shop's
-  /// receipt and its "subscription renewed" note (or the same receipt in
-  /// two mailboxes) can be a day apart; two ordinary receipts for the same
-  /// amount minutes apart are a resend.
-  static Duration _resendWindow(ParsedReceipt a, ParsedReceipt b) {
-    const slow = {'subscription_renewal', 'invoice'};
-    return slow.contains(a.mailKind) || slow.contains(b.mailKind)
-        ? const Duration(hours: 36)
-        : const Duration(minutes: 10);
   }
 
   DateTime _heldSince(ReceiptInbox i, ParsedReceipt r, DateTime now) =>

@@ -7,6 +7,8 @@ import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' as dd;
 import '../../core/engine/institutions.dart';
 import '../../core/engine/own_transfers.dart' show mergedIntoTagPrefix;
+import '../../core/engine/receipts/receipt_booking.dart';
+import '../../core/engine/receipts/receipt_matcher.dart' show Charge;
 import '../../core/engine/salary.dart';
 import '../../core/engine/statement_parser.dart';
 import '../../core/engine/superapps.dart';
@@ -276,6 +278,64 @@ Future<StatementTxnResult> importStatementTransactions(
     for (final m in matches) m.lineIndex: candidates[m.txnIndex],
   };
 
+  // Payments booked from a shop's receipt alone (no card text or tap came
+  // for them) are this card's lines too: on this card when the receipt
+  // named it, on "Card not known" when it named none. The bank's line text
+  // can differ from the shop's name ("DUBAI PAY" for Salik) and the receipt
+  // may be in another currency, so they are matched as a receipt is to a
+  // charge, and each one is claimed by one line at most.
+  final unknown = await pipeline.unknownCard();
+  final receiptRows =
+      await (db.select(db.transactions)..where(
+            (t) =>
+                t.accountId.isIn([acct.id, ?unknown?.id]) &
+                t.deletedAt.isNull() &
+                t.sources.equals(receiptOnlySourcesJson) &
+                t.direction.equals('debit') &
+                t.postedAt.isBetweenValues(
+                  atDate(first.addDays(-dd.dateWindowDays - 1)),
+                  atDate(last.addDays(dd.dateWindowDays + 1)),
+                ),
+          ))
+          .get();
+  final fromReceipt = <String>{};
+  if (receiptRows.isNotEmpty) {
+    final claimed = {for (final t in matchOf.values) t.id};
+    final fits = <(double, int, TxRow)>[];
+    for (var n = 0; n < lines.length; n++) {
+      if (matchOf.containsKey(n)) continue;
+      final l = lines[n];
+      if (l.direction != Direction.debit) continue;
+      for (final t in receiptRows) {
+        if (claimed.contains(t.id)) continue;
+        final s = receiptRowFit(
+          merchant: t.merchantNormalized ?? t.merchantRaw ?? '',
+          amountMinor: t.amountMinor,
+          currency: t.currency,
+          at: t.postedAt,
+          charge: Charge(
+            id: '',
+            amountMinor: l.amountMinor,
+            // The line's day; noon so a day either side reads as one day.
+            postedAt: atDate(l.postedOn).add(const Duration(hours: 12)),
+            merchant: l.description,
+            currency: parsed.currency,
+          ),
+        );
+        if (s != null) fits.add((s, n, t));
+      }
+    }
+    fits.sort((a, b) => b.$1.compareTo(a.$1));
+    for (final (_, n, t) in fits) {
+      if (matchOf.containsKey(n) || claimed.contains(t.id)) continue;
+      matchOf[n] = t;
+      claimed.add(t.id);
+    }
+  }
+  for (final t in [...matchOf.values]) {
+    if (t.sources == receiptOnlySourcesJson) fromReceipt.add(t.id);
+  }
+
   final resolver = await pipeline.categoryResolver();
   final cats = await db.select(db.categories).get();
   final systemId = {
@@ -323,10 +383,22 @@ Future<StatementTxnResult> importStatementTransactions(
               if (t != guessTag) t,
           ];
         }
+        // A payment booked from the shop's receipt alone becomes this card's
+        // line: on this card, and in the bank's own figure when both are in
+        // the statement's currency (a tip or fee the receipt left out).
+        final receiptOnly = fromReceipt.contains(m.id);
+        final sameCurrency = m.currency == parsed.currency;
         await (db.update(
           db.transactions,
         )..where((t) => t.id.equals(m.id))).write(
           TransactionsCompanion(
+            accountId: receiptOnly ? Value(acct.id) : const Value.absent(),
+            amountMinor: receiptOnly && sameCurrency
+                ? Value(l.amountMinor)
+                : const Value.absent(),
+            source: receiptOnly
+                ? Value(TxnSource.statement.wire)
+                : const Value.absent(),
             sources: Value(jsonEncode(sources)),
             statementId: Value(statementId),
             statementLocked: const Value(true),
