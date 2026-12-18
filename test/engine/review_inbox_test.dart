@@ -31,6 +31,25 @@ DupCandidate c(
 
 void main() {
   group('findPossibleDuplicates', () {
+    test('a receipt-only payment and a same-amount card charge under an '
+        'unrelated name within 2 hours are asked about', () {
+      final pairs = findPossibleDuplicates([
+        c('r', m: 'Salik', card: 'unknown', src: 'emailReceipt'),
+        c('s', m: 'GOVT SVC 0042', min: 40),
+      ]);
+      expect(pairs, hasLength(1));
+      expect(pairs.single.toSet(), {'r', 's'});
+    });
+
+    test('a receipt-only payment and a card charge 3 hours later: '
+        'two payments, not asked', () {
+      final pairs = findPossibleDuplicates([
+        c('r', m: 'Salik', card: 'unknown', src: 'emailReceipt'),
+        c('s', m: 'GOVT SVC 0042', min: 180),
+      ]);
+      expect(pairs, isEmpty);
+    });
+
     test('same card, amount and merchant within minutes pair up', () {
       expect(findPossibleDuplicates([c('a'), c('b', min: 3)]), [
         ['a', 'b'],

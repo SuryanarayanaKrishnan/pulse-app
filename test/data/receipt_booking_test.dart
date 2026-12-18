@@ -235,6 +235,59 @@ void main() {
     expect(due.single.ambiguousWith, hasLength(1));
   });
 
+  test('receipt booked, then a same-amount card text under an unrelated '
+      'name: kept apart for the person to decide', () async {
+    source.messages.add(dubaiPay());
+    now = paidAt.add(const Duration(hours: 1));
+    expect((await svc.scan()).booked, 1);
+    final out = await pipeline.ingest(
+      IngestInput(
+        channel: TxnSource.sms,
+        sender: 'EmiratesNBD',
+        institution: 'Emirates NBD',
+        receivedAt: DateTime(2026, 12, 18, 16, 40),
+        fields: IngestFields(
+          amountMinor: 5000,
+          merchant: 'CITY FLOWERS LLC',
+          last4: '1234',
+          postedAt: DateTime(2026, 12, 18, 16, 40),
+        ),
+      ),
+    );
+    expect(out.status, isNot(IngestStatus.merged));
+    expect(await rows(), hasLength(2));
+  });
+
+  test('a stay booked to pay later, or a receipt shared in a chat, is never '
+      'booked by itself', () {
+    final payLater = parseReceipt(
+      ReceiptMessage(
+        id: 'pl',
+        from: 'Hotels <bookings@example-travel.test>',
+        subject: 'Your reservation is booked (pay later)',
+        body:
+            'Your hotel is booked. Booking 1001\nSample Hotel\n'
+            'Total: AED 812.40, due at the property\n'
+            'Nothing has been charged. You will pay the hotel directly.',
+        receivedAt: DateTime(2026, 12, 1, 9),
+      ),
+    );
+    expect(receiptBookable(payLater), isFalse);
+    final relayed = parseReceipt(
+      ReceiptMessage(
+        id: 'rl',
+        from: 'Google Chat <chat-noreply@google.com>',
+        subject: 'Sam mentioned you in Flat chat',
+        body:
+            'Sam in Flat chat:\n"here is the receipt, your share is 20.50\n'
+            'Order 1002 - Sample Grill\nTotal paid AED 61.50"\n'
+            "You're receiving this because you were mentioned.",
+        receivedAt: DateTime(2026, 12, 1, 21),
+      ),
+    );
+    expect(receiptBookable(relayed), isFalse);
+  });
+
   test('receipt first, then the statement line: one payment', () async {
     source.messages.add(dubaiPay());
     now = paidAt.add(const Duration(hours: 1));

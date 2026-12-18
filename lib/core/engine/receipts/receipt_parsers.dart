@@ -615,6 +615,7 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
       byDetector &&
       paidPurchase &&
       namedShop &&
+      !notOwnPaidPurchase(m, lines) &&
       RegExp(r'^[A-Z]{3}$').hasMatch(currency);
   return ParsedReceipt(
     messageId: m.id,
@@ -651,6 +652,37 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
   );
 }
 
+/// The email shows a purchase that is not the person's own paid payment:
+/// one booked to pay later ("nothing has been charged", "due at the
+/// property"), or someone else's receipt relayed through a chat, a mention
+/// or a forward. It may still be asked about ("Did you pay this?"), but it
+/// is never booked as a payment by itself.
+bool notOwnPaidPurchase(ReceiptMessage m, List<String> lines) {
+  final text = '${m.subject}\n${lines.join('\n')}'.toLowerCase();
+  final payLater = RegExp(
+    r"nothing (has been|was|is|will be) charged|"
+    r"(has|have|was|were) not (yet )?been charged|not (been )?charged yet|"
+    r"haven't been charged|hasn't been charged|\bpay later\b|"
+    r"due at (the )?(property|hotel|venue|check-?in)|"
+    r"pay (the hotel|at the property|at the hotel|on arrival|at check-?in)|"
+    r"you('ll| will) pay [^.\n]{0,40}directly",
+  ).hasMatch(text);
+  if (payLater) return true;
+  final from = m.from.toLowerCase();
+  final relayer = RegExp(
+    r'chat-noreply@google\.com|@slack\.com|@slackmail|@teams\.microsoft|'
+    r'@microsoft\.teams|@whatsapp|@discord(app)?\.com|@facebookmail\.com|'
+    r'@messenger\.com|@telegram',
+  ).hasMatch(from);
+  final relayed = RegExp(
+    r'mentioned you|shared (a|an|this) [a-z ]{0,20}with you|'
+    r'^\s*(fwd?|fw):|-{3,} ?forwarded message|-{3,} ?original message|'
+    r"you're receiving this because you were mentioned",
+    multiLine: true,
+  ).hasMatch(text);
+  return relayer || relayed;
+}
+
 /// Sign-in codes, failed payments and shipping updates never confirm, even
 /// when an older, looser rule would have read a total.
 bool _hardNo(MailDetection d) =>
@@ -666,7 +698,7 @@ DateTime _sameDayOr(DateTime day, DateTime receivedAt) =>
 /// Adds the detector's kind to a merchant-specific parse (noon, Talabat,
 /// Careem): their own parsers know the layout, the detector knows a refund
 /// or a renewal reminder from an order.
-ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
+ParsedReceipt _withKind(ParsedReceipt r, MailDetection d, {bool hold = false}) {
   final sold =
       r.stage == ReceiptStage.confirmed || r.stage == ReceiptStage.accepted;
   final refund = d.kind == MailKind.refund;
@@ -684,6 +716,7 @@ ParsedReceipt _withKind(ParsedReceipt r, MailDetection d) {
   // detector read the same paid total.
   final sure =
       !refund &&
+      !hold &&
       r.stage == ReceiptStage.confirmed &&
       r.totalMinor != null &&
       (r.verified ||
@@ -727,17 +760,22 @@ ParsedReceipt parseReceipt(ReceiptMessage m) {
       isHtml: m.isHtml,
     );
     final from = m.from.toLowerCase();
-    if (from.contains('noon.com')) return _withKind(_noon(m, lines), d);
+    final hold = notOwnPaidPurchase(m, lines);
+    if (from.contains('noon.com')) {
+      return _withKind(_noon(m, lines), d, hold: hold);
+    }
     if (from.contains('talabat')) {
       return _withKind(
         _marketplace(m, lines, MerchantKind.talabat, 'Talabat'),
         d,
+        hold: hold,
       );
     }
     if (from.contains('careem')) {
       return _withKind(
         _marketplace(m, lines, MerchantKind.careem, 'Careem'),
         d,
+        hold: hold,
       );
     }
     return _generic(m, lines, d);

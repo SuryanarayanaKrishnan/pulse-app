@@ -108,16 +108,34 @@ List<Charge> lookalikeCharges(ParsedReceipt r, List<Charge> charges) {
   ];
 }
 
-/// Within this, a card charge of exactly the booked amount is the booked
-/// payment even when its merchant text looks nothing like the shop's name
-/// (the gateway's or the authority's name on the card line).
+/// Within this, a card charge of exactly the booked amount under a payment
+/// gateway's name on the card line (DubaiPay, Stripe, PayPal...) is the
+/// booked payment, though it does not name the shop. Under any other
+/// unrelated name it may be a second, genuine payment, so the two stay
+/// apart and Review asks "Same payment twice?" (see review_inbox.dart).
 const exactAmountMergeWindow = Duration(hours: 2);
+
+/// Payment gateways and government payment portals that put their own name
+/// on the card line instead of the shop's or the authority's.
+final _gatewayLine = RegExp(
+  r'\b(dubai ?pay|dpay|digital dubai|smart dubai|mpay|stripe|paypal|paddle|'
+  r'checkout ?com|telr|payfort|amazon payment services|paytabs|tap payments|'
+  r'network international|network intl|ccavenue|2checkout|fastspring|'
+  r'adyen|sumup|razorpay|braintree|chargebee|lemon ?squeezy|gumroad|'
+  r'apple com ?bill|google pay(ment)?|tabby|tamara|postpay|cashew)\b',
+);
+
+/// The card line names a payment gateway rather than a shop.
+bool isGatewayLine(String merchant) => _gatewayLine.hasMatch(
+  merchant.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' '),
+);
 
 /// How well a card charge that arrived later fits a payment booked from a
 /// receipt alone ([merchant], [amountMinor] in [currency] at [at]); null
 /// when it cannot be that payment. Same rules as linking a receipt to a
 /// charge (amount or FX band, date window, merchant alike, last four
-/// digits), plus an exact amount within [exactAmountMergeWindow].
+/// digits), plus an exact amount within [exactAmountMergeWindow] when the
+/// card line names a payment gateway.
 double? receiptRowFit({
   required String merchant,
   required int amountMinor,
@@ -146,7 +164,8 @@ double? receiptRowFit({
   );
   final s = scoreCharge(r, c);
   if (s != null && s >= 0.6) return s;
-  if (charge.currency.toUpperCase() == currency.toUpperCase() &&
+  if (isGatewayLine(charge.merchant) &&
+      charge.currency.toUpperCase() == currency.toUpperCase() &&
       charge.amountMinor.abs() == amountMinor &&
       charge.postedAt.difference(at).abs() <= exactAmountMergeWindow) {
     return 0.6;
