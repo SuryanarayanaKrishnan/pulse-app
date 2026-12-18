@@ -159,6 +159,56 @@ void main() {
       expect(st.single.isShared, isTrue);
     });
 
+    test('a payment tagged to the partner counts once, not twice', () async {
+      addTearDown(() => partnerSpendSource = null);
+      final r = await withCard();
+      await r.sms(
+        'Purchase of AED 300.00 with Credit Card ending 1234 at CARREFOUR, DUBAI.',
+        id: 'own',
+        at: DateTime.utc(2026, 3, 10, 9),
+      );
+      await r.sms(
+        'Purchase of AED 120.00 with Credit Card ending 1234 at SPINNEYS, DUBAI.',
+        id: 'tagged',
+        at: DateTime.utc(2026, 3, 11, 9),
+      );
+      final txs = await r.db.select(r.db.transactions).get();
+      final tagged = txs.firstWhere((t) => t.amountMinor == 12000);
+      // The user tags the Spinneys payment to the partner.
+      await (r.db.update(r.db.transactions)
+            ..where((t) => t.id.equals(tagged.id)))
+          .write(const TransactionsCompanion(owner: Value('partner')));
+      partnerSpendSource = (id) async => id == _enbd
+          ? [
+              // This phone's own row, shared back by the household log.
+              PartnerSpend(
+                id: tagged.id,
+                at: tagged.postedAt,
+                amountMinor: 12000,
+                merchant: 'Spinneys',
+              ),
+              // The same payment as the partner's phone logged it.
+              PartnerSpend(
+                id: 'partner-phone-1',
+                at: DateTime.utc(2026, 3, 11, 10),
+                amountMinor: 12000,
+                merchant: 'Spinneys',
+              ),
+              // A different payment of the partner's: counts.
+              PartnerSpend(
+                id: 'partner-phone-2',
+                at: DateTime.utc(2026, 3, 11, 12),
+                amountMinor: 8000,
+                merchant: 'Lulu',
+              ),
+            ]
+          : [];
+      await r.repo.setPartnerHolds(_enbd, true);
+      final cards = await loadOwnedCards(r.db);
+      final st = await capStatuses(r.db, cards, const CalDate(2026, 3, 12));
+      expect(st.single.spendAed, 300 + 120 + 80);
+    });
+
     test('a single card is never marked shared', () async {
       final r = await withCard();
       final cards = await loadOwnedCards(r.db);
