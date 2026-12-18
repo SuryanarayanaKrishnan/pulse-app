@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
 
+/// A feature that opens as a sheet rather than a screen: Search runs it
+/// instead of going to [PulseFeature.route].
+enum FeatureAction { askPulse, quickAdd, scanCard }
+
 /// One place in the app a person can go to, with the words they might
 /// search for it by.
 class PulseFeature {
@@ -13,6 +17,7 @@ class PulseFeature {
     required this.route,
     required this.group,
     this.keywords = const [],
+    this.action,
   });
   final String id;
   final String title;
@@ -24,13 +29,35 @@ class PulseFeature {
   /// Extra search words ("repeat" finds Recurring, "joint" finds Household).
   final List<String> keywords;
 
+  /// Set for a sheet (Ask Pulse, Quick add, card scan); [route] is then
+  /// where that sheet lives, for anything that can only navigate.
+  final FeatureAction? action;
+
+  /// Added in the last two builds: Search shows a small "New" beside it.
+  bool get isNew => newFeatureIds.contains(id);
+
   bool matches(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    final hay = '$title $subtitle $group ${keywords.join(' ')}'.toLowerCase();
+    final hay =
+        '$title $subtitle $group ${keywords.join(' ')}${isNew ? ' new' : ''}'
+            .toLowerCase();
     return q.split(RegExp(r'\s+')).every(hay.contains);
   }
 }
+
+/// Features added in the last two builds (Dec 17 and this one). Search marks
+/// them "New"; drop ids from here once they have been out a while.
+const newFeatureIds = <String>{
+  'ask-pulse',
+  'quick-add',
+  'card-scan',
+  'benefits',
+  'subscriptions',
+  'salary-plan',
+  'roundups',
+  'household-caps',
+};
 
 /// Every feature that is not one of the five tabs. Titles match the screens
 /// they open, so what is searched for is what is found.
@@ -139,7 +166,7 @@ const pulseFeatures = <PulseFeature>[
   PulseFeature(
     id: 'household',
     title: 'Household',
-    subtitle: 'Share budgets and goals with your partner or family',
+    subtitle: 'Your partner or family: joint budget, goals, a shared card',
     icon: Icons.home_work_outlined,
     route: Routes.household,
     group: 'Together',
@@ -149,12 +176,19 @@ const pulseFeatures = <PulseFeature>[
       'couple',
       'switch',
       'shared',
+      'shared card',
+      'joint budget',
       'spouse',
+      'wife',
+      'husband',
       'family',
       'invite',
       'members',
       'family mode',
       'couple mode',
+      'cap',
+      'cashback',
+      'supplementary',
     ],
   ),
   PulseFeature(
@@ -207,7 +241,7 @@ const pulseFeatures = <PulseFeature>[
   PulseFeature(
     id: 'roundups',
     title: 'Round-ups',
-    subtitle: 'Tally the change from card payments towards a goal',
+    subtitle: 'Tally the change from card payments towards a goal, in Goals',
     icon: Icons.savings_outlined,
     route: Routes.goals,
     group: 'Money',
@@ -332,7 +366,15 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.palette_outlined,
     route: '/settings/look',
     group: 'Settings',
-    keywords: ['appearance', 'dark', 'light', 'sage', 'stone', 'currency'],
+    keywords: [
+      'appearance',
+      'dark',
+      'light',
+      'sage',
+      'stone',
+      'currency',
+      'quick button',
+    ],
   ),
   PulseFeature(
     id: 'help',
@@ -342,6 +384,116 @@ const pulseFeatures = <PulseFeature>[
     route: '/settings/help',
     group: 'Settings',
     keywords: ['tour', 'tips', 'bug', 'feedback', 'shake', 'walkthrough'],
+  ),
+  PulseFeature(
+    id: 'household-caps',
+    title: 'Shared card cashback cap',
+    subtitle: 'One card, two people: how its cap is counted',
+    icon: Icons.credit_card_rounded,
+    route: Routes.household,
+    group: 'Together',
+    keywords: [
+      'cap',
+      'cashback',
+      'partner',
+      'shared card',
+      'joint card',
+      'supplementary',
+      'wife',
+      'husband',
+      'spouse',
+      'household',
+    ],
+  ),
+  PulseFeature(
+    id: 'ask-pulse',
+    title: 'Ask Pulse',
+    subtitle: 'Answers from your own payments. Chats are saved',
+    icon: Icons.auto_awesome_rounded,
+    route: Routes.ai,
+    group: 'AI',
+    action: FeatureAction.askPulse,
+    keywords: [
+      'ask',
+      'question',
+      'chat',
+      'chats',
+      'assistant',
+      'how much',
+      'saved chats',
+    ],
+  ),
+  PulseFeature(
+    id: 'quick-add',
+    title: 'Quick add',
+    subtitle: 'Type "50 at Carrefour" and it is logged, card and all',
+    icon: Icons.edit_rounded,
+    route: Routes.home,
+    group: 'Money',
+    action: FeatureAction.quickAdd,
+    keywords: [
+      'add',
+      'log',
+      'manual',
+      'type it',
+      'new payment',
+      'cash',
+      'by hand',
+    ],
+  ),
+  PulseFeature(
+    id: 'card-scan',
+    title: 'Add a card by scan',
+    subtitle: 'Photo of the card front, read on this phone. Nothing kept',
+    icon: Icons.document_scanner_rounded,
+    route: Routes.cards,
+    group: 'Cards',
+    action: FeatureAction.scanCard,
+    keywords: ['scan', 'camera', 'photo', 'add card', 'new card'],
+  ),
+  PulseFeature(
+    id: 'benefits',
+    title: 'Benefits wallet',
+    subtitle: 'Card perks ready to use, and how close you are to the rest',
+    icon: Icons.card_giftcard_rounded,
+    route: Routes.benefits,
+    group: 'Cards',
+    keywords: [
+      'perks',
+      'vouchers',
+      'lounge',
+      'cinema',
+      'unlock',
+      'benefit',
+      'rewards',
+    ],
+  ),
+  PulseFeature(
+    id: 'subscriptions',
+    title: 'Subscriptions',
+    subtitle: 'Renewals found in your mail, a heads-up before each',
+    icon: Icons.autorenew_rounded,
+    route: '${Routes.recurring}?view=subs',
+    group: 'Money',
+    keywords: [
+      'renewal',
+      'renewals',
+      'subscription',
+      'netflix',
+      'paid twice',
+      'email',
+      'receipts',
+      'cancel',
+    ],
+  ),
+  PulseFeature(
+    id: 'shop-logos',
+    title: 'Shop logos',
+    subtitle: 'Real logos for shops and banks, on or off',
+    icon: Icons.storefront_outlined,
+    route: '/settings/look',
+    group: 'Settings',
+    keywords: ['logo', 'logos', 'merchant', 'brand', 'icons', 'look'],
   ),
   PulseFeature(
     id: 'settings',

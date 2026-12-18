@@ -528,6 +528,9 @@ Future<void> openAccountDetail(
   sections: (_, i) => [AccountDetailBody(accounts[i])],
 );
 
+/// The partner switch's name; Household > Cards you share quotes it.
+const partnerSwitchTitle = 'A household member holds a supplementary';
+
 /// Partnership mode: one cashback cap for a primary card and its
 /// supplementary card. Two switches: both cards in this wallet, and a partner
 /// in the household who holds the supplementary on their own phone.
@@ -567,10 +570,12 @@ class _SharedCapRow extends ConsumerWidget {
           SwitchListTile.adaptive(
             key: const Key('partner_cap_switch'),
             secondary: IconWell(Icons.family_restroom_rounded, color: c.calm),
-            title: const Text('A household member holds a supplementary'),
+            title: const Text(partnerSwitchTitle),
+            // A card both people use already counts once; this switch is
+            // only for a supplementary held on another phone.
             subtitle: const Text(
-              'Their spend on this card, shared through the household, '
-              'counts toward this cap. Both of you should switch this on.',
+              'Only if they have their own card on their own phone. If you '
+              'both use this same card, leave this off.',
             ),
             value: partner.contains(id),
             onChanged: (v) => setPartnerHolds(ref, id, v),

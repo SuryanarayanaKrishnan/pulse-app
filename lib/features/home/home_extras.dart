@@ -194,7 +194,8 @@ class FamilyTile extends StatelessWidget {
         children: [
           ListRow(
             title: 'Household',
-            subtitle: 'Budgets and goals you share, with privacy per person',
+            subtitle:
+                'Partner, shared card, joint budget. Private stays private',
             chevron: true,
             onTap: () => context.push(Routes.household),
           ),

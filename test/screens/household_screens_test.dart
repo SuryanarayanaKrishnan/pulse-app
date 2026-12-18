@@ -158,12 +158,16 @@ void main() {
       // Before: no household yet.
       await open('/household', joined: false);
       await shot('household-intro');
+      await tester.ensureVisible(find.byKey(const Key('household_start')));
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const Key('household_start')));
       await tester.pump(const Duration(milliseconds: 600));
       await tester.enterText(find.byKey(const Key('household_myname')), 'Maya');
       await shot('household-create');
 
       await open('/household', joined: false);
+      await tester.ensureVisible(find.byKey(const Key('household_join')));
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const Key('household_join')));
       await tester.pump(const Duration(milliseconds: 600));
       await tester.enterText(

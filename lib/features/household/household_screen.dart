@@ -17,6 +17,7 @@ import '../../household/household_providers.dart';
 import '../categories/category_picker.dart';
 import 'household_common.dart';
 import 'invite_scanner.dart';
+import 'shared_cards_section.dart';
 
 void _toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -55,6 +56,16 @@ class _Intro extends StatelessWidget {
     final c = context.pc;
     Widget point(IconData icon, String title, String body) =>
         ListRow(leading: IconWell(icon), title: title, subtitle: body);
+    // What each button is for, right under it.
+    Widget caption(String key, String text) => Padding(
+      padding: const EdgeInsets.only(top: Space.xs),
+      child: Text(
+        text,
+        key: Key(key),
+        textAlign: TextAlign.center,
+        style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+      ),
+    );
     return ListView(
       padding: const EdgeInsets.only(bottom: Space.xxxl),
       children: [
@@ -85,6 +96,12 @@ class _Intro extends StatelessWidget {
               'Locked, only you can read it',
               'Only you and the people you invite can read what is shared. Not even Pulse can.',
             ),
+            ListRow(
+              key: const Key('household_intro_card'),
+              leading: const IconWell(Icons.credit_card_rounded),
+              title: 'One card, two people',
+              subtitle: 'Spending on a card you both use counts toward one cashback cap.',
+            ),
           ],
         ),
         Padding(
@@ -105,6 +122,10 @@ class _Intro extends StatelessWidget {
                   builder: (_) => const CreateHouseholdSheet(),
                 ),
               ),
+              caption(
+                'household_start_hint',
+                'You set it up, then invite them with a code.',
+              ),
               const SizedBox(height: Space.md),
               PrimaryButton(
                 key: const Key('household_join'),
@@ -115,6 +136,17 @@ class _Intro extends StatelessWidget {
                   full: true,
                   builder: (_) => const JoinHouseholdSheet(),
                 ),
+              ),
+              caption(
+                'household_join_hint',
+                'Someone invited you? Type or scan their code here.',
+              ),
+              const SizedBox(height: Space.lg),
+              Text(
+                'The other person needs Pulse on their own phone and the code you share with them.',
+                key: const Key('household_needs'),
+                textAlign: TextAlign.center,
+                style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
               ),
             ],
           ),
@@ -279,6 +311,8 @@ class _Home extends ConsumerWidget {
             ),
           ],
         ),
+        // How a card's cashback cap counts when two people spend on it.
+        const HouseholdCardsSection(),
         const SectionHeader('Sharing status'),
         RowGroup(
           children: [
