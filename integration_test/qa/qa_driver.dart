@@ -184,6 +184,10 @@ class Qa {
     Duration after = const Duration(milliseconds: 700),
   }) async {
     await answerPrompts();
+    // A tab's tip can scroll the page down to show what it points at, so a
+    // button at the top of the screen (Cards' "+") is scrolled out of the
+    // tree. A person swipes back up to it.
+    if (f.evaluate().isEmpty) await scrollBackTo(f);
     await see(f, what, max: max);
     final target = f.first;
     try {
@@ -276,6 +280,23 @@ class Qa {
       await wait(const Duration(milliseconds: 400));
     }
     return f.hitTestable().evaluate().isNotEmpty;
+  }
+
+  /// Scrolls the screen's main list back up until [f] is built, as a swipe
+  /// down does. Leaves the page where it is when [f] is already there.
+  Future<bool> scrollBackTo(Finder f) async {
+    for (var i = 0; i < 8; i++) {
+      if (f.evaluate().isNotEmpty) return true;
+      final s = find.byWidgetPredicate(
+        (w) =>
+            w is Scrollable &&
+            axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+      );
+      if (s.evaluate().isEmpty) return false;
+      await t.drag(s.first, const Offset(0, 300), warnIfMissed: false);
+      await wait(const Duration(milliseconds: 400));
+    }
+    return f.evaluate().isNotEmpty;
   }
 
   /// Closes open sheets (as a swipe down does), keeping the screen below.
