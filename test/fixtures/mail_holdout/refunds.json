@@ -1,0 +1,182 @@
+[
+  {
+    "id": "holdout-refund-001",
+    "from": {
+      "name": "Namshi",
+      "address": "returns@namshi.com"
+    },
+    "subject": "Your refund has been processed",
+    "date": "2026-12-02T15:10:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"NAMSHI\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Hi Huda,</p><p>Good news! We've processed a refund for the item you returned.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Order</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">#NM2611220193</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Returned item</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Trendyol Ribbed Knit Top (M)</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Refund amount</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 89.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Refunded to</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Namshi Credit</td></tr>\n</table><p>The other items in your order are not affected.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Namshi General Trading LLC</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "refund",
+      "merchant": "Namshi",
+      "amount": "89.00",
+      "currency": "AED",
+      "date": "2026-12-02"
+    }
+  },
+  {
+    "id": "holdout-refund-002",
+    "from": {
+      "name": "Swiggy",
+      "address": "noreply@swiggy.in"
+    },
+    "subject": "Refund initiated for your order 158822930114",
+    "date": "2026-10-19T15:02:00+05:30",
+    "attachments": [],
+    "text": "Hi Arjun,\n\nWe're sorry that an item was missing from your order. We have initiated a refund.\n\nOrder No: 158822930114\nItem: Paneer 65 x 1\nRefund amount: ₹245\nRefund to: original payment method (UPI)\n\nIt should reflect in 3-5 business days.",
+    "expect": {
+      "kind": "refund",
+      "merchant": "Swiggy",
+      "amount": "245.00",
+      "currency": "INR",
+      "date": "2026-10-19"
+    }
+  },
+  {
+    "id": "holdout-refund-003",
+    "from": {
+      "name": "Uber",
+      "address": "noreply@uber.com"
+    },
+    "subject": "We've refunded your trip",
+    "date": "2026-11-18T10:22:00+04:00",
+    "attachments": [],
+    "text": "Hi Farid,\n\nWe reviewed your trip on 17 November and adjusted the fare because the driver took an inefficient route.\n\nOriginal fare: AED 38.70\nAdjusted fare: AED 26.30\nRefund: AED 12.40 to Visa ••••4417\n\nRefunds can take 5-10 business days to appear on your statement.\nUber Support",
+    "expect": {
+      "kind": "refund",
+      "merchant": "Uber",
+      "amount": "12.40",
+      "currency": "AED",
+      "date": "2026-11-18"
+    }
+  },
+  {
+    "id": "holdout-refund-004",
+    "from": {
+      "name": "flydubai",
+      "address": "refunds@flydubai.com"
+    },
+    "subject": "Refund processed for booking K9WQ2R",
+    "date": "2026-11-12T14:35:00+04:00",
+    "attachments": [],
+    "text": "Dear Ms Haddad,\n\nFollowing the cancellation of flight FZ 1729 on 14 Nov 2026, we have processed your refund.\n\nBooking reference: K9WQ2R\nRefund amount: AED 1,018.00\n(Original amount AED 1,288.00 less non-refundable seat and baggage extras AED 130.00 and cancellation fee AED 140.00)\nRefunded to: Visa ending 0034\n\nPlease allow up to 14 working days for the amount to appear.",
+    "expect": {
+      "kind": "refund",
+      "merchant": "flydubai",
+      "amount": "1018.00",
+      "currency": "AED",
+      "date": "2026-11-12"
+    }
+  },
+  {
+    "id": "holdout-refund-005",
+    "from": {
+      "name": "Booking.com",
+      "address": "noreply@booking.com"
+    },
+    "subject": "Your refund for Hotel Arts Barcelona",
+    "date": "2026-10-02T09:11:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#003580;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Booking.com\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>We've refunded part of your payment after you shortened your stay.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Reservation</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">4410.928.117</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Nights cancelled</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1 (10-11 Oct)</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Refund</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">€ 204,13</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Refunded to</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Visa •••• 0034</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Booking.com B.V., Amsterdam</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "refund",
+      "merchant": "Booking.com",
+      "amount": "204.13",
+      "currency": "EUR",
+      "date": "2026-10-02"
+    }
+  },
+  {
+    "id": "holdout-refund-006",
+    "from": {
+      "name": "talabat",
+      "address": "no-reply@talabat.com"
+    },
+    "subject": "Refund for your order from Operation Falafel",
+    "date": "2026-11-03T21:40:00+04:00",
+    "attachments": [],
+    "text": "Hi Sameer,\n\nSorry about the cold fries! We've refunded AED 18.50 to your talabat credit.\n\nOrder: #1988201933 from Operation Falafel - Al Barsha\nRefund: AED 18.50\nYour talabat credit balance: AED 31.00",
+    "expect": {
+      "kind": "refund",
+      "merchant": "talabat",
+      "amount": "18.50",
+      "currency": "AED",
+      "date": "2026-11-03"
+    }
+  },
+  {
+    "id": "holdout-refund-007",
+    "from": {
+      "name": "IKEA UAE",
+      "address": "returns@ikea.ae"
+    },
+    "subject": "Return receipt - IKEA Dubai Festival City",
+    "date": "2026-11-21T12:58:00+04:00",
+    "attachments": [],
+    "text": "IKEA Dubai Festival City\nRETURN / REFUND\n\nKALLAX shelf unit, white   1   -349.00\nREFUND TOTAL AED -349.00\nRefunded to CARD ****4417\n\nOriginal receipt 8820-0193-22 dated 14.11.2026\n21.11.2026 12:57  Store 291",
+    "expect": {
+      "kind": "refund",
+      "merchant": "IKEA",
+      "amount": "349.00",
+      "currency": "AED",
+      "date": "2026-11-21"
+    }
+  },
+  {
+    "id": "holdout-refund-008",
+    "from": {
+      "name": "Google Play",
+      "address": "googleplay-noreply@google.com"
+    },
+    "subject": "Your Google Play refund",
+    "date": "2026-10-07T17:16:00+04:00",
+    "attachments": [],
+    "text": "Your refund has been processed.\n\nOrder number: GPA.3301-4489-2210-01933\nItem: Rush Valley: Season Pass\nRefund amount: AED 18.99\nRefund method: Mastercard-2298\n\nRefunds usually appear in 1-3 business days, depending on your bank.",
+    "expect": {
+      "kind": "refund",
+      "merchant": "Google Play",
+      "amount": "18.99",
+      "currency": "AED",
+      "date": "2026-10-07"
+    }
+  },
+  {
+    "id": "holdout-refund-009",
+    "from": {
+      "name": "Myntra",
+      "address": "updates@myntra.com"
+    },
+    "subject": "Refund of Rs. 1,599 credited",
+    "date": "2026-11-25T11:00:00+05:30",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ff3f6c;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Myntra\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Hi Sneha,</p><p>Your refund has been credited to your original payment source.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Order No</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">117728-8839201-9930</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Item</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">HRX Running Shoes UK 6</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Refund amount</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Rs. 1,599</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Refund mode</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Credit card ending 7720</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Bank reference</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">RFN77120039120</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Myntra Designs Pvt. Ltd.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "refund",
+      "merchant": "Myntra",
+      "amount": "1599.00",
+      "currency": "INR",
+      "date": "2026-11-25"
+    }
+  },
+  {
+    "id": "holdout-refund-010",
+    "from": {
+      "name": "Steam Support",
+      "address": "noreply@steampowered.com"
+    },
+    "subject": "Steam refund confirmation",
+    "date": "2026-11-29T13:40:00+04:00",
+    "attachments": [],
+    "text": "Dear zaid_k,\n\nYour refund request has been approved.\n\nSkyline Drifter - DLC\nRefund amount: $14.99 USD\nRefund method: Visa\n\nThe funds should be returned within 7 days.\nValve Corporation",
+    "expect": {
+      "kind": "refund",
+      "merchant": "Steam",
+      "amount": "14.99",
+      "currency": "USD",
+      "date": "2026-11-29"
+    }
+  }
+]

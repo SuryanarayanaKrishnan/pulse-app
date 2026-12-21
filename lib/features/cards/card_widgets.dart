@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/router/router.dart';
+import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -32,11 +33,8 @@ const recommendableCategories = [
 ];
 
 /// The card's name: the person's own nickname when they gave one, else the
-/// product ("Mashreq Cashback").
-String cardName(CreditCard c) {
-  final nick = c.nickname?.trim() ?? '';
-  return nick.isNotEmpty ? nick : '${c.issuer} ${c.name}';
-}
+/// product ("Mashreq Cashback"). The one naming rule (#512).
+String cardName(CreditCard c) => cardSourceName(c);
 
 String _days(int d) => d == 0
     ? 'Today'
@@ -517,10 +515,43 @@ class WhichCardRow extends ConsumerWidget {
         ref.watch(bestByCategoryProvider).value ??
         const <(SpendCategory, String, BestCardPick?)>[];
     // The everyday answers, so the common question is answered on sight.
-    final picks = <(SpendCategory, String, BestCardPick)>[
-      for (final (cat, label, p) in all)
-        if (p != null && p.ratePct > 0) (cat, label, p),
-    ].take(3).toList();
+    // With the person's own cards the lines come from the same answer the
+    // sheet opens with, so a line and the sheet never name different cards
+    // (#496). Without them, the category ranking answers.
+    final snap = ref.watch(capSnapshotProvider).value;
+    final chains = ref.watch(checkoutChainsProvider);
+    final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
+    final picks = <(SpendCategory, String, _Pick)>[];
+    for (final (cat, label, p) in all) {
+      final _Pick? pick;
+      if (snap != null && snap.held.isNotEmpty) {
+        final a = checkoutPreview(
+          snap: snap,
+          chains: chains,
+          cards: cards,
+          category: cat.id,
+        );
+        pick = a == null
+            ? null
+            : (
+                issuer: a.issuer,
+                label: a.label,
+                ratePct: a.ratePct,
+                hitsCap: a.hitsCap,
+              );
+      } else {
+        pick = p == null
+            ? null
+            : (
+                issuer: p.name,
+                label: p.name,
+                ratePct: p.ratePct,
+                hitsCap: p.hitsCap,
+              );
+      }
+      if (pick != null && pick.ratePct > 0) picks.add((cat, label, pick));
+      if (picks.length == 3) break;
+    }
     final head = Row(
       children: [
         IconWell(Icons.bolt_rounded, color: c.textSecondary),
@@ -567,7 +598,8 @@ class WhichCardRow extends ConsumerWidget {
                         _PickLine(
                           key: Key('which-card-answer-${cat.id}'),
                           label: label,
-                          card: p.name,
+                          card: p.label,
+                          mark: p.issuer,
                           rate: _pctLabel(p.ratePct),
                           nearCap: p.hitsCap,
                           onTap: () => context.push(
@@ -586,6 +618,8 @@ class WhichCardRow extends ConsumerWidget {
   }
 }
 
+typedef _Pick = ({String issuer, String label, double ratePct, bool hitsCap});
+
 String _pctLabel(double v) {
   final r = (v * 10).round() / 10;
   return r == r.roundToDouble() ? '${r.toInt()}%' : '$r%';
@@ -600,10 +634,14 @@ class _PickLine extends StatelessWidget {
     required this.card,
     required this.rate,
     required this.onTap,
+    this.mark,
     this.nearCap = false,
   });
   final String label;
   final String card;
+
+  /// Whose logo leads the line (the card you pay with); [card] by default.
+  final String? mark;
   final String rate;
   final VoidCallback onTap;
 
@@ -620,7 +658,7 @@ class _PickLine extends StatelessWidget {
     );
     final cardAndRate = Row(
       children: [
-        BankMark(issuer: card, size: 28),
+        BankMark(issuer: mark ?? card, size: 28),
         const SizedBox(width: Space.sm),
         Expanded(
           child: Text(

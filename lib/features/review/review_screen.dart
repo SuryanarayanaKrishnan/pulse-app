@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../core/learning/learning_controller.dart';
+import '../../core/source/payment_source_provider.dart';
 import '../../data/learning_hooks.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -697,14 +698,17 @@ class _CardFace extends StatelessWidget {
 }
 
 /// Two rows that may be one payment, side by side.
-class _DuplicateFace extends StatelessWidget {
+class _DuplicateFace extends ConsumerWidget {
   const _DuplicateFace({required this.a, required this.b});
   final Transaction a;
   final Transaction b;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    // Each row's own source, by the one resolver (#512): two rows on
+    // different cards say so instead of borrowing the first one's.
+    final sa = sourceOfTx(ref, a).label, sb = sourceOfTx(ref, b).label;
     Widget row(Transaction t) => Padding(
       padding: const EdgeInsets.only(top: Space.md),
       child: Row(
@@ -763,7 +767,10 @@ class _DuplicateFace extends StatelessWidget {
             row(a),
             row(b),
             const Spacer(),
-            _Line(icon: Icons.credit_card_rounded, text: a.accountLabel),
+            _Line(
+              icon: Icons.credit_card_rounded,
+              text: sa == sb ? sa : '$sa / $sb',
+            ),
             const _Line(
               icon: Icons.info_outline_rounded,
               text: 'If it is one payment, the second row is removed.',
@@ -793,7 +800,16 @@ class _OtherFace extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: Space.xl),
+          if (item.merchant != null) ...[
+            // The shop's mark, as on its payment's sheet (#338).
+            MerchantMark(
+              merchant: item.merchant!,
+              category: SpendCategory.other,
+              size: 48,
+            ),
+            const SizedBox(height: Space.md),
+          ] else
+            const SizedBox(height: Space.xl),
           Text(item.title ?? 'Check this', style: context.tt.headlineMedium),
           if (item.subtitle != null) ...[
             const SizedBox(height: Space.sm),
@@ -908,7 +924,10 @@ class _TxFace extends ConsumerWidget {
                 leading: CategoryIcon(tx.category, size: 18),
               ),
             const Spacer(),
-            _Line(icon: Icons.credit_card_rounded, text: tx.accountLabel),
+            _Line(
+              icon: Icons.credit_card_rounded,
+              text: sourceOfTx(ref, tx).label,
+            ),
             if (note != null) _Line(icon: Icons.stars_rounded, text: note),
             _Line(
               icon: tx.source.icon,

@@ -60,6 +60,8 @@ void main() {
       for (final demo in ['Sara', 'Khalid', 'Noor']) {
         expect(find.textContaining(demo), findsNothing);
       }
+      // Below the Household intro's points and buttons.
+      await tester.scrollUntilVisible(find.text('Waiting to join'), 200);
       expect(find.text('Waiting to join'), findsOneWidget);
       expect(find.text('Animulla'), findsOneWidget);
       expect(find.textContaining('not joined yet'), findsOneWidget);

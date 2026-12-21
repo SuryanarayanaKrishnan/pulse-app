@@ -53,6 +53,8 @@ class BenefitItem {
     this.spendSoFarMinor,
     this.capLimitMinor,
     this.capUsedMinor,
+    this.unlockBy,
+    this.unlocksNextCycle = false,
     this.valueMinor,
     this.checkedOn,
     this.lowConfidence = false,
@@ -92,6 +94,15 @@ class BenefitItem {
   /// used up, not a target to unlock (#393).
   final int? spendTargetMinor;
   final int? spendSoFarMinor;
+
+  /// Last day of the card cycle the spend has to land in, for a perk the
+  /// catalog ties to monthly spend ("needs AED 5,000 monthly spend").
+  final DateTime? unlockBy;
+
+  /// The catalog says the spend counts in the previous cycle ("previous
+  /// statement cycle retail spend of AED 7,000"), so this cycle's spend
+  /// unlocks the perk for the next one.
+  final bool unlocksNextCycle;
 
   /// Cashback-cap ceiling and how much of it this cycle has used, in
   /// fils, for derived cap rows. Kept apart from the unlock fields so a
@@ -156,6 +167,27 @@ class BenefitItem {
     return left < 0 ? 0 : left;
   }
 
+  /// A perk the catalog ties to cycle spend, with the cycle's spend known.
+  bool get isSpendUnlock =>
+      unlockBy != null && spendTargetMinor != null && spendSoFarMinor != null;
+
+  /// "AED 1,500 more on the card by 31 Dec" for a spend-to-unlock perk not
+  /// yet reached; "unlocked this cycle" once reached. Null for anything
+  /// else, so a row only claims what the catalog and the ledger show.
+  String? unlockLine({bool withCard = true}) {
+    if (!isSpendUnlock) return null;
+    final left = spendLeftMinor!;
+    if (left <= 0) {
+      return unlocksNextCycle
+          ? 'unlocked for next cycle'
+          : 'unlocked this cycle';
+    }
+    final by = unlockBy!;
+    return 'AED ${groupedAed(left)} more'
+        '${withCard ? ' on $cardLabel' : ''} by ${by.day} ${_months[by.month - 1]}'
+        '${unlocksNextCycle ? ' to unlock it next cycle' : ''}';
+  }
+
   /// Catalog figures older than this are flagged for re-checking, matching
   /// the welcome-offer staleness bar.
   static const staleAfterDays = 45;
@@ -175,6 +207,14 @@ class BenefitItem {
     // A cap row is live information (headroom left, or none), never a
     // locked benefit and never used-up-and-hidden when reached.
     if (isCap) return BenefitState.ready;
+    // A spend target with no known progress, or a held card's welcome
+    // offer before its spend since opening is tracked, is not "ready":
+    // the user may not have met it (or used it years ago), so it waits in
+    // the by-card list, in the catalog's own words.
+    if (spendSoFarMinor == null &&
+        ((spendTargetMinor ?? 0) > 0 || kind == BenefitKind.welcome)) {
+      return BenefitState.unknown;
+    }
     final p = progress;
     if (p != null && p < 1) {
       return p >= 0.5 ? BenefitState.close : BenefitState.locked;
@@ -210,6 +250,8 @@ class BenefitItem {
     spendSoFarMinor: spendSoFarMinor,
     capLimitMinor: capLimitMinor,
     capUsedMinor: capUsedMinor,
+    unlockBy: unlockBy,
+    unlocksNextCycle: unlocksNextCycle,
     valueMinor: valueMinor,
     checkedOn: checkedOn,
     lowConfidence: lowConfidence,
@@ -274,6 +316,32 @@ class BenefitItem {
   }
 }
 
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// Whole dirhams from fils, grouped: 150000 -> "1,500".
+String groupedAed(int minor) {
+  final s = (minor / 100).round().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
 BenefitKind _kindOf(String key) => switch (key) {
   'lounge' => BenefitKind.lounge,
   'voucher' || 'vouchers' => BenefitKind.voucher,
@@ -302,12 +370,53 @@ String benefitKindTitle(BenefitKind kind) => switch (kind) {
   BenefitKind.other => 'Benefit',
 };
 
+final _aedSpend = RegExp(
+  r'AED\s?([\d,]+)\s+(?:(?:monthly|retail|prior-cycle|previous-cycle)\s+)*'
+  r'spend\b|spend\s+of\s+AED\s?([\d,]+)',
+  caseSensitive: false,
+);
+final _monthly = RegExp(r'month|cycle', caseSensitive: false);
+final _previous = RegExp(
+  r'previous|prior[- ]cycle|last cycle',
+  caseSensitive: false,
+);
+
+/// The monthly spend a catalog perk asks for, read only from the
+/// catalog's own words: "needs AED 8,000 monthly spend", conditions
+/// "AED 5,000 spend in month", "previous-cycle spend of AED 10,000".
+/// The conditions field wins (it is the rule itself); otherwise only the
+/// first clause of the text counts, so a second clause about a guest or
+/// a side perk ("second guest ... after AED 5,000") never becomes the
+/// perk's own threshold. Null when no AED amount is tied to spend, or
+/// nothing says the spend is per month/cycle: never a guessed period.
+({int minor, bool previousCycle})? spendThreshold(
+  String text, [
+  String? conditions,
+]) {
+  final all = '$text ${conditions ?? ''}';
+  if (!_monthly.hasMatch(all)) return null;
+  RegExpMatch? m;
+  final cond = conditions?.trim() ?? '';
+  if (cond.isNotEmpty) m = _aedSpend.firstMatch(cond);
+  m ??= _aedSpend.firstMatch(text.split(';').first);
+  if (m == null) return null;
+  final digits = (m.group(1) ?? m.group(2) ?? '').replaceAll(',', '');
+  final aed = int.tryParse(digits);
+  if (aed == null || aed <= 0) return null;
+  return (minor: aed * 100, previousCycle: _previous.hasMatch(all));
+}
+
 /// Every benefit one catalog card carries: the benefits map (or legacy
 /// list), partner deals, and its welcome offer as a spend-to-unlock item.
 /// [spendSoFarMinor] fills welcome progress for a held card when known.
+/// [cycleSpendMinor] is this cycle's spend on the held card and
+/// [cycleEnd] the cycle's last day: a perk whose catalog words tie it to
+/// monthly spend gets that as its unlock progress.
 List<BenefitItem> catalogBenefits(
   CatalogCard card, {
   int? welcomeSpendSoFarMinor,
+  int? cycleSpendMinor,
+  DateTime? cycleEnd,
 }) {
   final label = '${card.issuer} ${card.name}';
   final low = card.perks['confidence'] == 'low';
@@ -323,6 +432,8 @@ List<BenefitItem> catalogBenefits(
     int? spendSoFarMinor,
     int? valueMinor,
     DateTime? expiresOn,
+    DateTime? unlockBy,
+    bool unlocksNextCycle = false,
     String? idSuffix,
   }) => BenefitItem(
     id: '${card.id}:${idSuffix ?? kind.name}',
@@ -338,6 +449,8 @@ List<BenefitItem> catalogBenefits(
     spendSoFarMinor: spendSoFarMinor,
     valueMinor: valueMinor,
     expiresOn: expiresOn,
+    unlockBy: unlockBy,
+    unlocksNextCycle: unlocksNextCycle,
     checkedOn: card.verifiedOn,
     lowConfidence: low,
   );
@@ -351,12 +464,22 @@ List<BenefitItem> catalogBenefits(
       final text = (v['text'] as String?)?.trim() ?? '';
       final perYear = (v['count_per_year'] as num?)?.toInt();
       final perMonth = (v['count_per_month'] as num?)?.toInt();
+      final conditions = (v['conditions'] as String?)?.trim();
+      // Progress only with real cycle spend; without it the catalog's
+      // own words carry the condition and nothing is claimed.
+      final threshold = cycleSpendMinor == null
+          ? null
+          : spendThreshold(text, conditions);
       out.add(
         item(
           kind,
           benefitKindTitle(kind),
           text,
-          conditions: (v['conditions'] as String?)?.trim(),
+          conditions: conditions,
+          spendTargetMinor: threshold?.minor,
+          spendSoFarMinor: threshold == null ? null : cycleSpendMinor,
+          unlockBy: threshold == null ? null : cycleEnd,
+          unlocksNextCycle: threshold?.previousCycle ?? false,
           countTotal: perYear ?? perMonth,
           countPeriod: perYear != null
               ? 'year'
@@ -532,13 +655,14 @@ BenefitsWallet benefitsWallet(
       for (final b in sorted)
         if (!b.isCap && b.state(now) == BenefitState.ready) b,
     ],
+    // Nearest to unlocking first: the perk one more shop away leads.
     close: [
       for (final b in sorted)
         if (!b.isCap &&
             (b.state(now) == BenefitState.close ||
                 b.state(now) == BenefitState.locked))
           b,
-    ],
+    ]..sort((a, b) => (b.progress ?? 0).compareTo(a.progress ?? 0)),
     lounge: [
       for (final b in sorted)
         if (b.kind == BenefitKind.lounge && live(b)) b,
@@ -627,8 +751,13 @@ String benefitAnswer(
     if (capLeft != null) {
       parts.add('AED ${(capLeft / 100).round()} cap left');
     }
+    final unlock = b.unlockLine(withCard: false);
     final spendLeft = b.spendLeftMinor;
-    if (spendLeft != null && spendLeft > 0 && b.kind != BenefitKind.cashback) {
+    if (unlock != null) {
+      parts.add(unlock);
+    } else if (spendLeft != null &&
+        spendLeft > 0 &&
+        b.kind != BenefitKind.cashback) {
       parts.add('AED ${(spendLeft / 100).round()} more to unlock');
     }
     final days = b.daysLeft(now);

@@ -370,6 +370,32 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     );
   }
 
+  /// Fix anything else (the name, amount, day or note) on the payment
+  /// itself, with the usual payment sheet.
+  Future<void> _edit() async {
+    _hold();
+    final s = _saved;
+    if (s == null) return;
+    final nav = Navigator.of(context);
+    final root = rootNavigatorKey.currentContext ?? context;
+    Transaction? tx;
+    try {
+      final txs = await ref.read(repositoryProvider).transactions();
+      tx = txs.where((t) => t.id == s.txId).firstOrNull;
+    } on Object {
+      tx = null;
+    }
+    if (tx == null || !mounted) return;
+    final found = tx;
+    // Closed first, then the payment opens: a pop still under way would
+    // otherwise take the new sheet down instead.
+    await nav.maybePop();
+    if (!root.mounted) return;
+    unawaited(
+      showPulseSheet<void>(root, builder: (_) => TxDetailSheet(tx: found)),
+    );
+  }
+
   /// The form, filled with what was heard.
   void _typeIt() {
     final d = _draft;
@@ -382,9 +408,11 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
         initialAmount: d?.currency == 'AED' ? d?.amount : null,
         initialMerchant: d?.merchant,
         initialCategory: SpendCategory.byId(d?.categoryId),
-        initialNote: d == null || d.currency == 'AED' || d.amount == null
-            ? null
-            : '${d.currency} ${Money.number(d.amount!, decimals: true)}',
+        initialNote: [
+          if (d != null && d.currency != 'AED' && d.amount != null)
+            '${d.currency} ${Money.number(d.amount!, decimals: true)}',
+          if (d?.note != null) d!.note!,
+        ].join(' · '),
       ),
     );
   }
@@ -423,6 +451,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
         onUndo: _undo,
         onCategory: _changeCategory,
         onCard: _changeCard,
+        onEdit: _saved?.paidBy == null ? _edit : null,
         onAnother: () {
           _hold();
           _listen();
@@ -440,10 +469,18 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       // The standard sheet: scrolls when the result card is taller than a
       // small phone, and keeps clear of the home indicator.
       child: SheetScaffold(
-        child: AnimatedSwitcher(
-          duration: Motion.base,
-          switchInCurve: Motion.curve,
-          child: KeyedSubtree(key: ValueKey(_stage), child: body),
+        // Full width, so the switcher's centred stack spans the sheet. The
+        // scaffold lines content up at the start edge, and each stage is
+        // only as wide as its own words: without this the mic, the words
+        // and Done sat left of centre on every phone wider than they are
+        // (#509).
+        child: SizedBox(
+          width: double.infinity,
+          child: AnimatedSwitcher(
+            duration: Motion.base,
+            switchInCurve: Motion.curve,
+            child: KeyedSubtree(key: ValueKey(_stage), child: body),
+          ),
         ),
       ),
     );
@@ -732,9 +769,14 @@ class _Recorded extends StatelessWidget {
     required this.onUndo,
     required this.onCategory,
     required this.onCard,
+    this.onEdit,
     required this.onAnother,
   });
   final VoiceSaved saved;
+
+  /// Opens the payment to fix its name, amount, day or note; null when the
+  /// payment is someone else's (their split share).
+  final VoidCallback? onEdit;
 
   /// The payments saved before [saved] from the same sentence.
   final List<VoiceSaved> alsoSaved;
@@ -804,6 +846,27 @@ class _Recorded extends StatelessWidget {
             style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
           ),
         ],
+        if (saved.newPeople.isNotEmpty) ...[
+          const SizedBox(height: Space.xs),
+          Text(
+            '${saved.newPeople.join(', ')} '
+            '${saved.newPeople.length == 1 ? 'is' : 'are'} new · added to Splits',
+            key: const Key('voice_new_people'),
+            textAlign: TextAlign.center,
+            style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+          ),
+        ],
+        if (saved.note != null) ...[
+          const SizedBox(height: Space.xs),
+          Text(
+            'Note: ${saved.note}',
+            key: const Key('voice_note'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.bodyMedium?.copyWith(color: c.textSecondary),
+          ),
+        ],
         if (heard.trim().isNotEmpty) ...[
           const SizedBox(height: Space.xs),
           Text(
@@ -832,6 +895,13 @@ class _Recorded extends StatelessWidget {
                 avatar: const Icon(Icons.credit_card_rounded, size: 16),
                 label: Text(saved.cardLabel ?? 'Cash · add card'),
                 onPressed: onCard,
+              ),
+            if (onEdit != null)
+              ActionChip(
+                key: const Key('voice_edit'),
+                avatar: const Icon(Icons.tune_rounded, size: 16),
+                label: const Text('Edit'),
+                onPressed: onEdit,
               ),
           ],
         ),

@@ -95,6 +95,9 @@ class ParsedReceipt {
     this.cashbackMinor,
     this.dining = false,
     this.verified = false,
+    this.mailKind,
+    this.dueDate,
+    this.sure,
   });
 
   final String messageId;
@@ -135,6 +138,25 @@ class ParsedReceipt {
   final bool verified;
   final DateTime when;
 
+  /// What the email is, as the any-sender detector read it (#511): the
+  /// `MailKind.wire` name ("receipt", "subscription_renewal", "refund"…).
+  /// Null for receipts kept from before the detector.
+  final String? mailKind;
+
+  /// For a renewal reminder or an unpaid invoice: when the charge is due.
+  final DateTime? dueDate;
+
+  /// Pulse read this email with confidence as a purchase that was paid:
+  /// the any-sender detector found a paid purchase and its total, or a
+  /// layout checked against real email did. Only a sure receipt with no
+  /// card charge is booked as a payment by itself; any other is asked about
+  /// ("Did you pay this?"). Null for receipts kept from before this was
+  /// recorded: those are asked about, never booked silently.
+  final bool? sure;
+
+  /// Money coming back: matched to a credit, never counted as spend.
+  bool get isRefund => mailKind == 'refund';
+
   int get discountMinor => discounts.fold(0, (s, d) => s + d.minor);
   int get feesMinor => fees.fold(0, (s, d) => s + d.minor);
   bool get hasAmount => totalMinor != null;
@@ -168,6 +190,9 @@ class ParsedReceipt {
     'dining': dining,
     'verified': verified,
     'when': when.toUtc().toIso8601String(),
+    if (mailKind != null) 'mk': mailKind,
+    if (dueDate != null) 'due': dueDate!.toUtc().toIso8601String(),
+    if (sure != null) 'sure': sure,
   };
 
   static ParsedReceipt fromJson(Map<String, Object?> j) => ParsedReceipt(
@@ -200,5 +225,8 @@ class ParsedReceipt {
     dining: j['dining'] == true,
     verified: j['verified'] == true,
     when: DateTime.parse(j['when'] as String),
+    mailKind: j['mk'] as String?,
+    dueDate: j['due'] == null ? null : DateTime.parse(j['due'] as String),
+    sure: j['sure'] as bool?,
   );
 }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
+import 'package:pulse/features/transactions/tx_tile.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
@@ -57,7 +58,13 @@ void main() {
     final (app, card, txs) = await open(tester);
     await qaGuard(app, () async {
       await app.go('/activity');
-      await tester.tap(find.text('Example Cafe'));
+      // The payment's row, not its "Where you spent most" tile (#338).
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TxTile),
+          matching: find.text('Example Cafe'),
+        ),
+      );
       await app.settle();
       await tester.ensureVisible(find.byKey(const Key('tx_paid_with')));
       await tester.tap(find.byKey(const Key('tx_paid_with')));

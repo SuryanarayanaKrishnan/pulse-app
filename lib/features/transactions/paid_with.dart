@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/card_util.dart';
@@ -17,37 +18,22 @@ String? cashbackLine(CreditCard card, SpendCategory category, double amount) {
   return 'AED ${r.toStringAsFixed(2)} back';
 }
 
-/// The name of the card or account [id] for a "Paid with" row.
+/// The name of the card or account [id] for a "Paid with" row, by the one
+/// resolver (#512). Null or an unknown id reads Cash, the form's default.
 String paidWithLabel(WidgetRef ref, String? id) {
-  if (id == null || id == cashAccountKey) return 'Cash';
-  final card = (ref.watch(myCardsProvider).value ?? const <CreditCard>[])
-      .where((c) => c.id == id)
-      .firstOrNull;
-  if (card != null) return cardLabel(card);
-  final bank = (ref.watch(bankAccountsProvider).value ?? const <BankAccount>[])
-      .where((b) => b.id == id)
-      .firstOrNull;
-  return bank == null ? 'Cash' : '${bank.bank} ${bank.name}';
+  final s = ref.watch(paymentSourcesProvider).account(id);
+  return s.unknown ? 'Cash' : s.label;
 }
 
 /// The card or account a payment came from, by its id, falling back to the
-/// label stored on the payment. Null when neither names anything real.
+/// label captured with the payment. Null when neither names anything real.
 String? knownPaidWithLabel(WidgetRef ref, String id, String fallback) {
-  if (id == cashAccountKey) return 'Cash';
-  final card = (ref.watch(myCardsProvider).value ?? const <CreditCard>[])
-      .where((c) => c.id == id)
-      .firstOrNull;
-  if (card != null) return cardLabel(card);
-  final bank = (ref.watch(bankAccountsProvider).value ?? const <BankAccount>[])
-      .where((b) => b.id == id)
-      .firstOrNull;
-  if (bank != null) return '${bank.bank} ${bank.name}';
-  final f = fallback.trim();
-  return f.isEmpty || f == 'Account' ? null : f;
+  final s = ref.watch(paymentSourcesProvider).account(id, captured: fallback);
+  return s.unknown ? null : s.label;
 }
 
-String cardLabel(CreditCard c) =>
-    '${c.issuer} ${c.name}${c.last4.isEmpty ? '' : ' ••${c.last4}'}';
+/// A card's name with its last four digits, by the one naming rule.
+String cardLabel(CreditCard c) => cardLabelOf(c);
 
 /// Which card or account a payment was made with. Optional wherever it is
 /// shown: the payment is saved and counted either way. Pops with the chosen
@@ -127,7 +113,7 @@ class PaidWithSheet extends ConsumerWidget {
                     Icons.account_balance_outlined,
                     color: c.calm,
                   ),
-                  title: '${b.bank} ${b.name}',
+                  title: sourceBankName(bank: b.bank, name: b.name),
                   subtitle: b.last4 == null ? null : '••${b.last4}',
                   trailing: tick(b.id),
                   onTap: () => Navigator.of(context).pop(b.id),

@@ -15,6 +15,7 @@ import '../../data/repository.dart';
 import '../../data/splits_util.dart';
 import 'create_group_sheet.dart';
 import 'split_from_transaction_sheet.dart';
+import 'person_screen.dart';
 import 'quick_split.dart';
 import 'share_group.dart';
 import 'split_widgets.dart';
@@ -64,63 +65,10 @@ class SplitsScreen extends ConsumerWidget {
                   onRetry: () => ref.invalidate(splitGroupsProvider),
                   loading: const SkeletonList(rows: 3, height: 64),
                   builder: (list) {
-                    if (list.isEmpty) {
-                      return EmptyState(
-                        icon: Icons.people_outline_rounded,
-                        title: 'No groups yet',
-                        message:
-                            'Split a bill and Pulse keeps who owes whom '
-                            'straight, until it is settled.',
-                        action: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // A labelled example of the consequence, so the
-                            // first group is created knowing what it gives.
-                            SurfaceCard(
-                              key: const Key('splits_example'),
-                              color: context.pc.tabWash(PulseTab.splits),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.lg,
-                                vertical: Space.md,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  MemberAvatar(null, name: 'Priya'),
-                                  const SizedBox(width: Space.sm),
-                                  Flexible(
-                                    child: Text(
-                                      'Example: Priya owes you AED 120',
-                                      style: context.tt.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: Space.lg),
-                            PrimaryButton(
-                              label: 'Create group',
-                              icon: Icons.group_add_rounded,
-                              expand: false,
-                              onPressed: () => showCreateGroupSheet(context),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            TextAction(
-                              'Split from a transaction',
-                              key: const Key('splits-from-transaction'),
-                              onTap: () => showSplitFromTransaction(context),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            TextAction(
-                              "Join a friend's group",
-                              key: const Key('splits-join'),
-                              onTap: () => showJoinGroupSheet(context),
-                            ),
-                          ],
-                        ),
-                      );
+                    final friends =
+                        ref.watch(splitFriendsProvider).value ?? const [];
+                    if (list.isEmpty && friends.isEmpty) {
+                      return _SplitsEmpty(groups: list);
                     }
                     return _Body(list);
                   },
@@ -129,6 +77,167 @@ class SplitsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Splits before anything is split: what it does in one line, the two ways
+/// to share (with a person, or in a group), and one clear first step. The
+/// other ways in stay one tap away underneath, quieter.
+class _SplitsEmpty extends ConsumerWidget {
+  const _SplitsEmpty({required this.groups});
+  final List<SplitGroup> groups;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final wash = c.tabWash(PulseTab.splits);
+    Widget way({
+      required Key key,
+      required IconData icon,
+      required String title,
+      required String line,
+      required String action,
+      required VoidCallback onTap,
+    }) => Semantics(
+      button: true,
+      label: '$title. $line. $action',
+      excludeSemantics: true,
+      child: Pressable(
+        key: key,
+        onTap: onTap,
+        scale: 0.99,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.sm),
+          child: Row(
+            children: [
+              IconWell(icon, color: c.tabAccent(PulseTab.splits)),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: context.tt.bodyLarge?.copyWith(
+                        color: c.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(line, style: context.tt.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              Text(
+                action,
+                style: context.tt.labelLarge?.copyWith(color: c.accent),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Padding(
+      key: const Key('splits_empty'),
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.xl,
+        Space.gutter,
+        Space.lg,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(Icons.people_outline_rounded, color: c.textTertiary, size: 40),
+          const SizedBox(height: Space.md),
+          Text(
+            'Nothing split yet',
+            style: context.tt.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.xs),
+          // What Splits does, in one line.
+          Text(
+            'Share a cost. Pulse tracks who owes whom.',
+            key: const Key('splits_empty_line'),
+            style: context.tt.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.lg),
+          // The two ways to share, each a tap to start it.
+          SurfaceCard(
+            key: const Key('splits_ways'),
+            color: wash,
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.lg,
+              vertical: Space.sm,
+            ),
+            child: Column(
+              children: [
+                way(
+                  key: const Key('splits-empty-person'),
+                  icon: Icons.person_outline_rounded,
+                  title: 'With a person',
+                  line: 'One bill with a friend, no group needed',
+                  action: 'Add',
+                  onTap: () => showAddPersonSheet(context, ref),
+                ),
+                way(
+                  key: const Key('splits-create-group'),
+                  icon: Icons.groups_outlined,
+                  title: 'In a group',
+                  line: 'A flat, a trip or office lunches',
+                  action: 'Create',
+                  onTap: () => showCreateGroupSheet(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          Center(
+            child: PrimaryButton(
+              key: const Key('splits-empty-add'),
+              label: 'Add expense',
+              icon: Icons.add_rounded,
+              expand: false,
+              onPressed: () => showPulseSheet<void>(
+                context,
+                full: true,
+                builder: (_) => AddSplitSheet(groups: groups),
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.sm),
+          // The other ways in, quieter and side by side.
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Space.lg,
+            children: [
+              TextAction(
+                'Split a payment',
+                key: const Key('splits-from-transaction'),
+                onTap: () => showSplitFromTransaction(context),
+              ),
+              TextAction(
+                'Someone paid for me',
+                key: const Key('splits-someone-paid'),
+                onTap: () => showPulseSheet<void>(
+                  context,
+                  full: true,
+                  builder: (_) =>
+                      AddSplitSheet(groups: groups, someoneElsePaid: true),
+                ),
+              ),
+              TextAction(
+                "Join a friend's group",
+                key: const Key('splits-join'),
+                onTap: () => showJoinGroupSheet(context),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -160,10 +269,6 @@ Future<void> _onAdd(
           const SnackBar(content: Text('Still loading your groups.')),
         );
     }
-    return;
-  }
-  if (list.isEmpty) {
-    await showCreateGroupSheet(context);
     return;
   }
   await showPulseSheet<void>(
@@ -208,16 +313,30 @@ Future<void> _onAdd(
   );
 }
 
-class _Body extends ConsumerWidget {
+class _Body extends ConsumerStatefulWidget {
   const _Body(this.groups);
   final List<SplitGroup> groups;
+  @override
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  var _view = _View.people;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final groups = widget.groups;
     final c = context.pc;
     final (owed, owe) = myTotals(groups);
     final net = owed - owe;
-    final people = peopleBalances(groups);
+    final everyone = peopleSummary(
+      groups,
+      friends: ref.watch(splitFriendsProvider).value ?? const [],
+    );
+    final people = [
+      for (final p in everyone)
+        if (!p.settled) (p.member, p.total, p.key),
+    ];
     // Payments others say they made to you, waiting on you.
     final toConfirm = [
       for (final g in groups)
@@ -356,6 +475,7 @@ class _Body extends ConsumerWidget {
                           groups,
                           next.$1.name,
                           next.$2,
+                          key: next.$3,
                         ),
                       );
                       if (constraints.maxWidth < 300 || context.largeText) {
@@ -410,12 +530,26 @@ class _Body extends ConsumerWidget {
             ),
           ),
         ),
-        Center(
-          child: TextAction(
-            'Split from a transaction',
-            key: const Key('splits-from-transaction'),
-            onTap: () => showSplitFromTransaction(context),
-          ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Space.lg,
+          children: [
+            TextAction(
+              'Split a payment',
+              key: const Key('splits-from-transaction'),
+              onTap: () => showSplitFromTransaction(context),
+            ),
+            TextAction(
+              'Someone paid for me',
+              key: const Key('splits-someone-paid'),
+              onTap: () => showPulseSheet<void>(
+                context,
+                full: true,
+                builder: (_) =>
+                    AddSplitSheet(groups: groups, someoneElsePaid: true),
+              ),
+            ),
+          ],
         ),
         if (toConfirm.isNotEmpty) ...[
           const SectionHeader('Needs you'),
@@ -436,101 +570,229 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ],
-        if (people.isNotEmpty) ...[
-          const SectionHeader('Who owes whom'),
-          RowGroup(
-            indent: ListRow.leadingInset,
-            children: [
-              for (final (m, v) in people)
-                ListRow(
-                  key: ValueKey('person-${m.name}'),
-                  // At large text the pill goes under the subtitle at full
-                  // size instead of being shrunk/clipped beside it.
-                  stackTrailingOnLargeText: true,
-                  leading: MemberAvatar(m),
-                  title: m.name,
-                  subtitle:
-                      '${v > 0 ? 'Owes you' : 'You owe'} ${Money.aed(v.abs())}',
-                  subtitleColor: v > 0 ? c.positive : null,
-                  // One tap when the money arrives (or you paid them); a bank
-                  // transfer that matches does this by itself.
-                  // A pill, so it reads as a button and not as a status
-                  // next to "Owes you"; "Paid back" read like it was done.
-                  trailing: OutlineAction(
-                    v > 0 ? 'They paid' : 'I paid',
-                    key: ValueKey('settle-${m.name}'),
-                    semanticLabel: v > 0
-                        ? '${m.name} paid me back'
-                        : 'I paid ${m.name} back',
-                    onTap: () =>
-                        settleUpAndTell(context, ref, groups, m.name, v),
-                  ),
-                ),
-            ],
+        const SizedBox(height: Space.lg),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          child: Segmented<_View>(
+            key: const Key('splits-view'),
+            segments: const {_View.people: 'People', _View.groups: 'Groups'},
+            segmentKey: (v) => ValueKey('splits-view-${v.name}'),
+            value: _view,
+            onChanged: (v) => setState(() => _view = v),
           ),
-        ],
-        const SectionHeader('Groups'),
-        RowGroup(
-          indent: ListRow.leadingInset,
-          children: [
-            for (final g in groups)
-              Builder(
-                builder: (context) {
-                  final mine = groupBalances(g)['me'] ?? 0;
-                  final settled = mine.abs() < 0.01;
-                  return ListRow(
-                    leading: Container(
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: c.tabWash(PulseTab.splits),
-                        borderRadius: BorderRadius.circular(Radii.sm),
-                      ),
-                      child: Text(
-                        g.emoji,
-                        style: const TextStyle(fontSize: 17),
-                      ),
+        ),
+        if (_view == _View.people)
+          _PeopleList(groups: groups, people: everyone)
+        else
+          _GroupsList(groups: groups),
+      ],
+    );
+  }
+}
+
+enum _View { people, groups }
+
+/// Everyone you split with, one row each however many groups they are in.
+class _PeopleList extends ConsumerWidget {
+  const _PeopleList({required this.groups, required this.people});
+  final List<SplitGroup> groups;
+  final List<PersonBalance> people;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    return RowGroup(
+      indent: ListRow.leadingInset,
+      children: [
+        for (final p in people)
+          ListRow(
+            key: ValueKey('person-${p.member.name}'),
+            // At large text the pill goes under the subtitle at full
+            // size instead of being shrunk/clipped beside it.
+            stackTrailingOnLargeText: true,
+            leading: MemberAvatar(p.member),
+            title: p.member.name,
+            subtitle: p.settled
+                ? (p.byGroup.isEmpty ? 'Nothing split yet' : 'Settled up')
+                : '${p.total > 0 ? 'Owes you' : 'You owe'} '
+                      '${Money.aed(p.total.abs())}'
+                      '${_inGroups(p)}',
+            subtitleColor: p.total > 0.005 ? c.positive : null,
+            // One tap when the money arrives (or you paid them); a bank
+            // transfer that matches does this by itself.
+            trailing: p.settled
+                ? null
+                : OutlineAction(
+                    p.total > 0 ? 'They paid' : 'I paid',
+                    key: ValueKey('settle-${p.member.name}'),
+                    semanticLabel: p.total > 0
+                        ? '${p.member.name} paid me back'
+                        : 'I paid ${p.member.name} back',
+                    onTap: () => settleUpAndTell(
+                      context,
+                      ref,
+                      groups,
+                      p.member.name,
+                      p.total,
+                      key: p.key,
                     ),
-                    title: g.name,
-                    subtitle:
-                        '${g.members.length} people · '
-                        '${Money.aed(g.total, decimals: false)} shared',
-                    trailing: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          settled ? 'Settled' : Money.aed(mine.abs()),
-                          style: PulseTheme.amount(
-                            settled
-                                ? c.textSecondary
-                                : (mine > 0 ? c.positive : c.textPrimary),
-                          ),
+                  ),
+            chevron: p.settled,
+            onTap: () => context.push(personRoute(p.key)),
+          ),
+        if (canAddPeople(ref))
+          ListRow(
+            key: const Key('splits-add-person'),
+            leading: IconWell(Icons.person_add_alt_outlined, color: c.calm),
+            title: 'Add a person',
+            titleStyle: context.tt.bodyLarge!.copyWith(color: c.accent),
+            onTap: () => showAddPersonSheet(context, ref),
+          ),
+      ],
+    );
+  }
+
+  /// ", in 2 groups" when the balance comes from more than one place.
+  static String _inGroups(PersonBalance p) {
+    final n = p.byGroup.where((x) => x.$3.abs() >= 0.01).length;
+    return n > 1 ? ' · across $n' : '';
+  }
+}
+
+class _GroupsList extends StatelessWidget {
+  const _GroupsList({required this.groups});
+  final List<SplitGroup> groups;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return RowGroup(
+      indent: ListRow.leadingInset,
+      children: [
+        for (final g in groups)
+          if (!g.isDirect)
+            Builder(
+              builder: (context) {
+                final mine = groupBalances(g)['me'] ?? 0;
+                final settled = mine.abs() < 0.01;
+                return ListRow(
+                  key: ValueKey('group-row-${g.name}'),
+                  leading: Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.tabWash(PulseTab.splits),
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                    ),
+                    child: Text(g.emoji, style: const TextStyle(fontSize: 17)),
+                  ),
+                  title: g.name,
+                  subtitle:
+                      '${g.members.length} people · '
+                      '${Money.aed(g.total, decimals: false)} shared',
+                  trailing: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        settled ? 'Settled' : Money.aed(mine.abs()),
+                        style: PulseTheme.amount(
+                          settled
+                              ? c.textSecondary
+                              : (mine > 0 ? c.positive : c.textPrimary),
                         ),
-                        if (!settled)
-                          Text(
-                            mine > 0 ? 'owed to you' : 'you owe',
-                            style: context.tt.bodySmall,
-                          ),
-                      ],
-                    ),
-                    chevron: true,
-                    onTap: () => context.push('${Routes.group}/${g.id}'),
-                  );
-                },
-              ),
-            ListRow(
-              key: const Key('splits-join-row'),
-              leading: IconWell(Icons.group_add_outlined, color: c.calm),
-              title: "Join a friend's group",
-              titleStyle: context.tt.bodyLarge!.copyWith(color: c.accent),
-              onTap: () => showJoinGroupSheet(context),
+                      ),
+                      if (!settled)
+                        Text(
+                          mine > 0 ? 'owed to you' : 'you owe',
+                          style: context.tt.bodySmall,
+                        ),
+                    ],
+                  ),
+                  chevron: true,
+                  onTap: () => context.push('${Routes.group}/${g.id}'),
+                );
+              },
             ),
-          ],
+        ListRow(
+          key: const Key('splits-new-group'),
+          leading: IconWell(Icons.group_add_outlined, color: c.calm),
+          title: 'New group',
+          titleStyle: context.tt.bodyLarge!.copyWith(color: c.accent),
+          onTap: () => showCreateGroupSheet(context),
+        ),
+        ListRow(
+          key: const Key('splits-join-row'),
+          leading: IconWell(Icons.qr_code_2_rounded, color: c.calm),
+          title: "Join a friend's group",
+          titleStyle: context.tt.bodyLarge!.copyWith(color: c.accent),
+          onTap: () => showJoinGroupSheet(context),
         ),
       ],
     );
   }
+}
+
+/// Whether People can be added here (the on-device ledger).
+bool canAddPeople(WidgetRef ref) =>
+    ref.read(repositoryProvider) is SplitPeopleLedger;
+
+/// Adds someone to People with no split yet.
+Future<void> showAddPersonSheet(BuildContext context, WidgetRef ref) =>
+    showPulseSheet<void>(context, builder: (_) => const _AddPersonSheet());
+
+class _AddPersonSheet extends ConsumerStatefulWidget {
+  const _AddPersonSheet();
+  @override
+  ConsumerState<_AddPersonSheet> createState() => _AddPersonSheetState();
+}
+
+class _AddPersonSheetState extends ConsumerState<_AddPersonSheet> {
+  final _name = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final n = _name.text.trim();
+    if (n.isEmpty) {
+      setState(() => _error = 'Type their name.');
+      return;
+    }
+    final repo = ref.read(repositoryProvider);
+    if (repo is! SplitPeopleLedger) return;
+    await (repo as SplitPeopleLedger).addSplitFriend(n);
+    invalidateLedger(ref);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => SheetScaffold(
+    title: 'Add a person',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const Key('add-person-name'),
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: 'Name', errorText: _error),
+          onSubmitted: (_) => _add(),
+        ),
+        const SizedBox(height: Space.lg),
+        PrimaryButton(
+          key: const Key('add-person-save'),
+          label: 'Add',
+          onPressed: _add,
+        ),
+      ],
+    ),
+  );
 }
 
 /// Opens a split to fix it: amount, who paid, who is in it (people can be
@@ -564,8 +826,12 @@ class AddSplitSheet extends ConsumerStatefulWidget {
     this.editing,
     this.newPerson = false,
     this.someoneElsePaid = false,
+    this.withPeople = const [],
   });
   final List<SplitGroup> groups;
+
+  /// Opened from a person: they are picked, with no group.
+  final List<Member> withPeople;
 
   /// Opened as "Someone else paid": the payer starts as the first of the
   /// group's other people.
@@ -590,9 +856,10 @@ class AddSplitSheet extends ConsumerStatefulWidget {
 
 /// Someone on the "With" list.
 class _Person {
-  _Person(this.name, {this.phone});
+  _Person(this.name, {this.phone, this.personId});
   final String name;
   final String? phone;
+  final String? personId;
   String get key => personKey(name);
 }
 
@@ -612,6 +879,18 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   /// Everyone you can split with: the group's people first, then everyone
   /// you have split with before, then people typed in.
   late final List<_Person> _people = _initialPeople();
+
+  /// The group it goes in; null for no group (a split with people, shown
+  /// under People). Starts as the group it was opened from.
+  late SplitGroup? _group = widget.initial?.isDirect ?? true
+      ? null
+      : widget.initial;
+
+  /// The groups you made (not direct splits), newest first.
+  List<SplitGroup> get _realGroups => [
+    for (final g in widget.groups)
+      if (!g.isDirect) g,
+  ];
 
   /// Picked [personKey]s; you are [_me].
   late final Set<String> _picked = _initialPicked();
@@ -655,14 +934,17 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   List<_Person> _initialPeople() {
     final out = <_Person>[];
     final seen = <String>{};
-    void add(String name, String? phone) {
+    void add(String name, String? phone, String? personId) {
       final k = personKey(name);
       if (k.isEmpty || !seen.add(k)) return;
-      out.add(_Person(name.trim(), phone: phone));
+      out.add(_Person(name.trim(), phone: phone, personId: personId));
     }
 
+    for (final m in widget.withPeople) {
+      add(m.name, m.phone, m.personId);
+    }
     for (final m in widget.initial?.members ?? const <Member>[]) {
-      if (m.id != 'me') add(m.name, m.phone);
+      if (m.id != 'me') add(m.name, m.phone, m.personId);
     }
     final everyone = {
       for (final g in widget.groups)
@@ -670,10 +952,41 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
           if (m.id != 'me') personKey(m.name): m,
     };
     for (final p in splitPeople(widget.groups)) {
-      add(p.name, everyone[personKey(p.name)]?.phone);
+      final m = everyone[personKey(p.name)];
+      add(p.name, m?.phone, m?.personId);
+    }
+    // Everyone on People, including friends with nothing split yet.
+    for (final f in ref.read(splitFriendsProvider).value ?? const <Friend>[]) {
+      add(f.name, f.phone, f.id);
     }
     return out;
   }
+
+  /// Puts the split in [g] (null: no group). Its people are picked.
+  void _pickGroup(SplitGroup? g) => setState(() {
+    _group = g;
+    if (g != null) {
+      for (final m in g.members) {
+        if (m.id == 'me') continue;
+        final k = personKey(m.name);
+        if (!_people.any((p) => p.key == k)) {
+          _people.insert(
+            0,
+            _Person(m.name.trim(), phone: m.phone, personId: m.personId),
+          );
+        }
+      }
+      _picked
+        ..clear()
+        ..add(_me)
+        ..addAll([
+          for (final m in g.members)
+            if (m.id != 'me') personKey(m.name),
+        ]);
+    }
+    if (!_picked.contains(_paidBy)) _paidBy = _me;
+    _fillRest();
+  });
 
   Set<String> _initialPicked() {
     final e = widget.editing;
@@ -682,6 +995,9 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
         for (final id in e.participants)
           if (id == 'me') _me else ?_keyOfMember(id),
       };
+    }
+    if (widget.withPeople.isNotEmpty) {
+      return {_me, for (final m in widget.withPeople) personKey(m.name)};
     }
     if (widget.newPerson || widget.initial == null) return {_me};
     return {
@@ -734,7 +1050,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   /// filled in before that is no longer the one left.
   void _fillRest() {
     String? next;
-    if (_mode != SplitMode.equally) {
+    if (_mode == SplitMode.amounts || _mode == SplitMode.percent) {
       final order = _order;
       final open = [
         for (final k in order)
@@ -806,10 +1122,20 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
       key == _me ? 'You' : _people.firstWhere((p) => p.key == key).name;
 
   void _toggle(String key) => setState(() {
-    if (!_picked.remove(key)) _picked.add(key);
+    if (!_picked.remove(key)) {
+      _picked.add(key);
+      _payerFirst(key);
+    }
     if (!_picked.contains(_paidBy)) _paidBy = _me;
     _fillRest();
   });
+
+  /// "Someone paid for me": the first person picked is the payer.
+  void _payerFirst(String key) {
+    if (widget.someoneElsePaid && _paidBy == _me && key != _me) {
+      _paidBy = key;
+    }
+  }
 
   void _addTyped() {
     final n = _newName.text.trim();
@@ -818,6 +1144,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
       final k = personKey(n);
       if (!_people.any((p) => p.key == k)) _people.add(_Person(n));
       _picked.add(k);
+      _payerFirst(k);
       _newName.clear();
       _fillRest();
     });
@@ -851,13 +1178,14 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     final repo = ref.read(repositoryProvider);
     try {
       final groups = ref.read(splitGroupsProvider).value ?? widget.groups;
-      final t = await resolveSplitTarget(
+      final t = await resolveSplitInto(
         repo,
         groups: groups,
-        preferred: widget.initial,
+        group: _group,
         people: [
           for (final p in _people)
-            if (_picked.contains(p.key)) SplitPick(p.name, phone: p.phone),
+            if (_picked.contains(p.key))
+              SplitPick(p.name, phone: p.phone, personId: p.personId),
         ],
       );
       final old = widget.editing;
@@ -969,14 +1297,35 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     }
   }
 
-  /// What is left to share out, under the per-person fields.
-  String? _leftLine() {
-    if (_mode == SplitMode.equally) return null;
-    final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
-    final r = sharesFrom(_mode, total, {
+  /// What [key]'s shares come to in AED, for the line beside them.
+  double _sharePreview(String key, double total) {
+    if (total <= 0) return 0;
+    final r = sharesFrom(SplitMode.shares, total, {
       for (final k in _order) k: _ctl(k).text,
     });
-    return r.problem ?? 'Adds up.';
+    return r.shares?[key] ?? 0;
+  }
+
+  /// How the shares stand, by amount or by %: null when split equally.
+  /// [ok] once they add up to the total (or 100%); [wrong] when they
+  /// cannot (more than the total, below zero), not just short of it.
+  ({String text, bool ok, bool wrong})? _shareState() {
+    if (_mode == SplitMode.equally || _order.length < 2) return null;
+    final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
+    if (total <= 0) {
+      return (text: 'Enter the amount first.', ok: false, wrong: false);
+    }
+    final p = sharesFrom(_mode, total, {
+      for (final k in _order) k: _ctl(k).text,
+    }).problem;
+    if (_mode == SplitMode.shares) {
+      return (text: p ?? 'Split by shares.', ok: p == null, wrong: p != null);
+    }
+    return (
+      text: p ?? 'Adds up.',
+      ok: p == null,
+      wrong: p != null && !p.endsWith('left to assign.'),
+    );
   }
 
   @override
@@ -984,22 +1333,28 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     final order = _order;
     final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
     final each = order.isEmpty ? 0.0 : total / order.length;
+    final shares = _shareState();
     return SheetScaffold(
       title: _editing ? 'Edit split' : 'Add expense',
       subtitle: _editing
           ? 'Change the amount, the people or the shares.'
           : widget.fromTransaction != null
           ? 'Your payment. Pick who shares it.'
-          : 'Pick who shares it. Equal unless you change it.',
+          : 'Split equally, or give each person an exact share.',
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (shares != null) ...[
+            _ShareStatus(shares.text, ok: shares.ok, wrong: shares.wrong),
+            const SizedBox(height: Space.sm),
+          ],
           PrimaryButton(
             key: const Key('split-save'),
             label: _editing ? 'Save changes' : 'Add expense',
             loading: _busy,
-            onPressed: _save,
+            // By amount or by %: saves once the shares add up.
+            onPressed: shares == null || shares.ok ? _save : null,
           ),
           if (_editing) ...[
             const SizedBox(height: Space.sm),
@@ -1035,8 +1390,153 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
           ),
+          // How it is shared, right under the amount (#497): equal to start
+          // with; exact amounts, percentages or shares one tap away.
+          const SizedBox(height: Space.lg),
+          Segmented<SplitMode>(
+            key: const Key('split-mode'),
+            segments: const {
+              SplitMode.equally: 'Equally',
+              SplitMode.amounts: 'Exact AED',
+              SplitMode.percent: 'By %',
+              SplitMode.shares: 'Shares',
+            },
+            segmentKey: (m) => ValueKey('split-mode-${m.name}'),
+            value: _mode,
+            onChanged: (m) => setState(() {
+              final was = _mode;
+              _mode = m;
+              if (m == SplitMode.shares || was == SplitMode.shares) {
+                // Shares start at 1 each; amounts or % start empty again.
+                for (final k in _order) {
+                  _ctl(k).text = m == SplitMode.shares ? '1' : '';
+                  if (m == SplitMode.shares) {
+                    _typedShares.add(k);
+                  } else {
+                    _typedShares.remove(k);
+                  }
+                }
+              }
+              _fillRest();
+            }),
+          ),
+          const SizedBox(height: Space.sm),
+          if (order.length < 2)
+            Text(
+              'Pick who shares it below.',
+              key: const Key('split-pick-first'),
+              style: context.tt.bodySmall,
+            )
+          else if (_mode == SplitMode.equally)
+            Text(
+              '${Money.aed(each)} each',
+              key: const Key('split-each'),
+              style: context.tt.bodyMedium,
+            )
+          else ...[
+            Text(switch (_mode) {
+              SplitMode.amounts =>
+                'Type what each person owes. The last one fills itself in.',
+              SplitMode.percent =>
+                'Type each person\'s %. The last one fills itself in.',
+              _ => 'Give each person shares. 2 shares pays twice what 1 does.',
+            }, style: context.tt.bodySmall),
+            const SizedBox(height: Space.sm),
+            for (final k in order)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.sm),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _nameOf(k),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.bodyLarge,
+                      ),
+                    ),
+                    if (_mode == SplitMode.shares)
+                      Padding(
+                        padding: const EdgeInsets.only(left: Space.sm),
+                        child: Text(
+                          Money.aed(_sharePreview(k, total)),
+                          key: ValueKey('split-share-aed-${_nameOf(k)}'),
+                          style: context.tt.bodyMedium?.copyWith(
+                            color: context.pc.textSecondary,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: Space.sm),
+                    SizedBox(
+                      width: _mode == SplitMode.shares ? 96 : 140,
+                      child: TextField(
+                        key: ValueKey('split-share-${_nameOf(k)}'),
+                        controller: _ctl(k),
+                        focusNode: _focusOf(k),
+                        onChanged: (_) => setState(() {
+                          // Their own value, even for the one left.
+                          _typedShares.add(k);
+                          if (_restKey == k) _restKey = null;
+                          _fillRest();
+                        }),
+                        textAlign: TextAlign.end,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: switch (_mode) {
+                            SplitMode.percent => '%',
+                            SplitMode.shares => '1',
+                            _ => '0.00',
+                          },
+                          prefixText: _mode == SplitMode.amounts
+                              ? 'AED '
+                              : null,
+                          suffixText: switch (_mode) {
+                            SplitMode.percent => '%',
+                            SplitMode.shares => '×',
+                            _ => null,
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           const SizedBox(height: Space.xl),
-          Text('Split with', style: context.tt.bodySmall),
+          if (_realGroups.isNotEmpty) ...[
+            Text('In a group?', style: context.tt.bodySmall),
+            const SizedBox(height: Space.sm),
+            SingleChildScrollView(
+              key: const Key('split-group'),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Pill(
+                    'No group',
+                    key: const Key('split-group-none'),
+                    selected: _group == null,
+                    onTap: () => _pickGroup(null),
+                  ),
+                  for (final g in _realGroups) ...[
+                    const SizedBox(width: Space.sm),
+                    Pill(
+                      '${g.emoji} ${g.name}',
+                      key: ValueKey('split-group-${g.name}'),
+                      selected: _group?.id == g.id,
+                      onTap: () => _pickGroup(g),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: Space.md),
+          ],
+          Text(
+            _group == null ? 'Split with' : 'Who is in it',
+            style: context.tt.bodySmall,
+          ),
           const SizedBox(height: Space.sm),
           Wrap(
             key: const Key('split-with'),
@@ -1097,7 +1597,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
           ],
           if (!_myPayment && order.length > 1) ...[
             const SizedBox(height: Space.xl),
-            Text('Paid by', style: context.tt.bodySmall),
+            Text('Who paid?', style: context.tt.bodySmall),
             const SizedBox(height: Space.sm),
             Wrap(
               key: const Key('paid-by'),
@@ -1114,77 +1614,6 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
               ],
             ),
           ],
-          if (order.length > 1) ...[
-            const SizedBox(height: Space.xl),
-            Text('How', style: context.tt.bodySmall),
-            const SizedBox(height: Space.sm),
-            Wrap(
-              spacing: Space.sm,
-              children: [
-                for (final (m, label) in [
-                  (SplitMode.equally, 'Equally'),
-                  (SplitMode.amounts, 'By amount'),
-                  (SplitMode.percent, 'By %'),
-                ])
-                  Pill(
-                    label,
-                    key: ValueKey('split-mode-${m.name}'),
-                    selected: _mode == m,
-                    onTap: () => setState(() {
-                      _mode = m;
-                      _fillRest();
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.sm),
-            if (_mode == SplitMode.equally)
-              Text(
-                '${Money.aed(each)} each',
-                key: const Key('split-each'),
-                style: context.tt.bodyMedium,
-              )
-            else ...[
-              for (final k in order)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(_nameOf(k), style: context.tt.bodyLarge),
-                      ),
-                      SizedBox(
-                        width: 130,
-                        child: TextField(
-                          key: ValueKey('split-share-${_nameOf(k)}'),
-                          controller: _ctl(k),
-                          focusNode: _focusOf(k),
-                          onChanged: (_) => setState(() {
-                            // Their own value, even for the one left.
-                            _typedShares.add(k);
-                            if (_restKey == k) _restKey = null;
-                            _fillRest();
-                          }),
-                          textAlign: TextAlign.end,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: _mode == SplitMode.percent ? '%' : '0.00',
-                            suffixText: _mode == SplitMode.percent ? '%' : null,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              Text(
-                _leftLine() ?? '',
-                key: const Key('split-left'),
-                style: context.tt.bodySmall,
-              ),
-            ],
-          ],
           if (_error != null) ...[
             const SizedBox(height: Space.md),
             Text(
@@ -1195,6 +1624,48 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Live word on the shares, by amount or by %, just above the save button:
+/// what is left to assign (amber), too much (red) or that it adds up (green).
+class _ShareStatus extends StatelessWidget {
+  const _ShareStatus(this.text, {required this.ok, required this.wrong});
+  final String text;
+  final bool ok;
+  final bool wrong;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final over =
+        text.startsWith('Shares are') || text.startsWith('Percentages');
+    final color = ok
+        ? c.positive
+        : over
+        ? c.negative
+        : c.warning;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+          size: 18,
+          color: color,
+        ),
+        const SizedBox(width: Space.xs + 2),
+        Flexible(
+          child: Text(
+            text,
+            key: const Key('split-left'),
+            style: context.tt.bodyMedium!.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

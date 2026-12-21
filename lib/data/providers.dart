@@ -639,6 +639,17 @@ final assetsProvider = FutureProvider<List<Asset>>(
 final splitGroupsProvider = FutureProvider<List<SplitGroup>>(
   (ref) => ref.watch(repositoryProvider).splitGroups(),
 );
+
+/// Everyone on People (the on-device ledger); empty on builds without one,
+/// where people come from the groups alone.
+final splitFriendsProvider = FutureProvider<List<Friend>>((ref) async {
+  final repo = ref.watch(repositoryProvider);
+  // Loads after the groups, which link their members to People first.
+  await ref.watch(splitGroupsProvider.future);
+  return repo is SplitPeopleLedger
+      ? (repo as SplitPeopleLedger).splitFriends()
+      : const <Friend>[];
+});
 final categoriesProvider = FutureProvider<List<SpendCategory>>(
   (ref) => ref.watch(repositoryProvider).categories(),
 );
@@ -802,6 +813,7 @@ final List<ProviderOrFamily> _ledgerProviders = [
   // A split changes what counts as your spending, and the Budget tab reads
   // its own view: both refresh with the ledger.
   splitGroupsProvider,
+  splitFriendsProvider,
   budgetPlanProvider,
   digitSuggestionsProvider,
   unreadMessagesProvider,
@@ -881,6 +893,8 @@ final receiptServiceProvider = Provider<ReceiptService?>((ref) {
     db: db,
     source: ref.watch(receiptSourceProvider),
     analytics: ref.watch(analyticsProvider),
+    // A receipt whose card charge never comes is booked as a payment.
+    pipeline: ref.watch(ingestPipelineProvider),
   );
 });
 
@@ -890,8 +904,9 @@ final receiptsWaitingProvider = FutureProvider<int>(
 );
 
 /// Held receipts that waited long enough and still have no matching charge:
-/// these surface in Review for a pick or a dismiss (#404). A receipt alone
-/// never counts as spend, so until one is linked it changes no totals.
+/// these surface in Review (#404): "Did you pay this?" (Add / Not mine) for
+/// one Pulse was unsure of, a pick for one that fits two charges. A held
+/// receipt counts as no spend until it is added or linked.
 final heldReceiptsDueProvider = FutureProvider<List<HeldReceipt>>(
   (ref) async =>
       await ref.watch(receiptServiceProvider)?.dueForReview() ?? const [],

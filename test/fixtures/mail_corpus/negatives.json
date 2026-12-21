@@ -1,0 +1,1244 @@
+[
+ {
+  "id": "negatives-001",
+  "from": {
+   "name": "noon",
+   "address": "marketing@noon.com"
+  },
+  "subject": "Yellow Friday: up to 70% off!",
+  "date": "2026-09-14T20:49:00+04:00",
+  "text": "Up to 70% off electronics.\niPhone cases from AED 9\nLaptops from AED 1,499\nShop now",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-002",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "store-news@amazon.ae"
+  },
+  "subject": "Deals of the day for you",
+  "date": "2026-10-13T15:58:00+04:00",
+  "text": "Today's deals\nEcho Dot AED 99.00\nWas AED 199.00\nLimited time offer",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-003",
+  "from": {
+   "name": "Namshi",
+   "address": "hello@namshi.com"
+  },
+  "subject": "50% off, from AED 99",
+  "date": "2026-10-03T15:32:00+04:00",
+  "text": "The winter sale is here\n50% off everything, from AED 99\nShop now",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-004",
+  "from": {
+   "name": "talabat",
+   "address": "promo@talabat.com"
+  },
+  "subject": "Free delivery this weekend",
+  "date": "2026-09-12T21:03:00+04:00",
+  "text": "Hungry? Get free delivery on orders over AED 30.\nUse code FREEDEL. Offer ends Sunday.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-005",
+  "from": {
+   "name": "Careem",
+   "address": "offers@careem.com"
+  },
+  "subject": "Save AED 20 on your next 3 rides",
+  "date": "2026-12-07T14:41:00+04:00",
+  "text": "Use code RIDE20 and save AED 20 on rides over AED 40.\nT&Cs apply.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-006",
+  "from": {
+   "name": "Emirates",
+   "address": "emirates@e.emirates.email"
+  },
+  "subject": "Fares to Europe from AED 2,295",
+  "date": "2026-10-09T16:23:00+04:00",
+  "text": "Explore Europe this summer\nReturn fares from AED 2,295\nBook by 30 November",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Emirates</div><table><tr><td colspan=\"2\">Explore Europe this summer</td></tr><tr><td colspan=\"2\">Return fares from AED 2,295</td></tr><tr><td colspan=\"2\">Book by 30 November</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-007",
+  "from": {
+   "name": "flydubai",
+   "address": "news@flydubai.com"
+  },
+  "subject": "Sale: fly from AED 395",
+  "date": "2026-09-10T20:45:00+04:00",
+  "text": "Our sale is on.\nOne-way fares from AED 395\nBook now",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">flydubai</div><table><tr><td colspan=\"2\">Our sale is on.</td></tr><tr><td colspan=\"2\">One-way fares from AED 395</td></tr><tr><td colspan=\"2\">Book now</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-008",
+  "from": {
+   "name": "Adobe",
+   "address": "mail@mail.adobe.com"
+  },
+  "subject": "Save 40% on Creative Cloud",
+  "date": "2026-12-07T13:05:00+04:00",
+  "text": "Black Friday offer\nCreative Cloud All Apps for AED 99.99/mo for the first year\nBuy now",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-009",
+  "from": {
+   "name": "Spotify",
+   "address": "no-reply@spotify.com"
+  },
+  "subject": "Get 3 months of Premium for AED 0",
+  "date": "2026-10-10T19:49:00+04:00",
+  "text": "Try Premium free for 3 months.\nThen AED 21.99/month. Cancel anytime.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-010",
+  "from": {
+   "name": "OpenAI",
+   "address": "noreply@email.openai.com"
+  },
+  "subject": "Introducing new features in ChatGPT",
+  "date": "2026-12-04T14:37:00+04:00",
+  "text": "We've launched new features.\nPlus is still $20/month.\nRead more on our blog.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">OpenAI</div><table><tr><td colspan=\"2\">We've launched new features.</td></tr><tr><td colspan=\"2\">Plus is still $20/month.</td></tr><tr><td colspan=\"2\">Read more on our blog.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-011",
+  "from": {
+   "name": "Booking.com",
+   "address": "email.campaign@sg.booking.com"
+  },
+  "subject": "Your Muscat getaway awaits",
+  "date": "2026-09-08T17:23:00+04:00",
+  "text": "Hotels in Muscat from AED 289 per night\nGenius discount: 10% off",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-012",
+  "from": {
+   "name": "Carrefour UAE",
+   "address": "offers@mafcarrefour.com"
+  },
+  "subject": "Weekly offers inside",
+  "date": "2026-12-04T12:54:00+04:00",
+  "text": "Bananas AED 5.95/kg\nMilk 2L AED 10.50\nOffers valid until Sunday",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-013",
+  "from": {
+   "name": "VOX Cinemas",
+   "address": "news@voxcinemas.com"
+  },
+  "subject": "Tuesday tickets for AED 35",
+  "date": "2026-09-09T12:54:00+04:00",
+  "text": "Every Tuesday, standard tickets AED 35.\nBook now",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-014",
+  "from": {
+   "name": "Tesla",
+   "address": "no-reply@tesla.com"
+  },
+  "subject": "New financing offers this month",
+  "date": "2026-09-12T21:46:00+04:00",
+  "text": "Lease from AED 1,699/month\nSchedule a test drive",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-015",
+  "from": {
+   "name": "Tabby",
+   "address": "hello@tabby.ai"
+  },
+  "subject": "Split it in 4 at SHEIN",
+  "date": "2026-11-01T11:46:00+04:00",
+  "text": "Shop the winter edit and pay in 4 interest-free payments.\nFrom AED 25 per payment.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Tabby</div><table><tr><td colspan=\"2\">Shop the winter edit and pay in 4 interest-free payments.</td></tr><tr><td colspan=\"2\">From AED 25 per payment.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-016",
+  "from": {
+   "name": "The Morning Brief",
+   "address": "newsletter@morningbrief.example"
+  },
+  "subject": "Markets today: oil, gold, and the dirham",
+  "date": "2026-10-14T12:39:00+04:00",
+  "text": "Gold climbed to $2,400 an ounce.\nBrent at $78.\nRead the full newsletter.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-017",
+  "from": {
+   "name": "Substack",
+   "address": "examplewriter@substack.com"
+  },
+  "subject": "Why subscription prices keep rising",
+  "date": "2026-11-07T20:45:00+04:00",
+  "text": "This week: Netflix raised prices to $17.99.\nThanks for reading.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Substack</div><table><tr><td colspan=\"2\">This week: Netflix raised prices to $17.99.</td></tr><tr><td colspan=\"2\">Thanks for reading.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-018",
+  "from": {
+   "name": "Product Hunt",
+   "address": "hello@digest.producthunt.com"
+  },
+  "subject": "Top products this week",
+  "date": "2026-09-08T08:19:00+04:00",
+  "text": "1. Notely - AI notes, $8/mo\n2. Pixelforge - images from text",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-019",
+  "from": {
+   "name": "noon",
+   "address": "support@noon.com"
+  },
+  "subject": "Your noon shipment has been delivered!",
+  "date": "2026-10-01T08:17:00+04:00",
+  "text": "Your shipment has been delivered\nOrder NAEI846756089\nRate your experience",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">noon</div><table><tr><td colspan=\"2\">Your shipment has been delivered</td></tr><tr><td colspan=\"2\">Order NAEI846756089</td></tr><tr><td colspan=\"2\">Rate your experience</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-020",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "shipment-tracking@amazon.ae"
+  },
+  "subject": "Your Amazon.ae order has shipped",
+  "date": "2026-11-06T20:51:00+04:00",
+  "text": "Your package is on the way.\nArriving Thursday\nTrack package",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Amazon.ae</div><table><tr><td colspan=\"2\">Your package is on the way.</td></tr><tr><td colspan=\"2\">Arriving Thursday</td></tr><tr><td colspan=\"2\">Track package</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-021",
+  "from": {
+   "name": "Aramex",
+   "address": "noreply@aramex.com"
+  },
+  "subject": "Your shipment is out for delivery",
+  "date": "2026-09-14T17:46:00+04:00",
+  "text": "Shipment 6330220791\nOut for delivery today between 2 and 6 PM.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-022",
+  "from": {
+   "name": "SHEIN",
+   "address": "noreply@shein.com"
+  },
+  "subject": "Your package has been shipped",
+  "date": "2026-09-08T20:49:00+04:00",
+  "text": "Order GSHCESMUAQUMU\nTracking number: 103753005545",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">SHEIN</div><table><tr><td colspan=\"2\">Order GSHCESMUAQUMU</td></tr><tr><td colspan=\"2\">Tracking number: 103753005545</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-023",
+  "from": {
+   "name": "talabat",
+   "address": "no-reply@talabat.com"
+  },
+  "subject": "Your order is on its way",
+  "date": "2026-11-10T21:16:00+04:00",
+  "text": "Your rider is on the way.\nEstimated arrival 20:45",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-024",
+  "from": {
+   "name": "noon",
+   "address": "orders@noon.com"
+  },
+  "subject": "Your noon food order has been accepted",
+  "date": "2026-12-06T20:09:00+04:00",
+  "text": "Your order number 4794 from Example Grill has been accepted.\nWe'll let you know when it's on the way.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-025",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "Reset your password",
+  "date": "2026-12-05T14:54:00+04:00",
+  "text": "We received a request to reset your password.\nReset password\nIf you didn't request this, ignore this email.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-026",
+  "from": {
+   "name": "Apple",
+   "address": "appleid@id.apple.com"
+  },
+  "subject": "Your Apple ID was used to sign in",
+  "date": "2026-10-03T15:51:00+04:00",
+  "text": "Your Apple ID was used to sign in to iCloud on a Mac.\nDate and Time: 12 Nov 2026, 10:14 GST",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-027",
+  "from": {
+   "name": "Emirates NBD",
+   "address": "alert@emiratesnbd.com"
+  },
+  "subject": "One Time Password",
+  "date": "2026-12-15T13:48:00+04:00",
+  "text": "Your OTP for an online purchase of AED 349.00 at AMAZON.AE is 482913. Do not share it with anyone.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Emirates NBD</div><table><tr><td colspan=\"2\">Your OTP for an online purchase of AED 349.00 at AMAZON.AE is 482913. Do not share it with anyone.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-028",
+  "from": {
+   "name": "Mashreq Digital",
+   "address": "MashreqDigital@mashreq.com"
+  },
+  "subject": "Your Credit Card Details were viewed !",
+  "date": "2026-11-01T14:49:00+04:00",
+  "text": "Dear Customer, your credit card details were viewed in the Mashreq app on 02-DEC-2026.\nIf this wasn't you, call us.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-029",
+  "from": {
+   "name": "Careem",
+   "address": "no-reply@careem.com"
+  },
+  "subject": "Your Careem verification code",
+  "date": "2026-11-10T17:47:00+04:00",
+  "text": "Your verification code is 7712.\nIt expires in 10 minutes.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Careem</div><table><tr><td colspan=\"2\">Your verification code is 7712.</td></tr><tr><td colspan=\"2\">It expires in 10 minutes.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-030",
+  "from": {
+   "name": "Google",
+   "address": "no-reply@accounts.google.com"
+  },
+  "subject": "Security alert",
+  "date": "2026-11-14T15:03:00+04:00",
+  "text": "A new sign-in on Android.\nIf this was you, you don't need to do anything.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-031",
+  "from": {
+   "name": "Tabby",
+   "address": "notifications@tabby.ai"
+  },
+  "subject": "Your Tabby verification code",
+  "date": "2026-12-15T13:47:00+04:00",
+  "text": "Use 551203 to verify your phone number. Never share this code.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-032",
+  "from": {
+   "name": "FAB",
+   "address": "alerts@bankfab.com"
+  },
+  "subject": "OTP for transaction",
+  "date": "2026-11-13T19:45:00+04:00",
+  "text": "OTP 993104 for USD 21.00 at ANTHROPIC. Valid for 5 minutes. Never share your OTP.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-033",
+  "from": {
+   "name": "Emirates NBD",
+   "address": "statement@emiratesnbd.com"
+  },
+  "subject": "Your e-statement is ready",
+  "date": "2026-12-01T22:10:00+04:00",
+  "text": "Dear Customer,\nYour monthly e-statement is now available in online banking.\nLog in to view it.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-034",
+  "from": {
+   "name": "Al Hilal Bank",
+   "address": "noreply@alhilal.abudhabi"
+  },
+  "subject": "Credit Card Statement",
+  "date": "2026-10-04T11:30:00+04:00",
+  "text": "Your credit card statement is available in the Al Hilal app.\nOpen the app to view it.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-035",
+  "from": {
+   "name": "Sarwa",
+   "address": "hello@sarwa.co"
+  },
+  "subject": "Your monthly statement is available",
+  "date": "2026-09-06T18:28:00+04:00",
+  "text": "Your investment statement for November is available in the app.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-036",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "An update on your Netflix membership",
+  "date": "2026-12-02T08:04:00+04:00",
+  "text": "We're changing the price of Standard to AED 45 a month.\nThe new price applies from your billing date after 15 January 2027.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Netflix</div><table><tr><td colspan=\"2\">We're changing the price of Standard to AED 45 a month.</td></tr><tr><td colspan=\"2\">The new price applies from your billing date after 15 January 2027.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-037",
+  "from": {
+   "name": "YouTube",
+   "address": "noreply-purchases@youtube.com"
+  },
+  "subject": "Changes to your YouTube Premium price",
+  "date": "2026-12-14T16:00:00+04:00",
+  "text": "Starting next billing cycle, your price will be AED 29.99/month.\nNo action needed.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-038",
+  "from": {
+   "name": "Microsoft",
+   "address": "microsoft-noreply@microsoft.com"
+  },
+  "subject": "Upcoming price change for Microsoft 365",
+  "date": "2026-10-02T18:25:00+04:00",
+  "text": "From 1 February 2027, Microsoft 365 Family will cost AED 399/year.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Microsoft</div><table><tr><td colspan=\"2\">From 1 February 2027, Microsoft 365 Family will cost AED 399/year.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-039",
+  "from": {
+   "name": "IKEA",
+   "address": "news@ikea.ae"
+  },
+  "subject": "You left something in your cart",
+  "date": "2026-10-03T13:28:00+04:00",
+  "text": "Still thinking about it?\nSTRANDMON wing chair AED 899.00\nComplete your purchase",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-040",
+  "from": {
+   "name": "Namshi",
+   "address": "hello@namshi.com"
+  },
+  "subject": "Your bag misses you",
+  "date": "2026-11-09T19:52:00+04:00",
+  "text": "Sneakers - White AED 299.00\nItems in your bag are selling fast. Checkout now.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-041",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "store-news@amazon.ae"
+  },
+  "subject": "Items in your cart are on sale",
+  "date": "2026-12-01T10:49:00+04:00",
+  "text": "Coffee Beans 1kg Now AED 59.00\nProceed to checkout",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Amazon.ae</div><table><tr><td>Coffee Beans 1kg</td><td style=\"text-align:right\">Now AED 59.00</td></tr><tr><td colspan=\"2\">Proceed to checkout</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-042",
+  "from": {
+   "name": "Alex Example",
+   "address": "alex.example@gmail.example"
+  },
+  "subject": "Fwd: dinner split",
+  "date": "2026-11-07T14:32:00+04:00",
+  "text": "Hey, can you send me your half?\n---------- Forwarded message ---------\nFrom: talabat <no-reply@talabat.com>\nSubject: Your talabat order is confirmed\n> Total AED 142.00\n> Paid with Visa ending 1111",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-043",
+  "from": {
+   "name": "Riya Example",
+   "address": "riya@workmail.example"
+  },
+  "subject": "Re: team lunch receipt",
+  "date": "2026-10-08T12:12:00+04:00",
+  "text": "Thanks! Quoting the receipt below for the expense report.\n> Receipt from Example Grill\n> Total: AED 380.00\nCheers",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Riya Example</div><table><tr><td colspan=\"2\">Thanks! Quoting the receipt below for the expense report.</td></tr><tr><td colspan=\"2\">&gt; Receipt from Example Grill</td></tr><tr><td colspan=\"2\">&gt; Total: AED 380.00</td></tr><tr><td colspan=\"2\">Cheers</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-044",
+  "from": {
+   "name": "WhatsApp Export",
+   "address": "export@chat.example"
+  },
+  "subject": "Chat with Omar",
+  "date": "2026-12-06T17:45:00+04:00",
+  "text": "[12/11/26, 9:14 PM] Omar: paid the Careem, AED 54\n[12/11/26, 9:15 PM] Sam: thanks, will transfer",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-045",
+  "from": {
+   "name": "LinkedIn",
+   "address": "jobs-noreply@linkedin.com"
+  },
+  "subject": "New jobs: Product Designer, AED 25,000/month",
+  "date": "2026-11-02T18:59:00+04:00",
+  "text": "Product Designer - Mobile\nSalary range AED 22,000 - 28,000",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">LinkedIn</div><table><tr><td colspan=\"2\">Product Designer - Mobile</td></tr><tr><td colspan=\"2\">Salary range AED 22,000 - 28,000</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-046",
+  "from": {
+   "name": "Dubizzle",
+   "address": "noreply@dubizzle.com"
+  },
+  "subject": "Price drop on a car you viewed",
+  "date": "2026-11-04T13:04:00+04:00",
+  "text": "2021 sedan, 40,000 km, now AED 104,000\nView listing",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Dubizzle</div><table><tr><td colspan=\"2\">2021 sedan, 40,000 km, now AED 104,000</td></tr><tr><td colspan=\"2\">View listing</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-047",
+  "from": {
+   "name": "Property Finder",
+   "address": "alerts@propertyfinder.ae"
+  },
+  "subject": "New listings in Al Furjan",
+  "date": "2026-12-11T20:05:00+04:00",
+  "text": "1 bed apartment, AED 75,000/year\nStudio, AED 52,000/year",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-048",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your subscription is confirmed",
+  "date": "2026-10-09T22:14:00+04:00",
+  "text": "You've started a free trial of Apple TV+.\nYour free trial ends on 22 Dec 2026. Then AED 29.99/month.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-049",
+  "from": {
+   "name": "Spotify",
+   "address": "no-reply@spotify.com"
+  },
+  "subject": "Your payment failed",
+  "date": "2026-09-04T08:26:00+04:00",
+  "text": "We couldn't process your payment for Premium.\nUpdate your payment details to keep listening.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Spotify</div><table><tr><td colspan=\"2\">We couldn't process your payment for Premium.</td></tr><tr><td colspan=\"2\">Update your payment details to keep listening.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-050",
+  "from": {
+   "name": "Tesla",
+   "address": "no-reply@tesla.com"
+  },
+  "subject": "Service appointment confirmed",
+  "date": "2026-10-14T16:31:00+04:00",
+  "text": "Your service appointment is confirmed for 20 Dec 2026 at 10:00.\nEstimate will be shared after inspection.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-051",
+  "from": {
+   "name": "DEWA",
+   "address": "noreply@dewa.gov.ae"
+  },
+  "subject": "Smart meter reading",
+  "date": "2026-10-01T20:27:00+04:00",
+  "text": "Your consumption this month is 12% lower than last month.\nThank you for saving energy.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">DEWA</div><table><tr><td colspan=\"2\">Your consumption this month is 12% lower than last month.</td></tr><tr><td colspan=\"2\">Thank you for saving energy.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-052",
+  "from": {
+   "name": "du",
+   "address": "noreply@du.ae"
+  },
+  "subject": "Your du data is running low",
+  "date": "2026-12-06T22:16:00+04:00",
+  "text": "You have 1 GB left in your plan.\nAdd 10 GB for AED 50 in the du app.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-053",
+  "from": {
+   "name": "Salik",
+   "address": "noreply@salik.ae"
+  },
+  "subject": "Low balance alert",
+  "date": "2026-11-15T11:36:00+04:00",
+  "text": "Your Salik balance is below AED 20.\nRecharge now to avoid fines.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-054",
+  "from": {
+   "name": "Etisalat",
+   "address": "noreply@etisalat.ae"
+  },
+  "subject": "Win a trip to Paris!",
+  "date": "2026-11-14T16:13:00+04:00",
+  "text": "Pay your bill via the app and win.\nBills from AED 100 qualify.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-055",
+  "from": {
+   "name": "Emirates",
+   "address": "do-not-reply@emirates.com"
+  },
+  "subject": "Check in now for your flight to Colombo",
+  "date": "2026-10-06T20:47:00+04:00",
+  "text": "Online check-in is open for EK 650.\nBooking reference: F03749",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Emirates</div><table><tr><td colspan=\"2\">Online check-in is open for EK 650.</td></tr><tr><td colspan=\"2\">Booking reference: F03749</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-056",
+  "from": {
+   "name": "Booking.com",
+   "address": "noreply@booking.com"
+  },
+  "subject": "Your trip is coming up",
+  "date": "2026-09-14T17:29:00+04:00",
+  "text": "Get ready for your stay at Example Seaside Resort.\nCheck-in Thu 25 Dec 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-057",
+  "from": {
+   "name": "Uber",
+   "address": "uber@uber.com"
+  },
+  "subject": "Rate your trip",
+  "date": "2026-09-03T14:46:00+04:00",
+  "text": "How was your trip with Ahmed?\nRate now",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Uber</div><table><tr><td colspan=\"2\">How was your trip with Ahmed?</td></tr><tr><td colspan=\"2\">Rate now</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-058",
+  "from": {
+   "name": "PayPal",
+   "address": "service@paypal.com"
+  },
+  "subject": "Your PayPal account: update your information",
+  "date": "2026-09-10T22:29:00+04:00",
+  "text": "Please confirm your address.\nLog in to PayPal.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">PayPal</div><table><tr><td colspan=\"2\">Please confirm your address.</td></tr><tr><td colspan=\"2\">Log in to PayPal.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-059",
+  "from": {
+   "name": "Mashreq",
+   "address": "offers@mashreq.com"
+  },
+  "subject": "Get AED 500 cashback with your new card",
+  "date": "2026-12-14T10:36:00+04:00",
+  "text": "Apply for a Mashreq credit card and get AED 500 cashback.\nTerms and conditions apply.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Mashreq</div><table><tr><td colspan=\"2\">Apply for a Mashreq credit card and get AED 500 cashback.</td></tr><tr><td colspan=\"2\">Terms and conditions apply.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-060",
+  "from": {
+   "name": "Emirates NBD",
+   "address": "offers@emiratesnbd.com"
+  },
+  "subject": "Pre-approved personal loan up to AED 250,000",
+  "date": "2026-10-05T09:08:00+04:00",
+  "text": "You are pre-approved.\nRates from 5.99%.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-061",
+  "from": {
+   "name": "Tamara",
+   "address": "hello@tamara.co"
+  },
+  "subject": "Pay later at 1000+ stores",
+  "date": "2026-12-09T16:54:00+04:00",
+  "text": "Split your purchase into 4. From AED 50.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-062",
+  "from": {
+   "name": "Google Play",
+   "address": "googleplay-noreply@google.com"
+  },
+  "subject": "Your free trial has started",
+  "date": "2026-09-10T18:18:00+04:00",
+  "text": "You've started a free trial of Google One. You won't be charged until 20 Dec 2026.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-063",
+  "from": {
+   "name": "Anthropic",
+   "address": "no-reply@mail.anthropic.com"
+  },
+  "subject": "Welcome to Claude Pro",
+  "date": "2026-10-14T08:15:00+04:00",
+  "text": "Thanks for upgrading. Your workspace is ready.\nGet started with Claude.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-064",
+  "from": {
+   "name": "OpenAI",
+   "address": "noreply@tm.openai.com"
+  },
+  "subject": "Your ChatGPT subscription has been cancelled",
+  "date": "2026-09-04T13:41:00+04:00",
+  "text": "Your plan will stay active until 8 January 2027.\nYou won't be charged again.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">OpenAI</div><table><tr><td colspan=\"2\">Your plan will stay active until 8 January 2027.</td></tr><tr><td colspan=\"2\">You won't be charged again.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-065",
+  "from": {
+   "name": "GitHub",
+   "address": "noreply@github.com"
+  },
+  "subject": "[GitHub] Payment method updated",
+  "date": "2026-12-14T20:32:00+04:00",
+  "text": "The payment method on your account was updated to a Visa ending 4410.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-066",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "Your account is on hold",
+  "date": "2026-09-02T16:18:00+04:00",
+  "text": "We're having trouble with your current billing information.\nUpdate payment method.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Netflix</div><table><tr><td colspan=\"2\">We're having trouble with your current billing information.</td></tr><tr><td colspan=\"2\">Update payment method.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-067",
+  "from": {
+   "name": "Careem",
+   "address": "no-reply@careem.com"
+  },
+  "subject": "Your Careem Pay statement for November",
+  "date": "2026-10-11T09:23:00+04:00",
+  "text": "See where your money went this month in the app.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-068",
+  "from": {
+   "name": "noon",
+   "address": "support@noon.com"
+  },
+  "subject": "How was your order?",
+  "date": "2026-11-08T15:58:00+04:00",
+  "text": "Rate the products you bought.\nOrder NAEI419997139",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-069",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "return@amazon.ae"
+  },
+  "subject": "Your return is approved",
+  "date": "2026-10-02T17:06:00+04:00",
+  "text": "Drop off your item within 14 days.\nWe'll issue your refund once we receive the item.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-070",
+  "from": {
+   "name": "Talabat",
+   "address": "no-reply@talabat.com"
+  },
+  "subject": "Your talabat pro trial ends in 3 days",
+  "date": "2026-10-02T16:30:00+04:00",
+  "text": "Enjoy free delivery until 19 Dec.\nAfter that, talabat pro is AED 24/month.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-071",
+  "from": {
+   "name": "Calendar",
+   "address": "calendar-notification@google.com"
+  },
+  "subject": "Reminder: Pay rent",
+  "date": "2026-12-04T19:53:00+04:00",
+  "text": "Pay rent AED 7,500 to landlord\nThu 1 Jan 2027",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-072",
+  "from": {
+   "name": "Splitwise",
+   "address": "hello@splitwise.com"
+  },
+  "subject": "Omar added 'Dinner' to 'Flatmates'",
+  "date": "2026-10-01T18:14:00+04:00",
+  "text": "Omar paid AED 240.00.\nYou owe AED 80.00.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-073",
+  "from": {
+   "name": "Example HR",
+   "address": "payroll@employer.example"
+  },
+  "subject": "Your payslip for November is available",
+  "date": "2026-11-12T15:47:00+04:00",
+  "text": "Your payslip is ready on the HR portal.\nLog in to view it.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-074",
+  "from": {
+   "name": "Mashreq Alerts",
+   "address": "MashreqAlerts@mashreq.com"
+  },
+  "subject": "Card transaction declined",
+  "date": "2026-09-07T09:45:00+04:00",
+  "text": "Your Mashreq Card ending with 4821 was declined for a purchase of AED 75.00 at EXAMPLE STORE due to insufficient limit.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-075",
+  "from": {
+   "name": "Emirates NBD",
+   "address": "alert@emiratesnbd.com"
+  },
+  "subject": "Card blocked",
+  "date": "2026-11-04T11:37:00+04:00",
+  "text": "Your card ending 6614 has been temporarily blocked. Call us to unblock.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-076",
+  "from": {
+   "name": "Agoda",
+   "address": "no-reply@agoda.com"
+  },
+  "subject": "Booking confirmed - Riverside Boutique Hotel, Kandy",
+  "date": "2026-10-30T15:10:00+04:00",
+  "text": "Your booking is confirmed!\nRiverside Boutique Hotel, Kandy\nCheck-in: 12 Dec 2026  Check-out: 15 Dec 2026\nTotal price: AED 820.00\nPay at the hotel. You will not be charged now.\nFree cancellation until 10 Dec.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-077",
+  "from": {
+   "name": "Budget Rent a Car",
+   "address": "reservations@budget-uae.com"
+  },
+  "subject": "Reservation confirmed - BR55120",
+  "date": "2026-11-21T12:00:00+04:00",
+  "text": "Pick-up: Abu Dhabi Airport, 4 Jan 2027 09:00\nReturn: 8 Jan 2027 09:00\nCar: Nissan Sunny or similar\nEstimated total: AED 650.00, payable at pick-up.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-078",
+  "from": {
+   "name": "Paramount+",
+   "address": "no-reply@paramountplus.com"
+  },
+  "subject": "Your free trial is ending",
+  "date": "2026-11-08T10:00:00+04:00",
+  "text": "Your Paramount+ free trial ends on 11 November 2026.\nChoose a plan from AED 24.99/month to keep watching.\nYou won't be charged unless you choose a plan.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-079",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "We're updating your plan price",
+  "date": "2026-12-05T09:00:00+04:00",
+  "text": "Hi Omar,\nThe price of your Standard plan is changing from AED 39 to AED 45 per month, starting with your billing date on or after 1 February 2027.\nYou don't need to do anything.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-080",
+  "from": {
+   "name": "أنغامي",
+   "address": "noreply@anghami.com"
+  },
+  "subject": "تعذر تجديد اشتراكك في أنغامي بلس",
+  "date": "2026-11-25T07:00:00+04:00",
+  "text": "مرحباً،\nتعذر تجديد اشتراكك في أنغامي بلس بقيمة 21.99 درهم.\nيرجى تحديث طريقة الدفع للاستمرار.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-081",
+  "from": {
+   "name": "Rana Saleh",
+   "address": "rana.saleh.example@gmail.com"
+  },
+  "subject": "Fwd: Your Careem ride receipt",
+  "date": "2026-11-30T22:10:00+04:00",
+  "text": "For the expense report.\n\n---------- Forwarded message ---------\nFrom: Careem <receipts@careem.com>\nSubject: Your ride receipt\nTrip fare AED 38.00\nTotal AED 41.50\nPaid by card",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-082",
+  "from": {
+   "name": "Deliveroo",
+   "address": "offers@deliveroo.ae"
+  },
+  "subject": "AED 15 off your next order this weekend",
+  "date": "2026-11-13T17:00:00+04:00",
+  "text": "Treat yourself: AED 15 off orders over AED 50 with code WEEKEND15.\nEnds Sunday.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-083",
+  "from": {
+   "name": "Example Movers",
+   "address": "sales@examplemovers.example"
+  },
+  "subject": "Your quote Q-22810 for moving services",
+  "date": "2026-10-19T14:00:00+04:00",
+  "text": "Thank you for your enquiry.\nQuote number: Q-22810\n2-bedroom move, JVC to Dubai Hills\nQuote total: AED 2,400.00\nThis quote is valid until 2 November 2026.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-084",
+  "from": {
+   "name": "Sarwa",
+   "address": "reports@sarwa.co"
+  },
+  "subject": "Your monthly portfolio statement",
+  "date": "2026-12-02T08:00:00+04:00",
+  "text": "Your November portfolio statement is ready.\nPortfolio value: USD 12,400.18\nNet deposits: USD 500.00\nUnrealised gain: USD 312.40\nInvesting involves risk.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-085",
+  "from": {
+   "name": "Hostinger",
+   "address": "billing@hostinger.com"
+  },
+  "subject": "Your invoice is ready to view",
+  "date": "2026-11-11T05:00:00+04:00",
+  "text": "A new invoice is available in your account.\nLog in to hPanel to view and download it.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-086",
+  "from": {
+   "name": "HDFC Bank",
+   "address": "alerts@hdfcbank.net"
+  },
+  "subject": "Alert: your NetBanking profile was updated",
+  "date": "2026-11-02T09:30:00+04:00",
+  "text": "Dear Customer,\nThe email address on your NetBanking profile was updated on 02-Nov-2026.\nIf you did not make this change, call us immediately.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ },
+ {
+  "id": "negatives-087",
+  "from": {
+   "name": "Namshi",
+   "address": "orders@namshi.com"
+  },
+  "subject": "Your order has shipped",
+  "date": "2026-11-06T12:00:00+04:00",
+  "text": "Good news! Your order NM-551092 has shipped.\nOrder total: AED 245.00\nTrack your parcel in the app.",
+  "attachments": [],
+  "expect": {
+   "kind": "NOT_TRANSACTION"
+  }
+ }
+]

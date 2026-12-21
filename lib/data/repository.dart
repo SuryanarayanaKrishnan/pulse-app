@@ -459,6 +459,26 @@ abstract interface class SplitLedger {
   Future<void> removeSplitMember(String groupId, String memberId);
 }
 
+/// People you split with, apart from groups (the on-device ledger). One
+/// person can be in many groups; splits with people outside any group live
+/// in a hidden direct holder per set of people.
+abstract interface class SplitPeopleLedger {
+  /// Everyone on People, oldest first.
+  Future<List<Friend>> splitFriends();
+
+  /// The person with [phone], else called [name], else a new one.
+  Future<Friend> addSplitFriend(String name, {String? phone});
+
+  /// Renames a person everywhere (People and every group they are in).
+  Future<void> renameSplitFriend(String personId, String name);
+
+  /// Where a split with exactly [personIds] and no group goes (made once).
+  Future<SplitGroup> directSplitWith(List<String> personIds);
+
+  /// Adds person [personId] to group [groupId] (a no-op when they are in it).
+  Future<Member> addFriendToGroup(String groupId, String personId);
+}
+
 /// A repository that can say what net worth was on past days (stored daily
 /// snapshots, with the days before the first one rebuilt from transactions).
 /// Others fall back to the month-end series of [PulseRepository.netWorth].

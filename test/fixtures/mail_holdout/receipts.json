@@ -1,0 +1,546 @@
+[
+  {
+    "id": "holdout-receipt-001",
+    "from": {
+      "name": "Uber Receipts",
+      "address": "noreply@uber.com"
+    },
+    "subject": "Your Tuesday evening trip with Uber",
+    "date": "2026-11-17T21:48:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Uber\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<h1 style=\"font-size:28px\">Thanks for riding, Farid</h1>\n<p>We hope you enjoyed your ride this evening.</p>\n<table width=\"100%\"><tr><td style=\"font-size:32px\"><b>Total</b></td>\n<td align=\"right\" style=\"font-size:32px\"><b>AED 38.70</b></td></tr></table>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Trip fare</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 31.20</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Booking fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 3.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Salik toll</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 4.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Rounding</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 0.50</td></tr>\n</table>\n<p>Payments</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Visa ••••4417</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">17/11/26 9:47 PM</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 38.70</td></tr>\n</table>\n<p>UberX &nbsp; 14.62 kilometres | 23 min</p>\n<p>9:24 PM Jumeirah Village Circle, Dubai<br>9:47 PM Dubai Marina Mall, Dubai</p>\n</td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Uber B.V. Mr. Treublaan 7, Amsterdam. You can't reply to this email.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Uber",
+      "amount": "38.70",
+      "currency": "AED",
+      "date": "2026-11-17"
+    }
+  },
+  {
+    "id": "holdout-receipt-002",
+    "from": {
+      "name": "Yango",
+      "address": "noreply@yango.com"
+    },
+    "subject": "Ride report for 2 December",
+    "date": "2026-12-02T08:41:00+04:00",
+    "attachments": [],
+    "text": "Yango\nRide report\n\n2 December 2026, 08:12\nComfort tariff\n\nFrom: Al Barsha 1, 14th Street\nTo: Dubai Internet City, Building 4\n\nRide cost  ........  26 AED\n  including VAT 5%   1.24 AED\nPayment method: card **** 9021\n\nDriver: Imran K., Toyota Camry, white, plate O 51723\nCarrier: Al Waha Limousine LLC\n\nLost something? Open the app > Trips > Contact driver.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Yango",
+      "amount": "26.00",
+      "currency": "AED",
+      "date": "2026-12-02"
+    }
+  },
+  {
+    "id": "holdout-receipt-003",
+    "from": {
+      "name": "Ola",
+      "address": "no-reply@olacabs.com"
+    },
+    "subject": "Your Ola ride CRN 7381920455 receipt",
+    "date": "2026-10-11T23:58:00+05:30",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#d4e04e;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"OLA\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p>Hi Neha,</p><p>Thanks for travelling with us.</p>\n<p style=\"font-size:26px\">₹412</p><p>Total Bill (rounded off)</p>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Ride Fare</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹352.38</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Toll Charges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹40.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Taxes</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹19.62</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total Bill</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹412.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Paid by Ola Money Postpaid</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹412.00</td></tr>\n</table>\n<p>Prime Sedan · CRN7381920455 · 21.4 km · 48 min</p>\n<p>Koramangala 5th Block → Kempegowda Intl Airport T1</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">ANI Technologies Pvt. Ltd. GSTIN 29AAKCA1234A1Z5</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Ola",
+      "amount": "412.00",
+      "currency": "INR",
+      "date": "2026-10-11"
+    }
+  },
+  {
+    "id": "holdout-receipt-004",
+    "from": {
+      "name": "Rapido",
+      "address": "receipts@rapido.bike"
+    },
+    "subject": "Rapido Bike Ride Invoice - RD18839211",
+    "date": "2026-09-28T19:20:00+05:30",
+    "attachments": [],
+    "text": "Hey Arjun, thanks for riding with Rapido!\n\nRide ID: RD18839211\nDate: 28 Sep 2026, 07:02 PM\nService: Bike\n\nRide charge                Rs 79.66\nPlatform fee               Rs 3.00\nGST                        Rs 4.34\n------------------------------------\nAmount paid (Cash)         Rs 87\n\nPickup: HSR Layout Sector 2\nDrop: Silk Board Junction\n\nThis is a system generated invoice.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Rapido",
+      "amount": "87.00",
+      "currency": "INR",
+      "date": "2026-09-28"
+    }
+  },
+  {
+    "id": "holdout-receipt-005",
+    "from": {
+      "name": "Deliveroo",
+      "address": "noreply@t.deliveroo.ae"
+    },
+    "subject": "Your order's on its way",
+    "date": "2026-11-22T20:06:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#00ccbc;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Deliveroo\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<h2>Thanks, Lina! Here's your receipt</h2>\n<p>Order #1284 from <b>Bombay Bungalow - JLT</b></p>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">1x Chicken Tikka Masala</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 52.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">2x Garlic Naan</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 24.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">1x Mango Lassi</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 21.00</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Subtotal</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 97.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Delivery fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 7.99</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Service fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 4.99</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Rider tip</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 7.47</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">VAT included</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 5.59</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\"><b>Total</b></td><td style=\"font-size:14px;border-bottom:1px solid #eee\"><b>AED 117.45</b></td></tr>\n</table>\n<p>Paid with Apple Pay</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Roofoods Ltd, Dubai branch.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Deliveroo",
+      "amount": "117.45",
+      "currency": "AED",
+      "date": "2026-11-22"
+    }
+  },
+  {
+    "id": "holdout-receipt-006",
+    "from": {
+      "name": "Swiggy",
+      "address": "noreply@swiggy.in"
+    },
+    "subject": "Your Swiggy order summary from Meghana Foods",
+    "date": "2026-10-19T14:12:00+05:30",
+    "attachments": [],
+    "text": "Order delivered!\nOrder No: 158822930114\nRestaurant: Meghana Foods, Residency Road\n\nChicken Boneless Biryani x 1     ₹ 365.00\nPaneer 65 x 1                    ₹ 245.00\n\nItem Total                       ₹ 610.00\nDelivery partner fee             ₹ 39.00\nPlatform fee                     ₹ 5.00\nTaxes & Restaurant Charges       ₹ 33.50\nDiscount Applied (TRYNEW)        - ₹ 60.00\nOrder Total                      ₹ 628.00 (rounded)\n\nPaid via UPI.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Swiggy",
+      "amount": "628.00",
+      "currency": "INR",
+      "date": "2026-10-19"
+    }
+  },
+  {
+    "id": "holdout-receipt-007",
+    "from": {
+      "name": "Emirates",
+      "address": "do-not-reply@emirates.email"
+    },
+    "subject": "Your Emirates e-ticket receipt - EK 500 DXB-BOM",
+    "date": "2026-12-04T11:33:00+04:00",
+    "attachments": [
+      "E-ticket_QX7T2L.pdf"
+    ],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#d71921;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Emirates\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p>Dear Mr Samir Patel,</p>\n<p>Thank you for booking with Emirates. Your booking reference is <b>QX7T2L</b>.</p>\n<h3>Flight details</h3><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Flight</th><th align=\"left\" style=\"font-size:12px;color:#888\">Route</th><th align=\"left\" style=\"font-size:12px;color:#888\">Departs</th><th align=\"left\" style=\"font-size:12px;color:#888\">Fare</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">EK 500</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Dubai (DXB) - Mumbai (BOM)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">19 Dec 2026 04:05</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Economy Saver</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">EK 501</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Mumbai (BOM) - Dubai (DXB)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">03 Jan 2027 10:40</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Economy Saver</td></tr>\n</table>\n<h3>Payment summary</h3><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Fare</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 1,140.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Taxes, fees and charges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 705.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total paid</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 1,845.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Form of payment</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Mastercard XXXXXXXXXXXX2298</td></tr>\n</table>\n<p>E-ticket number 176-2411938822</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Emirates, PO Box 686, Dubai. Fares are non-refundable.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Emirates",
+      "amount": "1845.00",
+      "currency": "AED",
+      "date": "2026-12-04"
+    }
+  },
+  {
+    "id": "holdout-receipt-008",
+    "from": {
+      "name": "flydubai",
+      "address": "booking@flydubai.com"
+    },
+    "subject": "Booking confirmation and receipt PNR K9WQ2R",
+    "date": "2026-10-25T22:15:00+04:00",
+    "attachments": [],
+    "text": "flydubai\n\nYour booking is confirmed\nBooking reference (PNR): K9WQ2R\n\nPassenger: MS RANIA HADDAD\nFZ 1729  Dubai Terminal 2 (DXB) to Tbilisi (TBS)  Sat 14 Nov 2026 07:15\nFZ 1730  Tbilisi (TBS) to Dubai Terminal 2 (DXB)  Thu 19 Nov 2026 02:25\nFare type: Value\n\nPayment\nBase fare                           AED 760.00\nTaxes                               AED 398.00\nSeat selection (2 x 12F)            AED 90.00\nBaggage upgrade 30kg                AED 40.00\nTotal amount charged                AED 1,288.00\nPaid by Visa ending 0034 on 25/10/2026\n\nManage booking at flydubai.com",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "flydubai",
+      "amount": "1288.00",
+      "currency": "AED",
+      "date": "2026-10-25"
+    }
+  },
+  {
+    "id": "holdout-receipt-009",
+    "from": {
+      "name": "Air Arabia",
+      "address": "noreply@airarabia.com"
+    },
+    "subject": "Air Arabia - Itinerary Receipt 30019287",
+    "date": "2026-11-02T13:40:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#e31e24;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Air Arabia\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Reservation number <b>30019287</b> &nbsp; Status: CONFIRMED</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">G9 404</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Sharjah (SHJ) → Kathmandu (KTM)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">22 Dec 2026 23:55</td></tr>\n</table><p><b>Payment details</b></p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Air fare</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 455.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Surcharges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 194.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Extras: Meal, Seat</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 50.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">TOTAL</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 699.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Balance to pay</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 0.00</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Air Arabia PJSC, Sharjah. Please carry a printout of this itinerary.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Air Arabia",
+      "amount": "699.00",
+      "currency": "AED",
+      "date": "2026-11-02"
+    }
+  },
+  {
+    "id": "holdout-receipt-010",
+    "from": {
+      "name": "IndiGo",
+      "address": "reservations@customer.goindigo.in"
+    },
+    "subject": "IndiGo Booking Confirmation - PNR: Y7HR2M",
+    "date": "2026-11-29T09:02:00+05:30",
+    "attachments": [],
+    "text": "Greetings from IndiGo!\nYour booking is confirmed. PNR: Y7HR2M\n\n6E 1458 BLR-DXB 20 Dec 2026 dep 21:30 arr 00:20+1\nPassenger: Mr Karthik Rao\n\nFare Summary\nAirfare Charges       INR 6,410\nAviation Security Fee INR 236\nUser Development Fee  INR 1,650\nConvenience Fee       INR 350\nGST                   INR 300\nTotal Fare            INR 8,946\nAmount paid by card XXXX7720\n\nWeb check-in opens 48 hours before departure.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "IndiGo",
+      "amount": "8946.00",
+      "currency": "INR",
+      "date": "2026-11-29"
+    }
+  },
+  {
+    "id": "holdout-receipt-011",
+    "from": {
+      "name": "Marriott Bonvoy",
+      "address": "marriott@email-marriott.com"
+    },
+    "subject": "Your folio from Le Méridien Mina Seyahi",
+    "date": "2026-10-04T12:10:00+04:00",
+    "attachments": [
+      "Folio_81920033.pdf"
+    ],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#1c1c1c;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Marriott Bonvoy\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p>Dear Ms. Omar,</p><p>Thank you for staying with us. Your guest folio is attached and summarized below.</p>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Date</th><th align=\"left\" style=\"font-size:12px;color:#888\">Description</th><th align=\"left\" style=\"font-size:12px;color:#888\">AED</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">02-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Room Charge</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">950.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">02-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Tourism Dirham</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">20.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">02-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Municipality Fee 7%</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">66.50</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">03-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Room Charge</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">950.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">03-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Tourism Dirham</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">20.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">03-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Municipality Fee 7%</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">66.50</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">03-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Bar - Barasti</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">207.57</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">04-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">VAT 5%</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">114.03</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">04-Oct</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Mastercard</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">-2,394.60</td></tr>\n</table>\n<p><b>Total charges: AED 2,394.60 &nbsp;&nbsp; Balance: 0.00</b></p>\n<p>Confirmation 81920033 · Room 412 · Arrival 02-Oct-26 · Departure 04-Oct-26</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Le Méridien Mina Seyahi Beach Resort & Waterpark, Al Sufouh, Dubai</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Le Méridien Mina Seyahi",
+      "amount": "2394.60",
+      "currency": "AED",
+      "date": "2026-10-04"
+    }
+  },
+  {
+    "id": "holdout-receipt-012",
+    "from": {
+      "name": "RTA Dubai",
+      "address": "noreply@rta.ae"
+    },
+    "subject": "Payment Receipt - Traffic Fines",
+    "date": "2026-11-09T16:25:00+04:00",
+    "attachments": [],
+    "text": "Roads & Transport Authority - Dubai\n\nDear Customer,\nYour payment has been received successfully.\n\nTransaction reference: RTA-PAY-55829310\nService: Traffic Fines Payment\nPlate: Dubai P 48213\nNumber of fines: 2\nFine 1: Exceeding speed limit by not more than 20 km/h - AED 300\nFine 2: Exceeding speed limit by not more than 20 km/h - AED 300\nKnowledge & innovation fee: AED 0.00\nTotal paid: AED 600.00\nPayment date: 09/11/2026 16:24\n\nKeep this receipt for your records.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "RTA",
+      "amount": "600.00",
+      "currency": "AED",
+      "date": "2026-11-09"
+    }
+  },
+  {
+    "id": "holdout-receipt-013",
+    "from": {
+      "name": "GDRFA Dubai",
+      "address": "noreply@gdrfad.gov.ae"
+    },
+    "subject": "إيصال دفع - Payment receipt for application 2026/7781230",
+    "date": "2026-10-15T10:02:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#7a5c2e;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"GDRFA\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p dir=\"rtl\">عزيزي المتعامل، تم استلام الدفعة بنجاح.</p>\n<p>Dear customer, your payment has been received.</p>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Application number / رقم الطلب</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">2026/7781230</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Service / الخدمة</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Residence Visa Renewal - 2 Years</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Government fees / الرسوم الحكومية</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1,100.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Knowledge & Innovation fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">20.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Typing / service fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">90.24</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">VAT</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">60.51</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total / الإجمالي (AED)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1,270.75</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">General Directorate of Residency and Foreigners Affairs - Dubai</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "GDRFA",
+      "amount": "1270.75",
+      "currency": "AED",
+      "date": "2026-10-15"
+    }
+  },
+  {
+    "id": "holdout-receipt-014",
+    "from": {
+      "name": "Salik",
+      "address": "no-reply@salik.ae"
+    },
+    "subject": "Salik account recharge confirmation",
+    "date": "2026-12-07T07:55:00+04:00",
+    "attachments": [],
+    "text": "Dear Salik customer,\n\nYour Salik account 30118842 has been recharged successfully.\n\nRecharge amount: AED 100.00\nPayment channel: Salik App - Card\nReference: SLK2612070411\nNew balance: AED 131.00\n\nThank you for using Salik.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Salik",
+      "amount": "100.00",
+      "currency": "AED",
+      "date": "2026-12-07"
+    }
+  },
+  {
+    "id": "holdout-receipt-015",
+    "from": {
+      "name": "DEWA",
+      "address": "noreply@dewa.gov.ae"
+    },
+    "subject": "DEWA Payment Confirmation",
+    "date": "2026-11-12T19:31:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#00754a;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"DEWA\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Dear Customer,</p><p>Thank you for your payment. Details below:</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Contract Account</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">2005 118 442</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Amount Paid</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 512.38</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment Date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">12/11/2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Transaction ID</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">DW91822003114</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment Mode</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Credit Card</td></tr>\n</table><p>Your payment will reflect in your account within 24 hours.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Dubai Electricity & Water Authority (PJSC)</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "DEWA",
+      "amount": "512.38",
+      "currency": "AED",
+      "date": "2026-11-12"
+    }
+  },
+  {
+    "id": "holdout-receipt-016",
+    "from": {
+      "name": "e&",
+      "address": "ebill@etisalat.ae"
+    },
+    "subject": "Payment received for your e& account",
+    "date": "2026-12-03T12:17:00+04:00",
+    "attachments": [],
+    "text": "Dear Valued Customer,\n\nWe have received your payment of AED 339.15 for account number 1.09918234 on 03/12/2026.\nReceipt number: PR-662019384\n\nThank you for choosing e&.\nThis is an auto-generated message, please do not reply.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "e&",
+      "amount": "339.15",
+      "currency": "AED",
+      "date": "2026-12-03"
+    }
+  },
+  {
+    "id": "holdout-receipt-017",
+    "from": {
+      "name": "Fitness First Middle East",
+      "address": "membership@fitnessfirst-me.com"
+    },
+    "subject": "Membership payment receipt",
+    "date": "2026-11-01T06:05:00+04:00",
+    "attachments": [],
+    "text": "Hi Daniyal,\n\nThanks for being a member. We've collected your monthly membership dues.\n\nClub: Fitness First Dubai Marina\nPlan: Platinum Plus - 12 month commitment\nPeriod: 01 Nov 2026 - 30 Nov 2026\nAmount: AED 399.00 (incl. VAT)\nPayment: Direct debit, Visa **** 8813\n\nSee you on the floor!\nFitness First Middle East",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Fitness First",
+      "amount": "399.00",
+      "currency": "AED",
+      "date": "2026-11-01"
+    }
+  },
+  {
+    "id": "holdout-receipt-018",
+    "from": {
+      "name": "ENOC",
+      "address": "vip@enoc.com"
+    },
+    "subject": "ENOC Link e-receipt",
+    "date": "2026-12-10T18:44:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#003d7c;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"ENOC\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p><b>ENOC 1041 - Umm Suqeim</b><br>TRN 100025930400003</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Product</th><th align=\"left\" style=\"font-size:12px;color:#888\">Qty</th><th align=\"left\" style=\"font-size:12px;color:#888\">Rate</th><th align=\"left\" style=\"font-size:12px;color:#888\">Amount</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Super 98</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">47.24 L</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 3.08/L</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">145.50</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Discount (YES points redeem)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">-0.19</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Net amount incl. VAT</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"><b>145.31</b></td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">VAT 5%</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">6.92</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Paid: ENOC Link tag 77812</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">145.31</td></tr>\n</table><p>10-12-2026 18:43 · Bill no. 1041-882910</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Emirates National Oil Company</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "ENOC",
+      "amount": "145.31",
+      "currency": "AED",
+      "date": "2026-12-10"
+    }
+  },
+  {
+    "id": "holdout-receipt-019",
+    "from": {
+      "name": "Parkin",
+      "address": "noreply@parkin.ae"
+    },
+    "subject": "Parking ticket purchased - Zone 365C",
+    "date": "2026-11-26T13:02:00+04:00",
+    "attachments": [],
+    "text": "Parkin\n\nYour parking ticket is active.\n\nZone: 365C (Al Karama)\nPlate: P 48213 Dubai\nStart: 26/11/2026 13:02\nEnd: 26/11/2026 15:02\nDuration: 2 hours\nFee: AED 8.00\nPaid with: Card ending 4417\n\nParkin Company PJSC",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Parkin",
+      "amount": "8.00",
+      "currency": "AED",
+      "date": "2026-11-26"
+    }
+  },
+  {
+    "id": "holdout-receipt-020",
+    "from": {
+      "name": "Tabby",
+      "address": "hello@tabby.ai"
+    },
+    "subject": "Payment received - thank you!",
+    "date": "2026-12-01T10:00:00+04:00",
+    "attachments": [],
+    "text": "Hey Maya,\n\nWe've received your payment of AED 212.25 for your purchase at Sun & Sand Sports.\n\nInstalment 3 of 4 - paid\nRemaining: 1 payment of AED 212.25 due 01 Jan 2027\n\nCard used: Mastercard •••• 6621\n\nThanks for paying on time!\nTeam Tabby",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Tabby",
+      "amount": "212.25",
+      "currency": "AED",
+      "date": "2026-12-01"
+    }
+  },
+  {
+    "id": "holdout-receipt-021",
+    "from": {
+      "name": "Tamara",
+      "address": "no-reply@tamara.co"
+    },
+    "subject": "تم استلام دفعتك | Payment received",
+    "date": "2026-11-18T09:14:00+03:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ffd6c9;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"tamara\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p dir=\"rtl\">مرحباً عبدالله، استلمنا دفعتك بنجاح.</p>\n<p>Hi Abdullah, we received your payment.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Store / المتجر</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Extra Stores</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Order / الطلب</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">#TMR-8819203</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment / الدفعة</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">2 of 3</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Amount / المبلغ</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">149.50 SAR</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Next payment / الدفعة القادمة</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">18 Dec 2026</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Tamara, Riyadh, Kingdom of Saudi Arabia</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Tamara",
+      "amount": "149.50",
+      "currency": "SAR",
+      "date": "2026-11-18"
+    }
+  },
+  {
+    "id": "holdout-receipt-022",
+    "from": {
+      "name": "Booking.com",
+      "address": "noreply@booking.com"
+    },
+    "subject": "Your payment for Hotel Arts Barcelona was successful",
+    "date": "2026-09-20T15:48:00+04:00",
+    "attachments": [],
+    "text": "Booking.com\n\nPayment successful\nWe've charged your card for your upcoming stay.\n\nHotel Arts Barcelona\nCheck-in: Thu 8 Oct 2026  Check-out: Sun 11 Oct 2026\nConfirmation number: 4410.928.117\n\nAmount charged: € 612,40\n(includes 10 % VAT; city tax of € 22,50 to be paid at the property)\nCard: Visa ending in 0034\n\nQuestions? Visit booking.com/help",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Booking.com",
+      "amount": "612.40",
+      "currency": "EUR",
+      "date": "2026-09-20"
+    }
+  },
+  {
+    "id": "holdout-receipt-023",
+    "from": {
+      "name": "Steam",
+      "address": "noreply@steampowered.com"
+    },
+    "subject": "Thank you for your Steam purchase!",
+    "date": "2026-11-28T02:11:00+04:00",
+    "attachments": [],
+    "text": "Hello zaid_k,\n\nThank you for your recent transaction on Steam.\n\nAccount name: zaid_k\nInvoice: 4281990025113\nDate issued: 27 Nov, 2026 @ 10:11pm UTC\nPayment method: Visa\n\nHollow Harbor             $19.99\nSkyline Drifter - DLC     $14.99\n\nSubtotal: $34.98\nTotal: $34.98 USD\n\nValve Corporation, PO Box 1688, Bellevue, WA 98009",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Steam",
+      "amount": "34.98",
+      "currency": "USD",
+      "date": "2026-11-28"
+    }
+  },
+  {
+    "id": "holdout-receipt-024",
+    "from": {
+      "name": "VOX Cinemas",
+      "address": "tickets@voxcinemas.com"
+    },
+    "subject": "Booking Confirmed: Your tickets at VOX Mall of the Emirates",
+    "date": "2026-12-12T17:20:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"VOX\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>Enjoy the show!</h2><p>Booking ID: <b>VX8812093</b></p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Film</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">The Last Orbit (PG13)</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Sat 12 Dec 2026, 19:45</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Screen</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">MAX 3</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Seats</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">H11, H12</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Tickets</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">2 x Standard AED 65.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Snacks</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1 x Large popcorn combo AED 22.50</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Convenience fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 5.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total paid</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Dhs 157.50</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Majid Al Futtaim Cinemas LLC</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "VOX Cinemas",
+      "amount": "157.50",
+      "currency": "AED",
+      "date": "2026-12-12"
+    }
+  },
+  {
+    "id": "holdout-receipt-025",
+    "from": {
+      "name": "Namecheap",
+      "address": "support@namecheap.com"
+    },
+    "subject": "Order Summary - Order# 158822910",
+    "date": "2026-10-08T05:37:00+04:00",
+    "attachments": [],
+    "text": "Namecheap\nORDER SUMMARY\n\nOrder Number: 158822910\nOrder Date: 10/8/2026 1:37:22 AM (UTC)\nPayment: PayPal (Transaction ID 7HG2091273XX)\n\nDOMAIN REGISTRATION\n  fernbrooklabs.com - 1 year            $13.98\n  ICANN fee                             $0.20\n  PremiumDNS - 1 year                   $0.98 (sale)\n\nSUB TOTAL   $15.16\nTOTAL       $15.16\n\nThank you for your business.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Namecheap",
+      "amount": "15.16",
+      "currency": "USD",
+      "date": "2026-10-08"
+    }
+  },
+  {
+    "id": "holdout-receipt-026",
+    "from": {
+      "name": "هيئة الطرق والمواصلات",
+      "address": "noreply@rta.ae"
+    },
+    "subject": "إيصال تجديد ملكية المركبة",
+    "date": "2026-10-30T11:46:00+04:00",
+    "attachments": [],
+    "text": "هيئة الطرق والمواصلات - دبي\n\nعزيزي المتعامل،\nتم تجديد ملكية المركبة بنجاح.\n\nرقم المعاملة: 77819302\nرقم اللوحة: دبي P 48213\nرسوم التجديد: 400.00 درهم\nرسوم الفحص الفني: 70.00 درهم\nالمبلغ الإجمالي المدفوع: 470.00 درهم\nتاريخ الدفع: 30/10/2026\n\nشكراً لاستخدامكم خدماتنا.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "RTA",
+      "amount": "470.00",
+      "currency": "AED",
+      "date": "2026-10-30"
+    }
+  },
+  {
+    "id": "holdout-receipt-027",
+    "from": {
+      "name": "IKEA UAE",
+      "address": "noreply@ikea.ae"
+    },
+    "subject": "Your IKEA e-receipt",
+    "date": "2026-11-14T15:39:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#0058a3;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"IKEA\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Thanks for shopping at IKEA Dubai Festival City.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Article</th><th align=\"left\" style=\"font-size:12px;color:#888\">Qty</th><th align=\"left\" style=\"font-size:12px;color:#888\">AED</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">KALLAX shelf unit, white</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">349.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">MALM bed frame, 160x200</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">699.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">FRAKTA bag</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">2</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">6.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">GLADOM tray table</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">79.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">IKEA Family discount</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">-36.00</td></tr>\n</table><p>TOTAL AED 1097.00<br>VAT 5% included 52.24<br>CARD 1097.00</p><p>Receipt 8820-0193-22 · 14.11.2026 15:38</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Al-Futtaim IKEA, Dubai Festival City</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "IKEA",
+      "amount": "1097.00",
+      "currency": "AED",
+      "date": "2026-11-14"
+    }
+  },
+  {
+    "id": "holdout-receipt-028",
+    "from": {
+      "name": "nol pay",
+      "address": "nolpay@rta.ae"
+    },
+    "subject": "nol card top-up successful",
+    "date": "2026-10-21T08:03:00+04:00",
+    "attachments": [],
+    "text": "Your nol card has been topped up.\n\nnol card number: 0118 2293 4410\nTop-up amount: AED 50\nPayment method: Apple Pay\nDate: 21/10/2026 08:02\n\nUse your card at any metro gate to activate the balance.\nRTA Dubai",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "nol",
+      "amount": "50.00",
+      "currency": "AED",
+      "date": "2026-10-21"
+    }
+  },
+  {
+    "id": "holdout-receipt-029",
+    "from": {
+      "name": "OYO",
+      "address": "noreply@oyorooms.com"
+    },
+    "subject": "Payment successful for OYO Townhouse 118 booking",
+    "date": "2026-09-12T21:29:00+05:30",
+    "attachments": [],
+    "text": "Hi Pooja,\n\nYour payment was successful!\n\nBooking ID: XRTB6612\nOYO Townhouse 118 Indiranagar\nCheck-in: 13 Sep 2026  Check-out: 15 Sep 2026\n1 room, 2 guests\n\nRoom charges        ₹1,918.00\nTaxes               ₹230.00\nAmount paid         ₹2,148.00\n\nShow this email at the front desk.",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "OYO",
+      "amount": "2148.00",
+      "currency": "INR",
+      "date": "2026-09-12"
+    }
+  },
+  {
+    "id": "holdout-receipt-030",
+    "from": {
+      "name": "Jahez",
+      "address": "noreply@jahez.net"
+    },
+    "subject": "فاتورة طلبك رقم 4429181",
+    "date": "2026-11-05T22:47:00+03:00",
+    "attachments": [],
+    "text": "جاهز\n\nشكراً لطلبك!\nرقم الطلب: 4429181\nالمطعم: البيك - حي النرجس\n\n٢ × وجبة بروست دجاج    ٤٦٫٠٠\n١ × بطاطس كبير         ٩٫٠٠\nرسوم التوصيل           ١٢٫٠٠\nرسوم الخدمة            ١١٫٠٠\nالإجمالي شامل الضريبة  ٧٨٫٠٠ ر.س\n\nطريقة الدفع: مدى",
+    "expect": {
+      "kind": "receipt",
+      "merchant": "Jahez",
+      "amount": "78.00",
+      "currency": "SAR",
+      "date": "2026-11-05"
+    }
+  }
+]

@@ -10,7 +10,9 @@
 ///  * generic: a best-effort label/amount reader for any other merchant.
 library;
 
+import '../mail_detector.dart';
 import 'receipt_models.dart';
+import 'receipt_source.dart' show receiptProcessorDomains;
 
 // ---- text preparation ---------------------------------------------------------
 
@@ -42,7 +44,12 @@ List<String> htmlToLines(String html) {
       .replaceAll('&quot;', '"')
       .replaceAll('&#39;', "'")
       .replaceAll('&rsquo;', "'")
-      .replaceAll('&#x20AC;', '€');
+      .replaceAll('&#x20AC;', '€')
+      .replaceAll('&euro;', '€')
+      .replaceAll('&pound;', '£')
+      .replaceAll('&#36;', r'$')
+      .replaceAll('&ndash;', '–')
+      .replaceAll('&mdash;', '—');
   return _lines(s);
 }
 
@@ -65,7 +72,9 @@ List<String> _bodyLines(ReceiptMessage m) =>
 
 final _amountCore =
     r'(-?\s*[\d]{1,3}(?:,\d{3})*(?:\.\d{1,2})?|-?\s*\d+(?:\.\d{1,2})?)';
-final _cur = r'(AED|USD|EUR|GBP|SAR|Dhs?\.?)';
+// Symbols too (#494): Stripe-sent subscription receipts read "$21.00".
+// A bare "$" is US dollars, which is what these receipts bill in.
+final _cur = r'(AED|USD|EUR|GBP|SAR|Dhs?\.?|US\$|\$|€|£)';
 final _amountOnly = RegExp(
   '^(?:-\\s*)?(?:$_cur\\s*)?$_amountCore(?:\\s*$_cur)?\$',
   caseSensitive: false,
@@ -90,7 +99,13 @@ String _curOf(String s) {
   final m = RegExp(_cur, caseSensitive: false).firstMatch(s);
   if (m == null) return 'AED';
   final c = m.group(1)!.toUpperCase();
-  return c.startsWith('DH') ? 'AED' : c;
+  if (c.startsWith('DH')) return 'AED';
+  return switch (c) {
+    r'$' || r'US$' => 'USD',
+    '€' => 'EUR',
+    '£' => 'GBP',
+    _ => c,
+  };
 }
 
 class _Pair {
@@ -155,7 +170,10 @@ List<_Pair> _pairs(List<String> lines) {
 // ---- shared extraction --------------------------------------------------------
 
 final _last4 = RegExp(
-  r'(?:ending(?:\s+in|\s+with)?|ends\s+with|last\s*4(?:\s+digits)?(?:\s+of)?|[•*·]{2,}|x{2,})\s*:?\s*(\d{4})\b',
+  r'(?:ending(?:\s+in|\s+with)?|ends\s+with|last\s*4(?:\s+digits)?(?:\s+of)?|[•*·]{2,}|x{2,}'
+  // "Visa - 4242", "Mastercard – 4242" (Stripe's payment method line).
+  r'|\b(?:visa|mastercard|master card|amex|american express|discover|diners|jcb|unionpay)\s*[-–—]\s*)'
+  r'\s*:?\s*(\d{4})\b',
   caseSensitive: false,
 );
 
@@ -181,39 +199,74 @@ String? _findOrderId(Iterable<String> texts) {
   return null;
 }
 
+final _txnNoRe = RegExp(
+  r'\b(?:transaction|txn|payment|receipt)\s*(?:no\.?|number|id|#|ref(?:erence)?)\s*[:#.\-]?\s*((?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{5,})\b',
+  caseSensitive: false,
+);
+
+/// A payment's own reference when the email has no order number
+/// ("Transaction No 123456789", also with the value on the next line, as an
+/// HTML table puts it). The same payment's copy in a second mailbox carries
+/// the same one, so it is never counted twice.
+String? _findTxnNo(String subject, List<String> lines) {
+  for (var i = -1; i < lines.length; i++) {
+    final t = i < 0
+        ? subject
+        : (i + 1 < lines.length ? '${lines[i]} ${lines[i + 1]}' : lines[i]);
+    final m = _txnNoRe.firstMatch(t);
+    if (m != null) return m.group(1)!.toUpperCase();
+  }
+  return null;
+}
+
 const _months = {
   'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
   'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12, //
 };
 
-/// "12 Mar 2026, 19:42" or "12 March 2026 7:42 PM" in a labelled line.
+/// "12 Mar 2026, 19:42", "12 March 2026 7:42 PM" or (US style, as Stripe
+/// writes it) "Paid December 10, 2026" in a labelled line.
 DateTime? _findWhen(List<String> lines) {
   final re = RegExp(
     r'(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})(?:[,\sat]+(\d{1,2}):(\d{2})\s*(AM|PM)?)?',
     caseSensitive: false,
   );
+  final us = RegExp(
+    r'\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:[,\sat]+(\d{1,2}):(\d{2})\s*(AM|PM)?)?',
+    caseSensitive: false,
+  );
   for (final l in lines) {
     if (!RegExp(
-      r'date|placed|ordered|delivered on|time',
+      r'date|placed|ordered|delivered on|time|^paid\b|paid on',
       caseSensitive: false,
     ).hasMatch(l))
       continue;
-    final m = re.firstMatch(l);
-    if (m == null) continue;
-    final mon = _months[m.group(2)!.toLowerCase()];
-    if (mon == null) continue;
-    var h = int.tryParse(m.group(4) ?? '') ?? 12;
-    final min = int.tryParse(m.group(5) ?? '') ?? 0;
-    final ap = m.group(6)?.toUpperCase();
+    // A due date, a renewal or a showtime is not when the money moved.
+    if (RegExp(
+      r'\bdue\b|next|renew|expir|showtime|depart|arriv|check-?in',
+      caseSensitive: false,
+    ).hasMatch(l))
+      continue;
+    int? day, mon, year;
+    var at = re.firstMatch(l);
+    if (at != null && _months[at.group(2)!.toLowerCase()] != null) {
+      day = int.parse(at.group(1)!);
+      mon = _months[at.group(2)!.toLowerCase()];
+      year = int.parse(at.group(3)!);
+    } else {
+      at = us.firstMatch(l);
+      if (at == null) continue;
+      mon = _months[at.group(1)!.toLowerCase()];
+      day = int.parse(at.group(2)!);
+      year = int.parse(at.group(3)!);
+    }
+    if (mon == null || day < 1 || day > 31) continue;
+    var h = int.tryParse(at.group(4) ?? '') ?? 12;
+    final min = int.tryParse(at.group(5) ?? '') ?? 0;
+    final ap = at.group(6)?.toUpperCase();
     if (ap == 'PM' && h < 12) h += 12;
     if (ap == 'AM' && h == 12) h = 0;
-    return DateTime(
-      int.parse(m.group(3)!),
-      mon,
-      int.parse(m.group(1)!),
-      h,
-      min,
-    );
+    return DateTime(year, mon, day, h, min);
   }
   return null;
 }
@@ -258,7 +311,10 @@ _Sorted _sort(List<String> lines) {
       r.cashback ??= p.minor.abs();
       continue;
     }
-    if (RegExp(r'sub\s?-?total').hasMatch(low)) {
+    // "Total excluding tax" is the pre-tax figure, not what was charged.
+    if (RegExp(r'sub\s?-?total').hasMatch(low) ||
+        RegExp(r'^total\b.*\b(excl|excluding|before|without|ex\.?)\b')
+            .hasMatch(low)) {
       r.subtotal ??= p.minor;
       continue;
     }
@@ -442,7 +498,72 @@ const _brandByDomain = {
   'deliveroo': 'Deliveroo',
 };
 
-ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
+/// The sender's domain labels, lower-case ("mail", "anthropic", "com").
+List<String> _domainLabels(String from) {
+  final d = RegExp(r'@([A-Za-z0-9.-]+)').firstMatch(from)?.group(1);
+  return d == null ? const [] : d.toLowerCase().split('.');
+}
+
+String _brandOf(String name) {
+  final first = name
+      .toLowerCase()
+      .split(RegExp(r'[^a-z0-9]+'))
+      .firstWhere((w) => w.isNotEmpty, orElse: () => '');
+  return _brandByDomain[first] ?? name;
+}
+
+/// "Anthropic, PBC" is "Anthropic": legal suffixes say nothing about the
+/// shop and keep the bank's "ANTHROPIC" from looking alike.
+String _cleanCompany(String name) => name
+    .replaceAll(
+      RegExp(
+        r'[,\s]+(pbc|inc|llc|l\.l\.c|ltd|limited|gmbh|corp|corporation|co|plc|b\.v|s\.a|s\.a\.r\.l|pte|fz-?llc|fze)\.?$',
+        caseSensitive: false,
+      ),
+      '',
+    )
+    .trim();
+
+/// Who a receipt email is from, as a shop name.
+///
+/// A known brand anywhere in the sender's domain wins ("mail.anthropic.com"
+/// is Anthropic). Mail from a payment processor (#494: Stripe, Paddle…)
+/// is named after the business it was sent for: the sender name, as in
+/// `Anthropic, PBC <invoice+statements@stripe.com>`, or failing that the
+/// subject ("Your receipt from Anthropic, PBC #1234"). Never the processor,
+/// unless the receipt really is the processor's own.
+String receiptMerchantName(String from, String subject) {
+  final labels = _domainLabels(from);
+  final nameM = RegExp(r'^\s*"?([^"<@]+?)"?\s*<').firstMatch(from);
+  final display = nameM?.group(1)?.trim() ?? '';
+  final domain = labels.length >= 2 ? labels[labels.length - 2] : null;
+  final viaProcessor =
+      labels.length >= 2 &&
+      receiptProcessorDomains.contains(
+        labels.sublist(labels.length - 2).join('.'),
+      );
+  if (viaProcessor) {
+    bool isProcessor(String n) =>
+        n.isEmpty || n.toLowerCase().contains(domain!);
+    final fromName = _cleanCompany(display);
+    if (!isProcessor(fromName)) return _brandOf(fromName);
+    final subj = RegExp(
+      r'\b(?:receipt|invoice|payment|order)\s+(?:from|for|to)\s+(.+?)(?:\s*[#(\[]|\s+-\s|[.!]?\s*$)',
+      caseSensitive: false,
+    ).firstMatch(subject);
+    final fromSubject = _cleanCompany(subj?.group(1)?.trim() ?? '');
+    if (!isProcessor(fromSubject)) return _brandOf(fromSubject);
+    return _brandByDomain[domain] ?? display;
+  }
+  for (final l in labels.reversed.skip(1)) {
+    final b = _brandByDomain[l];
+    if (b != null) return b;
+  }
+  if (display.isNotEmpty) return display;
+  return domain ?? 'Unknown';
+}
+
+ParsedReceipt _generic(ReceiptMessage m, List<String> lines, MailDetection d) {
   final s = _sort(lines);
   final text = '${m.subject}\n${lines.join('\n')}'.toLowerCase();
   // Promo guard (#404): an offer with a total-looking figure is not a
@@ -456,33 +577,173 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
     r'% off|sale ends|limited time|shop now|win |free trial ends|upgrade to|'
     r'pre-?approved|offer ends|discount code|promo code',
   ).hasMatch(text);
-  final from = m.from;
-  final nameM = RegExp(r'^\s*"?([^"<@]+?)"?\s*<').firstMatch(from);
-  final domain = RegExp(r'@([A-Za-z0-9-]+)\.').firstMatch(from)?.group(1);
-  final brand = domain == null ? null : _brandByDomain[domain];
-  final name =
-      brand ??
-      ((nameM?.group(1)?.trim().isNotEmpty ?? false)
-          ? nameM!.group(1)!.trim()
-          : (domain ?? 'Unknown'));
+  // The any-sender detector (#511) names the shop and picks the total: the
+  // labelled figure that was paid ("Total paid" over "Order total", the
+  // grand total over a subtotal or a line), in any currency. The
+  // label/amount sorter is the fallback for mail the detector passes on.
+  final total = d.amountMinor ?? s.total;
+  final currency = d.amountMinor != null
+      ? (d.currency ?? s.currency)
+      : s.currency;
+  // A reminder, the bank's own mail or a statement is never a purchase,
+  // whatever figures it shows.
+  final never =
+      d.kind == MailKind.renewalReminder ||
+      d.kind == MailKind.bankAlert ||
+      d.kind == MailKind.statement;
+  final byDetector =
+      (d.kind.isSpend || d.kind == MailKind.refund) && total != null;
+  final byOldRule =
+      s.total != null &&
+      evidence &&
+      !promo &&
+      (d.kind != MailKind.notTransaction || !_hardNo(d));
+  // Sure enough to book as a payment when no card charge shows up: the
+  // detector itself read a purchase with its total from a named shop, and
+  // the email says it was paid. One that also speaks of a charge to come
+  // may be a reminder, and an invoice that names a due date may be a bill
+  // still to pay: those are asked about, never booked by themselves.
+  final paidPurchase =
+      d.kind.isSpend &&
+      d.paid &&
+      !d.upcoming &&
+      (d.kind != MailKind.invoice || d.dueDate == null);
+  final namedShop =
+      d.merchant.trim().isNotEmpty && d.merchant.toLowerCase() != 'unknown';
+  final sure =
+      !never &&
+      byDetector &&
+      paidPurchase &&
+      namedShop &&
+      !notOwnPaidPurchase(m, lines) &&
+      RegExp(r'^[A-Z]{3}$').hasMatch(currency);
   return ParsedReceipt(
     messageId: m.id,
     kind: MerchantKind.other,
-    stage: s.total != null && evidence && !promo
+    stage: !never && (byDetector || byOldRule)
         ? ReceiptStage.confirmed
         : ReceiptStage.unknown,
-    merchantName: name,
-    orderId: _findOrderId(lines),
-    totalMinor: s.total,
+    merchantName: d.merchant,
+    orderId: _findOrderId(lines) ?? _findTxnNo(m.subject, lines),
+    totalMinor: total,
     subtotalMinor: s.subtotal,
-    currency: s.currency,
+    currency: currency,
     items: s.items,
     fees: s.fees,
     discounts: s.discounts,
     cashbackMinor: s.cashback,
     cardLast4: _findLast4(lines),
-    when: _findWhen(lines) ?? m.receivedAt,
+    // The detector's date skips due dates, showtimes and departures. A
+    // reminder, a bill, a statement or a bank alert is otherwise dated the
+    // day it arrived: the first date in it is a due date or a period.
+    when: d.dateFound
+        ? _sameDayOr(d.date, m.receivedAt)
+        : (d.kind.isSpend && d.kind != MailKind.invoice ||
+                  d.kind == MailKind.refund ||
+                  d.kind == MailKind.notTransaction
+              ? (_findWhen(lines) ?? m.receivedAt)
+              : m.receivedAt),
     dining: _looksFood(m.subject),
+    mailKind: d.kind == MailKind.notTransaction && byOldRule
+        ? MailKind.receipt.wire
+        : d.kind.wire,
+    dueDate: d.dueDate,
+    sure: sure,
+  );
+}
+
+/// The email shows a purchase that is not the person's own paid payment:
+/// one booked to pay later ("nothing has been charged", "due at the
+/// property"), or someone else's receipt relayed through a chat, a mention
+/// or a forward. It may still be asked about ("Did you pay this?"), but it
+/// is never booked as a payment by itself.
+bool notOwnPaidPurchase(ReceiptMessage m, List<String> lines) {
+  final text = '${m.subject}\n${lines.join('\n')}'.toLowerCase();
+  final payLater = RegExp(
+    r"nothing (has been|was|is|will be) charged|"
+    r"(has|have|was|were) not (yet )?been charged|not (been )?charged yet|"
+    r"haven't been charged|hasn't been charged|\bpay later\b|"
+    r"due at (the )?(property|hotel|venue|check-?in)|"
+    r"pay (the hotel|at the property|at the hotel|on arrival|at check-?in)|"
+    r"you('ll| will) pay [^.\n]{0,40}directly",
+  ).hasMatch(text);
+  if (payLater) return true;
+  final from = m.from.toLowerCase();
+  final relayer = RegExp(
+    r'chat-noreply@google\.com|@slack\.com|@slackmail|@teams\.microsoft|'
+    r'@microsoft\.teams|@whatsapp|@discord(app)?\.com|@facebookmail\.com|'
+    r'@messenger\.com|@telegram',
+  ).hasMatch(from);
+  final relayed = RegExp(
+    r'mentioned you|shared (a|an|this) [a-z ]{0,20}with you|'
+    r'^\s*(fwd?|fw):|-{3,} ?forwarded message|-{3,} ?original message|'
+    r"you're receiving this because you were mentioned",
+    multiLine: true,
+  ).hasMatch(text);
+  return relayer || relayed;
+}
+
+/// Sign-in codes, failed payments and shipping updates never confirm, even
+/// when an older, looser rule would have read a total.
+bool _hardNo(MailDetection d) =>
+    RegExp(r'otp|failed|shipping|promo').hasMatch(d.reason);
+
+DateTime _sameDayOr(DateTime day, DateTime receivedAt) =>
+    day.year == receivedAt.year &&
+        day.month == receivedAt.month &&
+        day.day == receivedAt.day
+    ? receivedAt
+    : day;
+
+/// Adds the detector's kind to a merchant-specific parse (noon, Talabat,
+/// Careem): their own parsers know the layout, the detector knows a refund
+/// or a renewal reminder from an order.
+ParsedReceipt _withKind(ParsedReceipt r, MailDetection d, {bool hold = false}) {
+  final sold =
+      r.stage == ReceiptStage.confirmed || r.stage == ReceiptStage.accepted;
+  final refund = d.kind == MailKind.refund;
+  final String kind;
+  if (refund) {
+    kind = MailKind.refund.wire;
+  } else if (sold) {
+    kind = d.kind.isSpend ? d.kind.wire : MailKind.order.wire;
+  } else {
+    kind = d.kind.wire;
+  }
+  final total = r.totalMinor ?? (refund ? d.amountMinor : null);
+  // A layout checked against real email is sure of its total; the others
+  // (synthetic Talabat and Careem layouts) only when the any-sender
+  // detector read the same paid total.
+  final sure =
+      !refund &&
+      !hold &&
+      r.stage == ReceiptStage.confirmed &&
+      r.totalMinor != null &&
+      (r.verified ||
+          (d.kind.isSpend && d.amountMinor == r.totalMinor && d.paid));
+  return ParsedReceipt(
+    messageId: r.messageId,
+    kind: r.kind,
+    stage: refund && total != null ? ReceiptStage.confirmed : r.stage,
+    merchantName: r.merchantName,
+    venue: r.venue,
+    orderId: r.orderId,
+    totalMinor: total,
+    subtotalMinor: r.subtotalMinor,
+    currency: r.totalMinor == null && refund
+        ? (d.currency ?? r.currency)
+        : r.currency,
+    cardLast4: r.cardLast4,
+    items: r.items,
+    fees: r.fees,
+    discounts: r.discounts,
+    cashbackMinor: r.cashbackMinor,
+    dining: r.dining,
+    verified: r.verified,
+    when: r.when,
+    mailKind: kind,
+    dueDate: d.dueDate,
+    sure: sure,
   );
 }
 
@@ -491,13 +752,33 @@ ParsedReceipt _generic(ReceiptMessage m, List<String> lines) {
 ParsedReceipt parseReceipt(ReceiptMessage m) {
   try {
     final lines = _bodyLines(m);
+    final d = detectMail(
+      from: m.from,
+      subject: m.subject,
+      body: m.body,
+      receivedAt: m.receivedAt,
+      isHtml: m.isHtml,
+    );
     final from = m.from.toLowerCase();
-    if (from.contains('noon.com')) return _noon(m, lines);
-    if (from.contains('talabat'))
-      return _marketplace(m, lines, MerchantKind.talabat, 'Talabat');
-    if (from.contains('careem'))
-      return _marketplace(m, lines, MerchantKind.careem, 'Careem');
-    return _generic(m, lines);
+    final hold = notOwnPaidPurchase(m, lines);
+    if (from.contains('noon.com')) {
+      return _withKind(_noon(m, lines), d, hold: hold);
+    }
+    if (from.contains('talabat')) {
+      return _withKind(
+        _marketplace(m, lines, MerchantKind.talabat, 'Talabat'),
+        d,
+        hold: hold,
+      );
+    }
+    if (from.contains('careem')) {
+      return _withKind(
+        _marketplace(m, lines, MerchantKind.careem, 'Careem'),
+        d,
+        hold: hold,
+      );
+    }
+    return _generic(m, lines, d);
   } catch (_) {
     return ParsedReceipt(
       messageId: m.id,

@@ -1,3 +1,4 @@
+import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../core/utils/money.dart';
 import '../../data/card_util.dart' show rewardFor;
 import '../../data/models.dart';
@@ -134,8 +135,8 @@ List<TxImpactLine> txImpactLines(
       TxImpactLine(
         TxImpactKind.card,
         back >= 0.01
-            ? 'Earns about ${_aed(back)} back on ${card.issuer} ${card.name}$capWords'
-            : 'No cashback on ${card.issuer} ${card.name} for ${category.label}$capWords',
+            ? 'Earns about ${_aed(back)} back on ${cardSourceName(card)}$capWords'
+            : 'No cashback on ${cardSourceName(card)} for ${category.label}$capWords',
       ),
     );
   }

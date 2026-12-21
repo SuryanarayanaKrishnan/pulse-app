@@ -968,6 +968,11 @@ class SplitGroups extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get emoji => text().withDefault(const Constant('👥'))();
+
+  /// `group` for a group you made (Flat 4B, Trip), `direct` for the hidden
+  /// holder of splits with one or more people outside any group (Splitwise's
+  /// "non-group expenses"). Direct ones show under People, never Groups.
+  TextColumn get kind => text().withDefault(const Constant('group'))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   /// When the server last accepted this group; null until it has.
@@ -992,11 +997,34 @@ class SplitMembers extends Table {
   TextColumn get phone => text().nullable()();
   BoolColumn get onPulse => boolean().withDefault(const Constant(false))();
   TextColumn get ibanTail => text().nullable()();
+
+  /// The person ([SplitPeople]) this member is, so one friend in many groups
+  /// is one person with one balance. Kept on this phone only (never shared);
+  /// null until linked (rows from a friend's phone are linked on load).
+  TextColumn get personId => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get syncedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {groupId, id};
+}
+
+/// The people you split with, apart from any group: one row per friend, who
+/// can be a member of many groups. On this phone only.
+@DataClassName('SplitPersonRow')
+class SplitPeople extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// E.164, when picked from contacts.
+  TextColumn get phone => text().nullable()();
+
+  /// ARGB colour of the avatar.
+  IntColumn get colorValue => integer()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 @DataClassName('SplitExpenseRow')

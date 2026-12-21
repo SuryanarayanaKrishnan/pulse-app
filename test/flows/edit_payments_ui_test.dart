@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
+import 'package:pulse/features/transactions/tx_tile.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
@@ -10,6 +11,10 @@ import 'flow_harness.dart' show dubai;
 /// "The user can edit everything the app records": a payment's name, amount
 /// and day from its sheet, and many payments at once from Activity (delete,
 /// change category), each with Undo.
+/// A payment's row in Activity, not its "Where you spent most" tile (#338).
+Finder _row(String merchant) =>
+    find.descendant(of: find.byType(TxTile), matching: find.text(merchant));
+
 void main() {
   Future<(QaApp, List<Transaction>)> open(WidgetTester tester) async {
     final prev = AppClock.source;
@@ -54,7 +59,7 @@ void main() {
     final (app, txs) = await open(tester);
     await qaGuard(app, () async {
       await app.go('/activity');
-      await tester.tap(find.text('Example Cafe'));
+      await tester.tap(_row('Example Cafe'));
       await app.settle();
       await tester.tap(find.byKey(const Key('tx_edit')));
       await app.settle();
@@ -96,7 +101,7 @@ void main() {
     await app.settle();
     await qaGuard(app, () async {
       await app.go('/activity');
-      await tester.tap(find.text('Example Market'));
+      await tester.tap(_row('Example Market'));
       await app.settle();
       expect(find.text('You set this'), findsOneWidget);
     });
@@ -109,7 +114,7 @@ void main() {
     final (app, txs) = await open(tester);
     await qaGuard(app, () async {
       await app.go('/activity');
-      await tester.tap(find.text('Example Cafe'));
+      await tester.tap(_row('Example Cafe'));
       await app.settle();
       // Typed by hand: every detail is the person's from the start.
       expect(find.text('Added by you'), findsNWidgets(2));

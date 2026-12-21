@@ -120,26 +120,124 @@ double shareOf(SplitExpense e, String memberId) {
   return null;
 }
 
-/// What each person owes you (positive) or you owe them (negative) across all
-/// groups, biggest first. People are matched by name, so a friend in two groups
-/// is one row. Settled people are left out.
-List<(Member, double)> peopleBalances(List<SplitGroup> groups) {
-  final byName = <String, (Member, double)>{};
+/// Which person a member is, across groups: their [Member.personId] when
+/// linked (the on-device ledger), else their name ignoring case and spaces.
+String personKeyOf(Member m) =>
+    m.personId ?? 'n:${m.name.trim().toLowerCase()}';
+
+/// What [other] owes you in [g] (negative: you owe them), counted pair by
+/// pair the way Splitwise does with "simplify debts" off: for each expense
+/// one of you paid, the other's share of it; then confirmed payments
+/// between the two of you. Never routed through a third person.
+double pairwiseWithMe(SplitGroup g, String other) {
+  var v = 0.0;
+  for (final e in g.expenses) {
+    if (e.paidBy == 'me') v += shareOf(e, other);
+    if (e.paidBy == other) v -= shareOf(e, 'me');
+  }
+  for (final s in g.settlements) {
+    if (s.status != SettlementStatus.confirmed) continue;
+    if (s.from == other && s.to == 'me') v -= s.amount;
+    if (s.from == 'me' && s.to == other) v += s.amount;
+  }
+  return (v * 100).round() / 100;
+}
+
+/// One person you split with, across every group and direct split.
+class PersonBalance {
+  const PersonBalance({
+    required this.key,
+    required this.member,
+    required this.total,
+    required this.byGroup,
+  });
+
+  /// [personKeyOf] of every member row that is this person.
+  final String key;
+
+  /// How to draw them (name, colour), from their most recent group.
+  final Member member;
+
+  /// What they owe you in all (negative: you owe them).
+  final double total;
+
+  /// Each group (or direct split) they are in, with what they owe you there.
+  final List<(SplitGroup group, Member member, double balance)> byGroup;
+
+  bool get settled => total.abs() < 0.01;
+}
+
+/// Everyone you split with, one row per person however many groups they are
+/// in. [friends] (People on this phone) adds the ones with no split yet.
+/// Owing people first, biggest balance first, then the settled by name.
+List<PersonBalance> peopleSummary(
+  List<SplitGroup> groups, {
+  List<Friend> friends = const [],
+}) {
+  final rows = <String, (Member, List<(SplitGroup, Member, double)>)>{};
   for (final g in groups) {
-    for (final s in simplifyDebts(groupBalances(g))) {
-      if (s.from != 'me' && s.to != 'me') continue;
-      final other = g.member(s.from == 'me' ? s.to : s.from);
-      if (other == null) continue;
-      final delta = s.to == 'me' ? s.amount : -s.amount;
-      final key = other.name.trim().toLowerCase();
-      final prev = byName[key];
-      byName[key] = (prev?.$1 ?? other, (prev?.$2 ?? 0) + delta);
+    for (final m in g.members) {
+      if (m.id == 'me' || m.name.trim().isEmpty) continue;
+      final k = personKeyOf(m);
+      final prev = rows[k];
+      final entry = (g, m, pairwiseWithMe(g, m.id));
+      rows[k] = (prev?.$1 ?? m, [...?prev?.$2, entry]);
     }
   }
-  final out = [
-    for (final e in byName.values)
-      if (e.$2.abs() >= 0.01) e,
-  ]..sort((a, b) => b.$2.abs().compareTo(a.$2.abs()));
+  for (final f in friends) {
+    // People's own name wins: "ali" typed in one group is still "Ali".
+    final prev = rows[f.id];
+    rows[f.id] = (f.asMember, prev?.$2 ?? const []);
+  }
+  final out =
+      [
+        for (final e in rows.entries)
+          PersonBalance(
+            key: e.key,
+            member: e.value.$1,
+            total:
+                (e.value.$2.fold(0.0, (a, x) => a + x.$3) * 100).round() / 100,
+            byGroup: e.value.$2,
+          ),
+      ]..sort((a, b) {
+        if (a.settled != b.settled) return a.settled ? 1 : -1;
+        if (!a.settled) return b.total.abs().compareTo(a.total.abs());
+        return a.member.name.toLowerCase().compareTo(
+          b.member.name.toLowerCase(),
+        );
+      });
+  return out;
+}
+
+/// What each person owes you (positive) or you owe them (negative) across all
+/// groups, biggest first. One row per person however many groups they are
+/// in. Settled people are left out.
+List<(Member, double)> peopleBalances(List<SplitGroup> groups) => [
+  for (final p in peopleSummary(groups))
+    if (!p.settled) (p.member, p.total),
+];
+
+/// The expenses between you and person [key] in every group, newest first:
+/// the ones either of you paid where the other has a share.
+List<(SplitGroup, SplitExpense)> expensesWithPerson(
+  List<SplitGroup> groups,
+  String key,
+) {
+  final out = <(SplitGroup, SplitExpense)>[];
+  for (final g in groups) {
+    for (final m in g.members) {
+      if (m.id == 'me' || personKeyOf(m) != key) continue;
+      for (final e in g.expenses) {
+        final mine = e.paidBy == 'me' && shareOf(e, m.id) > 0;
+        final theirs = e.paidBy == m.id && shareOf(e, 'me') > 0;
+        final inIt =
+            e.participants.contains(m.id) ||
+            (e.shares?.containsKey(m.id) ?? false);
+        if (mine || theirs || (inIt && e.paidBy == 'me')) out.add((g, e));
+      }
+    }
+  }
+  out.sort((a, b) => b.$2.date.compareTo(a.$2.date));
   return out;
 }
 
@@ -205,20 +303,30 @@ SplitExpense halfWith(Transaction tx, SplitPerson person, {String? id}) =>
     );
 
 /// The payments that settle everything between you and the person called
-/// [name], group by group: they pay you what they owe, you pay them what
-/// you owe.
+/// [name] (or with [key], their [personKeyOf]), group by group: they pay you
+/// what they owe, you pay them what you owe. Pair by pair, so settling with
+/// Ali never touches what Sara owes.
 List<(String groupId, Settlement)> settleUpWith(
   List<SplitGroup> groups,
-  String name,
-) {
-  final key = name.trim().toLowerCase();
-  return [
-    for (final g in groups)
-      for (final s in simplifyDebts(groupBalances(g)))
-        if ((s.from == 'me' &&
-                g.member(s.to)?.name.trim().toLowerCase() == key) ||
-            (s.to == 'me' &&
-                g.member(s.from)?.name.trim().toLowerCase() == key))
-          (g.id, s),
-  ];
+  String name, {
+  String? key,
+}) {
+  final byName = name.trim().toLowerCase();
+  final out = <(String, Settlement)>[];
+  for (final g in groups) {
+    for (final m in g.members) {
+      if (m.id == 'me') continue;
+      final match = key != null
+          ? personKeyOf(m) == key
+          : m.name.trim().toLowerCase() == byName;
+      if (!match) continue;
+      final v = pairwiseWithMe(g, m.id);
+      if (v.abs() < 0.01) continue;
+      out.add((
+        g.id,
+        v > 0 ? Settlement(m.id, 'me', v) : Settlement('me', m.id, -v),
+      ));
+    }
+  }
+  return out;
 }

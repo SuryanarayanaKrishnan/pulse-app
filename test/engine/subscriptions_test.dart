@@ -128,13 +128,71 @@ void main() {
   group('renewal reminders', () {
     final now = DateTime(2026, 11, 20, 8);
 
-    test('monthly reminds two days ahead at 9:00', () {
+    test('monthly reminds three days ahead at 9:00 (#285)', () {
       final r = radarOf(monthly('anghami', 5, 1500)); // next 15 Dec
       final out = renewalReminders(r, today: today, now: now);
       expect(out, hasLength(1));
-      expect(out.single.at, DateTime(2026, 12, 13, 9));
-      expect(out.single.title, 'ANGHAMI renews in 2 days');
+      expect(out.single.at, DateTime(2026, 12, 12, 9));
+      expect(out.single.title, 'ANGHAMI renews in 3 days');
       expect(out.single.body, contains('AED 15'));
+    });
+
+    test('the heads-up names the card it will hit (#285)', () {
+      final r = radarOf(monthly('anghami', 5, 1500));
+      final out = renewalReminders(
+        r,
+        today: today,
+        now: now,
+        cardOf: (_) => 'Test Cashback ••4421',
+      );
+      expect(
+        out.single.body,
+        'AED 15 on Test Cashback ••4421. Cancel before then if you no longer use it.',
+      );
+    });
+
+    test('a changed renewal amount is in the heads-up (#285)', () {
+      final r = radarOf([
+        c(const CalDate(2026, 10, 18), 2000, 'spotify'),
+        c(const CalDate(2026, 11, 18), 2500, 'spotify'),
+      ]);
+      final i = r.items.single;
+      expect(i.flags, contains(SubFlag.priceChange));
+      expect(i.priceWasMinor, 2000);
+      expect(i.needsLook, isTrue);
+      final out = renewalReminders(r, today: today, now: now);
+      expect(out.single.body, contains('Last time it was AED 20.'));
+    });
+
+    test('a same-price second charge is no price change', () {
+      final r = radarOf([
+        c(const CalDate(2026, 10, 18), 2000, 'spotify'),
+        c(const CalDate(2026, 11, 18), 2010, 'spotify'),
+      ]);
+      expect(r.items.single.flags, isNot(contains(SubFlag.priceChange)));
+    });
+
+    test('headsUpDays: three by default, a week for yearly', () {
+      expect(headsUpDays('monthly'), 3);
+      expect(headsUpDays('quarterly'), 3);
+      expect(headsUpDays('half_yearly'), 7);
+      expect(headsUpDays('yearly'), 7);
+      expect(headsUpDays('weekly'), isNull);
+      expect(headsUpDays(customCadence(10)), isNull);
+      expect(headsUpDays(customCadence(60)), 3);
+      expect(headsUpDays(customCadence(365)), 7);
+    });
+
+    test('upcoming renewals: the next two weeks, soonest first', () {
+      final r = radarOf([
+        ...monthly('netflix', 4, 4500), // 15 Dec: 25 days out
+        c(const CalDate(2026, 10, 29), 2900, 'spotify'), // 29 Nov
+        c(const CalDate(2026, 10, 22), 1500, 'anghami'), // 22 Nov
+      ]);
+      expect(upcomingRenewals(r, today: today).map((i) => i.key), [
+        'anghami',
+        'spotify',
+      ]);
     });
 
     test('the lead time passed but the renewal has not: remind on the day', () {
@@ -231,10 +289,45 @@ void main() {
       );
     });
 
+    test('two AI chat plans overlap; ChatGPT and OpenAI are one service', () {
+      final r = radarOf([
+        ...monthly('chatgpt', 4, 7400),
+        ...monthly('anthropic', 4, 7400),
+      ]);
+      expect(r.attention, hasLength(2));
+      final same = radarOf([
+        ...monthly('chatgpt', 4, 7400),
+        ...monthly('openai', 4, 1800),
+      ]);
+      expect(
+        same.items.where((i) => i.flags.contains(SubFlag.overlap)),
+        isEmpty,
+      );
+    });
+
+    test('"Keep both" puts the overlap away', () {
+      final ch = [
+        ...monthly('spotify', 4, 2199),
+        ...monthly('anghami', 4, 1999),
+      ];
+      final series = detect(ch, today);
+      final calm = buildRadar(
+        series: series,
+        candidates: const [],
+        today: today,
+        dismissed: {overlapId('spotify', 'anghami')},
+      );
+      expect(
+        calm.items.where((i) => i.flags.contains(SubFlag.overlap)),
+        isEmpty,
+      );
+    });
+
     test('overlapGroupOf reads the merchant part of a series key', () {
       expect(overlapGroupOf('spotify#22'), 'music');
       expect(overlapGroupOf('talabat pro'), 'food delivery');
       expect(overlapGroupOf('netflix'), isNull);
+      expect(overlapGroupOf('anthropic'), 'AI chat');
     });
   });
 }

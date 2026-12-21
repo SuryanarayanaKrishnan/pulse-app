@@ -23,6 +23,12 @@ enum TxnSource {
 
   /// A bank alert email read from the person's Gmail on this phone.
   email('email'),
+
+  /// A shop's own receipt, order, invoice or renewal email (any sender, not
+  /// the bank), booked as a payment because no card charge for it showed up.
+  /// A later card text, tap, bank email or statement line for the same
+  /// payment merges into it.
+  emailReceipt('email_receipt'),
   manual('manual');
 
   const TxnSource(this.wire);

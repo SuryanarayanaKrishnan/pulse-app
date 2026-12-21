@@ -261,11 +261,11 @@ void main() {
         expect(r.shares![''], closeTo(166.67, 0.011));
         expect(
           sharesFrom(SplitMode.percent, 100, {'': '50', 'a': '30'}).problem,
-          '20% still to share out.',
+          '20% left to assign.',
         );
         expect(
           sharesFrom(SplitMode.amounts, 100, {'': '50', 'a': '30'}).problem,
-          'AED 20.00 still to share out.',
+          'AED 20.00 left to assign.',
         );
         expect(
           sharesFrom(SplitMode.amounts, 100, {'': '80', 'a': '30'}).problem,

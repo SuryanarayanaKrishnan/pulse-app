@@ -51,6 +51,7 @@ part 'database.g.dart';
     SplitMembers,
     SplitExpenses,
     SplitSettlements,
+    SplitPeople,
   ],
 )
 class PulseDatabase extends _$PulseDatabase {
@@ -58,7 +59,7 @@ class PulseDatabase extends _$PulseDatabase {
 
   /// Bump together with a new step in [migration] and a dump in
   /// `drift_schemas/` (`dart run drift_dev schema dump ...`).
-  static const currentSchemaVersion = 16;
+  static const currentSchemaVersion = 17;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -232,6 +233,23 @@ class PulseDatabase extends _$PulseDatabase {
           schema.recurringOverrides,
           schema.recurringOverrides.pausedUntil,
         );
+      },
+      // v17: people apart from groups. `split_people` (one row per friend),
+      // `split_members.person_id` (which person a member is; existing members
+      // are linked by name when the splits load) and `split_groups.kind`
+      // (`direct` for splits with people outside any group). The two-person
+      // groups older builds made for "split with Ali" become direct, so they
+      // move from Groups to People. Nothing is deleted.
+      from16To17: (m, schema) async {
+        await m.createTable(schema.splitPeople);
+        await m.addColumn(schema.splitMembers, schema.splitMembers.personId);
+        await m.addColumn(schema.splitGroups, schema.splitGroups.kind);
+        await schema.database.customStatement("""
+UPDATE split_groups SET kind = 'direct'
+WHERE emoji = '🙂'
+  AND (SELECT COUNT(*) FROM split_members WHERE group_id = split_groups.id) = 2
+  AND name = (SELECT name FROM split_members
+              WHERE group_id = split_groups.id AND id != 'me')""");
       },
     ),
     beforeOpen: (details) async {

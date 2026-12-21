@@ -1,0 +1,27 @@
+{
+  "note": "Floors for test/mail_corpus/mail_corpus_test.dart: what today's code path (currentPipelineClassifier: any-sender search plus the transaction-mail detector, #511) scored on this corpus. Raise them as the detector improves; never lower them. MAIL_CORPUS_FLOORS=1 prints the current values.",
+  "floors": {
+    "detect.precision": 1.0,
+    "detect.recall": 1.0,
+    "receipt.precision": 1.0,
+    "receipt.recall": 1.0,
+    "order.precision": 1.0,
+    "order.recall": 1.0,
+    "invoice.precision": 1.0,
+    "invoice.recall": 1.0,
+    "subscription_renewal.precision": 1.0,
+    "subscription_renewal.recall": 1.0,
+    "renewal_reminder.precision": 1.0,
+    "renewal_reminder.recall": 1.0,
+    "refund.precision": 1.0,
+    "refund.recall": 1.0,
+    "bank_alert.precision": 1.0,
+    "bank_alert.recall": 1.0,
+    "statement.precision": 1.0,
+    "statement.recall": 1.0,
+    "extract.amount": 1.0,
+    "extract.merchant": 1.0,
+    "extract.date": 1.0,
+    "extract.due_date": 1.0
+  }
+}

@@ -4,17 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/ai/answer_card.dart';
-import '../../core/ai/ask_prompts.dart';
-import '../../data/providers.dart' show myCardsProvider;
-import '../../core/ai/ask_history.dart';
 import '../../core/ai/assistant_providers.dart';
-import '../../data/models.dart' show CreditCard, SpendCategory;
-import '../../core/utils/money.dart' show Money;
 import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
@@ -23,6 +16,10 @@ import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
 import '../../core/ai/assistant_routes.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../voice/voice_sheet.dart' show showVoiceLog;
+import 'answers/answer_view.dart';
+import 'ask_chats.dart';
+import 'ask_start.dart';
+import 'connect_mail_card.dart';
 import 'quick_button.dart';
 
 const _tabRoutes = {
@@ -110,6 +107,11 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     });
   }
 
+  void _newChat() {
+    setState(() => _showHistory = false);
+    ref.read(assistantChatProvider.notifier).clear();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
@@ -117,58 +119,103 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     final access = ref.watch(assistantAccessProvider);
     final chat = ref.watch(assistantChatProvider);
     ref.listen(assistantChatProvider, (_, _) => _toEnd());
+    final ready = access == AssistantAccess.ready;
+    if (ready && _showHistory) {
+      // The chats list is its own page inside the sheet, with its own back
+      // and new-chat buttons (#500).
+      return AskChatsView(
+        chats: chat.history,
+        onBack: () => setState(() => _showHistory = false),
+        onOpen: (r) {
+          setState(() => _showHistory = false);
+          ref.read(assistantChatProvider.notifier).restore(r);
+        },
+        onDelete: ref.read(assistantChatProvider.notifier).deleteHistory,
+        onNew: _newChat,
+      );
+    }
+    final start = ready && chat.lines.isEmpty;
     // The sheet frame already sits this above the keyboard.
-    return Padding(
-      padding: EdgeInsets.zero,
+    return DecoratedBox(
+      // The start screen sits in a soft wash of Pulse's own accent (#500).
+      decoration: start ? askWash(c) : const BoxDecoration(),
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              Space.gutter,
               Space.lg,
-              Space.sm,
+              Space.md,
+              Space.md,
               Space.sm,
             ),
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    // Scales down rather than overflow at large text.
+                    child: ready
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: _ChatsPill(
+                              count: chat.history.length,
+                              onTap: () => setState(() => _showHistory = true),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+                Flexible(
+                  flex: 0,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      children: [
+                        Text(
+                          'Ask Pulse',
+                          style: tt.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'ON THIS PHONE',
+                          style: tt.labelSmall?.copyWith(
+                            color: c.textSecondary,
+                            letterSpacing: 1.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Text('Ask Pulse', style: tt.titleLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        'On this phone · asks before changing anything',
-                        style: tt.bodySmall?.copyWith(color: c.textSecondary),
+                      if (chat.lines.isNotEmpty)
+                        IconButton(
+                          key: const Key('assistant_clear'),
+                          tooltip: 'New chat',
+                          icon: const Icon(Icons.edit_square),
+                          onPressed: _newChat,
+                        ),
+                      IconButton(
+                        tooltip: 'Close',
+                        icon: const Icon(Icons.close_rounded),
+                        style: IconButton.styleFrom(
+                          backgroundColor: c.surface,
+                          side: BorderSide(color: c.border, width: 0.5),
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  key: const Key('assistant_history'),
-                  tooltip: 'Past chats',
-                  icon: const Icon(Icons.history_rounded),
-                  onPressed: () => setState(() => _showHistory = !_showHistory),
-                ),
-                if (chat.lines.isNotEmpty)
-                  IconButton(
-                    key: const Key('assistant_clear'),
-                    tooltip: 'New chat',
-                    icon: const Icon(Icons.edit_square),
-                    onPressed: () {
-                      setState(() => _showHistory = false);
-                      ref.read(assistantChatProvider.notifier).clear();
-                    },
-                  ),
-                IconButton(
-                  tooltip: 'Close',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
               ],
             ),
           ),
-          Divider(height: 1, color: c.border),
+          if (!start) Divider(height: 1, color: c.border),
           Expanded(
             child: switch (access) {
               AssistantAccess.needsPlus => _Gate(
@@ -189,19 +236,15 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                 label: 'Set up on-device AI',
                 onTap: () => _open(Routes.ai),
               ),
-              AssistantAccess.ready when _showHistory => _History(
+              AssistantAccess.ready when start => AskStartView(
                 chat: chat,
-                onRestore: (r) {
-                  setState(() => _showHistory = false);
-                  ref.read(assistantChatProvider.notifier).restore(r);
+                onPick: (s) {
+                  _text.text = s;
+                  _send();
                 },
-                onDelete: ref
-                    .read(assistantChatProvider.notifier)
-                    .deleteHistory,
-                onNew: () {
-                  setState(() => _showHistory = false);
-                  ref.read(assistantChatProvider.notifier).clear();
-                },
+                onResume: (r) =>
+                    ref.read(assistantChatProvider.notifier).restore(r),
+                onAllChats: () => setState(() => _showHistory = true),
               ),
               AssistantAccess.ready => _Chat(
                 chat: chat,
@@ -212,50 +255,73 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                 },
                 onCancel: ref.read(assistantChatProvider.notifier).cancelAsk,
                 onCorrect: () => _text.text = 'That is not right: ',
-                onResume: (r) =>
-                    ref.read(assistantChatProvider.notifier).restore(r),
               ),
             },
           ),
-          if (access == AssistantAccess.ready && !_showHistory) ...[
+          if (ready) ...[
             if (chat.pending.isNotEmpty && !chat.busy) const _ConfirmBar(),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 Space.lg,
                 Space.sm,
-                Space.sm,
+                Space.lg,
                 MediaQuery.viewPaddingOf(context).bottom + Space.sm,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('assistant_input'),
-                      controller: _text,
-                      // Read-only, not disabled, while it works: disabling
-                      // drops the keyboard, so the next question needed an
-                      // extra tap (and broke typing in the simulator run).
-                      readOnly: chat.busy,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                        hintText: 'Ask or tell Pulse what to do',
+              child: Container(
+                padding: const EdgeInsets.only(left: Space.lg, right: 6),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(Radii.pill),
+                  border: Border.all(color: c.border),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('assistant_input'),
+                        controller: _text,
+                        // Read-only, not disabled, while it works: disabling
+                        // drops the keyboard, so the next question needed an
+                        // extra tap (and broke typing in the simulator run).
+                        readOnly: chat.busy,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                        style: tt.bodyLarge,
+                        decoration: InputDecoration(
+                          hintText: 'Ask, or add a spend',
+                          hintStyle: tt.bodyLarge?.copyWith(
+                            color: c.textTertiary,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: Space.lg,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    key: const Key('assistant_send'),
-                    tooltip: chat.busy ? 'Working' : 'Send',
-                    icon: chat.busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.arrow_upward_rounded),
-                    onPressed: chat.busy ? null : _send,
-                  ),
-                ],
+                    IconButton(
+                      key: const Key('assistant_send'),
+                      tooltip: chat.busy ? 'Working' : 'Send',
+                      style: IconButton.styleFrom(
+                        backgroundColor: c.accent,
+                        foregroundColor: c.onAccent,
+                        disabledBackgroundColor: c.surfaceElevated,
+                        fixedSize: const Size(44, 44),
+                      ),
+                      icon: chat.busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.arrow_upward_rounded),
+                      onPressed: chat.busy ? null : _send,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -265,160 +331,59 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
   }
 }
 
-/// Past chats: grouped, searchable, swipe or long-press to delete.
-/// On this phone only, kept 30 days, never synced.
-class _History extends StatefulWidget {
-  const _History({
-    required this.chat,
-    required this.onRestore,
-    required this.onDelete,
-    required this.onNew,
-  });
-  final AssistantChat chat;
-  final void Function(AskChatRecord) onRestore;
-  final void Function(String) onDelete;
-  final VoidCallback onNew;
-  @override
-  State<_History> createState() => _HistoryState();
-}
-
-class _HistoryState extends State<_History> {
-  String _query = '';
+/// "Chats 3": the way into saved chats, labelled so people know they are
+/// kept (#499), not a bare history icon.
+class _ChatsPill extends StatelessWidget {
+  const _ChatsPill({required this.count, required this.onTap});
+  final int count;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
     final tt = context.tt;
-    final now = DateTime.now();
-    final chats = [
-      for (final r in widget.chat.history)
-        if (r.matches(_query)) r,
-    ];
-    final groups = <String, List<AskChatRecord>>{};
-    for (final r in chats) {
-      groups.putIfAbsent(askHistoryGroup(r.at, now), () => []).add(r);
-    }
-    return ListView(
-      padding: const EdgeInsets.all(Space.gutter),
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text('Past chats', style: tt.titleMedium)),
-            Pill('New chat', icon: Icons.add_rounded, onTap: widget.onNew),
-          ],
-        ),
-        const SizedBox(height: Space.sm),
-        Text(
-          'Kept on this phone only for 30 days. Never synced or sent anywhere.',
-          style: tt.bodySmall?.copyWith(color: c.textSecondary),
-        ),
-        const SizedBox(height: Space.md),
-        TextField(
-          key: const Key('assistant_history_search'),
-          onChanged: (v) => setState(() => _query = v),
-          decoration: const InputDecoration(
-            hintText: 'Search past chats',
-            prefixIcon: Icon(Icons.search_rounded),
-          ),
-        ),
-        if (chats.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.xl),
-            child: Text(
-              _query.isEmpty ? 'No past chats yet.' : 'Nothing matches that.',
-              style: tt.bodyMedium?.copyWith(color: c.textSecondary),
-            ),
-          ),
-        for (final group in groups.entries) ...[
-          const SizedBox(height: Space.lg),
-          Text(
-            group.key.toUpperCase(),
-            style: tt.labelSmall?.copyWith(
-              color: c.textSecondary,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: Space.sm),
-          for (final r in group.value)
-            Dismissible(
-              key: Key('assistant_history_${r.id}'),
-              direction: DismissDirection.endToStart,
-              // A stray swipe or long-press must not silently destroy a
-              // chat: deleting always asks first.
-              confirmDismiss: (_) => _confirmDelete(context, r.title),
-              background: Container(
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: Space.lg),
-                color: c.negative.withValues(alpha: 0.14),
-                child: Icon(Icons.delete_outline_rounded, color: c.negative),
-              ),
-              onDismissed: (_) => widget.onDelete(r.id),
-              child: InkWell(
-                onTap: () => widget.onRestore(r),
-                onLongPress: () async {
-                  if (await _confirmDelete(context, r.title)) {
-                    widget.onDelete(r.id);
-                  }
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Space.md),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              r.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: tt.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              r.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: tt.bodySmall?.copyWith(
-                                color: c.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: c.textTertiary),
-                    ],
+    return Semantics(
+      button: true,
+      label: count == 0
+          ? 'Chats, none saved yet'
+          : 'Chats, $count saved on this phone',
+      excludeSemantics: true,
+      child: Material(
+        color: c.surface,
+        shape: StadiumBorder(side: BorderSide(color: c.border, width: 0.5)),
+        child: InkWell(
+          key: const Key('assistant_history'),
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.md),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.format_list_bulleted_rounded,
+                    size: 20,
+                    color: c.textPrimary,
                   ),
-                ),
+                  const SizedBox(width: Space.sm),
+                  Text('Chats', style: tt.bodyLarge),
+                  if (count > 0) ...[
+                    const SizedBox(width: Space.sm),
+                    Text(
+                      '$count',
+                      style: tt.bodyMedium?.copyWith(color: c.textTertiary),
+                    ),
+                  ],
+                ],
               ),
             ),
-        ],
-      ],
+          ),
+        ),
+      ),
     );
   }
-}
-
-Future<bool> _confirmDelete(BuildContext context, String title) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Delete this chat?'),
-      content: Text('“$title” will be removed from this phone.'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Keep it'),
-        ),
-        TextButton(
-          key: const Key('assistant_history_delete_confirm'),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
-  );
-  return ok ?? false;
 }
 
 /// The Plus / model gate: the local AI is the headline, so it gets an icon,
@@ -498,209 +463,23 @@ class _Chat extends ConsumerWidget {
     required this.onPick,
     required this.onCancel,
     required this.onCorrect,
-    required this.onResume,
   });
   final AssistantChat chat;
   final ScrollController scroll;
   final void Function(String) onPick;
   final VoidCallback onCancel;
   final VoidCallback onCorrect;
-  final void Function(AskChatRecord) onResume;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.pc;
-    final tt = context.tt;
-    if (chat.lines.isEmpty) {
-      final hour = DateTime.now().hour;
-      final greeting = hour < 12
-          ? 'Good morning'
-          : hour < 18
-          ? 'Good afternoon'
-          : 'Good evening';
-      // First prompt is personal when a bill is due soon or a cap is
-      // nearly hit (#427); the rest stay generic. Six prompts either way.
-      final cards = ref.watch(myCardsProvider).value ?? const <CreditCard>[];
-      final contextual = contextualAskPrompt(cards, DateTime.now());
-      final prompts = <(IconData, String, String?)>[
-        if (contextual != null)
-          (Icons.event_note_rounded, contextual.prompt, contextual.why)
-        else
-          (Icons.event_note_rounded, "What's due in the next 14 days?", null),
-        (
-          Icons.credit_card_rounded,
-          switch (cards.where((c) => c.owned).length) {
-            0 => 'Which card should I use for dining?',
-            1 => 'Is my card best for dining, or should I use another?',
-            final n => 'Which of my $n cards is best for dining?',
-          },
-          null,
-        ),
-        (
-          Icons.savings_rounded,
-          'How much cashback did I earn this month?',
-          null,
-        ),
-        (
-          Icons.flight_takeoff_rounded,
-          'Do I have any lounge visits left?',
-          null,
-        ),
-        (Icons.receipt_long_rounded, 'Add AED 45 at Example Cafe', null),
-        (
-          Icons.subscriptions_rounded,
-          'Which subscriptions should I look at?',
-          null,
-        ),
-      ];
-      return ListView(
-        padding: const EdgeInsets.all(Space.gutter),
-        children: [
-          // One heading only: the sheet title above already says Ask
-          // Pulse, so the greeting is a quiet context line, not a rival
-          // title (#427).
-          _RiseIn(
-            index: 0,
-            child: Text(
-              '$greeting. Ask about your money, or tell Pulse to add a spend.',
-              style: tt.bodyMedium?.copyWith(color: c.textSecondary),
-            ),
-          ),
-          if (cards.any((c) => c.owned)) ...[
-            const SizedBox(height: Space.md),
-            _RiseIn(index: 1, child: _ContextStrip(cards: cards)),
-          ],
-          if (chat.history.isNotEmpty) ...[
-            const SizedBox(height: Space.lg),
-            Text(
-              'PICK UP WHERE YOU LEFT OFF',
-              style: tt.labelSmall?.copyWith(
-                color: c.textSecondary,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: Space.sm),
-            InkWell(
-              borderRadius: BorderRadius.circular(Radii.md),
-              onTap: () => onResume(chat.history.first),
-              child: Container(
-                padding: const EdgeInsets.all(Space.md),
-                decoration: BoxDecoration(
-                  color: c.surfaceElevated,
-                  borderRadius: BorderRadius.circular(Radii.md),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.history_rounded, color: c.accent),
-                    const SizedBox(width: Space.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            chat.history.first.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            chat.history.first.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.bodySmall?.copyWith(
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: c.textTertiary),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: Space.lg),
-          Text(
-            'TRY ASKING',
-            style: tt.labelSmall?.copyWith(
-              color: c.textSecondary,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: Space.sm),
-          for (final (i, (icon, prompt, why)) in prompts.indexed)
-            _RiseIn(
-              index: i + 2,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: Space.sm),
-                child: InkWell(
-                  key: why == null ? null : const Key('ask_contextual_prompt'),
-                  borderRadius: BorderRadius.circular(Radii.md),
-                  onTap: () => onPick(prompt),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    padding: const EdgeInsets.all(Space.md),
-                    decoration: BoxDecoration(
-                      // The personal prompt is the one hero card; the rest
-                      // stay calm so hierarchy is obvious at a glance.
-                      color: why == null ? c.surface : c.surfaceElevated,
-                      border: Border.all(
-                        color: why == null ? c.border : c.accent,
-                        width: why == null ? 0.5 : 1.2,
-                      ),
-                      borderRadius: BorderRadius.circular(Radii.md),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(icon, size: 20, color: c.accent),
-                        const SizedBox(width: Space.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (why != null)
-                                Text(
-                                  why.toUpperCase(),
-                                  style: tt.labelSmall?.copyWith(
-                                    color: c.accent,
-                                    letterSpacing: 1.1,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              Text(
-                                prompt,
-                                style: why == null
-                                    ? tt.bodyMedium
-                                    : tt.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.north_east_rounded,
-                          size: 16,
-                          color: c.textSecondary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      );
-    }
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.all(Space.lg),
       children: [
-        for (final l in chat.lines)
+        for (final l in chat.lines) ...[
           _Bubble(line: l, onPick: onPick, onCorrect: onCorrect),
+          if (l.connectMail) const ConnectMailCard(),
+        ],
         if (chat.busy) _Working(chat: chat, onCancel: onCancel),
       ],
     );
@@ -788,111 +567,6 @@ class _Working extends StatelessWidget {
   }
 }
 
-/// Staggered fade/slide entrance for the Ask home. Reduced motion: no-op.
-class _RiseIn extends StatelessWidget {
-  const _RiseIn({required this.index, required this.child});
-  final int index;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 320 + index * 55),
-      curve: Curves.easeOutCubic,
-      builder: (_, v, child) {
-        // Each item starts after its stagger slot within the tween.
-        final start = (index * 55) / (320 + index * 55);
-        final t = ((v - start) / (1 - start)).clamp(0.0, 1.0);
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(0, 14 * (1 - t)),
-            child: child,
-          ),
-        );
-      },
-      child: child,
-    );
-  }
-}
-
-/// Personal context at a glance: next due, nearest cap, card count.
-/// Real records only; nothing is invented when data is missing.
-class _ContextStrip extends StatelessWidget {
-  const _ContextStrip({required this.cards});
-  final List<CreditCard> cards;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pc;
-    final tt = context.tt;
-    final owned = [
-      for (final x in cards)
-        if (x.owned) x,
-    ];
-    final dues = [
-      for (final x in owned)
-        if (x.hasDueDate && x.totalDue > 0) x,
-    ]..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-    String? capLabel;
-    var best = 0.5;
-    for (final x in owned) {
-      for (final e in x.caps.entries) {
-        if (e.value.limit > 0 && !e.value.reached && e.value.progress >= best) {
-          best = e.value.progress;
-          capLabel = '${e.key.label} cap ${(best * 100).round()}% used';
-        }
-      }
-    }
-    final chips = <(IconData, String)>[
-      if (dues.isNotEmpty)
-        (
-          Icons.event_note_rounded,
-          '${Money.aed(dues.where((x) => x.dueDate.day == dues.first.dueDate.day && x.dueDate.month == dues.first.dueDate.month && x.dueDate.year == dues.first.dueDate.year).fold(0.0, (a, x) => a + x.totalDue), decimals: false)} due '
-              '${dues.first.dueDate.day} ${_monthsShort[dues.first.dueDate.month - 1]}',
-        ),
-      if (capLabel != null) (Icons.savings_rounded, capLabel),
-      (
-        Icons.credit_card_rounded,
-        '${owned.length} card${owned.length == 1 ? '' : 's'}',
-      ),
-    ];
-    return Container(
-      key: const Key('ask_context_strip'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.md,
-        vertical: Space.sm,
-      ),
-      decoration: BoxDecoration(
-        color: c.surfaceElevated,
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
-      child: Wrap(
-        spacing: Space.lg,
-        runSpacing: Space.xs,
-        children: [
-          for (final (icon, label) in chips)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: c.accent),
-                const SizedBox(width: Space.xs),
-                Flexible(
-                  // No ellipsis: a due amount must wrap at large text,
-                  // never truncate.
-                  child: Text(
-                    label,
-                    style: tt.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Answer-table skeleton: eyebrow, total, three logo/name/amount rows.
 class _AnswerSkeleton extends StatelessWidget {
   const _AnswerSkeleton({required this.reduced});
@@ -958,17 +632,16 @@ class _Bubble extends StatelessWidget {
     final c = context.pc;
     final tt = context.tt;
     if (!line.mine && line.card != null) {
+      // Structured answer (#501, #503): lead, hero, list/verdict, where it
+      // came from, how it was worked out, follow-ups.
       return Padding(
-        padding: const EdgeInsets.only(bottom: Space.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // The card carries its own headline; printing it again above
-            // the card read as a stutter.
-            _AnswerCardView(card: line.card!),
-            _HowWorked(line: line),
-            _FollowUps(card: line.card!, onPick: onPick, onCorrect: onCorrect),
-          ],
+        padding: const EdgeInsets.only(top: Space.sm, bottom: Space.xl),
+        child: AnswerView(
+          card: line.card!,
+          checks: line.checks,
+          elapsed: line.elapsed,
+          onPick: onPick,
+          onCorrect: onCorrect,
         ),
       );
     }
@@ -1066,215 +739,6 @@ class _HowWorked extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _FollowUps extends StatelessWidget {
-  const _FollowUps({
-    required this.card,
-    required this.onPick,
-    required this.onCorrect,
-  });
-  final AnswerCard card;
-  final void Function(String) onPick;
-  final VoidCallback onCorrect;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.sm),
-    child: Wrap(
-      spacing: Space.sm,
-      runSpacing: Space.sm,
-      children: [
-        for (final f in card.followUps) Pill(f, onTap: () => onPick(f)),
-        Pill('That’s not right', icon: Icons.flag_outlined, onTap: onCorrect),
-      ],
-    ),
-  );
-}
-
-const _monthsShort = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
-];
-
-/// The structured answer: eyebrow, big total, filter chips, then a
-/// date | logo | name | amount table with a summed total footer.
-class _AnswerCardView extends StatefulWidget {
-  const _AnswerCardView({required this.card});
-  final AnswerCard card;
-  @override
-  State<_AnswerCardView> createState() => _AnswerCardViewState();
-}
-
-class _AnswerCardViewState extends State<_AnswerCardView> {
-  int _filter = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.pc;
-    final tt = context.tt;
-    final card = widget.card;
-    final f = card.filters.isEmpty ? null : card.filters[_filter];
-    final rows = card.rowsFor(f);
-    return Container(
-      key: const Key('assistant_answer_card'),
-      padding: const EdgeInsets.all(Space.lg),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: c.border, width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            card.eyebrow,
-            style: tt.labelSmall?.copyWith(
-              color: c.textSecondary,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: Space.xs),
-          Text(card.headline, style: tt.titleMedium),
-          // Benefits have no honest money total: the headline is the hero.
-          if (card.showTotal)
-            AmountText(card.totalMinorFor(f) / 100, size: 34, animate: false),
-          if (card.filters.length > 1) ...[
-            const SizedBox(height: Space.md),
-            Wrap(
-              spacing: Space.sm,
-              children: [
-                for (var i = 0; i < card.filters.length; i++)
-                  Pill(
-                    '${card.filters[i].label} ${card.rowsFor(card.filters[i]).length}',
-                    selected: i == _filter,
-                    onTap: () => setState(() => _filter = i),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: Space.md),
-          for (final r in rows) ...[
-            Row(
-              children: [
-                SizedBox(
-                  width: 40,
-                  child: r.date == null
-                      ? const SizedBox.shrink()
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${r.date!.day}', style: tt.titleMedium),
-                            Text(
-                              _monthsShort[r.date!.month - 1],
-                              style: tt.labelSmall?.copyWith(
-                                color: c.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-                if (r.kind == AnswerRowKind.bank)
-                  BankPlate(
-                    issuer:
-                        r.issuer ?? r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                    height: 30,
-                  )
-                else if (r.kind == AnswerRowKind.other)
-                  // A category row (spend by category) shows that
-                  // category's own icon, not a merchant monogram.
-                  CategoryIcon.well(
-                    SpendCategory.byId(r.categoryId ?? '') ??
-                        SpendCategory.other,
-                    size: 36,
-                  )
-                else
-                  MerchantMark(
-                    merchant: r.name.replaceAll(RegExp(r' ••\d+$'), ''),
-                    // Neutral when unknown: guessing Bills could also
-                    // resolve the wrong shop-logo domain.
-                    category:
-                        SpendCategory.byId(r.categoryId ?? '') ??
-                        SpendCategory.other,
-                    size: 36,
-                  ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        r.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: tt.bodyMedium,
-                      ),
-                      if (r.detail != null)
-                        Text(
-                          r.detail!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: tt.bodySmall?.copyWith(color: c.textSecondary),
-                        ),
-                    ],
-                  ),
-                ),
-                if (r.trailingLabel != null)
-                  Flexible(
-                    child: Text(
-                      r.trailingLabel!,
-                      textAlign: TextAlign.end,
-                      style: tt.titleSmall?.copyWith(
-                        color: r.trailingUrgent ? c.warning : c.accent,
-                      ),
-                    ),
-                  )
-                else
-                  AmountText(r.amountMinor / 100, size: 16, animate: false),
-              ],
-            ),
-            Divider(height: Space.lg, color: c.border),
-          ],
-          if (card.showTotal)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${card.totalLabel.toUpperCase()} · ${rows.length} ${card.rowNoun.toUpperCase()}${rows.length == 1 ? '' : 'S'}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.labelSmall?.copyWith(
-                      color: c.textSecondary,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                ),
-                AmountText(
-                  card.totalMinorFor(f) / 100,
-                  size: 17,
-                  animate: false,
-                ),
-              ],
-            ),
-          const SizedBox(height: Space.sm),
-          Text(
-            '${card.provenance} · ${card.confidence}',
-            style: tt.bodySmall?.copyWith(color: c.textSecondary),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -50,6 +50,24 @@ abstract class GoogleAuthPort {
   Future<void> revoke(DeviceGoogleAccount account);
 }
 
+/// Google refused this account inside its own sheet: while the sign-in is
+/// in Testing, only addresses on the project's Test users list get in.
+class GoogleAccessDenied implements Exception {
+  const GoogleAccessDenied();
+}
+
+/// Whether Google's error text says the account was refused (not a network
+/// or setup problem): `access_denied`, "Access blocked", "not completed the
+/// Google verification process".
+bool isGoogleAccessDenied(String text) {
+  final t = text.toLowerCase();
+  return t.contains('access_denied') ||
+      t.contains('access blocked') ||
+      t.contains('access denied') ||
+      t.contains('verification process') ||
+      t.contains('developer-approved testers');
+}
+
 /// The client ids this build has for the phone's own Gmail sign-in, or null
 /// when Gmail goes through the server (no id was built in, or a platform
 /// without a native Google sign-in).
@@ -119,6 +137,9 @@ class PluginGoogleAuth implements GoogleAuthPort {
       if (e.code == GoogleSignInExceptionCode.canceled ||
           e.code == GoogleSignInExceptionCode.interrupted) {
         return null;
+      }
+      if (isGoogleAccessDenied('${e.description ?? ''} ${e.details ?? ''}')) {
+        throw const GoogleAccessDenied();
       }
       rethrow;
     }

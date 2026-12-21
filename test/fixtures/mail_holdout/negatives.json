@@ -1,0 +1,872 @@
+[
+  {
+    "id": "holdout-neg-001",
+    "from": {
+      "name": "Binance",
+      "address": "do-not-reply@ses.binance.com"
+    },
+    "subject": "[Binance] Deposit Successful",
+    "date": "2026-11-03T14:20:00+04:00",
+    "attachments": [],
+    "text": "Deposit Successful\n\nYour deposit of 0.25000000 BTC is now available in your Binance account.\nDeposit amount: 0.25 BTC (≈ USD 24,310.55)\nAddress: bc1q...7xk2\nTxID: 9a1f...c03e\n\nLog in to check your balance.\nBinance Team",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-002",
+    "from": {
+      "name": "Coinbase",
+      "address": "no-reply@coinbase.com"
+    },
+    "subject": "You bought 0.0215 ETH",
+    "date": "2026-10-12T09:41:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#0052ff;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"coinbase\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>You bought 0.0215 ETH</h2><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Purchased</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">0.0215 ETH</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Price per coin</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$3,402.11</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Subtotal</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$73.15</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Coinbase fee</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$1.99</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$75.14</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment method</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">USD Wallet</td></tr>\n</table><p>Your crypto is available in your portfolio.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Coinbase, Inc. Crypto is not legal tender.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-003",
+    "from": {
+      "name": "Interactive Brokers",
+      "address": "donotreply@interactivebrokers.com"
+    },
+    "subject": "Trade Confirmation - BOT 10 AAPL",
+    "date": "2026-11-19T01:05:00+04:00",
+    "attachments": [],
+    "text": "TRADE CONFIRMATION\nAccount: U*****821\n\nBOT 10 AAPL @ 190.42 USD on NASDAQ\nTrade date: 2026-11-18 14:31:09 ET\nGross amount: 1,904.20 USD\nCommission: 1.00 USD\nNet amount: 1,905.20 USD\n\nInteractive Brokers LLC",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-004",
+    "from": {
+      "name": "Sarwa",
+      "address": "hello@sarwa.co"
+    },
+    "subject": "Your deposit of AED 5,000 has arrived",
+    "date": "2026-12-01T11:30:00+04:00",
+    "attachments": [],
+    "text": "Hi Samir,\n\nYour deposit of AED 5,000.00 has landed in your Sarwa Invest account and will be invested at the next rebalancing.\n\nPortfolio: Growth (Risk 8)\nCash balance: AED 5,012.33\n\nInvesting involves risk. Sarwa Digital Wealth (Capital) Limited, regulated by the FSRA.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-005",
+    "from": {
+      "name": "Zerodha",
+      "address": "no-reply-contract-notes@reportsmailer.zerodha.net"
+    },
+    "subject": "Contract note for 18-11-2026",
+    "date": "2026-11-18T22:02:00+05:30",
+    "attachments": [
+      "CN_18112026.pdf"
+    ],
+    "text": "Dear Investor,\n\nPlease find attached the contract note for trades executed on 18-11-2026.\n\nNet obligation: Rs. -12,484.20 (payable)\nExchange: NSE\n\nThe attachment is password protected with your PAN.\nZerodha Broking Ltd.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-006",
+    "from": {
+      "name": "eToro",
+      "address": "noreply@etoro.com"
+    },
+    "subject": "Your monthly account statement",
+    "date": "2026-12-02T06:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#13c636;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"eToro\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Your eToro account statement for November 2026 is ready.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Opening equity</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$4,120.55</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Deposits</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$500.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Realized P/L</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">+$88.21</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Closing equity</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$4,731.09</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">eToro (ME) Limited, ADGM. Your capital is at risk.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-007",
+    "from": {
+      "name": "Binance",
+      "address": "do-not-reply@ses.binance.com"
+    },
+    "subject": "[Binance] Withdrawal Successful",
+    "date": "2026-11-20T18:12:00+04:00",
+    "attachments": [],
+    "text": "You've successfully withdrawn 250 USDT from your account.\nWithdrawal address: TQ2...9fL\nNetwork: TRX\nFee: 1 USDT\nTxID: 77ab...ef90",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-008",
+    "from": {
+      "name": "Netflix",
+      "address": "info@account.netflix.com"
+    },
+    "subject": "Your payment was declined",
+    "date": "2026-12-14T06:31:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"NETFLIX\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>Please update your payment method</h2><p>We tried to charge AED 56.00 for your membership but your card was declined.</p><p>We'll try again in a few days. Update your payment details to keep watching.</p><p><a class='btn' href='https://acct.example.invalid'>Update payment</a></p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Netflix International B.V.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-009",
+    "from": {
+      "name": "Shahid",
+      "address": "noreply@shahid.net"
+    },
+    "subject": "لم نتمكن من تجديد اشتراكك",
+    "date": "2026-11-22T00:12:00+04:00",
+    "attachments": [],
+    "text": "مرحباً،\nلم نتمكن من تحصيل مبلغ 29.99 درهم لتجديد اشتراكك في شاهد VIP.\nيرجى تحديث وسيلة الدفع لتجنب انقطاع الخدمة.\nشاهد",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-010",
+    "from": {
+      "name": "Uber",
+      "address": "noreply@uber.com"
+    },
+    "subject": "Action required: payment failed for your recent trip",
+    "date": "2026-10-31T23:15:00+04:00",
+    "attachments": [],
+    "text": "Hi Farid,\n\nYour payment of AED 23.40 for your trip on 31 Oct couldn't be processed. Your Visa ••••4417 was declined.\n\nPlease add a new payment method or retry the existing one. You won't be able to request a new ride until the balance is cleared.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-011",
+    "from": {
+      "name": "Microsoft",
+      "address": "microsoft-noreply@microsoft.com"
+    },
+    "subject": "We couldn't bill your subscription",
+    "date": "2026-11-21T10:50:00+04:00",
+    "attachments": [],
+    "text": "There was a problem charging your payment method for Microsoft 365 Family (AED 399.00).\nWe'll retry automatically. To avoid interruption, update your payment information in your Microsoft account.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-012",
+    "from": {
+      "name": "YouTube",
+      "address": "noreply@youtube.com"
+    },
+    "subject": "An update to your YouTube Premium membership price",
+    "date": "2026-10-15T19:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ff0000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"YouTube\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Hi there,</p><p>We're writing to let you know that the price of your YouTube Premium Family membership is changing from <b>AED 39.99/month to AED 44.99/month</b>.</p><p>The new price takes effect from your first billing date on or after 1 January 2027. You don't need to do anything to continue.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Google LLC, 1600 Amphitheatre Parkway</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-013",
+    "from": {
+      "name": "Netflix",
+      "address": "info@account.netflix.com"
+    },
+    "subject": "Changes to your Netflix plan price",
+    "date": "2026-09-29T15:00:00+04:00",
+    "attachments": [],
+    "text": "We're updating our prices.\n\nStarting with your billing date on or after 14 November 2026, your Standard plan will be AED 56/month (currently AED 49/month).\n\nWe'll always let you know before anything changes. If you'd like to change plans, visit your Account page.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-014",
+    "from": {
+      "name": "Spinneys",
+      "address": "news@spinneys.com"
+    },
+    "subject": "Price update for your Spinneys Plus subscription",
+    "date": "2026-11-05T08:00:00+04:00",
+    "attachments": [],
+    "text": "Dear member,\nFrom 1 December 2026 the monthly fee for Spinneys Plus will change from AED 15 to AED 19. Your benefits remain the same. You can cancel anytime in the app.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-015",
+    "from": {
+      "name": "Namshi",
+      "address": "news@namshi.com"
+    },
+    "subject": "WHITE FRIDAY: up to 80% off + extra 15% 🔥",
+    "date": "2026-11-20T12:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#000;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"NAMSHI\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h1>White Friday is ON</h1><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Nike Air Max 90</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"><s>AED 599</s> AED 359</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Mango Linen Blazer</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"><s>AED 349</s> AED 139</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Ray-Ban Aviator</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"><s>AED 790</s> AED 553</td></tr>\n</table><p>Use code WF15 for an extra 15%. Free delivery over AED 100.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">You're receiving this because you subscribed. Unsubscribe.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-016",
+    "from": {
+      "name": "Emirates",
+      "address": "emirates@e.emirates.email"
+    },
+    "subject": "Fly to London from AED 2,595 return",
+    "date": "2026-10-06T10:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#d71921;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Emirates\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>Winter fares are here</h2><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">London</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Economy from AED 2,595</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Paris</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Economy from AED 2,345</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Bangkok</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Economy from AED 1,695</td></tr>\n</table><p>Book by 20 October 2026. Terms apply.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Emirates, PO Box 686, Dubai. Unsubscribe</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-017",
+    "from": {
+      "name": "talabat",
+      "address": "offers@talabat.com"
+    },
+    "subject": "AED 20 off your next order? Yes please",
+    "date": "2026-11-12T17:30:00+04:00",
+    "attachments": [],
+    "text": "Hungry? Get AED 20 off orders above AED 60 with code YUM20.\nValid until Sunday. Your favourites from Operation Falafel are waiting.\ntalabat",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-018",
+    "from": {
+      "name": "Sharaf DG",
+      "address": "newsletter@sharafdg.com"
+    },
+    "subject": "iPhone 17 Pro - from AED 4,299 or AED 179/month",
+    "date": "2026-09-19T09:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#003b73;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Sharaf DG\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>The new iPhone is here</h2><p>iPhone 17 Pro 256GB <b>AED 4,299</b><br>or 0% instalments from AED 179/month for 24 months.</p><p>Trade in your old phone and save up to AED 2,000.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Unsubscribe from Sharaf DG emails</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-019",
+    "from": {
+      "name": "Swiggy",
+      "address": "promotions@swiggy.in"
+    },
+    "subject": "₹125 OFF on your favourite biryani 🍛",
+    "date": "2026-10-20T19:00:00+05:30",
+    "attachments": [],
+    "text": "Biryani cravings? Flat ₹125 OFF on orders above ₹349. Use code BIRYANI125.\nOnly today. T&C apply.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-020",
+    "from": {
+      "name": "Booking.com",
+      "address": "email.campaign@sg.booking.com"
+    },
+    "subject": "Deals for your next trip: stays from € 54",
+    "date": "2026-11-08T08:00:00+04:00",
+    "attachments": [],
+    "text": "Getaway Deals\nBarcelona - Hotel Ronda, € 54 per night\nLisbon - Casa do Rio, € 71 per night\nTbilisi - Old Town Inn, € 39 per night\nBook now, pay later on most stays.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-021",
+    "from": {
+      "name": "Gulf News",
+      "address": "newsletter@gulfnews.com"
+    },
+    "subject": "Your morning briefing: new Salik gates, Dh500 fine change",
+    "date": "2026-11-17T06:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#0a4c94;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Gulf News\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h3>Top stories</h3><ul><li>Two new Salik gates to open, each charging Dh4 per crossing</li><li>Fine for blocking yellow box junctions rises to Dh500</li><li>Gold price in Dubai: 24K at Dh318.75 per gram</li></ul></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Gulf News. Manage your newsletters.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-022",
+    "from": {
+      "name": "The Hustle",
+      "address": "news@thehustle.co"
+    },
+    "subject": "Why a $9 coffee is now normal",
+    "date": "2026-10-09T15:00:00+04:00",
+    "attachments": [],
+    "text": "Today's issue:\n- Coffee prices: the average latte now costs $5.90 in US cities, $9 in some.\n- Nvidia shares closed at $171.20, up 2.4%.\n- A startup raised $40M to sell subscription socks.\nRead more on the site.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-023",
+    "from": {
+      "name": "Revolut",
+      "address": "no-reply@revolut.com"
+    },
+    "subject": "What's new in December",
+    "date": "2026-12-01T12:00:00+04:00",
+    "attachments": [],
+    "text": "This month at Revolut:\n- Earn up to 4.5% AER on savings\n- Metal plan now AED 49.99/month\n- Send money to 50+ countries with no fees on weekdays\nYou're receiving this because you have a Revolut account.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-024",
+    "from": {
+      "name": "Myntra",
+      "address": "updates@myntra.com"
+    },
+    "subject": "Your order has been shipped!",
+    "date": "2026-11-12T16:40:00+05:30",
+    "attachments": [],
+    "text": "Hi Sneha,\nYour Myntra order 117728-8839201-9930 has been shipped.\nItems: Roadster Denim Jacket, HRX Running Shoes, Mast & Harbour Tote Bag\nOrder value: Rs. 3,076\nCourier: Ekart · Tracking ID FMPP8812093321\nExpected delivery: 14 Nov 2026",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-025",
+    "from": {
+      "name": "Aramex",
+      "address": "notifications@aramex.com"
+    },
+    "subject": "Your shipment 34917228101 is out for delivery",
+    "date": "2026-11-24T09:05:00+04:00",
+    "attachments": [],
+    "text": "Your shipment from NAMSHI is out for delivery today.\nWaybill: 34917228101\nCash on delivery amount: AED 466.40\nPlease keep the exact amount ready.\nTrack at aramex.com",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-026",
+    "from": {
+      "name": "Flipkart",
+      "address": "no-reply@nct.flipkart.com"
+    },
+    "subject": "Delivered: boAt Rockerz 450 and 1 more item",
+    "date": "2026-10-06T14:12:00+05:30",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#2874f0;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Flipkart\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Your order OD330018827411002100 has been delivered.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">boAt Rockerz 450 Bluetooth Headset</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹1,499</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Mi 10000mAh Power Bank 3i</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹899</td></tr>\n</table><p>Rate your experience.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Flipkart</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-027",
+    "from": {
+      "name": "Amazon.ae Shipment",
+      "address": "shipment-tracking@amazon.ae"
+    },
+    "subject": "Your package will arrive tomorrow",
+    "date": "2026-12-10T19:20:00+04:00",
+    "attachments": [],
+    "text": "Arriving tomorrow\nOrder #403-8812093-1120034\nAnker 737 Power Bank (Qty 1)\nTrack package",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-028",
+    "from": {
+      "name": "Mashreq",
+      "address": "otp@mashreq.com"
+    },
+    "subject": "One Time Password for online purchase",
+    "date": "2026-12-06T13:42:00+04:00",
+    "attachments": [],
+    "text": "Your OTP for the transaction of AED 129.00 at AMAZON PAYMENTS UAE on card ending 6013 is 448210. Valid for 5 minutes. Never share your OTP with anyone.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-029",
+    "from": {
+      "name": "HDFC Bank",
+      "address": "alerts@hdfcbank.net"
+    },
+    "subject": "OTP for transaction",
+    "date": "2026-10-16T19:25:00+05:30",
+    "attachments": [],
+    "text": "881924 is your One Time Password for transaction of INR 1846.50 at BIGBASKET on HDFC Bank card ending 7720. Do not share it with anyone.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-030",
+    "from": {
+      "name": "Google",
+      "address": "no-reply@accounts.google.com"
+    },
+    "subject": "Security alert",
+    "date": "2026-11-02T22:10:00+04:00",
+    "attachments": [],
+    "text": "New sign-in to your account\nWe noticed a new sign-in to your Google Account on a Pixel 9 device. If this was you, you don't need to do anything.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-031",
+    "from": {
+      "name": "ADCB",
+      "address": "otp@adcb.com"
+    },
+    "subject": "رمز التحقق",
+    "date": "2026-11-14T20:10:00+04:00",
+    "attachments": [],
+    "text": "رمز التحقق الخاص بك هو 551082 لعملية شراء بقيمة 245.75 درهم. لا تشارك هذا الرمز مع أحد.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-032",
+    "from": {
+      "name": "Omar Haddad",
+      "address": "omar.haddad.fake@gmail.com"
+    },
+    "subject": "Fwd: Your Tuesday evening trip with Uber",
+    "date": "2026-11-18T09:12:00+04:00",
+    "attachments": [],
+    "text": "Can you claim this one on the team expense sheet? Thanks!\n\n---------- Forwarded message ---------\nFrom: Uber Receipts <noreply@uber.com>\nDate: Tue, 17 Nov 2026 at 21:48\nSubject: Your Tuesday evening trip with Uber\n\nThanks for riding, Omar\nTotal AED 52.30\nTrip fare AED 44.80\nBooking fee AED 3.00\nSalik toll AED 4.00\nVisa ••••1188",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-033",
+    "from": {
+      "name": "Priya Nair",
+      "address": "priya.n.fake@outlook.com"
+    },
+    "subject": "Re: dinner split",
+    "date": "2026-12-06T23:30:00+04:00",
+    "attachments": [],
+    "text": "I paid AED 340 at Ravi's last night, so it's AED 85 each. Send whenever!\n\nOn Sat, 5 Dec, Karthik wrote:\n> Who paid in the end?",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-034",
+    "from": {
+      "name": "Accounts Team",
+      "address": "accounts@fernbrooklabs.example"
+    },
+    "subject": "FW: Receipt for Notion - please file",
+    "date": "2026-11-10T10:00:00+04:00",
+    "attachments": [],
+    "html": "<div>Please file under software. Thanks.</div>\n<blockquote style=\"border-left:2px solid #ccc;padding-left:8px\">\n<b>From:</b> Notion &lt;team@makenotion.com&gt;<br><b>Subject:</b> Your receipt from Notion Labs, Inc.<br>\n<p>Amount paid $96.00 · Paid November 9, 2026 · Team plan (8 members)</p></blockquote>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-035",
+    "from": {
+      "name": "Virgin Mobile UAE",
+      "address": "hello@virginmobile.ae"
+    },
+    "subject": "Your invoice is ready",
+    "date": "2026-12-01T08:00:00+04:00",
+    "attachments": [],
+    "text": "Hey Zaid,\nYour latest invoice is ready to view in the app. Tap Account > Invoices to see it.\nVirgin Mobile UAE",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-036",
+    "from": {
+      "name": "Emirates NBD",
+      "address": "estatements@emiratesnbd.com"
+    },
+    "subject": "Your e-Statement is now available",
+    "date": "2026-11-23T07:00:00+04:00",
+    "attachments": [],
+    "text": "Dear Customer, your account e-Statement for the period ending 22/11/2026 is now available in the ENBD X app under Statements. For your security we no longer attach statements to emails.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-037",
+    "from": {
+      "name": "DEWA",
+      "address": "noreply@dewa.gov.ae"
+    },
+    "subject": "Reminder: your DEWA bill is due soon",
+    "date": "2026-12-15T09:00:00+04:00",
+    "attachments": [],
+    "text": "Dear Customer,\nThis is a reminder that your DEWA bill is due soon. Please log in to view and pay your bill to avoid disconnection.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-038",
+    "from": {
+      "name": "noon",
+      "address": "hello@noon.com"
+    },
+    "subject": "You left something behind 👀",
+    "date": "2026-11-16T20:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#feee00;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"noon\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>Still thinking about it?</h2><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Philips Air Fryer XXL</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 649.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Cart total</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 649.00</td></tr>\n</table><p><a class='btn' href='https://cart.example.invalid'>Complete checkout</a></p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">noon AD Holdings</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-039",
+    "from": {
+      "name": "Amazon.ae",
+      "address": "store-news@amazon.ae"
+    },
+    "subject": "Price drop on an item in your wish list",
+    "date": "2026-10-27T13:00:00+04:00",
+    "attachments": [],
+    "text": "Good news! An item in your wish list is now cheaper.\nKindle Paperwhite (16 GB) - now AED 529.00 (was AED 599.00)\nShop now",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-040",
+    "from": {
+      "name": "Skyscanner",
+      "address": "no-reply@sender.skyscanner.com"
+    },
+    "subject": "Price alert: Dubai to Mumbai now AED 620",
+    "date": "2026-11-09T11:00:00+04:00",
+    "attachments": [],
+    "text": "Prices for your tracked route have dropped.\nDXB → BOM, 18 Dec - 3 Jan\nCheapest now: AED 620 (was AED 845)\nPrices change fast.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-041",
+    "from": {
+      "name": "AutoPro Garage",
+      "address": "service@autopro-garage.example"
+    },
+    "subject": "Estimate for your Tesla Model Y - 20,000 km service",
+    "date": "2026-12-08T15:30:00+04:00",
+    "attachments": [],
+    "text": "Dear Mr. Haddad,\nPlease find our estimate below. Nothing has been charged.\n\nCabin air filter replacement   AED 220\nBrake fluid test               AED 150\nTyre rotation                  AED 120\nWiper blades                   AED 140\nEstimated total (excl. VAT)    AED 630.00\n\nReply to approve and book a slot.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-042",
+    "from": {
+      "name": "Policybazaar UAE",
+      "address": "quotes@policybazaar.ae"
+    },
+    "subject": "Your car insurance quotes are ready",
+    "date": "2026-12-07T12:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#0065ff;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"policybazaar\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>We found 6 plans for your Tesla Model Y.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Insurer A</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Comprehensive</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 2,150</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Insurer B</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Comprehensive</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 2,310</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Insurer C</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Third party</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 950</td></tr>\n</table><p>Prices include VAT. Buy online in 2 minutes.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\"></td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-043",
+    "from": {
+      "name": "Booking.com",
+      "address": "noreply@booking.com"
+    },
+    "subject": "Your booking is confirmed at Old Town Inn Tbilisi",
+    "date": "2026-10-26T08:30:00+04:00",
+    "attachments": [],
+    "text": "Thanks, Rania! Your booking in Tbilisi is confirmed.\n\nOld Town Inn Tbilisi\nCheck-in: Sat 14 Nov 2026  Check-out: Thu 19 Nov 2026\nTotal price: € 195\nYou'll pay at the property. No payment will be taken now.\nFree cancellation before 12 Nov.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-044",
+    "from": {
+      "name": "Rotana Hotels",
+      "address": "reservations@rotana.com"
+    },
+    "subject": "Pre-authorisation at Centro Barsha",
+    "date": "2026-10-17T15:02:00+04:00",
+    "attachments": [],
+    "text": "Dear Guest,\nA temporary pre-authorisation of AED 500.00 has been placed on your card ending 8813 as a security deposit for your stay. It will be released within 7-14 days after check-out. This is not a charge.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-045",
+    "from": {
+      "name": "Hertz UAE",
+      "address": "reservations@hertz.ae"
+    },
+    "subject": "Your reservation K88120393 is confirmed",
+    "date": "2026-11-30T10:00:00+04:00",
+    "attachments": [],
+    "text": "Pick-up: Dubai Airport T3, 19 Dec 2026 06:00\nReturn: 3 Jan 2027 10:00\nCar: Toyota Corolla or similar\nEstimated total: AED 1,480.00 - pay at the counter",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-046",
+    "from": {
+      "name": "Emirates Skywards",
+      "address": "skywards@e.emirates.email"
+    },
+    "subject": "Your Skywards statement: 18,420 Miles",
+    "date": "2026-12-01T05:00:00+04:00",
+    "attachments": [],
+    "text": "Your Skywards Miles balance: 18,420\nMiles earned this month: 3,105 (EK 500, EK 501)\nTier: Silver\nUse Miles to upgrade from 12,500 Miles.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-047",
+    "from": {
+      "name": "SHARE Rewards",
+      "address": "hello@share-rewards.ae"
+    },
+    "subject": "You earned 340 SHARE points",
+    "date": "2026-11-15T09:00:00+04:00",
+    "attachments": [],
+    "text": "Thanks for shopping at Carrefour City Centre Mirdif.\nPoints earned: 340 (worth AED 3.40)\nTotal balance: 4,120 points (AED 41.20)",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-048",
+    "from": {
+      "name": "Amazon Gift Cards",
+      "address": "gc-orders@gc.email.amazon.ae"
+    },
+    "subject": "Layla sent you an Amazon.ae Gift Card!",
+    "date": "2026-12-12T18:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#232f3e;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"amazon\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>You've received an AED 100.00 Amazon.ae Gift Card</h2><p>Happy birthday! - Layla</p><p>Claim code: XXXX-XXXXXX-XXXX</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\"></td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-049",
+    "from": {
+      "name": "PayBy",
+      "address": "no-reply@payby.com"
+    },
+    "subject": "Huda requested AED 120.00 from you",
+    "date": "2026-11-28T21:10:00+04:00",
+    "attachments": [],
+    "text": "Huda requested AED 120.00 for \"Brunch on Friday\".\nTap to pay or decline in the PayBy app.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-050",
+    "from": {
+      "name": "Google Pay",
+      "address": "googlepay-noreply@google.com"
+    },
+    "subject": "You received ₹500 from Arjun",
+    "date": "2026-10-02T12:10:00+05:30",
+    "attachments": [],
+    "text": "Arjun sent you ₹500.00\nNote: movie tickets\nUPI transaction ID 528811902233",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-051",
+    "from": {
+      "name": "Strava",
+      "address": "no-reply@strava.com"
+    },
+    "subject": "Your subscription has been cancelled",
+    "date": "2026-11-05T08:00:00+04:00",
+    "attachments": [],
+    "text": "We're sorry to see you go. Your Strava subscription has been cancelled and will end on 4 November 2027. You won't be charged again.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-052",
+    "from": {
+      "name": "AJIO",
+      "address": "noreply@ajio.com"
+    },
+    "subject": "Return request approved for FN4412988123",
+    "date": "2026-11-20T10:00:00+05:30",
+    "attachments": [],
+    "text": "Your return request has been approved.\nItem: Levi's 511 Jeans (₹1,799)\nPickup scheduled: 21 Nov 2026\nYour refund will be initiated once the item passes quality check.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-053",
+    "from": {
+      "name": "Namshi",
+      "address": "orders@namshi.com"
+    },
+    "subject": "Your order has been cancelled",
+    "date": "2026-10-14T09:00:00+04:00",
+    "attachments": [],
+    "text": "Hi Huda,\nAs requested, order #NM2610140021 (AED 219.00, Cash on Delivery) has been cancelled. No payment was taken.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-054",
+    "from": {
+      "name": "Uber",
+      "address": "noreply@uber.com"
+    },
+    "subject": "How was your trip with Imran?",
+    "date": "2026-11-17T22:30:00+04:00",
+    "attachments": [],
+    "text": "Rate your trip on Tuesday evening. Your feedback helps keep Uber safe and reliable for everyone.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-055",
+    "from": {
+      "name": "flydubai",
+      "address": "noreply@flydubai.com"
+    },
+    "subject": "Online check-in is now open for FZ 1729",
+    "date": "2026-11-12T07:15:00+04:00",
+    "attachments": [],
+    "text": "Check in now for your flight to Tbilisi.\nBooking reference: K9WQ2R\nDeparture: Sat 14 Nov 2026 07:15, Terminal 2\nBaggage allowance: 30 kg",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-056",
+    "from": {
+      "name": "Bayut",
+      "address": "alerts@bayut.com"
+    },
+    "subject": "New: 1BR in JVC for AED 78,000/year",
+    "date": "2026-11-10T12:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#28b16d;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"bayut\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Properties matching your search</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">1BR, Sienna Views, JVC</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 78,000 yearly</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">1BR, Belgravia 3, JVC</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 82,500 yearly</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Studio, Bloom Towers</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 52,000 yearly</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Unsubscribe from alerts</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-057",
+    "from": {
+      "name": "LinkedIn Job Alerts",
+      "address": "jobalerts-noreply@linkedin.com"
+    },
+    "subject": "Senior Backend Engineer at a fintech in Dubai: AED 30,000/month",
+    "date": "2026-11-26T08:00:00+04:00",
+    "attachments": [],
+    "text": "Jobs you may be interested in:\nSenior Backend Engineer (.NET) - AED 28,000 - 32,000/month - Dubai\nSoftware Engineer II - AED 22,000/month - Abu Dhabi",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-058",
+    "from": {
+      "name": "Salik",
+      "address": "no-reply@salik.ae"
+    },
+    "subject": "Low balance alert",
+    "date": "2026-11-25T07:40:00+04:00",
+    "attachments": [],
+    "text": "Dear customer, your Salik balance is AED 12.00. Please recharge to avoid fines of AED 50 per crossing.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-059",
+    "from": {
+      "name": "Dubai Cares",
+      "address": "donate@dubaicares.ae"
+    },
+    "subject": "AED 50 can send a child to school for a month",
+    "date": "2026-12-03T10:00:00+04:00",
+    "attachments": [],
+    "text": "This winter, AED 50 provides a month of schooling. Donate in one tap.\nDubai Cares",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-060",
+    "from": {
+      "name": "PayPal",
+      "address": "service@paypal.ae"
+    },
+    "subject": "Upcoming changes to our User Agreement",
+    "date": "2026-10-01T10:00:00+04:00",
+    "attachments": [],
+    "text": "We're making changes to the PayPal User Agreement, effective 1 December 2026, including our currency conversion fee (now 3.5%) and the fee for receiving payments of AED 0.30 per transaction.\nNo action is needed.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-061",
+    "from": {
+      "name": "Platinumlist",
+      "address": "events@platinumlist.net"
+    },
+    "subject": "Coldplay Abu Dhabi: tickets from AED 295",
+    "date": "2026-09-30T12:00:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#1a1a1a;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Platinumlist\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><h2>On sale Friday 10 AM</h2><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Standing</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 295</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Silver</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 495</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Gold</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 895</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Unsubscribe</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  },
+  {
+    "id": "holdout-neg-062",
+    "from": {
+      "name": "Apple",
+      "address": "no_reply@email.apple.com"
+    },
+    "subject": "Your subscription is expiring",
+    "date": "2026-11-26T09:00:00+04:00",
+    "attachments": [],
+    "text": "Your free trial of Apple TV+ will expire on 30 November 2026. To keep watching, subscribe for AED 29.99/month in Settings.\nYou won't be charged unless you subscribe.",
+    "expect": {
+      "kind": "NOT_TRANSACTION"
+    }
+  }
+]

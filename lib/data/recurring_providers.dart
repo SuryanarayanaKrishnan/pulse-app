@@ -5,13 +5,17 @@ import '../core/engine/dates.dart';
 import '../core/engine/merchants.dart' show merchantKey;
 import '../core/engine/nw_history.dart';
 import '../core/engine/pay_cycle.dart';
+import '../core/engine/receipts/mail_renewals.dart';
 import '../core/engine/recurring.dart';
 import '../core/engine/recurring_overrides.dart';
 import '../core/engine/recurring_plan.dart';
 import '../core/engine/spend_report.dart';
+import '../core/engine/sub_watch.dart';
 import '../core/engine/subscriptions.dart';
 import '../core/engine/valuation.dart' show notificationIdFor;
 import '../core/household/household_engine.dart' show billShares;
+import '../core/source/payment_source_provider.dart';
+import '../capture/providers.dart' show kvStoreProvider;
 import '../household/household_providers.dart';
 import 'field_origins.dart' show txWires;
 import 'providers.dart';
@@ -224,8 +228,18 @@ final subSourcesProvider = FutureProvider<Map<String, Set<String>>>((
   String? accountId,
 }) => accountId != null ? (accountId, '') : billed?[subKey.split('#').first];
 
+/// Upcoming renewals the connected mailboxes announced (#511): "your plan
+/// will renew on 15 January". Re-read after every receipt scan (the scan
+/// refreshes [receiptsWaitingProvider]).
+final mailRenewalsProvider = FutureProvider<List<MailRenewal>>((ref) async {
+  ref.watch(receiptsWaitingProvider);
+  return await ref.watch(receiptServiceProvider)?.upcomingRenewals() ??
+      const <MailRenewal>[];
+});
+
 /// The flat Subscriptions list: detected series, first charges and trials
-/// that turned paid, with what deserves a look.
+/// that turned paid, with what deserves a look, and the renewals emails
+/// say are coming.
 final subRadarProvider = FutureProvider<SubRadar>((ref) async {
   final (series, charges, choices) = await (
     ref.watch(recurringSeriesProvider.future),
@@ -233,7 +247,8 @@ final subRadarProvider = FutureProvider<SubRadar>((ref) async {
     ref.watch(recurringChoicesProvider.future),
   ).wait;
   final today = ref.watch(recurringTodayProvider);
-  return buildRadar(
+  final dismissed = await ref.watch(subWatchDismissedProvider.future);
+  final radar = buildRadar(
     series: series,
     candidates: detectCandidates(
       charges,
@@ -242,12 +257,124 @@ final subRadarProvider = FutureProvider<SubRadar>((ref) async {
     ),
     today: today,
     choices: choices,
+    dismissed: dismissed,
+  );
+  List<MailRenewal> renewals;
+  try {
+    renewals = await ref.watch(mailRenewalsProvider.future);
+  } on Object {
+    renewals = const [];
+  }
+  return withMailRenewals(
+    radar,
+    renewals,
+    today: today,
+    ignoredKeys: {
+      for (final e in choices.entries)
+        if (e.value == RecChoice.ignored) e.key.split('#').first,
+    },
+  );
+});
+
+/// A stored on/off or set, in the small key-value store (never synced).
+const _watchDismissedKey = 'subs.watch_dismissed';
+const _headsUpKey = 'subs.renewal_heads_up';
+
+/// The subscription-watch pairs the person said "Keep both" to (#285).
+class SubWatchDismissedNotifier extends AsyncNotifier<Set<String>> {
+  @override
+  Future<Set<String>> build() async {
+    try {
+      final raw = await ref.read(kvStoreProvider).read(_watchDismissedKey);
+      if (raw == null || raw.isEmpty) return {};
+      return raw.split('\n').where((s) => s.isNotEmpty).toSet();
+    } on Object {
+      return {};
+    }
+  }
+
+  Future<void> keepBoth(String id) async {
+    final next = {...(await future), id};
+    state = AsyncData(next);
+    try {
+      await ref
+          .read(kvStoreProvider)
+          .write(_watchDismissedKey, next.join('\n'));
+    } on Object {
+      // No storage: it stays dismissed until the app restarts.
+    }
+  }
+}
+
+final subWatchDismissedProvider =
+    AsyncNotifierProvider<SubWatchDismissedNotifier, Set<String>>(
+      SubWatchDismissedNotifier.new,
+    );
+
+/// "Renewal heads-up" in Settings: a notification a few days before each
+/// subscription renews. On unless the person turns it off.
+class RenewalHeadsUpNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() async {
+    try {
+      return await ref.read(kvStoreProvider).read(_headsUpKey) != 'off';
+    } on Object {
+      return true;
+    }
+  }
+
+  Future<void> set(bool on) async {
+    state = AsyncData(on);
+    try {
+      await ref.read(kvStoreProvider).write(_headsUpKey, on ? 'on' : 'off');
+    } on Object {
+      // No storage: the choice holds until the app restarts.
+    }
+    await ref.read(rescheduleSubscriptionRemindersProvider)();
+  }
+}
+
+final renewalHeadsUpProvider =
+    AsyncNotifierProvider<RenewalHeadsUpNotifier, bool>(
+      RenewalHeadsUpNotifier.new,
+    );
+
+/// The same service paid twice, or two services doing the same job (#285):
+/// one calm card each in Subscriptions.
+final subWatchesProvider = FutureProvider<List<SubWatch>>((ref) async {
+  final (radar, txs, choices, dismissed) = await (
+    ref.watch(subRadarProvider.future),
+    ref.watch(transactionsProvider.future),
+    ref.watch(recurringChoicesProvider.future),
+    ref.watch(subWatchDismissedProvider.future),
+  ).wait;
+  return subWatches(
+    radar: radar,
+    charges: [
+      for (final t in txs)
+        if (!t.isIncome && !t.excluded && !t.category.isIncome)
+          if (merchantKey(t.merchant) case final key?)
+            CardCharge(
+              toDubaiDate(t.date),
+              (t.amount * 100).round(),
+              t.merchant,
+              key,
+              t.cardId,
+            ),
+    ],
+    today: ref.watch(recurringTodayProvider),
+    dismissed: dismissed,
+    ignoredKeys: {
+      for (final e in choices.entries)
+        if (e.value == RecChoice.ignored) subMerchantKey(e.key),
+    },
   );
 });
 
 /// Re-registers the renewal reminders (a few days before each renewal).
 /// Safe to call on every app open: each call replaces the last. Stopped or
-/// hidden subscriptions have theirs cancelled.
+/// hidden subscriptions have theirs cancelled, and with "Renewal heads-up"
+/// off none is set.
 final rescheduleSubscriptionRemindersProvider =
     Provider<Future<void> Function()>(
       (ref) =>
@@ -266,8 +393,33 @@ Future<void> _rescheduleSubscriptionReminders(Ref ref) async {
   }) {
     await reminders.cancel(notificationIdFor('sub-renew:$k'));
   }
+  if (!await ref.read(renewalHeadsUpProvider.future)) return;
+  // The card each renewal will hit, by the same naming rule as the list.
+  Map<String, (String, String)>? billed;
+  try {
+    await (
+      ref.read(myCardsProvider.future),
+      ref.read(bankAccountsProvider.future),
+    ).wait;
+    billed = await ref.read(subBilledToProvider.future);
+  } on Object {
+    billed = null;
+  }
+  final book = ref.read(paymentSourcesProvider);
+  String? cardOf(SubItem i) {
+    final b = billedToId(billed, i.key, accountId: i.series?.accountId);
+    if (b == null) return null;
+    final s = book.account(b.$1, captured: b.$2);
+    return s.unknown ? null : s.label;
+  }
+
   final today = ref.read(recurringTodayProvider);
-  for (final r in renewalReminders(radar, today: today, now: AppClock.now())) {
+  for (final r in renewalReminders(
+    radar,
+    today: today,
+    now: AppClock.now(),
+    cardOf: cardOf,
+  )) {
     await reminders.schedule(
       id: notificationIdFor('sub-renew:${r.key}'),
       title: r.title,
@@ -310,7 +462,7 @@ final recurringMonthProvider = FutureProvider<RecurringMonth>((ref) async {
         if (c.totalDue > 0)
           CardDueInput(
             c.id,
-            '${c.issuer} ${c.name}',
+            cardSourceName(c),
             toDubaiDate(c.dueDate),
             (c.totalDue * 100).round(),
           ),

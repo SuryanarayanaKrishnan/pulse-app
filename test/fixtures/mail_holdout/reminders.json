@@ -1,0 +1,192 @@
+[
+  {
+    "id": "holdout-remind-001",
+    "from": {
+      "name": "Calm",
+      "address": "hello@calm.com"
+    },
+    "subject": "Your free trial ends in 3 days",
+    "date": "2026-11-24T18:00:00+04:00",
+    "attachments": [],
+    "text": "Hi Lina,\n\nJust a heads up: your 7-day Calm Premium free trial ends on November 27, 2026.\n\nUnless you cancel before then, your subscription will automatically convert to Calm Premium Annual and you'll be charged $69.99 USD per year.\n\nTo manage your subscription, visit calm.com/account.\n\nBreathe easy,\nThe Calm Team",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Calm",
+      "amount": "69.99",
+      "currency": "USD",
+      "date": "2026-11-24",
+      "due_date": "2026-11-27"
+    }
+  },
+  {
+    "id": "holdout-remind-002",
+    "from": {
+      "name": "Grammarly",
+      "address": "info@mail.grammarly.com"
+    },
+    "subject": "Upcoming renewal of your Grammarly Pro subscription",
+    "date": "2026-12-05T10:15:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#15c39a;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"grammarly\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p>Hi Neha,</p>\n<p>This is a friendly reminder that your <b>Grammarly Pro annual</b> subscription will renew automatically on <b>December 19, 2026</b>.</p>\n<table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Plan</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Pro, billed annually</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Renewal amount</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$144.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment method</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Visa ending in 0034</td></tr>\n</table>\n<p>No action is needed if you'd like to continue.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Grammarly, Inc. 548 Market St, San Francisco</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Grammarly",
+      "amount": "144.00",
+      "currency": "USD",
+      "date": "2026-12-05",
+      "due_date": "2026-12-19"
+    }
+  },
+  {
+    "id": "holdout-remind-003",
+    "from": {
+      "name": "Zoom",
+      "address": "no-reply@zoom.us"
+    },
+    "subject": "Your Zoom Pro plan will renew soon",
+    "date": "2026-10-10T07:30:00+04:00",
+    "attachments": [],
+    "text": "Hello,\n\nYour Zoom Workplace Pro (Annual) plan is scheduled to renew on Oct 24, 2026.\nRenewal total: USD 149.90\nAccount: farid@fernbrooklabs.example\n\nTo make changes, sign in and go to Billing.\nZoom Communications, Inc.",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Zoom",
+      "amount": "149.90",
+      "currency": "USD",
+      "date": "2026-10-10",
+      "due_date": "2026-10-24"
+    }
+  },
+  {
+    "id": "holdout-remind-004",
+    "from": {
+      "name": "GoDaddy",
+      "address": "renewals@godaddy.com"
+    },
+    "subject": "Domain renewal notice: hollowharbor.ae expires soon",
+    "date": "2026-11-16T12:00:00+04:00",
+    "attachments": [],
+    "text": "Your domain is set to auto-renew.\n\nhollowharbor.ae\nExpiration date: 1 December 2026\nRenewal price (1 year): AED 189.00\nPayment profile: Visa ****4417\n\nWe'll attempt to charge your payment method on the expiration date.\nGoDaddy Operating Company, LLC",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "GoDaddy",
+      "amount": "189.00",
+      "currency": "AED",
+      "date": "2026-11-16",
+      "due_date": "2026-12-01"
+    }
+  },
+  {
+    "id": "holdout-remind-005",
+    "from": {
+      "name": "Orient Insurance",
+      "address": "renewals@insuranceuae.com"
+    },
+    "subject": "Your home insurance renews on 15 December",
+    "date": "2026-12-01T09:41:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#002f6c;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Orient Insurance\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Dear Policyholder,</p><p>Your home contents policy HC-2025-118230 will auto-renew.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Renewal date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">15/12/2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Annual premium (incl. VAT)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 575.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Sum insured</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 120,000</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Card on file ending 8813</td></tr>\n</table><p>If you don't wish to renew, contact us before the renewal date.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Orient Insurance PJSC, Dubai</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Orient Insurance",
+      "amount": "575.00",
+      "currency": "AED",
+      "date": "2026-12-01",
+      "due_date": "2026-12-15"
+    }
+  },
+  {
+    "id": "holdout-remind-006",
+    "from": {
+      "name": "Virgin Mobile UAE",
+      "address": "hello@virginmobile.ae"
+    },
+    "subject": "Heads up! Your plan renews tomorrow",
+    "date": "2026-11-28T16:00:00+04:00",
+    "attachments": [],
+    "text": "Hey Zaid,\n\nYour 25GB monthly plan renews tomorrow, 29 Nov.\nWe'll charge AED 150 to your card ending 9021.\n\nWant to switch plans? Do it in the app before midnight.\nVirgin Mobile UAE",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Virgin Mobile",
+      "amount": "150.00",
+      "currency": "AED",
+      "date": "2026-11-28",
+      "due_date": "2026-11-29"
+    }
+  },
+  {
+    "id": "holdout-remind-007",
+    "from": {
+      "name": "Strava",
+      "address": "no-reply@strava.com"
+    },
+    "subject": "Your Strava subscription renews in 7 days",
+    "date": "2026-10-28T21:00:00+04:00",
+    "attachments": [],
+    "text": "Hi Daniyal,\n\nThanks for being a Strava subscriber. Your annual subscription will automatically renew on 4 November 2026 for AED 229.99.\n\nManage your subscription in Settings > My Account.\n\nStrava, Inc.",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Strava",
+      "amount": "229.99",
+      "currency": "AED",
+      "date": "2026-10-28",
+      "due_date": "2026-11-04"
+    }
+  },
+  {
+    "id": "holdout-remind-008",
+    "from": {
+      "name": "Headspace",
+      "address": "help@headspace.com"
+    },
+    "subject": "Trial ending soon - here's what happens next",
+    "date": "2026-09-21T11:11:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#ff7e1d;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Headspace\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<h2>Your trial ends Sep 23</h2>\n<p>After your trial, your Headspace monthly membership starts automatically at <b>49.99 AED/month</b>.</p>\n<p>Cancel anytime before Sep 23, 2026 to avoid being charged.</p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Headspace Inc., Santa Monica, CA</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Headspace",
+      "amount": "49.99",
+      "currency": "AED",
+      "date": "2026-09-21",
+      "due_date": "2026-09-23"
+    }
+  },
+  {
+    "id": "holdout-remind-009",
+    "from": {
+      "name": "Gold's Gym UAE",
+      "address": "members@goldsgym.ae"
+    },
+    "subject": "Auto-renewal reminder for your membership",
+    "date": "2026-12-14T08:00:00+04:00",
+    "attachments": [],
+    "text": "Dear Member,\n\nYour annual membership at Gold's Gym Al Barsha is due for automatic renewal on 01/01/2027.\n\nMembership: Annual All-Access\nRenewal fee: AED 2,499.00 (VAT inclusive)\nThe amount will be debited from your registered card.\n\nThank you,\nGold's Gym UAE",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Gold's Gym",
+      "amount": "2499.00",
+      "currency": "AED",
+      "date": "2026-12-14",
+      "due_date": "2027-01-01"
+    }
+  },
+  {
+    "id": "holdout-remind-010",
+    "from": {
+      "name": "Kaspersky",
+      "address": "noreply@kaspersky.com"
+    },
+    "subject": "Your Kaspersky Plus licence will be renewed automatically",
+    "date": "2026-10-19T13:05:00+04:00",
+    "attachments": [],
+    "text": "Dear Customer,\n\nYour Kaspersky Plus (3 devices, 1 year) subscription will be renewed automatically on 2 November 2026.\n\nPrice: 139,00 AED\nPayment method: Mastercard **2298\n\nYou can switch off auto-renewal in My Kaspersky.",
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Kaspersky",
+      "amount": "139.00",
+      "currency": "AED",
+      "date": "2026-10-19",
+      "due_date": "2026-11-02"
+    }
+  }
+]

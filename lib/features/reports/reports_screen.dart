@@ -474,6 +474,10 @@ class _MonthReviewCardState extends ConsumerState<_MonthReviewCard> {
           ListRow(
             key: Key('review_missed_${m.date.toIso()}_${m.spendMinor}'),
             dense: true,
+            leading: MerchantMark(
+              merchant: m.merchant,
+              category: SpendCategory.other,
+            ),
             title: m.merchant.isEmpty ? 'Payment' : m.merchant,
             subtitle: 'Use ${m.bestTitle} instead of ${m.paidTitle}',
             trailing: Text(

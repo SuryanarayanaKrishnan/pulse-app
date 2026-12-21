@@ -1,0 +1,202 @@
+[
+  {
+    "id": "judge-rem-01",
+    "from": {
+      "name": "Amazon Prime",
+      "address": "prime@amazon.ae"
+    },
+    "subject": "Your Prime membership renews soon",
+    "date": "2026-11-24T10:00:00+04:00",
+    "text": "Hello Khalid,\n\nThis is a reminder that your Prime monthly membership will renew on 1 December 2026.\nWe'll charge AED 16.00 to your Visa ending in 1180.\n\nNo action is needed if you'd like to keep enjoying Prime.\nTo change your plan, go to Your Account > Prime.\n\nAmazon.ae",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Amazon Prime",
+      "amount": "16.00",
+      "currency": "AED",
+      "date": "2026-11-24",
+      "due_date": "2026-12-01"
+    }
+  },
+  {
+    "id": "judge-rem-02",
+    "from": {
+      "name": "Disney+",
+      "address": "disneyplus@mail.disneyplus.com"
+    },
+    "subject": "Your Disney+ annual subscription renews in 7 days",
+    "date": "2026-11-13T12:00:00+00:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#0e47a1;color:#fff;padding:16px;font-size:20px\">Upcoming renewal</td></tr><tr><td style=\"padding:16px\">Hi Chloe, your annual subscription will automatically renew.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Plan</td><td style=\"padding:6px 12px;text-align:right\"><b>Disney+ Premium (annual)</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Renewal date</td><td style=\"padding:6px 12px;text-align:right\"><b>20 November 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Price</td><td style=\"padding:6px 12px;text-align:right\"><b>£79.90</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment method</td><td style=\"padding:6px 12px;text-align:right\"><b>Visa ending 6630</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Disney Plus, London</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Disney+",
+      "amount": "79.90",
+      "currency": "GBP",
+      "date": "2026-11-13",
+      "due_date": "2026-11-20"
+    }
+  },
+  {
+    "id": "judge-rem-03",
+    "from": {
+      "name": "The Economist",
+      "address": "subscriptions@economist.com"
+    },
+    "subject": "Your subscription will renew on December 6th",
+    "date": "2026-11-22T09:00:00+00:00",
+    "text": "Dear Mr Haddad,\n\nThank you for being a subscriber. Your Digital subscription is set to renew automatically on December 6th 2026 for a further 12 months at $189.00.\n\nIf you wish to make changes, please visit your account before that date.\n\nThe Economist Newspaper Ltd",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "The Economist",
+      "amount": "189.00",
+      "currency": "USD",
+      "date": "2026-11-22",
+      "due_date": "2026-12-06"
+    }
+  },
+  {
+    "id": "judge-rem-04",
+    "from": {
+      "name": "BMW ConnectedDrive",
+      "address": "no-reply@connecteddrive.bmw.com"
+    },
+    "subject": "ConnectedDrive: your Remote Services will renew",
+    "date": "2026-11-27T08:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#1c69d4;color:#fff;padding:16px;font-size:20px\">Renewal notice</td></tr><tr><td style=\"padding:16px\">Your subscription renews automatically. No action needed.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Vehicle</td><td style=\"padding:6px 12px;text-align:right\"><b>BMW X3 xDrive30i</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Service</td><td style=\"padding:6px 12px;text-align:right\"><b>Remote Services (12 months)</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Renewal date</td><td style=\"padding:6px 12px;text-align:right\"><b>12.12.2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Price</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 199.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment</td><td style=\"padding:6px 12px;text-align:right\"><b>Card ending 0019</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">BMW AG</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "BMW ConnectedDrive",
+      "amount": "199.00",
+      "currency": "AED",
+      "date": "2026-11-27",
+      "due_date": "2026-12-12"
+    }
+  },
+  {
+    "id": "judge-rem-05",
+    "from": {
+      "name": "Microsoft",
+      "address": "microsoft-noreply@microsoft.com"
+    },
+    "subject": "Your Microsoft 365 Family subscription will renew soon",
+    "date": "2026-11-16T07:00:00+05:30",
+    "text": "Microsoft account\n\nYour Microsoft 365 Family subscription will renew on 30/11/2026.\n\nWe'll charge ₹6,199.00 to your payment method (RuPay card ending 0144) unless you cancel before then.\n\nManage your subscription at account.microsoft.com/services.\nMicrosoft Corporation",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Microsoft 365",
+      "amount": "6199.00",
+      "currency": "INR",
+      "date": "2026-11-16",
+      "due_date": "2026-11-30"
+    }
+  },
+  {
+    "id": "judge-rem-06",
+    "from": {
+      "name": "Gold's Gym",
+      "address": "billing@goldsgym.ae"
+    },
+    "subject": "Reminder: annual membership renewal",
+    "date": "2026-11-19T11:00:00+04:00",
+    "text": "Dear member,\n\nYour annual membership at Gold's Gym Al Barsha renews on 01/12/2026.\nRenewal fee: AED 2,499.00 will be charged to your card on file.\n\nTo freeze or cancel, visit the front desk at least 3 days before.\n\nGold's Gym UAE",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Gold's Gym",
+      "amount": "2499.00",
+      "currency": "AED",
+      "date": "2026-11-19",
+      "due_date": "2026-12-01"
+    }
+  },
+  {
+    "id": "judge-rem-07",
+    "from": {
+      "name": "AXA Insurance",
+      "address": "renewals@axa-gulf.com"
+    },
+    "subject": "Your motor policy renews on 15/12/2026",
+    "date": "2026-11-25T09:30:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#00008f;color:#fff;padding:16px;font-size:20px\">Motor insurance renewal</td></tr><tr><td style=\"padding:16px\">Your policy is set to auto-renew. Review your cover before the renewal date.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Policy no.</td><td style=\"padding:6px 12px;text-align:right\"><b>MTR/26/441820</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Vehicle</td><td style=\"padding:6px 12px;text-align:right\"><b>Toyota RAV4 2023</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Renewal date</td><td style=\"padding:6px 12px;text-align:right\"><b>15/12/2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Renewal premium</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 2,140.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Auto-renew</td><td style=\"padding:6px 12px;text-align:right\"><b>On - card ending 2875</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">AXA Insurance (Gulf) B.S.C.(c)</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "AXA",
+      "amount": "2140.00",
+      "currency": "AED",
+      "date": "2026-11-25",
+      "due_date": "2026-12-15"
+    }
+  },
+  {
+    "id": "judge-rem-08",
+    "from": {
+      "name": "Perplexity",
+      "address": "billing@perplexity.ai"
+    },
+    "subject": "Your Perplexity Pro trial converts to paid on Dec 4",
+    "date": "2026-11-27T18:00:00+00:00",
+    "text": "Hi there,\n\nYour free trial of Perplexity Pro ends on December 4, 2026. After that, your card ending in 0907 will be charged $20.00 per month.\n\nCancel anytime in Settings before Dec 4 to avoid being charged.\n\nPerplexity AI, Inc.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "Perplexity",
+      "amount": "20.00",
+      "currency": "USD",
+      "date": "2026-11-27",
+      "due_date": "2026-12-04"
+    }
+  },
+  {
+    "id": "judge-rem-09",
+    "from": {
+      "name": "The National",
+      "address": "subscriptions@thenationalnews.com"
+    },
+    "subject": "Your subscription renews next week",
+    "date": "2026-12-03T08:00:00+04:00",
+    "text": "Dear subscriber,\n\nYour monthly digital access to The National will renew on 10 December 2026 for AED 35.00.\n\nThank you for supporting independent journalism.\nInternational Media Investments",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "The National",
+      "amount": "35.00",
+      "currency": "AED",
+      "date": "2026-12-03",
+      "due_date": "2026-12-10"
+    }
+  },
+  {
+    "id": "judge-rem-10",
+    "from": {
+      "name": "YouTube",
+      "address": "noreply-purchases@youtube.com"
+    },
+    "subject": "Your YouTube Premium membership will renew on 9 Dec",
+    "date": "2026-12-02T10:00:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#ff0000;color:#fff;padding:16px;font-size:20px\">YouTube Premium</td></tr><tr><td style=\"padding:16px\">Just a reminder: your membership renews automatically.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Membership</td><td style=\"padding:6px 12px;text-align:right\"><b>Individual monthly</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Next billing date</td><td style=\"padding:6px 12px;text-align:right\"><b>9 Dec 2026</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 23.99</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Payment method</td><td style=\"padding:6px 12px;text-align:right\"><b>Mastercard •••• 4471</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Google LLC</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "renewal_reminder",
+      "merchant": "YouTube Premium",
+      "amount": "23.99",
+      "currency": "AED",
+      "date": "2026-12-02",
+      "due_date": "2026-12-09"
+    }
+  }
+]

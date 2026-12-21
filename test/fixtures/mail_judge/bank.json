@@ -1,0 +1,230 @@
+[
+  {
+    "id": "judge-bank-01",
+    "from": {
+      "name": "Emirates NBD",
+      "address": "alerts@emiratesnbd.com"
+    },
+    "subject": "Credit Card Transaction Alert",
+    "date": "2026-11-04T19:22:00+04:00",
+    "text": "Dear Customer,\nYour Credit Card ending with 4417 has been used for AED 212.45 at CARREFOUR CITY CENTRE MIRDIF on 04/11/2026 19:20. Available limit AED 18,402.11.\nIf you have not made this transaction, please call 600540000.\nEmirates NBD",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Carrefour",
+      "amount": "212.45",
+      "currency": "AED",
+      "date": "2026-11-04"
+    }
+  },
+  {
+    "id": "judge-bank-02",
+    "from": {
+      "name": "Emirates NBD",
+      "address": "alerts@emiratesnbd.com"
+    },
+    "subject": "تنبيه معاملة بطاقة ائتمان",
+    "date": "2026-11-07T13:05:00+04:00",
+    "text": "عميلنا العزيز،\nتم استخدام بطاقتك الائتمانية المنتهية بـ 4417 بمبلغ 95.30 درهم إماراتي لدى SPINNEYS JUMEIRAH بتاريخ 07/11/2026 13:03.\nالرصيد المتاح 18,306.81 درهم.\nإذا لم تقم بهذه العملية، يرجى الاتصال على 600540000.\nبنك الإمارات دبي الوطني",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Spinneys",
+      "amount": "95.30",
+      "currency": "AED",
+      "date": "2026-11-07"
+    }
+  },
+  {
+    "id": "judge-bank-03",
+    "from": {
+      "name": "ADCB",
+      "address": "adcbalerts@adcb.com"
+    },
+    "subject": "ADCB Card Alert",
+    "date": "2026-11-10T21:14:00+04:00",
+    "text": "Your ADCB Debit Card XXX8810 was used for AED56.00 at NETFLIX.COM on 10-Nov-2026 21:13. Avl Bal AED 7,320.40. Not you? Call 600502030.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Netflix",
+      "amount": "56.00",
+      "currency": "AED",
+      "date": "2026-11-10"
+    }
+  },
+  {
+    "id": "judge-bank-04",
+    "from": {
+      "name": "Mashreq",
+      "address": "mashreqalerts@mashreq.com"
+    },
+    "subject": "Transaction alert on your Mashreq card",
+    "date": "2026-11-13T12:40:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#ff6600;color:#fff;padding:16px;font-size:20px\">Card transaction</td></tr><tr><td style=\"padding:16px\">Dear customer, a purchase was made on your card.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Card</td><td style=\"padding:6px 12px;text-align:right\"><b>Mashreq Cashback Card ending 3011</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Merchant</td><td style=\"padding:6px 12px;text-align:right\"><b>NOON.COM</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 1,349.00</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date &amp; time</td><td style=\"padding:6px 12px;text-align:right\"><b>13 Nov 2026, 12:38</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Available credit</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 9,214.55</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Mashreq Bank PSC. Never share your OTP.</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Noon",
+      "amount": "1349.00",
+      "currency": "AED",
+      "date": "2026-11-13"
+    }
+  },
+  {
+    "id": "judge-bank-05",
+    "from": {
+      "name": "FAB",
+      "address": "alerts@bankfab.com"
+    },
+    "subject": "FAB Card Transaction",
+    "date": "2026-11-15T08:55:00+04:00",
+    "text": "Purchase of AED 120.00 with Credit Card ending 6612 at ENOC 1043 SHEIKH ZAYED RD. Date: 15/11/2026 08:54. Available Limit: AED 32,880.00. First Abu Dhabi Bank",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "ENOC",
+      "amount": "120.00",
+      "currency": "AED",
+      "date": "2026-11-15"
+    }
+  },
+  {
+    "id": "judge-bank-06",
+    "from": {
+      "name": "Dubai Islamic Bank",
+      "address": "alerts@dib.ae"
+    },
+    "subject": "إشعار عملية شراء",
+    "date": "2026-11-17T17:30:00+04:00",
+    "text": "عزيزي العميل، تمت عملية شراء بمبلغ AED 2,185.00 باستخدام بطاقتك المغطاة المنتهية برقم 2875 لدى IKEA DUBAI FESTIVAL CITY بتاريخ 17-11-2026.\nDear Customer, a purchase of AED 2,185.00 was made on your covered card ending 2875 at IKEA DUBAI FESTIVAL CITY on 17-11-2026.\nDubai Islamic Bank",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "IKEA",
+      "amount": "2185.00",
+      "currency": "AED",
+      "date": "2026-11-17"
+    }
+  },
+  {
+    "id": "judge-bank-07",
+    "from": {
+      "name": "RAKBANK",
+      "address": "alerts@rakbank.ae"
+    },
+    "subject": "RAKBANK Transaction Alert",
+    "date": "2026-11-19T10:10:00+04:00",
+    "text": "Dear Customer, AED 219.00 spent on your RAKBANK Credit Card XXXX1124 at AMAZON.AE on 19/11/26. Avail. limit AED 4,881.00. Call 04-2130000 if not done by you.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Amazon",
+      "amount": "219.00",
+      "currency": "AED",
+      "date": "2026-11-19"
+    }
+  },
+  {
+    "id": "judge-bank-08",
+    "from": {
+      "name": "ADIB",
+      "address": "notifications@adib.ae"
+    },
+    "subject": "ADIB Card Alert",
+    "date": "2026-11-21T20:45:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Tahoma\"><div dir=\"rtl\">\n<p>عزيزي المتعامل،</p>\n<p>تمت عملية بمبلغ <b>73.50 درهم</b> على بطاقتك المنتهية بـ <b>7731</b> لدى <b>TALABAT</b> بتاريخ 21/11/2026.</p>\n</div><hr><div dir=\"ltr\">\n<p>Dear Customer,</p>\n<p>A transaction of <b>AED 73.50</b> was made on your card ending <b>7731</b> at <b>TALABAT</b> on 21/11/2026.</p>\n<p style=\"color:#888;font-size:11px\">Abu Dhabi Islamic Bank. Do not reply to this email.</p>\n</div></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "talabat",
+      "amount": "73.50",
+      "currency": "AED",
+      "date": "2026-11-21"
+    }
+  },
+  {
+    "id": "judge-bank-09",
+    "from": {
+      "name": "HSBC UAE",
+      "address": "alerts@hsbc.ae"
+    },
+    "subject": "HSBC card purchase",
+    "date": "2026-11-24T15:20:00+04:00",
+    "text": "HSBC: A purchase of AED 10.99 was made on your card ending 0144 at APPLE.COM/BILL on 24 Nov 2026. If you don't recognise this, call us on 600 554 722.",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Apple",
+      "amount": "10.99",
+      "currency": "AED",
+      "date": "2026-11-24"
+    }
+  },
+  {
+    "id": "judge-bank-10",
+    "from": {
+      "name": "CBD",
+      "address": "alerts@cbd.ae"
+    },
+    "subject": "Debit card transaction",
+    "date": "2026-11-26T09:35:00+04:00",
+    "text": "CBD Alert: Your Debit Card ending 5004 was charged AED 348.00 at DUBAI DUTY FREE T3 on 26/11/2026 09:33. Balance: AED 12,018.62",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Dubai Duty Free",
+      "amount": "348.00",
+      "currency": "AED",
+      "date": "2026-11-26"
+    }
+  },
+  {
+    "id": "judge-bank-11",
+    "from": {
+      "name": "Emirates Islamic",
+      "address": "alerts@emiratesislamic.ae"
+    },
+    "subject": "Card transaction alert",
+    "date": "2026-11-29T18:10:00+04:00",
+    "text": null,
+    "html": "<html><body style=\"font-family:Arial,sans-serif;background:#f4f4f4\"><table width=\"600\" align=\"center\" style=\"background:#fff\"><tr><td style=\"background:#00644b;color:#fff;padding:16px;font-size:20px\">Emirates Islamic</td></tr><tr><td style=\"padding:16px\">Dear Customer, your card was used for the following transaction.</td></tr><tr><td><table width=\"100%\"><tr><td style=\"padding:6px 12px;color:#666\">Transaction</td><td style=\"padding:6px 12px;text-align:right\"><b>Purchase</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Card</td><td style=\"padding:6px 12px;text-align:right\"><b>Ending 3318</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Merchant</td><td style=\"padding:6px 12px;text-align:right\"><b>LULU HYPERMARKET AL BARSHA</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Amount</td><td style=\"padding:6px 12px;text-align:right\"><b>AED 164.25</b></td></tr><tr><td style=\"padding:6px 12px;color:#666\">Date</td><td style=\"padding:6px 12px;text-align:right\"><b>29/11/2026 18:08</b></td></tr></table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Emirates Islamic Bank PJSC</td></tr></table></body></html>",
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Lulu",
+      "amount": "164.25",
+      "currency": "AED",
+      "date": "2026-11-29"
+    }
+  },
+  {
+    "id": "judge-bank-12",
+    "from": {
+      "name": "Wio Bank",
+      "address": "notifications@wio.io"
+    },
+    "subject": "You spent AED 42.00 at Costa Coffee",
+    "date": "2026-12-01T08:20:00+04:00",
+    "text": "Card payment\nAED 42.00 at Costa Coffee, Dubai Mall\n1 Dec 2026, 08:19\nCard ending 9902 · Personal account\n\nWio Bank PJSC",
+    "html": null,
+    "attachments": [],
+    "expect": {
+      "kind": "bank_alert",
+      "merchant": "Costa Coffee",
+      "amount": "42.00",
+      "currency": "AED",
+      "date": "2026-12-01"
+    }
+  }
+]

@@ -1,8 +1,8 @@
 /// Ask Pulse chat history, on this phone only.
 ///
 /// Stored in the local KV store (never synced, never sent anywhere),
-/// pruned to [AskHistory.maxChats] chats and [AskHistory.retentionDays]
-/// days. Only plain text lines persist; structured cards are rebuilt by
+/// pruned to [AskHistory.maxChats] chats, and each chat is removed
+/// [AskHistory.retentionDays] days (12 months) after it was last used. Only plain text lines persist; structured cards are rebuilt by
 /// asking again, so no stale numbers are ever resurrected as current.
 library;
 
@@ -70,15 +70,45 @@ class AskChatRecord {
   }
 }
 
-/// "Today" / "Yesterday" / "This week" / "Earlier" for grouping.
+const _weekdayNames = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// The day heading a chat is listed under: "Today", "Yesterday", the
+/// weekday within the last week ("Monday"), "Earlier this month", then the
+/// month ("November", or "November 2025" in another year).
 String askHistoryGroup(DateTime at, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(at.year, at.month, at.day);
   final diff = today.difference(day).inDays;
   if (diff <= 0) return 'Today';
   if (diff == 1) return 'Yesterday';
-  if (diff < 7) return 'This week';
-  return 'Earlier';
+  if (diff < 7) return _weekdayNames[day.weekday - 1];
+  if (day.year == today.year && day.month == today.month) {
+    return 'Earlier this month';
+  }
+  final month = _monthNames[day.month - 1];
+  return day.year == today.year ? month : '$month ${day.year}';
 }
 
 class AskHistory {
@@ -86,8 +116,10 @@ class AskHistory {
     : _clock = clock ?? DateTime.now;
 
   static const storageKey = 'ai.askHistory';
-  static const maxChats = 50;
-  static const retentionDays = 30;
+  static const maxChats = 200;
+
+  /// 12 months after a chat was last used (#500).
+  static const retentionDays = 365;
 
   final KvStore _kv;
   final DateTime Function() _clock;
@@ -121,6 +153,19 @@ class AskHistory {
 
   Future<List<AskChatRecord>> add(AskChatRecord chat) async {
     final chats = [chat, ...await all()];
+    await _save(chats);
+    return _pruned(chats);
+  }
+
+  /// Saves [chat], replacing an earlier copy with the same id, as the
+  /// newest. Its time is when it was last used, so a chat you keep
+  /// coming back to is not pruned.
+  Future<List<AskChatRecord>> put(AskChatRecord chat) async {
+    final chats = [
+      chat,
+      for (final c in await all())
+        if (c.id != chat.id) c,
+    ];
     await _save(chats);
     return _pruned(chats);
   }

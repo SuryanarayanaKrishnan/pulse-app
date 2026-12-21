@@ -456,11 +456,12 @@ class _FlowDetail extends StatelessWidget {
             )
           else
             RowGroup(
-              indent: Space.gutter,
+              indent: ListRow.leadingInset,
               children: [
                 for (final t in txs.take(6))
                   ListRow(
                     dense: true,
+                    leading: MerchantMark.forTx(t),
                     title: t.merchant,
                     subtitle: DateFormat('d MMM').format(t.date),
                     trailing: Text(

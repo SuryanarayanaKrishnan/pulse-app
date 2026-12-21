@@ -92,28 +92,65 @@ void main() {
         askHistoryGroup(now.subtract(const Duration(days: 1)), now),
         'Yesterday',
       );
+      // Within the last week: the weekday; then the month (#500).
+      final mon = DateTime(2026, 12, 14, 9);
+      expect(askHistoryGroup(DateTime(2026, 12, 11, 9), mon), 'Friday');
       expect(
-        askHistoryGroup(now.subtract(const Duration(days: 9)), now),
-        'Earlier',
+        askHistoryGroup(DateTime(2026, 12, 2, 9), mon),
+        'Earlier this month',
       );
+      expect(askHistoryGroup(DateTime(2026, 11, 20, 9), mon), 'November');
+      expect(askHistoryGroup(DateTime(2025, 11, 20, 9), mon), 'November 2025');
     });
 
     test('retention prunes old chats, delete removes one', () async {
       final kv = MemoryKvStore();
       final h = AskHistory(kv, clock: () => now);
+      // Kept 12 months after last use (#500): eleven months old stays,
+      // older than a year goes.
       await h.add(
         AskChatRecord(
           id: 'old',
-          at: now.subtract(const Duration(days: 31)),
+          at: now.subtract(const Duration(days: 366)),
           lines: const [(true, 'old question')],
         ),
       );
+      await h.add(
+        AskChatRecord(
+          id: 'eleven-months',
+          at: now.subtract(const Duration(days: 335)),
+          lines: const [(true, 'still here?')],
+        ),
+      );
+      expect((await h.all()).map((c) => c.id), ['eleven-months']);
+      await h.delete('eleven-months');
       await h.add(
         AskChatRecord(id: 'new', at: now, lines: const [(true, 'new?')]),
       );
       expect((await h.all()).map((c) => c.id), ['new']);
       expect(await h.delete('new'), isEmpty);
       expect(await h.all(), isEmpty);
+    });
+
+    test('put replaces a chat by id and moves it to the top', () async {
+      final kv = MemoryKvStore();
+      final h = AskHistory(kv, clock: () => now);
+      await h.add(
+        AskChatRecord(id: 'a', at: now, lines: const [(true, 'first?')]),
+      );
+      await h.add(
+        AskChatRecord(id: 'b', at: now, lines: const [(true, 'second?')]),
+      );
+      await h.put(
+        AskChatRecord(
+          id: 'a',
+          at: now.add(const Duration(minutes: 1)),
+          lines: const [(true, 'first?'), (false, 'Answer.')],
+        ),
+      );
+      final all = await h.all();
+      expect(all.map((c) => c.id), ['a', 'b']);
+      expect(all.first.subtitle, 'Answer.');
     });
   });
 

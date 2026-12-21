@@ -80,7 +80,7 @@ class GroupScreen extends ConsumerWidget {
     final g = groups.value?.where((x) => x.id == groupId).firstOrNull;
     return Scaffold(
       appBar: AppBar(
-        title: Text(g?.name ?? ''),
+        title: Text(g?.title ?? ''),
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -270,10 +270,15 @@ class _Body extends ConsumerWidget {
           ),
         const SectionHeader('Expenses'),
         RowGroup(
+          indent: ListRow.leadingInset,
           children: [
             for (final e in g.expenses)
               ListRow(
                 key: ValueKey('group-expense-${e.id}'),
+                leading: MerchantMark(
+                  merchant: e.title,
+                  category: SpendCategory.other,
+                ),
                 title: e.title,
                 subtitle:
                     '${g.member(e.paidBy)?.name ?? 'Someone'} paid · ${DateFormat('d MMM').format(e.date)}',

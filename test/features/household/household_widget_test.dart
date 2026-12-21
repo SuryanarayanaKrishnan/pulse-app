@@ -158,7 +158,7 @@ void main() {
       final row = find.byKey(const Key('settings_household'));
       await reveal(tester, row);
       expect(
-        find.text('Share budgets and goals with your partner or family'),
+        find.text('Partner, shared card, joint budget and goals'),
         findsOneWidget,
       );
       await tester.tap(row);
@@ -172,6 +172,8 @@ void main() {
     ) async {
       final rig = Rig();
       await pumpApp(tester, rig, '/household');
+      // Below the intro's points on a 390x844 screen.
+      await reveal(tester, find.byKey(const Key('household_start')));
       await tester.tap(find.byKey(const Key('household_start')));
       await settle(tester);
       expect(
@@ -213,6 +215,8 @@ void main() {
     ) async {
       final rig = Rig();
       await pumpApp(tester, rig, '/household');
+      // Below the intro's points on a 390x844 screen.
+      await reveal(tester, find.byKey(const Key('household_join')));
       await tester.tap(find.byKey(const Key('household_join')));
       await settle(tester);
       await tester.enterText(

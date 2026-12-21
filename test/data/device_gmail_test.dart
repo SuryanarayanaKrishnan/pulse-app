@@ -150,6 +150,19 @@ void main() {
     );
   });
 
+  test('Google refusing a non-tester is told apart from other errors', () {
+    expect(
+      isGoogleAccessDenied(
+        'Error 403: access_denied. Pulse has not completed '
+        'the Google verification process',
+      ),
+      isTrue,
+    );
+    expect(isGoogleAccessDenied('Access blocked: Pulse'), isTrue);
+    expect(isGoogleAccessDenied('Network error'), isFalse);
+    expect(isGoogleAccessDenied(''), isFalse);
+  });
+
   group('which builds read Gmail on the phone', () {
     test('iOS with its client id', () {
       final c = deviceGoogleClient(

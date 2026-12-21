@@ -194,7 +194,8 @@ class FamilyTile extends StatelessWidget {
         children: [
           ListRow(
             title: 'Household',
-            subtitle: 'Budgets and goals you share, with privacy per person',
+            subtitle:
+                'Partner, shared card, joint budget. Private stays private',
             chevron: true,
             onTap: () => context.push(Routes.household),
           ),
@@ -360,13 +361,26 @@ class TodaySlot extends ConsumerWidget {
     // Until the basics are done, setup is the one card (it includes capture).
     final setup = ref.watch(setupProgressProvider).value;
     final setupLeft = setup != null && !setup.complete;
+    // A nudge that is useful right now (a cap nearly used, a shared card)
+    // takes the cap card's place for this open; put away, the cap card is
+    // back. A due bill and a budget overrun still come first.
+    ref.watch(nudgeProvider);
+    ref.watch(nudgeSignalsProvider);
+    final insight = bill != null || setupLeft || hasCapture
+        ? null
+        : topInsightFor(ref, skip: skip);
+    final contextual =
+        (insight == null || insight is CapWatchCard) &&
+        (ref.read(nudgeProvider.notifier).peek()?.contextual ?? false);
     final Widget card = bill != null
         ? BillDueLine(bill)
         : setupLeft
         ? const SetupHomeCard()
         : hasCapture
         ? const AutoCaptureCard()
-        : topInsightFor(ref, skip: skip) ?? const NudgeCard();
+        : contextual
+        ? const NudgeCard()
+        : insight ?? const NudgeCard();
     return Column(
       key: const Key('today_slot'),
       crossAxisAlignment: CrossAxisAlignment.stretch,

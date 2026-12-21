@@ -93,6 +93,38 @@ void main() {
     await shutDown(tester);
   });
 
+  testWidgets('#218: "50 at din tai fung with kp idc" shows the split, '
+      'the new person and the note, and Edit opens the payment', (
+    tester,
+  ) async {
+    final (app, mic) = await open(tester);
+    await qaGuard(app, () async {
+      await tapQuickAction(tester, 'quick_voice');
+      await app.settle(6);
+      mic.say('50 at din tai fung with kp idc');
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
+      expect(find.textContaining('KP owes you AED 25.00'), findsOneWidget);
+      expect(
+        find.text('KP is new · added to Splits'),
+        findsOneWidget,
+        reason: 'a person not in Splits yet is named, not added silently',
+      );
+      expect(find.text('Note: idc'), findsOneWidget);
+      expect(await ledger(app), ['Din Tai Fung|50.0|dining']);
+
+      await tester.tap(find.byKey(const Key('voice_edit')));
+      await app.settle(8);
+      expect(find.byKey(const Key('voice_recorded')), findsNothing);
+      expect(
+        find.byKey(const Key('tx_edit')),
+        findsOneWidget,
+        reason: 'the payment opens to fix its name, amount, day or note',
+      );
+    });
+    await shutDown(tester);
+  });
+
   testWidgets('two payments in one sentence: both saved, Undo takes both', (
     tester,
   ) async {

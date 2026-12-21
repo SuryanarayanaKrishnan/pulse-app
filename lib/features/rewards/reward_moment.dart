@@ -311,6 +311,16 @@ class RewardMomentSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Identity first, the same hero mark as a payment's sheet (#338).
+          Align(
+            alignment: Alignment.centerLeft,
+            child: MerchantMark(
+              merchant: m.merchant,
+              category: m.category,
+              size: 48,
+            ),
+          ),
+          const SizedBox(height: Space.md),
           AmountText(
             m.amount,
             size: 40,

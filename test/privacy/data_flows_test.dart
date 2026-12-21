@@ -66,12 +66,20 @@ void main() {
       'usage',
       'learning',
       'splits',
-      'merchant_logos',
     };
     for (final f in dataFlows.where((f) => mustBeOptIn.contains(f.id))) {
       expect(f.trigger, FlowTrigger.optIn, reason: f.id);
     }
     expect(dataFlows.map((f) => f.id).toSet().containsAll(mustBeOptIn), isTrue);
+  });
+
+  test('shop logos are on by default and say so', () {
+    // The owner chose logos on by default (Dec 16). The Privacy screen must
+    // say it runs until turned off, and only a shop's website is sent.
+    final f = dataFlows.singleWhere((f) => f.id == 'merchant_logos');
+    expect(f.trigger, FlowTrigger.onByDefault);
+    expect(f.trigger.label, 'On until you turn it off');
+    expect(f.never, contains('Amounts'));
   });
 
   test('raw bank messages are never in the synced tables', () {

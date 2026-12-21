@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/benefits_wallet.dart';
+import '../../core/source/payment_source.dart' show cardSourceName;
 import '../../core/theme/tokens.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/widgets/bank_mark.dart';
@@ -30,7 +31,13 @@ IconData benefitIcon(BenefitKind kind) => switch (kind) {
 /// The one-line status under a benefit: counts left, AED to unlock, or
 /// expiry — only what is actually known.
 String benefitStatus(BenefitItem b, DateTime now) {
-  final parts = <String>[b.cardLabel];
+  // Spend-to-unlock reads as one plain sentence that names the card:
+  // "AED 1,500 more on <card> by 31 Dec".
+  final unlock = b.unlockLine();
+  final parts = <String>[
+    if (unlock != null && (b.spendLeftMinor ?? 0) > 0) unlock else b.cardLabel,
+    if (unlock != null && (b.spendLeftMinor ?? 0) <= 0) unlock,
+  ];
   final left = b.countLeft;
   if (left != null) {
     parts.add(
@@ -47,7 +54,10 @@ String benefitStatus(BenefitItem b, DateTime now) {
     );
   }
   final spendLeft = b.spendLeftMinor;
-  if (spendLeft != null && spendLeft > 0 && b.kind != BenefitKind.cashback) {
+  if (unlock == null &&
+      spendLeft != null &&
+      spendLeft > 0 &&
+      b.kind != BenefitKind.cashback) {
     parts.add('AED ${(spendLeft / 100).round()} more to unlock');
   }
   final days = b.daysLeft(now);
@@ -66,17 +76,54 @@ String benefitStatus(BenefitItem b, DateTime now) {
   return parts.join(' · ');
 }
 
+/// Where the catalog's benefit words come from and how fresh they are:
+/// "as of" the newest check date among the user's cards, and how many
+/// are not checked against the bank yet. Null when nothing is from the
+/// catalog.
+String? catalogAsOfNote(List<BenefitItem> items) {
+  final cards = <String, DateTime?>{};
+  for (final b in items) {
+    if (b.source != BenefitSource.catalog) continue;
+    cards[b.cardKey] = b.checkedOn ?? cards[b.cardKey];
+  }
+  if (cards.isEmpty) return null;
+  final checked = [for (final d in cards.values) ?d]..sort();
+  final unchecked = cards.length - checked.length;
+  final head =
+      'Card benefits are the bank\'s own words from the Pulse '
+      'card catalog.';
+  if (checked.isEmpty) {
+    return '$head Not checked against the bank yet, so confirm before '
+        'you rely on one.';
+  }
+  final asOf = 'Checked as of ${_day.format(checked.last)}';
+  return unchecked == 0
+      ? '$head $asOf.'
+      : '$head $asOf; $unchecked of ${cards.length} cards not checked yet, '
+            'marked "check with your bank".';
+}
+
 /// Benefits wallet: everything the held cards give, in one place.
 /// Ready to use and close to unlocking lead; lounge, vouchers and
 /// points/cap get their own shelves; the full list groups by card
 /// behind disclosure so the screen stays calm. With [cardKey] set it
 /// shows one card's benefits (card detail).
 class BenefitsWalletSection extends ConsumerWidget {
-  const BenefitsWalletSection({super.key, this.cardKeys, this.cardLabel});
+  const BenefitsWalletSection({
+    super.key,
+    this.cardKeys,
+    this.cardLabel,
+    this.fullScreen = false,
+  });
 
   /// Catalog/held-card ids to filter to; null = all cards.
   final Set<String>? cardKeys;
   final String? cardLabel;
+
+  /// On its own screen (Cards > Benefits wallet): the app bar carries the
+  /// title and Add voucher, the Vouchers shelf always shows (with a plain
+  /// line when empty) and the catalog's "as of" note closes the list.
+  final bool fullScreen;
   bool get _single => cardKeys != null;
 
   @override
@@ -97,11 +144,12 @@ class BenefitsWalletSection extends ConsumerWidget {
       key: const Key('benefits_wallet_section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          _single ? 'Benefits' : 'Benefits wallet',
-          action: 'Add voucher',
-          onAction: () => showAddBenefitSheet(context, ref),
-        ),
+        if (!fullScreen)
+          SectionHeader(
+            _single ? 'Benefits' : 'Benefits wallet',
+            action: 'Add voucher',
+            onAction: () => showAddBenefitSheet(context, ref),
+          ),
         if (wallet.isEmpty)
           const EmptyState(
             icon: Icons.redeem_outlined,
@@ -182,6 +230,19 @@ class BenefitsWalletSection extends ConsumerWidget {
               wallet.vouchers.where((b) => !_shown(wallet, b)).toList(),
               now,
             ),
+          ] else if (fullScreen && wallet.vouchers.isEmpty) ...[
+            const SectionHeader('Vouchers'),
+            Padding(
+              key: const Key('benefits_vouchers_empty'),
+              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              child: Text(
+                'No vouchers yet. Tap + to add a code your bank sent; '
+                'Pulse reminds you a week and a day before it expires.',
+                style: context.tt.bodySmall?.copyWith(
+                  color: context.pc.textSecondary,
+                ),
+              ),
+            ),
           ],
           if (wallet.pointsAndCashback
               .where((b) => !_shown(wallet, b))
@@ -213,6 +274,22 @@ class BenefitsWalletSection extends ConsumerWidget {
               ],
             ),
           ),
+          if (fullScreen && catalogAsOfNote(mine) != null)
+            Padding(
+              key: const Key('benefits_as_of'),
+              padding: const EdgeInsets.fromLTRB(
+                Space.gutter,
+                Space.lg,
+                Space.gutter,
+                0,
+              ),
+              child: Text(
+                catalogAsOfNote(mine)!,
+                style: context.tt.bodySmall?.copyWith(
+                  color: context.pc.textSecondary,
+                ),
+              ),
+            ),
         ],
       ],
     );
@@ -253,7 +330,9 @@ class BenefitsWalletSection extends ConsumerWidget {
                     (b.isCap && (b.progress ?? 0) >= 0.85)
                 ? c.warning
                 : null,
-            trailing: b.progress == null
+            // No bar at zero: an empty track reads as broken, and the
+            // line already says how much is left (#393 review).
+            trailing: b.progress == null || b.progress == 0
                 ? null
                 : SizedBox(
                     width: 44,
@@ -409,21 +488,31 @@ Future<void> showAddBenefitSheet(
   BenefitItem? existing,
 }) {
   final cards = ref.read(myCardsProvider).value ?? const [];
+  // Label -> held card id. Two cards of one product share a label; the
+  // picker lists it once (a dropdown with a repeated value throws).
+  final byLabel = <String, String>{};
+  for (final k in cards) {
+    byLabel.putIfAbsent(cardSourceName(k), () => k.id);
+  }
   return showPulseSheet<void>(
     context,
-    builder: (_) => _BenefitForm(
-      existing: existing,
-      cardLabels: [
-        for (final k in cards) k.nickname ?? '${k.issuer} ${k.name}',
-      ],
-    ),
+    builder: (_) => _BenefitForm(existing: existing, cards: byLabel),
   );
 }
 
 class _BenefitForm extends ConsumerStatefulWidget {
-  const _BenefitForm({this.existing, required this.cardLabels});
+  const _BenefitForm({this.existing, required this.cards});
   final BenefitItem? existing;
-  final List<String> cardLabels;
+
+  /// Card label -> held card id, one entry per label.
+  final Map<String, String> cards;
+  List<String> get cardLabels => [
+    ...cards.keys,
+    if (existing != null &&
+        existing!.cardLabel.isNotEmpty &&
+        !cards.containsKey(existing!.cardLabel))
+      existing!.cardLabel,
+  ];
   @override
   ConsumerState<_BenefitForm> createState() => _BenefitFormState();
 }
@@ -466,7 +555,7 @@ class _BenefitFormState extends ConsumerState<_BenefitForm> {
                   id:
                       existing?.id ??
                       'user-${AppClock.now().microsecondsSinceEpoch}',
-                  cardKey: existing?.cardKey ?? '',
+                  cardKey: existing?.cardKey ?? widget.cards[_cardLabel] ?? '',
                   cardLabel: _cardLabel,
                   kind: existing?.kind ?? BenefitKind.voucher,
                   title: _title.text.trim(),

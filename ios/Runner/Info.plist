@@ -7,9 +7,9 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock Pulse with Face ID. Pulse is only told yes or no. Your face is never read or stored by Pulse.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take photos of jewellery and documents, and scan a household invite QR code. Photos are kept on this phone and never uploaded; scanned codes are never sent anywhere.</string>
+	<string>Take photos of jewellery and documents, scan the front of a card to add it, and scan a household invite QR code. Photos are kept on this phone and never uploaded; a card photo is read on this phone and deleted straight after, and your card number is never stored or sent.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose photos of jewellery, documents, statements or receipts. Photos are copied into Pulse on this phone and never uploaded.</string>
+	<string>Choose photos of jewellery, documents, statements, receipts or the front of a card. Photos are copied into Pulse on this phone and never uploaded; a card photo is deleted straight after it is read.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Pulse does not save to your library; this string is required by the photo picker.</string>
 	<key>NSUserNotificationsUsageDescription</key>
@@ -102,6 +102,7 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>pulse.backup.daily</string>
+		<string>pulse.mail.refresh</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

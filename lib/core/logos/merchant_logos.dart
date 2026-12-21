@@ -15,8 +15,9 @@ typedef LogoFetch = Future<Uint8List?> Function(String domain);
 
 /// Real shop logos, fetched from Logo.dev and kept on the phone.
 ///
-/// Off until the person turns on "Shop logos" in Settings, and hidden when the
-/// build has no Logo.dev key. A request carries one thing: the website of a
+/// On by default (the owner's choice, Dec 16), with an off switch under
+/// Settings > Look and notifications > Shop logos, and hidden when the build
+/// has no Logo.dev key. Someone who answered "Not now" before keeps them off. A request carries one thing: the website of a
 /// well-known shop Pulse already recognised on the phone (see
 /// brand_domains.dart). Never an amount, a date, a card or a raw bank message.
 ///
@@ -57,7 +58,7 @@ class MerchantLogos extends ChangeNotifier {
   final Future<Directory?> Function() _cacheDir;
   final DateTime Function() _now;
 
-  bool _on = false;
+  bool _on = true;
   bool _bankOn = true;
   bool _promptSeen = false;
   final _memory = <String, Uint8List>{};
@@ -66,8 +67,8 @@ class MerchantLogos extends ChangeNotifier {
   final _loading = <String, Future<void>>{};
   Dio? _dio;
 
-  /// Whether rows should show shop logos (opt-in: a shop domain can
-  /// reveal where someone spends).
+  /// Whether rows should show shop logos. On by default; Settings turns it
+  /// off, which stops fetching and deletes the saved logos.
   bool get enabled => _on && available;
 
   /// Whether bank plates may fetch bank logos. On by default: the only
@@ -85,9 +86,11 @@ class MerchantLogos extends ChangeNotifier {
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final v = p.getBool(prefsKey) ?? false;
       final bank = p.getBool(bankPrefsKey) ?? true;
       final seen = p.getBool(promptPrefsKey) ?? false;
+      // No saved choice: on, unless they answered "Not now" on the old
+      // Everything found prompt, which only saved that it was seen.
+      final v = p.getBool(prefsKey) ?? !seen;
       if (v != _on || bank != _bankOn || seen != _promptSeen) {
         _on = v;
         _bankOn = bank;
@@ -95,7 +98,7 @@ class MerchantLogos extends ChangeNotifier {
         notifyListeners();
       }
     } catch (_) {
-      // No storage: stays off.
+      // No storage: keeps the default.
     }
   }
 
@@ -107,9 +110,11 @@ class MerchantLogos extends ChangeNotifier {
       _memory.clear();
       _misses.clear();
       _waitUntil.clear();
-      await _clearDisk();
     }
+    // The switch and every row change at once; deleting the saved files
+    // can take a moment on a slow disk and must not hold the switch back.
     notifyListeners();
+    if (!on) await _clearDisk();
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(prefsKey, on);

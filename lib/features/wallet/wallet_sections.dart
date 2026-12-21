@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/source/payment_source_provider.dart';
 import '../cards/digit_widgets.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -278,7 +279,7 @@ class CardDetailBody extends ConsumerWidget {
           ),
         BenefitsWalletSection(
           cardKeys: {card.id, ?card.catalogId},
-          cardLabel: card.nickname ?? '${card.issuer} ${card.name}',
+          cardLabel: cardSourceName(card),
         ),
         CardValueSection(card.id),
         const SectionHeader('Transactions'),
@@ -394,8 +395,11 @@ class AccountDetailBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    // By the account's id through the one resolver (#512), never by a
+    // name: two accounts at one bank no longer share each other's payments.
+    final sources = ref.watch(paymentSourcesProvider);
     final txs = (ref.watch(transactionsProvider).value ?? const [])
-        .where((t) => account.matchLabels.contains(t.accountLabel))
+        .where((t) => sources.ofTx(t).id == account.id)
         .toList();
     final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
     final month = txs.where((t) => _thisMonth(t, payday) && _spend(t)).toList();
@@ -524,6 +528,9 @@ Future<void> openAccountDetail(
   sections: (_, i) => [AccountDetailBody(accounts[i])],
 );
 
+/// The partner switch's name; Household > Cards you share quotes it.
+const partnerSwitchTitle = 'A household member holds a supplementary';
+
 /// Partnership mode: one cashback cap for a primary card and its
 /// supplementary card. Two switches: both cards in this wallet, and a partner
 /// in the household who holds the supplementary on their own phone.
@@ -563,10 +570,12 @@ class _SharedCapRow extends ConsumerWidget {
           SwitchListTile.adaptive(
             key: const Key('partner_cap_switch'),
             secondary: IconWell(Icons.family_restroom_rounded, color: c.calm),
-            title: const Text('A household member holds a supplementary'),
+            title: const Text(partnerSwitchTitle),
+            // A card both people use already counts once; this switch is
+            // only for a supplementary held on another phone.
             subtitle: const Text(
-              'Their spend on this card, shared through the household, '
-              'counts toward this cap. Both of you should switch this on.',
+              'Only if they have their own card on their own phone. If you '
+              'both use this same card, leave this off.',
             ),
             value: partner.contains(id),
             onChanged: (v) => setPartnerHolds(ref, id, v),

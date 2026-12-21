@@ -25,9 +25,11 @@ void main() {
     expect(SetupStep.history.why, contains('Gmail'));
   });
 
-  test('the Ask Pulse hint points at the + that opens it', () {
+  test('the Ask Pulse hint points at where it opens today', () {
     final n = nudges.firstWhere((n) => n.id == 'ask_pulse');
     expect(n.body, isNot(contains('sparkle')));
-    expect(n.body, contains('+'));
+    // Its own row on Home, and a choice behind the bottom button's arrow.
+    expect(n.body, contains('Ask Pulse on Home'));
+    expect(n.body, contains('arrow'));
   });
 }

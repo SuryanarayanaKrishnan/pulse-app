@@ -17,6 +17,7 @@ import '../../data/card_ranking.dart';
 import '../../data/cap_providers.dart' show capSnapshotProvider;
 import '../../core/engine/benefits_wallet.dart' show benefitsWallet;
 import '../../data/benefits_providers.dart' show benefitsItemsProvider;
+import 'benefits_wallet_screen.dart' show BenefitsWalletTile;
 import '../../data/card_face_summary.dart';
 import '../../data/card_glance.dart';
 import 'card_face_strip.dart';
@@ -332,6 +333,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                 cards: list,
                 onOpen: (k) => openCardDetail(context, list, list.indexOf(k)),
               ),
+              const BenefitsWalletTile(),
               const AccountsView(compact: true),
               const SpottedAccountsSection(),
               const TabbyInstalmentsSection(),

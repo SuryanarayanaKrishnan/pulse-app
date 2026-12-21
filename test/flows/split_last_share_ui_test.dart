@@ -73,7 +73,7 @@ void main() {
       await type(app, share('You'), '150');
       expect(shareOfField(tester, 'Ali'), isEmpty);
       expect(shareOfField(tester, 'Omar'), isEmpty);
-      expect(left(tester), 'AED 150.00 still to share out.');
+      expect(left(tester), 'AED 150.00 left to assign.');
 
       // One left: Omar gets the rest.
       await type(app, share('Ali'), '100');
@@ -97,7 +97,7 @@ void main() {
       // The person can type their own value for the last one; it stays.
       await type(app, share('Omar'), '100');
       expect(shareOfField(tester, 'Omar'), '100');
-      expect(left(tester), 'AED 80.00 still to share out.');
+      expect(left(tester), 'AED 80.00 left to assign.');
       await type(app, share('You'), '200');
       expect(shareOfField(tester, 'Omar'), '100');
       expect(left(tester), 'Adds up.');

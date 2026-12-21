@@ -190,7 +190,28 @@ void main() {
   });
 
   group('the logo store', () {
-    test('off by default: nothing is fetched', () async {
+    test('on by default when nothing was chosen', () async {
+      SharedPreferences.setMockInitialValues({});
+      final s = store();
+      await s.load();
+      expect(s.enabled, isTrue);
+    });
+
+    test('an old "Not now" keeps logos off: nothing is fetched', () async {
+      SharedPreferences.setMockInitialValues({
+        MerchantLogos.promptPrefsKey: true,
+      });
+      final s = store();
+      await s.load();
+      expect(s.enabled, isFalse);
+      expect(s.logoFor('talabat.com'), isNull);
+      await s.settle();
+      expect(service.asked, isEmpty);
+    });
+
+    test('turned off in Settings stays off after a restart', () async {
+      SharedPreferences.setMockInitialValues({});
+      await store().setEnabled(false);
       final s = store();
       await s.load();
       expect(s.enabled, isFalse);
@@ -299,6 +320,9 @@ void main() {
     ) async {
       final s = store();
       MerchantLogos.instance = s;
+      // Logos are on by default; start this one off so the first build
+      // does no file work inside the test's fake clock.
+      await tester.runAsync(() => s.setEnabled(false));
       await tester.pumpWidget(
         host(
           const MerchantMark(
@@ -342,13 +366,10 @@ void main() {
   });
 
   group('Everything found prompt', () {
-    test('shows once until answered, consent stays explicit', () async {
+    test('no prompt while logos are on by default', () {
       final s = store();
-      expect(s.showPrompt, isTrue);
-      expect(s.enabled, isFalse);
-      await s.dismissPrompt();
+      expect(s.enabled, isTrue);
       expect(s.showPrompt, isFalse);
-      expect(s.enabled, isFalse);
     });
 
     test('turning on answers the prompt', () async {
@@ -378,7 +399,7 @@ void main() {
       await shutDown(tester);
     });
 
-    testWidgets('with a key, Shop logos is a switch that starts off', (
+    testWidgets('with a key, Shop logos is a switch that starts on', (
       tester,
     ) async {
       final s = store();
@@ -391,11 +412,11 @@ void main() {
       await app.settle(4);
       final sw = find.byKey(const Key('settings_shop_logos_switch'));
       expect(sw, findsOneWidget);
-      expect(tester.widget<Switch>(sw).value, isFalse);
+      expect(tester.widget<Switch>(sw).value, isTrue);
       await tester.tap(sw);
       await app.settle(2);
-      expect(tester.widget<Switch>(sw).value, isTrue);
-      expect(s.enabled, isTrue);
+      expect(tester.widget<Switch>(sw).value, isFalse);
+      expect(s.enabled, isFalse);
       expect(app.errors.drain(), isEmpty);
       await shutDown(tester);
     });

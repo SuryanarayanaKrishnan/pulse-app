@@ -9,6 +9,7 @@ import 'package:pulse/core/engine/benefits_wallet.dart';
 import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/core/ai/local_model.dart';
 import 'package:pulse/core/ai/sms_fallback.dart';
+import 'package:pulse/core/source/payment_source.dart' show SourceBook;
 import 'package:pulse/data/mock_repository.dart';
 
 Assistant build(
@@ -229,6 +230,9 @@ void main() {
 }
 
 class FakeServices implements AssistantServices {
+  @override
+  Future<SourceBook> paymentSources() async => SourceBook();
+
   FakeServices({
     this.goals = const [],
     this.status = const [],

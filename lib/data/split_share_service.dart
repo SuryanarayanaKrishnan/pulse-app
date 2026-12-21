@@ -103,7 +103,8 @@ class SplitShareService {
       groupId: groupId,
       memberId: memberId,
       memberName: m.name,
-      groupName: g.name,
+      // A split with no group shows up named for you on their phone.
+      groupName: g.kind == 'direct' ? name : g.name,
     );
   }
 

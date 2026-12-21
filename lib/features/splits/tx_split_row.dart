@@ -64,7 +64,7 @@ class TxSplitRow extends ConsumerWidget {
               (e.participants.contains(m.id) || e.paidBy == m.id))
             m.name,
       ];
-      final who = others.length == 1 ? others.single : g.name;
+      final who = others.length == 1 ? others.single : g.title;
       final payer = g.member(e.paidBy)?.name ?? 'Someone';
       return ListRow(
         key: const Key('tx_split_linked'),

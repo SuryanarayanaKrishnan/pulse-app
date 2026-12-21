@@ -96,7 +96,11 @@ const subscriptionMerchants = [
   'chatgpt',
   'openai',
   'claude',
+  // Bank text "CLAUDE.AI" is shown as "Anthropic" (merchant overlay), so
+  // the key no longer holds "claude" (#494).
+  'anthropic',
   'notion',
+  'perplexity',
   'dropbox',
   'canva',
   'linkedin',

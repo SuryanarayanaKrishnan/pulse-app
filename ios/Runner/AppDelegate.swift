@@ -13,6 +13,9 @@ import workmanager_apple
     UNUserNotificationCenter.current().delegate = self
     // Daily encrypted backup (see docs/BACKUP.md; not verified without Xcode).
     WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "pulse.backup.daily", earliestBeginInSeconds: 86400)
+    // Reads connected mailboxes while closed, every 6 hours at most (#428;
+    // lib/data/mail_background.dart). iOS decides when it actually runs.
+    WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "pulse.mail.refresh", earliestBeginInSeconds: 21600)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

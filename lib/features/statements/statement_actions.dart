@@ -15,7 +15,8 @@ import '../../core/network/cloud_access.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/gmail_fill_providers.dart' show gmailFillProvider;
-import '../../data/local/device_gmail.dart' show DeviceGmail;
+import '../../data/local/device_gmail.dart'
+    show DeviceGmail, GoogleAccessDenied;
 import '../../data/providers.dart';
 import '../../data/local/statement_service.dart' show StatementUpload;
 import '../../data/local/statement_txns.dart' show StatementTxnResult;
@@ -128,6 +129,12 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
   }
 }
 
+/// Google refused the address while Pulse's Google sign-in is in testing:
+/// retrying cannot help, the address has to be added as a tester (#494).
+const gmailTesterOnlyText =
+    'Google only lets approved testers in while Pulse is in testing. '
+    'That Gmail address has to be added as a tester first.';
+
 /// Signs in to Google on this phone and starts reading the mailbox right
 /// away. False when the person closed Google's screen or it failed.
 Future<bool> _connectGmailOnDevice(
@@ -144,9 +151,19 @@ Future<bool> _connectGmailOnDevice(
     ref.invalidate(statementsProvider);
     unawaited(ref.read(gmailFillProvider.notifier).start(force: true));
     return true;
+  } on GoogleAccessDenied {
+    if (context.mounted) {
+      _toast(context, gmailTesterOnlyText);
+    }
+    return false;
   } catch (_) {
     if (context.mounted) {
-      _toast(context, 'Could not sign in to Google. Try again in a moment.');
+      _toast(
+        context,
+        'Could not sign in to Google. Try again in a moment. If Google said '
+        'the app is only for approved testers, that Gmail address has to be '
+        'added as a tester first.',
+      );
     }
     return false;
   }

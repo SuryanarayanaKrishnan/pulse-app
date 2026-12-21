@@ -11,6 +11,9 @@ enum FlowTrigger {
   /// Only after the person turns it on or starts it (a switch, a button).
   optIn('Only if you turn it on'),
 
+  /// On from the start, with a switch to turn it off.
+  onByDefault('On until you turn it off'),
+
   /// Runs by itself, but carries nothing about the person.
   automaticNoPersonalData('Automatic, nothing about you');
 
@@ -209,6 +212,7 @@ const dataFlows = <DataFlow>[
       'lib/data/local/gmail_fill.dart',
       'lib/data/local/device_gmail.dart',
       'lib/data/local/gmail_statements.dart',
+      'lib/data/mail_background.dart',
       'lib/core/engine/bank_email.dart',
     ],
   ),
@@ -307,7 +311,7 @@ const dataFlows = <DataFlow>[
   DataFlow(
     id: 'merchant_logos',
     title: 'Shop logos',
-    trigger: FlowTrigger.optIn,
+    trigger: FlowTrigger.onByDefault,
     leaves:
         'The website of a well-known shop you paid (for example '
         'carrefouruae.com), sent to Logo.dev to get its logo. Each logo is '

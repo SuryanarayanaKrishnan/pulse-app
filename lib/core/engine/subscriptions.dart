@@ -31,25 +31,83 @@ enum SubFlag {
 
   /// Another subscription does the same job ([overlapGroups]).
   overlap,
+
+  /// The next renewal will charge a different amount from the last one
+  /// (a renewal email says so, or the last two charges differ).
+  priceChange,
 }
 
-/// Services that do the same job: most people keep one of each. Matched
-/// against merchant keys, like [subscriptionMerchants]. Video is left out
-/// on purpose: two or three streaming services is a common, happy choice.
-const overlapGroups = <String, List<String>>{
-  'music': ['spotify', 'anghami', 'apple music', 'youtube music', 'deezer'],
-  'cloud storage': ['icloud', 'google one', 'dropbox', 'onedrive'],
-  'food delivery': ['talabat pro', 'deliveroo plus', 'careem plus', 'noon one'],
+/// A renewal amount this far from the last one (and at least
+/// [priceChangeMinMinor]) is a price change, not a currency wobble.
+const priceChangeMinPct = 3.0;
+const priceChangeMinMinor = 100;
+
+/// True when [now] differs from [was] enough to tell the person.
+bool priceChanged(int was, int now) {
+  if (was <= 0 || now <= 0) return false;
+  final d = (now - was).abs();
+  return d >= priceChangeMinMinor && d / was * 100 >= priceChangeMinPct;
+}
+
+/// Services that do the same job: most people keep one of each. Each
+/// service is a list of names it bills under (ChatGPT also bills as
+/// OpenAI), matched against merchant keys like [subscriptionMerchants].
+/// Video is left out on purpose: two or three streaming services is a
+/// common, happy choice.
+const overlapGroups = <String, List<List<String>>>{
+  'music': [
+    ['spotify'],
+    ['anghami'],
+    ['apple music'],
+    ['youtube music'],
+    ['deezer'],
+  ],
+  'cloud storage': [
+    ['icloud'],
+    ['google one'],
+    ['dropbox'],
+    ['onedrive'],
+  ],
+  'food delivery': [
+    ['talabat pro'],
+    ['deliveroo plus'],
+    ['careem plus'],
+    ['noon one'],
+  ],
+  'AI chat': [
+    ['chatgpt', 'openai'],
+    ['claude', 'anthropic'],
+    ['perplexity'],
+    ['copilot pro'],
+  ],
 };
 
-/// The [overlapGroups] name for [key], or null.
-String? overlapGroupOf(String seriesKey) {
+/// The [overlapGroups] (group, service) [seriesKey] belongs to, or null.
+/// The service is its first billing name.
+(String, String)? overlapServiceOf(String seriesKey) {
   final k = subMerchantKey(seriesKey);
   for (final MapEntry(:key, :value) in overlapGroups.entries) {
-    if (value.any(k.contains)) return key;
+    for (final names in value) {
+      if (names.any(k.contains)) return (key, names.first);
+    }
   }
   return null;
 }
+
+/// The [overlapGroups] name for [seriesKey], or null.
+String? overlapGroupOf(String seriesKey) => overlapServiceOf(seriesKey)?.$1;
+
+/// A stable id for a pair the watch flagged ("Keep both" remembers it):
+/// [kind] and the two names, sorted.
+String pairId(String kind, String a, String b) {
+  final ks = [a, b]..sort();
+  return '$kind:${ks.join('|')}';
+}
+
+/// The id of an overlap between two services ([overlapGroups]), by merchant
+/// so it outlives a series key that gains a price tier.
+String overlapId(String keyA, String keyB) =>
+    pairId('overlap', subMerchantKey(keyA), subMerchantKey(keyB));
 
 /// The merchant part of a series key (`netflix#55` is `netflix`).
 String subMerchantKey(String seriesKey) => seriesKey.split('#').first;
@@ -66,6 +124,7 @@ class SubCandidate {
     required this.cadence,
     required this.trialEnded,
     this.trialMinor,
+    this.previousMinor,
   });
   final String key, merchant;
   final CalDate lastOn, nextOn;
@@ -77,6 +136,10 @@ class SubCandidate {
 
   /// What the trial cost, when [trialEnded].
   final int? trialMinor;
+
+  /// The charge before the last one, when the two differ
+  /// ([priceChanged]) and it was not a trial.
+  final int? previousMinor;
 }
 
 /// Known subscription merchants that have charged once or twice lately and
@@ -124,7 +187,7 @@ List<SubCandidate> detectCandidates(
     final last = days.last;
     if (today.daysSince(last.postedOn) > newWithinDays) continue;
     var trial = false;
-    int? trialMinor;
+    int? trialMinor, previousMinor;
     var cadence = 'monthly';
     if (days.length == 2) {
       final first = days.first;
@@ -142,6 +205,9 @@ List<SubCandidate> detectCandidates(
       } else {
         continue;
       }
+      if (!trial && priceChanged(first.amountMinor, last.amountMinor)) {
+        previousMinor = first.amountMinor;
+      }
     }
     final next = advance(last.postedOn, cadence, last.postedOn.day);
     out.add(
@@ -154,6 +220,7 @@ List<SubCandidate> detectCandidates(
         cadence: cadence,
         trialEnded: trial,
         trialMinor: trialMinor,
+        previousMinor: previousMinor,
       ),
     );
   }
@@ -176,6 +243,7 @@ class SubItem {
     this.series,
     this.candidate,
     this.overlapWith,
+    this.priceWasMinor,
   });
   final String key, merchant, cadence;
   final int amountMinor;
@@ -188,26 +256,42 @@ class SubItem {
   /// With [SubFlag.overlap]: the other one ("Spotify").
   final String? overlapWith;
 
+  /// With [SubFlag.priceChange]: what it charged last time ([amountMinor]
+  /// is what the next renewal charges).
+  final int? priceWasMinor;
+
   bool get needsLook => flags.any(
     (f) =>
         f == SubFlag.priceRise ||
         f == SubFlag.trialEnded ||
         f == SubFlag.forgotten ||
-        f == SubFlag.overlap,
+        f == SubFlag.overlap ||
+        f == SubFlag.priceChange,
   );
 
-  SubItem _withOverlap(String other) => SubItem(
+  /// A copy with some fields changed.
+  SubItem copyWith({
+    int? amountMinor,
+    CalDate? nextOn,
+    List<SubFlag>? flags,
+    String? overlapWith,
+    int? priceWasMinor,
+  }) => SubItem(
     key: key,
     merchant: merchant,
     cadence: cadence,
-    amountMinor: amountMinor,
-    nextOn: nextOn,
-    flags: [...flags, SubFlag.overlap],
+    amountMinor: amountMinor ?? this.amountMinor,
+    nextOn: nextOn ?? this.nextOn,
+    flags: flags ?? this.flags,
     confirmed: confirmed,
     series: series,
     candidate: candidate,
-    overlapWith: other,
+    overlapWith: overlapWith ?? this.overlapWith,
+    priceWasMinor: priceWasMinor ?? this.priceWasMinor,
   );
+
+  SubItem _withOverlap(String other) =>
+      copyWith(flags: [...flags, SubFlag.overlap], overlapWith: other);
 
   int get monthlyMinor => monthlyCostMinor(
     series ??
@@ -252,6 +336,7 @@ SubRadar buildRadar({
   required List<SubCandidate> candidates,
   required CalDate today,
   Map<String, RecChoice> choices = const {},
+  Set<String> dismissed = const {},
 }) {
   final items = <SubItem>[];
   for (final s in series) {
@@ -284,6 +369,7 @@ SubRadar buildRadar({
     if (choice == RecChoice.ignored) continue;
     final flags = <SubFlag>[
       if (c.trialEnded) SubFlag.trialEnded else SubFlag.newSub,
+      if (c.previousMinor != null) SubFlag.priceChange,
       if (c.nextOn >= today && c.nextOn.daysSince(today) <= renewsSoonDays)
         SubFlag.renewsSoon,
     ];
@@ -297,11 +383,12 @@ SubRadar buildRadar({
         flags: flags,
         confirmed: choice == RecChoice.confirmed,
         candidate: c,
+        priceWasMinor: c.previousMinor,
       ),
     );
   }
   return SubRadar(
-    stableSorted(_overlaps(items), (a, b) {
+    stableSorted(_overlaps(items, dismissed), (a, b) {
       if (a.needsLook != b.needsLook) return a.needsLook ? -1 : 1;
       final c = a.nextOn.compareTo(b.nextOn);
       return c != 0 ? c : a.merchant.compareTo(b.merchant);
@@ -309,19 +396,26 @@ SubRadar buildRadar({
   );
 }
 
-/// [items] with [SubFlag.overlap] on each one that another in the same
-/// [overlapGroups] group does the job of (Spotify and Anghami). A pair the
-/// user confirmed both of ("Yes, this is recurring") is their answer, and is
+/// True when [a] and [b] are two different services that do the same job
+/// ([overlapGroups]) and the person has not confirmed both.
+bool overlapping(SubItem a, SubItem b) {
+  if (a.confirmed && b.confirmed) return false;
+  final sa = overlapServiceOf(a.key), sb = overlapServiceOf(b.key);
+  return sa != null && sb != null && sa.$1 == sb.$1 && sa.$2 != sb.$2;
+}
+
+/// [items] with [SubFlag.overlap] on each one that another service in the
+/// same [overlapGroups] group does the job of (Spotify and Anghami). A pair
+/// the user confirmed both of ("Yes, this is recurring"), or said "Keep
+/// both" to ([dismissed] holds its [overlapId]), is their answer, and is
 /// left alone.
-List<SubItem> _overlaps(List<SubItem> items) {
+List<SubItem> _overlaps(List<SubItem> items, Set<String> dismissed) {
   final other = <int, String>{};
   for (var i = 0; i < items.length; i++) {
     for (var j = i + 1; j < items.length; j++) {
       final a = items[i], b = items[j];
-      if (a.confirmed && b.confirmed) continue;
-      if (subMerchantKey(a.key) == subMerchantKey(b.key)) continue;
-      final group = overlapGroupOf(a.key);
-      if (group == null || group != overlapGroupOf(b.key)) continue;
+      if (!overlapping(a, b)) continue;
+      if (dismissed.contains(overlapId(a.key, b.key))) continue;
       other.putIfAbsent(i, () => b.merchant);
       other.putIfAbsent(j, () => a.merchant);
     }
@@ -339,12 +433,18 @@ class RenewalReminder {
   final DateTime at;
 }
 
-int _leadDays(SubItem i) => switch (i.cadence) {
-  'weekly' || 'fortnightly' => 0,
-  'monthly' => 2,
-  'quarterly' => 5,
-  _ => 7,
-};
+/// How many days before a renewal the heads-up comes: three by default, a
+/// week for plans billed twice a year or less often. Weekly and fortnightly
+/// plans get none (null): a nudge every week is noise.
+int? headsUpDays(String cadence) {
+  final every = customEveryDays(cadence);
+  if (every != null) return every < 28 ? null : (every >= 180 ? 7 : 3);
+  return switch (cadence) {
+    'weekly' || 'fortnightly' => null,
+    'monthly' || 'quarterly' => 3,
+    _ => 7,
+  };
+}
 
 String _when(int days) => switch (days) {
   0 => 'today',
@@ -352,21 +452,25 @@ String _when(int days) => switch (days) {
   _ => 'in $days days',
 };
 
-/// One reminder per renewal still ahead, at 9:00 a few days before (a week for
-/// yearly plans). Weekly and fortnightly plans are not worth a nudge. When
-/// the lead time has passed but the renewal has not, the reminder moves to
-/// the day itself.
+String _aed(int minor, String currency) =>
+    '$currency ${(minor / 100).toStringAsFixed(minor % 100 == 0 ? 0 : 2)}';
+
+/// One reminder per renewal still ahead, at 9:00 [headsUpDays] before.
+/// When the lead time has passed but the renewal has not, the reminder moves
+/// to the day itself. The body says what it costs and, when [cardOf] knows
+/// it, the card it will hit ("AED 22 on FAB Cashback ••4421").
 List<RenewalReminder> renewalReminders(
   SubRadar radar, {
   required CalDate today,
   required DateTime now,
   String currency = 'AED',
+  String? Function(SubItem item)? cardOf,
 }) {
   final out = <RenewalReminder>[];
   for (final i in radar.items) {
-    if (i.cadence == 'weekly' || i.cadence == 'fortnightly') continue;
+    final lead = headsUpDays(i.cadence);
+    if (lead == null) continue;
     if (i.nextOn < today) continue;
-    final lead = i.flags.contains(SubFlag.trialEnded) ? 2 : _leadDays(i);
     var at = reminderTime(i.nextOn, lead, now);
     var days = lead;
     if (at == null) {
@@ -374,19 +478,49 @@ List<RenewalReminder> renewalReminders(
       days = 0;
     }
     if (at == null) continue;
-    final amount =
-        '$currency ${(i.amountMinor / 100).toStringAsFixed(i.amountMinor % 100 == 0 ? 0 : 2)}';
-    final rise = i.flags.contains(SubFlag.priceRise)
+    final card = cardOf?.call(i);
+    final cost = i.amountMinor > 0 ? _aed(i.amountMinor, currency) : null;
+    final charge = switch ((cost, card)) {
+      (final c?, final k?) => '$c on $k.',
+      (final c?, null) => '$c.',
+      (null, final k?) => 'On $k.',
+      (null, null) => '',
+    };
+    final was = i.priceWasMinor;
+    final change = i.flags.contains(SubFlag.priceChange) && was != null
+        ? ' Last time it was ${_aed(was, currency)}.'
+        : i.flags.contains(SubFlag.priceRise)
         ? ' The price went up.'
         : '';
     out.add(
       RenewalReminder(
         i.key,
         '${i.merchant} renews ${_when(days)}',
-        '$amount. Cancel before then if you no longer use it.$rise',
+        '$charge$change Cancel before then if you no longer use it.'.trim(),
         at,
       ),
     );
   }
   return out;
 }
+
+/// The subscriptions renewing from [today] to [withinDays] ahead, soonest
+/// first: the "Upcoming renewals" section. Weekly and fortnightly plans are
+/// left out, like their reminders.
+List<SubItem> upcomingRenewals(
+  SubRadar radar, {
+  required CalDate today,
+  int withinDays = 14,
+}) => stableSorted(
+  [
+    for (final i in radar.items)
+      if (headsUpDays(i.cadence) != null &&
+          i.nextOn >= today &&
+          i.nextOn.daysSince(today) <= withinDays)
+        i,
+  ],
+  (a, b) {
+    final c = a.nextOn.compareTo(b.nextOn);
+    return c != 0 ? c : a.merchant.compareTo(b.merchant);
+  },
+);

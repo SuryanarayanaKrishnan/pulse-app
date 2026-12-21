@@ -1,0 +1,657 @@
+[
+ {
+  "id": "subscriptions-001",
+  "from": {
+   "name": "Anthropic, PBC",
+   "address": "invoice+statements+acct_MPJ0FEEUP0RS@stripe.com"
+  },
+  "subject": "Your receipt from Anthropic, PBC #1237-3492",
+  "date": "2026-09-14T10:29:00+04:00",
+  "text": "Anthropic, PBC\nReceipt from Anthropic, PBC\n$21.00\nPaid September 14, 2026\nReceipt number 1237-3492\nInvoice number J8BVFHE2-0001\nPayment method Visa - 8150\nReceipt #1237-3492\n14 SEP 2026 – 14 OCT 2026\nClaude Pro Qty 1 $20.00\nSubtotal $20.00\nTotal excluding tax $20.00\nVAT (5% on $20.00) $1.00\nTotal $21.00\nAmount paid $21.00\nIf you have any questions, contact us at support@anthropic.example.",
+  "attachments": [
+   "Receipt-1237-3492.pdf",
+   "Invoice-1237-3492.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Anthropic",
+   "amount": "21.00",
+   "currency": "USD",
+   "date": "2026-09-14"
+  }
+ },
+ {
+  "id": "subscriptions-002",
+  "from": {
+   "name": "Anthropic, PBC",
+   "address": "invoice+statements+acct_ABH7R2MM8D8J@stripe.com"
+  },
+  "subject": "Your receipt from Anthropic, PBC #3175-2140",
+  "date": "2026-11-02T20:45:00+04:00",
+  "text": "Anthropic, PBC\nReceipt from Anthropic, PBC\n$105.00\nPaid November 2, 2026\nReceipt number 3175-2140\nInvoice number ZAED34CL-0001\nPayment method Visa - 1858\nReceipt #3175-2140\n2 NOV 2026 – 2 DEC 2026\nClaude Max 5x Qty 1 $100.00\nSubtotal $100.00\nTotal excluding tax $100.00\nVAT (5% on $100.00) $5.00\nTotal $105.00\nAmount paid $105.00\nIf you have any questions, contact us at support@anthropic.example.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Anthropic, PBC</div><table><tr><td colspan=\"2\">Anthropic, PBC</td></tr><tr><td colspan=\"2\">Receipt from Anthropic, PBC</td></tr><tr><td colspan=\"2\">$105.00</td></tr><tr><td colspan=\"2\">Paid November 2, 2026</td></tr><tr><td>Receipt number</td><td style=\"text-align:right\">3175-2140</td></tr><tr><td>Invoice number</td><td style=\"text-align:right\">ZAED34CL-0001</td></tr><tr><td>Payment method</td><td style=\"text-align:right\">Visa - 1858</td></tr><tr><td colspan=\"2\">Receipt #3175-2140</td></tr><tr><td colspan=\"2\">2 NOV 2026 – 2 DEC 2026</td></tr><tr><td>Claude Max 5x</td><td style=\"text-align:right\">Qty 1\t$100.00</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">$100.00</td></tr><tr><td>Total excluding tax</td><td style=\"text-align:right\">$100.00</td></tr><tr><td>VAT (5% on $100.00)</td><td style=\"text-align:right\">$5.00</td></tr><tr><td>Total</td><td style=\"text-align:right\">$105.00</td></tr><tr><td>Amount paid</td><td style=\"text-align:right\">$105.00</td></tr><tr><td colspan=\"2\">If you have any questions, contact us at support@anthropic.example.</td></tr></table></body></html>",
+  "attachments": [
+   "Receipt-3175-2140.pdf",
+   "Invoice-3175-2140.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Anthropic",
+   "amount": "105.00",
+   "currency": "USD",
+   "date": "2026-11-02"
+  }
+ },
+ {
+  "id": "subscriptions-003",
+  "from": {
+   "name": "OpenAI, LLC",
+   "address": "invoice+statements+acct_77QQ43PJF0BE@stripe.com"
+  },
+  "subject": "Your receipt from OpenAI, LLC #2523-6778",
+  "date": "2026-10-08T08:00:00+04:00",
+  "text": "OpenAI, LLC\nReceipt from OpenAI, LLC\n$21.00\nPaid October 8, 2026\nReceipt number 2523-6778\nInvoice number C2C2Y2B4-0001\nPayment method Visa - 4490\nReceipt #2523-6778\n8 OCT 2026 – 7 NOV 2026\nChatGPT Plus Subscription Qty 1 $20.00\nSubtotal $20.00\nTotal excluding tax $20.00\nVAT (5% on $20.00) $1.00\nTotal $21.00\nAmount paid $21.00\nIf you have any questions, contact us at support@openai.example.",
+  "attachments": [
+   "Receipt-2523-6778.pdf",
+   "Invoice-2523-6778.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "OpenAI",
+   "amount": "21.00",
+   "currency": "USD",
+   "date": "2026-10-08"
+  }
+ },
+ {
+  "id": "subscriptions-004",
+  "from": {
+   "name": "OpenAI, LLC",
+   "address": "invoice+statements+acct_X73GWSQCBDBW@stripe.com"
+  },
+  "subject": "Your receipt from OpenAI, LLC #8313-6845",
+  "date": "2026-11-08T20:20:00+04:00",
+  "text": "OpenAI, LLC\nReceipt from OpenAI, LLC\n$20.00\nPaid November 8, 2026\nReceipt number 8313-6845\nInvoice number 4NC0XK9D-0001\nPayment method Visa - 6113\nReceipt #8313-6845\n8 NOV 2026 – 8 DEC 2026\nChatGPT Plus Subscription Qty 1 $20.00\nSubtotal $20.00\nTotal excluding tax $20.00\nVAT (0% on $20.00) $0.00\nTotal $20.00\nAmount paid $20.00\nIf you have any questions, contact us at support@openai.example.",
+  "attachments": [
+   "Receipt-8313-6845.pdf",
+   "Invoice-8313-6845.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "OpenAI",
+   "amount": "20.00",
+   "currency": "USD",
+   "date": "2026-11-08"
+  }
+ },
+ {
+  "id": "subscriptions-005",
+  "from": {
+   "name": "Linear Orbit, Inc.",
+   "address": "invoice+statements+acct_4LHL32735KJR@stripe.com"
+  },
+  "subject": "Your receipt from Linear Orbit, Inc. #5533-4041",
+  "date": "2026-10-21T21:03:00+04:00",
+  "text": "Linear Orbit, Inc.\nReceipt from Linear Orbit, Inc.\n$16.00\nPaid October 21, 2026\nReceipt number 5533-4041\nInvoice number K12770KH-0001\nPayment method Visa - 5486\nReceipt #5533-4041\n21 OCT 2026 – 20 NOV 2026\nLinear Standard (2 seats) Qty 1 $16.00\nSubtotal $16.00\nTotal excluding tax $16.00\nVAT (0% on $16.00) $0.00\nTotal $16.00\nAmount paid $16.00\nIf you have any questions, contact us at support@linear.example.",
+  "attachments": [
+   "Receipt-5533-4041.pdf",
+   "Invoice-5533-4041.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Linear",
+   "amount": "16.00",
+   "currency": "USD",
+   "date": "2026-10-21"
+  }
+ },
+ {
+  "id": "subscriptions-006",
+  "from": {
+   "name": "Notion Labs, Inc.",
+   "address": "invoice+statements+acct_14W0ZU7WA759@stripe.com"
+  },
+  "subject": "Your receipt from Notion Labs, Inc. #3470-9673",
+  "date": "2026-12-01T10:41:00+04:00",
+  "text": "Notion Labs, Inc.\nReceipt from Notion Labs, Inc.\n$12.60\nPaid December 1, 2026\nReceipt number 3470-9673\nInvoice number 89RX0XPF-0001\nPayment method Visa - 2549\nReceipt #3470-9673\n1 DEC 2026 – 31 DEC 2026\nNotion Plus Qty 1 $12.00\nSubtotal $12.00\nTotal excluding tax $12.00\nVAT (5% on $12.00) $0.60\nTotal $12.60\nAmount paid $12.60\nIf you have any questions, contact us at support@notion.example.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Notion Labs, Inc.</div><table><tr><td colspan=\"2\">Notion Labs, Inc.</td></tr><tr><td colspan=\"2\">Receipt from Notion Labs, Inc.</td></tr><tr><td colspan=\"2\">$12.60</td></tr><tr><td colspan=\"2\">Paid December 1, 2026</td></tr><tr><td>Receipt number</td><td style=\"text-align:right\">3470-9673</td></tr><tr><td>Invoice number</td><td style=\"text-align:right\">89RX0XPF-0001</td></tr><tr><td>Payment method</td><td style=\"text-align:right\">Visa - 2549</td></tr><tr><td colspan=\"2\">Receipt #3470-9673</td></tr><tr><td colspan=\"2\">1 DEC 2026 – 31 DEC 2026</td></tr><tr><td>Notion Plus</td><td style=\"text-align:right\">Qty 1\t$12.00</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">$12.00</td></tr><tr><td>Total excluding tax</td><td style=\"text-align:right\">$12.00</td></tr><tr><td>VAT (5% on $12.00)</td><td style=\"text-align:right\">$0.60</td></tr><tr><td>Total</td><td style=\"text-align:right\">$12.60</td></tr><tr><td>Amount paid</td><td style=\"text-align:right\">$12.60</td></tr><tr><td colspan=\"2\">If you have any questions, contact us at support@notion.example.</td></tr></table></body></html>",
+  "attachments": [
+   "Receipt-3470-9673.pdf",
+   "Invoice-3470-9673.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Notion",
+   "amount": "12.60",
+   "currency": "USD",
+   "date": "2026-12-01"
+  }
+ },
+ {
+  "id": "subscriptions-007",
+  "from": {
+   "name": "Figma, Inc.",
+   "address": "invoice+statements+acct_L9Z998MT88YV@stripe.com"
+  },
+  "subject": "Your receipt from Figma, Inc. #7586-4292",
+  "date": "2026-09-30T17:19:00+04:00",
+  "text": "Figma, Inc.\nReceipt from Figma, Inc.\n€15.00\nPaid September 30, 2026\nReceipt number 7586-4292\nInvoice number 5TF5PHC9-0001\nPayment method Visa - 1707\nReceipt #7586-4292\n30 SEP 2026 – 30 OCT 2026\nFigma Professional Qty 1 €15.00\nSubtotal €15.00\nTotal excluding tax €15.00\nVAT (0% on €15.00) €0.00\nTotal €15.00\nAmount paid €15.00\nIf you have any questions, contact us at support@figma.example.",
+  "attachments": [
+   "Receipt-7586-4292.pdf",
+   "Invoice-7586-4292.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Figma",
+   "amount": "15.00",
+   "currency": "EUR",
+   "date": "2026-09-30"
+  }
+ },
+ {
+  "id": "subscriptions-008",
+  "from": {
+   "name": "Perplexity AI, Inc.",
+   "address": "invoice+statements+acct_Z7PM152BUEPY@stripe.com"
+  },
+  "subject": "Your receipt from Perplexity AI, Inc. #6692-6582",
+  "date": "2026-11-19T17:08:00+04:00",
+  "text": "Perplexity AI, Inc.\nReceipt from Perplexity AI, Inc.\n$21.00\nPaid November 19, 2026\nReceipt number 6692-6582\nInvoice number UZAE4MC3-0001\nPayment method Visa - 5701\nReceipt #6692-6582\n19 NOV 2026 – 19 DEC 2026\nPerplexity Pro Qty 1 $20.00\nSubtotal $20.00\nTotal excluding tax $20.00\nVAT (5% on $20.00) $1.00\nTotal $21.00\nAmount paid $21.00\nIf you have any questions, contact us at support@perplexity.example.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Perplexity AI, Inc.</div><table><tr><td colspan=\"2\">Perplexity AI, Inc.</td></tr><tr><td colspan=\"2\">Receipt from Perplexity AI, Inc.</td></tr><tr><td colspan=\"2\">$21.00</td></tr><tr><td colspan=\"2\">Paid November 19, 2026</td></tr><tr><td>Receipt number</td><td style=\"text-align:right\">6692-6582</td></tr><tr><td>Invoice number</td><td style=\"text-align:right\">UZAE4MC3-0001</td></tr><tr><td>Payment method</td><td style=\"text-align:right\">Visa - 5701</td></tr><tr><td colspan=\"2\">Receipt #6692-6582</td></tr><tr><td colspan=\"2\">19 NOV 2026 – 19 DEC 2026</td></tr><tr><td>Perplexity Pro</td><td style=\"text-align:right\">Qty 1\t$20.00</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">$20.00</td></tr><tr><td>Total excluding tax</td><td style=\"text-align:right\">$20.00</td></tr><tr><td>VAT (5% on $20.00)</td><td style=\"text-align:right\">$1.00</td></tr><tr><td>Total</td><td style=\"text-align:right\">$21.00</td></tr><tr><td>Amount paid</td><td style=\"text-align:right\">$21.00</td></tr><tr><td colspan=\"2\">If you have any questions, contact us at support@perplexity.example.</td></tr></table></body></html>",
+  "attachments": [
+   "Receipt-6692-6582.pdf",
+   "Invoice-6692-6582.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Perplexity",
+   "amount": "21.00",
+   "currency": "USD",
+   "date": "2026-11-19"
+  }
+ },
+ {
+  "id": "subscriptions-009",
+  "from": {
+   "name": "OpenAI",
+   "address": "noreply@tm.openai.com"
+  },
+  "subject": "Your ChatGPT Plus subscription has renewed",
+  "date": "2026-12-08T08:38:00+04:00",
+  "text": "ChatGPT\nYour ChatGPT Plus subscription has been renewed.\nDate paid: 8 December 2026\nPlan ChatGPT Plus\nBilling period Monthly\nSubtotal USD 20.00\nVAT (5%) USD 1.00\nTotal USD 21.00\nCharged to Mastercard ending 7781.\nManage your subscription at any time in Settings.",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "OpenAI",
+   "amount": "21.00",
+   "currency": "USD",
+   "date": "2026-12-08"
+  }
+ },
+ {
+  "id": "subscriptions-010",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "Your Netflix payment receipt",
+  "date": "2026-09-05T15:35:00+04:00",
+  "text": "Hi Jon,\nThanks for being a Netflix member. Here are the details of your latest payment.\nPlan Standard\nBilling date 5 September 2026\nAmount AED 39.00 (incl. VAT)\nPayment method Visa ••••3687\nYour next billing date is 5 October 2026.\nThe Netflix team",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Netflix",
+   "amount": "39.00",
+   "currency": "AED",
+   "date": "2026-09-05"
+  }
+ },
+ {
+  "id": "subscriptions-011",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "Your Netflix payment receipt",
+  "date": "2026-10-05T21:06:00+04:00",
+  "text": "Hi Omar,\nThanks for being a Netflix member. Here are the details of your latest payment.\nPlan Standard\nBilling date 5 October 2026\nAmount AED 39.00 (incl. VAT)\nPayment method Visa ••••9521\nYour next billing date is 4 November 2026.\nThe Netflix team",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Netflix</div><table><tr><td colspan=\"2\">Hi Omar,</td></tr><tr><td colspan=\"2\">Thanks for being a Netflix member. Here are the details of your latest payment.</td></tr><tr><td>Plan</td><td style=\"text-align:right\">Standard</td></tr><tr><td>Billing date</td><td style=\"text-align:right\">5 October 2026</td></tr><tr><td>Amount</td><td style=\"text-align:right\">AED 39.00 (incl. VAT)</td></tr><tr><td>Payment method</td><td style=\"text-align:right\">Visa ••••9521</td></tr><tr><td colspan=\"2\">Your next billing date is 4 November 2026.</td></tr><tr><td colspan=\"2\">The Netflix team</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Netflix",
+   "amount": "39.00",
+   "currency": "AED",
+   "date": "2026-10-05"
+  }
+ },
+ {
+  "id": "subscriptions-012",
+  "from": {
+   "name": "Netflix",
+   "address": "info@account.netflix.com"
+  },
+  "subject": "Your Netflix payment receipt",
+  "date": "2026-11-05T17:04:00+04:00",
+  "text": "Hi Tara,\nThanks for being a Netflix member. Here are the details of your latest payment.\nPlan Premium\nBilling date 5 November 2026\nAmount AED 56.00 (incl. VAT)\nPayment method Visa ••••8181\nYour next billing date is 5 December 2026.\nThe Netflix team",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Netflix",
+   "amount": "56.00",
+   "currency": "AED",
+   "date": "2026-11-05"
+  }
+ },
+ {
+  "id": "subscriptions-013",
+  "from": {
+   "name": "Spotify",
+   "address": "no-reply@spotify.com"
+  },
+  "subject": "Your Spotify Premium receipt",
+  "date": "2026-10-17T17:30:00+04:00",
+  "text": "Spotify\nYour receipt\nDate: 17 Oct 2026\nOrder ID: ESS33YHKMZ\nSpotify Premium Individual AED 21.99\nVAT 5% included\nTotal AED 21.99\nPaid with Apple Pay\nPremium renews automatically each month.",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Spotify</div><table><tr><td colspan=\"2\">Spotify</td></tr><tr><td colspan=\"2\">Your receipt</td></tr><tr><td colspan=\"2\">Date: 17 Oct 2026</td></tr><tr><td colspan=\"2\">Order ID: ESS33YHKMZ</td></tr><tr><td>Spotify Premium Individual</td><td style=\"text-align:right\">AED 21.99</td></tr><tr><td colspan=\"2\">VAT 5% included</td></tr><tr><td>Total</td><td style=\"text-align:right\">AED 21.99</td></tr><tr><td colspan=\"2\">Paid with Apple Pay</td></tr><tr><td colspan=\"2\">Premium renews automatically each month.</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Spotify",
+   "amount": "21.99",
+   "currency": "AED",
+   "date": "2026-10-17"
+  }
+ },
+ {
+  "id": "subscriptions-014",
+  "from": {
+   "name": "Spotify",
+   "address": "no-reply@spotify.com"
+  },
+  "subject": "Your Spotify Premium receipt",
+  "date": "2026-11-17T17:02:00+04:00",
+  "text": "Spotify\nYour receipt\nDate: 17 Nov 2026\nOrder ID: T16VD7C8LJ\nSpotify Premium Individual AED 21.99\nVAT 5% included\nTotal AED 21.99\nPaid with Apple Pay\nPremium renews automatically each month.",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Spotify",
+   "amount": "21.99",
+   "currency": "AED",
+   "date": "2026-11-17"
+  }
+ },
+ {
+  "id": "subscriptions-015",
+  "from": {
+   "name": "Spotify",
+   "address": "no-reply@spotify.com"
+  },
+  "subject": "Your Spotify receipt",
+  "date": "2026-10-03T09:16:00+04:00",
+  "text": "Spotify\nThanks for your payment.\nDate: 3 Oct 2026\nPremium Family ₹179.00\nGST included\nTotal ₹179.00\nPayment: UPI",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Spotify",
+   "amount": "179.00",
+   "currency": "INR",
+   "date": "2026-10-03"
+  }
+ },
+ {
+  "id": "subscriptions-016",
+  "from": {
+   "name": "Adobe",
+   "address": "message@adobe.com"
+  },
+  "subject": "Your Adobe invoice and payment confirmation",
+  "date": "2026-11-23T17:46:00+04:00",
+  "text": "Dear Maya,\nThank you for your payment. Your Adobe plan has renewed.\nInvoice number: IAE513752690\nInvoice date: 23 Nov 2026\nCreative Cloud Photography plan (20GB) USD 9.99\nVAT (5%) USD 0.50\nTotal amount paid USD 10.49\nPayment method: Visa ending 8649",
+  "attachments": [
+   "Invoice_IAE.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Adobe",
+   "amount": "10.49",
+   "currency": "USD",
+   "date": "2026-11-23"
+  }
+ },
+ {
+  "id": "subscriptions-017",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your receipt from Apple.",
+  "date": "2026-09-27T17:13:00+04:00",
+  "text": "Apple\nReceipt\nAPPLE ID sam@example.com\nDATE 27 Sep 2026\nORDER ID MHY86ZQTD9\nDOCUMENT NO. 803005831229\nApp Store\niCloud+ 200 GB (Monthly) Renews 27 Oct 2026 AED 10.99\nSubtotal AED 10.47\nVAT charged at 5% AED 0.52\nTOTAL AED 10.99\nBilled to Apple Pay Mastercard •••• 7469",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Apple</div><table><tr><td colspan=\"2\">Apple</td></tr><tr><td colspan=\"2\">Receipt</td></tr><tr><td>APPLE ID</td><td style=\"text-align:right\">sam@example.com</td></tr><tr><td>DATE</td><td style=\"text-align:right\">27 Sep 2026</td></tr><tr><td>ORDER ID</td><td style=\"text-align:right\">MHY86ZQTD9</td></tr><tr><td>DOCUMENT NO.</td><td style=\"text-align:right\">803005831229</td></tr><tr><td colspan=\"2\">App Store</td></tr><tr><td>iCloud+ 200 GB (Monthly)</td><td style=\"text-align:right\">Renews 27 Oct 2026\tAED 10.99</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 10.47</td></tr><tr><td>VAT charged at 5%</td><td style=\"text-align:right\">AED 0.52</td></tr><tr><td>TOTAL</td><td style=\"text-align:right\">AED 10.99</td></tr><tr><td colspan=\"2\">Billed to Apple Pay Mastercard •••• 7469</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Apple",
+   "amount": "10.99",
+   "currency": "AED",
+   "date": "2026-09-27"
+  }
+ },
+ {
+  "id": "subscriptions-018",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your receipt from Apple.",
+  "date": "2026-10-27T16:37:00+04:00",
+  "text": "Apple\nReceipt\nAPPLE ID tara@example.com\nDATE 27 Oct 2026\nORDER ID MXHP5W0TJK\nDOCUMENT NO. 748963643901\nApp Store\niCloud+ 200 GB (Monthly) Renews 26 Nov 2026 AED 10.99\nSubtotal AED 10.47\nVAT charged at 5% AED 0.52\nTOTAL AED 10.99\nBilled to Apple Pay Mastercard •••• 6643",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Apple</div><table><tr><td colspan=\"2\">Apple</td></tr><tr><td colspan=\"2\">Receipt</td></tr><tr><td>APPLE ID</td><td style=\"text-align:right\">tara@example.com</td></tr><tr><td>DATE</td><td style=\"text-align:right\">27 Oct 2026</td></tr><tr><td>ORDER ID</td><td style=\"text-align:right\">MXHP5W0TJK</td></tr><tr><td>DOCUMENT NO.</td><td style=\"text-align:right\">748963643901</td></tr><tr><td colspan=\"2\">App Store</td></tr><tr><td>iCloud+ 200 GB (Monthly)</td><td style=\"text-align:right\">Renews 26 Nov 2026\tAED 10.99</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 10.47</td></tr><tr><td>VAT charged at 5%</td><td style=\"text-align:right\">AED 0.52</td></tr><tr><td>TOTAL</td><td style=\"text-align:right\">AED 10.99</td></tr><tr><td colspan=\"2\">Billed to Apple Pay Mastercard •••• 6643</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Apple",
+   "amount": "10.99",
+   "currency": "AED",
+   "date": "2026-10-27"
+  }
+ },
+ {
+  "id": "subscriptions-019",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your receipt from Apple.",
+  "date": "2026-11-12T17:04:00+04:00",
+  "text": "Apple\nReceipt\nAPPLE ID tara@example.com\nDATE 12 Nov 2026\nORDER ID MMS0KV3FEA\nDOCUMENT NO. 780810826278\nApp Store\nYouTube Premium (Monthly) Renews 12 Dec 2026 AED 26.99\nSubtotal AED 25.70\nVAT charged at 5% AED 1.29\nTOTAL AED 26.99\nBilled to Apple Pay Mastercard •••• 6353",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Apple</div><table><tr><td colspan=\"2\">Apple</td></tr><tr><td colspan=\"2\">Receipt</td></tr><tr><td>APPLE ID</td><td style=\"text-align:right\">tara@example.com</td></tr><tr><td>DATE</td><td style=\"text-align:right\">12 Nov 2026</td></tr><tr><td>ORDER ID</td><td style=\"text-align:right\">MMS0KV3FEA</td></tr><tr><td>DOCUMENT NO.</td><td style=\"text-align:right\">780810826278</td></tr><tr><td colspan=\"2\">App Store</td></tr><tr><td>YouTube Premium (Monthly)</td><td style=\"text-align:right\">Renews 12 Dec 2026\tAED 26.99</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 25.70</td></tr><tr><td>VAT charged at 5%</td><td style=\"text-align:right\">AED 1.29</td></tr><tr><td>TOTAL</td><td style=\"text-align:right\">AED 26.99</td></tr><tr><td colspan=\"2\">Billed to Apple Pay Mastercard •••• 6353</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Apple",
+   "amount": "26.99",
+   "currency": "AED",
+   "date": "2026-11-12"
+  }
+ },
+ {
+  "id": "subscriptions-020",
+  "from": {
+   "name": "Apple",
+   "address": "no_reply@email.apple.com"
+  },
+  "subject": "Your receipt from Apple.",
+  "date": "2026-12-02T15:30:00+04:00",
+  "text": "Apple\nReceipt\nAPPLE ID riya@example.com\nDATE 2 Dec 2026\nORDER ID M9DKQUWV38\nDOCUMENT NO. 544383456995\nApp Store\nApple Music Individual (Monthly) Renews 1 Jan 2027 AED 21.99\nSubtotal AED 20.94\nVAT charged at 5% AED 1.05\nTOTAL AED 21.99\nBilled to Apple Pay Mastercard •••• 1777",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Apple</div><table><tr><td colspan=\"2\">Apple</td></tr><tr><td colspan=\"2\">Receipt</td></tr><tr><td>APPLE ID</td><td style=\"text-align:right\">riya@example.com</td></tr><tr><td>DATE</td><td style=\"text-align:right\">2 Dec 2026</td></tr><tr><td>ORDER ID</td><td style=\"text-align:right\">M9DKQUWV38</td></tr><tr><td>DOCUMENT NO.</td><td style=\"text-align:right\">544383456995</td></tr><tr><td colspan=\"2\">App Store</td></tr><tr><td>Apple Music Individual (Monthly)</td><td style=\"text-align:right\">Renews 1 Jan 2027\tAED 21.99</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 20.94</td></tr><tr><td>VAT charged at 5%</td><td style=\"text-align:right\">AED 1.05</td></tr><tr><td>TOTAL</td><td style=\"text-align:right\">AED 21.99</td></tr><tr><td colspan=\"2\">Billed to Apple Pay Mastercard •••• 1777</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Apple",
+   "amount": "21.99",
+   "currency": "AED",
+   "date": "2026-12-02"
+  }
+ },
+ {
+  "id": "subscriptions-021",
+  "from": {
+   "name": "Google Play",
+   "address": "googleplay-noreply@google.com"
+  },
+  "subject": "Your Google Play Order Receipt from 14 Oct 2026",
+  "date": "2026-10-14T09:24:00+04:00",
+  "text": "Google Play\nThank you.\nYou've made a purchase from Google Play.\nOrder number: GPA.4017-2893-0391\nOrder date: 14 Oct 2026 09:24 GST\nItem Price\nYouTube Premium (YouTube) AED 26.99/month\nAuto-renewing subscription\nTax: AED 1.29\nTotal: AED 26.99/month\nPayment method: Visa-6795",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "YouTube Premium",
+   "amount": "26.99",
+   "currency": "AED",
+   "date": "2026-10-14"
+  }
+ },
+ {
+  "id": "subscriptions-022",
+  "from": {
+   "name": "Google Play",
+   "address": "googleplay-noreply@google.com"
+  },
+  "subject": "Your Google Play Order Receipt from 29 Nov 2026",
+  "date": "2026-11-29T17:21:00+04:00",
+  "text": "Google Play\nYou've renewed your subscription.\nOrder date: 29 Nov 2026\nGoogle One 2 TB (Google One) AED 36.99/month\nTotal: AED 36.99/month\nPayment method: Mastercard-8592",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Google Play</div><table><tr><td colspan=\"2\">Google Play</td></tr><tr><td colspan=\"2\">You've renewed your subscription.</td></tr><tr><td colspan=\"2\">Order date: 29 Nov 2026</td></tr><tr><td>Google One 2 TB (Google One)</td><td style=\"text-align:right\">AED 36.99/month</td></tr><tr><td colspan=\"2\">Total: AED 36.99/month</td></tr><tr><td colspan=\"2\">Payment method: Mastercard-8592</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Google One",
+   "amount": "36.99",
+   "currency": "AED",
+   "date": "2026-11-29"
+  }
+ },
+ {
+  "id": "subscriptions-023",
+  "from": {
+   "name": "Setnote via Paddle",
+   "address": "help@paddle.com"
+  },
+  "subject": "Your Setnote receipt",
+  "date": "2026-10-11T11:38:00+04:00",
+  "text": "Thanks for your purchase from Setnote\nOrder 056089616\nDate: 11/10/2026\nSetnote Pro - Annual $49.00\nTax $2.45\nTotal paid $51.45\nPaddle.com is the Merchant of Record for this order. Your bank statement will show PADDLE.NET* SETNOTE",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Setnote via Paddle</div><table><tr><td colspan=\"2\">Thanks for your purchase from Setnote</td></tr><tr><td colspan=\"2\">Order 056089616</td></tr><tr><td colspan=\"2\">Date: 11/10/2026</td></tr><tr><td>Setnote Pro - Annual</td><td style=\"text-align:right\">$49.00</td></tr><tr><td>Tax</td><td style=\"text-align:right\">$2.45</td></tr><tr><td>Total paid</td><td style=\"text-align:right\">$51.45</td></tr><tr><td colspan=\"2\">Paddle.com is the Merchant of Record for this order. Your bank statement will show PADDLE.NET* SETNOTE</td></tr></table></body></html>",
+  "attachments": [
+   "receipt.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Setnote",
+   "amount": "51.45",
+   "currency": "USD",
+   "date": "2026-10-11"
+  }
+ },
+ {
+  "id": "subscriptions-024",
+  "from": {
+   "name": "Clipwise via Paddle",
+   "address": "help@paddle.com"
+  },
+  "subject": "Your Clipwise receipt",
+  "date": "2026-11-04T07:20:00+04:00",
+  "text": "Thanks for your purchase from Clipwise\nOrder 686382763\nDate: 04/11/2026\nClipwise Monthly 8,00 €\nMwSt. 1,68 €\nTotal paid 9,68 €\nPaddle.com is the Merchant of Record for this order. Your bank statement will show PADDLE.NET* CLIPWISE",
+  "attachments": [
+   "receipt.pdf"
+  ],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Clipwise",
+   "amount": "9.68",
+   "currency": "EUR",
+   "date": "2026-11-04"
+  }
+ },
+ {
+  "id": "subscriptions-025",
+  "from": {
+   "name": "Tesla",
+   "address": "no-reply@tesla.com"
+  },
+  "subject": "Your Tesla Premium Connectivity receipt",
+  "date": "2026-09-19T18:25:00+04:00",
+  "text": "TESLA\nPremium Connectivity\nThank you for your payment, Jon.\nTransaction date 19 September 2026\nVehicle Model 3 (VIN ending 7489)\nSubscription Premium Connectivity (Monthly)\nAmount AED 35.00\nVAT AED 1.75\nTotal AED 36.75\nYour subscription renews monthly until cancelled.",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Tesla",
+   "amount": "36.75",
+   "currency": "AED",
+   "date": "2026-09-19"
+  }
+ },
+ {
+  "id": "subscriptions-026",
+  "from": {
+   "name": "Tesla",
+   "address": "no-reply@tesla.com"
+  },
+  "subject": "Your Tesla Premium Connectivity receipt",
+  "date": "2026-11-19T16:58:00+04:00",
+  "text": "TESLA\nPremium Connectivity\nThank you for your payment, Riya.\nTransaction date 19 November 2026\nVehicle Model 3 (VIN ending 1372)\nSubscription Premium Connectivity (Monthly)\nAmount AED 35.00\nVAT AED 1.75\nTotal AED 36.75\nYour subscription renews monthly until cancelled.",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Tesla",
+   "amount": "36.75",
+   "currency": "AED",
+   "date": "2026-11-19"
+  }
+ },
+ {
+  "id": "subscriptions-027",
+  "from": {
+   "name": "Microsoft",
+   "address": "microsoft-noreply@microsoft.com"
+  },
+  "subject": "Your Microsoft order has been processed",
+  "date": "2026-10-30T15:23:00+04:00",
+  "text": "Microsoft\nThanks for your subscription renewal\nOrder date: 30/10/2026\nMicrosoft 365 Family AED 359.00 / year\nTax AED 17.95\nTotal AED 376.95\nBilled to: Visa **1868",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Microsoft",
+   "amount": "376.95",
+   "currency": "AED",
+   "date": "2026-10-30"
+  }
+ },
+ {
+  "id": "subscriptions-028",
+  "from": {
+   "name": "Careem",
+   "address": "no-reply@careem.com"
+  },
+  "subject": "Careem Plus renewed",
+  "date": "2026-10-01T18:59:00+04:00",
+  "text": "Hi Tara,\nYour Careem Plus monthly membership has been renewed.\nPayment date: 1 Oct 2026\nPlan Careem Plus monthly membership\nAmount charged AED 19.00\nCard •••• 1767\nNext renewal: 31 Oct 2026\nتم تجديد اشتراكك بنجاح",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Careem</div><table><tr><td colspan=\"2\">Hi Tara,</td></tr><tr><td colspan=\"2\">Your Careem Plus monthly membership has been renewed.</td></tr><tr><td colspan=\"2\">Payment date: 1 Oct 2026</td></tr><tr><td>Plan</td><td style=\"text-align:right\">Careem Plus monthly membership</td></tr><tr><td>Amount charged</td><td style=\"text-align:right\">AED 19.00</td></tr><tr><td>Card</td><td style=\"text-align:right\">•••• 1767</td></tr><tr><td colspan=\"2\">Next renewal: 31 Oct 2026</td></tr><tr><td colspan=\"2\">تم تجديد اشتراكك بنجاح</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Careem",
+   "amount": "19.00",
+   "currency": "AED",
+   "date": "2026-10-01"
+  }
+ },
+ {
+  "id": "subscriptions-029",
+  "from": {
+   "name": "talabat",
+   "address": "no-reply@talabat.com"
+  },
+  "subject": "Your talabat pro membership is renewed",
+  "date": "2026-11-06T07:08:00+04:00",
+  "text": "Hi Maya,\nYour talabat pro monthly has been renewed.\nPayment date: 6 Nov 2026\nPlan talabat pro monthly\nAmount charged AED 24.00\nCard •••• 2937\nNext renewal: 6 Dec 2026\nتم تجديد اشتراكك بنجاح",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "talabat",
+   "amount": "24.00",
+   "currency": "AED",
+   "date": "2026-11-06"
+  }
+ },
+ {
+  "id": "subscriptions-030",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "prime@amazon.ae"
+  },
+  "subject": "Your Prime membership payment receipt",
+  "date": "2026-10-26T17:38:00+04:00",
+  "text": "Hi Maya,\nYour Amazon Prime monthly membership has been renewed.\nPayment date: 26 Oct 2026\nPlan Amazon Prime monthly membership\nAmount charged AED 16.00\nCard •••• 0397\nNext renewal: 25 Nov 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Amazon",
+   "amount": "16.00",
+   "currency": "AED",
+   "date": "2026-10-26"
+  }
+ },
+ {
+  "id": "subscriptions-031",
+  "from": {
+   "name": "SHAHID",
+   "address": "billing@shahid.net"
+  },
+  "subject": "Shahid VIP subscription renewal",
+  "date": "2026-11-15T12:18:00+04:00",
+  "text": "Hi Alex,\nYour VIP | Big Time has been renewed.\nPayment date: 15 Nov 2026\nPlan VIP | Big Time\nAmount charged AED 29.99\nCard •••• 3494\nNext renewal: 15 Dec 2026",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Shahid",
+   "amount": "29.99",
+   "currency": "AED",
+   "date": "2026-11-15"
+  }
+ },
+ {
+  "id": "subscriptions-032",
+  "from": {
+   "name": "OSN+",
+   "address": "noreply@osnplus.com"
+  },
+  "subject": "Payment successful - OSN+",
+  "date": "2026-12-03T15:34:00+04:00",
+  "text": "Hi Maya,\nYour OSN+ Monthly has been renewed.\nPayment date: 3 Dec 2026\nPlan OSN+ Monthly\nAmount charged AED 35.00\nCard •••• 3360\nNext renewal: 2 Jan 2027",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "OSN+",
+   "amount": "35.00",
+   "currency": "AED",
+   "date": "2026-12-03"
+  }
+ },
+ {
+  "id": "subscriptions-033",
+  "from": {
+   "name": "Pixelforge Billing",
+   "address": "billing@pixelforge.example"
+  },
+  "subject": "Pixelforge subscription payment receipt",
+  "date": "2026-11-27T18:32:00+04:00",
+  "text": "Thanks for subscribing to Pixelforge.\nBilling date: 27 November 2026\nBasic Plan - monthly: USD 10.00 + VAT\nVAT 5%: USD 0.50\nAmount charged: USD 10.50\nCard ending 4410",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Pixelforge Billing</div><table><tr><td colspan=\"2\">Thanks for subscribing to Pixelforge.</td></tr><tr><td colspan=\"2\">Billing date: 27 November 2026</td></tr><tr><td colspan=\"2\">Basic Plan - monthly: USD 10.00 + VAT</td></tr><tr><td colspan=\"2\">VAT 5%: USD 0.50</td></tr><tr><td colspan=\"2\">Amount charged: USD 10.50</td></tr><tr><td colspan=\"2\">Card ending 4410</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "Pixelforge",
+   "amount": "10.50",
+   "currency": "USD",
+   "date": "2026-11-27"
+  }
+ },
+ {
+  "id": "subscriptions-034",
+  "from": {
+   "name": "OSN+",
+   "address": "billing@osnplus.com"
+  },
+  "subject": "OSN+ subscription renewed",
+  "date": "2026-11-18T06:00:00+04:00",
+  "text": "Your OSN+ subscription has been renewed.\nAmount: 35.00 AED + VAT 1.75 AED = 36.75 AED\nRenewal date: 18-11-2026\nPayment: Visa ****9021",
+  "attachments": [],
+  "expect": {
+   "kind": "subscription_renewal",
+   "merchant": "OSN+",
+   "amount": "36.75",
+   "currency": "AED",
+   "date": "2026-11-18"
+  }
+ }
+]

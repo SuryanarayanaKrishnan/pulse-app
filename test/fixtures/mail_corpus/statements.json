@@ -1,0 +1,146 @@
+[
+ {
+  "id": "statements-001",
+  "from": {
+   "name": "Emirates NBD",
+   "address": "statement@emiratesnbd.com"
+  },
+  "subject": "Emirates NBD statement for Visa Platinum credit card ending with 6614",
+  "date": "2026-11-22T21:14:00+04:00",
+  "text": "Dear Customer,\nYour credit card statement is ready.\nStatement date: 22/11/2026\nStatement balance: AED 4,512.30\nMinimum amount due: AED 225.62\nPayment due date: 17/12/2026\nYour statement is attached as a password-protected PDF.",
+  "attachments": [
+   "4111-XXXX-XXXX-6614_22112026.pdf"
+  ],
+  "expect": {
+   "kind": "statement",
+   "merchant": "Emirates NBD",
+   "amount": "4512.30",
+   "currency": "AED",
+   "date": "2026-11-22",
+   "due_date": "2026-12-17"
+  }
+ },
+ {
+  "id": "statements-002",
+  "from": {
+   "name": "Tabby",
+   "address": "notifications@tabby.ai"
+  },
+  "subject": "Your Tabby Card statement is here",
+  "date": "2026-11-20T20:49:00+04:00",
+  "text": "Your statement for 20 Oct — 19 Nov · Due on 9 December\nStatement amount 1,284.60\nMinimum payment 128.46\nAutopay is on via Apple Pay.",
+  "attachments": [
+   "TabbyCard_Statement_2026-11_TC-2026-11-0042.pdf"
+  ],
+  "expect": {
+   "kind": "statement",
+   "merchant": "Tabby",
+   "amount": "1284.60",
+   "currency": "AED",
+   "date": "2026-11-20",
+   "due_date": "2026-12-09"
+  }
+ },
+ {
+  "id": "statements-003",
+  "from": {
+   "name": "Sharjah Islamic Bank",
+   "address": "e-statement@sib.ae"
+  },
+  "subject": "Bank Statement from 26-OCT-2026 to 25-NOV-2026 for Covered Card No.411111XXXXXX5108",
+  "date": "2026-11-25T19:33:00+04:00",
+  "text": "Dear Valued Customer,\nPlease find attached your card statement.\nTotal amount due: AED 2,987.15\nMinimum payment: AED 149.36\nDue date: 19 Dec 2026",
+  "attachments": [
+   "SIB_estatement_XXXX5108_25-11-26.pdf"
+  ],
+  "expect": {
+   "kind": "statement",
+   "merchant": "Sharjah Islamic Bank",
+   "amount": "2987.15",
+   "currency": "AED",
+   "date": "2026-11-25",
+   "due_date": "2026-12-19"
+  }
+ },
+ {
+  "id": "statements-004",
+  "from": {
+   "name": "Emirates Islamic",
+   "address": "Estatement@emiratesislamic.ae"
+  },
+  "subject": "Statement of your Emirates Islamic Credit Card",
+  "date": "2026-10-28T17:45:00+04:00",
+  "text": "Dear Customer,\nYour Emirates Islamic credit card statement for October 2026 is attached.\nOutstanding balance: AED 6,104.00\nMinimum due: AED 305.20\nPlease pay by 22 November 2026",
+  "attachments": [
+   "SKYWARDS CREDIT CARD_Oct_2026.pdf"
+  ],
+  "expect": {
+   "kind": "statement",
+   "merchant": "Emirates Islamic",
+   "amount": "6104.00",
+   "currency": "AED",
+   "date": "2026-10-28",
+   "due_date": "2026-11-22"
+  }
+ },
+ {
+  "id": "statements-005",
+  "from": {
+   "name": "Amex",
+   "address": "americanexpress@welcome.americanexpress.com"
+  },
+  "subject": "Your American Express statement is now available",
+  "date": "2026-11-05T08:10:00+04:00",
+  "text": "Your latest statement is available.\nStatement balance: AED 3,302.75\nMinimum payment due: AED 165.14\nPayment due date: 25 Nov 2026\nLog in to view your statement.",
+  "attachments": [],
+  "expect": {
+   "kind": "statement",
+   "merchant": "American Express",
+   "amount": "3302.75",
+   "currency": "AED",
+   "date": "2026-11-05",
+   "due_date": "2026-11-25"
+  }
+ },
+ {
+  "id": "statements-006",
+  "from": {
+   "name": "Mashreq",
+   "address": "mashreqstatements@mashreq.com"
+  },
+  "subject": "Your Mashreq Credit Card Statement",
+  "date": "2026-12-02T16:16:00+04:00",
+  "text": "Dear Customer,\nYour Mashreq Cashback Card statement is ready.\nTotal amount due AED 1,950.40\nMinimum amount due AED 97.52\nDue date 20/12/2026",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Mashreq</div><table><tr><td colspan=\"2\">Dear Customer,</td></tr><tr><td colspan=\"2\">Your Mashreq Cashback Card statement is ready.</td></tr><tr><td colspan=\"2\">Total amount due AED 1,950.40</td></tr><tr><td colspan=\"2\">Minimum amount due AED 97.52</td></tr><tr><td colspan=\"2\">Due date 20/12/2026</td></tr></table></body></html>",
+  "attachments": [
+   "MASHREQ_CARD_eSTATEMENT.pdf"
+  ],
+  "expect": {
+   "kind": "statement",
+   "merchant": "Mashreq",
+   "amount": "1950.40",
+   "currency": "AED",
+   "date": "2026-12-02",
+   "due_date": "2026-12-20"
+  }
+ },
+ {
+  "id": "statements-007",
+  "from": {
+   "name": "Tamara",
+   "address": "hello@tamara.co"
+  },
+  "subject": "Your Tamara monthly summary",
+  "date": "2026-12-01T09:00:00+04:00",
+  "text": "Here is your Tamara summary for November.\nPurchases this month: 3\nTotal due: AED 412.20\nDue date: 10 Jan 2027\nAutopay is on.",
+  "attachments": [],
+  "expect": {
+   "kind": "statement",
+   "merchant": "Tamara",
+   "amount": "412.20",
+   "currency": "AED",
+   "date": "2026-12-01",
+   "due_date": "2027-01-10"
+  }
+ }
+]

@@ -3,12 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
+import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../assistant/assistant_sheet.dart' show showAssistant;
 import '../coach/coach.dart';
+import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../transactions/tx_detail_sheet.dart';
+import '../wallet/add_sheets.dart' show AddCardSheet;
 import 'feature_catalog.dart';
 
 /// Search: one field for every screen and setting, plus your cards and your
@@ -46,12 +50,36 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
   void _open(PulseFeature f) {
     // The sheet sits on the root navigator; close it, then go.
     final router = GoRouter.of(context);
-    Navigator.of(context).pop();
+    final nav = Navigator.of(context);
+    nav.pop();
+    final action = f.action;
+    if (action != null) {
+      _run(nav.context, action);
+      return;
+    }
     // A tab is switched to, not stacked on top of itself.
     if (_tabRoutes.contains(f.route)) {
       router.go(f.route);
     } else {
       router.push(f.route);
+    }
+  }
+
+  /// A sheet feature opens where the + button would open it.
+  void _run(BuildContext root, FeatureAction action) {
+    switch (action) {
+      case FeatureAction.askPulse:
+        showAssistant(root);
+      case FeatureAction.quickAdd:
+        if (demoTakesOver(root, DemoAction.addPayment)) return;
+        showPulseSheet<void>(root, builder: (_) => const AddManualTxSheet());
+      case FeatureAction.scanCard:
+        if (demoTakesOver(root, DemoAction.cards)) return;
+        showPulseSheet<void>(
+          root,
+          full: true,
+          builder: (_) => const AddCardSheet(),
+        );
     }
   }
 
@@ -169,6 +197,7 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
                     leading: IconWell(f.icon, color: c.calm),
                     title: f.title,
                     subtitle: f.subtitle,
+                    trailing: f.isNew ? NewMark(key: Key('new-${f.id}')) : null,
                     chevron: true,
                     onTap: () => _open(f),
                   ),
@@ -205,12 +234,9 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
                 for (final t in spend)
                   ListRow(
                     key: Key('search-tx-${t.id}'),
-                    leading: IconWell(
-                      Icons.receipt_long_outlined,
-                      color: c.calm,
-                    ),
+                    leading: MerchantMark.forTx(t),
                     title: t.merchant,
-                    subtitle: t.accountLabel,
+                    subtitle: sourceOfTx(ref, t).label,
                     chevron: true,
                     onTap: () => _openTx(t),
                   ),
@@ -234,3 +260,29 @@ Widget _groupLabel(BuildContext context, String text) => Padding(
     ),
   ),
 );
+
+/// The small "New" beside a feature added in the last two builds.
+class NewMark extends StatelessWidget {
+  const NewMark({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Semantics(
+      label: 'New',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: c.accent.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(Radii.pill),
+        ),
+        child: Text(
+          'New',
+          style: context.tt.labelSmall!.copyWith(
+            color: c.accent,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}

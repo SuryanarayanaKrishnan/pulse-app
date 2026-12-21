@@ -50,9 +50,12 @@ import 'found_missed_data.dart';
 import '../../core/engine/found_missed.dart' show FoundMissed;
 import 'month_review_data.dart';
 import '../../core/engine/month_review.dart' show MonthReview;
+import '../../core/source/payment_source.dart'
+    show SourceBook, isPayLaterIssuer, sourceBankName, sourceCardName;
 import 'catalog_service.dart';
 import 'database.dart';
 import 'own_transfers_store.dart';
+import 'tabby_instalments_store.dart' show loadInstalmentPlans;
 import '../../core/engine/own_transfers.dart'
     show cardBillTag, handPaidWindow, origCategoryTagPrefix, ownTransferTag;
 import 'ids.dart';
@@ -111,7 +114,8 @@ class LocalPulseRepository
         NetWorthHistorySource,
         CapSource,
         CapShareSettings,
-        SplitLedger {
+        SplitLedger,
+        SplitPeopleLedger {
   LocalPulseRepository({
     required this.db,
     required this.catalog,
@@ -1592,6 +1596,7 @@ class LocalPulseRepository
 
     final byMerchant = <String, (SpendCategory, int, int)>{};
     final byCard = <String, double>{}, byAccount = <String, double>{};
+    final sourceLabels = <String, String>{};
     for (final t in spend) {
       final tx = _toTx(t, accounts, cats);
       final cur = byMerchant[tx.merchant];
@@ -1603,7 +1608,9 @@ class LocalPulseRepository
       final target = accounts[t.accountId]?.type == 'credit_card'
           ? byCard
           : byAccount;
-      target[tx.accountLabel] = (target[tx.accountLabel] ?? 0) + tx.amount;
+      // By account id; the screen names it with the one resolver (#512).
+      target[t.accountId] = (target[t.accountId] ?? 0) + tx.amount;
+      sourceLabels[t.accountId] = tx.accountLabel;
     }
     final merchants = [
       for (final e in byMerchant.entries)
@@ -1625,6 +1632,7 @@ class LocalPulseRepository
       topMerchants: merchants.take(5).toList(),
       byCard: byCard,
       byAccount: byAccount,
+      sourceLabels: sourceLabels,
       autoCaptured: spend.where((t) => txSourceFor(t.source).automatic).length,
       manual: spend.where((t) => !txSourceFor(t.source).automatic).length,
       spentToday: _aed(
@@ -2468,11 +2476,8 @@ class LocalPulseRepository
       out.add(
         BankAccount(
           id: a.id,
-          bank:
-              a.institution ?? (kind == BankAccountKind.cash ? 'Cash' : a.name),
-          name: a.institution == null
-              ? (kind == BankAccountKind.cash ? 'On hand' : kind.label)
-              : a.name,
+          bank: _bankAndName(a).$1,
+          name: _bankAndName(a).$2,
           kind: kind,
           last4: a.last4,
           balance: _aed(await _balance(a)),
@@ -2690,18 +2695,119 @@ class LocalPulseRepository
         ),
       );
     }
+    // Named by the one source rule (#512), so a card or account reads the
+    // same here as on every screen ("Tabby Card", not "Tabby Tabby Card").
+    final names = <String, String>{
+      for (final a in accounts) a.id: _sourceName(a),
+      for (final c in cards) c.account.id: _ownedCardName(c),
+    };
+    final payers = await _cardPayers(cards);
+    final plans = await loadInstalmentPlans(db);
     for (final c in cards) {
       final owed = await _owed(c.account);
+      // A pay-later card is paid by its plans' card first (#506), the same
+      // answer its payments show.
+      final planPayer = isPayLaterIssuer(c.catalog.issuer)
+          ? SourceBook.payLaterPayerId(
+              plans,
+              c.account.id,
+              known: names.containsKey,
+            )
+          : null;
+      final payer = names[planPayer ?? payers[c.account.id]];
       if (owed > 0)
         out.add(
           Asset(
             id: 'card:${c.account.id}',
-            name: c.title,
+            name: _ownedCardName(c),
             kind: AssetKind.liability,
             value: _aed(owed),
-            note: 'Card balance',
+            note: payer == null ? 'Card balance' : 'Paid with $payer',
           ),
         );
+    }
+    // Pay-later plans: the debt is with Tabby, once, for what is still
+    // unpaid. An instalment already paid from a card is that card's
+    // balance now, so it is not counted here as well.
+    for (final p in plans) {
+      if (p.remainingMinor <= 0) continue;
+      final payer = names[p.paidWithCardId];
+      out.add(
+        Asset(
+          id: 'bnpl:${p.id}',
+          name: p.merchant.toLowerCase() == 'tabby'
+              ? 'Tabby'
+              : 'Tabby · ${p.merchant}',
+          kind: AssetKind.liability,
+          value: _aed(p.remainingMinor),
+          note: payer == null ? 'Pay later' : 'Paid with $payer',
+        ),
+      );
+    }
+    return out;
+  }
+
+  static String _ownedCardName(OwnedCard c) => sourceCardName(
+    nickname: c.user.nickname,
+    issuer: c.catalog.issuer,
+    name: c.catalog.name,
+  );
+
+  /// A bank account, wallet or cash pot named as the source resolver names
+  /// the [BankAccount] built from it (#512).
+  static String _sourceName(AccountRow a) {
+    final (bank, name) = _bankAndName(a);
+    return _accountKind(a) == BankAccountKind.cash
+        ? 'Cash'
+        : sourceBankName(bank: bank, name: name);
+  }
+
+  /// The bank and account name a [BankAccount] shows for [a].
+  static (String, String) _bankAndName(AccountRow a) {
+    final kind = _accountKind(a);
+    return (
+      a.institution ?? (kind == BankAccountKind.cash ? 'Cash' : a.name),
+      a.institution == null
+          ? (kind == BankAccountKind.cash ? 'On hand' : kind.label)
+          : a.name,
+    );
+  }
+
+  /// For each card, the other card that last paid its bill (SIB paying
+  /// Tabby): a payment from another of the person's cards, already seen as
+  /// money between their own cards, that names this card's issuer.
+  Future<Map<String, String>> _cardPayers(List<OwnedCard> cards) async {
+    if (cards.length < 2) return const {};
+    final ids = [for (final c in cards) c.account.id];
+    final paid =
+        await (db.select(db.transactions)
+              ..where(
+                (t) =>
+                    t.deletedAt.isNull() &
+                    t.direction.equals('debit') &
+                    t.accountId.isIn(ids) &
+                    t.tags.like('%"$ownTransferTag"%'),
+              )
+              ..orderBy([(t) => OrderingTerm.desc(t.postedAt)]))
+            .get();
+    final out = <String, String>{};
+    for (final c in cards) {
+      final word = c.catalog.issuer.trim().split(RegExp(r'\s+')).first;
+      if (word.length < 3) continue;
+      final named = RegExp(
+        '\\b${RegExp.escape(word)}\\b',
+        caseSensitive: false,
+      );
+      for (final t in paid) {
+        if (t.accountId == c.account.id) continue;
+        if (!named.hasMatch(
+          '${t.merchantRaw ?? ''} ${t.merchantNormalized ?? ''}',
+        )) {
+          continue;
+        }
+        out[c.account.id] = t.accountId;
+        break;
+      }
     }
     return out;
   }
@@ -3563,6 +3669,37 @@ class LocalPulseRepository
             );
       }
     }
+  }
+
+  // ---- people you split with ------------------------------------------------
+
+  @override
+  Future<List<Friend>> splitFriends() => _splits.people();
+
+  @override
+  Future<Friend> addSplitFriend(String name, {String? phone}) =>
+      _splits.findOrAddPerson(name, phone: phone);
+
+  @override
+  Future<void> renameSplitFriend(String personId, String name) =>
+      _splits.renamePerson(personId, name);
+
+  @override
+  Future<SplitGroup> directSplitWith(List<String> personIds) =>
+      _splits.directGroupFor(personIds);
+
+  @override
+  Future<Member> addFriendToGroup(String groupId, String personId) async {
+    final g = await _splits.group(groupId);
+    final there = g.members.where((m) => m.personId == personId).firstOrNull;
+    if (there != null) return there;
+    final f = (await _splits.people()).firstWhere((p) => p.id == personId);
+    return _splits.addMember(
+      groupId,
+      name: f.name,
+      phone: f.phone,
+      personId: f.id,
+    );
   }
 
   @override

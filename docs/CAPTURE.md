@@ -60,6 +60,13 @@ open, at most every 3 hours (`gmailRefillEvery`).
 * **History is quiet:** backfilled rows (`IngestInput.historic`) never pop a "Logged" banner.
 * **Idempotent:** every message has a stable id (`gmail:<id>`); a re-read or a crash half-way adds nothing. The
   "read up to" mark (`gmail.filled.<email>`) lives in the ledger DB, so a restored phone carries on from there.
+* **12-month look-back (#428):** after the recent six months, the same fill reads the rest of the year
+  (`GmailLookback`, `bankAlertQuery(after, before:)`) on what is left of the 3,000-message budget. The mark
+  `gmail.lookback.<email>` is the oldest day read to the end; a mailbox with more history goes further back on each
+  fill. Mailboxes connected earlier read only the older half, once. The fill screen shows how far back it has read.
+* **Background read (#428):** while a mailbox is connected, `pulse.mail.refresh` (WorkManager on Android: network
+  and battery-not-low; BGAppRefresh on iOS, when iOS allows) runs the same incremental fill every 6 hours at most,
+  then the receipt scan (`lib/data/mail_background.dart`). The 3-hour throttle still applies.
 
 ### Which source wins (one purchase, one row)
 

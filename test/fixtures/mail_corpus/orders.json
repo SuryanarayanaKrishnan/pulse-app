@@ -1,0 +1,442 @@
+[
+ {
+  "id": "orders-001",
+  "from": {
+   "name": "noon",
+   "address": "support@noon.com"
+  },
+  "subject": "Thank you for your order!",
+  "date": "2026-11-17T17:34:00+04:00",
+  "text": "Your noon order is confirmed!\nHi Alex,\nYour order, NAEIFZVDJ8XVYG8, is being processed.\nOrder date: 17 Nov 2026\nSubtotal (4 items) AED 329.95\nShipping fee FREE\nTotal paid (inc. VAT) AED 329.95\nENBD noon One Visa Card\nCashback earned AED 16.50",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "noon",
+   "amount": "329.95",
+   "currency": "AED",
+   "date": "2026-11-17"
+  }
+ },
+ {
+  "id": "orders-002",
+  "from": {
+   "name": "noon",
+   "address": "support@noon.com"
+  },
+  "subject": "Thank you for your order!",
+  "date": "2026-10-06T09:14:00+04:00",
+  "text": "Your noon order is confirmed!\nHi Lina,\nYour order, NAEIEXUN1Y3XDQS, is being processed.\nOrder date: 6 Oct 2026\nSubtotal (1 items) AED 386.88\nShipping fee FREE\nTotal paid (inc. VAT) AED 386.88\nENBD noon One Visa Card\nCashback earned AED 19.34",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "noon",
+   "amount": "386.88",
+   "currency": "AED",
+   "date": "2026-10-06"
+  }
+ },
+ {
+  "id": "orders-003",
+  "from": {
+   "name": "noon",
+   "address": "support@noon.com"
+  },
+  "subject": "Thank you for your order!",
+  "date": "2026-11-10T20:16:00+04:00",
+  "text": "Your noon order is confirmed!\nHi Omar,\nYour order, NAEID81T62R4NAP, is being processed.\nOrder date: 10 Nov 2026\nSubtotal (4 items) AED 437.20\nShipping fee AED 9.00\nTotal paid (inc. VAT) AED 446.20\nENBD noon One Visa Card\nCashback earned AED 22.31",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "noon",
+   "amount": "446.20",
+   "currency": "AED",
+   "date": "2026-11-10"
+  }
+ },
+ {
+  "id": "orders-004",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "auto-confirm@amazon.ae"
+  },
+  "subject": "Your Amazon.ae order of Running Socks (3 pairs) and more",
+  "date": "2026-12-10T20:45:00+04:00",
+  "text": "Hello Tara,\nThank you for shopping with us. We'll send a confirmation when your items ship.\nOrder #654-5660828-1332532\nPlaced on 10 December 2026\nRunning Socks (3 pairs) AED 140.28\nUSB-C Cable 2m AED 95.05\nPhone Case AED 54.47\nItem Subtotal: AED 289.80\nShipping & Handling: AED 0.00\nOrder Total: AED 289.80",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Amazon.ae</div><table><tr><td colspan=\"2\">Hello Tara,</td></tr><tr><td colspan=\"2\">Thank you for shopping with us. We'll send a confirmation when your items ship.</td></tr><tr><td colspan=\"2\">Order #654-5660828-1332532</td></tr><tr><td colspan=\"2\">Placed on 10 December 2026</td></tr><tr><td>Running Socks (3 pairs)</td><td style=\"text-align:right\">AED 140.28</td></tr><tr><td>USB-C Cable 2m</td><td style=\"text-align:right\">AED 95.05</td></tr><tr><td>Phone Case</td><td style=\"text-align:right\">AED 54.47</td></tr><tr><td>Item Subtotal:</td><td style=\"text-align:right\">AED 289.80</td></tr><tr><td>Shipping &amp; Handling:</td><td style=\"text-align:right\">AED 0.00</td></tr><tr><td>Order Total:</td><td style=\"text-align:right\">AED 289.80</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Amazon",
+   "amount": "289.80",
+   "currency": "AED",
+   "date": "2026-12-10"
+  }
+ },
+ {
+  "id": "orders-005",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "auto-confirm@amazon.ae"
+  },
+  "subject": "Your Amazon.ae order of Phone Case",
+  "date": "2026-11-09T19:10:00+04:00",
+  "text": "Hello Dev,\nThank you for shopping with us. We'll send a confirmation when your items ship.\nOrder #292-2765172-9362953\nPlaced on 9 November 2026\nPhone Case AED 122.66\nItem Subtotal: AED 122.66\nShipping & Handling: AED 0.00\nOrder Total: AED 122.66",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Amazon.ae</div><table><tr><td colspan=\"2\">Hello Dev,</td></tr><tr><td colspan=\"2\">Thank you for shopping with us. We'll send a confirmation when your items ship.</td></tr><tr><td colspan=\"2\">Order #292-2765172-9362953</td></tr><tr><td colspan=\"2\">Placed on 9 November 2026</td></tr><tr><td>Phone Case</td><td style=\"text-align:right\">AED 122.66</td></tr><tr><td>Item Subtotal:</td><td style=\"text-align:right\">AED 122.66</td></tr><tr><td>Shipping &amp; Handling:</td><td style=\"text-align:right\">AED 0.00</td></tr><tr><td>Order Total:</td><td style=\"text-align:right\">AED 122.66</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Amazon",
+   "amount": "122.66",
+   "currency": "AED",
+   "date": "2026-11-09"
+  }
+ },
+ {
+  "id": "orders-006",
+  "from": {
+   "name": "Amazon.ae",
+   "address": "auto-confirm@amazon.ae"
+  },
+  "subject": "Your Amazon.ae order of USB-C Cable 2m and more",
+  "date": "2026-11-01T14:06:00+04:00",
+  "text": "Hello Alex,\nThank you for shopping with us. We'll send a confirmation when your items ship.\nOrder #985-2441067-6826436\nPlaced on 1 November 2026\nUSB-C Cable 2m AED 156.79\nUSB-C Cable 2m AED 142.50\nItem Subtotal: AED 299.29\nShipping & Handling: AED 0.00\nOrder Total: AED 299.29",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Amazon",
+   "amount": "299.29",
+   "currency": "AED",
+   "date": "2026-11-01"
+  }
+ },
+ {
+  "id": "orders-007",
+  "from": {
+   "name": "Namshi",
+   "address": "orders@namshi.com"
+  },
+  "subject": "Your Namshi order is confirmed",
+  "date": "2026-11-09T21:47:00+04:00",
+  "text": "NAMSHI\nThanks for your order, Omar!\nOrder number: AE877349439\nOrder date: 09/11/2026\nSneakers - White, EU 42 AED 299.00\nLinen Shirt AED 129.00\nDiscount (WINTER15) -AED 64.20\nDelivery AED 0.00\nTotal AED 363.80\nPayment: Tabby - Pay in 4\nشكراً لطلبك",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Namshi",
+   "amount": "363.80",
+   "currency": "AED",
+   "date": "2026-11-09"
+  }
+ },
+ {
+  "id": "orders-008",
+  "from": {
+   "name": "talabat",
+   "address": "no-reply@talabat.com"
+  },
+  "subject": "Your talabat order is confirmed",
+  "date": "2026-10-10T12:40:00+04:00",
+  "text": "talabat\nThanks for your order, Maya!\nOrder number: 892677053\nOrder date: 10 Oct 2026, 12:40\nRestaurant: Operation: Falafel\nSubtotal AED 64.17\nDelivery fee AED 4.99\nService fee AED 1.50\nTotal AED 70.66\nPaid with Visa ending 8084",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "talabat",
+   "amount": "70.66",
+   "currency": "AED",
+   "date": "2026-10-10"
+  }
+ },
+ {
+  "id": "orders-009",
+  "from": {
+   "name": "talabat",
+   "address": "no-reply@talabat.com"
+  },
+  "subject": "Your talabat order is confirmed",
+  "date": "2026-10-13T13:30:00+04:00",
+  "text": "talabat\nThanks for your order, Riya!\nOrder number: 468110745\nOrder date: 13 Oct 2026, 13:30\nRestaurant: Burger Lab Example\nSubtotal AED 116.24\nDelivery fee AED 4.99\nService fee AED 1.50\nTotal AED 122.73\nPaid with Visa ending 1698",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">talabat</div><table><tr><td colspan=\"2\">talabat</td></tr><tr><td colspan=\"2\">Thanks for your order, Riya!</td></tr><tr><td colspan=\"2\">Order number: 468110745</td></tr><tr><td colspan=\"2\">Order date: 13 Oct 2026, 13:30</td></tr><tr><td colspan=\"2\">Restaurant: Burger Lab Example</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 116.24</td></tr><tr><td>Delivery fee</td><td style=\"text-align:right\">AED 4.99</td></tr><tr><td>Service fee</td><td style=\"text-align:right\">AED 1.50</td></tr><tr><td>Total</td><td style=\"text-align:right\">AED 122.73</td></tr><tr><td colspan=\"2\">Paid with Visa ending 1698</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "talabat",
+   "amount": "122.73",
+   "currency": "AED",
+   "date": "2026-10-13"
+  }
+ },
+ {
+  "id": "orders-010",
+  "from": {
+   "name": "talabat",
+   "address": "no-reply@talabat.com"
+  },
+  "subject": "Your talabat order is confirmed",
+  "date": "2026-11-14T12:15:00+04:00",
+  "text": "talabat\nThanks for your order, Dev!\nOrder number: 074904109\nOrder date: 14 Nov 2026, 12:15\nRestaurant: Burger Lab Example\nSubtotal AED 95.22\nDelivery fee AED 4.99\nService fee AED 1.50\nTotal AED 101.71\nPaid with Visa ending 9318",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">talabat</div><table><tr><td colspan=\"2\">talabat</td></tr><tr><td colspan=\"2\">Thanks for your order, Dev!</td></tr><tr><td colspan=\"2\">Order number: 074904109</td></tr><tr><td colspan=\"2\">Order date: 14 Nov 2026, 12:15</td></tr><tr><td colspan=\"2\">Restaurant: Burger Lab Example</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 95.22</td></tr><tr><td>Delivery fee</td><td style=\"text-align:right\">AED 4.99</td></tr><tr><td>Service fee</td><td style=\"text-align:right\">AED 1.50</td></tr><tr><td>Total</td><td style=\"text-align:right\">AED 101.71</td></tr><tr><td colspan=\"2\">Paid with Visa ending 9318</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "talabat",
+   "amount": "101.71",
+   "currency": "AED",
+   "date": "2026-11-14"
+  }
+ },
+ {
+  "id": "orders-011",
+  "from": {
+   "name": "Careem",
+   "address": "no-reply@careem.com"
+  },
+  "subject": "Your Careem Food order",
+  "date": "2026-12-04T20:33:00+04:00",
+  "text": "Careem Food\nOrder ID: CF-465016\nOrder date: 4 Dec 2026, 20:33\nRestaurant: Example Shawarma\n2 x Chicken Shawarma AED 28.00\nSubtotal AED 28.00\nDelivery fee AED 7.00\nTotal AED 35.00\nالمجموع: 35.00 درهم",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Careem</div><table><tr><td colspan=\"2\">Careem Food</td></tr><tr><td colspan=\"2\">Order ID: CF-465016</td></tr><tr><td colspan=\"2\">Order date: 4 Dec 2026, 20:33</td></tr><tr><td colspan=\"2\">Restaurant: Example Shawarma</td></tr><tr><td>2 x Chicken Shawarma</td><td style=\"text-align:right\">AED 28.00</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 28.00</td></tr><tr><td>Delivery fee</td><td style=\"text-align:right\">AED 7.00</td></tr><tr><td>Total</td><td style=\"text-align:right\">AED 35.00</td></tr><tr><td colspan=\"2\">المجموع: 35.00 درهم</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Careem",
+   "amount": "35.00",
+   "currency": "AED",
+   "date": "2026-12-04"
+  }
+ },
+ {
+  "id": "orders-012",
+  "from": {
+   "name": "Deliveroo",
+   "address": "noreply@deliveroo.ae"
+  },
+  "subject": "Your Deliveroo order confirmation",
+  "date": "2026-11-21T21:05:00+04:00",
+  "text": "Deliveroo\nThanks, Noor! Your order has been placed.\nOrder #0342\nPlaced on 21 Nov 2026 at 21:05\nPoke Bowl AED 46.00\nDelivery fee AED 9.00\nService fee AED 3.50\nRider tip AED 5.00\nTotal AED 63.50",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Deliveroo</div><table><tr><td colspan=\"2\">Deliveroo</td></tr><tr><td colspan=\"2\">Thanks, Noor! Your order has been placed.</td></tr><tr><td colspan=\"2\">Order #0342</td></tr><tr><td colspan=\"2\">Placed on 21 Nov 2026 at 21:05</td></tr><tr><td>Poke Bowl</td><td style=\"text-align:right\">AED 46.00</td></tr><tr><td>Delivery fee</td><td style=\"text-align:right\">AED 9.00</td></tr><tr><td>Service fee</td><td style=\"text-align:right\">AED 3.50</td></tr><tr><td>Rider tip</td><td style=\"text-align:right\">AED 5.00</td></tr><tr><td>Total</td><td style=\"text-align:right\">AED 63.50</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Deliveroo",
+   "amount": "63.50",
+   "currency": "AED",
+   "date": "2026-11-21"
+  }
+ },
+ {
+  "id": "orders-013",
+  "from": {
+   "name": "InstaShop",
+   "address": "orders@instashop.ae"
+  },
+  "subject": "Order received - InstaShop",
+  "date": "2026-10-03T18:01:00+04:00",
+  "text": "Hi Lina,\nWe've received your order and are getting it ready.\nOrder number: 3173345361\nOrder date: 3 Oct 2026\nSubtotal AED 178.43\nVAT (5%) AED 8.92\nOrder total AED 187.35\nEstimated delivery: 2-4 days",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "InstaShop",
+   "amount": "187.35",
+   "currency": "AED",
+   "date": "2026-10-03"
+  }
+ },
+ {
+  "id": "orders-014",
+  "from": {
+   "name": "Carrefour UAE",
+   "address": "noreply@mafcarrefour.com"
+  },
+  "subject": "Your Carrefour order has been placed",
+  "date": "2026-10-04T15:18:00+04:00",
+  "text": "Hi Alex,\nWe've received your order and are getting it ready.\nOrder number: 6739777384\nOrder date: 4 Oct 2026\nSubtotal AED 392.95\nVAT (5%) AED 19.65\nOrder total AED 412.60\nEstimated delivery: 2-4 days",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">Carrefour UAE</div><table><tr><td colspan=\"2\">Hi Alex,</td></tr><tr><td colspan=\"2\">We've received your order and are getting it ready.</td></tr><tr><td colspan=\"2\">Order number: 6739777384</td></tr><tr><td colspan=\"2\">Order date: 4 Oct 2026</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 392.95</td></tr><tr><td>VAT (5%)</td><td style=\"text-align:right\">AED 19.65</td></tr><tr><td>Order total</td><td style=\"text-align:right\">AED 412.60</td></tr><tr><td colspan=\"2\">Estimated delivery: 2-4 days</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Carrefour",
+   "amount": "412.60",
+   "currency": "AED",
+   "date": "2026-10-04"
+  }
+ },
+ {
+  "id": "orders-015",
+  "from": {
+   "name": "IKEA",
+   "address": "order@ikea.ae"
+  },
+  "subject": "Order confirmation",
+  "date": "2026-09-01T12:12:00+04:00",
+  "text": "Hi Zara,\nWe've received your order and are getting it ready.\nOrder number: 7367651873\nOrder date: 1 Sep 2026\nSubtotal AED 1,175.71\nVAT (5%) AED 58.79\nOrder total AED 1,234.50\nEstimated delivery: 2-4 days",
+  "html": "<html><head><style>td{font-family:Arial}</style></head><body><div class=\"brand\">IKEA</div><table><tr><td colspan=\"2\">Hi Zara,</td></tr><tr><td colspan=\"2\">We've received your order and are getting it ready.</td></tr><tr><td colspan=\"2\">Order number: 7367651873</td></tr><tr><td colspan=\"2\">Order date: 1 Sep 2026</td></tr><tr><td>Subtotal</td><td style=\"text-align:right\">AED 1,175.71</td></tr><tr><td>VAT (5%)</td><td style=\"text-align:right\">AED 58.79</td></tr><tr><td>Order total</td><td style=\"text-align:right\">AED 1,234.50</td></tr><tr><td colspan=\"2\">Estimated delivery: 2-4 days</td></tr></table></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "IKEA",
+   "amount": "1234.50",
+   "currency": "AED",
+   "date": "2026-09-01"
+  }
+ },
+ {
+  "id": "orders-016",
+  "from": {
+   "name": "SHEIN",
+   "address": "noreply@shein.com"
+  },
+  "subject": "Order Confirmation - Thank you for shopping at SHEIN",
+  "date": "2026-10-15T12:34:00+04:00",
+  "text": "Hi Alex,\nWe've received your order and are getting it ready.\nOrder number: 8721035872\nOrder date: 15 Oct 2026\nSubtotal AED199.05\nVAT (5%) AED9.95\nOrder total AED209.00\nEstimated delivery: 2-4 days",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "SHEIN",
+   "amount": "209.00",
+   "currency": "AED",
+   "date": "2026-10-15"
+  }
+ },
+ {
+  "id": "orders-017",
+  "from": {
+   "name": "AliExpress",
+   "address": "transaction@notice.aliexpress.com"
+  },
+  "subject": "Order confirmed: 1033428035482137",
+  "date": "2026-10-06T08:18:00+04:00",
+  "text": "Hi Alex,\nWe've received your order and are getting it ready.\nOrder number: 3555711557\nOrder date: 6 Oct 2026\nSubtotal US $23.47\nOrder total US $23.47\nEstimated delivery: 2-4 days",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "AliExpress",
+   "amount": "23.47",
+   "currency": "USD",
+   "date": "2026-10-06"
+  }
+ },
+ {
+  "id": "orders-018",
+  "from": {
+   "name": "Flipkart",
+   "address": "no-reply@flipkart.com"
+  },
+  "subject": "Your Flipkart order has been placed",
+  "date": "2026-11-09T15:53:00+04:00",
+  "text": "Hi Riya,\nWe've received your order and are getting it ready.\nOrder number: 1590737096\nOrder date: 9 Nov 2026\nSubtotal Rs. 1,499.00\nOrder total Rs. 1,499.00\nEstimated delivery: 2-4 days",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Flipkart",
+   "amount": "1499.00",
+   "currency": "INR",
+   "date": "2026-11-09"
+  }
+ },
+ {
+  "id": "orders-019",
+  "from": {
+   "name": "ASOS",
+   "address": "orders@asos.com"
+  },
+  "subject": "Thanks for your order!",
+  "date": "2026-11-02T21:16:00+04:00",
+  "text": "Hi Alex,\nWe've received your order and are getting it ready.\nOrder number: 1195586473\nOrder date: 2 Nov 2026\nSubtotal £64.50\nOrder total £64.50\nEstimated delivery: 2-4 days",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "ASOS",
+   "amount": "64.50",
+   "currency": "GBP",
+   "date": "2026-11-02"
+  }
+ },
+ {
+  "id": "orders-020",
+  "from": {
+   "name": "Zalando",
+   "address": "service@zalando.de"
+  },
+  "subject": "Bestellbestätigung / Order confirmation",
+  "date": "2026-12-12T19:43:00+04:00",
+  "text": "Hi Maya,\nWe've received your order and are getting it ready.\nOrder number: 7930079363\nOrder date: 12 Dec 2026\nSubtotal 1.234,50 €\nOrder total 1.234,50 €\nEstimated delivery: 2-4 days",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Zalando",
+   "amount": "1234.50",
+   "currency": "EUR",
+   "date": "2026-12-12"
+  }
+ },
+ {
+  "id": "orders-021",
+  "from": {
+   "name": "Virgin Megastore",
+   "address": "online@virginmegastore.ae"
+  },
+  "subject": "Order confirmation #VM939732",
+  "date": "2026-11-01T22:56:00+04:00",
+  "text": "Hi Alex,\nWe've received your order and are getting it ready.\nOrder number: 6408780858\nOrder date: 1 Nov 2026\nSubtotal Dhs 84.76\nVAT (5%) Dhs 4.24\nOrder total Dhs 89.00\nEstimated delivery: 2-4 days",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Virgin Megastore",
+   "amount": "89.00",
+   "currency": "AED",
+   "date": "2026-11-01"
+  }
+ },
+ {
+  "id": "orders-022",
+  "from": {
+   "name": "Nykaa",
+   "address": "no-reply@nykaa.com"
+  },
+  "subject": "Your Nykaa order has been placed",
+  "date": "2026-10-22T16:20:00+05:30",
+  "text": "Hi Priya, thank you for shopping with Nykaa!\nOrder ID: NYK-88120931\nLakme 9to5 Primer 30ml  1  ₹649\nMinimalist Niacinamide Serum  2  ₹1,198\nTotal Price ₹1,847\nCoupon (GLOW15) −₹277\nShipping ₹41\nAmount Payable ₹1,611\nPayment mode: UPI",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Nykaa",
+   "amount": "1611.00",
+   "currency": "INR",
+   "date": "2026-10-22"
+  }
+ },
+ {
+  "id": "orders-023",
+  "from": {
+   "name": "Faces",
+   "address": "orders@faces.com"
+  },
+  "subject": "Order confirmation FC-2209183",
+  "date": "2026-11-03T11:00:00+04:00",
+  "text": "Thanks for your order!\nOrder number: FC-2209183\nCharlotte Tilbury Pillow Talk Lipstick  AED 165.00\nDior Sauvage EDT 60ml  AED 227.00\nOrder total  AED 392.00\nGift wrapping  AED 20.00\nTotal charged  AED 412.00\nVisa ending 7731",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Faces",
+   "amount": "412.00",
+   "currency": "AED",
+   "date": "2026-11-03"
+  }
+ },
+ {
+  "id": "orders-024",
+  "from": {
+   "name": "Ounass",
+   "address": "orders@ounass.ae"
+  },
+  "subject": "Your Ounass order is confirmed",
+  "date": "2026-11-29T21:05:00+04:00",
+  "html": "<html><body><p>Your order OUN-772013 is confirmed.</p><table><tr><td>Linen shirt</td><td><del>AED 950.00</del> AED 570.00</td></tr><tr><td>Leather loafers</td><td><s>AED 1,220.00</s> AED 610.00</td></tr><tr><td>You saved</td><td>AED 990.00</td></tr><tr><td>Delivery</td><td>Free</td></tr><tr><td>Total</td><td>AED 1,180.00</td></tr></table><p>Paid with Mastercard ending 4410</p></body></html>",
+  "attachments": [],
+  "expect": {
+   "kind": "order",
+   "merchant": "Ounass",
+   "amount": "1180.00",
+   "currency": "AED",
+   "date": "2026-11-29"
+  }
+ }
+]

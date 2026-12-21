@@ -12,6 +12,8 @@ import 'package:pulse/data/providers.dart';
 import 'package:pulse/data/statements.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/settings/connections_screen.dart';
+import 'package:pulse/features/statements/statement_actions.dart'
+    show gmailTesterOnlyText;
 
 /// Issue #492: Gmail connected and read on the phone. Google's sign-in runs
 /// here, Pulse's server is never asked, and no Pulse account is needed.
@@ -19,10 +21,12 @@ import 'package:pulse/features/settings/connections_screen.dart';
 class _Auth implements GoogleAuthPort {
   final revoked = <String>[];
   var signIns = 0;
+  var denied = false;
 
   @override
   Future<DeviceGoogleAccount?> signIn() async {
     signIns++;
+    if (denied) throw const GoogleAccessDenied();
     return const DeviceGoogleAccount(email: 'me@gmail.com', userId: 'u1');
   }
 
@@ -111,5 +115,42 @@ void main() {
     expect(auth.revoked, ['me@gmail.com']);
     expect(await tester.runAsync(() => device.connections()), isEmpty);
     expect(repo.serverCalls, 0, reason: 'the server route is never used');
+  });
+
+  testWidgets('an address that is not a tester says so, not try again', (
+    tester,
+  ) async {
+    PulseTheme.useGoogleFonts = false;
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = PulseDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final auth = _Auth()..denied = true;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositoryProvider.overrideWithValue(_Repo()),
+          cloudAccessProvider.overrideWithValue(CloudAccess.signedOut),
+          signedInEmailProvider.overrideWithValue(null),
+          deviceGmailProvider.overrideWithValue(
+            DeviceGmail(db: db, auth: auth),
+          ),
+        ],
+        child: MaterialApp(
+          theme: PulseTheme.light,
+          home: const ConnectionsScreen(),
+        ),
+      ),
+    );
+    await _settle(tester);
+    await tester.tap(find.byKey(const Key('connection_gmail_switch')));
+    await _settle(tester);
+    expect(find.text(gmailTesterOnlyText), findsOneWidget);
+    expect(
+      await tester.runAsync(
+        () async =>
+            (await DeviceGmail(db: db, auth: auth).connections()).length,
+      ),
+      0,
+    );
   });
 }

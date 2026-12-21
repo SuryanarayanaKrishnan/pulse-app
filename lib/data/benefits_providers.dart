@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/engine/benefits_wallet.dart';
 import '../core/engine/valuation.dart' show notificationIdFor;
+import '../core/source/payment_source.dart' show cardSourceName;
 import '../core/utils/app_clock.dart';
+import 'cap_providers.dart' show capSnapshotProvider;
+import 'cap_snapshot.dart' show CapSource;
 import 'providers.dart';
 import 'welcome_offers_providers.dart';
 
@@ -93,11 +96,38 @@ final benefitsItemsProvider = FutureProvider<List<BenefitItem>>((ref) async {
   final mine = ref.watch(myCardsProvider).value ?? const [];
   final user = ref.watch(userBenefitsProvider).value ?? const [];
   final byCatalogId = {for (final c in catalog) c.id: c};
+  // This cycle's spend per held card, from the on-device ledger only: the
+  // demo repository has no real cycle spend, and a zero there would read
+  // as "nothing spent yet" on every spend-to-unlock perk.
+  final cycles = ref.watch(repositoryProvider) is CapSource
+      ? {
+          for (final s
+              in ref.watch(capSnapshotProvider).value?.cards ?? const [])
+            s.cardId: s,
+        }
+      : const {};
   final items = <BenefitItem>[];
   for (final card in mine) {
-    final label = card.nickname ?? '${card.issuer} ${card.name}';
+    final label = cardSourceName(card);
     final cat = card.catalogId == null ? null : byCatalogId[card.catalogId];
-    if (cat != null) items.addAll(catalogBenefits(cat));
+    final cycle = cycles[card.id];
+    if (cat != null) {
+      items.addAll(
+        catalogBenefits(
+          cat,
+          cycleSpendMinor: cycle == null
+              ? null
+              : (cycle.spendAed * 100).round(),
+          cycleEnd: cycle == null
+              ? null
+              : DateTime(
+                  cycle.cycleEnd.year,
+                  cycle.cycleEnd.month,
+                  cycle.cycleEnd.day,
+                ),
+        ),
+      );
+    }
     if (card.rewardPoints > 0 || card.rewardValueAed > 0) {
       items.add(
         BenefitItem(

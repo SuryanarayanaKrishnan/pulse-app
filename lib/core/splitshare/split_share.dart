@@ -43,8 +43,10 @@ abstract final class STable {
 
 /// Columns that may be written to the log, per table.
 const splitColumns = <String, Set<String>>{
-  // `closed`: whoever made the group deleted it for everyone.
-  STable.group: {'name', 'emoji', 'closed'},
+  // `closed`: whoever made the group deleted it for everyone. `kind`: a
+  // group, or `direct` (splits with people outside any group), so a direct
+  // split shows under People on every phone. Older builds drop it.
+  STable.group: {'name', 'emoji', 'closed', 'kind'},
   STable.members: {'name', 'color', 'joined'},
   STable.expenses: {
     'title',

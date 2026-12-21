@@ -1,0 +1,234 @@
+[
+  {
+    "id": "holdout-invoice-001",
+    "from": {
+      "name": "e& Bill",
+      "address": "ebill@etisalat.ae"
+    },
+    "subject": "Your e& bill for November 2026",
+    "date": "2026-12-02T09:20:00+04:00",
+    "attachments": [
+      "Bill_1.09918234_Nov2026.pdf"
+    ],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#e00800;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"e&\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Dear Customer,</p><p>Your monthly bill is now available.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Account number</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">1.09918234</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Bill period</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">01/11/2026 - 30/11/2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Previous balance</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 0.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Current charges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 472.50</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total amount due</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 472.50</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Due date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">23/12/2026</td></tr>\n</table><p><a class='btn' href='https://pay.example.invalid'>Pay now</a></p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Emirates Telecommunications Group Company PJSC</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "e&",
+      "amount": "472.50",
+      "currency": "AED",
+      "date": "2026-12-02",
+      "due_date": "2026-12-23"
+    }
+  },
+  {
+    "id": "holdout-invoice-002",
+    "from": {
+      "name": "DEWA",
+      "address": "ebill@dewa.gov.ae"
+    },
+    "subject": "DEWA Green Bill - November 2026",
+    "date": "2026-12-06T07:12:00+04:00",
+    "attachments": [
+      "DEWA_Bill_200511844.pdf"
+    ],
+    "text": "Dear Customer,\n\nYour DEWA bill for the period 03/11/2026 - 02/12/2026 is ready.\n\nContract account: 2005 118 442\nElectricity: 1,140 kWh      AED 352.10\nWater: 2,210 IG             AED 141.30\nSewerage charges            AED 34.80\nHousing fee (Dubai Municipality)  AED 60.60\nVAT 5%                      AED 29.44\nTotal due                   AED 618.24\nDue date                    27/12/2026\n\nPay via the DEWA app, Smart Pay or bank transfer.",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "DEWA",
+      "amount": "618.24",
+      "currency": "AED",
+      "date": "2026-12-06",
+      "due_date": "2026-12-27"
+    }
+  },
+  {
+    "id": "holdout-invoice-003",
+    "from": {
+      "name": "Empower",
+      "address": "billing@empower.ae"
+    },
+    "subject": "Your Empower district cooling invoice",
+    "date": "2026-11-08T10:31:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#00a3e0;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"empower\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Invoice no. EMP-INV-2611-0088123</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Premise</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Sienna Views, Unit 1204</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Consumption (RTh)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">512.4</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Consumption charges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 299.71</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Demand charges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 68.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">VAT 5%</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 18.34</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Amount payable</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">AED 386.05</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Payment due by</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">28 Nov 2026</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Emirates Central Cooling Systems Corporation</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Empower",
+      "amount": "386.05",
+      "currency": "AED",
+      "date": "2026-11-08",
+      "due_date": "2026-11-28"
+    }
+  },
+  {
+    "id": "holdout-invoice-004",
+    "from": {
+      "name": "STC",
+      "address": "ebill@stc.com.sa"
+    },
+    "subject": "فاتورتك الشهرية من stc",
+    "date": "2026-11-03T08:00:00+03:00",
+    "attachments": [],
+    "text": "عميلنا العزيز،\nفاتورتك لشهر أكتوبر 2026 أصبحت متاحة.\n\nرقم الحساب: 1022881930\nمبلغ الفاتورة: 287.50 ريال\nتاريخ الاستحقاق: 20/11/2026\n\nيمكنك السداد عبر تطبيق mystc أو سداد (رمز المفوتر 002).\nstc",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "stc",
+      "amount": "287.50",
+      "currency": "SAR",
+      "date": "2026-11-03",
+      "due_date": "2026-11-20"
+    }
+  },
+  {
+    "id": "holdout-invoice-005",
+    "from": {
+      "name": "Airtel",
+      "address": "ebill@airtel.com"
+    },
+    "subject": "Your Airtel Postpaid bill for 98XXXXXX21 is generated",
+    "date": "2026-10-24T11:45:00+05:30",
+    "attachments": [],
+    "text": "Dear Customer,\n\nYour Airtel Postpaid bill for mobile number 98XXXXXX21 has been generated.\n\nBill date: 24-Oct-2026\nBill period: 24-Sep-2026 to 23-Oct-2026\nAmount due: Rs. 1179.82\nDue date: 13-Nov-2026\n\nPay using Airtel Thanks app to earn rewards.",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Airtel",
+      "amount": "1179.82",
+      "currency": "INR",
+      "date": "2026-10-24",
+      "due_date": "2026-11-13"
+    }
+  },
+  {
+    "id": "holdout-invoice-006",
+    "from": {
+      "name": "JioFiber",
+      "address": "jiofiber@jio.com"
+    },
+    "subject": "JioFiber bill for account 3300118829",
+    "date": "2026-11-01T10:10:00+05:30",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#0f3cc9;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Jio\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\"><p>Dear Subscriber,</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Plan</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Rs. 999 Unlimited (150 Mbps)</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Bill date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">01-11-2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Plan charges</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹999.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">CGST @9%</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹89.91</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">SGST @9%</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹89.91</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Total amount payable</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">₹1,178.82</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Pay by</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">15-11-2026</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Reliance Jio Infocomm Ltd.</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "JioFiber",
+      "amount": "1178.82",
+      "currency": "INR",
+      "date": "2026-11-01",
+      "due_date": "2026-11-15"
+    }
+  },
+  {
+    "id": "holdout-invoice-007",
+    "from": {
+      "name": "GIG Gulf",
+      "address": "motor@gig-gulf.com"
+    },
+    "subject": "Premium due notice - Policy MOT-2026-881920",
+    "date": "2026-12-09T14:22:00+04:00",
+    "attachments": [],
+    "text": "Dear Mr. Haddad,\n\nThis is a notice that the premium for your motor insurance policy is due.\n\nPolicy number: MOT-2026-881920\nVehicle: Tesla Model Y 2025, plate Dubai P 48213\nCover: Comprehensive, agency repair\nPremium: AED 2,200.00\nVAT 5%: AED 110.00\nTotal premium due: AED 2,310.00\nPayment due by: 20 December 2026\n\nTo avoid a lapse in cover please pay before the due date.\nGulf Insurance Group (Gulf) B.S.C.(c)",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "GIG Gulf",
+      "amount": "2310.00",
+      "currency": "AED",
+      "date": "2026-12-09",
+      "due_date": "2026-12-20"
+    }
+  },
+  {
+    "id": "holdout-invoice-008",
+    "from": {
+      "name": "Fernbrook Labs via Stripe",
+      "address": "invoice+statements@stripe.com"
+    },
+    "subject": "Your invoice from Fernbrook Labs #FL-0042",
+    "date": "2026-11-19T18:10:00+04:00",
+    "attachments": [
+      "Invoice-FL-0042.pdf"
+    ],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#635bff;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"Fernbrook Labs\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p style=\"font-size:13px;color:#888\">Invoice from Fernbrook Labs</p>\n<p style=\"font-size:34px\">$1,250.00</p>\n<p>Due December 19, 2026</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Invoice number</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">FL-0042</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Due date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">December 19, 2026</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Pay to</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">Fernbrook Labs</td></tr>\n</table><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><th align=\"left\" style=\"font-size:12px;color:#888\">Description</th><th align=\"left\" style=\"font-size:12px;color:#888\">Qty</th><th align=\"left\" style=\"font-size:12px;color:#888\">Unit price</th><th align=\"left\" style=\"font-size:12px;color:#888\">Amount</th></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Backend API consulting - Nov (25 h)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">25</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$50.00</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$1,250.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Subtotal</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$1,250.00</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">Amount due</td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\"></td><td style=\"font-size:14px;border-bottom:1px solid #eee\">$1,250.00</td></tr>\n</table><p><a class='btn' href='https://invoice.example.invalid'>Pay this invoice</a></p></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Questions? Contact Fernbrook Labs at billing@fernbrooklabs.example</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Fernbrook Labs",
+      "amount": "1250.00",
+      "currency": "USD",
+      "date": "2026-11-19",
+      "due_date": "2026-12-19"
+    }
+  },
+  {
+    "id": "holdout-invoice-009",
+    "from": {
+      "name": "Ooredoo",
+      "address": "ebill@ooredoo.qa"
+    },
+    "subject": "Your Ooredoo Shahry bill is ready",
+    "date": "2026-10-05T09:00:00+03:00",
+    "attachments": [],
+    "text": "Dear Customer,\nYour Ooredoo bill for September 2026 is now available.\nAccount: 44928810\nAmount due: QAR 275.00\nDue date: 25/10/2026\nPay easily through the Ooredoo app.",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Ooredoo",
+      "amount": "275.00",
+      "currency": "QAR",
+      "date": "2026-10-05",
+      "due_date": "2026-10-25"
+    }
+  },
+  {
+    "id": "holdout-invoice-010",
+    "from": {
+      "name": "Justlife",
+      "address": "invoices@justlife.com"
+    },
+    "subject": "Invoice JL-INV-882019 for your home cleaning",
+    "date": "2026-11-21T17:40:00+04:00",
+    "attachments": [],
+    "text": "Hello Omar,\n\nHere is the invoice for your recent service.\n\nInvoice: JL-INV-882019\nService: Home cleaning, 4 hours, 1 professional, with materials\nDate of service: 21 Nov 2026\nAmount: AED 200.00\nVAT 5%: AED 10.00\nTotal: AED 210.00\nStatus: Payable - your saved card will be charged within 24 hours.\n\nJustlife",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Justlife",
+      "amount": "210.00",
+      "currency": "AED",
+      "date": "2026-11-21"
+    }
+  },
+  {
+    "id": "holdout-invoice-011",
+    "from": {
+      "name": "Dubai Police",
+      "address": "noreply@dubaipolice.gov.ae"
+    },
+    "subject": "Traffic violation notice - Fine 0089920123",
+    "date": "2026-11-23T08:55:00+04:00",
+    "attachments": [],
+    "text": "Dear Vehicle Owner,\n\nA traffic violation has been registered against your vehicle.\n\nPlate: Dubai P 48213\nViolation: Parking in a no-parking area\nLocation: Sheikh Zayed Road, near Mall of the Emirates\nDate/Time: 22/11/2026 19:12\nFine amount: AED 400\nBlack points: 0\nTicket number: 0089920123\n\nYou can pay through the Dubai Police app or website.",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "Dubai Police",
+      "amount": "400.00",
+      "currency": "AED",
+      "date": "2026-11-23"
+    }
+  },
+  {
+    "id": "holdout-invoice-012",
+    "from": {
+      "name": "SEWA",
+      "address": "ebill@sewa.gov.ae"
+    },
+    "subject": "فاتورة سيوا الإلكترونية | SEWA e-Bill",
+    "date": "2026-10-12T10:20:00+04:00",
+    "attachments": [],
+    "html": "<!DOCTYPE html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>body{margin:0;font-family:Helvetica,Arial,sans-serif}.btn{background:#222;color:#fff;padding:10px 18px;text-decoration:none}</style></head><body><table width=\"100%\" bgcolor=\"#f4f4f4\"><tr><td align=\"center\"><table width=\"600\" bgcolor=\"#ffffff\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#1f6f3a;padding:18px\"><img src=\"https://cdn.example.invalid/logo.png\" alt=\"SEWA\" width=\"120\" height=\"32\"></td></tr><tr><td style=\"padding:24px\">\n<p dir=\"rtl\">عزيزي المشترك، فاتورتك جاهزة.</p><table cellpadding=\"6\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;width:100%\">\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">رقم الحساب / Account No.</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">5501928830</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">الكهرباء / Electricity</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">268.40</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">المياه / Water</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">112.20</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">الغاز / Gas</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">32.64</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">ضريبة / VAT</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">20.66</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">المبلغ المستحق / Amount Due (AED)</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">433.90</td></tr>\n<tr><td style=\"font-size:14px;border-bottom:1px solid #eee\">تاريخ الاستحقاق / Due Date</td><td style=\"font-size:14px;border-bottom:1px solid #eee\">02/11/2026</td></tr>\n</table></td></tr><tr><td style=\"padding:16px;font-size:11px;color:#999\">Sharjah Electricity, Water and Gas Authority</td></tr></table></td></tr></table><img src=\"https://track.example.invalid/o.gif\" width=\"1\" height=\"1\"></body></html>",
+    "expect": {
+      "kind": "invoice",
+      "merchant": "SEWA",
+      "amount": "433.90",
+      "currency": "AED",
+      "date": "2026-10-12",
+      "due_date": "2026-11-02"
+    }
+  }
+]

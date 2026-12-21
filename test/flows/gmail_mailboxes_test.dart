@@ -248,8 +248,10 @@ void main() {
           45.0,
           120.0,
         ], reason: 'both mailboxes read, the shared alert once');
-        expect(boxes['c1']!.searches, 1);
-        expect(boxes['c2']!.searches, 1);
+        // Two searches each on first connect: the recent six months, then
+        // the rest of the year (#428).
+        expect(boxes['c1']!.searches, 2);
+        expect(boxes['c2']!.searches, 2);
 
         // A third address connected later: only the new one is read now.
         conns.add(_conn('c3', 'other@example.com'));
@@ -258,9 +260,9 @@ void main() {
         );
         await fill.start(force: true);
         f.refresh();
-        expect(boxes['c3']!.searches, 1);
-        expect(boxes['c1']!.searches, 1, reason: 'read a moment ago');
-        expect(boxes['c2']!.searches, 1, reason: 'read a moment ago');
+        expect(boxes['c3']!.searches, 2);
+        expect(boxes['c1']!.searches, 2, reason: 'read a moment ago');
+        expect(boxes['c2']!.searches, 2, reason: 'read a moment ago');
         expect(fill.mailbox, 'other@example.com');
         expect((await f.c.read(transactionsProvider.future)).length, 3);
 
@@ -268,8 +270,9 @@ void main() {
         conns.removeWhere((c) => c.id == 'c1');
         f.setNow(dubai(2026, 12, 7, 15));
         await fill.start();
-        expect(boxes['c1']!.searches, 1);
-        expect(boxes['c2']!.searches, 2);
+        expect(boxes['c1']!.searches, 2);
+        // One more: only what is new, the year is read already.
+        expect(boxes['c2']!.searches, 3);
         expect(
           (await f.c.read(transactionsProvider.future)).length,
           3,

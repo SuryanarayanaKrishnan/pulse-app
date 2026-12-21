@@ -35,7 +35,15 @@ class _FakeReceipts extends ReceiptService {
   final List<HeldReceipt> held;
   int waiting;
   final dismissed = <String>[];
+  final added = <String>[];
   final linked = <(String, String)>[];
+
+  @override
+  Future<bool> addHeld(String messageId) async {
+    added.add(messageId);
+    held.removeWhere((h) => h.receipt.messageId == messageId);
+    return true;
+  }
 
   @override
   Future<List<HeldReceipt>> dueForReview() async => [...held];
@@ -81,6 +89,7 @@ void main() {
     String? venue = "McDonald's",
     int? totalMinor = 5400,
     List<String> ambiguousWith = const [],
+    bool ask = false,
   }) => HeldReceipt(
     ParsedReceipt(
       messageId: id,
@@ -95,6 +104,7 @@ void main() {
     ),
     DateTime(2026, 11, 20, 20),
     ambiguousWith: ambiguousWith,
+    ask: ask,
   );
 
   Future<ProviderContainer> pump(
@@ -173,6 +183,57 @@ void main() {
     expect(find.text('All caught up'), findsOneWidget);
     expect(
       find.text('Receipt dismissed. No payment was changed.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('did you pay this: Add books it as a payment', (t) async {
+    receipts = _FakeReceipts([held('msg-4', ask: true)]);
+    await pump(t);
+
+    expect(find.textContaining('Did you pay this?'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('review-receipt-dismiss-msg-4')),
+      findsOneWidget,
+    );
+    expect(find.text('Not mine'), findsOneWidget);
+    final add = find.byKey(const ValueKey('review-receipt-add-msg-4'));
+    expect(add, findsOneWidget);
+    expect(t.getSize(add).height, greaterThanOrEqualTo(44));
+    await t.tap(add);
+    await t.pumpAndSettle();
+
+    expect(receipts.added, ['msg-4']);
+    expect(receipts.dismissed, isEmpty);
+    expect(
+      find.text('Added as a payment from the receipt email.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a same-amount charge: pick it, or add a new payment', (t) async {
+    receipts = _FakeReceipts([
+      held(
+        'msg-5',
+        merchant: 'Salik',
+        venue: null,
+        totalMinor: 5000,
+        ambiguousWith: const ['cand-c'],
+        ask: true,
+      ),
+    ]);
+    await pump(
+      t,
+      seed: [tx('cand-c', 'GOVT SVC 0042', DateTime(2026, 11, 20, 19), 50)],
+    );
+
+    expect(find.textContaining('Did you pay this?'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('review-receipt-link-msg-5-cand-c')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('review-receipt-add-msg-5')),
       findsOneWidget,
     );
   });
