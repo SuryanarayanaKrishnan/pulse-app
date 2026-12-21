@@ -359,7 +359,10 @@ class _Sources extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
-    final cloud = ref.watch(cloudAccessProvider);
+    // Gmail read on the phone (#492) needs no Pulse account.
+    final ready =
+        ref.watch(cloudAccessProvider).isReady ||
+        ref.watch(deviceGmailProvider) != null;
     final gmail = ref.watch(emailConnectionsProvider).value ?? const [];
     final active = gmail.where((g) => g.active).firstOrNull;
     final reauth = gmail.where((g) => !g.active).firstOrNull;
@@ -369,23 +372,23 @@ class _Sources extends ConsumerWidget {
         ListRow(
           leading: const IconWell(Icons.mail_outline_rounded),
           title: 'Gmail',
-          subtitle: !cloud.isReady
+          subtitle: !ready
               ? needsSignInTitle
               : active != null
               ? 'Connected · ${active.email}'
               : reauth != null
               ? 'Reconnect ${reauth.email} to keep importing'
               : 'Finds bank statements in your inbox. Read-only.',
-          subtitleColor: cloud.isReady && reauth != null && active == null
+          subtitleColor: ready && reauth != null && active == null
               ? c.warning
               : null,
-          onTap: active != null && cloud.isReady
+          onTap: active != null && ready
               ? null
               : () => connectGmail(context, ref),
-          trailing: active != null && cloud.isReady
+          trailing: active != null && ready
               ? Icon(Icons.check_rounded, color: c.positive, size: 20)
               : TextAction(
-                  !cloud.isReady
+                  !ready
                       ? 'Details'
                       : reauth != null
                       ? 'Reconnect'

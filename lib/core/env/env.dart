@@ -25,6 +25,19 @@ class Env {
   /// initials mark, so nothing is fetched (docs in lib/core/logos/).
   static const logoDevKey = String.fromEnvironment('LOGO_DEV_KEY');
 
+  /// Google sign-in clients for reading Gmail on the phone itself (#492).
+  /// Both are public ids, not secrets. iOS uses its own iOS client (and
+  /// needs the reversed id as a URL scheme in `ios/Runner/Info.plist`);
+  /// Android uses the Web client as `serverClientId`, with an Android client
+  /// registered for the package name and signing SHA-1. Empty: Gmail is
+  /// connected through the server as before. See docs/GMAIL_ON_DEVICE.md.
+  static const googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+  );
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
+
   /// Base64 Ed25519 public key that verifies `/v1/config`. Empty means
   /// unsigned configs are accepted (dev only; release builds need a key).
   static const configPublicKey = String.fromEnvironment('CONFIG_PUBLIC_KEY');

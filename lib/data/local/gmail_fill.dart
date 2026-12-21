@@ -27,9 +27,16 @@ abstract class GmailReader {
   Future<Map<String, Object?>> message(String id);
 }
 
+/// A [GmailReader] that also downloads a message's files (statement PDFs
+/// read on the phone, #492).
+abstract class GmailFileReader implements GmailReader {
+  /// The bytes of one attachment of [messageId].
+  Future<Uint8List> attachment(String messageId, String attachmentId);
+}
+
 /// Gmail's REST API with an access token from [GmailAccess]. The token is
 /// fetched again once if Google says it expired.
-class HttpGmailReader implements GmailReader {
+class HttpGmailReader implements GmailFileReader {
   HttpGmailReader(this._token, {Dio? dio})
     : _dio =
           dio ??
@@ -78,6 +85,14 @@ class HttpGmailReader implements GmailReader {
   @override
   Future<Map<String, Object?>> message(String id) async =>
       (await _get('/messages/$id', {'format': 'full'})).data ?? const {};
+
+  @override
+  Future<Uint8List> attachment(String messageId, String attachmentId) async {
+    final r = await _get('/messages/$messageId/attachments/$attachmentId', {});
+    final data = r.data?['data'];
+    if (data is! String) return Uint8List(0);
+    return base64Url.decode(base64Url.normalize(data));
+  }
 }
 
 enum GmailFillPhase {

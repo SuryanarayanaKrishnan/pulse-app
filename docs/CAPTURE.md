@@ -50,6 +50,10 @@ open, at most every 3 hours (`gmailRefillEvery`).
   subject plus the top of the body (footers, offers and legal text cut, max 700 chars, `trimAlertBody`) to the same
   pipeline as a bank text, channel `email`. The body is never stored. Statement PDFs keep the existing route
   (server fetches the locked file, the phone opens it).
+* **Fully on the phone (#492), when the build has Google client ids.** Google's sign-in runs on the phone
+  (`google_sign_in`), the grant stays there and the server never holds a Gmail token. Statement PDFs are then
+  searched and downloaded on the phone too (`statementEmailQuery`, `GmailStatementPull`) and read like an uploaded
+  PDF. No Pulse account is needed for Gmail in this mode. Setup: [GMAIL_ON_DEVICE.md](GMAIL_ON_DEVICE.md).
 * **First fill: 6 months, newest first,** in batches (each batch oldest-first so holds come before their
   settlement). This month is on screen after the first batch. Cards found in alerts appear as
   "Card ending 1234" placeholders and are listed on the fill screen.

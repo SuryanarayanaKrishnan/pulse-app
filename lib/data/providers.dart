@@ -11,6 +11,7 @@ import '../core/packs/tips.dart';
 import '../core/remote_config/remote_config.dart';
 import '../core/engine/receipts/receipt_inbox.dart' show HeldReceipt;
 import '../core/engine/receipts/receipt_source.dart';
+import 'local/device_gmail.dart';
 import 'local/gmail_receipt_source.dart';
 import '../features/splits/auto_settle.dart';
 import 'digit_suggestion.dart';
@@ -715,9 +716,38 @@ Future<void> setPayCycleDay(WidgetRef ref, int? day) async {
 final manualSalaryProvider = FutureProvider<ManualSalary?>(
   (ref) => ref.watch(repositoryProvider).manualSalary(),
 );
-final emailConnectionsProvider = FutureProvider<List<EmailConnection>>(
-  (ref) => ref.watch(repositoryProvider).emailConnections(),
-);
+
+/// Gmail connected and read on this phone (#492), or null when this build
+/// connects Gmail through the server (no Google client id built in), with
+/// demo data or without the on-device ledger.
+final deviceGmailProvider = Provider<DeviceGmail?>((ref) {
+  final client = deviceGoogleClient();
+  if (client == null || Env.demoData) return null;
+  final db = ref.watch(localDatabaseProvider);
+  if (db == null || !_ownLedger(db)) return null;
+  return DeviceGmail(
+    db: db,
+    auth: PluginGoogleAuth(
+      clientId: client.clientId,
+      serverClientId: client.serverClientId,
+    ),
+  );
+});
+
+/// A Gmail token for one connection: from the phone's own sign-in when Gmail
+/// is connected here, otherwise from the server.
+final gmailAccessProvider =
+    Provider<Future<GmailAccess?> Function(String connectionId)>((ref) {
+      final device = ref.watch(deviceGmailProvider);
+      if (device != null) return device.access;
+      return ref.watch(repositoryProvider).gmailAccess;
+    });
+
+final emailConnectionsProvider = FutureProvider<List<EmailConnection>>((ref) {
+  final device = ref.watch(deviceGmailProvider);
+  if (device != null) return device.connections();
+  return ref.watch(repositoryProvider).emailConnections();
+});
 
 final cashflowProvider = FutureProvider<Cashflow>((ref) {
   ref.watch(todayProvider);
@@ -847,9 +877,10 @@ void invalidateWalletIn(ProviderContainer container) {
 /// fetch returns nothing.
 final receiptSourceProvider = Provider<ReceiptSource>((ref) {
   final repo = ref.watch(repositoryProvider);
+  final device = ref.watch(deviceGmailProvider);
   return GmailBackedReceiptSource(
-    connections: repo.emailConnections,
-    access: repo.gmailAccess,
+    connections: device?.connections ?? repo.emailConnections,
+    access: ref.watch(gmailAccessProvider),
   );
 });
 

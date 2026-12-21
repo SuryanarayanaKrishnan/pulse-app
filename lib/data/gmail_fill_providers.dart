@@ -8,6 +8,7 @@ import '../core/utils/app_clock.dart';
 import 'everything_found_providers.dart'
     show foundOfferOpenProvider, markHistoryFound;
 import 'local/gmail_fill.dart';
+import 'local/gmail_statements.dart';
 import 'mail_background.dart' show mailBackgroundFollows;
 import 'statements.dart' show EmailConnection;
 import 'providers.dart';
@@ -18,8 +19,32 @@ final gmailFillServiceProvider = Provider<GmailFillService?>((ref) {
   final db = ref.watch(localDatabaseProvider);
   final pipeline = ref.watch(ingestPipelineProvider);
   if (db == null || pipeline == null || DemoGate.isDemo(db)) return null;
-  final repo = ref.watch(repositoryProvider);
-  return GmailFillService(db: db, pipeline: pipeline, access: repo.gmailAccess);
+  return GmailFillService(
+    db: db,
+    pipeline: pipeline,
+    access: ref.watch(gmailAccessProvider),
+  );
+});
+
+/// Statement PDFs from Gmail, read on this phone (#492). Only when Gmail is
+/// connected on the phone: otherwise the server fetches them as before.
+final gmailStatementPullProvider = Provider<GmailStatementPull?>((ref) {
+  if (ref.watch(deviceGmailProvider) == null) return null;
+  final db = ref.watch(localDatabaseProvider);
+  final svc = ref.watch(localStatementServiceProvider);
+  if (db == null || svc == null || DemoGate.isDemo(db)) return null;
+  return GmailStatementPull(
+    db: db,
+    upload: (bytes, filename, institution) async {
+      final r = await svc.upload(
+        bytes: bytes,
+        filename: filename,
+        institution: institution,
+        source: 'gmail',
+      );
+      return !r.duplicate;
+    },
+  );
 });
 
 /// A connected mailbox is read again at most this often on app open.
@@ -75,6 +100,19 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
         // Each mailbox replaces the progress state; the offer below is for
         // history from any of them, not just the last one read.
         totalAdded += state?.added ?? 0;
+      }
+      // Gmail on the phone: statement PDFs come from the same mailboxes,
+      // read here (the server never sees them, #492).
+      final statements = ref.read(gmailStatementPullProvider);
+      if (statements != null) {
+        var brought = 0;
+        for (final conn in due) {
+          brought += await statements.pull(conn, ref.read(gmailAccessProvider));
+        }
+        if (brought > 0) {
+          totalAdded += brought;
+          ref.invalidate(statementsProvider);
+        }
       }
       // App receipts from the same mailboxes (#404): match/hold against the
       // charges the bank fill just brought in, never double-counted.

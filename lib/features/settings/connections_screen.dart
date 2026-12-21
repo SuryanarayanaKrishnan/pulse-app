@@ -27,7 +27,10 @@ class ConnectionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
-    final ready = ref.watch(cloudAccessProvider).isReady;
+    // Gmail read on the phone (#492) needs no Pulse account.
+    final ready =
+        ref.watch(cloudAccessProvider).isReady ||
+        ref.watch(deviceGmailProvider) != null;
     final gmail = ref.watch(emailConnectionsProvider).value ?? const [];
     final signIn = ref.watch(signedInEmailProvider);
     return Scaffold(
