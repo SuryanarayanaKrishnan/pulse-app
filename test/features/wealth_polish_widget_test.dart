@@ -39,6 +39,7 @@ class _Editable extends MockPulseRepository {
     String id, {
     required String name,
     required double value,
+    String currency = 'AED',
   }) async {
     final i = _assets.indexWhere((a) => a.id == id);
     final old = _assets[i];

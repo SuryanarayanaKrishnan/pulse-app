@@ -233,18 +233,23 @@ abstract class PulseRepository {
   });
 
   /// Adds something you own (property, gold, deposits, stocks...).
+  /// [value] is in [currency] (AED or INR, #543); a loan or debt is kept in
+  /// AED.
   Future<Asset> addAsset({
     required String name,
     required AssetKind kind,
     required double value,
+    String currency = 'AED',
   });
 
   /// Renames an [Asset] with `editable` set and sets its value (for an
-  /// account, its balance from now on).
+  /// account, its balance from now on). [value] is in [currency]; only a
+  /// manual holding keeps a currency other than AED.
   Future<void> updateAsset(
     String id, {
     required String name,
     required double value,
+    String currency = 'AED',
   });
 
   /// Removes an [Asset] with `editable` set. An account's transactions stay.
@@ -655,6 +660,7 @@ mixin LocalOnlyFeatures implements PulseRepository {
     required String name,
     required AssetKind kind,
     required double value,
+    String currency = 'AED',
   }) => _unsupported('Adding assets');
 
   @override
@@ -662,6 +668,7 @@ mixin LocalOnlyFeatures implements PulseRepository {
     String id, {
     required String name,
     required double value,
+    String currency = 'AED',
   }) => _unsupported('Editing assets');
 
   @override

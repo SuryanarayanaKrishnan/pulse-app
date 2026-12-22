@@ -40,6 +40,7 @@ class _Spy extends MockPulseRepository {
     required String name,
     required AssetKind kind,
     required double value,
+    String currency = 'AED',
   }) async {
     calls.add('asset $name ${kind.name} $value');
     return Asset(id: 'x', name: name, kind: kind, value: value);

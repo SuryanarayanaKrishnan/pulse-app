@@ -9,6 +9,7 @@ import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/money_format.dart';
 import '../../core/widgets/widgets.dart';
 import '../../core/engine/valuation.dart' show FundValue;
 import '../../data/goal_models.dart' show GoalView;
@@ -701,10 +702,23 @@ class WealthSectionScreen extends ConsumerWidget {
     );
   }
 
-  /// The note, plus how the row is shared when there is a household.
+  /// The note, plus how the row is shared when there is a household. A
+  /// holding kept in another currency leads with its own amount and the AED
+  /// it comes to, "about" when the rate is not live (#543).
   static String? _subtitle(JointData? j, Asset a) {
     final share = j == null ? null : lineCaption(j, a.id);
-    final parts = [if (a.note.isNotEmpty) a.note, ?share];
+    final held = a.originalMinor, code = a.originalCurrency;
+    // With no rate the value is 0 and the note says so ("No XYZ rate yet").
+    final noRate = a.value == 0 && a.note.isNotEmpty;
+    final parts = [
+      if (held != null && code != null) ...[
+        formatMoney(held, code),
+        if (!noRate)
+          '${a.fxApprox ? 'about ' : ''}${Money.aed(a.value, decimals: false)}',
+      ],
+      if (a.note.isNotEmpty) a.note,
+      ?share,
+    ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 }
