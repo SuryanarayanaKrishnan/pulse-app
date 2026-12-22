@@ -89,7 +89,10 @@ class InsurancePolicy {
   /// The policy number with all but the last four characters hidden.
   String get maskedNumber {
     final n = policyNumber.replaceAll(RegExp(r'\s'), '');
-    if (n.length <= 4) return n;
+    if (n.isEmpty) return '';
+    // Short numbers show only their last character, so none is ever shown
+    // whole outside its edit field.
+    if (n.length <= 4) return '•••• ${n.substring(n.length - 1)}';
     return '•••• ${n.substring(n.length - 4)}';
   }
 

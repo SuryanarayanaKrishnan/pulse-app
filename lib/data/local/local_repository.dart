@@ -2699,13 +2699,19 @@ class LocalPulseRepository
       if (ruled.contains(a.kind) && a.meta.length > 2) {
         final rate = book?.fx(a.currency);
         final gold = book?.gold24;
-        ruledValue = holdingValueMinor(
-          holdingFromRow(a),
-          today,
-          gold24PerGram: gold == null || rate == null || rate == 0
-              ? null
-              : gold / rate,
-        );
+        try {
+          ruledValue = holdingValueMinor(
+            holdingFromRow(a),
+            today,
+            gold24PerGram: gold == null || rate == null || rate == 0
+                ? null
+                : gold / rate,
+          );
+        } catch (_) {
+          // One holding with broken details never breaks the whole list: it
+          // falls back to its typed value.
+          ruledValue = null;
+        }
       }
       final held = ruledValue ?? a.manualValueMinor ?? a.costBasisMinor ?? 0;
       if (a.currency == 'AED') {
@@ -2767,6 +2773,11 @@ class LocalPulseRepository
                 : 'Surrender value',
             originalMinor: p.currency == 'AED' ? null : p.cashValueMinor,
             originalCurrency: p.currency == 'AED' ? null : p.currency,
+            fxApprox:
+                p.currency != 'AED' &&
+                (rate == null ||
+                    fx.quote('FX_${p.currency.toUpperCase()}_AED')?.status !=
+                        'live'),
           ),
         );
       }

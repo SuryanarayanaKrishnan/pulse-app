@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/backup/db_snapshot.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/holdings/holding_value.dart';
 import 'package:pulse/data/insurance_models.dart';
@@ -237,5 +238,180 @@ void main() {
         expect(policies.single.value, 25000);
       },
     );
+  });
+
+  group('review fixes', () {
+    test(
+      'ids of the wrong type read as none, and assets() never throws',
+      () async {
+        expect(
+          VehicleMeta.fromJson(const {
+            'purchasePriceMinor': 100,
+            'purchasedOn': '2025-01-01',
+            'loanId': 42,
+            'policyId': ['x'],
+          })!.loanId,
+          isNull,
+        );
+        expect(
+          DepositMeta.fromJson(const {
+            'principalMinor': 1,
+            'rateBps': 1,
+            'startOn': '2025-01-01',
+            'maturesOn': '2026-01-01',
+            'documentId': 7,
+          })!.documentId,
+          isNull,
+        );
+        final (db, repo) = await _repo();
+        await LocalHoldingStore(db, clock: () => _now).saveHolding(
+          const ManualHolding(
+            id: '',
+            kind: 'vehicle',
+            name: 'Odd car',
+            valueMinor: 500000,
+            meta: {'purchasePriceMinor': 'oops', 'purchasedOn': 3, 'loanId': 1},
+          ),
+        );
+        final a = (await repo.assets()).firstWhere((a) => a.name == 'Odd car');
+        expect(a.value, 5000);
+      },
+    );
+
+    test('saving a deleted policy, claim or holding brings it back', () async {
+      final db = PulseDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final ins = LocalInsuranceStore(db, clock: () => _now);
+      final p = await ins.savePolicy(
+        const InsurancePolicy(
+          id: '',
+          kind: PolicyKind.home,
+          insurer: 'Home Co',
+        ),
+      );
+      final c = await ins.saveClaim(
+        InsuranceClaim(
+          id: '',
+          policyId: p.id,
+          claimedOn: const CalDate(2026, 1, 1),
+          amountClaimedMinor: 100,
+        ),
+      );
+      await ins.deletePolicy(p.id);
+      await ins.savePolicy(p);
+      await ins.saveClaim(c);
+      expect((await ins.policies()).single.id, p.id);
+      expect((await ins.claims()).single.id, c.id);
+
+      final hs = LocalHoldingStore(db, clock: () => _now);
+      final h = await hs.saveHolding(
+        const ManualHolding(id: '', kind: 'fd', name: 'FD', valueMinor: 1),
+      );
+      await hs.deleteHolding(h.id);
+      expect(await hs.holdings(), isEmpty);
+      await hs.saveHolding(h);
+      expect((await hs.holdings()).single.id, h.id);
+    });
+
+    test('short policy numbers are never shown whole', () {
+      const p = InsurancePolicy(
+        id: 'x',
+        kind: PolicyKind.travel,
+        insurer: 'T',
+        policyNumber: '1234',
+      );
+      expect(p.maskedNumber, '•••• 4');
+      expect(p.maskedNumber, isNot(contains('1234')));
+    });
+
+    test('a non-AED policy value is marked approximate', () async {
+      final (db, repo) = await _repo();
+      await LocalInsuranceStore(db, clock: () => _now).savePolicy(
+        const InsurancePolicy(
+          id: '',
+          kind: PolicyKind.lifeSavings,
+          insurer: 'India Life',
+          currency: 'INR',
+          cashValueMinor: 10000000,
+        ),
+      );
+      final a = (await repo.assets()).firstWhere(
+        (a) => a.kind == AssetKind.insuranceValue,
+      );
+      expect(a.originalCurrency, 'INR');
+      expect(a.fxApprox, isTrue, reason: 'bundled rate in tests');
+    });
+  });
+
+  test('a backup restores policies, claims and every typed holding', () async {
+    final db = PulseDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final ins = LocalInsuranceStore(db, clock: () => _now);
+    final hs = LocalHoldingStore(db, clock: () => _now);
+    final p = await ins.savePolicy(
+      const InsurancePolicy(
+        id: '',
+        kind: PolicyKind.health,
+        insurer: 'Health Co',
+        members: ['A', 'B'],
+        details: {'v': 1, 'annualLimitMinor': 100000000},
+      ),
+    );
+    await ins.saveClaim(
+      InsuranceClaim(
+        id: '',
+        policyId: p.id,
+        claimedOn: const CalDate(2026, 11, 2),
+        amountClaimedMinor: 5000,
+        status: ClaimStatus.approved,
+      ),
+    );
+    final metas = <String, Map<String, Object?>>{
+      'vehicle': VehicleMeta(
+        purchasePriceMinor: 1,
+        purchasedOn: const CalDate(2024, 1, 1),
+      ).toJson(),
+      'fd': DepositMeta(
+        principalMinor: 1,
+        rateBps: 1,
+        startOn: const CalDate(2025, 1, 1),
+        maturesOn: const CalDate(2026, 1, 1),
+      ).toJson(),
+      'bond': BondMeta(
+        faceValueMinor: 1,
+        units: 1,
+        couponRateBps: 1,
+        maturesOn: const CalDate(2030, 1, 1),
+      ).toJson(),
+      'retirement': RetirementMeta(
+        scheme: RetirementScheme.epf,
+        balanceMinor: 1,
+        balanceOn: const CalDate(2026, 3, 31),
+      ).toJson(),
+    };
+    for (final e in metas.entries) {
+      await hs.saveHolding(
+        ManualHolding(
+          id: '',
+          kind: e.key,
+          name: e.key,
+          currency: 'INR',
+          meta: e.value,
+        ),
+      );
+    }
+
+    final fresh = PulseDatabase(NativeDatabase.memory());
+    addTearDown(fresh.close);
+    await importTables(fresh, await dumpTables(db));
+
+    final ins2 = LocalInsuranceStore(fresh);
+    final p2 = (await ins2.policies()).single;
+    expect(p2.members, ['A', 'B']);
+    expect(p2.details['annualLimitMinor'], 100000000);
+    expect((await ins2.claims()).single.status, ClaimStatus.approved);
+    final held = await LocalHoldingStore(fresh).holdings();
+    expect({for (final h in held) h.kind: h.meta}, metas);
+    expect(held.every((h) => h.currency == 'INR'), isTrue);
   });
 }

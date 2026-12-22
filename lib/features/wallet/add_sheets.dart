@@ -970,7 +970,7 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
           spacing: Space.sm,
           runSpacing: Space.sm,
           children: [
-            for (final k in AssetKind.values.where((k) => k != AssetKind.funds))
+            for (final k in AssetKind.values.where(_plainAssetKind))
               ChoiceChip(
                 label: Text(
                   k == AssetKind.liability ? 'Loan or debt' : k.label,
@@ -1690,3 +1690,14 @@ class _EditAccountSheetState extends ConsumerState<EditAccountSheet> {
     ),
   );
 }
+
+/// Kinds the plain "add an asset" sheet offers. Funds have their own flow;
+/// cars, bonds, retirement accounts and policy values have their own sheets
+/// with details (#544, #546, #547, #550).
+bool _plainAssetKind(AssetKind k) => !const {
+  AssetKind.funds,
+  AssetKind.vehicle,
+  AssetKind.bonds,
+  AssetKind.retirement,
+  AssetKind.insuranceValue,
+}.contains(k);

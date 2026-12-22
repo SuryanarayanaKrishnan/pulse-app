@@ -72,6 +72,7 @@ class LocalHoldingStore implements HoldingStore {
             meta: Value(jsonEncode(h.meta)),
             owner: Value(h.owner),
             isPrivate: Value(h.isPrivate),
+            deletedAt: const Value(null),
           ),
         );
     final row = await (db.select(

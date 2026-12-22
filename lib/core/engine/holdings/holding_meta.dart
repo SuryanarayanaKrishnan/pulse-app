@@ -20,6 +20,7 @@ CalDate? _date(Object? v) {
 int? _int(Object? v) => v is int ? v : (v is num ? v.round() : null);
 double? _double(Object? v) => v is num ? v.toDouble() : null;
 String _str(Object? v) => v is String ? v : '';
+String? _id(Object? v) => v is String && v.isNotEmpty ? v : null;
 
 T _enum<T extends Enum>(List<T> values, Object? wire, T fallback) =>
     values.where((e) => e.name == wire).firstOrNull ?? fallback;
@@ -114,8 +115,8 @@ class VehicleMeta {
       anchorValueMinor: _int(j['anchorValueMinor']),
       anchorOn: _date(j['anchorOn']),
       registration: _str(j['registration']),
-      loanId: j['loanId'] as String?,
-      policyId: j['policyId'] as String?,
+      loanId: _id(j['loanId']),
+      policyId: _id(j['policyId']),
     );
   }
 }
@@ -190,7 +191,7 @@ class DepositMeta {
         DepositPayout.cumulative,
       ),
       autoRenew: j['autoRenew'] == true,
-      documentId: j['documentId'] as String?,
+      documentId: _id(j['documentId']),
     );
   }
 }

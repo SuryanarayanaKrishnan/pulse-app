@@ -138,6 +138,7 @@ class LocalInsuranceStore implements InsuranceStore {
             owner: Value(p.owner),
             isPrivate: Value(p.isPrivate),
             updatedAt: Value(_clock().toUtc()),
+            deletedAt: const Value(null),
           ),
         );
     final row = await (db.select(
@@ -185,6 +186,7 @@ class LocalInsuranceStore implements InsuranceStore {
             status: Value(c.status.wire),
             paidTxId: Value(c.paidTxId),
             notes: Value(c.notes),
+            deletedAt: const Value(null),
           ),
         );
     final row = await (db.select(
