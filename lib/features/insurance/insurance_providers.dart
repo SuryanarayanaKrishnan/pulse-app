@@ -51,4 +51,7 @@ void invalidateInsurance(WidgetRef ref) {
   ref.invalidate(policiesProvider);
   ref.invalidate(policyUpcomingProvider);
   ref.invalidate(insuranceSummaryProvider);
+  // A savings policy's surrender value counts in net worth.
+  ref.invalidate(assetsProvider);
+  ref.invalidate(netWorthProvider);
 }

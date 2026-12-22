@@ -6,6 +6,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/engine/holdings/depreciation.dart';
 import '../../core/engine/holdings/holding_value.dart';
 import '../../data/insurance_models.dart';
@@ -14,7 +15,7 @@ import '../../data/providers.dart';
 
 /// Today in Dubai. A provider so tests can pin the date.
 final vehicleTodayProvider = Provider<CalDate>(
-  (ref) => toDubaiDate(DateTime.now()),
+  (ref) => toDubaiDate(AppClock.now()),
 );
 
 /// One car as the screens show it.
@@ -79,6 +80,7 @@ final motorPoliciesProvider = FutureProvider<List<InsurancePolicy>>((
 void invalidateVehicles(WidgetRef ref) {
   ref.invalidate(vehiclesProvider);
   ref.invalidate(assetsProvider);
+  ref.invalidate(netWorthProvider);
 }
 
 /// A car name for [m] when the user typed none.

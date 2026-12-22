@@ -135,7 +135,7 @@ void main() {
       expect(retirementValueMinor(m, const CalDate(2030, 1, 1)), 10000000);
     });
 
-    test('gratuity is left to its own engine', () {
+    test('gratuity without its salary details has no value here', () {
       final m = _m(RetirementScheme.gratuity);
       expect(retirementValueMinor(m, const CalDate(2030, 1, 1)), isNull);
       expect(projectRetirementMinor(m, const CalDate(2030, 1, 1)), isNull);
