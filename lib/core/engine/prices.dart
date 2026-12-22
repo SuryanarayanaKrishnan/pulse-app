@@ -81,6 +81,17 @@ class PriceBook {
     return null;
   }
 
+  /// Units of [to] per 1 unit of [from], crossed through AED
+  /// (`fx(from) / fx(to)`). The same currency is always 1; null when either
+  /// side has no rate.
+  double? fxTo(String from, String to) {
+    final f = from.toUpperCase(), t = to.toUpperCase();
+    if (f == t) return 1.0;
+    final a = fx(f), b = fx(t);
+    if (a == null || b == null || b == 0) return null;
+    return a / b;
+  }
+
   static const usdPeg = 3.6725;
 }
 
