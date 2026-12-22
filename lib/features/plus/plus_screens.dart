@@ -34,6 +34,11 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
       'Ask Pulse',
       'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
     ),
+    (
+      Icons.mail_outline_rounded,
+      'All of your email',
+      'Your full history, receipts from any shop, statements opened with your saved passwords, a second Gmail, and renewal and policy reminders.',
+    ),
   ];
 
   /// What never needs Plus. Said in full, so nobody wonders what gets
@@ -41,6 +46,7 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
   static const _alwaysFree = [
     'Budget and your number for today',
     'Payments from bank texts, Wallet taps and statements',
+    'Bank and card alerts from Gmail, from the last 30 days on',
     'Cards, due dates and which card to use',
     'Everyday card combos and welcome bonuses',
     'Splits with friends',

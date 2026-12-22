@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/entitlement/mail_access.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/statement_parser.dart';
 import 'package:pulse/core/engine/types.dart';
@@ -161,7 +162,11 @@ Future<List<GmailFillProgress>> _fill(
   FakeGmail gmail, {
   int batch = 4,
 }) async {
-  final steps = await _service(f, gmail, batch: batch).run(_conn).toList();
+  final steps = await _service(
+    f,
+    gmail,
+    batch: batch,
+  ).run(_conn, access: MailAccess.plus).toList();
   f.refresh();
   f.c.invalidate(myCardsProvider);
   return steps;
@@ -492,7 +497,7 @@ void main() {
           statusCode: 409,
           code: 'gmail_needs_reauth',
         ),
-      ).run(_conn).toList();
+      ).run(_conn, access: MailAccess.plus).toList();
       expect(steps.last.phase, GmailFillPhase.needsSignIn);
       f.refresh();
       expect(await _txs(f), isEmpty);
@@ -508,7 +513,7 @@ void main() {
         ..add(_mail('m2', dubai(2026, 11, 20), _alert(120, 'NOON.COM')))
         ..add(_mail('m3', dubai(2026, 11, 10), _alert(80, 'ENOC')));
       final svc = _service(f, gmail, maxMessages: 2);
-      final steps = await svc.run(_conn).toList();
+      final steps = await svc.run(_conn, access: MailAccess.plus).toList();
       expect(steps.last.phase, GmailFillPhase.done);
       expect(steps.last.truncated, isTrue);
       expect(steps.last.found, 2, reason: 'newest two read, oldest left');
@@ -581,7 +586,7 @@ void main() {
         );
       }
       final svc = _service(f, gmail, maxMessages: 4);
-      final one = await svc.run(_conn).toList();
+      final one = await svc.run(_conn, access: MailAccess.plus).toList();
       expect(one.last.found, 4, reason: 'the cap holds');
       expect(one.last.truncated, isFalse, reason: 'recent emails all read');
       expect(one.last.lookbackDone, isFalse);
@@ -593,7 +598,7 @@ void main() {
       var last = one.last;
       while (!last.lookbackDone && fills < 10) {
         f.setNow(dubai(2026, 12, 2, 9 + fills));
-        last = (await svc.run(_conn).toList()).last;
+        last = (await svc.run(_conn, access: MailAccess.plus).toList()).last;
         fills++;
         expect(last.phase, GmailFillPhase.done);
       }
@@ -661,7 +666,10 @@ void main() {
       );
       final second = FakeGmail()
         ..add(_mail('z', dubai(2026, 4, 2, 9, 3), _alert(88, 'AMAZON')));
-      final two = await _service(f, second).run(other).toList();
+      final two = await _service(
+        f,
+        second,
+      ).run(other, access: MailAccess.plus).toList();
       expect(two.last.added, 0);
       f.refresh();
       expect((await _txs(f)).map((t) => t.amount).toList()..sort(), [

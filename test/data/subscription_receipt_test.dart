@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/entitlement/mail_access.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/engine/bank_email.dart';
 import 'package:pulse/core/engine/dates.dart';
@@ -137,6 +138,7 @@ Map<String, Object?> _stripeGmail(String id, DateTime at) {
 
 Future<GmailBackedReceiptSource> _source(_GmailLike reader) async =>
     GmailBackedReceiptSource(
+      plan: () => MailAccess.plus,
       connections: () async => const [
         EmailConnection(id: 'c1', email: 'a@example.com', status: 'active'),
       ],
