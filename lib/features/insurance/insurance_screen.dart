@@ -6,6 +6,7 @@ import '../../core/engine/dates.dart';
 import '../../core/engine/valuation.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/insurance_models.dart';
 import '../../data/insurance_service.dart';
@@ -69,14 +70,16 @@ class InsuranceSection extends ConsumerWidget {
     final nextStatus = summary.nextDate == null
         ? null
         : dueStatus(summary.nextDate!, today);
-    final premium = summary.yearlyPremiumAedMinor > 0
-        ? '${policyMoney('AED', summary.yearlyPremiumAedMinor)} a year'
+    // Totalled in the home currency (#621).
+    final premium = summary.yearlyPremiumMinor > 0
+        ? '${Money.fmt(summary.yearlyPremiumMinor / 100, summary.currency, decimals: false)} a year'
         : null;
+    final others = summary.otherCurrencies.join(' and ');
     final notes = [
       if (summary.mixedCurrencies && summary.unconverted == 0)
-        'INR premiums shown in AED at today’s rate',
+        '$others premiums shown in ${summary.currency} at today’s rate',
       if (summary.unconverted > 0)
-        '${summary.unconverted} INR ${summary.unconverted == 1 ? 'premium' : 'premiums'} not counted yet, no rate',
+        '${summary.unconverted} $others ${summary.unconverted == 1 ? 'premium' : 'premiums'} not counted yet, no rate',
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

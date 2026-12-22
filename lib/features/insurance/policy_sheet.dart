@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/health_cover.dart';
@@ -118,7 +119,33 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
       p.currency != 'AED';
 
   bool get _savings => _kind == PolicyKind.lifeSavings;
-  bool get _valid => _insurer.text.trim().isNotEmpty && _date != null;
+
+  /// A plain error for an optional money field, or null when it is empty
+  /// or holds an amount. A negative, unreadable or too big amount used to
+  /// vanish on save while Save stayed on (#613).
+  static String? _moneyError(TextEditingController c) {
+    final t = c.text.trim();
+    if (t.isEmpty) return null;
+    if (parseMinor(t) != null) return null;
+    return moneyTooBigError(t) ?? 'Enter an amount of zero or more';
+  }
+
+  bool get _amountsOk =>
+      _moneyError(_sum) == null &&
+      (_employer || _moneyError(_premium) == null) &&
+      (!_savings || _moneyError(_cash) == null);
+
+  static CalDate _yearAhead() {
+    final t = toDubaiDate(AppClock.now());
+    return CalDate(
+      t.year + 1,
+      t.month,
+      t.month == 2 && t.day == 29 ? 28 : t.day,
+    );
+  }
+
+  bool get _valid =>
+      _insurer.text.trim().isNotEmpty && _date != null && _amountsOk;
 
   @override
   void dispose() {
@@ -227,6 +254,7 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
     required ValueChanged<CalDate?> onChanged,
     Key? key,
     bool clearable = false,
+    CalDate? lastDate,
   }) => Row(
     children: [
       Expanded(
@@ -236,7 +264,12 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
           icon: Icons.event_outlined,
           secondary: true,
           onPressed: () async {
-            final d = await pickDate(context, initial: value, future: future);
+            final d = await pickDate(
+              context,
+              initial: value,
+              future: future,
+              lastDate: lastDate,
+            );
             if (d != null) onChanged(d);
           },
         ),
@@ -474,7 +507,10 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
       decoration: InputDecoration(
         hintText: 'Sum insured (optional)',
         prefixText: '$_currency ',
+        errorText: _moneyError(_sum),
+        errorMaxLines: 2,
       ),
+      onChanged: (_) => setState(() {}),
     ),
     const SizedBox(height: Space.sm),
     MergeSemantics(
@@ -511,7 +547,10 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
         decoration: InputDecoration(
           hintText: 'Premium (optional)',
           prefixText: '$_currency ',
+          errorText: _moneyError(_premium),
+          errorMaxLines: 2,
         ),
+        onChanged: (_) => setState(() {}),
       ),
       const FieldLabel('Paid'),
       Wrap(
@@ -539,6 +578,9 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
       empty: 'Pick the start date (optional)',
       value: _start,
       future: false,
+      // A new policy can start a little ahead (bought now, cover from
+      // next month), so the start runs up to a year from today.
+      lastDate: _yearAhead(),
       clearable: true,
       onChanged: (d) => setState(() => _start = d),
     ),
@@ -553,7 +595,10 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
           helperText: 'What you would get if you surrendered it now.',
           helperMaxLines: 2,
           prefixText: '$_currency ',
+          errorText: _moneyError(_cash),
+          errorMaxLines: 2,
         ),
+        onChanged: (_) => setState(() {}),
       ),
     ],
     const SizedBox(height: Space.md),

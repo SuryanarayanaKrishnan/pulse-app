@@ -525,16 +525,31 @@ class _BudgetTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final b = ref.watch(budgetProvider).value;
-    if (b == null || b.planned <= 0) return const SizedBox.shrink();
-    final over = b.spent > b.planned;
-    final tone = over ? c.negative : (b.progress > 0.85 ? c.warning : c.accent);
+    if (b == null) return const SizedBox.shrink();
     // In the home currency (#579); exactly Money.aed for AED.
     final ccy = ref.watch(homeCurrencyProvider).code;
     String money(num v) => Money.fmt(v, ccy, decimals: false);
+    void open() => context.go(Routes.budget);
+    if (b.planned <= 0) {
+      // No budget yet: one small line with what was spent so far, in the
+      // home currency, so Home still has a total (#623).
+      if (b.spent <= 0) return const SizedBox.shrink();
+      return _compactRow(
+        context,
+        title: 'Spent so far',
+        subtitle: 'No budget set · ${b.daysLeft} days to go',
+        trailing: KeyedSubtree(
+          key: const Key('home_spent_no_budget'),
+          child: Text(money(b.spent), style: _num(context)),
+        ),
+        onTap: open,
+      );
+    }
+    final over = b.spent > b.planned;
+    final tone = over ? c.negative : (b.progress > 0.85 ? c.warning : c.accent);
     final left = over
         ? '${money(b.spent - b.planned)} over'
         : '${money(b.remaining)} left';
-    void open() => context.go(Routes.budget);
     if (compact) {
       return _compactRow(
         context,

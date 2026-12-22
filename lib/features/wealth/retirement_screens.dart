@@ -56,9 +56,11 @@ IconData _schemeIcon(RetirementScheme s) => switch (s) {
   _ => Icons.savings_outlined,
 };
 
-/// "INR 1,25,000" style text for a minor-unit amount in [currency].
+/// "₹1,25,000" or "AED 125,000" for a minor-unit amount in [currency]:
+/// rupees with the rupee sign and lakh grouping, like every other page
+/// (#622).
 String retirementMoney(String currency, int minor) =>
-    '$currency ${Money.number(minor / 100)}';
+    Money.fmt(minor / 100, currency, decimals: false);
 
 String _rateText(int bps) {
   final p = bps / 100;
@@ -276,7 +278,30 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
     return v == null || v <= 0 || v > 50 ? null : (v * 100).round();
   }
 
-  bool get _valid => _balanceMinor != null && _balanceOn != null;
+  /// Why the typed rate can't be used, or null when it is empty or fine.
+  /// A rate over 50% used to be dropped silently and the account saved
+  /// without one (#615).
+  String? get _rateError {
+    final t = _rate.text.trim();
+    if (t.isEmpty || _rateBps != null) return null;
+    final v = parseNumber(t);
+    if (v != null && v > 50) return 'Enter a rate of 50% or less';
+    return 'Enter a rate above zero, like 7.1';
+  }
+
+  /// Why the yearly contribution can't be used, or null.
+  String? get _contributionError {
+    final t = _contribution.text.trim();
+    if (t.isEmpty || parseMinor(t) != null) return null;
+    return moneyTooBigError(t) ?? 'Enter an amount of zero or more';
+  }
+
+  bool get _valid =>
+      _balanceMinor != null &&
+      _balanceOn != null &&
+      // The rate and contribution fields only show for a scheme that grows.
+      (!retirementGrows(_scheme) ||
+          (_rateError == null && _contributionError == null));
 
   RetirementMeta _meta() {
     final details = {...?_old?.details}..remove('tier');
@@ -518,6 +543,8 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
                     hintText: 'You add each year',
                     prefixIcon: CurrencyPrefix(_currency),
                     prefixIconConstraints: kCurrencyPrefixConstraints,
+                    errorText: _contributionError,
+                    errorMaxLines: 2,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -528,9 +555,11 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Interest rate a year',
                     suffixText: '%',
+                    errorText: _rateError,
+                    errorMaxLines: 2,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),

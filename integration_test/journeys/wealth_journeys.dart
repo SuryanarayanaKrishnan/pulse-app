@@ -498,7 +498,7 @@ Future<void> currencyJourney(JourneyDriver d) => _guarded(d, (made) async {
     await d.shot('budget-in-rupees');
 
     // Home's total is the budget tile (spent of planned); without a budget
-    // Home shows payments only, each in its own currency.
+    // it is one line with what was spent so far (#623). Both in ₹.
     await d.go('/home');
     await d.settle();
     d.container.invalidate(budgetProvider);
@@ -511,7 +511,12 @@ Future<void> currencyJourney(JourneyDriver d) => _guarded(d, (made) async {
         'the Home budget total in ₹',
       );
     } else {
-      d.note('no budget yet, so Home has no total to show in ₹');
+      final spent = find.byKey(const Key('home_spent_no_budget'));
+      await d.see(spent, 'what was spent so far on Home, with no budget');
+      await d.see(
+        find.descendant(of: spent, matching: find.textContaining('₹')),
+        'the Home spent so far in ₹',
+      );
     }
     await d.shot('home-in-rupees');
 

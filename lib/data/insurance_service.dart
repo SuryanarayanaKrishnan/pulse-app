@@ -58,7 +58,10 @@ class InsuranceSummary {
     this.yearlyPremiumAedMinor = 0,
     this.mixedCurrencies = false,
     this.unconverted = 0,
-  });
+    this.currency = 'AED',
+    int? yearlyPremiumMinor,
+    this.otherCurrencies = const [],
+  }) : yearlyPremiumMinor = yearlyPremiumMinor ?? yearlyPremiumAedMinor;
   final int count;
   final InsurancePolicy? nextPolicy;
   final CalDate? nextDate;
@@ -66,8 +69,17 @@ class InsuranceSummary {
   /// Yearly premiums you pay yourself, in AED fils. Employer cover is left out.
   final int yearlyPremiumAedMinor;
 
-  /// True when some premiums were converted from INR.
+  /// The home currency the summary totals in ("AED" or "INR", #621).
+  final String currency;
+
+  /// Yearly premiums you pay yourself, in [currency] minor units.
+  final int yearlyPremiumMinor;
+
+  /// True when some premiums were converted from another currency.
   final bool mixedCurrencies;
+
+  /// The currencies converted into [currency], sorted ("AED", "INR").
+  final List<String> otherCurrencies;
 
   /// Premiums left out because no exchange rate was known.
   final int unconverted;
@@ -391,15 +403,22 @@ class InsuranceService {
     return out;
   }
 
-  /// The compact numbers for the Wealth card. Premiums in another currency
-  /// are converted to AED with [book]; ones with no rate are counted in
-  /// [InsuranceSummary.unconverted] rather than guessed.
-  InsuranceSummary summarise(List<InsurancePolicy> list, PriceBook? book) {
+  /// The compact numbers for the Wealth card, totalled in [home] (the home
+  /// currency, #621). Premiums in another currency are converted with
+  /// [book]; ones with no rate are counted in [InsuranceSummary.unconverted]
+  /// rather than guessed. The AED total is kept alongside.
+  InsuranceSummary summarise(
+    List<InsurancePolicy> list,
+    PriceBook? book, {
+    String home = 'AED',
+  }) {
     final t = today;
+    final homeCode = home.toUpperCase();
     InsurancePolicy? nextP;
     CalDate? nextD;
-    var total = 0.0;
-    var mixed = false, missing = 0;
+    var totalAed = 0.0, totalHome = 0.0;
+    var missing = 0;
+    final others = <String>{};
     for (final p in list) {
       final due = policyReminderDate(p);
       if (due != null && due >= t && (nextD == null || due < nextD)) {
@@ -408,24 +427,26 @@ class InsuranceService {
       }
       final y = p.employerProvided ? null : p.yearlyPremiumMinor;
       if (y == null) continue;
-      if (p.currency.toUpperCase() == 'AED') {
-        total += y;
-        continue;
-      }
-      mixed = true;
-      final rate = book?.fx(p.currency);
-      if (rate == null) {
+      final cur = p.currency.toUpperCase();
+      final toAed = cur == 'AED' ? 1.0 : book?.fx(cur);
+      final toHome = cur == homeCode ? 1.0 : book?.fxTo(cur, homeCode);
+      if (cur != homeCode) others.add(cur);
+      if (toHome == null) {
         missing++;
       } else {
-        total += y * rate;
+        totalHome += y * toHome;
       }
+      if (toAed != null) totalAed += y * toAed;
     }
     return InsuranceSummary(
       count: list.length,
       nextPolicy: nextP,
       nextDate: nextD,
-      yearlyPremiumAedMinor: total.round(),
-      mixedCurrencies: mixed,
+      yearlyPremiumAedMinor: totalAed.round(),
+      currency: homeCode,
+      yearlyPremiumMinor: totalHome.round(),
+      mixedCurrencies: others.isNotEmpty,
+      otherCurrencies: others.toList()..sort(),
       unconverted: missing,
     );
   }

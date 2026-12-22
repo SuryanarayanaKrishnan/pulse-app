@@ -259,46 +259,23 @@ class Sweep {
 /// and kept in build/messy, not failed on; anything else fails. Remove a
 /// line once its fix lands, so the sweep guards it from then on.
 final knownMessyIssues = <RegExp>[
-  // A 20 digit price is stored as the largest whole number (int64), not
-  // refused (parseMinor rounds past the int range).
-  RegExp(r'^car: a 20 digit price saves as'),
-  // Past-only date pickers end on 1 Jan next year (pickDate lastDate).
-  RegExp(r'^car: purchase date picker goes up to'),
-  // A negative premium or cover is dropped silently and the policy saves.
-  RegExp(r'^policy: typing "-[\d]+" in policy-(premium|sum) lets it save'),
-  // A retirement rate over 50% is dropped silently and the account saves
-  // without a rate (retirement sheet _rateBps).
-  RegExp(r'^retirement: typing "150" in retirement-rate lets it save'),
-  // Approved or paid back more than was claimed is accepted.
-  RegExp(r'^claim: typing "\d+" in claim-(approved|paid) lets it save'),
-  // convertMinor multiplies by 1e6 before rounding: past int64, a holding
-  // over about AED 92 billion is capped in Total worth.
-  RegExp(r'^net worth: Total worth reads'),
+  // Fixed and enforced again (Dec 22): #609 bond schedule after 2066, #610
+  // net worth overflow, #611 20 digit amounts, #612 past-only pickers, #613
+  // policy negatives, #614 claim amounts, #615 retirement rate, #616 bond
+  // rows, #618 claims rows, #620 Home review line and card art.
+  //
   // Wealth's "Insurance value" page: the subtitle with a ₹ amount and its
   // AED estimate is cut at two lines (wealth_screen.dart _subtitle).
   RegExp(
     r'/wealth-section/insuranceValue.*: amount .* cut short in .*Surrender value',
   ),
-  // couponDates floors at maturity minus 40 years when there is no issue
-  // or purchase date: a bond maturing after 2066 shows a next coupon decades
-  // away and too little income.
-  RegExp(r'^bond engine: '),
-  // Bonds page row at 1x text: a 13 digit value on the right squeezes the
-  // subtitle ("Next coupon ..., AED 824,999,999,999") until it is cut.
-  RegExp(r'/wealth-section/bonds.*: amount .* cut short in .*Next coupon'),
-  // Existing screens at 320 pt and 2x text (not new work, found by the
-  // ledger sweep): Home review card, card art, Activity's filter chips.
-  RegExp(
-    r'/home.*RenderFlex overflowed .* @ lib/features/home/home_extras\.dart',
-  ),
-  RegExp(r'/home.*text overlaps text: "Nothing to review"'),
-  RegExp(
-    r'/cards.*RenderFlex overflowed .* @ lib/core/widgets/credit_card_visual\.dart',
-  ),
+  // Activity's filter chips at 320 pt and 2x text: an audit artefact, not a
+  // bug (#620, checked by rendering). The chip row is its own strip (y 178
+  // to 238 at 320 pt, 2x text) and the list below it starts at y 238 and
+  // clips (hardEdge). The "overlapping" row text sits above y 238, so it is
+  // clipped away under the strip and never painted; overlappingText does
+  // not intersect text rects with their scroll viewport.
   RegExp(r'/activity.*text overlaps text: "(Manual|Money in|Salary)"'),
-  // Claims page: "Claimed ..., approved ..." with AED 10 billion amounts
-  // does not fit three lines beside the status chip at 1x text.
-  RegExp(r'claims page.*: amount .* cut short in "Claimed'),
 ];
 
 /// [failures] split into (new, known).
