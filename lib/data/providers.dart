@@ -923,13 +923,23 @@ final heldReceiptsDueProvider = FutureProvider<List<HeldReceipt>>(
 
 final insuranceStoreProvider = Provider<InsuranceStore>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (db == null) return MemoryInsuranceStore();
+  if (db == null) {
+    // The preview/web build with demo data shows the demo policies (#556);
+    // tests (no database, no demo) start empty.
+    return Env.demoData
+        ? demoInsuranceStore(toDubaiDate(AppClock.now()))
+        : MemoryInsuranceStore();
+  }
   return LocalInsuranceStore(db);
 });
 
 final holdingStoreProvider = Provider<HoldingStore>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (db == null) return MemoryHoldingStore();
+  if (db == null) {
+    return Env.demoData
+        ? demoHoldingStore(toDubaiDate(AppClock.now()))
+        : MemoryHoldingStore();
+  }
   return LocalHoldingStore(db);
 });
 

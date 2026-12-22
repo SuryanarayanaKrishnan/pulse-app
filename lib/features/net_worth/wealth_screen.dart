@@ -1,3 +1,4 @@
+import '../tour/wealth_intro.dart';
 import '../wealth/wealth_icons.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -151,6 +152,9 @@ class WealthScreen extends ConsumerWidget {
                   onChanged: (v) =>
                       ref.read(wealthScopeProvider.notifier).set(v),
                 ),
+              // Introduces cars, deposits, bonds, retirement and insurance
+              // once (and once more after 30 days if none was added) (#556).
+              if (!showJoint) const WealthIntroMoment(),
               if (showJoint)
                 JointNetWorthView(joint)
               else ...[
