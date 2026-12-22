@@ -70,6 +70,7 @@ class AnswerHero extends StatelessWidget {
           AmountText(
             card.heroMinor / 100,
             key: const Key('answer_hero_amount'),
+            currency: card.currency,
             size: 44,
             decimals: card.needsDecimals,
             animate: false,

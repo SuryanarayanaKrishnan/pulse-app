@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../data/rules.dart';
 import '../../features/home/dashboard/dashboard_layout.dart' show DashKind;
 import 'ai_memory.dart';
+import 'ask_currency.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
 import 'sms_fallback.dart';
@@ -67,7 +68,21 @@ const assistantScreens = <String>[
 
 // ---- lookups ----------------------------------------------------------------
 
-String _aed(double v) => '${v.toStringAsFixed(2)} AED';
+/// A proposal or look-up amount in the home currency: "45.00 AED" as
+/// always for AED, "₹1,23,456.00" for INR (#584).
+String _amt(AssistantEnv e, double v) => askProposalAmount(v, e.home.code);
+
+/// Card estimates and bank balances stay in their own currency, AED: the card
+/// engines and the bank accounts work in it.
+String _aedFixed(double v) => '${v.toStringAsFixed(2)} AED';
+
+/// A payment in a proposal, in the currency it was charged in: "214.50 AED"
+/// as always for a dirham payment, "₹450.00" for a rupee one (#584).
+String _txAmount(Transaction t) {
+  final paid = askPaid(t);
+  return askProposalAmount(paid.amount, paid.currency);
+}
+
 String _clip(String s, [int n = 40]) =>
     s.length <= n ? s : '${s.substring(0, n)}…';
 
@@ -265,7 +280,7 @@ final List<AssistantTool> assistantTools = [
         out
             .map(
               (t) =>
-                  '{id:${t.id}, merchant:"${_clip(t.merchant)}", amount:${t.amount.toStringAsFixed(2)}, category:"${t.category.label}", date:${t.date.toIso8601String().substring(0, 10)}${paid(t)}}',
+                  '{id:${t.id}, merchant:"${_clip(t.merchant)}", amount:${askPaid(t).amount.toStringAsFixed(2)}${askPaid(t).currency == e.home.code ? '' : ', currency:${askPaid(t).currency}'}, category:"${t.category.label}", date:${t.date.toIso8601String().substring(0, 10)}${paid(t)}}',
             )
             .join('; '),
       );
@@ -287,7 +302,7 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final o = await e.repo.budgetOverview();
       return ReadResult(
-        'spent ${_aed(o.spent)} of ${_aed(o.planned)}, ${o.daysLeft} days left. ${o.lines.map((l) => '${l.category.label} ${l.spent.toStringAsFixed(0)}/${l.planned.toStringAsFixed(0)}').join(', ')}',
+        'spent ${_amt(e, o.spent)} of ${_amt(e, o.planned)}, ${o.daysLeft} days left. ${o.lines.map((l) => '${l.category.label} ${l.spent.toStringAsFixed(0)}/${l.planned.toStringAsFixed(0)}').join(', ')}',
       );
     },
   ),
@@ -299,7 +314,7 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final s = await e.repo.safeToSpend();
       return ReadResult(
-        'today ${_aed(s.today)}, available ${_aed(s.available)}, ${s.daysLeft} days left',
+        'today ${_amt(e, s.today)}, available ${_amt(e, s.available)}, ${s.daysLeft} days left',
       );
     },
   ),
@@ -353,7 +368,7 @@ final List<AssistantTool> assistantTools = [
             .take(3)
             .map(
               (p) =>
-                  '${p.name} ${p.ratePct.toStringAsFixed(1)}% (about ${_aed(p.estimate)})${p.hitsCap ? ', hits its cap' : ''}',
+                  '${p.name} ${p.ratePct.toStringAsFixed(1)}% (about ${_aedFixed(p.estimate)})${p.hitsCap ? ', hits its cap' : ''}',
             )
             .join('; '),
       );
@@ -379,7 +394,7 @@ final List<AssistantTool> assistantTools = [
       final nw = await e.repo.netWorth();
       final assets = await e.repo.assets();
       return ReadResult(
-        'net worth ${_aed(nw.total)}. ${assets.map((x) => '${x.name} (${x.kind.label}) ${x.value.toStringAsFixed(0)}${x.editable ? '' : ' [managed elsewhere]'}').join('; ')}',
+        'net worth ${_amt(e, nw.total)}. ${assets.map((x) => '${x.name} (${x.kind.label}) ${x.value.toStringAsFixed(0)}${x.editable ? '' : ' [managed elsewhere]'}').join('; ')}',
       );
     },
   ),
@@ -482,7 +497,7 @@ final List<AssistantTool> assistantTools = [
           ? ''
           : ' on ${date.toIso8601String().substring(0, 10)}';
       return ChangeResult(
-        'Add ${_aed(amount)} at "$merchant" under $catName$when'
+        'Add ${_amt(e, amount)} at "$merchant" under $catName$when'
         '${cardLabel == null ? '' : ' on $cardLabel'}'
         '${note == null ? '' : ' ($note)'}',
         () async => e.repo.addManualTransaction(
@@ -507,7 +522,7 @@ final List<AssistantTool> assistantTools = [
       final target = a.str('category');
       if (!_pending(e, target)) await _category(e, target);
       return ChangeResult(
-        'Move "${_clip(t.merchant)}" (${_aed(t.amount)}) from ${t.category.label} to $target',
+        'Move "${_clip(t.merchant)}" (${_txAmount(t)}) from ${t.category.label} to $target',
         () async => e.repo.recategorise(t.id, await _category(e, target)),
       );
     },
@@ -539,7 +554,7 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final t = await _tx(e, a.str('transaction_id'));
       return ChangeResult(
-        'Delete "${_clip(t.merchant)}" (${_aed(t.amount)}, ${t.date.toIso8601String().substring(0, 10)})',
+        'Delete "${_clip(t.merchant)}" (${_txAmount(t)}, ${t.date.toIso8601String().substring(0, 10)})',
         () => e.repo.deleteTransaction(t.id),
       );
     },
@@ -587,7 +602,7 @@ final List<AssistantTool> assistantTools = [
       final t = await _tx(e, a.str('transaction_id'));
       final g = await _group(e, a.str('group'));
       return ChangeResult(
-        'Split "${_clip(t.merchant)}" (${_aed(t.amount)}) equally with ${g.name}: ${g.members.map((m) => m.name).join(', ')}',
+        'Split "${_clip(t.merchant)}" (${_txAmount(t)}) equally with ${g.name}: ${g.members.map((m) => m.name).join(', ')}',
         () async {
           await e.repo.addSplitExpense(
             g.id,
@@ -642,13 +657,13 @@ final List<AssistantTool> assistantTools = [
       // A category proposed earlier in the same turn exists once applied.
       if (_pending(e, name)) {
         return ChangeResult(
-          'Set the $name budget to ${m.toStringAsFixed(0)} AED a month',
+          'Set the $name budget to ${askProposalWhole(m, e.home.code)} a month',
           () async => e.repo.setBudget(await _category(e, name), m),
         );
       }
       final c = await _category(e, name);
       return ChangeResult(
-        'Set the ${c.label} budget to ${m.toStringAsFixed(0)} AED a month',
+        'Set the ${c.label} budget to ${askProposalWhole(m, e.home.code)} a month',
         () => e.repo.setBudget(c, m),
       );
     },
@@ -841,7 +856,7 @@ final List<AssistantTool> assistantTools = [
       final kind = _enum(BankAccountKind.values, a.str('kind'), 'kind');
       final bal = a.optNum('balance') ?? 0;
       return ChangeResult(
-        'Add the ${kind.label.toLowerCase()} account "$bank $name" with ${_aed(bal)}',
+        'Add the ${kind.label.toLowerCase()} account "$bank $name" with ${_aedFixed(bal)}',
         () async {
           await e.repo.addBankAccount(
             bank: bank,
@@ -870,9 +885,15 @@ final List<AssistantTool> assistantTools = [
       final value = a.number('value');
       if (value < 0) throw ToolError('value must not be negative');
       return ChangeResult(
-        'Add ${kind.label.toLowerCase()}: "$name" worth ${_aed(value)}',
+        'Add ${kind.label.toLowerCase()}: "$name" worth ${_amt(e, value)}',
         () async {
-          await e.repo.addAsset(name: name, kind: kind, value: value);
+          // Typed in the home currency (#584); AED as before.
+          await e.repo.addAsset(
+            name: name,
+            kind: kind,
+            value: value,
+            currency: e.home.code,
+          );
         },
       );
     },
@@ -886,10 +907,19 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final x = await _asset(e, a.str('asset'));
       final name = a.optStr('name') ?? x.name;
-      final value = a.optNum('value') ?? x.value;
+      final typed = a.optNum('value');
+      final value = typed ?? x.value;
+      // A new value is in the home currency. With none, the asset keeps the
+      // amount and currency it was saved in (#584), not a converted copy.
+      final keep = typed == null && x.originalMinor != null;
       return ChangeResult(
-        'Update "${x.name}": name "$name", value ${_aed(value)}',
-        () => e.repo.updateAsset(x.id, name: name, value: value),
+        'Update "${x.name}": name "$name", value ${_amt(e, value)}',
+        () => e.repo.updateAsset(
+          x.id,
+          name: name,
+          value: keep ? x.originalMinor! / 100 : value,
+          currency: keep ? (x.originalCurrency ?? e.home.code) : e.home.code,
+        ),
       );
     },
     changes: true,
@@ -902,7 +932,7 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final x = await _asset(e, a.str('asset'));
       return ChangeResult(
-        'Delete "${x.name}" (${_aed(x.value)})',
+        'Delete "${x.name}" (${_amt(e, x.value)})',
         () => e.repo.deleteAsset(x.id),
       );
     },
@@ -981,7 +1011,7 @@ final List<AssistantTool> assistantTools = [
           : [for (final n in withNames) byName(n)];
       final title = a.str('title', max: 60);
       return ChangeResult(
-        'In ${g.name}: "$title" ${_aed(amount)}, paid by ${paidBy == 'me' ? 'you' : g.member(paidBy)?.name}, split equally between ${people.map((m) => m.name).join(', ')}',
+        'In ${g.name}: "$title" ${_amt(e, amount)}, paid by ${paidBy == 'me' ? 'you' : g.member(paidBy)?.name}, split equally between ${people.map((m) => m.name).join(', ')}',
         () async {
           await e.repo.addSplitExpense(
             g.id,
@@ -1423,7 +1453,7 @@ final List<AssistantTool> assistantTools = [
       final day = a.optInt('day') ?? (throw ToolError('missing day'));
       if (amount <= 0) throw ToolError('amount must be above zero');
       return ChangeResult(
-        'Set your salary to ${_aed(amount)} on day $day of the month',
+        'Set your salary to ${_amt(e, amount)} on day $day of the month',
         () async {
           // Monthly, as the tool says; who pays it stays.
           final was = await e.repo.manualSalary().catchError((_) => null);

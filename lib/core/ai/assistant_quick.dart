@@ -23,32 +23,75 @@ import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
 import 'answer_builders.dart';
+import 'ask_currency.dart';
 import 'assistant_mail.dart';
 import 'assistant_mail_answers.dart';
 import 'assistant_catalog.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
+import 'assistant_wealth.dart';
 
 /// A step to show while working, like "Looking at your payments".
 typedef AssistantStep = void Function(String step);
 
-String _money(double v) {
-  final neg = v < 0;
-  final s = v.abs().toStringAsFixed(v.abs() >= 1000 ? 0 : 2);
-  final withCommas = s.replaceAllMapped(
-    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-    (m) => '${m[1]},',
+/// A total in the home currency of this answer (#584): "AED 1,234" or
+/// "₹1,23,456".
+String _money(double v) => askMoney(v);
+
+/// A card figure (balance, limit, cashback): cards bill in AED, whatever the
+/// home currency.
+String _cardMoney(double v) => askMoney(v, currency: 'AED');
+
+/// One payment in its own currency (#584): what was charged. A payment in
+/// the home currency reads exactly as a total does.
+String _paymentMoney(Transaction t) {
+  final paid = askPaid(t);
+  if (paid.currency == askCurrency) return _money(t.spendAmount);
+  return askMoney(
+    t.refund ? -paid.amount : paid.amount,
+    currency: paid.currency,
   );
-  return '${neg ? '-' : ''}AED $withCommas';
 }
 
-/// The amount in "800 at IKEA", "aed 1.2k", "1,500 dirhams"; null if none.
+/// [v] in the home currency as AED, for the card engines; null when there
+/// is no rate. [v] itself for AED.
+double? _toAed(double v, AssistantEnv env) {
+  if (env.home.code == 'AED') return v;
+  final m = env.money?.book.fxTo(env.home.code, 'AED');
+  return m == null ? null : v * m;
+}
+
+/// An AED card figure in the home currency, for totals that mix it with
+/// home-currency rows. [v] itself for AED, and when there is no rate (the
+/// figure is then still counted rather than dropped).
+double _fromAed(double v, AssistantEnv env) {
+  final m = env.money?.minorFrom((v * 100).round(), 'AED');
+  return m == null ? v : m / 100;
+}
+
+/// Budgets are kept in the home currency. A budget said in another one is
+/// not set as the same number: say so and change nothing (#584).
+AssistantTurn? _otherBudgetCurrency(String userText, AssistantEnv env) {
+  final named = askNamedCurrency(userText);
+  final home = env.home.code;
+  if (named == null || named == home) return null;
+  return AssistantTurn(
+    'Budgets are kept in $home, your home currency, so I have not set it. '
+    'Say the amount in $home, like "set groceries budget to '
+    '${home == 'INR' ? '₹20,000' : 'AED 1,500'}".',
+    const [],
+  );
+}
+
+/// The amount in "800 at IKEA", "aed 1.2k", "1,500 dirhams", "₹2 lakh";
+/// null if none.
 double? _askedAmount(String text) {
-  final m = RegExp(r'(\d+(?:\.\d+)?)\s*(k\b)?').firstMatch(_norm(text));
+  final m = RegExp(r'(\d+(?:\.\d+)?)\s*(k\b|lakhs?\b|lacs?\b|crores?\b|cr\b)?')
+      .firstMatch(_norm(text));
   if (m == null) return null;
-  final v = double.tryParse(m.group(1)!);
-  if (v == null) return null;
-  return m.group(2) == null ? v : v * 1000;
+  return askPhraseAmount(
+    m.group(2) == null ? m.group(1)! : '${m.group(1)} ${m.group(2)}',
+  );
 }
 
 String _norm(String s) => s
@@ -246,7 +289,18 @@ class _Q {
 }
 
 /// Answers [userText] with rules, or returns null to let the model try.
+/// Totals are written in the person's home currency ([AssistantEnv.home]).
 Future<AssistantTurn?> quickAnswer(
+  String userText,
+  AssistantEnv env, {
+  AssistantStep? onStep,
+  DateTime? now,
+}) => inAskCurrency(
+  env.home.code,
+  () => _quickAnswer(userText, env, onStep: onStep, now: now),
+);
+
+Future<AssistantTurn?> _quickAnswer(
   String userText,
   AssistantEnv env, {
   AssistantStep? onStep,
@@ -269,15 +323,22 @@ Future<AssistantTurn?> quickAnswer(
   }
 
   final catAndBudget = RegExp(
-    r'^(add|create|make)( a| an)?( new)? (.+?) (category|column) (and|with) (set )?(its |a |the )?budget (of |to |at )?(aed )?(\d+(\.\d+)?)',
+    '^(add|create|make)( a| an)?( new)? (.+?) (category|column) (and|with) '
+    '(set )?(its |a |the )?budget (of |to |at )?'
+    '$askCurrencyWordPattern$askAmountPattern',
   ).firstMatch(t);
-  if (catAndBudget != null) {
+  final catBudget = catAndBudget == null
+      ? null
+      : askPhraseAmount(catAndBudget.group(10)!);
+  if (catAndBudget != null && catBudget != null) {
+    final wrong = _otherBudgetCurrency(userText, env);
+    if (wrong != null) return wrong;
     final name = _title(catAndBudget.group(4)!);
     q.step('Getting that ready');
     final a = await q.propose('create_category', {'name': name});
     final b = await q.propose('set_budget', {
       'category': name,
-      'monthly': double.parse(catAndBudget.group(11)!),
+      'monthly': catBudget,
     });
     final all = [...?a?.proposals, ...?b?.proposals];
     if (all.length == 2) {
@@ -301,29 +362,37 @@ Future<AssistantTurn?> quickAnswer(
   }
 
   String? budgetName, budgetAmount;
+  // "Set groceries budget to 1,500", "... to aed 1500", "... to rs. 20,000",
+  // "... to ₹2 lakh", "... to 2 lakh rupees" (#584).
   final sb1 = RegExp(
-    r'^(set|make|change|put)( my| the)? (.+?) budget (to|at|=) (aed )?(\d[\d,]*(\.\d+)?)',
+    '^(set|make|change|put)( my| the)? (.+?) budget (to|at|=) '
+    '$askCurrencyWordPattern$askAmountPattern',
   ).firstMatch(t);
   final sb2 = RegExp(
-    r'^(set )?(the |my )?budget (for )?(.+?) (to|at|=|is) (aed )?(\d[\d,]*(\.\d+)?)',
+    '^(set )?(the |my )?budget (for )?(.+?) (to|at|=|is) '
+    '$askCurrencyWordPattern$askAmountPattern',
   ).firstMatch(t);
   if (sb1 != null) {
     budgetName = sb1.group(3);
-    budgetAmount = sb1.group(6);
+    budgetAmount = sb1.group(5);
   } else if (sb2 != null) {
     budgetName = sb2.group(4);
-    budgetAmount = sb2.group(7);
+    budgetAmount = sb2.group(6);
   }
-  if (budgetName != null && budgetAmount != null) {
+  final budgetValue = budgetAmount == null
+      ? null
+      : askPhraseAmount(budgetAmount);
+  if (budgetName != null && budgetValue != null) {
+    final wrong = _otherBudgetCurrency(userText, env);
+    if (wrong != null) return wrong;
     final name = budgetName;
-    final amount = budgetAmount.replaceAll(',', '');
     q.step('Checking your categories');
     final cats = matchCategories(name, await env.repo.categories());
     // Unsure: let the model try (it can create the category in the same go).
     if (cats.isEmpty) return null;
     return q.propose('set_budget', {
       'category': cats.first.label,
-      'monthly': double.parse(amount),
+      'monthly': budgetValue,
     });
   }
 
@@ -365,14 +434,19 @@ Future<AssistantTurn?> quickAnswer(
     q.step('Reading the amount and shop');
     final cats = await env.repo.categories();
     final cards = await env.repo.myCards().catchError((_) => <CreditCard>[]);
+    final home = env.home.code;
     final d = parseVoiceEntry(
-      userText.replaceFirst(
-        RegExp(
-          r'^\s*(add|log|record)\s+(a\s+)?(payment\s+(of\s+)?)?',
-          caseSensitive: false,
+      // "₹2 lakh" reads as 200000 (#584).
+      expandIndianUnits(
+        userText.replaceFirst(
+          RegExp(
+            r'^\s*(add|log|record)\s+(a\s+)?(payment\s+(of\s+)?)?',
+            caseSensitive: false,
+          ),
+          '',
         ),
-        '',
       ),
+      homeCurrency: home,
       knownCards: [
         for (final c in cards)
           VoiceCardOption(
@@ -383,18 +457,31 @@ Future<AssistantTurn?> quickAnswer(
           ),
       ],
     );
-    final amount = d.amount;
-    if (amount != null && amount > 0 && !d.income) {
-      // Never book a foreign amount as the same number of dirhams: the
-      // voice path opens the form for these, chat says so instead.
-      if (d.currency != 'AED') {
-        return AssistantTurn(
-          'I read ${d.currency} ${amount.toStringAsFixed(2)}'
-          '${d.merchant == null ? '' : ' at ${d.merchant}'}. I will not '
-          'book that as dirhams — add it with Type it using the AED amount '
-          'on your statement.',
-          const [],
-        );
+    final said = d.amount;
+    if (said != null && said > 0 && !d.income) {
+      // A payment is booked in the home currency (#580, #584). An amount
+      // in another currency is never booked as the same number in the home
+      // one: it is converted at today's rate, and the proposal says so, so
+      // the person sees both figures before confirming.
+      var amount = said;
+      String? converted;
+      final ccy = d.currency.toUpperCase();
+      if (ccy != home) {
+        final m = env.money?.minorFrom((said * 100).round(), ccy);
+        if (m == null || m <= 0) {
+          return AssistantTurn(
+            'I read ${askMoney(said, currency: ccy)}'
+            '${d.merchant == null ? '' : ' at ${d.merchant}'}. I have no '
+            'rate for $ccy on this phone, so I will not guess what that is '
+            'in $home. Add it with Type it using the $home amount on your '
+            'statement.',
+            const [],
+          );
+        }
+        amount = m / 100;
+        converted =
+            'Paid ${askProposalAmount(said, ccy)}, about '
+            '${askProposalAmount(amount, home)} at today\'s rate';
       }
       final byId = cats.where((c) => c.id == d.categoryId).firstOrNull;
       final cat =
@@ -418,7 +505,10 @@ Future<AssistantTurn?> quickAnswer(
         );
       }
       final card = cards.where((c) => c.id == d.cardId).firstOrNull;
-      final share = d.myShare ?? amount;
+      // My share, said in the same currency as the whole bill.
+      final share = d.myShare == null
+          ? amount
+          : (said == 0 ? d.myShare! : d.myShare! * amount / said);
       final on = q.now.subtract(Duration(days: d.daysAgo));
       return q.propose('add_transaction', {
         'merchant': d.merchant ?? cat.label,
@@ -430,12 +520,13 @@ Future<AssistantTurn?> quickAnswer(
               '${on.day.toString().padLeft(2, '0')}',
         if (card != null) 'account_id': card.id,
         if (card != null) 'card_label': cardLabelOf(card),
-        if (d.isSplit || d.note != null)
+        if (d.isSplit || d.note != null || converted != null)
           'note': [
             ?d.note,
+            ?converted,
             if (d.isSplit)
               'Split with ${d.splitWith.join(', ')} '
-                  '(total AED ${amount.toStringAsFixed(2)})',
+                  '(total ${home == 'AED' ? 'AED ${amount.toStringAsFixed(2)}' : askProposalAmount(amount, home)})',
           ].join(' · '),
       });
     }
@@ -457,6 +548,12 @@ Future<AssistantTurn?> quickAnswer(
   }
 
   // ---- questions -------------------------------------------------------------
+  // Cars, deposits, bonds, PPF and insurance (#584): "when does my FD
+  // mature?", "how much is my car worth?", "when is my health insurance
+  // renewal?". Read only, from the same holdings the Wealth tab shows.
+  final wealth = await wealthAsk(t, env, now: q.now, step: q.step);
+  if (wealth != null) return wealth;
+
   // Mail-only asks (#502): "add my email", "what is on my statement",
   // "what did my emails show". Skipped without a mail reader.
   if (env.mail != null) {
@@ -466,6 +563,7 @@ Future<AssistantTurn?> quickAnswer(
       recent: q.recent,
       step: q.step,
       now: q.now,
+      money: env.money,
     );
     if (m != null) return m;
   }
@@ -517,12 +615,17 @@ Future<AssistantTurn?> quickAnswer(
             .map((x) => x.category)
             .firstOrNull;
       }
-      if (cat != null) {
-        final picks = await env.repo.bestCard(cat, amount);
+      // Cards earn on what they bill, in AED: a home-currency amount is
+      // converted first (#584). Unchanged for AED.
+      final cardAmount = _toAed(amount, env);
+      if (cat != null && cardAmount != null) {
+        final picks = await env.repo.bestCard(cat, cardAmount);
         final p = picks.firstOrNull;
         if (p != null && p.ratePct > 0) {
-          final back = p.estimate > 0 ? p.estimate : amount * p.ratePct / 100;
-          card = ' Pay with ${p.name}: about ${_money(back)} back.';
+          final back = p.estimate > 0
+              ? p.estimate
+              : cardAmount * p.ratePct / 100;
+          card = ' Pay with ${p.name}: about ${_cardMoney(back)} back.';
           pick = p;
           pickBack = back;
         }
@@ -596,9 +699,14 @@ Future<AssistantTurn?> quickAnswer(
       for (final c in cards)
         if (c.hasDueDate && c.totalDue > 0) c,
     ];
+    // Card dues are in AED; the total is in the home currency (#584).
     final items = <DueItem>[
       for (final c in owing)
-        (what: '${c.name} ••${c.last4}', amount: c.totalDue, on: c.dueDate),
+        (
+          what: '${c.name} ••${c.last4}',
+          amount: _fromAed(c.totalDue, env),
+          on: c.dueDate,
+        ),
       for (final sub in subs)
         if (DateTime.tryParse(sub.nextOn) case final on?)
           (what: sub.merchant, amount: sub.amountMinor / 100, on: on),
@@ -610,7 +718,11 @@ Future<AssistantTurn?> quickAnswer(
     if (env.mail != null) {
       final book = await q.mail();
       final extra = statementDues(cards, book, q.now);
-      items.addAll(extra.items);
+      // Statement figures are in AED, like the cards they print.
+      items.addAll([
+        for (final i in extra.items)
+          (what: i.what, amount: _fromAed(i.amount, env), on: i.on),
+      ]);
       sources.addAll(extra.sources);
       if (subs.any((s) => book.renewalFor(s.merchant, s.key) != null)) {
         sources.add('renewal emails');
@@ -888,14 +1000,14 @@ Future<AssistantTurn?> quickAnswer(
       return const AssistantTurn('You have not added any cards yet.', []);
     final lines = [
       for (final c in cards)
-        '${c.name} ••${c.last4}: owes ${_money(c.balance)}'
+        '${c.name} ••${c.last4}: owes ${_cardMoney(c.balance)}'
             '${c.hasDueDate ? ', due ${_date(c.dueDate)}' : ''}',
     ];
     final owed = cards.fold<double>(0, (a, c) => a + c.balance);
     return AssistantTurn(
       [
         if (cards.length > 1)
-          'You owe ${_money(owed)} across ${cards.length} cards.',
+          'You owe ${_cardMoney(owed)} across ${cards.length} cards.',
         ...lines,
       ].join('\n'),
       const [],
@@ -951,7 +1063,7 @@ Future<AssistantTurn?> quickAnswer(
     txs.sort((a, b) => b.date.compareTo(a.date));
     final last = txs.first;
     return AssistantTurn(
-      'Your last payment at ${last.merchant} was ${_money(last.spendAmount)} '
+      'Your last payment at ${last.merchant} was ${_paymentMoney(last)} '
       'on ${_date(last.date)}.',
       const [],
       card: transactionCard(txs, q.now),
@@ -972,7 +1084,7 @@ Future<AssistantTurn?> quickAnswer(
       [
         'Your last ${txs.length} payments:',
         for (final x in txs)
-          '${_date(x.date)}  ${x.merchant}  ${_money(x.spendAmount)}',
+          '${_date(x.date)}  ${x.merchant}  ${_paymentMoney(x)}',
       ].join('\n'),
       const [],
       card: paymentsCard(
@@ -1055,7 +1167,7 @@ Future<AssistantTurn?> quickAnswer(
             '${o.planned > 0 ? ' of ${_money(o.planned)}' : ''}.',
         if (top.isNotEmpty) 'Most went to ${top.take(3).map(cat).join(', ')}.',
         if (txs.isNotEmpty)
-          'Biggest payment: ${txs.first.merchant} ${_money(txs.first.spendAmount)} on ${_date(txs.first.date)}.',
+          'Biggest payment: ${txs.first.merchant} ${_paymentMoney(txs.first)} on ${_date(txs.first.date)}.',
       ].join(' '),
       const [],
       card: spendByCategoryCard(
@@ -1465,14 +1577,14 @@ String utilisationAnswer(
   final top = sorted.first;
   final over = top.balance - top.limit * 0.3;
   final hint = over > 0
-      ? ' Paying ${_money(over)} off ${top.what} would bring it under 30%, '
+      ? ' Paying ${_cardMoney(over)} off ${top.what} would bring it under 30%, '
             'a common rule of thumb for card use.'
       : ' Every card is under 30%, a common rule of thumb for card use.';
   return [
-    'You are using ${_money(used)} of ${_money(limit)} in limits '
+    'You are using ${_cardMoney(used)} of ${_cardMoney(limit)} in limits '
         '(${pct(used, limit)}).$hint',
     for (final c in sorted)
-      '${c.what}: ${_money(c.balance)} of ${_money(c.limit)} '
+      '${c.what}: ${_cardMoney(c.balance)} of ${_cardMoney(c.limit)} '
           '(${pct(c.balance, c.limit)})',
   ].join('\n');
 }
