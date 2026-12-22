@@ -14,6 +14,8 @@ import '../../data/wealth_service.dart';
 import '../net_worth/wealth_screen.dart' show ago;
 import '../../core/engine/live_quote.dart';
 import '../../data/local/live_prices.dart';
+import '../../data/insurance_service.dart' show PolicyUpcomingKind;
+import '../insurance/claim_sheet.dart' show openClaimSheet;
 import '../insurance/insurance_providers.dart';
 import '../insurance/insurance_screen.dart' show addPolicy;
 import '../insurance/policy_detail_screen.dart' show openPolicy;
@@ -27,6 +29,7 @@ import 'gratuity_screens.dart';
 import 'retirement_screens.dart';
 import 'vehicle_screens.dart';
 import 'live_widgets.dart';
+import 'mail_wealth.dart';
 import 'fund_screens.dart';
 import 'investing_screens.dart';
 import 'jewellery_screens.dart';
@@ -349,7 +352,10 @@ final wealthUpcomingProvider = FutureProvider<List<UpcomingItem>>((ref) async {
     for (final p in await policies)
       UpcomingItem(
         kind: UpcomingKind.policy,
-        refId: p.policyId,
+        // A claim line opens its claim, so it carries the claim's id too.
+        refId: p.kind == PolicyUpcomingKind.claim && p.claimId != null
+            ? claimUpcomingRef(p.policyId, p.claimId!)
+            : p.policyId,
         title: p.title,
         detail: p.detail,
         date: p.date,
@@ -359,6 +365,31 @@ final wealthUpcomingProvider = FutureProvider<List<UpcomingItem>>((ref) async {
   out.sort((a, b) => a.date.compareTo(b.date));
   return out;
 });
+
+const _claimRefSep = '#claim#';
+
+/// The Upcoming ref of an open claim on [policyId].
+String claimUpcomingRef(String policyId, String claimId) =>
+    '$policyId$_claimRefSep$claimId';
+
+/// Opens the claim behind a claim line, or the policy when the claim is
+/// gone.
+Future<void> _openClaim(BuildContext context, String ref) async {
+  final i = ref.indexOf(_claimRefSep);
+  final policyId = ref.substring(0, i);
+  final claimId = ref.substring(i + _claimRefSep.length);
+  final svc = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(insuranceServiceProvider);
+  final policy = await svc.policy(policyId);
+  final claim = (await svc.claims(policyId: policyId))
+      .where((c) => c.id == claimId)
+      .firstOrNull;
+  if (!context.mounted || policy == null) return;
+  if (claim == null) return openPolicy(context, policyId);
+  await openClaimSheet(context, policy, claim: claim);
+}
 
 IconData _upcomingIcon(UpcomingKind k) => switch (k) {
   UpcomingKind.document => Icons.event_available_outlined,
@@ -386,7 +417,10 @@ VoidCallback? _upcomingTap(BuildContext context, UpcomingItem u) =>
           builder: (_) => BondDetailScreen(holdingId: u.refId),
         ),
       ),
-      UpcomingKind.policy => () => openPolicy(context, u.refId),
+      UpcomingKind.policy =>
+        u.refId.contains(_claimRefSep)
+            ? () => _openClaim(context, u.refId)
+            : () => openPolicy(context, u.refId),
     };
 
 /// What is coming up, soonest first (see [wealthUpcomingProvider]).
@@ -396,38 +430,45 @@ class UpcomingSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(wealthUpcomingProvider).value ?? const [];
-    if (items.isEmpty) return const SizedBox.shrink();
+    final fromMail = ref.watch(mailSuggestionsProvider).value ?? const [];
+    if (items.isEmpty && fromMail.isEmpty) return const SizedBox.shrink();
     final c = context.pc;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader('Upcoming'),
-        RowGroup(
-          children: [
-            for (final (i, u) in items.take(6).indexed)
-              ListRow(
-                key: Key('upcoming-${u.kind.name}-${u.refId}-$i'),
-                dense: true,
-                leading: IconWell(
-                  _upcomingIcon(u.kind),
-                  color: statusColor(context, u.status),
+        // Policies and deposits read from mail (#554, #555), Plus only.
+        if (fromMail.isNotEmpty) ...[
+          const MailSuggestionRows(),
+          if (items.isNotEmpty) const SizedBox(height: Space.sm),
+        ],
+        if (items.isNotEmpty)
+          RowGroup(
+            children: [
+              for (final (i, u) in items.take(6).indexed)
+                ListRow(
+                  key: Key('upcoming-${u.kind.name}-${u.refId}-$i'),
+                  dense: true,
+                  leading: IconWell(
+                    _upcomingIcon(u.kind),
+                    color: statusColor(context, u.status),
+                  ),
+                  title: u.title,
+                  subtitle: u.detail,
+                  subtitleColor: u.status == DueStatus.upcoming
+                      ? null
+                      : statusColor(context, u.status),
+                  subtitleMaxLines: 2,
+                  stackTrailingOnLargeText: true,
+                  trailing: Text(
+                    formatDate(u.date),
+                    style: PulseTheme.amount(c.textSecondary, size: 13),
+                  ),
+                  chevron: u.kind != UpcomingKind.buy,
+                  onTap: _upcomingTap(context, u),
                 ),
-                title: u.title,
-                subtitle: u.detail,
-                subtitleColor: u.status == DueStatus.upcoming
-                    ? null
-                    : statusColor(context, u.status),
-                subtitleMaxLines: 2,
-                stackTrailingOnLargeText: true,
-                trailing: Text(
-                  formatDate(u.date),
-                  style: PulseTheme.amount(c.textSecondary, size: 13),
-                ),
-                chevron: u.kind != UpcomingKind.buy,
-                onTap: _upcomingTap(context, u),
-              ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }

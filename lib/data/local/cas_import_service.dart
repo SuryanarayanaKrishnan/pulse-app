@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../../core/engine/amfi.dart';
 import '../../core/engine/cas_parser.dart';
+import '../../core/engine/depository_cas.dart';
 import '../wealth_models.dart';
 import '../wealth_service.dart';
 import 'live_prices.dart';
@@ -18,9 +19,18 @@ enum CasReadStatus {
 }
 
 class CasReadOutcome {
-  const CasReadOutcome(this.status, {this.statement, this.message});
+  const CasReadOutcome(
+    this.status, {
+    this.statement,
+    this.depository,
+    this.message,
+  });
   final CasReadStatus status;
   final CasStatement? statement;
+
+  /// A demat statement (NSDL / CDSL) with bonds to import (#555); null when
+  /// it is not one or lists none.
+  final DepositoryCas? depository;
   final String? message;
 }
 
@@ -133,6 +143,12 @@ class CasImportService {
       case PdfReadStatus.read:
         final st = parseCas(r.text);
         if (st.isEmpty) {
+          // An NSDL or CDSL statement: its bonds, NCDs and gold bonds
+          // (#555). Shares and fund units on it are left out.
+          final dep = parseDepositoryCas(r.text);
+          if (!dep.isEmpty) {
+            return CasReadOutcome(CasReadStatus.demat, depository: dep);
+          }
           return CasReadOutcome(
             st.kind == CasKind.demat
                 ? CasReadStatus.demat

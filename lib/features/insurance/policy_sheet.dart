@@ -43,6 +43,9 @@ String amountText(int? minor) {
 /// sits under More details.
 class PolicySheet extends ConsumerStatefulWidget {
   const PolicySheet({super.key, this.initial, this.kind});
+
+  /// The policy to edit. One with an empty id only prefills a new policy
+  /// (a suggestion read from the insurer's mail, #554).
   final InsurancePolicy? initial;
 
   /// The type to start with when adding.
@@ -251,7 +254,7 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final editing = _old != null;
+    final editing = _old != null && _old!.id.isNotEmpty;
     final c = context.pc;
     return SheetScaffold(
       title: editing ? 'Edit policy' : 'Add a policy',

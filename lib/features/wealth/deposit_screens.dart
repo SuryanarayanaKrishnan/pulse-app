@@ -179,8 +179,14 @@ class DepositSection extends ConsumerWidget {
 /// Add or edit a fixed deposit. Required: bank, amount, rate, start and
 /// term. The rest sits under More details.
 class AddDepositSheet extends ConsumerStatefulWidget {
-  const AddDepositSheet({super.key, this.initial});
+  const AddDepositSheet({super.key, this.initial, this.onSaved});
+
+  /// The deposit to edit. One with an empty id only prefills a new deposit
+  /// (a suggestion read from the bank's mail, #555).
   final DepositView? initial;
+
+  /// Called with the saved deposit before the sheet closes.
+  final ValueChanged<ManualHolding>? onSaved;
 
   @override
   ConsumerState<AddDepositSheet> createState() => _AddDepositSheetState();
@@ -194,7 +200,7 @@ class _AddDepositSheetState extends ConsumerState<AddDepositSheet> {
     text: _old == null ? '' : _plain(_old!.principalMinor / 100),
   );
   late final _rate = TextEditingController(
-    text: _old == null ? '' : _plain(_old!.rateBps / 100),
+    text: _old == null || _old!.rateBps <= 0 ? '' : _plain(_old!.rateBps / 100),
   );
   late final int? _oldMonths = _old == null
       ? null
@@ -281,13 +287,14 @@ class _AddDepositSheetState extends ConsumerState<AddDepositSheet> {
         }
       }
       final old = widget.initial;
-      await svc.save(
-        id: old?.id,
+      final saved = await svc.save(
+        id: old == null || old.id.isEmpty ? null : old.id,
         meta: meta,
         currency: _currency,
         owner: old?.holding.owner ?? 'me',
         isPrivate: old?.holding.isPrivate ?? false,
       );
+      widget.onSaved?.call(saved);
       invalidateDeposits(ref);
       if (mounted) Navigator.of(context).pop();
     } on Object {
@@ -321,7 +328,7 @@ class _AddDepositSheetState extends ConsumerState<AddDepositSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final editing = widget.initial != null;
+    final editing = widget.initial != null && widget.initial!.id.isNotEmpty;
     final meta = _meta;
     final docs = (ref.watch(documentsProvider).value ?? const [])
         .where((d) => d.category == DocCategory.fdCertificate)

@@ -48,6 +48,23 @@ class _PremiumLinkCardState extends ConsumerState<PremiumLinkCard> {
     }
   }
 
+  /// Takes a wrong link off. The payment stays on the ledger as it is.
+  Future<void> _unlink(String txId) async {
+    final ok = await confirmAction(
+      context,
+      title: 'Unlink this payment?',
+      message: 'It stays in your payments as it is. It just stops counting as this premium.',
+      confirm: 'Unlink',
+      confirmKey: const Key('premium-unlink-confirm'),
+    );
+    if (ok != true || !mounted) return;
+    await _run((svc) async {
+      await svc.unlink(widget.policyId, txId);
+      // Not offered or linked by itself again.
+      await svc.ignore(widget.policyId, txId);
+    }, done: 'Unlinked. The payment has not changed.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(premiumStateProvider(widget.policyId)).value;
@@ -190,8 +207,18 @@ class _PremiumLinkCardState extends ConsumerState<PremiumLinkCard> {
                     policyMoney(t.currency, (t.amount * 100).round()),
                     style: PulseTheme.amount(c.textPrimary, size: 15),
                   ),
+                  onTap: _busy ? null : () => _unlink(t.id),
                 ),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.gutter,
+              Space.sm,
+              Space.gutter,
+              0,
+            ),
+            child: Text('Tap a payment to unlink it.', style: small),
           ),
         ],
         if (s.fundOn)

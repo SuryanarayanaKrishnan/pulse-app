@@ -16,6 +16,8 @@ import 'mail_background.dart' show mailBackgroundFollows;
 import 'statements.dart' show EmailConnection;
 import 'providers.dart';
 import '../core/demo/demo_gate.dart';
+import '../features/wealth/mail_wealth.dart'
+    show mailWealthReaderProvider, refreshAfterMailScan;
 
 /// Null with sample data or without the on-device ledger.
 final gmailFillServiceProvider = Provider<GmailFillService?>((ref) {
@@ -116,7 +118,15 @@ class GmailFillController extends Notifier<GmailFillProgress?> {
       try {
         final db = ref.read(localDatabaseProvider);
         if (db != null && await receiptsMayScan(db, plan)) {
-          await ref.read(receiptServiceProvider)?.scan();
+          final receipts = ref.read(receiptServiceProvider);
+          // Policy and deposit mail read in the same pass goes to Wealth
+          // as suggestions (#554, #555), never to spending.
+          final wealth = ref.read(mailWealthReaderProvider)
+            ..changed = false
+            ..scanPlan = plan;
+          receipts?.wealthMail = wealth.read;
+          await receipts?.scan();
+          if (wealth.changed) refreshAfterMailScan(ref.invalidate);
         }
         ref.invalidate(receiptsWaitingProvider);
         ref.invalidate(heldReceiptsDueProvider);

@@ -19,6 +19,7 @@ import 'claims_screen.dart';
 import 'health_details.dart';
 import 'insurance_providers.dart';
 import 'policy_sheet.dart';
+import 'premium_link_card.dart';
 
 /// Opens a policy's details.
 Future<void> openPolicy(BuildContext context, String policyId) =>
@@ -230,6 +231,9 @@ class PolicyDetailScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
+                // The premium: next due, paid so far, "Is this your
+                // premium?" and saving for it monthly (#552).
+                PremiumLinkCard(policyId: p.id),
                 ..._health(context, p),
                 _Claims(policy: p),
                 if (p.filePaths.isNotEmpty) ...[
