@@ -12,6 +12,7 @@ import '../core/engine/prices.dart';
 import '../core/engine/valuation.dart';
 import '../core/utils/app_clock.dart';
 import '../core/vault/vault_models.dart';
+import 'health_cover.dart';
 import 'insurance_models.dart';
 import 'local/attachments.dart';
 import 'local/ids.dart';
@@ -19,7 +20,8 @@ import 'local/insurance_store.dart';
 import 'local/reminders.dart';
 import 'vault_service.dart';
 
-enum PolicyUpcomingKind { renewal, maturity, premium }
+/// [claim] is an open claim (#551), listed until it is paid back or rejected.
+enum PolicyUpcomingKind { renewal, maturity, premium, claim }
 
 /// One insurance line in the Wealth "Upcoming" list.
 class PolicyUpcoming {
@@ -32,15 +34,19 @@ class PolicyUpcoming {
     required this.status,
     this.amountMinor,
     this.currency = 'AED',
+    this.claimId,
   });
   final PolicyUpcomingKind kind;
   final String policyId, title, detail;
   final CalDate date;
   final DueStatus status;
 
-  /// The premium due, in the policy's currency (premium lines only).
+  /// The premium due, or the amount claimed, in the policy's currency.
   final int? amountMinor;
   final String currency;
+
+  /// The open claim this line is for (claim lines only).
+  final String? claimId;
 }
 
 /// What the compact Insurance card on Wealth shows.
@@ -230,9 +236,20 @@ class InsuranceService {
     return saved;
   }
 
-  /// Deletes the policy, its reminders and its files.
-  Future<void> deletePolicy(String id) async {
-    final p = await policy(id);
+  /// Deletes the policy, its claims, its reminders and its files. Health
+  /// top-ups that sit on it are kept and unlinked, unless [deleteTopUps].
+  Future<void> deletePolicy(String id, {bool deleteTopUps = false}) async {
+    final all = await store.policies();
+    final p = all.where((x) => x.id == id).firstOrNull;
+    for (final t in topUpsOf(id, all)) {
+      if (deleteTopUps) {
+        await deletePolicy(t.id);
+      } else {
+        await store.savePolicy(
+          t.copyWith(details: HealthCover.of(t).unlinked().writeTo(t.details)),
+        );
+      }
+    }
     await store.deletePolicy(id);
     for (final n in reminderIds(id)) {
       await reminders.cancel(n);
@@ -272,15 +289,65 @@ class InsuranceService {
     }
   }
 
+  /// A policy's claims, newest first.
+  Future<List<InsuranceClaim>> claims({String? policyId}) =>
+      store.claims(policyId: policyId);
+
+  /// Saves a claim in its policy's currency.
+  Future<InsuranceClaim> saveClaim(InsuranceClaim c) async {
+    final p = await policy(c.policyId);
+    final fixed = p == null || p.currency == c.currency
+        ? c
+        : InsuranceClaim(
+            id: c.id,
+            policyId: c.policyId,
+            member: c.member,
+            claimedOn: c.claimedOn,
+            currency: p.currency,
+            amountClaimedMinor: c.amountClaimedMinor,
+            amountApprovedMinor: c.amountApprovedMinor,
+            amountPaidMinor: c.amountPaidMinor,
+            status: c.status,
+            paidTxId: c.paidTxId,
+            notes: c.notes,
+          );
+    return store.saveClaim(fixed);
+  }
+
+  Future<void> deleteClaim(String id) => store.deleteClaim(id);
+
   /// Asks the OS for notification permission.
   Future<bool> requestReminderPermission() => reminders.requestPermission();
 
   /// Renewals, maturities and premium due dates in the next [withinDays]
-  /// days, plus renewals missed in the last 30 days, soonest first.
+  /// days, renewals missed in the last 30 days, and every open claim (until
+  /// it is paid back or rejected), soonest first.
   Future<List<PolicyUpcoming>> upcoming({int withinDays = 31}) async {
     final t = today;
     final out = <PolicyUpcoming>[];
-    for (final p in await store.policies()) {
+    final policies = await store.policies();
+    final byId = {for (final p in policies) p.id: p};
+    for (final c in await store.claims()) {
+      final p = byId[c.policyId];
+      if (p == null || !c.status.isOpen) continue;
+      out.add(
+        PolicyUpcoming(
+          kind: PolicyUpcomingKind.claim,
+          policyId: p.id,
+          claimId: c.id,
+          title: policyTitle(p),
+          detail: claimUpcomingDetail(c),
+          date: c.claimedOn,
+          // The insurer waiting on you is the one that needs a look.
+          status: c.status == ClaimStatus.infoRequested
+              ? DueStatus.dueSoon
+              : DueStatus.upcoming,
+          amountMinor: c.amountClaimedMinor,
+          currency: c.currency,
+        ),
+      );
+    }
+    for (final p in policies) {
       final title = policyTitle(p);
       final due = policyReminderDate(p);
       if (due != null) {
@@ -362,6 +429,18 @@ class InsuranceService {
       unconverted: missing,
     );
   }
+}
+
+/// The Upcoming line for an open claim: "Claim AED 1,200 for Sample Person,
+/// more info asked".
+String claimUpcomingDetail(InsuranceClaim c) {
+  final who = c.member.trim().isEmpty ? '' : ' for ${c.member.trim()}';
+  final state = switch (c.status) {
+    ClaimStatus.infoRequested => 'more info asked',
+    ClaimStatus.approved => 'approved, not paid back yet',
+    _ => 'waiting on the insurer',
+  };
+  return 'Claim ${policyMoney(c.currency, c.amountClaimedMinor)}$who, $state';
 }
 
 /// The vault link a policy's entry carries.

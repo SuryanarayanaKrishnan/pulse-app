@@ -6,12 +6,17 @@ import '../../core/engine/valuation.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/health_cover.dart';
 import '../../data/insurance_models.dart';
 import '../../data/insurance_service.dart';
 import '../../data/providers.dart';
 import '../../data/vault_service.dart';
 import '../wealth/document_screens.dart' show statusColor;
 import '../wealth/wealth_widgets.dart';
+import 'claim_sheet.dart';
+import 'claims_providers.dart';
+import 'claims_screen.dart';
+import 'health_details.dart';
 import 'insurance_providers.dart';
 import 'policy_sheet.dart';
 
@@ -23,15 +28,103 @@ Future<void> openPolicy(BuildContext context, String policyId) =>
       ),
     );
 
-/// Asks before a policy is deleted. True when the person confirmed.
-Future<bool?> confirmPolicyDelete(BuildContext context, InsurancePolicy p) =>
-    confirmAction(
+/// Asks before a policy is deleted. True when the person confirmed. When
+/// health top-ups sit on it, the person picks whether to keep them (they are
+/// unlinked when the policy goes) or delete them too; deleting them happens
+/// here, before this returns true.
+Future<bool?> confirmPolicyDelete(
+  BuildContext context,
+  InsurancePolicy p,
+) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final all = container.read(policiesProvider).value ?? const [];
+  final tops = topUpsOf(p.id, all);
+  if (tops.isEmpty) {
+    return confirmAction(
       context,
       title: 'Delete ${policyTitle(p)}?',
-      message: 'Its reminders and papers are removed from this phone.',
+      message: 'Its reminders, claims and papers are removed from this phone.',
       confirm: 'Delete',
       confirmKey: const Key('policy-delete-confirm'),
     );
+  }
+  final names = tops.map(policyTitle).join(', ');
+  final keep = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => _TopUpDeleteDialog(
+      title: 'Delete ${policyTitle(p)}?',
+      message:
+          '$names ${tops.length == 1 ? 'is a top-up' : 'are top-ups'} on it. Keep ${tops.length == 1 ? 'it' : 'them'} as ${tops.length == 1 ? 'its own policy' : 'separate policies'}, or delete ${tops.length == 1 ? 'it' : 'them'} too?',
+    ),
+  );
+  if (keep == null) return false;
+  if (!keep) {
+    final svc = container.read(insuranceServiceProvider);
+    for (final t in tops) {
+      await svc.deletePolicy(t.id);
+    }
+  }
+  return true;
+}
+
+/// Delete a base policy: keep its top-up (pops true), delete both (false)
+/// or cancel (null).
+class _TopUpDeleteDialog extends StatelessWidget {
+  const _TopUpDeleteDialog({required this.title, required this.message});
+  final String title, message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    final tt = context.tt;
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
+      textStyle: WidgetStatePropertyAll(tt.titleSmall),
+      alignment: Alignment.centerLeft,
+    );
+    return AlertDialog(
+      scrollable: true,
+      backgroundColor: c.surfaceElevated,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.lg),
+      ),
+      title: Text(title, style: tt.titleLarge),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(message, style: tt.bodyMedium!.copyWith(color: c.textSecondary)),
+          const SizedBox(height: Space.md),
+          TextButton(
+            key: const Key('policy-delete-keep-topup'),
+            style: style.copyWith(
+              foregroundColor: WidgetStatePropertyAll(c.negative),
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete, keep the top-up'),
+          ),
+          TextButton(
+            key: const Key('policy-delete-both'),
+            style: style.copyWith(
+              foregroundColor: WidgetStatePropertyAll(c.negative),
+            ),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Delete both'),
+          ),
+          TextButton(
+            key: const Key('policy-delete-cancel'),
+            style: style.copyWith(
+              foregroundColor: WidgetStatePropertyAll(c.textPrimary),
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Everything about one policy, with Edit, Delete and Add to family vault.
 /// The policy number shows masked here; only the edit field shows it whole.
@@ -48,6 +141,7 @@ class PolicyDetailScreen extends ConsumerWidget {
     if (ok != true) return;
     await ref.read(insuranceServiceProvider).deletePolicy(p.id);
     invalidateInsurance(ref);
+    invalidateClaims(ref);
     if (context.mounted) Navigator.of(context).maybePop();
   }
 
@@ -125,7 +219,19 @@ class PolicyDetailScreen extends ConsumerWidget {
               children: [
                 _Countdown(policy: p, today: svc.today),
                 const SectionHeader('Details'),
-                RowGroup(children: _rows(context, p)),
+                RowGroup(
+                  children: [
+                    ..._rows(context, p),
+                    if (topUpLine(p, async.value ?? const []) case final t?)
+                      ListRow(
+                        key: const Key('policy-topup-line'),
+                        dense: true,
+                        title: t,
+                      ),
+                  ],
+                ),
+                ..._health(context, p),
+                _Claims(policy: p),
                 if (p.filePaths.isNotEmpty) ...[
                   const SectionHeader('Papers'),
                   PhotoStrip(p.filePaths, size: 120, document: true),
@@ -188,6 +294,17 @@ class PolicyDetailScreen extends ConsumerWidget {
     );
   }
 
+  List<Widget> _health(BuildContext context, InsurancePolicy p) {
+    final rows = healthCoverRows(context, p);
+    return [
+      if (rows.isNotEmpty) ...[
+        const SectionHeader('Cover details'),
+        RowGroup(children: rows),
+      ],
+      LimitUsedBar(policy: p),
+    ];
+  }
+
   List<Widget> _rows(BuildContext context, InsurancePolicy p) {
     final c = context.pc;
     Widget row(String title, String value, {Key? key}) => ListRow(
@@ -242,6 +359,45 @@ class PolicyDetailScreen extends ConsumerWidget {
         row('Cash value', policyMoney(money, p.cashValueMinor!)),
       if (p.nominee.isNotEmpty) row('Nominee', p.nominee),
     ];
+  }
+}
+
+/// The Claims row on a policy: how many are open or paid back, a tap to
+/// see them and Add to start one.
+class _Claims extends ConsumerWidget {
+  const _Claims({required this.policy});
+  final InsurancePolicy policy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final claims = ref.watch(policyClaimsProvider(policy.id)).value ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          'Claims',
+          action: 'Add',
+          onAction: () => openClaimSheet(context, policy),
+        ),
+        RowGroup(
+          children: [
+            ListRow(
+              key: const Key('policy-claims'),
+              leading: IconWell(
+                Icons.receipt_long_outlined,
+                size: 40,
+                color: c.calm,
+              ),
+              title: 'Claims',
+              subtitle: claimsSummary(claims),
+              chevron: true,
+              onTap: () => openClaims(context, policy.id),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
