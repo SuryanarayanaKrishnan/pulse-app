@@ -10,6 +10,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/recurring_providers.dart';
 import 'recurring_screen.dart';
+import '../../data/home_currency_providers.dart';
 
 /// A calm month grid: a dot under each day something is due or was paid,
 /// and the day's items below when you tap it.
@@ -212,8 +213,10 @@ class _RecurringCalendarState extends ConsumerState<RecurringCalendar> {
                 ),
               ),
               Text(
-                Money.aed(
+                // In the home currency, like the month it totals (#583).
+                Money.fmt(
                   items.fold<int>(0, (a, i) => a + i.amountMinor) / 100,
+                  ref.watch(homeCurrencyProvider).code,
                   decimals: false,
                 ),
                 style: PulseTheme.amount(c.textSecondary, size: 14),

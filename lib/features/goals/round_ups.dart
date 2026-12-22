@@ -11,10 +11,12 @@ import '../../data/goal_models.dart';
 import '../../data/providers.dart';
 import '../../data/round_ups.dart';
 import 'goals_screen.dart' show newGoal;
+import '../../data/home_currency_providers.dart';
 
-/// Round-up amounts carry fils ("AED 2.50"), unlike goal totals.
-String roundUpAed(int minor) =>
-    Money.aed(minor / 100, decimals: minor % 100 != 0);
+/// Round-up amounts carry fils ("AED 2.50"), unlike goal totals. In the
+/// home currency [currency], which round-ups and goals are kept in (#583).
+String roundUpAed(int minor, [String currency = 'AED']) =>
+    Money.fmt(minor / 100, currency, decimals: minor % 100 != 0);
 
 /// Monthly caps offered, in fils; null is no cap.
 const roundUpCaps = <int?>[null, 10000, 25000, 50000];
@@ -28,6 +30,7 @@ class RoundUpSettingsSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final prefs = ref.watch(roundUpPrefsProvider).value ?? const RoundUpPrefs();
     final ctl = ref.read(roundUpPrefsProvider.notifier);
@@ -124,7 +127,7 @@ class RoundUpSettingsSheet extends ConsumerWidget {
               children: [
                 for (final cap in roundUpCaps)
                   Pill(
-                    cap == null ? 'No cap' : roundUpAed(cap),
+                    cap == null ? 'No cap' : roundUpAed(cap, ccy),
                     key: Key('roundups_cap_${cap ?? 0}'),
                     selected: prefs.capMinor == cap,
                     onTap: () async {
@@ -155,6 +158,7 @@ class RoundUpCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final v = ref.watch(roundUpViewProvider).value;
     if (v == null) return const SizedBox.shrink();
     final c = context.pc;
@@ -173,16 +177,17 @@ class RoundUpCard extends ConsumerWidget {
           'to the next AED ${v.prefs.stepMinor ~/ 100}.';
     } else if (t.toMoveMinor == 0) {
       headline = 'Round-ups moved this month';
-      detail = '${roundUpAed(t.tallyMinor)} moved to ${goal.record.name}.';
+      detail = '${roundUpAed(t.tallyMinor, ccy)} moved to ${goal.record.name}.';
     } else {
       headline =
-          'You could move ${roundUpAed(t.toMoveMinor)} to ${goal.record.name} this month';
+          'You could move ${roundUpAed(t.toMoveMinor, ccy)} to ${goal.record.name} this month';
       final n = t.payments;
       detail = [
         '$n card ${n == 1 ? 'payment' : 'payments'} rounded up since $since',
         if (t.refunds > 0)
           '${t.refunds} ${t.refunds == 1 ? 'refund' : 'refunds'} taken back',
-        if (t.capReached) 'monthly cap of ${roundUpAed(t.capMinor!)} reached',
+        if (t.capReached)
+          'monthly cap of ${roundUpAed(t.capMinor!, ccy)} reached',
       ].join(' · ');
     }
     return Padding(
@@ -256,6 +261,7 @@ class RoundUpCard extends ConsumerWidget {
     GoalView goal,
   ) async {
     Haptics.tap();
+    final ccy = ref.read(homeCurrencyProvider).code;
     final amount = v.tally.toMoveMinor;
     final messenger = ScaffoldMessenger.maybeOf(context);
     await ref
@@ -268,7 +274,9 @@ class RoundUpCard extends ConsumerWidget {
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Added ${roundUpAed(amount)} to ${goal.record.name}'),
+          content: Text(
+            'Added ${roundUpAed(amount, ccy)} to ${goal.record.name}',
+          ),
         ),
       );
   }
@@ -280,6 +288,7 @@ class RoundUpRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final prefs = ref.watch(roundUpPrefsProvider).value ?? const RoundUpPrefs();
     return ListRow(
       key: const Key('settings_roundups'),
@@ -287,7 +296,7 @@ class RoundUpRow extends ConsumerWidget {
       title: 'Round-ups',
       subtitle: prefs.enabled
           ? 'On · to the next AED ${prefs.stepMinor ~/ 100}'
-                '${prefs.capMinor == null ? '' : ' · up to ${roundUpAed(prefs.capMinor!)} a month'}'
+                '${prefs.capMinor == null ? '' : ' · up to ${roundUpAed(prefs.capMinor!, ccy)} a month'}'
           : 'Off · tally the change from card payments for a goal',
       chevron: true,
       onTap: () => showRoundUpSettings(context),

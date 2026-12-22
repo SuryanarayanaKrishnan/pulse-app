@@ -388,6 +388,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                   if (_subs.isNotEmpty) ...[
                     const SizedBox(height: Space.xl),
                     _FoundSubscriptions(
+                      currency: ref.watch(homeCurrencyProvider).code,
                       subs: _subs,
                       keep: _keep,
                       onChanged: (key, v) => setState(() => _keep[key] = v),
@@ -498,8 +499,13 @@ class _FoundSubscriptions extends StatelessWidget {
     required this.subs,
     required this.keep,
     required this.onChanged,
+    this.currency = 'AED',
   });
   final List<SubItem> subs;
+
+  /// The currency the amounts are in: the stored home currency the
+  /// subscriptions were worked out in (#583).
+  final String currency;
   final Map<String, bool> keep;
   final void Function(String key, bool keep) onChanged;
 
@@ -531,7 +537,7 @@ class _FoundSubscriptions extends StatelessWidget {
                       children: [
                         Text(i.merchant, style: context.tt.bodyLarge),
                         Text(
-                          '${Money.aed(i.amountMinor / 100)} '
+                          '${Money.fmt(i.amountMinor / 100, currency)} '
                           '${cadenceLabel(i.cadence).toLowerCase()} · next '
                           '${fmt.format(DateTime(i.nextOn.year, i.nextOn.month, i.nextOn.day))}'
                           '${(keep[i.key] ?? true) ? '' : ' · removed'}',

@@ -432,6 +432,7 @@ class _SpendPace extends ConsumerWidget {
           const SizedBox(height: Space.md),
           InspectLineChart(
             key: const Key('pace_chart'),
+            format: (v) => Money.fmt(v, ccy, decimals: false),
             labels: [
               for (var d = 1; d <= pace.days; d++)
                 (d == 1 || d % 5 == 0 || d == pace.days) ? '$d' : '',

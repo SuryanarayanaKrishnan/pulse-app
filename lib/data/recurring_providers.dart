@@ -22,6 +22,7 @@ import 'providers.dart';
 import 'recurring_service.dart';
 import 'repository.dart';
 import '../core/utils/app_clock.dart';
+import 'home_currency_providers.dart';
 
 /// "Today" for these screens (Dubai calendar). Overridden in tests.
 final recurringTodayProvider = Provider<CalDate>(
@@ -418,6 +419,8 @@ Future<void> _rescheduleSubscriptionReminders(Ref ref) async {
     radar,
     today: today,
     now: AppClock.now(),
+    // Renewals are in the home currency (#583), like the list.
+    currency: ref.read(homeCurrencyProvider).code,
     cardOf: cardOf,
   )) {
     await reminders.schedule(
@@ -451,6 +454,11 @@ final recurringMonthProvider = FutureProvider<RecurringMonth>((ref) async {
     ref.watch(myCardsProvider.future),
     ref.watch(jointDataProvider.future),
   ).wait;
+  // The month is in the home currency (#583): the charges already are, and
+  // card dues and household bill shares (kept in AED) are converted, so the
+  // paid and still-to-come totals add up. The same figures for AED.
+  final hm = ref.watch(homeMoneyProvider);
+  int home(int aedMinor) => hm.minorFrom(aedMinor, 'AED') ?? aedMinor;
   return planMonth(
     series: series,
     charges: charges,
@@ -464,13 +472,13 @@ final recurringMonthProvider = FutureProvider<RecurringMonth>((ref) async {
             c.id,
             cardSourceName(c),
             toDubaiDate(c.dueDate),
-            (c.totalDue * 100).round(),
+            home((c.totalDue * 100).round()),
           ),
     ],
     bills: [
       if (joint != null)
         for (final b in joint.bills)
-          BillInput(b.id, b.name, b.dueDay, billShares(b)[joint.me] ?? 0),
+          BillInput(b.id, b.name, b.dueDay, home(billShares(b)[joint.me] ?? 0)),
     ],
   );
 });

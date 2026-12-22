@@ -9,6 +9,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart';
 
 /// What saving [EditTxSheet] did: the payment as it is now, and what puts it
 /// back (the Undo).
@@ -28,7 +29,11 @@ class EditTxSheet extends ConsumerStatefulWidget {
 
 class _EditTxSheetState extends ConsumerState<EditTxSheet> {
   late final _merchant = TextEditingController(text: widget.tx.merchant);
-  late final _amount = TextEditingController(text: _typed(widget.tx.amount));
+  // The amount as the home currency has it (#583): a new amount is saved in
+  // the home currency, so the field starts from the same figure. For AED it
+  // is the amount itself.
+  late final double _start = widget.tx.homeAmount ?? widget.tx.amount;
+  late final _amount = TextEditingController(text: _typed(_start));
   late DateTime _date = widget.tx.date.toLocal();
   bool _busy = false;
 
@@ -65,7 +70,7 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
     final name = _merchant.text.trim();
     if (amt == null || name.isEmpty || _busy) return;
     final nameChanged = name != tx.merchant;
-    final amountChanged = (amt * 100).round() != (tx.amount * 100).round();
+    final amountChanged = (amt * 100).round() != (_start * 100).round();
     final dateChanged = !_sameDay(_date, tx.date.toLocal());
     if (!nameChanged && !amountChanged && !dateChanged) {
       Navigator.of(context).pop();
@@ -145,9 +150,12 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Amount',
-              prefixIcon: CurrencyPrefix('AED'),
+              // A new amount is in the home currency (#580, #583).
+              prefixIcon: CurrencyPrefix(
+                ref.watch(homeCurrencyProvider).symbol,
+              ),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() {}),
@@ -157,7 +165,7 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
             const SizedBox(height: Space.xs),
             Text(
               'Charged as ${fx.currency} ${_typed(fx.amount)}. '
-              'A new amount here is in AED.',
+              'A new amount here is in ${ref.watch(homeCurrencyProvider).code}.',
               key: const Key('tx_edit_fx_note'),
               style: context.tt.bodySmall,
             ),

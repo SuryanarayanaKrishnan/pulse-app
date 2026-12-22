@@ -62,6 +62,34 @@ class HomeMoney {
     bool sign = false,
   }) => fmt(minor / 100, compact: compact, decimals: decimals, sign: sign);
 
+  /// [aed] (major units, an AED figure such as a split balance or a bank
+  /// balance) converted and formatted in the home currency. Exactly
+  /// [Money.fmt] in AED for AED, and for any home currency with no AED rate
+  /// (the figure is then shown as it is, in AED, never mislabelled).
+  String fmtAed(
+    num aed, {
+    bool compact = false,
+    bool decimals = true,
+    bool sign = false,
+  }) {
+    final rate = isAed ? 1.0 : book.fxTo('AED', code);
+    if (rate == null) {
+      return Money.fmt(
+        aed,
+        'AED',
+        compact: compact,
+        decimals: decimals,
+        sign: sign,
+      );
+    }
+    return fmt(
+      isAed ? aed : aed * rate,
+      compact: compact,
+      decimals: decimals,
+      sign: sign,
+    );
+  }
+
   /// [minor] in [from] as home-currency minor units, or null when there is no
   /// rate for [from]. Exact (unchanged) when [from] is the home currency.
   int? minorFrom(int minor, String from) {

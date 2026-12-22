@@ -18,7 +18,11 @@ class SpendBars extends StatelessWidget {
     required this.pace,
     this.usedLabel,
     this.over = false,
+    this.currency = 'AED',
   });
+
+  /// The currency [days] and [pace] are in: the home currency (#583).
+  final String currency;
 
   /// Spending per day, oldest first; the last is today.
   final List<double> days;
@@ -47,8 +51,8 @@ class SpendBars extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     final label =
         'Spending over the last ${days.length} days. Today '
-        '${Money.aed(days.last, decimals: false)}'
-        '${pace > 0 ? ', today\'s allowance ${Money.aed(pace, decimals: false)}' : ''}.';
+        '${Money.fmt(days.last, currency, decimals: false)}'
+        '${pace > 0 ? ', today\'s allowance ${Money.fmt(pace, currency, decimals: false)}' : ''}.';
     return Semantics(
       label: label,
       excludeSemantics: true,

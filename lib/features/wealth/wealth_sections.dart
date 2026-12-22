@@ -36,6 +36,7 @@ import 'jewellery_screens.dart';
 import 'wealth_icons.dart';
 import 'wealth_widgets.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
+import '../../core/utils/app_clock.dart';
 
 /// What can be added from Wealth.
 Future<void> showWealthAddMenu(
@@ -273,16 +274,17 @@ class _PriceStatusLineState extends ConsumerState<PriceStatusLine> {
     // Funds and stocks refresh from public sources on the phone, so there is
     // always something to refresh.
     const canFetch = true;
-    final fresh =
-        at != null && DateTime.now().difference(at) < const Duration(hours: 1);
+    // The app's clock, so a test's fixed time (and a device's) agree (#583).
+    final now = AppClock.now();
+    final fresh = at != null && now.difference(at) < const Duration(hours: 1);
     final (label, color) = book.origin == PriceOrigin.bundled
         ? (
             'Gold price is an estimate for now · funds and stocks update from public sources',
             c.warning,
           )
         : fresh
-        ? ('Live · updated ${ago(at)}', c.positive)
-        : ('Saved prices · updated ${ago(at!)}', c.warning);
+        ? ('Live · updated ${ago(at, now: now)}', c.positive)
+        : ('Saved prices · updated ${ago(at!, now: now)}', c.warning);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.gutter, Space.xs, Space.sm, 0),
       child: Row(

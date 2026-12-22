@@ -17,6 +17,7 @@ import '../../data/capture_health_providers.dart';
 import '../../data/models.dart';
 import '../../core/engine/recurring_plan.dart' show RecChoice;
 import '../../core/engine/subscriptions.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
 import '../recurring/subscriptions_list.dart' show flagText;
@@ -117,11 +118,12 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
           id: 'sub:${i.key}',
           kind: ReviewKind.other,
           amount: i.amountMinor / 100,
+          currency: ref.read(homeCurrencyProvider).code,
           confidence: 0.4,
           date: _at(i.candidate?.lastOn ?? i.series!.lastChargeOn),
           title: i.merchant,
           merchant: i.merchant,
-          subtitle: flagText(i),
+          subtitle: flagText(i, ref.read(homeCurrencyProvider).code),
           acceptLabel: 'Keep, remind me',
           rejectLabel: 'Not a subscription',
           onAccept: () => decide(i, RecChoice.confirmed),
