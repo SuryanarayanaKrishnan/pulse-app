@@ -271,10 +271,16 @@ class WhyTree {
     this.prices = const [],
     this.pricesLive = true,
     this.estimate = false,
+    this.unit = 'AED',
   });
   final String title;
   final double total;
   final List<WhySection> sections;
+
+  /// The currency every figure in the tree is in: the home currency for net
+  /// worth and cash flow (#583), the card's or account's own (AED) for card,
+  /// account and split figures.
+  final String unit;
 
   /// Titles of sections that are taken off.
   final Set<String> negative;
@@ -334,6 +340,8 @@ WhyTree whyNetWorth(List<Asset> assets, NetWorth nw) {
         'phone.',
     prices: nw.prices,
     pricesLive: nw.pricesLive,
+    // Holdings and the total are in the home currency (#582, #583).
+    unit: nw.currency,
   );
 }
 
@@ -366,6 +374,7 @@ WhyTree whyCashFlow({
   required double cashNow,
   required double committed,
   required double projectedEnd,
+  String unit = 'AED',
 }) {
   final dueSum = dues.fold(0.0, (a, r) => a + r.amount);
   final bills = committed - dueSum;
@@ -383,6 +392,8 @@ WhyTree whyCashFlow({
     title: 'Expected at month end',
     total: projectedEnd,
     estimate: true,
+    // Every row in the home currency (#583); the caller converts card dues.
+    unit: unit,
     sections: [
       WhySection('Cash today', accounts),
       WhySection('Still to go out', goingOut),

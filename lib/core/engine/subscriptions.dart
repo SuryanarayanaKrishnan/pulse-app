@@ -10,6 +10,7 @@ import 'recurring.dart';
 import 'recurring_plan.dart' show RecChoice;
 import 'types.dart' show stableSorted;
 import 'valuation.dart' show reminderTime;
+import '../utils/money.dart';
 
 /// A first full charge at or below this share of the next one, or at or below
 /// [trialMaxMinor], is a trial price (AED 1 or 3.67 trials, say).
@@ -452,8 +453,11 @@ String _when(int days) => switch (days) {
   _ => 'in $days days',
 };
 
-String _aed(int minor, String currency) =>
-    '$currency ${(minor / 100).toStringAsFixed(minor % 100 == 0 ? 0 : 2)}';
+/// "AED 22", "AED 22.50"; rupees read the way the app shows them,
+/// "₹649", "₹1,299" (#583).
+String _aed(int minor, String currency) => currency.toUpperCase() == 'INR'
+    ? Money.fmt(minor / 100, currency, decimals: minor % 100 != 0)
+    : '$currency ${(minor / 100).toStringAsFixed(minor % 100 == 0 ? 0 : 2)}';
 
 /// One reminder per renewal still ahead, at 9:00 [headsUpDays] before.
 /// When the lead time has passed but the renewal has not, the reminder moves

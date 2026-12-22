@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,27 +6,31 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import 'tx_detail_sheet.dart';
 import 'tx_tile.dart';
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
-/// What was spent on each calendar day (income and excluded payments left out).
-/// Keys are midnight-local dates.
+/// What was spent on each calendar day (income and excluded payments left out),
+/// in the home currency (#583); a payment with no rate is left out. Keys are
+/// midnight-local dates.
 Map<DateTime, double> dailySpend(Iterable<Transaction> txs) {
   final out = <DateTime, double>{};
   for (final t in txs) {
     if (t.isIncome || t.excluded) continue;
+    final home = t.homeAmount;
+    if (home == null) continue;
     final k = _day(t.date);
-    out[k] = (out[k] ?? 0) + t.amount;
+    out[k] = (out[k] ?? 0) + home;
   }
   return out;
 }
 
 /// Month grid of spending: each day shows what was spent, tap a day to see
 /// its transactions underneath. Weeks start on Monday.
-class SpendingCalendar extends StatefulWidget {
+class SpendingCalendar extends ConsumerStatefulWidget {
   const SpendingCalendar({super.key, required this.transactions, this.today});
   final List<Transaction> transactions;
 
@@ -33,10 +38,10 @@ class SpendingCalendar extends StatefulWidget {
   final DateTime? today;
 
   @override
-  State<SpendingCalendar> createState() => _SpendingCalendarState();
+  ConsumerState<SpendingCalendar> createState() => _SpendingCalendarState();
 }
 
-class _SpendingCalendarState extends State<SpendingCalendar> {
+class _SpendingCalendarState extends ConsumerState<SpendingCalendar> {
   late final DateTime _today = _day(widget.today ?? DateTime.now());
   late DateTime _month = _initialMonth();
   late DateTime _selected = _today;
@@ -65,6 +70,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
   Widget build(BuildContext context) {
     final c = context.pc;
     final tt = context.tt;
+    final hm = ref.watch(homeMoneyProvider);
     final spend = dailySpend(widget.transactions);
     final first = _month;
     final daysIn = DateTime(_month.year, _month.month + 1, 0).day;
@@ -107,7 +113,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${Money.aed(monthTotal, decimals: false)} spent',
+                      '${hm.fmt(monthTotal, decimals: false)} spent',
                       key: const Key('cal_month_total'),
                       style: tt.bodySmall,
                     ),
@@ -180,7 +186,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
               ),
               if (daySpendTotal > 0)
                 Text(
-                  Money.aed(daySpendTotal),
+                  hm.fmt(daySpendTotal),
                   key: const Key('cal_day_total'),
                   style: PulseTheme.amount(c.textPrimary, size: 15),
                 ),
@@ -232,7 +238,7 @@ class _SpendingCalendarState extends State<SpendingCalendar> {
       selected: selected,
       label:
           '${DateFormat('d MMMM').format(date)}, '
-          '${amt > 0 ? Money.aed(amt, decimals: false) : 'no spending'}',
+          '${amt > 0 ? ref.read(homeMoneyProvider).fmt(amt, decimals: false) : 'no spending'}',
       child: InkWell(
         key: Key('cal_day_$dayNum'),
         borderRadius: BorderRadius.circular(Radii.sm),

@@ -7,11 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/tokens.dart';
-import '../../core/utils/money.dart';
 import '../../core/engine/dates.dart' show toDubaiDate;
 import '../../core/utils/app_clock.dart';
 import '../../data/daily_recap.dart' show spendByDay;
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../categories/category_picker.dart';
@@ -497,20 +497,21 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
 /// groceries cost that day" without mental arithmetic. A day whose
 /// lines are all excluded/moved/held shows no total rather than a
 /// misleading AED 0.
-class _DayHeader extends StatelessWidget {
+class _DayHeader extends ConsumerWidget {
   const _DayHeader(this.label, this.txs);
   final String label;
   final List<Transaction> txs;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hm = ref.watch(homeMoneyProvider);
     final c = context.pc;
     final net = activityNet(txs);
     final show = net.abs() >= 0.005;
     return Semantics(
       header: true,
       label: show
-          ? '$label, ${Money.aed(net.abs())} ${net > 0 ? 'in' : 'out'}'
+          ? '$label, ${hm.fmt(net.abs())} ${net > 0 ? 'in' : 'out'}'
           : label,
       child: ExcludeSemantics(
         child: Row(
@@ -537,7 +538,7 @@ class _DayHeader extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    Money.aed(net, sign: true),
+                    hm.fmt(net, sign: true),
                     maxLines: 1,
                     key: Key('activity_day_total_$label'),
                     style: context.tt.bodySmall!.copyWith(
@@ -583,6 +584,7 @@ class _ActivityTopMerchants extends ConsumerWidget {
       onTap: onTap,
       keyPrefix: 'activity_top_merchant_',
       sectionKey: const Key('activity_top_merchants'),
+      currency: ref.watch(homeCurrencyProvider).code,
     );
   }
 }
@@ -631,11 +633,18 @@ class _ActivityHero extends ConsumerWidget {
                       size: 34,
                       color: c.textPrimary,
                       currencyColor: c.accent,
+                      // The budget's total, in the home currency (#583).
+                      currencyCode: ref.watch(homeCurrencyProvider).code,
                     ),
                   ),
                   const SizedBox(height: Space.md),
                 ],
-                SpendBars(days: days, today: today, pace: 0),
+                SpendBars(
+                  days: days,
+                  today: today,
+                  pace: 0,
+                  currency: ref.watch(homeCurrencyProvider).code,
+                ),
               ],
             );
           },

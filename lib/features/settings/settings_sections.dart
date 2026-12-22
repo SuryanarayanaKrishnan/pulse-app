@@ -100,7 +100,10 @@ class MoneySettings extends ConsumerWidget {
             leading: const IconWell(Icons.payments_outlined),
             title: 'Salary',
             subtitle: switch (ref.watch(manualSalaryProvider).value) {
-              final s? => salarySummary(s),
+              final s? => salarySummary(
+                s,
+                currency: ref.watch(homeCurrencyProvider).code,
+              ),
               null => 'Set it by hand, or we find it in your bank alerts',
             },
             chevron: true,

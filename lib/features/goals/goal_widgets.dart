@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/goal_models.dart';
 import '../../data/goal_path.dart';
 import '../wealth/wealth_icons.dart';
+import '../../data/home_currency_providers.dart';
 
 /// The glyphs a goal can wear, from the category icon family.
 const goalIconKeys = <String>[
@@ -23,6 +25,11 @@ String defaultGoalIcon(GoalKind k) =>
     k == GoalKind.paydown ? 'fees' : 'savings';
 
 String aedMinor(int minor) => Money.aed(minor / 100, decimals: false);
+
+/// [minor] in [currency], whole units: how goals, budget plans and other
+/// figures kept in the home currency read (#583). Exactly [aedMinor] for AED.
+String homeMinor(int minor, String currency) =>
+    Money.fmt(minor / 100, currency, decimals: false);
 
 String monthYear(CalDate d) {
   const m = [
@@ -82,8 +89,9 @@ Color paceColor(PulseColors c, GoalPace p) => switch (p) {
   _ => c.textSecondary,
 };
 
-/// One or two plain sentences under the label.
-String paceDetail(GoalView v) {
+/// One or two plain sentences under the label. Amounts are in [ccy], the
+/// home currency goals are kept in (#583).
+String paceDetail(GoalView v, [String ccy = 'AED']) {
   final proj = v.projected;
   final when = proj == null ? null : monthYear(proj);
   return switch (v.pace) {
@@ -98,7 +106,7 @@ String paceDetail(GoalView v) {
           : 'At this pace you finish around $when.',
     GoalPace.behind =>
       '${when == null ? 'Progress has slowed.' : 'At this pace you finish around $when, a little after your date.'} '
-              '${v.suggestedMinor == null ? '' : 'About ${aedMinor(v.suggestedMinor!)} a month would close the gap.'}'
+              '${v.suggestedMinor == null ? '' : 'About ${homeMinor(v.suggestedMinor!, ccy)} a month would close the gap.'}'
           .trim(),
     GoalPace.noDeadline =>
       when == null
@@ -109,21 +117,24 @@ String paceDetail(GoalView v) {
 }
 
 /// A goal as a list row: glyph, name, how far, and a small ring.
-class GoalRow extends StatelessWidget {
+class GoalRow extends ConsumerWidget {
   const GoalRow(this.v, {super.key, this.onTap});
   final GoalView v;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final s = v.state;
     final line = v.isPaydown
-        ? '${aedMinor(s.currentMinor)} left of ${aedMinor(v.record.startMinor)}'
-        : '${aedMinor(s.currentMinor)} of ${aedMinor(v.record.targetMinor)}';
+        ? '${homeMinor(s.currentMinor, ccy)} left of ${homeMinor(v.record.startMinor, ccy)}'
+        : '${homeMinor(s.currentMinor, ccy)} of ${homeMinor(v.record.targetMinor, ccy)}';
     final gap = goalPath(v)?.catchUpMinor ?? 0;
     final behind = gap > 0 && !v.record.paused;
-    final status = behind ? '${aedMinor(gap)} behind plan' : paceLabel(v.pace);
+    final status = behind
+        ? '${homeMinor(gap, ccy)} behind plan'
+        : paceLabel(v.pace);
     // The ring carries the state (green on track, amber behind), so the
     // amounts can stay in calm secondary text.
     final tone = s.done

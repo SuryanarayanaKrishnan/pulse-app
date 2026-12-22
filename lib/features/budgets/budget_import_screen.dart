@@ -18,6 +18,7 @@ import '../../data/budget_import_service.dart';
 import '../../data/everything_found_providers.dart'
     show foundOfferOpenProvider, markHistoryFound;
 import '../../data/models.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart' show recurringTodayProvider;
 
@@ -418,9 +419,9 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
     );
   }
 
-  static String _rowAmount(ImportedTransaction t) => t.currency == 'AED'
-      ? Money.aed(t.amountMinor / 100)
-      : '${t.currency} ${(t.amountMinor / 100).toStringAsFixed(2)}';
+  // Each row in its own currency; AED reads exactly as before.
+  static String _rowAmount(ImportedTransaction t) =>
+      Money.fmt(t.amountMinor / 100, t.currency);
 
   String _rowSub(ImportPreviewRow r) {
     final d = r.tx.date;
@@ -681,7 +682,8 @@ class _BudgetImportScreenState extends ConsumerState<BudgetImportScreen> {
       if (l.group.isNotEmpty)
         l.group[0].toUpperCase() + l.group.substring(1).toLowerCase(),
       if (amounts.isNotEmpty)
-        '${Money.aed(amounts.last / 100, decimals: false)} a month',
+        // A budget amount, in the home currency (#583).
+        '${Money.fmt(amounts.last / 100, ref.watch(homeCurrencyProvider).code, decimals: false)} a month',
       if (l.txCount > 0)
         '${l.txCount} ${l.txCount == 1 ? 'payment' : 'payments'}',
     ];

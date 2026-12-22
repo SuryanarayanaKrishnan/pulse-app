@@ -16,6 +16,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/field_origins.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/local/remittance_store.dart';
@@ -31,6 +32,7 @@ import 'edit_tx_sheet.dart';
 import 'paid_with.dart';
 import 'recategorise_sheet.dart';
 import 'tx_impact.dart';
+import 'payment_amount.dart';
 
 /// Transaction detail. Re-categorising offers to turn the choice into a rule.
 class TxDetailSheet extends ConsumerStatefulWidget {
@@ -295,7 +297,9 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
           ),
           const SizedBox(height: Space.md),
           AmountText(
-            tx.signed,
+            // In the payment's own currency (#583); AED as before.
+            paymentAmount(tx).$1,
+            currency: paymentAmount(tx).$2,
             size: 40,
             weight: FontWeight.w700,
             decimals: true,
@@ -888,9 +892,12 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
             style: context.tt.headlineMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: '0',
-              prefixIcon: CurrencyPrefix('AED'),
+              // A typed payment books in the home currency (#580, #583).
+              prefixIcon: CurrencyPrefix(
+                ref.watch(homeCurrencyProvider).symbol,
+              ),
               prefixIconConstraints: kCurrencyPrefixConstraints,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: Space.md,
@@ -971,6 +978,7 @@ class _AddManualTxSheetState extends ConsumerState<AddManualTxSheet> {
                 budget: ref.watch(budgetProvider).value,
                 card: card,
                 now: DateTime.now(),
+                home: ref.watch(homeCurrencyProvider).code,
               )
               case final impact?)
             Padding(
@@ -1054,6 +1062,7 @@ class _ImpactCard extends ConsumerWidget {
       budget: ref.watch(budgetProvider).value,
       card: card,
       now: DateTime.now(),
+      home: ref.watch(homeCurrencyProvider).code,
     );
     if (lines.isEmpty) return const SizedBox.shrink();
     IconData icon(TxImpactKind k) => switch (k) {

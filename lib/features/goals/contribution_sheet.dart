@@ -8,6 +8,8 @@ import '../../data/goal_path.dart';
 import '../../data/providers.dart';
 import '../wealth/wealth_widgets.dart';
 import 'goal_widgets.dart';
+import '../../data/home_currency_providers.dart';
+import '../../core/utils/money.dart';
 
 /// Put money into a goal, take some back, or log a payment on a pay down goal.
 class ContributionSheet extends ConsumerStatefulWidget {
@@ -74,6 +76,7 @@ class _ContributionSheetState extends ConsumerState<ContributionSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final g = widget.goal;
     final title = widget.withdraw
         ? 'Withdraw'
@@ -90,9 +93,9 @@ class _ContributionSheetState extends ConsumerState<ContributionSheet> {
             controller: _amount,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Amount',
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() {}),
@@ -106,7 +109,7 @@ class _ContributionSheetState extends ConsumerState<ContributionSheet> {
               children: [
                 for (final (label, minor) in quickAmounts(g))
                   Pill(
-                    '$label · ${aedMinor(minor)}',
+                    '$label · ${homeMinor(minor, ccy)}',
                     key: Key('quick_$label'),
                     selected: _v == minor,
                     onTap: () => setState(() {
@@ -123,7 +126,7 @@ class _ContributionSheetState extends ConsumerState<ContributionSheet> {
             Padding(
               padding: const EdgeInsets.only(top: Space.sm),
               child: Text(
-                'This goal holds ${aedMinor(g.state.currentMinor)}, so that is the most you can take back.',
+                'This goal holds ${homeMinor(g.state.currentMinor, ccy)}, so that is the most you can take back.',
                 style: context.tt.bodySmall!.copyWith(
                   color: context.pc.warning,
                 ),

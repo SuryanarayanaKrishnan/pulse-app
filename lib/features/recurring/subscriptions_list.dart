@@ -16,8 +16,10 @@ import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_detail_sheet.dart';
 import 'recurring_screen.dart';
 import 'subscription_edit_sheet.dart';
+import '../../data/home_currency_providers.dart';
 
-String flagText(SubItem i) {
+/// Amounts are in [ccy], the home currency subscriptions are kept in (#583).
+String flagText(SubItem i, [String ccy = 'AED']) {
   final c = i.candidate;
   final parts = <String>[
     if (i.flags.contains(SubFlag.trialEnded))
@@ -27,7 +29,7 @@ String flagText(SubItem i) {
     else if (i.flags.contains(SubFlag.priceRise))
       'Price went up ${i.series!.priceIncrease!.pct.toStringAsFixed(0)}%'
     else if (i.flags.contains(SubFlag.priceChange) && i.priceWasMinor != null)
-      'Renews at ${_aed(i.amountMinor)}, was ${_aed(i.priceWasMinor!)}'
+      'Renews at ${_aed(i.amountMinor, ccy)}, was ${_aed(i.priceWasMinor!, ccy)}'
     else if (i.flags.contains(SubFlag.overlap))
       'You also pay for ${i.overlapWith}'
     else if (i.flags.contains(SubFlag.forgotten))
@@ -38,7 +40,9 @@ String flagText(SubItem i) {
   return parts.join(' · ');
 }
 
-String _aed(int minor) => Money.aed(minor / 100, decimals: minor % 100 != 0);
+/// In the home currency [ccy], like every subscription figure (#583).
+String _aed(int minor, String ccy) =>
+    Money.fmt(minor / 100, ccy, decimals: minor % 100 != 0);
 
 /// Every subscription in one flat list, the ones that need a look first.
 class SubscriptionsList extends ConsumerWidget {
@@ -46,6 +50,7 @@ class SubscriptionsList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final radar = ref.watch(subRadarProvider).value;
     final billed = ref.watch(subBilledToProvider).value;
@@ -59,7 +64,7 @@ class SubscriptionsList extends ConsumerWidget {
 
     String subtitleOf(SubItem i) {
       final label = cardOf(i);
-      return label == null ? flagText(i) : '${flagText(i)} · $label';
+      return label == null ? flagText(i, ccy) : '${flagText(i, ccy)} · $label';
     }
 
     void open(SubItem i) => i.series != null
@@ -93,8 +98,9 @@ class SubscriptionsList extends ConsumerWidget {
         HeroNumber(
           label: 'Subscriptions a month',
           value: radar.monthlyMinor / 100,
+          currency: ccy,
           caption:
-              '${Money.aed(radar.yearlyMinor / 100, decimals: false)} a year across ${radar.items.length}',
+              '${Money.fmt(radar.yearlyMinor / 100, ccy, decimals: false)} a year across ${radar.items.length}',
         ),
         for (final w in watches)
           Padding(
@@ -142,7 +148,7 @@ class SubscriptionsList extends ConsumerWidget {
                 subtitle: subtitleOf(i),
                 subtitleColor: i.needsLook ? c.warning : null,
                 trailing: Text(
-                  Money.aed(i.amountMinor / 100, decimals: false),
+                  Money.fmt(i.amountMinor / 100, ccy, decimals: false),
                   style: PulseTheme.amount(c.textPrimary),
                 ),
                 chevron: true,
@@ -179,6 +185,7 @@ class _CandidateSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final cand = item.candidate!;
     Future<void> choose(RecChoice v) async {
@@ -217,7 +224,7 @@ class _CandidateSheet extends ConsumerWidget {
             const SizedBox(height: Space.md),
           ],
           Text(
-            Money.aed(cand.amountMinor / 100, decimals: false),
+            Money.fmt(cand.amountMinor / 100, ccy, decimals: false),
             style: PulseTheme.amount(c.textPrimary, size: 32),
           ),
           const SizedBox(height: Space.xs),
@@ -303,9 +310,9 @@ class _WatchCard extends ConsumerWidget {
   final String? Function(String cardId) cardLabel;
   final void Function(SubItem item) onOpen;
 
-  String _body() {
+  String _body(String ccy) {
     final year =
-        '${Money.aed(watch.yearlyMinor / 100, decimals: false)} a year together';
+        '${Money.fmt(watch.yearlyMinor / 100, ccy, decimals: false)} a year together';
     switch (watch.kind) {
       case WatchKind.overlap:
         return 'Two ${watch.group} plans, $year. Keep both if you use both.';
@@ -313,7 +320,7 @@ class _WatchCard extends ConsumerWidget {
         final [a, b] = watch.cadences;
         final plans = a == b
             ? 'Two ${cadenceLabel(a).toLowerCase()} plans at '
-                  '${_aed(watch.amountsMinor[0])} and ${_aed(watch.amountsMinor[1])}'
+                  '${_aed(watch.amountsMinor[0], ccy)} and ${_aed(watch.amountsMinor[1], ccy)}'
             : 'A ${cadenceLabel(a).toLowerCase()} and a '
                   '${cadenceLabel(b).toLowerCase()} plan';
         return '$plans, $year.';
@@ -353,7 +360,7 @@ class _WatchCard extends ConsumerWidget {
                 Text(watch.title, style: context.tt.titleSmall),
                 const SizedBox(height: Space.xs),
                 Text(
-                  _body(),
+                  _body(ref.watch(homeCurrencyProvider).code),
                   style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
                 ),
                 Align(
@@ -378,7 +385,7 @@ class _WatchCard extends ConsumerWidget {
 /// The next renewals, two weeks ahead at most: when, what, and the card
 /// each will hit. A compact card above the list, which still holds every
 /// row.
-class _UpcomingCard extends StatelessWidget {
+class _UpcomingCard extends ConsumerWidget {
   const _UpcomingCard(
     this.items, {
     required this.today,
@@ -391,7 +398,8 @@ class _UpcomingCard extends StatelessWidget {
   final void Function(SubItem item) onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     return SurfaceCard(
       key: const Key('subs_upcoming'),
@@ -451,7 +459,7 @@ class _UpcomingCard extends StatelessWidget {
                       ),
                       if (i.amountMinor > 0)
                         Text(
-                          Money.aed(i.amountMinor / 100, decimals: false),
+                          Money.fmt(i.amountMinor / 100, ccy, decimals: false),
                           style: PulseTheme.amount(c.textPrimary),
                         ),
                     ],

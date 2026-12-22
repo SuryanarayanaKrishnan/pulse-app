@@ -10,6 +10,7 @@ import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
 import '../../data/splits_util.dart';
@@ -347,6 +348,12 @@ class _BodyState extends ConsumerState<_Body> {
     final settledAll = net.abs() < 0.01 && people.isEmpty;
     final next = people.isEmpty ? null : people.first;
     final indigo = c.tabAccent(PulseTab.splits);
+    // Split figures are kept in AED; the totals across everyone read in the
+    // home currency (#583). Each person's and group's own balance stays in
+    // AED, the currency the shares were agreed in.
+    final hm = ref.watch(homeMoneyProvider);
+    final totalAed = net.abs();
+    final homeRate = hm.isAed ? 1.0 : hm.book.fxTo('AED', hm.code);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -387,7 +394,8 @@ class _BodyState extends ConsumerState<_Body> {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: AmountText(
-                    net.abs(),
+                    homeRate == null ? totalAed : totalAed * homeRate,
+                    currency: homeRate == null ? 'AED' : hm.code,
                     size: 42,
                     weight: FontWeight.w700,
                     color: net > 0.005 ? c.positive : c.ink,
@@ -398,8 +406,8 @@ class _BodyState extends ConsumerState<_Body> {
                   settledAll
                       ? 'Nobody owes anybody. Add an expense and Pulse '
                             'keeps who owes whom straight.'
-                      : '${Money.aed(owed, decimals: false)} owed to you · '
-                            '${Money.aed(owe, decimals: false)} you owe',
+                      : '${hm.fmtAed(owed, decimals: false)} owed to you · '
+                            '${hm.fmtAed(owe, decimals: false)} you owe',
                   style: context.tt.bodyMedium?.copyWith(
                     color: c.textSecondary,
                   ),
@@ -408,8 +416,8 @@ class _BodyState extends ConsumerState<_Body> {
                   const SizedBox(height: Space.md),
                   Semantics(
                     label:
-                        '${Money.aed(owed, decimals: false)} owed to you, '
-                        '${Money.aed(owe, decimals: false)} you owe',
+                        '${hm.fmtAed(owed, decimals: false)} owed to you, '
+                        '${hm.fmtAed(owe, decimals: false)} you owe',
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: SizedBox(

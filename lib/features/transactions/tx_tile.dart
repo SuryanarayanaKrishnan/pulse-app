@@ -16,6 +16,7 @@ import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
+import 'payment_amount.dart';
 
 /// One transaction row: category glyph, merchant, category and source.
 class TxTile extends ConsumerWidget {
@@ -116,7 +117,8 @@ class TxTile extends ConsumerWidget {
   /// [source] is the paid-with name, by the one resolver (#512).
   Widget _row(BuildContext context, PulseColors c, String? source) {
     final amount = Text(
-      Money.aed(tx.signed, sign: true),
+      // In the payment's own currency (#583); AED payments as before.
+      paymentAmountText(tx, sign: true),
       style: PulseTheme.amount(
         tx.excluded
             ? c.textTertiary

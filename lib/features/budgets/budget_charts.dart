@@ -44,6 +44,8 @@ class CashflowSection extends ConsumerWidget {
             0,
           ),
           child: GroupedBarChart(
+            // The readout in the home currency too (#583).
+            format: money,
             labels: [for (final x in m) x.label],
             title: (i) => i == last ? '${m[i].label} so far' : m[i].label,
             series: [
@@ -143,6 +145,12 @@ class _CategoryTrendSectionState extends ConsumerState<CategoryTrendSection> {
           ),
           child: InspectLineChart(
             key: ValueKey(s.category.id),
+            // Category trends are in the home currency (#579, #583).
+            format: (v) => Money.fmt(
+              v,
+              ref.watch(homeCurrencyProvider).code,
+              decimals: false,
+            ),
             labels: t.labels,
             title: (k) => k == last ? '${t.labels[k]} so far' : t.labels[k],
             fill: true,
