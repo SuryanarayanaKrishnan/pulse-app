@@ -15,6 +15,7 @@ import '../wealth/wealth_widgets.dart';
 import 'insurance_providers.dart';
 import 'policy_detail_screen.dart';
 import 'policy_sheet.dart';
+import 'tax_summary_screen.dart' show IndiaTaxEntry;
 
 /// Opens the add-a-policy sheet.
 Future<void> addPolicy(BuildContext context, {PolicyKind? kind}) =>
@@ -201,6 +202,9 @@ class InsuranceScreen extends ConsumerWidget {
                       ],
                     ),
                   ],
+                // The India tax summary, only for people with something
+                // Indian in Pulse (#553).
+                const IndiaTaxEntry(),
               ],
             ),
     );

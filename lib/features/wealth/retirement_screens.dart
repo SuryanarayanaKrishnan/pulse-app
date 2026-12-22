@@ -15,6 +15,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../insurance/tax_summary_screen.dart' show IndiaTaxEntry;
 import 'retirement_providers.dart';
 import 'wealth_widgets.dart';
 
@@ -109,6 +110,9 @@ class RetirementSection extends ConsumerWidget {
               for (final h in items) _AccountRow(holding: h, today: today),
             ],
           ),
+        // The India tax summary, only for people with something Indian in
+        // Pulse (#553).
+        const IndiaTaxEntry(),
       ],
     );
   }
