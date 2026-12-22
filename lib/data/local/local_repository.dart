@@ -2568,6 +2568,7 @@ class LocalPulseRepository
     required String name,
     required AssetKind kind,
     required double value,
+    String currency = 'AED',
   }) async {
     if (kind == AssetKind.liability) {
       final id = newId();
@@ -2593,9 +2594,28 @@ class LocalPulseRepository
             name: name.trim(),
             manualValueMinor: Value((value * 100).round()),
             valuedAt: Value(_clock().toUtc()),
+            currency: Value(currency.toUpperCase()),
           ),
         );
-    return Asset(id: id, name: name.trim(), kind: kind, value: value);
+    final code = currency.toUpperCase();
+    if (code == 'AED') {
+      return Asset(id: id, name: name.trim(), kind: kind, value: value);
+    }
+    // Held in INR (say): valued in AED at the cached rate, as assets() does.
+    final held = (value * 100).round();
+    final book = await fxBook();
+    final rate = book.fx(code);
+    return Asset(
+      id: id,
+      name: name.trim(),
+      kind: kind,
+      value: rate == null ? 0 : _aed((held * rate).round()),
+      note: rate == null ? 'No $code rate yet' : '',
+      editable: true,
+      originalMinor: held,
+      originalCurrency: code,
+      fxApprox: rate == null || book.quote('FX_${code}_AED')?.status != 'live',
+    );
   }
 
   @override
@@ -2603,6 +2623,7 @@ class LocalPulseRepository
     String id, {
     required String name,
     required double value,
+    String currency = 'AED',
   }) async {
     final label = name.trim();
     if (label.isEmpty) throw const ApiException(message: 'Give it a name');
@@ -2632,6 +2653,7 @@ class LocalPulseRepository
         name: Value(label),
         manualValueMinor: Value(minor),
         valuedAt: Value(_clock().toUtc()),
+        currency: Value(currency.toUpperCase()),
       ),
     );
   }

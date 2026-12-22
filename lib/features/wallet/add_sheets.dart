@@ -10,12 +10,14 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/bank_mark.dart';
 import '../../data/local/attachments.dart' show PhotoSource;
 import '../../core/utils/money.dart';
+import '../../core/utils/money_format.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/vault_service.dart' show vaultTypeForAsset;
 import '../vault/held_at.dart';
+import 'holding_currency.dart';
 import 'loan_terms.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 
@@ -905,6 +907,18 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
   bool _showTerms = false;
   bool _busy = false;
 
+  /// What the value is typed in (#543). Starts in the last one used; a loan
+  /// or debt is always AED.
+  String _currency = 'AED';
+
+  @override
+  void initState() {
+    super.initState();
+    lastHoldingCurrency(ref).then((c) {
+      if (mounted) setState(() => _currency = c);
+    });
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -915,6 +929,8 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
   }
 
   bool get _withTerms => _kind == AssetKind.liability && _showTerms;
+
+  String get _valueCurrency => _kind == AssetKind.liability ? 'AED' : _currency;
 
   /// The name is optional: "Gold" or "Loan or debt" is enough to start.
   String get _kindName =>
@@ -931,11 +947,16 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
     setState(() => _busy = true);
     try {
       final repo = ref.read(repositoryProvider);
+      final currency = _valueCurrency;
       final a = await repo.addAsset(
         name: _name.text.trim().isEmpty ? _kindName : _name.text.trim(),
         kind: _kind,
         value: v,
+        currency: currency,
       );
+      if (_kind != AssetKind.liability) {
+        await rememberHoldingCurrency(ref, currency);
+      }
       if (_withTerms) await repo.saveLoanDetails(a.id, _terms.toDetails());
       final problem = await saveHeldAt(
         ref,
@@ -999,7 +1020,12 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
             hintText: _kind == AssetKind.liability
                 ? 'Amount owed'
                 : 'Value today',
-            prefixIcon: CurrencyPrefix('AED'),
+            prefixIcon: _kind == AssetKind.liability
+                ? const CurrencyPrefix('AED')
+                : HoldingCurrencyPrefix(
+                    value: _currency,
+                    onChanged: (c) => setState(() => _currency = c),
+                  ),
             prefixIconConstraints: kCurrencyPrefixConstraints,
           ),
           onChanged: (_) => setState(() {}),
@@ -1038,7 +1064,10 @@ class _AddAssetSheetState extends ConsumerState<AddAssetSheet> {
         if (_parseAmount(_value.text) != null) ...[
           const SizedBox(height: Space.sm),
           Text(
-            Money.aed(_parseAmount(_value.text)!, decimals: false),
+            formatMoney(
+              (_parseAmount(_value.text)! * 100).round(),
+              _valueCurrency,
+            ),
             style: context.tt.bodySmall,
             textAlign: TextAlign.center,
           ),
@@ -1139,8 +1168,24 @@ class EditAssetSheet extends ConsumerStatefulWidget {
 
 class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
   late final _name = TextEditingController(text: widget.asset.name);
-  late final _value = TextEditingController(text: _plain(widget.asset.value));
+
+  /// A holding kept in INR edits in INR: its original amount, not the AED
+  /// it converts to (#543).
+  late String _currency = widget.asset.originalCurrency ?? 'AED';
+  late final _value = TextEditingController(
+    text: _plain(
+      widget.asset.originalMinor != null &&
+              widget.asset.originalCurrency != null
+          ? widget.asset.originalMinor! / 100
+          : widget.asset.value,
+    ),
+  );
   bool _busy = false;
+
+  /// A manual holding can be in AED or INR; an account balance or a loan is
+  /// in AED.
+  bool get _hasCurrency =>
+      !widget.asset.id.startsWith('account:') && !widget.asset.isLiability;
 
   /// A loan's terms, once read (null for anything else).
   LoanTermsDraft? _terms;
@@ -1188,7 +1233,9 @@ class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
         widget.asset.id,
         name: _name.text.trim(),
         value: _parseAmount(_value.text)!,
+        currency: _hasCurrency ? _currency : 'AED',
       );
+      if (_hasCurrency) await rememberHoldingCurrency(ref, _currency);
       if (terms != null) {
         await repo.saveLoanDetails(widget.asset.id, terms.toDetails());
       }
@@ -1236,7 +1283,12 @@ class _EditAssetSheetState extends ConsumerState<EditAssetSheet> {
               hintText: owed
                   ? 'Amount owed'
                   : (isAccount ? 'Balance today' : 'Value today'),
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: _hasCurrency
+                  ? HoldingCurrencyPrefix(
+                      value: _currency,
+                      onChanged: (c) => setState(() => _currency = c),
+                    )
+                  : const CurrencyPrefix('AED'),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() {}),
