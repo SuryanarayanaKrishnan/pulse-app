@@ -2,7 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/deposit_mail.dart' show detectDepositAdvice;
-import '../../core/engine/insurance_mail.dart' show detectInsuranceMail;
+import '../../core/engine/insurance_mail.dart'
+    show detectInsuranceMail, isInsurerRenewalNotice;
 import '../../core/engine/mail_detector.dart' show MailKind;
 import '../../core/engine/receipts/mail_renewals.dart';
 import '../../core/engine/receipts/receipt_booking.dart';
@@ -81,6 +82,10 @@ class ReceiptService {
   /// fixed deposit advices are never a spend of their own: a premium is
   /// booked by the card or bank alert or the statement, and the receipt is
   /// only linked to it.
+  ///
+  /// An insurer's renewal or premium due notice whose details cannot be
+  /// read is still wealth mail (#629): it must never show up as a
+  /// subscription renewal.
   static bool isWealthMail(ReceiptMessage m) =>
       detectInsuranceMail(
             from: m.from,
@@ -94,17 +99,24 @@ class ReceiptService {
             subject: m.subject,
             body: m.detectorBody,
           ) !=
-          null;
+          null ||
+      isInsurerRenewalNotice(
+        from: m.from,
+        subject: m.subject,
+        body: m.detectorBody,
+      );
 
   Future<bool> _wealth(ReceiptMessage m) async {
     final hook = wealthMail;
     if (hook != null) {
       try {
-        return await hook(m);
+        if (await hook(m)) return true;
       } on Object {
         // The reader failed: still never a spend.
       }
     }
+    // The reader found nothing it could use; an insurer notice it could not
+    // read is still never a spend or a subscription (#629).
     return isWealthMail(m);
   }
 
