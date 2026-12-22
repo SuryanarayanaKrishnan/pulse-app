@@ -205,6 +205,7 @@ InsuranceMailResult? detectInsuranceMail({
     cueText,
     claimRef != null,
     paidEvidence: _paidEvidence(cueLines, money, dates),
+    premiumAsk: _premiumAskWithFacts(cueLines, money, dates),
   );
   if (kind == null) return null;
 
@@ -1208,14 +1209,41 @@ final _premiumAskRe = RegExp(
 
 /// The policy has ended for good.
 final _endedRe = RegExp(
-  r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:\-]?\s*\S+)? (has been|is|was|stands|now stands) (now )?'
+  r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (has been|is|was|stands|now stands) (now )?'
   r'(surrendered|terminated|cancel+ed|foreclosed|discontinued|closed|foreclosed)|'
+  r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (has |had )?(now )?lapsed|'
+  r'(all )?(cover|coverage|benefits?) (has|have) (now )?ceased|'
   r'surrender (request )?(has been |was |is )?(successfully )?(processed|completed|approved|accepted|executed|paid|settled)|'
   r'surrender value (of [^\n]{1,60}? )?(has been |was |is )?(paid|credited|transferred|processed|remitted|released)|'
   r'(processed|completed|approved) (your |the )?(policy )?surrender|'
   r'no longer in force|cancel+ation of (your |the )?policy (has been |is |was )?(processed|confirmed|completed|effected)|'
   r'policy (has |had )?(now )?lapsed|policy stands lapsed',
 );
+
+/// Says the lapse is for good: no revival or reinstatement is possible, so
+/// a mention of the revival period does not make it a premium due.
+final _noRevivalRe = RegExp(
+  r'(cannot|can ?not|could not|can\x27t|no longer|will not) (now )?be (revived|reinstated|restored|renewed)|'
+  r'(revival|reinstatement|grace) period (has )?(now )?(ended|expired|elapsed|lapsed|is over)|'
+  r'not eligible for (revival|reinstatement)|(all )?(cover|coverage|benefits?) (has|have) (now )?ceased',
+);
+
+/// Words before an ended match that make it about a mandate, a payment or
+/// a request, not the policy ("the auto debit for policy 123 has been
+/// cancelled").
+final _endedNotPolicyRe = RegExp(
+  r'(mandate|auto[- ]?debit|standing instruction|\bnach\b|\becs\b|\bsi\b|payment|transaction|instal+ment|endorsement|rider|add-?on)[^.\n]{0,40}$',
+);
+
+/// True when the mail says the policy itself has ended.
+bool _endedHit(String t) {
+  for (final m in _endedRe.allMatches(t)) {
+    final from = m.start < 60 ? 0 : m.start - 60;
+    if (_endedNotPolicyRe.hasMatch(t.substring(from, m.start))) continue;
+    return true;
+  }
+  return false;
+}
 
 /// Offers a way back for a lapsed policy: it is still a premium due.
 final _reviveRe = RegExp(
@@ -1298,19 +1326,42 @@ int _paidEvidence(List<String> lines, List<_Money> money, List<_Date> dates) {
   return best;
 }
 
+/// A line asks for a premium and that line, or the one after it, carries
+/// an amount or a date.
+bool _premiumAskWithFacts(
+  List<String> lines,
+  List<_Money> money,
+  List<_Date> dates,
+) {
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    if (l.isEmpty || !_premiumAskRe.hasMatch(l)) continue;
+    if (RegExp(r'as per (the |your )?schedule|as usual').hasMatch(l)) continue;
+    bool near(int line) => line == i || line == i + 1;
+    if (money.any((m) => near(m.line)) || dates.any((d) => near(d.line))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 InsuranceMailKind? _kindOf(
   String t,
   bool hasClaimRef, {
   required int paidEvidence,
+  required bool premiumAsk,
 }) {
   final claimish =
       _claimWordRe.hasMatch(t) && (hasClaimRef || _claimCueRe.hasMatch(t));
-  final ended = _endedRe.hasMatch(t) && !_reviveRe.hasMatch(t);
+  final ended =
+      _endedHit(t) && (!_reviveRe.hasMatch(t) || _noRevivalRe.hasMatch(t));
   if (ended && !claimish) return InsuranceMailKind.policyEnded;
   if (claimish && _claimCueRe.hasMatch(t)) return InsuranceMailKind.claimUpdate;
   if (ended) return InsuranceMailKind.policyEnded;
-  // Money paid to the person is not a premium event.
-  if (_payoutRe.hasMatch(t) && !_premiumAskRe.hasMatch(t)) return null;
+  // Money paid to the person is not a premium event, unless the mail also
+  // asks for a premium with its own figure or date ("next premium due as
+  // per schedule" asks for nothing).
+  if (_payoutRe.hasMatch(t) && !premiumAsk) return null;
   final service = _serviceRe.hasMatch(t);
   final statement = _statementRe.hasMatch(t);
   final issuedStrong = _issuedStrongRe.hasMatch(t);
@@ -1389,6 +1440,13 @@ final _labelCurRe = RegExp(
 );
 final _bareNumRe = RegExp(r'(?:^|[:\s])' + _num + r'(?:/-)?\s*$');
 
+/// "Sum Insured: 25 Lakh": a bare figure in lakh or crore, which is rupees
+/// unless the mail names another single currency.
+final _bareScaledRe = RegExp(
+  r'(?:^|[:\s])' + _num + r'\s*(lakhs?|lacs?|lac|crores?|cr)\b\.?(?:/-)?\s*$',
+  caseSensitive: false,
+);
+
 String? _isoOf(String mark) {
   final m = mark.trim().toLowerCase().replaceAll('.', '');
   if (m == 'aed' || m.startsWith('dh') || m == 'د إ' || m.startsWith('د')) {
@@ -1415,8 +1473,12 @@ class _Money {
     this.label,
     this.line, {
     this.option = false,
+    this.indianScale = false,
   });
   final int minor;
+
+  /// A bare figure written in lakh or crore, with no currency of its own.
+  final bool indianScale;
   final String currency;
 
   /// On a line of other options ("SI 15 lakh - Premium Rs 9,000"): a quote
@@ -1482,6 +1544,20 @@ List<_Money> _money(List<String> lines) {
       out.add(_Money(minor, cur, label, i, option: option));
     }
     if (found) continue;
+    // "Sum Insured: 25 Lakh".
+    final scaled = _bareScaledRe.firstMatch(l);
+    if (scaled != null) {
+      final before = l.substring(0, scaled.start);
+      final label = _labelBefore(lines, i, before);
+      final minor = _minorOf(scaled.group(1)!, scaled.group(2));
+      if (minor != null &&
+          minor > 0 &&
+          (_bareMoneyLabelRe.hasMatch(label) ||
+              _sumInsuredRe.hasMatch(label))) {
+        bareNoCur.add(_Money(minor, '', label, i, indianScale: true));
+      }
+      continue;
+    }
     // A bare figure under or beside a label that names the currency.
     final bare = _bareNumRe.firstMatch(l);
     if (bare == null) continue;
@@ -1499,7 +1575,8 @@ List<_Money> _money(List<String> lines) {
     if (c == null) {
       // "Premium amount: 25000" in a mail that names one currency only.
       final digits = bare.group(1)!.replaceAll(RegExp(r'[^0-9]'), '');
-      if (_bareMoneyLabelRe.hasMatch(label) &&
+      if ((_bareMoneyLabelRe.hasMatch(label) ||
+              _sumInsuredRe.hasMatch(label)) &&
           !RegExp(r'[•*]|\bx{2,}\s*$').hasMatch(before.toLowerCase()) &&
           (bare.group(1)!.contains(',') || digits.length <= 8) &&
           !RegExp(r'\b(no|number|id|code|year|age|term|days?|months?)\b')
@@ -1516,13 +1593,16 @@ List<_Money> _money(List<String> lines) {
     curs.add(cur);
     out.add(_Money(minor, cur, label, i));
   }
-  if (curs.length == 1 && bareNoCur.isNotEmpty) {
-    final cur = curs.single;
-    for (final b in bareNoCur) {
-      out.add(_Money(b.minor, cur, b.label, b.line));
-    }
-    out.sort((a, b) => a.line.compareTo(b.line));
+  // A bare figure takes the mail's one currency; one in lakh or crore is
+  // rupees when the mail names no single currency.
+  var added = false;
+  for (final b in bareNoCur) {
+    final cur = curs.length == 1 ? curs.single : (b.indianScale ? 'INR' : null);
+    if (cur == null) continue;
+    out.add(_Money(b.minor, cur, b.label, b.line));
+    added = true;
   }
+  if (added) out.sort((a, b) => a.line.compareTo(b.line));
   return out;
 }
 
@@ -1987,7 +2067,9 @@ ClaimStatus _claimStatusOf(String text) {
     'will be paid out',
   );
   if (RegExp(
-    r'rejected|repudiated|declined|not admissible|denied|regret to inform',
+    r'rejected|repudiated|declined|not admissible|inadmissible|denied|regret to inform|'
+    r'claim[^.\n]{0,40}(cannot|can ?not|could not|is unable to|will not) be (admitted|accepted|considered|entertained|honou?red|approved|settled|paid)|'
+    r'claim[^.\n]{0,40}(is |was |has been |stands )?(not payable|not tenable|closed as (not payable|rejected|repudiated))',
   ).hasMatch(t)) {
     return ClaimStatus.rejected;
   }
