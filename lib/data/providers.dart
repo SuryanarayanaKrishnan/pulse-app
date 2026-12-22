@@ -79,6 +79,8 @@ import '../core/vault/release.dart';
 import '../core/vault/suggestions.dart';
 import '../core/vault/vault_models.dart';
 import 'local/vault_store.dart';
+import 'local/insurance_store.dart';
+import 'local/holding_store.dart';
 import 'vault_service.dart';
 import 'repository.dart';
 import 'budget_import_service.dart';
@@ -880,6 +882,20 @@ final heldReceiptsDueProvider = FutureProvider<List<HeldReceipt>>(
   (ref) async =>
       await ref.watch(receiptServiceProvider)?.dueForReview() ?? const [],
 );
+
+// ---- Insurance and rule-valued holdings (#542) ------------------------------
+
+final insuranceStoreProvider = Provider<InsuranceStore>((ref) {
+  final db = ref.watch(localDatabaseProvider);
+  if (db == null) return MemoryInsuranceStore();
+  return LocalInsuranceStore(db);
+});
+
+final holdingStoreProvider = Provider<HoldingStore>((ref) {
+  final db = ref.watch(localDatabaseProvider);
+  if (db == null) return MemoryHoldingStore();
+  return LocalHoldingStore(db);
+});
 
 // ---- Family vault ----------------------------------------------------------
 

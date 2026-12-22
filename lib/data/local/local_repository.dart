@@ -35,6 +35,9 @@ import '../insights.dart';
 import '../models.dart';
 import '../splits_util.dart';
 import '../wealth_service.dart';
+import '../insurance_models.dart';
+import '../../core/engine/holdings/holding_value.dart';
+import 'holding_store.dart';
 import '../../core/engine/prices.dart';
 import '../recategoriser.dart';
 import '../repository.dart';
@@ -2542,6 +2545,9 @@ class LocalPulseRepository
     'stock' || 'crypto' => AssetKind.stocks,
     'gold' || 'gold_jewellery' => AssetKind.gold,
     'real_estate' => AssetKind.realEstate,
+    'vehicle' => AssetKind.vehicle,
+    'bond' => AssetKind.bonds,
+    'retirement' => AssetKind.retirement,
     _ => AssetKind.other,
   };
 
@@ -2551,6 +2557,9 @@ class LocalPulseRepository
     AssetKind.stocks => 'stock',
     AssetKind.gold => 'gold',
     AssetKind.realEstate => 'real_estate',
+    AssetKind.vehicle => 'vehicle',
+    AssetKind.bonds => 'bond',
+    AssetKind.retirement => 'retirement',
     _ => 'other',
   };
 
@@ -2671,18 +2680,108 @@ class LocalPulseRepository
         ),
       );
     }
+    final ruled = {
+      VehicleMeta.kind,
+      DepositMeta.kind,
+      BondMeta.kind,
+      RetirementMeta.kind,
+    };
+    final needBook = assetRows.any(
+      (a) => a.currency != 'AED' || a.kind == BondMeta.kind,
+    );
+    final book = needBook ? await fxBook() : null;
+    final today = _today;
     for (final a in assetRows) {
+      // Cars, deposits, bonds and retirement accounts are valued by their
+      // details (depreciation, interest, coupons) when those are filled in;
+      // otherwise by the typed value.
+      int? ruledValue;
+      if (ruled.contains(a.kind) && a.meta.length > 2) {
+        final rate = book?.fx(a.currency);
+        final gold = book?.gold24;
+        try {
+          ruledValue = holdingValueMinor(
+            holdingFromRow(a),
+            today,
+            gold24PerGram: gold == null || rate == null || rate == 0
+                ? null
+                : gold / rate,
+          );
+        } catch (_) {
+          // One holding with broken details never breaks the whole list: it
+          // falls back to its typed value.
+          ruledValue = null;
+        }
+      }
+      final held = ruledValue ?? a.manualValueMinor ?? a.costBasisMinor ?? 0;
+      if (a.currency == 'AED') {
+        out.add(
+          Asset(
+            id: a.id,
+            name: a.name,
+            kind: _assetKind(a.kind),
+            value: _aed(held),
+            editable: true,
+          ),
+        );
+        continue;
+      }
+      // Held in another currency (an INR deposit, say): shown in AED at the
+      // cached rate, with the original amount kept. A currency with no rate
+      // is left out of totals and named in the note, never silently zeroed.
+      final rate = book!.fx(a.currency);
       out.add(
         Asset(
           id: a.id,
           name: a.name,
           kind: _assetKind(a.kind),
-          value: _aed(a.manualValueMinor ?? a.costBasisMinor ?? 0),
+          value: rate == null ? 0 : _aed((held * rate).round()),
+          note: rate == null ? 'No ${a.currency} rate yet' : '',
           editable: true,
+          originalMinor: held,
+          originalCurrency: a.currency,
+          fxApprox:
+              rate == null ||
+              book.quote('FX_${a.currency.toUpperCase()}_AED')?.status !=
+                  'live',
         ),
       );
     }
     if (wealth != null) out.addAll(await wealth!.assets());
+    // Savings-plan policies (endowment, whole life): their surrender value
+    // is something you own. Term, health and motor cover never counts.
+    final valued =
+        await (db.select(db.insurancePolicies)..where(
+              (p) =>
+                  p.deletedAt.isNull() &
+                  p.cashValueMinor.isNotNull() &
+                  p.kind.equals(PolicyKind.lifeSavings.wire),
+            ))
+            .get();
+    if (valued.isNotEmpty) {
+      final fx = book ?? await fxBook();
+      for (final p in valued) {
+        final rate = fx.fx(p.currency);
+        out.add(
+          Asset(
+            id: 'policy:${p.id}',
+            name: p.planName.isEmpty ? p.insurer : '${p.insurer} ${p.planName}',
+            kind: AssetKind.insuranceValue,
+            value: rate == null ? 0 : _aed((p.cashValueMinor! * rate).round()),
+            note: rate == null
+                ? 'No ${p.currency} rate yet'
+                : 'Surrender value',
+            originalMinor: p.currency == 'AED' ? null : p.cashValueMinor,
+            originalCurrency: p.currency == 'AED' ? null : p.currency,
+            fxApprox:
+                p.currency != 'AED' &&
+                (rate == null ||
+                    fx.quote('FX_${p.currency.toUpperCase()}_AED')?.status !=
+                        'live'),
+          ),
+        );
+      }
+    }
     for (final l in liabilityRows) {
       out.add(
         Asset(
