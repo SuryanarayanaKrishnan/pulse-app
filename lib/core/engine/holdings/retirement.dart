@@ -10,6 +10,7 @@
 library;
 
 import '../dates.dart';
+import 'gratuity.dart' show gratuityValueMinor;
 import 'holding_meta.dart';
 
 /// Rates Pulse suggests when an account is added, with the date each was
@@ -39,10 +40,10 @@ bool retirementGrows(RetirementScheme s) =>
     s == RetirementScheme.epf ||
     s == RetirementScheme.ssy;
 
-/// The account's value on [on] in its own currency. Null for gratuity
-/// (valued by #548 from salary and service, not here).
+/// The account's value on [on] in its own currency. Gratuity is valued from
+/// salary and years of service (#548); null when its inputs are missing.
 int? retirementValueMinor(RetirementMeta m, CalDate on) {
-  if (m.scheme == RetirementScheme.gratuity) return null;
+  if (m.scheme == RetirementScheme.gratuity) return gratuityValueMinor(m, on);
   if (!retirementGrows(m.scheme)) return m.balanceMinor;
   return _grow(m, on);
 }

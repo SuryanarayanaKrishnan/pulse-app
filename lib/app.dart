@@ -46,6 +46,7 @@ import 'features/demo/demo_bar.dart';
 import 'features/privacy/consent_prompt.dart';
 import 'features/tour/nudges.dart' show nudgeProvider;
 import 'data/local/ingest_pipeline.dart' show IngestPipeline;
+import 'features/wealth/holding_reminders.dart';
 
 class PulseApp extends ConsumerStatefulWidget {
   const PulseApp({super.key, this.initialLocation});
@@ -359,6 +360,7 @@ class _PulseAppState extends ConsumerState<PulseApp>
     try {
       final svc = ref.read(wealthServiceProvider);
       await svc.rescheduleReminders();
+      await rescheduleHoldingReminders(ref);
       final inv = ref.read(investingServiceProvider);
       await inv.rescheduleBuyReminders();
       try {
