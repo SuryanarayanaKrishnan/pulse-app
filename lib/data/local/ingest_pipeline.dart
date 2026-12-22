@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/currency/capture_currency.dart';
 import '../../core/engine/card_value.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart';
@@ -41,15 +42,24 @@ import '../../core/utils/app_clock.dart';
 class IngestFields {
   const IngestFields({
     required this.amountMinor,
-    this.currency = 'AED',
+    String? currency,
     this.direction = 'debit',
     this.merchant,
     this.last4,
     this.postedAt,
     this.dateOnly = false,
-  });
+  }) : statedCurrency = currency;
   final int amountMinor;
-  final String currency, direction;
+  final String direction;
+
+  /// The currency the capture named, or null when it named none (an Apple
+  /// Pay Shortcut with no currency): the pipeline then books it in the bank's
+  /// own currency or the home currency (#580).
+  final String? statedCurrency;
+
+  /// [statedCurrency], or AED when none was named (for older callers; the
+  /// pipeline itself reads [statedCurrency]).
+  String get currency => statedCurrency ?? 'AED';
   final String? merchant, last4;
   final DateTime? postedAt;
 
@@ -58,7 +68,7 @@ class IngestFields {
 
   Map<String, Object?> toJson() => {
     'amount_minor': amountMinor,
-    'currency': currency,
+    'currency': ?statedCurrency,
     'direction': direction,
     if (merchant != null) 'merchant': merchant,
     if (last4 != null) 'last4': last4,
@@ -72,7 +82,11 @@ class IngestFields {
     if (amount == null || amount <= 0) return null;
     return IngestFields(
       amountMinor: amount,
-      currency: ((j['currency'] as String?) ?? 'AED').toUpperCase(),
+      // No currency named: left for the pipeline to fill in (#580).
+      currency: switch ((j['currency'] as String?)?.trim()) {
+        final String c when c.isNotEmpty => c.toUpperCase(),
+        _ => null,
+      },
       direction: j['direction'] == 'credit' ? 'credit' : 'debit',
       merchant: j['merchant'] as String?,
       last4: j['last4'] as String?,
@@ -269,6 +283,7 @@ class IngestPipeline {
     this.globalMap,
     this.memory,
     this.aiFallback,
+    this._homeCurrency,
   }) : registry = registry ?? defaultParserRegistry,
        _clock = clock ?? AppClock.now;
 
@@ -286,6 +301,15 @@ class IngestPipeline {
   /// Must never throw into the pipeline (a failure here means "no guess").
   final Future<ParsedTransaction?> Function(IngestInput input)? aiFallback;
   final DateTime Function() _clock;
+  final String Function()? _homeCurrency;
+
+  /// The person's home currency (ISO code): what a capture with no currency
+  /// of its own books in (#580). AED until the app says otherwise.
+  String get homeCurrency {
+    final c = _homeCurrency?.call().trim().toUpperCase();
+    return c == null || c.isEmpty ? 'AED' : c;
+  }
+
   final _results = StreamController<IngestOutcome>.broadcast();
 
   /// Every outcome that produced a new transaction, for the reward banner.
@@ -860,7 +884,13 @@ class IngestPipeline {
     if (f != null) {
       return ParsedTransaction(
         amountMinor: f.amountMinor,
-        currency: f.currency,
+        // Named, else the bank's own currency, else the home currency.
+        currency: captureCurrency(
+          stated: f.statedCurrency,
+          institution: input.institution,
+          sender: input.sender,
+          home: homeCurrency,
+        ),
         direction: f.direction == 'credit' ? Direction.credit : Direction.debit,
         merchantRaw: f.merchant,
         last4: f.last4,

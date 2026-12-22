@@ -6,6 +6,7 @@ import '../../capture/apple_shortcut.dart';
 import '../../capture/link_replay.dart';
 import '../../capture/providers.dart';
 import '../../core/env/env.dart';
+import '../../data/home_currency_providers.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
@@ -46,6 +47,8 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
         host: 'ingest',
         queryParameters: widget.params,
       ),
+      // No currency in the link: the home currency (#580).
+      fallbackCurrency: ref.read(homeCurrencyProvider).code,
     );
     if (_tx == null) {
       _failed = true;
@@ -68,6 +71,7 @@ class _AppleIngestScreenState extends ConsumerState<AppleIngestScreen> {
         queryParameters: widget.params,
       ),
       now: at,
+      fallbackCurrency: tx.currency,
     );
     return _submit(again ?? tx);
   }
