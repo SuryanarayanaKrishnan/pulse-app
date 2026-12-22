@@ -1,0 +1,398 @@
+/// Insurance policies on the phone (#550): saving and deleting, renewal
+/// reminders 30, 7 and 1 days ahead, premium and renewal dates for Upcoming,
+/// policy files in app-private storage, and a one-tap copy into the family
+/// vault. Nothing here leaves the phone. The policy number is never put in a
+/// notification, a log or an analytics event.
+library;
+
+import 'dart:math' as math;
+
+import '../core/engine/dates.dart';
+import '../core/engine/prices.dart';
+import '../core/engine/valuation.dart';
+import '../core/utils/app_clock.dart';
+import '../core/vault/vault_models.dart';
+import 'insurance_models.dart';
+import 'local/attachments.dart';
+import 'local/ids.dart';
+import 'local/insurance_store.dart';
+import 'local/reminders.dart';
+import 'vault_service.dart';
+
+enum PolicyUpcomingKind { renewal, maturity, premium }
+
+/// One insurance line in the Wealth "Upcoming" list.
+class PolicyUpcoming {
+  const PolicyUpcoming({
+    required this.kind,
+    required this.policyId,
+    required this.title,
+    required this.detail,
+    required this.date,
+    required this.status,
+    this.amountMinor,
+    this.currency = 'AED',
+  });
+  final PolicyUpcomingKind kind;
+  final String policyId, title, detail;
+  final CalDate date;
+  final DueStatus status;
+
+  /// The premium due, in the policy's currency (premium lines only).
+  final int? amountMinor;
+  final String currency;
+}
+
+/// What the compact Insurance card on Wealth shows.
+class InsuranceSummary {
+  const InsuranceSummary({
+    required this.count,
+    this.nextPolicy,
+    this.nextDate,
+    this.yearlyPremiumAedMinor = 0,
+    this.mixedCurrencies = false,
+    this.unconverted = 0,
+  });
+  final int count;
+  final InsurancePolicy? nextPolicy;
+  final CalDate? nextDate;
+
+  /// Yearly premiums you pay yourself, in AED fils. Employer cover is left out.
+  final int yearlyPremiumAedMinor;
+
+  /// True when some premiums were converted from INR.
+  final bool mixedCurrencies;
+
+  /// Premiums left out because no exchange rate was known.
+  final int unconverted;
+}
+
+/// Days before the renewal (or maturity) that a reminder fires.
+const policyReminderDays = [30, 7, 1];
+
+/// A short name for a policy: "Daman, Enhanced" or "Daman health".
+String policyTitle(InsurancePolicy p) {
+  final plan = p.planName.trim();
+  if (plan.isNotEmpty) return '${p.insurer}, $plan';
+  return '${p.insurer} ${p.kind.label.toLowerCase()}';
+}
+
+/// The date reminders are for: maturity for a savings plan, renewal otherwise
+/// (each falling back to the other when it is the only one set).
+CalDate? policyReminderDate(InsurancePolicy p) =>
+    p.kind == PolicyKind.lifeSavings
+    ? (p.maturesOn ?? p.renewsOn)
+    : (p.renewsOn ?? p.maturesOn);
+
+/// True when [policyReminderDate] is a maturity rather than a renewal.
+bool policyDateIsMaturity(InsurancePolicy p) =>
+    p.kind == PolicyKind.lifeSavings ? p.maturesOn != null : p.renewsOn == null;
+
+/// Months between premiums, or null when there is no repeating premium.
+int? premiumStepMonths(PremiumFrequency f) => switch (f) {
+  PremiumFrequency.monthly => 1,
+  PremiumFrequency.quarterly => 3,
+  PremiumFrequency.halfYearly => 6,
+  PremiumFrequency.yearly => 12,
+  PremiumFrequency.single || PremiumFrequency.none => null,
+};
+
+CalDate _plusMonths(CalDate anchor, int months) {
+  final idx = anchor.year * 12 + anchor.month - 1 + months;
+  final y = idx ~/ 12, m = idx % 12 + 1;
+  final dim = DateTime.utc(y, m + 1, 0).day;
+  return CalDate(y, m, math.min(anchor.day, dim));
+}
+
+/// The first premium date on or after [today], counted from the start date
+/// in steps of the premium frequency. Null with no start date, no premium,
+/// employer cover, a one-off premium, or when the plan has matured.
+CalDate? nextPremiumDate(InsurancePolicy p, CalDate today) {
+  final start = p.startOn, step = premiumStepMonths(p.premiumFrequency);
+  if (start == null || step == null) return null;
+  if (p.employerProvided || p.premiumMinor == null) return null;
+  CalDate next;
+  if (start >= today) {
+    next = start;
+  } else {
+    final months =
+        (today.year * 12 + today.month) - (start.year * 12 + start.month);
+    var k = months ~/ step;
+    next = _plusMonths(start, k * step);
+    while (next < today) {
+      k++;
+      next = _plusMonths(start, k * step);
+    }
+  }
+  final end = p.maturesOn;
+  if (end != null && next > end) return null;
+  return next;
+}
+
+String _date(CalDate d) {
+  const m = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${d.day} ${m[d.month - 1]} ${d.year}';
+}
+
+/// "AED 1,250" / "INR 12,000" from minor units.
+String policyMoney(String currency, int minor) {
+  final v = (minor / 100).round().toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return '$currency $v';
+}
+
+class InsuranceService {
+  InsuranceService({
+    required this.store,
+    Reminders? reminders,
+    AttachmentStorage? storage,
+    DateTime Function()? clock,
+  }) : reminders = reminders ?? const NoopReminders(),
+       storage = storage ?? MemoryAttachmentStorage(),
+       _clock = clock ?? AppClock.now;
+
+  final InsuranceStore store;
+  final Reminders reminders;
+  final AttachmentStorage storage;
+  final DateTime Function() _clock;
+
+  CalDate get today => toDubaiDate(_clock());
+
+  /// The notification ids of one policy's reminders, one per day in
+  /// [policyReminderDays]. Derived from the id, so they survive a reinstall.
+  static List<int> reminderIds(String policyId) => [
+    for (final d in policyReminderDays)
+      notificationIdFor('policy:$policyId:$d'),
+  ];
+
+  Future<List<InsurancePolicy>> policies() => store.policies();
+
+  Future<InsurancePolicy?> policy(String id) async =>
+      (await store.policies()).where((p) => p.id == id).firstOrNull;
+
+  /// Saves the policy. [newFileSources] are temporary picker files copied
+  /// into app-private storage; [removedFiles] are deleted from it. Its
+  /// reminders are replaced to match the saved dates.
+  Future<InsurancePolicy> savePolicy(
+    InsurancePolicy p, {
+    List<String> newFileSources = const [],
+    List<String> removedFiles = const [],
+  }) async {
+    final copied = [for (final s in newFileSources) await storage.import(s)];
+    final kept = [
+      for (final f in p.filePaths)
+        if (!removedFiles.contains(f)) f,
+    ];
+    final id = p.id.isEmpty ? newId() : p.id;
+    final withFiles = InsurancePolicy(
+      id: id,
+      kind: p.kind,
+      insurer: p.insurer,
+      planName: p.planName,
+      policyNumber: p.policyNumber,
+      holder: p.holder,
+      members: p.members,
+      currency: p.currency,
+      sumInsuredMinor: p.sumInsuredMinor,
+      premiumMinor: p.employerProvided ? null : p.premiumMinor,
+      premiumFrequency: p.premiumFrequency,
+      startOn: p.startOn,
+      renewsOn: p.renewsOn,
+      maturesOn: p.maturesOn,
+      cashValueMinor: p.cashValueMinor,
+      employerProvided: p.employerProvided,
+      nominee: p.nominee,
+      details: p.details,
+      filePaths: [...kept, ...copied],
+      notes: p.notes,
+      notificationId: reminderIds(id).first,
+      owner: p.owner,
+      isPrivate: p.isPrivate,
+    );
+    final saved = await store.savePolicy(withFiles);
+    await storage.delete(removedFiles);
+    await _schedule(saved);
+    return saved;
+  }
+
+  /// Deletes the policy, its reminders and its files.
+  Future<void> deletePolicy(String id) async {
+    final p = await policy(id);
+    await store.deletePolicy(id);
+    for (final n in reminderIds(id)) {
+      await reminders.cancel(n);
+    }
+    if (p != null) await storage.delete(p.filePaths);
+  }
+
+  Future<void> _schedule(InsurancePolicy p) async {
+    final ids = reminderIds(p.id);
+    for (final n in ids) {
+      await reminders.cancel(n);
+    }
+    final due = policyReminderDate(p);
+    if (due == null) return;
+    final verb = policyDateIsMaturity(p) ? 'matures' : 'renews';
+    final now = _clock();
+    for (var i = 0; i < policyReminderDays.length; i++) {
+      final days = policyReminderDays[i];
+      final at = reminderTime(due, days, now);
+      if (at == null) continue;
+      final when = days == 1 ? 'tomorrow' : 'in $days days';
+      await reminders.schedule(
+        id: ids[i],
+        title: policyTitle(p),
+        body:
+            '${p.kind.label} policy $verb $when, on ${_date(due)}. Check the cover and premium before then.',
+        at: at,
+      );
+    }
+  }
+
+  /// Re-registers every policy's reminders; safe on each app open (after a
+  /// reboot, a restore or a clock change).
+  Future<void> rescheduleAll() async {
+    for (final p in await store.policies()) {
+      await _schedule(p);
+    }
+  }
+
+  /// Asks the OS for notification permission.
+  Future<bool> requestReminderPermission() => reminders.requestPermission();
+
+  /// Renewals, maturities and premium due dates in the next [withinDays]
+  /// days, plus renewals missed in the last 30 days, soonest first.
+  Future<List<PolicyUpcoming>> upcoming({int withinDays = 31}) async {
+    final t = today;
+    final out = <PolicyUpcoming>[];
+    for (final p in await store.policies()) {
+      final title = policyTitle(p);
+      final due = policyReminderDate(p);
+      if (due != null) {
+        final d = due.daysSince(t);
+        if (d <= withinDays && d >= -30) {
+          final maturity = policyDateIsMaturity(p);
+          out.add(
+            PolicyUpcoming(
+              kind: maturity
+                  ? PolicyUpcomingKind.maturity
+                  : PolicyUpcomingKind.renewal,
+              policyId: p.id,
+              title: title,
+              detail:
+                  '${maturity ? 'Matures' : (d < 0 ? 'Renewal was due' : 'Renews')} ${dueText(due, t)}',
+              date: due,
+              status: dueStatus(due, t),
+            ),
+          );
+        }
+      }
+      final next = nextPremiumDate(p, t);
+      if (next != null && next.daysSince(t) <= withinDays) {
+        out.add(
+          PolicyUpcoming(
+            kind: PolicyUpcomingKind.premium,
+            policyId: p.id,
+            title: title,
+            detail:
+                'Premium ${policyMoney(p.currency, p.premiumMinor!)} ${dueText(next, t)}',
+            date: next,
+            // A regular payment, not something to worry about.
+            status: DueStatus.upcoming,
+            amountMinor: p.premiumMinor,
+            currency: p.currency,
+          ),
+        );
+      }
+    }
+    out.sort((a, b) => a.date.compareTo(b.date));
+    return out;
+  }
+
+  /// The compact numbers for the Wealth card. Premiums in another currency
+  /// are converted to AED with [book]; ones with no rate are counted in
+  /// [InsuranceSummary.unconverted] rather than guessed.
+  InsuranceSummary summarise(List<InsurancePolicy> list, PriceBook? book) {
+    final t = today;
+    InsurancePolicy? nextP;
+    CalDate? nextD;
+    var total = 0.0;
+    var mixed = false, missing = 0;
+    for (final p in list) {
+      final due = policyReminderDate(p);
+      if (due != null && due >= t && (nextD == null || due < nextD)) {
+        nextD = due;
+        nextP = p;
+      }
+      final y = p.employerProvided ? null : p.yearlyPremiumMinor;
+      if (y == null) continue;
+      if (p.currency.toUpperCase() == 'AED') {
+        total += y;
+        continue;
+      }
+      mixed = true;
+      final rate = book?.fx(p.currency);
+      if (rate == null) {
+        missing++;
+      } else {
+        total += y * rate;
+      }
+    }
+    return InsuranceSummary(
+      count: list.length,
+      nextPolicy: nextP,
+      nextDate: nextD,
+      yearlyPremiumAedMinor: total.round(),
+      mixedCurrencies: mixed,
+      unconverted: missing,
+    );
+  }
+}
+
+/// The vault link a policy's entry carries.
+String policyVaultRef(String policyId) => 'policy:$policyId';
+
+/// Adds [p] to the family vault as an insurance entry, unless an entry made
+/// from it already exists. Returns the entry and whether it was new. The
+/// policy number is not copied. Throws [VaultGuardException] when the vault
+/// refuses the text.
+Future<(VaultEntry, bool)> addPolicyToVault(
+  VaultService vault,
+  InsurancePolicy p, {
+  DateTime? now,
+}) async {
+  final ref = policyVaultRef(p.id);
+  final existing = (await vault.entries())
+      .where((e) => e.sourceRef == ref)
+      .firstOrNull;
+  if (existing != null) return (existing, false);
+  final at = (now ?? AppClock.now()).toUtc();
+  final saved = await vault.saveEntry(
+    VaultEntry(
+      id: newId(),
+      type: VaultType.insurance,
+      institution: p.insurer.trim(),
+      title: p.planName.trim().isEmpty ? p.kind.label : p.planName.trim(),
+      nomineeName: p.nominee.trim(),
+      sourceRef: ref,
+      createdAt: at,
+      updatedAt: at,
+    ),
+  );
+  return (saved, true);
+}

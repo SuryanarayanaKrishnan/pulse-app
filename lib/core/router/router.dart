@@ -45,6 +45,7 @@ import '../../features/goals/goal_detail_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/salary/salary_sorter_screen.dart';
 import '../../features/household/household_screen.dart';
+import '../../features/insurance/insurance_screen.dart';
 import '../../features/vault/vault_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/net_worth/wealth_screen.dart';
@@ -147,6 +148,9 @@ abstract class Routes {
   static const jewellery = '/jewellery';
   static const document = '/document';
   static const fund = '/fund';
+
+  /// Every insurance policy, grouped by type (#550).
+  static const insurance = '/insurance';
 }
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -572,6 +576,11 @@ GoRouter buildRouter({
         path: '${Routes.fund}/:id',
         name: 'fund',
         builder: (c, s) => FundDetailScreen(fundId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.insurance,
+        name: 'insurance',
+        builder: (c, s) => const InsuranceScreen(),
       ),
       GoRoute(
         path: '${Routes.group}/:id',
