@@ -54,6 +54,7 @@ class PolicyUpcoming {
 class InsuranceSummary {
   const InsuranceSummary({
     required this.count,
+    this.ended = 0,
     this.nextPolicy,
     this.nextDate,
     this.yearlyPremiumAedMinor = 0,
@@ -63,7 +64,12 @@ class InsuranceSummary {
     int? yearlyPremiumMinor,
     this.otherCurrencies = const [],
   }) : yearlyPremiumMinor = yearlyPremiumMinor ?? yearlyPremiumAedMinor;
+
+  /// Policies still running. Ended ones are counted in [ended] only.
   final int count;
+
+  /// Policies that have ended (#627): kept for their papers and claims.
+  final int ended;
   final InsurancePolicy? nextPolicy;
   final CalDate? nextDate;
 
@@ -133,6 +139,7 @@ CalDate? nextPremiumDate(InsurancePolicy p, CalDate today) {
   final start = p.startOn, step = premiumStepMonths(p.premiumFrequency);
   if (start == null || step == null) return null;
   if (p.employerProvided || p.premiumMinor == null) return null;
+  if (p.isEnded) return null;
   CalDate next;
   if (start >= today) {
     next = start;
@@ -330,6 +337,8 @@ class InsuranceService {
     for (final n in ids) {
       await reminders.cancel(n);
     }
+    // An ended policy has nothing left to remind about (#627).
+    if (p.isEnded) return;
     final due = policyReminderDate(p);
     if (due == null) return;
     final verb = policyDateIsMaturity(p) ? 'matures' : 'renews';
@@ -367,6 +376,87 @@ class InsuranceService {
       if (live.contains(p.id)) await _schedule(p, mark: false);
     }
   }
+
+  /// Marks [id] as ended on [on] (today when null) for [reason] (#627): its
+  /// reminders are cancelled, it leaves Upcoming and the totals, and a
+  /// savings plan's cash value leaves net worth. Its papers and claims stay.
+  /// Null when there is no such policy.
+  Future<InsurancePolicy?> endPolicy(
+    String id, {
+    required PolicyEndReason reason,
+    CalDate? on,
+  }) async {
+    final p = await policy(id);
+    if (p == null) return null;
+    final cash = p.cashValueMinor;
+    final details = {
+      ...p.details,
+      PolicyEndKeys.endedOn: (on ?? today).toIso(),
+      PolicyEndKeys.endReason: reason.name,
+      if (p.kind.canHoldValue && cash != null)
+        PolicyEndKeys.cashValueAtEnd: cash,
+    };
+    final saved = await store.savePolicy(
+      _withValue(p, details: details, cashValueMinor: null),
+    );
+    await _schedule(saved);
+    return saved;
+  }
+
+  /// Undoes [endPolicy]: the policy runs again, with its reminders and, for
+  /// a savings plan, the cash value it had when it ended.
+  Future<InsurancePolicy?> reopenPolicy(String id) async {
+    final p = await policy(id);
+    if (p == null) return null;
+    final kept = p.details[PolicyEndKeys.cashValueAtEnd];
+    final details = {...p.details}
+      ..remove(PolicyEndKeys.endedOn)
+      ..remove(PolicyEndKeys.endReason)
+      ..remove(PolicyEndKeys.cashValueAtEnd);
+    final saved = await store.savePolicy(
+      _withValue(
+        p,
+        details: details,
+        cashValueMinor:
+            p.cashValueMinor ??
+            (p.kind.canHoldValue && kept is num ? kept.toInt() : null),
+      ),
+    );
+    await _schedule(saved);
+    return saved;
+  }
+
+  /// [p] with new [details] and a cash value that may be null (copyWith
+  /// cannot clear one).
+  static InsurancePolicy _withValue(
+    InsurancePolicy p, {
+    required Map<String, Object?> details,
+    required int? cashValueMinor,
+  }) => InsurancePolicy(
+    id: p.id,
+    kind: p.kind,
+    insurer: p.insurer,
+    planName: p.planName,
+    policyNumber: p.policyNumber,
+    holder: p.holder,
+    members: p.members,
+    currency: p.currency,
+    sumInsuredMinor: p.sumInsuredMinor,
+    premiumMinor: p.premiumMinor,
+    premiumFrequency: p.premiumFrequency,
+    startOn: p.startOn,
+    renewsOn: p.renewsOn,
+    maturesOn: p.maturesOn,
+    cashValueMinor: cashValueMinor,
+    employerProvided: p.employerProvided,
+    nominee: p.nominee,
+    details: details,
+    filePaths: p.filePaths,
+    notes: p.notes,
+    notificationId: p.notificationId,
+    owner: p.owner,
+    isPrivate: p.isPrivate,
+  );
 
   /// A policy's claims, newest first.
   Future<List<InsuranceClaim>> claims({String? policyId}) =>
@@ -427,6 +517,9 @@ class InsuranceService {
       );
     }
     for (final p in policies) {
+      // An ended policy has no renewal or premium coming (#627). Its open
+      // claims above still show: the insurer still owes the answer.
+      if (p.isEnded) continue;
       final title = policyTitle(p);
       final due = policyReminderDate(p);
       if (due != null) {
@@ -486,7 +579,12 @@ class InsuranceService {
     var totalAed = 0.0, totalHome = 0.0;
     var missing = 0;
     final others = <String>{};
+    var ended = 0;
     for (final p in list) {
+      if (p.isEnded) {
+        ended++;
+        continue;
+      }
       final due = policyReminderDate(p);
       if (due != null && due >= t && (nextD == null || due < nextD)) {
         nextD = due;
@@ -506,7 +604,8 @@ class InsuranceService {
       if (toAed != null) totalAed += y * toAed;
     }
     return InsuranceSummary(
-      count: list.length,
+      count: list.length - ended,
+      ended: ended,
       nextPolicy: nextP,
       nextDate: nextD,
       yearlyPremiumAedMinor: totalAed.round(),

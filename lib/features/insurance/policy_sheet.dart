@@ -133,7 +133,8 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
   bool get _amountsOk =>
       _moneyError(_sum) == null &&
       (_employer || _moneyError(_premium) == null) &&
-      (!_savings || _moneyError(_cash) == null);
+      (!_savings || _moneyError(_cash) == null) &&
+      (_kind != PolicyKind.health || _health.amountsOk);
 
   static CalDate _yearAhead() {
     final t = toDubaiDate(AppClock.now());
@@ -415,7 +416,12 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
         ),
       ),
       if (_cover)
-        HealthCoverFields(form: _health, currency: _currency, bases: bases),
+        HealthCoverFields(
+          form: _health,
+          currency: _currency,
+          bases: bases,
+          onChanged: () => setState(() {}),
+        ),
     ];
   }
 

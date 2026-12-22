@@ -147,6 +147,24 @@ class VehicleSection extends ConsumerWidget {
   }
 }
 
+/// A plain error for a car amount field, or null when it is empty or holds
+/// an amount the sheet can save: too big, negative or unreadable text, and
+/// zero where [allowZero] is false.
+String? vehicleAmountError(String text, {required bool allowZero}) {
+  final t = text.trim();
+  if (t.isEmpty) return null;
+  final big = moneyTooBigError(t);
+  if (big != null) return big;
+  final v = parseMinor(t);
+  if (v == null) {
+    return allowZero
+        ? 'Enter an amount of zero or more'
+        : 'Enter an amount more than zero';
+  }
+  if (v == 0 && !allowZero) return 'Enter an amount more than zero';
+  return null;
+}
+
 /// Add or edit a car. Name (or make and model), price paid and purchase date
 /// are all it needs; the rest sits under "More details".
 class AddVehicleSheet extends ConsumerStatefulWidget {
@@ -206,6 +224,11 @@ class _AddVehicleSheetState extends ConsumerState<AddVehicleSheet> {
   }
 
   bool get _valid => _hasName && _priceMinor != null && _date != null;
+
+  /// Why the typed price cannot be used, shown under the field; null while
+  /// it is empty or fine. A too big or negative price used to leave Save
+  /// off with no word why.
+  String? get _priceError => vehicleAmountError(_price.text, allowZero: false);
 
   /// [loans] and [policies] are null while they load; a link is then kept
   /// as it was rather than dropped.
@@ -314,6 +337,8 @@ class _AddVehicleSheetState extends ConsumerState<AddVehicleSheet> {
               hintText: 'Price you paid',
               prefixIcon: CurrencyPrefix(_currency),
               prefixIconConstraints: kCurrencyPrefixConstraints,
+              errorText: _priceError,
+              errorMaxLines: 2,
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -553,6 +578,8 @@ class _SetVehicleValueSheetState extends ConsumerState<SetVehicleValueSheet> {
             hintText: 'Value today',
             prefixIcon: CurrencyPrefix(widget.view.currency),
             prefixIconConstraints: kCurrencyPrefixConstraints,
+            errorText: vehicleAmountError(_value.text, allowZero: true),
+            errorMaxLines: 2,
           ),
           onChanged: (_) => setState(() {}),
         ),

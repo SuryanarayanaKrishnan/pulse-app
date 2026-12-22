@@ -11,10 +11,42 @@ import 'package:material_ui/material_ui.dart';
 /// hit.
 
 class Seen {
-  Seen(this.text, this.rect, this.element);
+  Seen(this.text, this.rect, this.element, {Rect? visible})
+    : visible = visible ?? rect;
   final String text;
+
+  /// Where the paragraph is laid out, on screen coordinates.
   final Rect rect;
+
+  /// The part of [rect] its scroll viewports let through: a row scrolled
+  /// half under a pinned strip is clipped by its list and not painted there.
+  final Rect visible;
   final Element element;
+}
+
+/// [r] cut to every scroll viewport above [e]. Viewports clip what scrolls
+/// past their edge, so text outside them is never painted.
+Rect _clipToViewports(Element e, Rect r) {
+  var out = r;
+  e.visitAncestorElements((a) {
+    if (a is! RenderObjectElement) return true;
+    final ro = a.renderObject;
+    // A sliver viewport set not to clip paints past its edge: left as is.
+    final clips = ro is! RenderViewportBase || ro.clipBehavior != Clip.none;
+    if (clips &&
+        ro is RenderBox &&
+        ro is RenderAbstractViewport &&
+        ro.attached &&
+        ro.hasSize) {
+      final box = MatrixUtils.transformRect(
+        ro.getTransformTo(null),
+        Offset.zero & ro.size,
+      );
+      out = out.overlaps(box) ? out.intersect(box) : Rect.zero;
+    }
+    return out != Rect.zero;
+  });
+  return out;
 }
 
 bool _hidden(Element e) {
@@ -87,7 +119,7 @@ List<Seen> visibleParagraphs(WidgetTester tester, Finder scope) {
     final probe = r.intersect(screen).center;
     final hit = tester.hitTestOnBinding(probe);
     if (!hit.path.any((h) => identical(h.target, ro))) continue;
-    out.add(Seen(text, r, e));
+    out.add(Seen(text, r, e, visible: _clipToViewports(e, r)));
   }
   return out;
 }
@@ -99,7 +131,9 @@ List<String> overlappingText(WidgetTester tester, {Finder? scope}) {
   for (var i = 0; i < seen.length; i++) {
     for (var j = i + 1; j < seen.length; j++) {
       final a = seen[i], b = seen[j];
-      final inter = a.rect.intersect(b.rect);
+      // Only the painted parts can overlap (#620: Activity's chips over a
+      // row its list clips away).
+      final inter = a.visible.intersect(b.visible);
       if (inter.width <= 2 || inter.height <= 3) continue;
       // Deliberate layering (art on a card face, chart labels, badges).
       bool layered(Element e) => _hasAncestor(

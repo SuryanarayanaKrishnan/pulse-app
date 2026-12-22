@@ -53,6 +53,32 @@ class HealthCoverForm {
     return v.clamp(0, 100).toDouble();
   }
 
+  /// A plain error for an optional money field, or null when it is empty
+  /// or holds an amount. A too big or negative amount used to vanish on
+  /// save with no word why.
+  static String? moneyError(TextEditingController c) {
+    final t = c.text.trim();
+    if (t.isEmpty) return null;
+    if (parseMinor(t) != null) return null;
+    return moneyTooBigError(t) ?? 'Enter an amount of zero or more';
+  }
+
+  /// A plain error for an optional percent field: empty, or 0 to 100.
+  static String? percentError(TextEditingController c) {
+    final t = c.text.trim();
+    if (t.isEmpty) return null;
+    final v = parseNumber(t);
+    if (v == null || v > 100) return 'Enter a percent from 0 to 100';
+    return null;
+  }
+
+  /// True when every amount and percent typed can be saved as typed.
+  bool get amountsOk =>
+      moneyError(limit) == null &&
+      moneyError(deductible) == null &&
+      percentError(copay) == null &&
+      percentError(bonus) == null;
+
   HealthCover toCover() => HealthCover(
     tier: tier.text.trim(),
     network: network.text.trim(),
@@ -91,10 +117,15 @@ class HealthCoverFields extends StatefulWidget {
     required this.form,
     required this.currency,
     this.bases = const [],
+    this.onChanged,
   });
   final HealthCoverForm form;
   final String currency;
   final List<InsurancePolicy> bases;
+
+  /// Called after any field's text changes, so the sheet can turn Save off
+  /// while an amount cannot be saved.
+  final VoidCallback? onChanged;
 
   @override
   State<HealthCoverFields> createState() => _HealthCoverFieldsState();
@@ -128,9 +159,21 @@ class _HealthCoverFieldsState extends State<HealthCoverFields> {
         hintText: hint,
         helperText: helper,
         helperMaxLines: 2,
+        errorText: money
+            ? HealthCoverForm.moneyError(c)
+            : percent
+            ? HealthCoverForm.percentError(c)
+            : null,
+        errorMaxLines: 2,
         prefixText: money ? '${widget.currency} ' : null,
         suffixText: percent ? '%' : null,
       ),
+      onChanged: money || percent
+          ? (_) {
+              setState(() {});
+              widget.onChanged?.call();
+            }
+          : null,
     ),
   );
 

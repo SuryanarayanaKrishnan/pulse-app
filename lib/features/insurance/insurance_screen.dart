@@ -25,7 +25,15 @@ Future<void> addPolicy(BuildContext context, {PolicyKind? kind}) =>
     );
 
 /// The line under a policy in a list: "Renews in 12 days" or "Matures …".
+/// An ended policy (#627) reads "Ended 3 Mar 2026, surrendered".
 String policyDueLine(InsurancePolicy p, CalDate today) {
+  if (p.isEnded) {
+    final on = p.endedOn, r = p.endReason;
+    return [
+      on == null ? 'Ended' : 'Ended ${formatDate(on)}',
+      ?r?.word,
+    ].join(', ');
+  }
   final due = policyReminderDate(p);
   if (due == null) return p.kind.label;
   final verb = policyDateIsMaturity(p) ? 'Matures' : 'Renews';
@@ -44,7 +52,7 @@ class InsuranceSection extends ConsumerWidget {
     final summary = ref.watch(insuranceSummaryProvider).value;
     final today = ref.watch(insuranceServiceProvider).today;
     void open() => context.push(Routes.insurance);
-    if (summary == null || summary.count == 0) {
+    if (summary == null || (summary.count == 0 && summary.ended == 0)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -90,9 +98,13 @@ class InsuranceSection extends ConsumerWidget {
             ListRow(
               key: const Key('insurance-section'),
               leading: IconWell(Icons.shield_outlined, color: c.calm, size: 40),
-              title:
-                  '${summary.count} ${summary.count == 1 ? 'policy' : 'policies'}',
-              subtitle: nextLine,
+              title: summary.count == 0
+                  ? 'No active policies'
+                  : '${summary.count} ${summary.count == 1 ? 'policy' : 'policies'}',
+              subtitle: [
+                if (summary.count > 0) nextLine,
+                if (summary.ended > 0) '${summary.ended} ended',
+              ].join(' · '),
               subtitleColor:
                   nextStatus == null || nextStatus == DueStatus.upcoming
                   ? null
@@ -142,7 +154,18 @@ class InsuranceScreen extends ConsumerWidget {
     final groups = <String, List<InsurancePolicy>>{
       for (final g in policyGroups) g: [],
     };
+    // Ended policies (#627) sit together at the end, newest end first.
+    final ended =
+        [
+          for (final p in list)
+            if (p.isEnded) p,
+        ]..sort(
+          (a, b) => (b.endedOn ?? const CalDate(1970, 1, 1)).compareTo(
+            a.endedOn ?? const CalDate(1970, 1, 1),
+          ),
+        );
     for (final p in list) {
+      if (p.isEnded) continue;
       groups[policyGroup(p.kind)]!.add(p);
     }
     for (final g in groups.values) {
@@ -201,6 +224,18 @@ class InsuranceScreen extends ConsumerWidget {
                       ],
                     ),
                   ],
+                if (ended.isNotEmpty) ...[
+                  const SectionHeader('Ended'),
+                  RowGroup(
+                    children: [
+                      for (final p in ended)
+                        _SwipeToDelete(
+                          policy: p,
+                          child: _PolicyRow(policy: p, today: today),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
     );
@@ -216,7 +251,7 @@ class _PolicyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.pc;
     final p = policy;
-    final due = policyReminderDate(p);
+    final due = p.isEnded ? null : policyReminderDate(p);
     final status = due == null ? null : dueStatus(due, today);
     final yearly = p.yearlyPremiumMinor;
     final number = p.maskedNumber;
@@ -233,7 +268,13 @@ class _PolicyRow extends StatelessWidget {
           : statusColor(context, status),
       subtitleMaxLines: 2,
       stackTrailingOnLargeText: true,
-      trailing: p.employerProvided
+      trailing: p.isEnded
+          ? Text(
+              'Ended',
+              key: Key('policy-ended-${p.id}'),
+              style: context.tt.bodySmall!.copyWith(color: c.textTertiary),
+            )
+          : p.employerProvided
           ? Text('Employer', style: context.tt.bodySmall)
           : yearly == null
           ? null

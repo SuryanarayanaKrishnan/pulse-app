@@ -265,13 +265,9 @@ final knownMessyIssues = <RegExp>[
   // rows, #618 claims rows, #620 Home review line and card art.
   //
   // #617 Insurance value subtitle: fixed (3 lines), enforced again.
-  // Activity's filter chips at 320 pt and 2x text: an audit artefact, not a
-  // bug (#620, checked by rendering). The chip row is its own strip (y 178
-  // to 238 at 320 pt, 2x text) and the list below it starts at y 238 and
-  // clips (hardEdge). The "overlapping" row text sits above y 238, so it is
-  // clipped away under the strip and never painted; overlappingText does
-  // not intersect text rects with their scroll viewport.
-  RegExp(r'/activity.*text overlaps text: "(Manual|Money in|Salary)"'),
+  // Activity's filter chips at 320 pt and 2x text (#620): overlappingText
+  // now cuts text to its scroll viewports, so the row text the list clips
+  // under the chip strip no longer reads as an overlap. Enforced again.
 ];
 
 /// [failures] split into (new, known).
