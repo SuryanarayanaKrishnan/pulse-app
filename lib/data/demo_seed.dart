@@ -7,6 +7,7 @@ import '../core/engine/dates.dart';
 import '../core/engine/goals.dart' show GoalKind;
 import '../core/utils/app_clock.dart';
 import '../core/engine/types.dart' show TxnSource;
+import 'demo_wealth.dart' show seedDemoHoldings;
 import 'goal_models.dart';
 import 'local/ingest_pipeline.dart' show IngestFields, IngestInput;
 import 'local/catalog_service.dart';
@@ -229,6 +230,15 @@ Future<void> seedDemoHousehold(PulseDatabase db) async {
       name: 'Index fund',
       kind: AssetKind.funds,
       value: 42300,
+    );
+
+    // A car, an FD, a bond, a PPF account, gratuity, and health and motor
+    // policies with one claim, so every Wealth and insurance screen has
+    // something to show (#556).
+    await seedDemoHoldings(
+      holdings: c.read(holdingStoreProvider),
+      insurance: c.read(insuranceStoreProvider),
+      today: today,
     );
 
     final goals = c.read(goalServiceProvider);

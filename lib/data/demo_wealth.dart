@@ -1,5 +1,11 @@
 import '../core/engine/dates.dart';
+import '../core/engine/holdings/gratuity.dart';
+import '../core/engine/holdings/holding_value.dart';
 import '../core/engine/investing.dart';
+import 'health_cover.dart';
+import 'insurance_models.dart';
+import 'local/holding_store.dart';
+import 'local/insurance_store.dart';
 import 'local/investing_store.dart';
 import '../core/engine/prices.dart';
 import 'local/wealth_store.dart';
@@ -238,4 +244,221 @@ MemoryInvestingStore demoInvestingStore({DateTime? now}) {
     ],
     rules: [rule],
   );
+}
+
+// ---- Cars, deposits, bonds, retirement and insurance (#556) -----------------
+
+/// Ids of the demo's cars, deposits, bonds, retirement holdings, policies and
+/// claim, so tests and screens can find them.
+abstract final class DemoWealthIds {
+  static const car = 'demo-car';
+  static const fd = 'demo-fd';
+  static const bond = 'demo-bond';
+  static const ppf = 'demo-ppf';
+  static const gratuity = 'demo-gratuity';
+  static const health = 'demo-policy-health';
+  static const motor = 'demo-policy-motor';
+  static const claim = 'demo-claim';
+}
+
+/// One of each new kind of holding, dated around [today] so the demo always
+/// reads as current: a car losing value, an FD and a bond with dates ahead,
+/// a PPF account in rupees and an end of service estimate. Each carries the
+/// value the engine works out for [today], the same way a real save does.
+List<ManualHolding> demoHoldings(CalDate today) {
+  ManualHolding valued(ManualHolding h) =>
+      h.copyWith(valueMinor: holdingValueMinor(h, today) ?? h.valueMinor);
+
+  final carBought = today.addDays(-790);
+  final fdStart = today.addDays(-120);
+  final ppfOpened = today.addDays(-6 * 365 - 40);
+  final joined = today.addDays(-3 * 365 - 75);
+  final gratuityDraft = RetirementMeta(
+    scheme: RetirementScheme.gratuity,
+    openedOn: joined,
+    balanceMinor: 0,
+    balanceOn: today,
+    details: {
+      GratuityKeys.joinedOn: joined.toIso(),
+      GratuityKeys.basicMonthlyMinor: 1200000,
+    },
+  );
+  return [
+    valued(
+      ManualHolding(
+        id: DemoWealthIds.car,
+        kind: VehicleMeta.kind,
+        name: 'Toyota Camry',
+        valueMinor: 9800000,
+        meta: VehicleMeta(
+          make: 'Toyota',
+          model: 'Camry',
+          year: carBought.year,
+          purchasePriceMinor: 9800000,
+          purchasedOn: carBought,
+          policyId: DemoWealthIds.motor,
+        ).toJson(),
+      ),
+    ),
+    valued(
+      ManualHolding(
+        id: DemoWealthIds.fd,
+        kind: DepositMeta.kind,
+        name: 'Emirates NBD fixed deposit',
+        valueMinor: 5000000,
+        meta: DepositMeta(
+          bank: 'Emirates NBD',
+          principalMinor: 5000000,
+          rateBps: 425,
+          startOn: fdStart,
+          maturesOn: fdStart.addDays(365),
+        ).toJson(),
+      ),
+    ),
+    valued(
+      ManualHolding(
+        id: DemoWealthIds.bond,
+        kind: BondMeta.kind,
+        name: 'Gulf Infrastructure bond',
+        valueMinor: 4900000,
+        meta: BondMeta(
+          issuer: 'Gulf Infrastructure Co',
+          faceValueMinor: 100000,
+          units: 50,
+          couponRateBps: 550,
+          couponsPerYear: 2,
+          issuedOn: today.addDays(-400),
+          maturesOn: today.addDays(1460),
+          purchasePriceMinor: 98000,
+          purchasedOn: today.addDays(-300),
+        ).toJson(),
+      ),
+    ),
+    valued(
+      ManualHolding(
+        id: DemoWealthIds.ppf,
+        kind: RetirementMeta.kind,
+        name: 'PPF account',
+        currency: 'INR',
+        valueMinor: 42000000,
+        meta: RetirementMeta(
+          scheme: RetirementScheme.ppf,
+          provider: 'State Bank of India',
+          openedOn: ppfOpened,
+          balanceMinor: 42000000,
+          balanceOn: today.addDays(-30),
+          yearlyContributionMinor: 15000000,
+          rateBps: 710,
+          rateOn: today.addDays(-30),
+          maturesOn: ppfOpened.addDays(15 * 365 + 4),
+        ).toJson(),
+      ),
+    ),
+    ManualHolding(
+      id: DemoWealthIds.gratuity,
+      kind: RetirementMeta.kind,
+      name: 'End of service gratuity',
+      valueMinor: gratuityValueMinor(gratuityDraft, today) ?? 0,
+      meta: RetirementMeta(
+        scheme: RetirementScheme.gratuity,
+        openedOn: joined,
+        balanceMinor: gratuityValueMinor(gratuityDraft, today) ?? 0,
+        balanceOn: today,
+        details: gratuityDraft.details,
+      ).toJson(),
+    ),
+  ];
+}
+
+/// A health policy with an annual limit and a 20% co-pay, and a motor policy
+/// on the demo car that renews in a few weeks (so Upcoming has it).
+List<InsurancePolicy> demoPolicies(CalDate today) {
+  final healthStart = today.addDays(-150);
+  final motorStart = today.addDays(-327);
+  return [
+    InsurancePolicy(
+      id: DemoWealthIds.health,
+      kind: PolicyKind.health,
+      insurer: 'Daman',
+      planName: 'Enhanced',
+      members: const ['Me'],
+      premiumMinor: 680000,
+      startOn: healthStart,
+      renewsOn: healthStart.addDays(365),
+      details: const HealthCover(
+        tier: 'Enhanced',
+        network: 'GN',
+        annualLimitMinor: 50000000,
+        copayPercent: 20,
+        coverFor: HealthCoverFor.individual,
+      ).writeTo(const {}),
+    ),
+    InsurancePolicy(
+      id: DemoWealthIds.motor,
+      kind: PolicyKind.motor,
+      insurer: 'Sukoon',
+      planName: 'Comprehensive',
+      premiumMinor: 235000,
+      startOn: motorStart,
+      renewsOn: motorStart.addDays(365),
+      // The car links to this policy (its policyId).
+      details: const {'insuredValueMinor': 7200000},
+    ),
+  ];
+}
+
+/// One claim on the demo health policy: approved, waiting to be paid back.
+List<InsuranceClaim> demoClaims(CalDate today) => [
+  InsuranceClaim(
+    id: DemoWealthIds.claim,
+    policyId: DemoWealthIds.health,
+    member: 'Me',
+    claimedOn: today.addDays(-21),
+    amountClaimedMinor: 145000,
+    amountApprovedMinor: 116000,
+    status: ClaimStatus.approved,
+    notes: 'Clinic visit and tests',
+  ),
+];
+
+/// Writes the demo's cars, deposits, bonds, retirement holdings, policies
+/// and claim into [holdings] and [insurance]. Saving again keeps one of each
+/// (fixed ids). Nothing is scheduled: the demo never sets reminders.
+Future<void> seedDemoHoldings({
+  required HoldingStore holdings,
+  required InsuranceStore insurance,
+  required CalDate today,
+}) async {
+  for (final h in demoHoldings(today)) {
+    await holdings.saveHolding(h);
+  }
+  for (final p in demoPolicies(today)) {
+    await insurance.savePolicy(p);
+  }
+  for (final c in demoClaims(today)) {
+    await insurance.saveClaim(c);
+  }
+}
+
+/// The demo holdings in memory, for the preview build and web demo that have
+/// no database (see `holdingStoreProvider`). Memory stores save at once, so
+/// the store is full when this returns.
+MemoryHoldingStore demoHoldingStore(CalDate today) {
+  final store = MemoryHoldingStore();
+  for (final h in demoHoldings(today)) {
+    store.saveHolding(h);
+  }
+  return store;
+}
+
+/// The demo policies and claim in memory, for the preview build and web demo.
+MemoryInsuranceStore demoInsuranceStore(CalDate today) {
+  final store = MemoryInsuranceStore();
+  for (final p in demoPolicies(today)) {
+    store.savePolicy(p);
+  }
+  for (final c in demoClaims(today)) {
+    store.saveClaim(c);
+  }
+  return store;
 }
