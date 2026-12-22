@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/core/entitlement/mail_access.dart';
 import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/receipts/mail_renewals.dart';
@@ -188,6 +189,7 @@ void main() {
         }),
       };
       final src = GmailBackedReceiptSource(
+        plan: () => MailAccess.plus,
         connections: () async => const [
           EmailConnection(id: 'c1', email: 'a@example.com', status: 'active'),
           EmailConnection(id: 'c2', email: 'b@example.com', status: 'active'),

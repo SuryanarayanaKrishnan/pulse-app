@@ -55,6 +55,12 @@ class GmailLookback {
     }
   }
 
+  /// Sets the mark to [day]: a free first scan (#576) read every bank email
+  /// from [day] on, so an upgrade's look-back starts there and reads the
+  /// older months once.
+  Future<void> mark(String email, CalDate day) =>
+      db.putSetting(key(email), day.toIso());
+
   /// The year's oldest day, seen from [started].
   static CalDate targetFor(DateTime started) =>
       toDubaiDate(started).addDays(-mailLookbackDays);

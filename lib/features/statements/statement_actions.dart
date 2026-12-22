@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../bugreport/launcher.dart';
 import '../../core/analytics/analytics.dart';
+import '../../core/entitlement/entitlement.dart';
+import '../../core/entitlement/plus_gate.dart';
 import '../../core/engine/statement_import.dart';
 import '../../core/engine/statement_mask.dart';
 import '../../core/network/cloud_access.dart';
@@ -92,6 +94,13 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
     );
     return false;
   }
+  // A second Gmail is Plus (#576). Signing in again to a mailbox that
+  // needs it is not a second one, so only a working mailbox counts.
+  if (!ref.read(canUseProvider(PlusFeature.secondMailbox)) &&
+      await _hasWorkingMailbox(ref)) {
+    if (context.mounted) showPaywall(context, PlusFeature.secondMailbox);
+    return false;
+  }
   try {
     final uri = await ref.read(repositoryProvider).startGmailConnect();
     if (uri != null) {
@@ -118,6 +127,15 @@ Future<bool> connectGmail(BuildContext context, WidgetRef ref) async {
         context,
         'Could not reach Gmail right now. Try again in a moment.',
       );
+    return false;
+  }
+}
+
+Future<bool> _hasWorkingMailbox(WidgetRef ref) async {
+  try {
+    final conns = await ref.read(emailConnectionsProvider.future);
+    return conns.any((c) => c.active);
+  } on Object {
     return false;
   }
 }
