@@ -1,3 +1,4 @@
+import '../core/utils/app_clock.dart';
 import '../core/demo/demo_gate.dart';
 
 import 'dart:io' show Platform;
@@ -57,6 +58,9 @@ final ingestQueueProvider = Provider<IngestQueue>(
   (ref) => IngestQueue(
     store: ref.watch(kvStoreProvider),
     sender: ref.watch(ingestSenderProvider),
+    // The app's clock, so the 14-day limit is measured in the same time as
+    // the payments it holds (#540).
+    clock: AppClock.now,
   ),
 );
 
