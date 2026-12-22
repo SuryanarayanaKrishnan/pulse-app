@@ -101,6 +101,31 @@ class PremiumReceipt extends InsuranceMailAction {
   final CalDate? paidOn;
 }
 
+/// The insurer says [policy] has ended (surrendered, cancelled, lapsed for
+/// good). Only ever offered: the person confirms before its reminders stop,
+/// and only on Plus, like every other suggestion read from mail.
+///
+/// It extends [NoInsuranceAction] so that a caller that does not show it
+/// yet does nothing at all, which is the safe default.
+class PolicyEndOffer extends NoInsuranceAction {
+  const PolicyEndOffer(this.policy, this.reason);
+  final InsurancePolicy policy;
+  final PolicyEndReason reason;
+
+  /// Stable id for the suggestion, so the same mail never offers it twice.
+  String get key => 'ended|${policy.id}|${reason.name}';
+
+  /// "Mark Acme policy as surrendered?"
+  String get title {
+    final name = policy.insurer.trim().isEmpty ? 'this' : policy.insurer.trim();
+    return 'Mark $name policy as ${reason.word}?';
+  }
+
+  /// One line under the title, in plain words.
+  String get detail =>
+      'Your mail says this policy was ${reason.word}. Pulse stops its reminders once you confirm.';
+}
+
 /// What [r] should do, given the saved [policies]. [received] is the day
 /// the mail arrived.
 InsuranceMailAction planInsuranceMail(
@@ -110,6 +135,13 @@ InsuranceMailAction planInsuranceMail(
 }) {
   if (r.kind == InsuranceMailKind.claimUpdate) return const NoInsuranceAction();
   final m = matchPolicyForMail(r, policies);
+  if (r.kind == InsuranceMailKind.policyEnded) {
+    // Never suggests adding a policy that has just ended, and never ends
+    // one by itself: an offer on the one saved policy the mail names.
+    return m == null
+        ? const NoInsuranceAction()
+        : PolicyEndOffer(m, r.endReason ?? PolicyEndReason.cancelled);
+  }
   if (m != null) {
     if (r.kind == InsuranceMailKind.premiumPaid) {
       return PremiumReceipt(m, r.premiumMinor, r.paidOn ?? received);

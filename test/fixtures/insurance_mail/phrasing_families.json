@@ -1,0 +1,372 @@
+{
+ "note": "Hand written, brand neutral phrasing families for the insurance mail reader (#624). Synthetic only. Written before the reader was run on them; the reader was then fixed where it missed, so these are regression cases, not a held-out score. receivedAt 2030-03-20.",
+ "cases": [
+  {
+   "id": "s1",
+   "from": "Northwind Insurance <renewals@northwindins.example>",
+   "subject": "Your motor policy is expiring soon",
+   "body": "Dear customer,\nYour policy MTR/2030/445566 is expiring on 14 April 2030.\nRenewal premium payable: AED 2,340.00\nRenew online before the expiry to stay covered.",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-04-14",
+    "prem": 234000,
+    "pk": "motor"
+   }
+  },
+  {
+   "id": "s2",
+   "from": "Northwind Insurance <noreply@northwindins.example>",
+   "subject": "Last date to renew",
+   "body": "Hello,\nPolicy Number - NW88123450\nLast date to renew - 02/05/2030\nAmount to be paid - Dhs 1,120\nIgnore if already paid.",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-05-02",
+    "prem": 112000
+   }
+  },
+  {
+   "id": "s3",
+   "from": "Bluepeak Life <care@bluepeaklife.example>",
+   "subject": "Premium due reminder",
+   "body": "<p>Dear Policyholder,</p><p>The premium of INR 18,450 for your policy 70011223 is due on 25-04-2030. Please pay on or before the due date to keep your policy in force.</p>",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-04-25",
+    "prem": 1845000
+   }
+  },
+  {
+   "id": "s4",
+   "from": "Northwind Insurance <docs@northwindins.example>",
+   "subject": "Policy document - HLT-2030-778899",
+   "body": "Dear member,\nPlease find attached your policy schedule.\nPolicy No: HLT-2030-778899\nCoverage begins on: 01/04/2030\nCoverage ends on: 31/03/2031\nPremium paid: AED 6,200.00",
+   "exp": {
+    "kind": "policy_issued",
+    "start": "2030-04-01",
+    "renews": "2031-03-31",
+    "prem": 620000
+   }
+  },
+  {
+   "id": "s5",
+   "from": "Bluepeak Life <care@bluepeaklife.example>",
+   "subject": "Payment Successful",
+   "body": "Transaction successful!\nWe have received Rs. 18,450.00 towards policy 70011223 on 20-Apr-2030.\nTransaction ID: TXN99887766",
+   "exp": {
+    "kind": "premium_paid",
+    "paid": "2030-04-20",
+    "prem": 1845000
+   }
+  },
+  {
+   "id": "s6",
+   "from": "Northwind Insurance <pay@northwindins.example>",
+   "subject": "Receipt for your payment",
+   "body": "<table><tr><td>Policy Number</td><td>NW88123450</td></tr><tr><td>Amount Paid</td><td>AED 1,120.00</td></tr><tr><td>Payment Date</td><td>28/04/2030</td></tr></table><p>Thank you for your payment.</p>",
+   "exp": {
+    "kind": "premium_paid",
+    "paid": "2030-04-28",
+    "prem": 112000
+   }
+  },
+  {
+   "id": "s7",
+   "from": "Northwind Insurance <claims@northwindins.example>",
+   "subject": "Claim registered - CLM778811",
+   "body": "Dear customer,\nYour claim has been registered.\nClaim Number: CLM778811\nPolicy No: MTR/2030/445566\nAmount claimed: AED 3,400.00",
+   "exp": {
+    "kind": "claim_update",
+    "claim": "submitted",
+    "camt": 340000
+   }
+  },
+  {
+   "id": "s8",
+   "from": "Bluepeak Health <claims@bluepeakhealth.example>",
+   "subject": "Claim settled",
+   "body": "Your claim no. CL/2030/5566 has been settled for Rs. 42,000. The amount has been transferred to your registered bank account.",
+   "exp": {
+    "kind": "claim_update",
+    "claim": "paid",
+    "camt": 4200000
+   }
+  },
+  {
+   "id": "s9",
+   "from": "Bluepeak Health <claims@bluepeakhealth.example>",
+   "subject": "Claim CL/2030/5567 - documents required",
+   "body": "We need additional documents to process your claim CL/2030/5567: discharge summary and original bills.",
+   "exp": {
+    "kind": "claim_update",
+    "claim": "infoRequested"
+   }
+  },
+  {
+   "id": "s10",
+   "from": "Bluepeak Health <cashless@bluepeakhealth.example>",
+   "subject": "Cashless approval",
+   "body": "Cashless request for claim ID PA-2030-1234 has been approved for INR 1,25,000.",
+   "exp": {
+    "kind": "claim_update",
+    "claim": "approved",
+    "camt": 12500000
+   }
+  },
+  {
+   "id": "s11",
+   "from": "Northwind Insurance <renewals@northwindins.example>",
+   "subject": "Your policy will expire in 10 days",
+   "body": "| Policy | HOM-2030-12345 |\n| Plan | Home Shield |\n| Valid until | 30.04.2030 |\n| Renewal amount | AED 515.00 |",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-04-30",
+    "prem": 51500,
+    "pk": "home"
+   }
+  },
+  {
+   "id": "s12",
+   "from": "Bluepeak Life <care@bluepeaklife.example>",
+   "subject": "Policy 70011223 - grace period",
+   "body": "Your premium due on 01/03/2030 is still unpaid. Your policy is in its grace period, which ends on 31/03/2030. Pay INR 18,450 now to avoid lapse.",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-03-31",
+    "prem": 1845000
+   }
+  },
+  {
+   "id": "s13",
+   "from": "Northwind Insurance <welcome@northwindins.example>",
+   "subject": "Congratulations on your new policy",
+   "body": "Congratulations! Your travel policy TRV-55-90001 has been successfully issued.\nTrip start: 10 May 2030\nTrip end: 20 May 2030\nTotal premium: AED 145.00",
+   "exp": {
+    "kind": "policy_issued",
+    "prem": 14500,
+    "pk": "travel"
+   }
+  },
+  {
+   "id": "s14",
+   "from": "Bluepeak Life <care@bluepeaklife.example>",
+   "subject": "Auto-debit registration successful",
+   "body": "Policy No: 70011223\nYour e-mandate has been successfully registered. Premiums will be debited automatically from your bank account on the due date.",
+   "exp": {
+    "kind": null
+   }
+  },
+  {
+   "id": "s15",
+   "from": "Bluepeak Life <care@bluepeaklife.example>",
+   "subject": "Policy surrendered",
+   "body": "Policy No: 70011223\nAs requested, your policy has been surrendered. The surrender value of INR 2,10,000 has been paid to your bank account.",
+   "exp": {
+    "kind": "policy_ended"
+   }
+  },
+  {
+   "id": "s16",
+   "from": "Northwind Insurance <offers@northwindins.example>",
+   "subject": "Save 20% on travel insurance",
+   "body": "Planning a holiday? Get 20% off on travel insurance. Plans starting at AED 39. Buy now!",
+   "exp": {
+    "kind": null
+   }
+  },
+  {
+   "id": "s17",
+   "from": "Northwind Insurance <renewals@northwindins.example>",
+   "subject": "Renewal quote for your car",
+   "body": "Dear customer, get a quote for your new car. Compare plans and buy now. Premiums from AED 900.",
+   "exp": {
+    "kind": null
+   }
+  },
+  {
+   "id": "s18",
+   "from": "Bluepeak Life <care@bluepeaklife.example>",
+   "subject": "Your premium paid certificate for FY 2029-30",
+   "body": "Policy No: 70011223\nPlease find attached your premium paid certificate for the financial year 2029-30. Total premium paid: INR 18,450.00. You may use it for tax purposes.",
+   "exp": {
+    "kindNot": "premium_paid"
+   }
+  },
+  {
+   "id": "s19",
+   "from": "Northwind Insurance <renewals@northwindins.example>",
+   "subject": "Payment failed for policy NW88123450",
+   "body": "Your payment of AED 1,120 for policy NW88123450 was declined by your bank on 28/04/2030. Please retry before 02/05/2030 to renew.",
+   "exp": {
+    "kindNot": "premium_paid"
+   }
+  },
+  {
+   "id": "s20",
+   "from": "Bluepeak Health <care@bluepeakhealth.example>",
+   "subject": "Your health insurance has been renewed",
+   "body": "Your policy BH/2030/0099 has been renewed successfully for the period 01-05-2030 to 30-04-2031. Premium: Rs 22,500 (incl. GST).",
+   "exp": {
+    "kind": "policy_issued",
+    "start": "2030-05-01",
+    "renews": "2031-04-30",
+    "prem": 2250000,
+    "pk": "health"
+   }
+  },
+  {
+   "id": "t1",
+   "from": "Saffron General Insurance <alerts@saffrongen.example>",
+   "subject": "Premium debited",
+   "body": "Dear Sir/Madam, your premium of ₹12,500 for Policy No. 2030/HLT/77881 has been debited successfully on 05-05-2030. Thank you.",
+   "exp": {
+    "kind": "premium_paid",
+    "paid": "2030-05-05",
+    "prem": 1250000
+   }
+  },
+  {
+   "id": "t2",
+   "from": "Saffron General Insurance <alerts@saffrongen.example>",
+   "subject": "Renewal Notice",
+   "body": "Renewal Notice\nPolicy No 123/456/78901\nSum Insured Rs 5 Lakh\nPremium Rs 9,999/-\nDue Date 10-May-2030\nPlease renew by the due date.",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-05-10",
+    "prem": 999900
+   }
+  },
+  {
+   "id": "t3",
+   "from": "Saffron Health <care@saffronhealth.example>",
+   "subject": "Download your e-card",
+   "body": "Your e-card is ready. Member ID: SH-00991122-02\nPolicy No: SH/2030/556677\nValid from 01/05/2030 to 30/04/2031",
+   "exp": {
+    "kind": "policy_issued",
+    "start": "2030-05-01",
+    "renews": "2031-04-30",
+    "pk": "health"
+   }
+  },
+  {
+   "id": "t4",
+   "from": "Saffron Health <claims@saffronhealth.example>",
+   "subject": "Claim status update",
+   "body": "Claim Number: SC/2030/0045\nClaim status: Under review\nOur team is reviewing your documents.",
+   "exp": {
+    "kind": "claim_update",
+    "claim": "submitted"
+   }
+  },
+  {
+   "id": "t5",
+   "from": "Saffron Health <claims@saffronhealth.example>",
+   "subject": "Claim decision",
+   "body": "We regret to inform you that your claim no. SC/2030/0046 has been repudiated as the treatment is not covered.",
+   "exp": {
+    "kind": "claim_update",
+    "claim": "rejected"
+   }
+  },
+  {
+   "id": "t6",
+   "from": "Policybazaar <renewals@policybazaar.com>",
+   "subject": "Renew your Saffron General policy",
+   "body": "Your Saffron General Insurance motor policy (Policy No: SG/MTR/2030/1122) expires on 15 May 2030. Renewal premium: Rs. 7,800. Renew now.",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-05-15",
+    "prem": 780000,
+    "pk": "motor"
+   }
+  },
+  {
+   "id": "t7",
+   "from": "Emirates NBD <alerts@emiratesnbd.com>",
+   "subject": "Insurance premium debit",
+   "body": "Your account was debited AED 500.00 for insurance premium of policy 99887766 on 01/05/2030.",
+   "exp": {
+    "kind": null
+   }
+  },
+  {
+   "id": "t8",
+   "from": "Saffron General Insurance <news@saffrongen.example>",
+   "subject": "5 tips to lower your premium",
+   "body": "Did you know? Small changes can reduce your health insurance premium. Read more on our blog.",
+   "exp": {
+    "kind": null
+   }
+  },
+  {
+   "id": "t9",
+   "from": "City Hospital <billing@cityhospital.example>",
+   "subject": "Your bill",
+   "body": "Your bill for the visit on 02/05/2030. Amount payable: AED 450. Insurance claim submitted to your insurer where applicable.",
+   "exp": {
+    "kind": null
+   }
+  },
+  {
+   "id": "t10",
+   "from": "Auto Dealer <service@autodealer.example>",
+   "subject": "Your car service is due",
+   "body": "Your vehicle service is due on 20/05/2030. Book now and get 10% off. Ask about our car insurance renewal offers.",
+   "exp": {
+    "kind": null
+   }
+  },
+  {
+   "id": "t11",
+   "from": "Saffron General Insurance <care@saffrongen.example>",
+   "subject": "Policy cancellation",
+   "body": "Policy No: SG/HOM/2030/3344\nAs per your request, your policy has been cancelled with effect from 01/05/2030. A refund of AED 300 will be processed.",
+   "exp": {
+    "kind": "policy_ended"
+   }
+  },
+  {
+   "id": "t12",
+   "from": "Saffron Life <care@saffronlife.example>",
+   "subject": "Policy issued - welcome",
+   "body": "Dear customer,\nWe are pleased to issue your policy.\nPolicy Number: 88001122\nPlan: Saffron Term Shield\nRisk Commencement Date: 05/05/2030\nAnnual Premium: INR 14,200\nSum Assured: INR 1,00,00,000",
+   "exp": {
+    "kind": "policy_issued",
+    "start": "2030-05-05",
+    "prem": 1420000,
+    "pk": "life_term"
+   }
+  },
+  {
+   "id": "t13",
+   "from": "Saffron Life <care@saffronlife.example>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Policy Number: 88001122\nWe acknowledge the receipt of INR 14,200 towards your premium on 04/05/2030.\nReceipt Number: RCP55667788",
+   "exp": {
+    "kind": "premium_paid",
+    "paid": "2030-05-04",
+    "prem": 1420000
+   }
+  },
+  {
+   "id": "t14",
+   "from": "Saffron General Insurance <care@saffrongen.example>",
+   "subject": "Your policy expires tomorrow",
+   "body": "Policy SG/MTR/2030/1122 expires tomorrow (16/05/2030). Pay AED 1,900 to renew and avoid inspection.",
+   "exp": {
+    "kind": "renewal_due",
+    "renews": "2030-05-16",
+    "prem": 190000
+   }
+  },
+  {
+   "id": "t15",
+   "from": "Saffron General Insurance <care@saffrongen.example>",
+   "subject": "Your policy has expired",
+   "body": "Policy No: SG/MTR/2030/1122\nYour policy expired on 16/05/2030. Renew today to restore your cover. Renewal premium: AED 1,950.",
+   "exp": {
+    "kind": "renewal_due",
+    "prem": 195000
+   }
+  }
+ ]
+}
