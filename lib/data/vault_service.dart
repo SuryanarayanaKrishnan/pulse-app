@@ -62,9 +62,12 @@ VaultType vaultTypeForAsset(AssetKind k) => switch (k) {
   AssetKind.fixedDeposit ||
   AssetKind.stocks ||
   AssetKind.funds ||
+  AssetKind.bonds ||
+  AssetKind.retirement ||
   AssetKind.gold => VaultType.investment,
+  AssetKind.insuranceValue => VaultType.insurance,
   AssetKind.cash => VaultType.bank,
-  AssetKind.other => VaultType.documents,
+  AssetKind.vehicle || AssetKind.other => VaultType.documents,
 };
 
 /// Maps the app's own data to vault sources. Pure, so it is tested directly.

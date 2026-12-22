@@ -731,6 +731,10 @@ enum AssetKind {
   funds('Mutual funds', Icons.pie_chart_rounded, Color(0xFF34D399)),
   gold('Gold', Icons.diamond_rounded, Color(0xFFFBBF24)),
   realEstate('Real estate', Icons.apartment_rounded, Color(0xFFF472B6)),
+  vehicle('Vehicles', Icons.directions_car_rounded, Color(0xFF22D3EE)),
+  bonds('Bonds', Icons.receipt_long_rounded, Color(0xFF818CF8)),
+  retirement('Retirement', Icons.elderly_rounded, Color(0xFFA3E635)),
+  insuranceValue('Insurance value', Icons.umbrella_rounded, Color(0xFFFDBA74)),
   liability('You owe', Icons.credit_score_rounded, Color(0xFFFB7185)),
   other('Other', Icons.category_rounded, Color(0xFF94A3B8));
 
@@ -784,10 +788,22 @@ class Asset {
     required this.value,
     this.note = '',
     this.editable = false,
+    this.originalMinor,
+    this.originalCurrency,
+    this.fxApprox = false,
   });
   final String id;
   final String name;
   final AssetKind kind;
+
+  /// The amount as held, when it is not AED ([value] is then that amount
+  /// converted at the cached rate). Null for AED holdings.
+  final int? originalMinor;
+  final String? originalCurrency;
+
+  /// True when [value] came from a cached or bundled rate rather than a live
+  /// one, so the UI can say "about".
+  final bool fxApprox;
 
   /// True for things the user typed in (a manual asset, loan or account
   /// balance): they can be edited and deleted. Priced holdings, cards and
