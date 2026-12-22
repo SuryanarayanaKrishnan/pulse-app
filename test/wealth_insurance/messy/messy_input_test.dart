@@ -47,7 +47,10 @@ void _report(List<String> problems) {
   expect(fresh, isEmpty, reason: fresh.join('\n'));
 }
 
-const _negatives = ['-5000', '−5000', '0', '0.00', 'abc', ''];
+/// Twenty digits: too big to store, refused by every money field (#611).
+const _tooBig = '99999999999999999999';
+
+const _negatives = ['-5000', '−5000', '0', '0.00', 'abc', '', _tooBig];
 
 void main() {
   testWidgets('car sheet: refuses bad prices, stores what was typed', (
@@ -106,6 +109,16 @@ void main() {
             problems.add('car: net worth reads $total after a 20 digit price');
           }
         }
+      } else {
+        // Refused, as it should be: the sheet stays open with nothing
+        // saved. Close it.
+        expect(
+          (await j.holdings('vehicle')).where((h) => h.name == 'Too big car'),
+          isEmpty,
+        );
+        Navigator.of(tester.element(find.byKey(const Key('vehicle-save'))))
+            .pop();
+        await j.settle(4);
       }
       // Bought after today: the date picker should not offer it.
       await j.addFromWealth('vehicle');
@@ -255,7 +268,7 @@ void main() {
       await j.addFromWealth('retirement');
       await j.tapKey('retirement-scheme-ppf');
       await j.tap(find.text('Use today'));
-      for (final v in ['-5000', '−5000', 'abc', '']) {
+      for (final v in ['-5000', '−5000', 'abc', '', _tooBig]) {
         await _expect(
           j,
           problems,
@@ -321,6 +334,20 @@ void main() {
         'policy-save',
         expectSave: false,
       );
+      await _expect(
+        j,
+        problems,
+        'policy',
+        'policy-premium',
+        _tooBig,
+        'policy-save',
+        expectSave: false,
+      );
+      if (find.text('That amount is too big').evaluate().isEmpty) {
+        problems.add(
+          'policy: a 20 digit premium is refused without saying why',
+        );
+      }
       final sum = find.byKey(const Key('policy-sum'));
       if (sum.evaluate().isEmpty) await j.reveal(sum);
       if (sum.evaluate().isNotEmpty) {
@@ -347,7 +374,7 @@ void main() {
       await j.addFromWealth('gratuity');
       await j.tapKey('gratuity_joined');
       await j.pickDate(const CalDate(2019, 3, 1));
-      for (final v in ['-10000', '−10000', '0', 'abc', '']) {
+      for (final v in ['-10000', '−10000', '0', 'abc', '', _tooBig]) {
         await _expect(
           j,
           problems,

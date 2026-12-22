@@ -387,7 +387,11 @@ IconData _icon(MailSuggestionKind k) => switch (k) {
 /// what changed. Tap acts; the cross dismisses (a dismissed one never comes
 /// back). Nothing shows on the free plan.
 class MailSuggestionRows extends ConsumerWidget {
-  const MailSuggestionRows({super.key});
+  const MailSuggestionRows({super.key, this.limit});
+
+  /// Show only the first [limit] suggestions (the Wealth tab shows 3 and
+  /// "See all" for the rest, #619); null shows every one.
+  final int? limit;
 
   Future<void> _resolve(WidgetRef ref, MailSuggestion s) async {
     await ref.read(mailSuggestionStoreProvider).resolve(s.id);
@@ -459,8 +463,9 @@ class MailSuggestionRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(mailSuggestionsProvider).value ?? const [];
-    if (list.isEmpty) return const SizedBox.shrink();
+    final all = ref.watch(mailSuggestionsProvider).value ?? const [];
+    if (all.isEmpty) return const SizedBox.shrink();
+    final list = limit == null ? all : all.take(limit!);
     final c = context.pc;
     return RowGroup(
       children: [

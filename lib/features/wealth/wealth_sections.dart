@@ -423,7 +423,40 @@ VoidCallback? _upcomingTap(BuildContext context, UpcomingItem u) =>
             : () => openPolicy(context, u.refId),
     };
 
-/// What is coming up, soonest first (see [wealthUpcomingProvider]).
+/// How many Upcoming lines the Wealth tab shows before "See all".
+const upcomingShown = 6;
+
+/// How many mail suggestions show at the top of Upcoming before "See all".
+const mailSuggestionsShown = 3;
+
+Widget _upcomingRow(BuildContext context, UpcomingItem u, Key key) {
+  final c = context.pc;
+  return ListRow(
+    key: key,
+    dense: true,
+    leading: IconWell(
+      _upcomingIcon(u.kind),
+      color: statusColor(context, u.status),
+    ),
+    title: u.title,
+    subtitle: u.detail,
+    subtitleColor: u.status == DueStatus.upcoming
+        ? null
+        : statusColor(context, u.status),
+    subtitleMaxLines: 2,
+    stackTrailingOnLargeText: true,
+    trailing: Text(
+      formatDate(u.date),
+      style: PulseTheme.amount(c.textSecondary, size: 13),
+    ),
+    chevron: u.kind != UpcomingKind.buy,
+    onTap: _upcomingTap(context, u),
+  );
+}
+
+/// What is coming up, soonest first (see [wealthUpcomingProvider]). The tab
+/// shows the soonest [upcomingShown] lines and [mailSuggestionsShown] mail
+/// suggestions; "See all" opens [UpcomingAllScreen] with the rest (#619).
 class UpcomingSection extends ConsumerWidget {
   const UpcomingSection({super.key});
 
@@ -432,44 +465,93 @@ class UpcomingSection extends ConsumerWidget {
     final items = ref.watch(wealthUpcomingProvider).value ?? const [];
     final fromMail = ref.watch(mailSuggestionsProvider).value ?? const [];
     if (items.isEmpty && fromMail.isEmpty) return const SizedBox.shrink();
-    final c = context.pc;
+    final more =
+        items.length > upcomingShown || fromMail.length > mailSuggestionsShown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Upcoming'),
+        SectionHeader(
+          'Upcoming',
+          action: more ? 'See all' : null,
+          onAction: more
+              ? () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const UpcomingAllScreen(),
+                  ),
+                )
+              : null,
+        ),
         // Policies and deposits read from mail (#554, #555), Plus only.
         if (fromMail.isNotEmpty) ...[
-          const MailSuggestionRows(),
+          const MailSuggestionRows(limit: mailSuggestionsShown),
           if (items.isNotEmpty) const SizedBox(height: Space.sm),
         ],
         if (items.isNotEmpty)
           RowGroup(
             children: [
-              for (final (i, u) in items.take(6).indexed)
-                ListRow(
-                  key: Key('upcoming-${u.kind.name}-${u.refId}-$i'),
-                  dense: true,
-                  leading: IconWell(
-                    _upcomingIcon(u.kind),
-                    color: statusColor(context, u.status),
-                  ),
-                  title: u.title,
-                  subtitle: u.detail,
-                  subtitleColor: u.status == DueStatus.upcoming
-                      ? null
-                      : statusColor(context, u.status),
-                  subtitleMaxLines: 2,
-                  stackTrailingOnLargeText: true,
-                  trailing: Text(
-                    formatDate(u.date),
-                    style: PulseTheme.amount(c.textSecondary, size: 13),
-                  ),
-                  chevron: u.kind != UpcomingKind.buy,
-                  onTap: _upcomingTap(context, u),
+              for (final (i, u) in items.take(upcomingShown).indexed)
+                _upcomingRow(
+                  context,
+                  u,
+                  Key('upcoming-${u.kind.name}-${u.refId}-$i'),
                 ),
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Everything in Upcoming: every mail suggestion, then every coming date,
+/// soonest first. Opened from "See all" on the Wealth tab.
+class UpcomingAllScreen extends ConsumerWidget {
+  const UpcomingAllScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(wealthUpcomingProvider).value ?? const [];
+    final fromMail = ref.watch(mailSuggestionsProvider).value ?? const [];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Upcoming'),
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: items.isEmpty && fromMail.isEmpty
+          ? const EmptyState(
+              icon: Icons.event_available_outlined,
+              title: 'Nothing coming up',
+              message: 'Renewals, coupons and maturities show here.',
+            )
+          : ListView(
+              key: const Key('upcoming-all-list'),
+              padding: const EdgeInsets.only(bottom: 60),
+              children: [
+                if (fromMail.isNotEmpty) ...[
+                  const SectionHeader('From your mail', top: Space.md),
+                  const MailSuggestionRows(),
+                ],
+                if (items.isNotEmpty) ...[
+                  SectionHeader(
+                    '${items.length} coming up',
+                    top: fromMail.isEmpty ? Space.md : Space.section,
+                  ),
+                  RowGroup(
+                    children: [
+                      for (final (i, u) in items.indexed)
+                        _upcomingRow(
+                          context,
+                          u,
+                          Key('upcoming_all-${u.kind.name}-${u.refId}-$i'),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
     );
   }
 }

@@ -236,6 +236,37 @@ void main() {
         await Navigator.of(tester.element(opened)).maybePop();
         await j.settle(3);
       }
+      // The rest are one tap away (#619): "See all" opens every entry.
+      final section2 = await _upcoming(j);
+      final seeAll = find.descendant(
+        of: section2,
+        matching: find.text('See all'),
+      );
+      expect(seeAll, findsOneWidget, reason: 'no way to the other entries');
+      await j.tap(seeAll);
+      expect(find.byType(UpcomingAllScreen), findsOneWidget);
+      expect(find.text('${up.length} coming up'), findsOneWidget);
+      // The last entry is reachable at the bottom of the full list.
+      final last = up.length - 1;
+      final lastRow = find.byWidgetPredicate(
+        (w) =>
+            w is ListRow &&
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('upcoming_all-') &&
+            (w.key! as ValueKey<String>).value.endsWith('-$last'),
+      );
+      await tester.scrollUntilVisible(
+        lastRow,
+        2000,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('upcoming-all-list')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(lastRow, findsOneWidget);
+      await j.back();
     });
   }, timeout: const Timeout(Duration(minutes: 10)));
 
