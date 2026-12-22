@@ -828,8 +828,9 @@ class Asset {
   final String name;
   final AssetKind kind;
 
-  /// The amount as held, when it is not AED ([value] is then that amount
-  /// converted at the cached rate). Null for AED holdings.
+  /// The amount as held and its currency ([value] is that amount in the
+  /// home currency, converted at the cached rate when the two differ). Null
+  /// for AED holdings while the home currency is AED.
   final int? originalMinor;
   final String? originalCurrency;
 
@@ -842,7 +843,8 @@ class Asset {
   /// the like are managed elsewhere.
   final bool editable;
 
-  /// Positive number; liabilities are subtracted by [AssetKind.liability].
+  /// Positive number in the home currency (#582); liabilities are subtracted
+  /// by [AssetKind.liability].
   final double value;
   final String note;
   bool get isLiability => kind == AssetKind.liability;
@@ -858,8 +860,19 @@ class NetWorth {
     this.updatedAt,
     this.prices = const [],
     this.pricesLive = true,
+    this.currency = 'AED',
+    this.pastConverted = false,
   });
+
+  /// In [currency], the home currency (#582), like [series] and [changeAed].
   final double total;
+
+  /// The home currency code the figures are in.
+  final String currency;
+
+  /// True when some past value was saved in another home currency and is
+  /// shown converted at today's rate.
+  final bool pastConverted;
 
   /// False when the prices are cached or the bundled demo values (offline).
   final bool pricesLive;

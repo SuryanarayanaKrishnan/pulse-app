@@ -477,6 +477,10 @@ class NetWorthSnapshots extends Table {
   IntColumn get netWorthMinor => integer()();
   TextColumn get breakdown => text().withDefault(const Constant('{}'))();
 
+  /// The home currency the amounts were saved in (v19, #582). Rows from
+  /// before the home currency existed are AED.
+  TextColumn get currency => text().withDefault(const Constant('AED'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

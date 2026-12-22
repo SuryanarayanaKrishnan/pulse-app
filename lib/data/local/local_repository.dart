@@ -128,10 +128,11 @@ class LocalPulseRepository
     this.shared,
     this.wealth,
     this.statementService,
+    this.homeCurrency,
     DateTime Function()? clock,
     // Kept so callers compile; split groups no longer go to the server.
     bool Function()? cloudReady,
-    this.homeCurrency,
+    this.homeCurrencyNow,
   }) : _clock = clock ?? AppClock.now;
 
   /// Reads the person's home currency code (#579), from the same store as
@@ -164,6 +165,13 @@ class LocalPulseRepository
 
   /// Jewellery, funds and prices (optional so older call sites still work).
   final WealthService? wealth;
+
+  /// The home currency code (AED or INR) that wealth and net worth totals are
+  /// shown in (#582). Read on every call, so a switch applies at once. AED
+  /// when not given.
+  final String Function()? homeCurrencyNow;
+
+  String get _homeNow => (homeCurrencyNow?.call() ?? 'AED').toUpperCase();
 
   final PulseDatabase db;
   final CatalogService catalog;
@@ -2681,23 +2689,77 @@ class LocalPulseRepository
           ),
         );
     final code = currency.toUpperCase();
-    if (code == 'AED') {
+    if (code == 'AED' && _homeNow == 'AED') {
       return Asset(id: id, name: name.trim(), kind: kind, value: value);
     }
-    // Held in INR (say): valued in AED at the cached rate, as assets() does.
-    final held = (value * 100).round();
-    final book = await fxBook();
-    final rate = book.fx(code);
-    return Asset(
+    // Held in INR (say): valued in the home currency at the cached rate, as
+    // assets() does.
+    final home = _homeNow;
+    return _homeAsset(
       id: id,
       name: name.trim(),
       kind: kind,
-      value: rate == null ? 0 : _aed((held * rate).round()),
-      note: rate == null ? 'No $code rate yet' : '',
+      held: (value * 100).round(),
+      currency: code,
+      home: home,
+      book: code == home ? null : await fxBook(),
       editable: true,
+    );
+  }
+
+  /// True when every rate between [from] and [to] (both crossed through AED)
+  /// is a live quote, so a converted amount need not say "about".
+  static bool _liveFx(PriceBook book, String from, String to) {
+    for (final c in {from.toUpperCase(), to.toUpperCase()}) {
+      if (c == 'AED') continue;
+      if (book.quote('FX_${c}_AED')?.status != 'live') return false;
+    }
+    return true;
+  }
+
+  /// [held] minor units of [currency] as an asset valued in [home] (#582).
+  /// Held in the home currency: shown as it is. Otherwise converted at the
+  /// cached rate with the original amount kept; a currency with no rate is
+  /// left out of totals and named in the note, never silently zeroed.
+  static Asset _homeAsset({
+    required String id,
+    required String name,
+    required AssetKind kind,
+    required int held,
+    required String currency,
+    required String home,
+    required PriceBook? book,
+    String note = '',
+    bool editable = false,
+  }) {
+    final code = currency.toUpperCase();
+    if (code == home) {
+      // Exact. A rupee holding in a rupee home still says what it is held
+      // in, so editing it keeps its currency; AED in AED is as before.
+      final keep = code != 'AED';
+      return Asset(
+        id: id,
+        name: name,
+        kind: kind,
+        value: _aed(held),
+        note: note,
+        editable: editable,
+        originalMinor: keep ? held : null,
+        originalCurrency: keep ? code : null,
+      );
+    }
+    final b = book ?? bundledPriceBook();
+    final rate = b.fxTo(code, home);
+    return Asset(
+      id: id,
+      name: name,
+      kind: kind,
+      value: rate == null ? 0 : _aed((held * rate).round()),
+      note: rate == null ? 'No $code rate yet' : note,
+      editable: editable,
       originalMinor: held,
       originalCurrency: code,
-      fxApprox: rate == null || book.quote('FX_${code}_AED')?.status != 'live',
+      fxApprox: rate == null || !_liveFx(b, code, home),
     );
   }
 
@@ -2770,16 +2832,27 @@ class LocalPulseRepository
       loadOwnedCards(db),
     ).wait;
     final out = <Asset>[];
+    // Every value below is in the home currency (#582); holdings keep their
+    // own currency as the original amount. Balances, cards and pay-later
+    // plans are counted in AED, as the ledger keeps them.
+    final home = _homeNow;
+    final needBook =
+        home != 'AED' ||
+        assetRows.any((a) => a.currency != home || a.kind == BondMeta.kind);
+    final book = needBook ? await fxBook() : null;
     for (final a in accounts) {
       final balance = await _balance(a);
       // An empty Cash pot is just a place for cash expenses; it is not an asset yet.
       if (a.type == 'cash' && balance <= 0) continue;
       out.add(
-        Asset(
+        _homeAsset(
           id: 'account:${a.id}',
           name: _label(a),
           kind: AssetKind.cash,
-          value: _aed(balance),
+          held: balance,
+          currency: 'AED',
+          home: home,
+          book: book,
           note: 'Account balance',
           editable: true,
         ),
@@ -2791,10 +2864,6 @@ class LocalPulseRepository
       BondMeta.kind,
       RetirementMeta.kind,
     };
-    final needBook = assetRows.any(
-      (a) => a.currency != 'AED' || a.kind == BondMeta.kind,
-    );
-    final book = needBook ? await fxBook() : null;
     final today = _today;
     for (final a in assetRows) {
       // Cars, deposits, bonds and retirement accounts are valued by their
@@ -2819,40 +2888,22 @@ class LocalPulseRepository
         }
       }
       final held = ruledValue ?? a.manualValueMinor ?? a.costBasisMinor ?? 0;
-      if (a.currency == 'AED') {
-        out.add(
-          Asset(
-            id: a.id,
-            name: a.name,
-            kind: _assetKind(a.kind),
-            value: _aed(held),
-            editable: true,
-          ),
-        );
-        continue;
-      }
-      // Held in another currency (an INR deposit, say): shown in AED at the
-      // cached rate, with the original amount kept. A currency with no rate
-      // is left out of totals and named in the note, never silently zeroed.
-      final rate = book!.fx(a.currency);
+      // Held in another currency (an INR deposit, say): shown in the home
+      // currency at the cached rate, with the original amount kept.
       out.add(
-        Asset(
+        _homeAsset(
           id: a.id,
           name: a.name,
           kind: _assetKind(a.kind),
-          value: rate == null ? 0 : _aed((held * rate).round()),
-          note: rate == null ? 'No ${a.currency} rate yet' : '',
+          held: held,
+          currency: a.currency,
+          home: home,
+          book: book,
           editable: true,
-          originalMinor: held,
-          originalCurrency: a.currency,
-          fxApprox:
-              rate == null ||
-              book.quote('FX_${a.currency.toUpperCase()}_AED')?.status !=
-                  'live',
         ),
       );
     }
-    if (wealth != null) out.addAll(await wealth!.assets());
+    if (wealth != null) out.addAll(await wealth!.assets(home: home));
     // Savings-plan policies (endowment, whole life): their surrender value
     // is something you own. Term, health and motor cover never counts.
     final valued =
@@ -2866,34 +2917,30 @@ class LocalPulseRepository
     if (valued.isNotEmpty) {
       final fx = book ?? await fxBook();
       for (final p in valued) {
-        final rate = fx.fx(p.currency);
         out.add(
-          Asset(
+          _homeAsset(
             id: 'policy:${p.id}',
             name: p.planName.isEmpty ? p.insurer : '${p.insurer} ${p.planName}',
             kind: AssetKind.insuranceValue,
-            value: rate == null ? 0 : _aed((p.cashValueMinor! * rate).round()),
-            note: rate == null
-                ? 'No ${p.currency} rate yet'
-                : 'Surrender value',
-            originalMinor: p.currency == 'AED' ? null : p.cashValueMinor,
-            originalCurrency: p.currency == 'AED' ? null : p.currency,
-            fxApprox:
-                p.currency != 'AED' &&
-                (rate == null ||
-                    fx.quote('FX_${p.currency.toUpperCase()}_AED')?.status !=
-                        'live'),
+            held: p.cashValueMinor!,
+            currency: p.currency,
+            home: home,
+            book: fx,
+            note: 'Surrender value',
           ),
         );
       }
     }
     for (final l in liabilityRows) {
       out.add(
-        Asset(
+        _homeAsset(
           id: l.id,
           name: l.name,
           kind: AssetKind.liability,
-          value: _aed(l.outstandingMinor),
+          held: l.outstandingMinor,
+          currency: l.currency,
+          home: home,
+          book: book ?? (l.currency == home ? null : await fxBook()),
           note: l.lender ?? '',
           editable: true,
         ),
@@ -2921,11 +2968,14 @@ class LocalPulseRepository
       final payer = names[planPayer ?? payers[c.account.id]];
       if (owed > 0)
         out.add(
-          Asset(
+          _homeAsset(
             id: 'card:${c.account.id}',
             name: _ownedCardName(c),
             kind: AssetKind.liability,
-            value: _aed(owed),
+            held: owed,
+            currency: 'AED',
+            home: home,
+            book: book,
             note: payer == null ? 'Card balance' : 'Paid with $payer',
           ),
         );
@@ -2937,13 +2987,16 @@ class LocalPulseRepository
       if (p.remainingMinor <= 0) continue;
       final payer = names[p.paidWithCardId];
       out.add(
-        Asset(
+        _homeAsset(
           id: 'bnpl:${p.id}',
           name: p.merchant.toLowerCase() == 'tabby'
               ? 'Tabby'
               : 'Tabby · ${p.merchant}',
           kind: AssetKind.liability,
-          value: _aed(p.remainingMinor),
+          held: p.remainingMinor,
+          currency: 'AED',
+          home: home,
+          book: book,
           note: payer == null ? 'Pay later' : 'Paid with $payer',
         ),
       );
@@ -3252,24 +3305,15 @@ class LocalPulseRepository
 
   @override
   Future<NetWorth> netWorth() async {
-    final all = await assets();
-    final result = computeNetWorth(
-      [
-        for (final a in all)
-          if (!a.isLiability)
-            AssetInput('asset', 'AED', (a.value * 100).round()),
-      ],
-      [
-        for (final a in all)
-          if (a.isLiability)
-            LiabilityInput('liability', 'AED', (a.value * 100).round()),
-      ],
-    );
+    final home = _homeNow;
+    final result = _netWorthIn(await assets(), home);
     final today = _today;
     await _saveSnapshot(today, result);
     final snaps = await (db.select(
       db.netWorthSnapshots,
     )..orderBy([(s) => OrderingTerm.asc(s.snapshotDate)])).get();
+    final convert = await _snapshotConverter(snaps, home);
+    var converted = false;
     final series = <double>[], labels = <String>[];
     for (var i = 5; i >= 0; i--) {
       final idx = today.year * 12 + today.month - 1 - i;
@@ -3284,11 +3328,13 @@ class LocalPulseRepository
           .where((s) => s.snapshotDate.compareTo(end) <= 0)
           .toList();
       // No history yet: hold the current value flat rather than invent one.
-      series.add(
-        before.isEmpty
-            ? _aed(result.netWorthMinor)
-            : _aed(before.last.netWorthMinor),
-      );
+      if (before.isEmpty) {
+        series.add(_aed(result.netWorthMinor));
+      } else {
+        final s = before.last;
+        if (s.currency.toUpperCase() != home) converted = true;
+        series.add(_aed(convert(s.netWorthMinor, s.currency)));
+      }
     }
     final prev = series.length > 1 ? series[series.length - 2] : series.last;
     final change = series.last - prev;
@@ -3300,14 +3346,51 @@ class LocalPulseRepository
       changeAed: change,
       changePct: prev == 0 ? 0 : change / prev.abs() * 100,
       updatedAt: book?.fetchedAt,
-      prices: book == null ? const [] : priceInputs(book),
+      prices: book == null ? const [] : priceInputs(book, home: home),
       pricesLive:
           book != null && !book.isStale && book.origin == PriceOrigin.fetched,
+      currency: home,
+      pastConverted: converted,
     );
+  }
+
+  /// Net worth of [all] (already in [home], see [assets]).
+  static NetWorthResult _netWorthIn(List<Asset> all, String home) =>
+      computeNetWorth(
+        [
+          for (final a in all)
+            if (!a.isLiability)
+              AssetInput('asset', home, (a.value * 100).round()),
+        ],
+        [
+          for (final a in all)
+            if (a.isLiability)
+              LiabilityInput('liability', home, (a.value * 100).round()),
+        ],
+        baseCurrency: home,
+      );
+
+  /// Converts a snapshot amount from the currency it was saved in to [home]
+  /// at today's rate (#582). Snapshots already in [home] are exact; the
+  /// price book is read only when some snapshot needs it. With no rate the
+  /// amount is kept as saved.
+  Future<int Function(int minor, String currency)> _snapshotConverter(
+    List<SnapshotRow> snaps,
+    String home,
+  ) async {
+    final book = snaps.any((s) => s.currency.toUpperCase() != home)
+        ? await fxBook()
+        : null;
+    return (int minor, String currency) {
+      if (book == null || currency.toUpperCase() == home) return minor;
+      final rate = book.fxTo(currency, home);
+      return rate == null ? minor : (minor * rate).round();
+    };
   }
 
   /// Stores (or refreshes) today's snapshot. At most one row a day.
   Future<void> _saveSnapshot(CalDate today, NetWorthResult result) async {
+    final currency = result.baseCurrency;
     final todayIso = today.toIso();
     final existing = await (db.select(
       db.netWorthSnapshots,
@@ -3322,6 +3405,7 @@ class LocalPulseRepository
               assetsMinor: result.totalAssetsMinor,
               liabilitiesMinor: result.totalLiabilitiesMinor,
               netWorthMinor: result.netWorthMinor,
+              currency: Value(currency),
             ),
           );
     } else {
@@ -3333,6 +3417,7 @@ class LocalPulseRepository
           liabilitiesMinor: Value(result.totalLiabilitiesMinor),
           netWorthMinor: Value(result.netWorthMinor),
           breakdown: const Value('{}'),
+          currency: Value(currency),
         ),
       );
     }
@@ -3342,32 +3427,25 @@ class LocalPulseRepository
 
   @override
   Future<List<NwPoint>> netWorthHistory() async {
-    final all = await assets();
-    final result = computeNetWorth(
-      [
-        for (final a in all)
-          if (!a.isLiability)
-            AssetInput('asset', 'AED', (a.value * 100).round()),
-      ],
-      [
-        for (final a in all)
-          if (a.isLiability)
-            LiabilityInput('liability', 'AED', (a.value * 100).round()),
-      ],
-    );
+    final home = _homeNow;
+    final result = _netWorthIn(await assets(), home);
     final today = _today;
     await _saveSnapshot(today, result);
     await _backfillSnapshots(today, result);
     final snaps = await (db.select(
       db.netWorthSnapshots,
     )..orderBy([(s) => OrderingTerm.asc(s.snapshotDate)])).get();
+    // Saved in another home currency: shown in this one at today's rate,
+    // and marked so the chart can say so.
+    final convert = await _snapshotConverter(snaps, home);
     return [
       for (final s in snaps)
         NwPoint(
           CalDate.parse(s.snapshotDate),
-          s.assetsMinor,
-          s.liabilitiesMinor,
+          convert(s.assetsMinor, s.currency),
+          convert(s.liabilitiesMinor, s.currency),
           estimated: s.breakdown.contains(_backfillMark),
+          converted: s.currency.toUpperCase() != home,
         ),
     ];
   }
@@ -3378,14 +3456,17 @@ class LocalPulseRepository
   /// ledger's reach changes.
   Future<void> _backfillSnapshots(CalDate today, NetWorthResult result) async {
     final accounts = await _accountMap();
-    final rows = await _inAed(
-      await (db.select(
-        db.transactions,
-      )..where((t) => t.deletedAt.isNull())).get(),
-    );
+    // Flows in the same currency as [result] (the home currency, #582).
+    final home = result.baseCurrency;
+    final raw = await (db.select(
+      db.transactions,
+    )..where((t) => t.deletedAt.isNull())).get();
+    final rows = home == 'AED'
+        ? await _inAed(raw)
+        : rowsInCurrency(raw, home, await fxBook(), onlyTarget: true);
     final flows = <NwFlow>[];
     for (final t in rows) {
-      if (t.currency != 'AED') continue;
+      if (t.currency != home) continue;
       final a = accounts[t.accountId];
       if (a == null || a.deletedAt != null) continue;
       // A placeholder from an alert's digits has no balance to track yet.
@@ -3411,7 +3492,8 @@ class LocalPulseRepository
         ? null
         : flows.map((f) => f.date).reduce((a, b) => a < b ? a : b);
     final sig =
-        '${earliest?.toIso()}|${firstReal.toIso()}|${flows.length ~/ 25}';
+        '${earliest?.toIso()}|${firstReal.toIso()}|${flows.length ~/ 25}'
+        '${home == 'AED' ? '' : '|$home'}';
     if (await db.setting('nw_backfill_sig') == sig) return;
     final points = backfill(
       assetsNowMinor: result.totalAssetsMinor,
@@ -3436,6 +3518,7 @@ class LocalPulseRepository
               liabilitiesMinor: p.liabilitiesMinor,
               netWorthMinor: p.netMinor,
               breakdown: const Value('{$_backfillMark}'),
+              currency: Value(home),
             ),
           );
         } else {
@@ -3445,6 +3528,7 @@ class LocalPulseRepository
               assetsMinor: Value(p.assetsMinor),
               liabilitiesMinor: Value(p.liabilitiesMinor),
               netWorthMinor: Value(p.netMinor),
+              currency: Value(home),
             ),
             where: (s) => s.id.equals(old.id),
           );

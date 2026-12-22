@@ -29,6 +29,7 @@ import '../core/env/env.dart';
 import '../core/network/api_client.dart';
 import 'api/api_pulse_repository.dart';
 import '../core/engine/prices.dart';
+import 'home_currency_providers.dart' show homeCurrencyProvider;
 import 'card_ranking.dart';
 import '../core/analytics/analytics.dart';
 import '../core/learning/learning_controller.dart';
@@ -398,13 +399,17 @@ final priceBookProvider = FutureProvider<PriceBook>(
   (ref) => ref.watch(wealthServiceProvider).book(),
 );
 final jewelleryProvider = FutureProvider<List<JewelleryView>>(
-  (ref) => ref.watch(wealthServiceProvider).jewelleryViews(),
+  (ref) => ref
+      .watch(wealthServiceProvider)
+      .jewelleryViews(home: ref.watch(homeCurrencyProvider).code),
 );
 final documentsProvider = FutureProvider<List<WealthDocument>>(
   (ref) => ref.watch(wealthServiceProvider).documents(),
 );
 final fundsProvider = FutureProvider<List<FundView>>(
-  (ref) => ref.watch(wealthServiceProvider).fundViews(),
+  (ref) => ref
+      .watch(wealthServiceProvider)
+      .fundViews(home: ref.watch(homeCurrencyProvider).code),
 );
 final upcomingProvider = FutureProvider<List<UpcomingItem>>(
   (ref) => ref.watch(wealthServiceProvider).upcoming(),
@@ -584,6 +589,8 @@ final repositoryProvider = Provider<PulseRepository>((ref) {
     // Totals follow the home currency (#579): read from its own store, and a
     // switch rebuilds the repository so every total is worked out again.
     homeCurrency: _homeCurrencyReader(ref),
+    // Read on each call, so wealth totals follow a switch at once (#582).
+    homeCurrencyNow: () => ref.read(homeCurrencyProvider).code,
     // The demo household never talks to the server.
     shared: Env.useApi && _ownLedger(db)
         ? ApiPulseRepository(ref.watch(dioProvider))
@@ -646,12 +653,15 @@ final myCardsProvider = FutureProvider<List<CreditCard>>(
 final catalogProvider = FutureProvider<List<CreditCard>>(
   (ref) => ref.watch(repositoryProvider).cardCatalog(),
 );
-final netWorthProvider = FutureProvider<NetWorth>(
-  (ref) => ref.watch(repositoryProvider).netWorth(),
-);
-final assetsProvider = FutureProvider<List<Asset>>(
-  (ref) => ref.watch(repositoryProvider).assets(),
-);
+// Both follow the home currency (#582): a switch recomputes them in it.
+final netWorthProvider = FutureProvider<NetWorth>((ref) {
+  ref.watch(homeCurrencyProvider);
+  return ref.watch(repositoryProvider).netWorth();
+});
+final assetsProvider = FutureProvider<List<Asset>>((ref) {
+  ref.watch(homeCurrencyProvider);
+  return ref.watch(repositoryProvider).assets();
+});
 final splitGroupsProvider = FutureProvider<List<SplitGroup>>(
   (ref) => ref.watch(repositoryProvider).splitGroups(),
 );

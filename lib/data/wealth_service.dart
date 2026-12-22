@@ -9,6 +9,7 @@ import 'local/reminders.dart';
 import 'local/wealth_store.dart';
 import 'models.dart';
 import 'stock_assets.dart';
+import '../core/utils/money.dart';
 import 'wealth_models.dart';
 import '../core/utils/app_clock.dart';
 
@@ -79,23 +80,38 @@ class WealthService {
 
   Future<PriceBook> book() => prices.current();
 
-  JewelleryValue valueOfJewellery(JewelleryItem i, PriceBook book) =>
-      valueJewelleryItem(i, book.gold24 ?? 0);
-
-  FundValue valueOfFund(FundHolding f, PriceBook book) => valueFund(
-    units: f.units,
-    nav: f.nav,
-    avgCostNav: f.avgCostNav,
-    fxToAed: book.fx(f.currency),
+  /// [i] valued in [home] (#582): the AED gold quote converted to [home]
+  /// per gram, and the purchase price and making charges (kept in AED, as
+  /// entered) converted the same way. AED is exactly as before.
+  JewelleryValue valueOfJewellery(
+    JewelleryItem i,
+    PriceBook book, {
+    String home = 'AED',
+  }) => valueJewelleryItem(
+    i,
+    book.gold24 ?? 0,
+    toHome: home.toUpperCase() == 'AED' ? 1 : book.fxTo('AED', home) ?? 0,
   );
+
+  /// [f] valued in [home] (#582). [FundValue.valueAedMinor] and its cost are
+  /// then home-currency minor units (AED by default, as before); null when
+  /// there is no rate between the fund's currency and [home].
+  FundValue valueOfFund(FundHolding f, PriceBook book, {String home = 'AED'}) =>
+      valueFund(
+        units: f.units,
+        nav: f.nav,
+        avgCostNav: f.avgCostNav,
+        fxToAed: book.fxTo(f.currency, home),
+      );
 
   // ---- jewellery -------------------------------------------------------------
 
-  Future<List<JewelleryView>> jewelleryViews() async {
+  /// Every piece, valued in [home] (the home currency, #582).
+  Future<List<JewelleryView>> jewelleryViews({String home = 'AED'}) async {
     final b = await book();
     return [
       for (final i in await store.jewellery())
-        JewelleryView(i, valueOfJewellery(i, b)),
+        JewelleryView(i, valueOfJewellery(i, b, home: home)),
     ];
   }
 
@@ -233,10 +249,12 @@ class WealthService {
 
   // ---- funds -------------------------------------------------------------------
 
-  Future<List<FundView>> fundViews() async {
+  /// Every fund, valued in [home] (the home currency, #582).
+  Future<List<FundView>> fundViews({String home = 'AED'}) async {
     final b = await book();
     return [
-      for (final f in await store.funds()) FundView(f, valueOfFund(f, b)),
+      for (final f in await store.funds())
+        FundView(f, valueOfFund(f, b, home: home)),
     ];
   }
 
@@ -346,14 +364,19 @@ class WealthService {
 
   // ---- net worth -----------------------------------------------------------------
 
-  /// Jewellery and funds as net-worth assets, revalued from [book]. A fund in
-  /// a currency with no FX rate is left out and its absence is explained in
-  /// the note of the funds' remaining rows rather than guessed.
-  Future<List<Asset>> assets({PriceBook? priceBook}) async {
+  /// Jewellery and funds as net-worth assets, revalued from [book] and
+  /// valued in [home] (the home currency, #582). A fund in a currency with no
+  /// FX rate is left out and its absence is explained in the note of the
+  /// funds' remaining rows rather than guessed.
+  Future<List<Asset>> assets({
+    PriceBook? priceBook,
+    String home = 'AED',
+  }) async {
     final b = priceBook ?? await book();
+    final code = home.toUpperCase();
     final out = <Asset>[];
     for (final i in await store.jewellery()) {
-      final v = valueOfJewellery(i, b);
+      final v = valueOfJewellery(i, b, home: code);
       out.add(
         Asset(
           id: 'jewel:${i.id}',
@@ -366,7 +389,7 @@ class WealthService {
       );
     }
     for (final f in await store.funds()) {
-      final v = valueOfFund(f, b);
+      final v = valueOfFund(f, b, home: code);
       if (v.valueAedMinor == null) continue;
       out.add(
         Asset(
@@ -379,8 +402,25 @@ class WealthService {
         ),
       );
     }
-    if (investing != null)
-      out.addAll(stockAssets(await investing!.holdings(), b));
+    if (investing != null) {
+      final stocks = stockAssets(await investing!.holdings(), b);
+      final toHome = code == 'AED' ? 1.0 : b.fxTo('AED', code);
+      for (final a in stocks) {
+        // Valued in AED by the stock engine; shown in the home currency.
+        if (toHome == null) continue;
+        out.add(
+          toHome == 1.0
+              ? a
+              : Asset(
+                  id: a.id,
+                  name: a.name,
+                  kind: a.kind,
+                  value: (a.value * 100 * toHome).round() / 100,
+                  note: a.note,
+                ),
+        );
+      }
+    }
     return out;
   }
 
@@ -392,36 +432,66 @@ class WealthService {
       u == u.roundToDouble() ? u.toStringAsFixed(0) : u.toStringAsFixed(3);
 }
 
-/// A piece valued at a 24k price in AED per gram.
-JewelleryValue valueJewelleryItem(JewelleryItem i, double aedPerGram24) =>
-    valueJewellery(
-      weightGrams: i.weightGrams,
-      aedPerGram24: aedPerGram24,
-      karat: i.karat,
-      purity: i.purityOverride,
-      purchasePriceMinor: i.purchasePriceMinor,
-      makingChargesMinor: i.makingChargesMinor,
-    );
+/// A piece valued at a 24k price in AED per gram, shown in the home
+/// currency at [toHome] home units per AED (1 for AED: exactly as before).
+/// The purchase price and making charges are kept in AED and converted too.
+JewelleryValue valueJewelleryItem(
+  JewelleryItem i,
+  double aedPerGram24, {
+  double toHome = 1,
+}) {
+  int? home(int? aed) =>
+      aed == null || toHome == 1 ? aed : (aed * toHome).round();
+  return valueJewellery(
+    weightGrams: i.weightGrams,
+    aedPerGram24: toHome == 1 ? aedPerGram24 : aedPerGram24 * toHome,
+    karat: i.karat,
+    purity: i.purityOverride,
+    purchasePriceMinor: home(i.purchasePriceMinor),
+    makingChargesMinor: home(i.makingChargesMinor),
+  );
+}
 
-/// The "Live values" rows for the Wealth screen from a price book.
-List<PriceInput> priceInputs(PriceBook b) {
+/// The "Live values" rows for the Wealth screen from a price book. Gold is
+/// priced per gram in [home] (the AED quote converted, #582); with an INR
+/// home the rate row reads as rupees per dirham.
+List<PriceInput> priceInputs(PriceBook b, {String home = 'AED'}) {
   String src(PriceQuote q) =>
       b.origin == PriceOrigin.bundled || q.source == null
       ? 'Demo value'
       : q.source!;
+  final code = home.toUpperCase();
+  final toHome = code == 'AED' ? 1.0 : b.fxTo('AED', code);
   final out = <PriceInput>[];
   for (final k in const [24, 22]) {
     final q = b.quote('XAU_AED_G_${k}K');
-    if (q != null) {
+    if (q != null && toHome != null) {
       out.add(
         PriceInput(
           name: 'Gold ${k}K',
-          value: 'AED ${q.price.toStringAsFixed(2)} / g',
+          value: code == 'AED'
+              ? 'AED ${q.price.toStringAsFixed(2)} / g'
+              : '${Money.fmt(q.price * toHome, code)} / g',
           source: src(q),
           updatedAt: q.fetchedAt,
         ),
       );
     }
+  }
+  if (code != 'AED') {
+    // The rate that turns AED holdings into the home currency.
+    final q = b.quote('FX_${code}_AED');
+    if (q != null && toHome != null) {
+      out.add(
+        PriceInput(
+          name: 'AED / $code',
+          value: toHome.toStringAsFixed(2),
+          source: src(q),
+          updatedAt: q.fetchedAt,
+        ),
+      );
+    }
+    return out;
   }
   for (final c in const ['INR']) {
     final q = b.quote('FX_${c}_AED');
