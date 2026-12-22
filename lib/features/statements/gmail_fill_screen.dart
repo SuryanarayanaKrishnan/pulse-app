@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart' show CalDate;
+import '../../core/entitlement/entitlement.dart';
+import '../../core/entitlement/mail_access.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/gmail_fill_providers.dart';
 import '../../data/local/gmail_fill.dart';
+import '../plus/plus_line.dart';
 import 'statement_actions.dart';
 
 /// Where the browser hands back after Gmail is connected (`pulse://gmail`).
@@ -67,6 +70,14 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
       GmailFillPhase.reading =>
         'Read ${p!.read} of ${p.found} bank emails. Newest first, so this '
             'month is ready before the older ones.',
+      // Free (#576): the last 30 days, then new mail as it comes.
+      GmailFillPhase.done when !p!.fullHistory =>
+        p.found == 0
+            ? 'No bank emails in the last $freeMailFirstScanDays days. New '
+                  'ones will be read each time you open Pulse.'
+            : 'Read ${p.found} bank emails from the last '
+                  '$freeMailFirstScanDays days. New ones are read each time '
+                  'you open Pulse.',
       GmailFillPhase.done => switch ((p!.found, p.lookbackDone)) {
         (0, true) =>
           'No bank emails in the last 12 months. New ones will be read '
@@ -91,7 +102,8 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
     };
     final hasSome = p != null && (p.added + p.matched) > 0;
     // How far back the look-back has reached (#428), while it runs.
-    final back = p != null && p.running && p.lookbackDay != null
+    final back =
+        p != null && p.running && p.fullHistory && p.lookbackDay != null
         ? (p.lookbackDone
               ? 'Back 12 months'
               : 'Back to ${_month(p.lookbackDay)} so far, up to 12 months')
@@ -139,6 +151,15 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
                   style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
                 ),
               ],
+            ],
+            if (phase == GmailFillPhase.done && !p!.fullHistory) ...[
+              const SizedBox(height: Space.sm),
+              const PlusLine(
+                'Older emails, receipts from any shop and statements come '
+                'with Plus.',
+                key: Key('gmail_fill_plus'),
+                feature: PlusFeature.mailFullHistory,
+              ),
             ],
             if (p != null && (p.read > 0 || p.newCards.isNotEmpty)) ...[
               const SizedBox(height: Space.xl),

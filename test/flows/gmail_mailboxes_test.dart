@@ -16,6 +16,7 @@ import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/settings/connections_screen.dart';
 
 import '../qa/harness.dart' show loadRealFonts;
+import '../wealth_insurance/gmail_plans/plan_support.dart';
 import 'flow_harness.dart';
 
 /// Issue #216: "I signed in with the wrong email. My other email gets the
@@ -122,12 +123,14 @@ Future<_Repo> _pumpConnections(
   WidgetTester tester,
   List<EmailConnection> conns, {
   String? signIn = 'surya@pulse.app',
+  bool plus = true,
 }) async {
   PulseTheme.useGoogleFonts = false;
   final repo = _Repo(conns);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (plus) plusPlan(),
         repositoryProvider.overrideWithValue(repo),
         cloudAccessProvider.overrideWithValue(CloudAccess.ready),
         signedInEmailProvider.overrideWithValue(signIn),
@@ -201,6 +204,7 @@ void main() {
       final f = await Flow.open(
         now: dubai(2026, 12, 7, 9),
         overrides: [
+          plusPlan(),
           emailConnectionsProvider.overrideWith((ref) async => List.of(conns)),
           gmailFillServiceProvider.overrideWith(
             (ref) => GmailFillService(
