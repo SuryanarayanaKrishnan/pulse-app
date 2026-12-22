@@ -4,6 +4,9 @@ import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/pay_cycle.dart';
 import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
+import '../capture/providers.dart' show kvStoreProvider;
+import 'home_currency_providers.dart'
+    show HomeCurrencyController, homeCurrencyProvider;
 import '../core/packs/content_packs.dart';
 import '../core/engine/freshness.dart';
 import '../core/packs/card_news.dart';
@@ -575,12 +578,21 @@ final repositoryProvider = Provider<PulseRepository>((ref) {
     pipeline: pipeline,
     wealth: wealth,
     statementService: ref.watch(localStatementServiceProvider),
+    // Totals follow the home currency (#579): read from its own store, and a
+    // switch rebuilds the repository so every total is worked out again.
+    homeCurrency: _homeCurrencyReader(ref),
     // The demo household never talks to the server.
     shared: Env.useApi && _ownLedger(db)
         ? ApiPulseRepository(ref.watch(dioProvider))
         : null,
   );
 });
+
+Future<String?> Function() _homeCurrencyReader(Ref ref) {
+  ref.watch(homeCurrencyProvider);
+  final kv = ref.watch(kvStoreProvider);
+  return () => kv.read(HomeCurrencyController.storageKey);
+}
 
 /// Every capture that produced a new transaction, as it happens.
 final captureOutcomesProvider = StreamProvider<IngestOutcome>(

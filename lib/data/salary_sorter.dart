@@ -47,13 +47,14 @@ SalaryLanding? latestLanding(
 ) {
   Transaction? best;
   for (final t in txs) {
+    // In the home currency (#579); the floor stays the AED 500 it was.
     if (!t.isIncome ||
         t.refund ||
         t.excluded ||
-        t.currency != 'AED' ||
+        !t.inHome ||
         t.category.id != SpendCategory.salary.id ||
         t.id.startsWith('salary-plan-') ||
-        t.amount < 500) {
+        (t.currency == 'AED' && t.amount < 500)) {
       continue;
     }
     if (best == null || t.date.isAfter(best.date)) best = t;
@@ -70,7 +71,7 @@ SalaryLanding? latestLanding(
   if (!(today < next)) return null;
   return SalaryLanding(
     txId: best.id,
-    amountMinor: (best.amount * 100).round(),
+    amountMinor: (best.homeAmount! * 100).round(),
     on: on,
     nextPayday: next,
     key: period.key,

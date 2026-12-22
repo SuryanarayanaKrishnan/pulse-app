@@ -227,7 +227,26 @@ class Transaction {
     this.sources = const [],
     this.edited = false,
     this.categoryByYou = false,
+    this.homeCurrency = 'AED',
+    this.homeValue,
   });
+
+  /// The person's home currency (#579), the one every total is in. AED
+  /// unless they picked another, so a payment built without it reads exactly
+  /// as before.
+  final String homeCurrency;
+
+  /// [amount] in [homeCurrency], set by the repository when [currency] is not
+  /// the home currency and a rate exists. Null otherwise; read [homeAmount].
+  final double? homeValue;
+
+  /// [amount] in the home currency: [amount] itself when the payment is in
+  /// it, the converted figure when a rate exists, else null (the payment is
+  /// listed but cannot be added into any total).
+  double? get homeAmount => currency == homeCurrency ? amount : homeValue;
+
+  /// The payment can be added into home-currency totals.
+  bool get inHome => homeAmount != null;
 
   /// Every channel that saw this payment, as stored wire names
   /// (`email`, `sms`, `statement`, `import`...). More than one means dedupe
@@ -255,21 +274,29 @@ class Transaction {
   final String id;
   final String merchant;
 
-  /// The currency [amount] is in. Every total in the app is in AED, so a
-  /// payment in another currency is listed but is not added into them.
+  /// The currency [amount] is in. Every total in the app is in the home
+  /// currency ([homeCurrency]): a payment in another currency counts at its
+  /// converted [homeAmount], and one with no rate is listed but is not added
+  /// into them.
   final String currency;
 
-  /// Of a payment you split and paid for, what the others owe of it (AED).
+  /// Of a payment you split and paid for, what the others owe of it (in
+  /// [currency], like [amount]).
   final double othersShare;
 
-  /// What this payment adds to your spending: nothing unless it is in AED,
-  /// and only your own share when it was split. The one place that rule
-  /// lives, so the Budget tab, Home, "why this number" and the pace chart
-  /// cannot count the same payment differently.
+  /// What this payment adds to your spending, in the home currency: nothing
+  /// when it cannot be converted, and only your own share when it was split.
+  /// The one place that rule lives, so the Budget tab, Home, "why this
+  /// number" and the pace chart cannot count the same payment differently.
   double get spendAmount {
-    if (currency != 'AED') return 0;
-    if (refund) return -amount;
-    final mine = amount - othersShare;
+    final home = homeAmount;
+    if (home == null) return 0;
+    if (refund) return -home;
+    // The others' share in the home currency, in proportion to the payment.
+    final others = currency == homeCurrency
+        ? othersShare
+        : (amount == 0 ? 0.0 : othersShare * home / amount);
+    final mine = home - others;
     return mine < 0 ? 0 : mine;
   }
 
@@ -370,6 +397,11 @@ class Transaction {
     sources: sources,
     edited: edited ?? this.edited,
     categoryByYou: categoryByYou ?? this.categoryByYou,
+    homeCurrency: homeCurrency,
+    // A new amount moves the converted figure in proportion.
+    homeValue: homeValue == null || amount == null || this.amount == 0
+        ? homeValue
+        : homeValue! * amount / this.amount,
   );
 }
 

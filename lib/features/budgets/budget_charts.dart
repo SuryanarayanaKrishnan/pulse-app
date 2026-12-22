@@ -8,6 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../core/utils/app_clock.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 
 /// Income against spending by month, the savings that fall out of it, and
@@ -28,6 +29,9 @@ class CashflowSection extends ConsumerWidget {
     final end = cf.periodEnd ?? DateTime(now.year, now.month + 1, 0);
     final last = m.length - 1;
     final change = cf.projectedEndBalance - cf.balanceNow;
+    // In the home currency (#579); exactly Money.aed for AED.
+    final ccy = ref.watch(homeCurrencyProvider).code;
+    String money(num v) => Money.fmt(v, ccy, decimals: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -49,7 +53,7 @@ class CashflowSection extends ConsumerWidget {
             extra: (i) => [
               (
                 'Saved',
-                '${Money.aed(m[i].saved, decimals: false)} · ${(m[i].savingsRate * 100).round()}%',
+                '${money(m[i].saved)} · ${(m[i].savingsRate * 100).round()}%',
                 m[i].saved >= 0 ? c.positive : c.negative,
               ),
             ],
@@ -62,18 +66,18 @@ class CashflowSection extends ConsumerWidget {
               dense: true,
               title: 'Projected on ${DateFormat('d MMM').format(end)}',
               subtitle:
-                  'At this pace, after ${Money.aed(cf.committed, decimals: false)} of bills and card dues',
+                  'At this pace, after ${money(cf.committed)} of bills and card dues',
               trailing: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    Money.aed(cf.projectedEndBalance, decimals: false),
+                    money(cf.projectedEndBalance),
                     style: PulseTheme.amount(
                       cf.projectedEndBalance < 0 ? c.negative : c.textPrimary,
                     ),
                   ),
                   Text(
-                    '${change >= 0 ? '+' : '−'}${Money.aed(change.abs(), decimals: false)} from today',
+                    '${change >= 0 ? '+' : '−'}${money(change.abs())} from today',
                     style: context.tt.bodySmall,
                   ),
                 ],

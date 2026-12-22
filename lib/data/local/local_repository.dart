@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:material_ui/material_ui.dart' show Color, DateUtils;
 
 import '../card_util.dart' show formatRate;
+import '../../core/currency/home_currency.dart';
 import '../../core/engine/card_art.dart';
 import '../../core/engine/catalog.dart' show CatalogCard;
 import '../../core/engine/dates.dart';
@@ -64,6 +65,7 @@ import '../../core/engine/own_transfers.dart'
 import 'ids.dart';
 import 'emailed_statements.dart';
 import 'fx_rows.dart';
+import 'home_rows.dart';
 import 'ingest_pipeline.dart';
 import 'splits_store.dart';
 import 'split_share_store.dart' show SplitShareConfigStore;
@@ -129,7 +131,31 @@ class LocalPulseRepository
     DateTime Function()? clock,
     // Kept so callers compile; split groups no longer go to the server.
     bool Function()? cloudReady,
+    this.homeCurrency,
   }) : _clock = clock ?? AppClock.now;
+
+  /// Reads the person's home currency code (#579), from the same store as
+  /// `homeCurrencyProvider`. Null (or anything unreadable) means AED, which
+  /// is how the app worked before the choice existed.
+  final Future<String?> Function()? homeCurrency;
+
+  /// The home currency code: AED or INR.
+  Future<String> _home() async {
+    final read = homeCurrency;
+    if (read == null) return 'AED';
+    try {
+      return HomeCurrency.fromCode(await read()).code;
+    } on Object {
+      return 'AED';
+    }
+  }
+
+  /// The home currency and the rates to reach it; null for AED, where every
+  /// path below runs exactly as it did before the choice existed.
+  Future<_HomeFx?> _homeFx() async {
+    final code = await _home();
+    return code == 'AED' ? null : _HomeFx(code, await fxBook());
+  }
 
   /// Statement PDFs read on this device; without it uploads need the server.
   final LocalStatementService? statementService;
@@ -202,8 +228,13 @@ class LocalPulseRepository
     Map<String, AccountRow> accounts,
     Map<String, CategoryRow> cats, {
     int othersMinor = 0,
+    _HomeFx? home,
   }) {
     final income = t.direction == 'credit';
+    // In the home currency, when that is not AED and the row is not in it.
+    final homeRow = home == null || t.currency == home.code
+        ? null
+        : rowInHome(t, home.code, home.book);
     final acct = accounts[t.accountId];
     final norm = t.merchantNormalized?.trim() ?? '';
     final raw = t.merchantRaw?.trim() ?? '';
@@ -245,6 +276,10 @@ class LocalPulseRepository
       sources: _sourcesOf(t.sources),
       edited: t.tags.contains('"$userEditedTag"'),
       categoryByYou: t.tags.contains('"$editedCategoryTag"'),
+      homeCurrency: home?.code ?? 'AED',
+      homeValue: homeRow != null && homeRow.currency == home!.code
+          ? _aed(homeRow.amountMinor)
+          : null,
     );
   }
 
@@ -343,12 +378,20 @@ class LocalPulseRepository
   /// [rows] with split payments cut down to your own share, for budgets and
   /// category trends: a AED 120 dinner split in two counts as AED 60 spent.
   /// The payment itself (and cash flow) keep the real amount.
-  Future<List<TxRow>> _netOfSplits(List<TxRow> rows) async {
+  ///
+  /// With [home] (a home currency other than AED) the rows are already in it
+  /// and the others' share (kept in AED) is converted to match.
+  Future<List<TxRow>> _netOfSplits(List<TxRow> rows, [_HomeFx? home]) async {
     final back = await _splits.othersShareByTransaction();
     return [
       for (final t in rows)
-        if (back[t.id] case final b?)
-          t.copyWith(amountMinor: (t.amountMinor - b).clamp(0, t.amountMinor))
+        if (back[t.id] case final aedShare?)
+          t.copyWith(
+            amountMinor: (t.amountMinor - _othersIn(aedShare, t, home)).clamp(
+              0,
+              t.amountMinor,
+            ),
+          )
         else if (_isRefund(t))
           // A refund gives the money back to the category it was spent in:
           // counted as negative spend, so AED 120 spent and AED 120 refunded
@@ -357,6 +400,25 @@ class LocalPulseRepository
         else
           t,
     ];
+  }
+
+  /// [rows] (as loaded, in AED) in the home currency; the same list for AED.
+  List<TxRow> _toHome(List<TxRow> rows, _HomeFx? home) =>
+      home == null ? rows : rowsInHome(rows, home.code, home.book);
+
+  /// A split's others' share (AED minor) in [t]'s currency, when [t] was put
+  /// in the home currency; unchanged for AED.
+  int _othersIn(int aedShare, TxRow t, _HomeFx? home) {
+    if (home == null || t.currency != home.code) return aedShare;
+    return aedMinorInHome(aedShare, home.code, home.book) ?? aedShare;
+  }
+
+  /// An AED figure (a balance, a card due) in the home currency; unchanged
+  /// for AED. With no rate it stays as it is.
+  double _aedIn(double aed, _HomeFx? home) {
+    if (home == null) return aed;
+    final rate = home.book.fxTo('AED', home.code);
+    return rate == null ? aed : aed * rate;
   }
 
   bool _isRefund(TxRow t) =>
@@ -387,15 +449,16 @@ class LocalPulseRepository
 
   @override
   Future<List<Transaction>> transactions() async {
-    final (rows, accounts, cats, back) = await (
+    final (rows, accounts, cats, back, home) = await (
       _txRows(),
       _accountMap(),
       _categoryMap(),
       _splits.othersShareByTransaction(),
+      _homeFx(),
     ).wait;
     return [
       for (final t in rows)
-        _toTx(t, accounts, cats, othersMinor: back[t.id] ?? 0),
+        _toTx(t, accounts, cats, othersMinor: back[t.id] ?? 0, home: home),
     ];
   }
 
@@ -422,17 +485,18 @@ class LocalPulseRepository
             (t.postedAt.equals(at) & t.id.isSmallerThanValue(id)),
       );
     }
-    final (rows, accounts, cats) = await (
+    final (rows, accounts, cats, home) = await (
       q.get(),
       _accountMap(),
       _categoryMap(),
+      _homeFx(),
     ).wait;
     final page = await _inAed(rows.take(limit).toList());
     final next = rows.length > limit
         ? '${page.last.postedAt.toUtc().millisecondsSinceEpoch}|${page.last.id}'
         : null;
     return TxPage([
-      for (final t in page) _toTx(t, accounts, cats),
+      for (final t in page) _toTx(t, accounts, cats, home: home),
     ], nextCursor: next);
   }
 
@@ -1202,12 +1266,14 @@ class LocalPulseRepository
               )
               ..limit(1))
             .getSingleOrNull();
+    // The salary you typed is in your home currency (#579).
+    final home = await _home();
     if (real != null) {
       if (plan != null && plan.deletedAt == null)
         await deleteTransaction(planId);
       if (real.amountMinor != s.amountMinor &&
           real.amountMinor >= 50000 &&
-          real.currency == 'AED') {
+          real.currency == home) {
         // The real credit is one payday's pay: frequency and employer stay.
         await db.putSetting(
           _salaryKey,
@@ -1232,6 +1298,7 @@ class LocalPulseRepository
             // Pay that is not monthly is projected as its monthly figure
             // (the budget month is unchanged).
             amountMinor: s.monthlyMinor,
+            currency: home == 'AED' ? const Value.absent() : Value(home),
             direction: 'credit',
             categoryId: Value(await _categoryId(SpendCategory.salary)),
             merchantRaw: Value(s.employer ?? 'Salary'),
@@ -1511,8 +1578,14 @@ class LocalPulseRepository
     };
   }
 
-  bool _countsAsSpend(TxRow t, Map<String, CategoryRow> cats) {
-    if (t.direction != 'debit' || t.excludeFromBudget || t.currency != 'AED')
+  /// [home] is the home currency code; a row not in it (no rate) is left
+  /// out, as a foreign row always was.
+  bool _countsAsSpend(
+    TxRow t,
+    Map<String, CategoryRow> cats, [
+    String home = 'AED',
+  ]) {
+    if (t.direction != 'debit' || t.excludeFromBudget || t.currency != home)
       return false;
     final kind = cats[t.categoryId]?.kind ?? 'expense';
     return kind == 'expense';
@@ -1536,8 +1609,11 @@ class LocalPulseRepository
       today.month - 6,
       1,
     ).subtract(const Duration(days: 1));
+    // Every row in the home currency (#579); for AED nothing changes.
+    final home = await _homeFx();
+    final homeCode = home?.code ?? 'AED';
     final (rows, accounts, cats, budgets) = await (
-      _txRows(since: since).then(_netOfSplits),
+      _txRows(since: since).then((r) => _netOfSplits(_toHome(r, home), home)),
       _accountMap(),
       _categoryMap(),
       db.select(db.budgets).get(),
@@ -1548,7 +1624,7 @@ class LocalPulseRepository
     ];
     final spend = [
       for (final t in thisMonth)
-        if (_countsAsSpend(t, cats)) t,
+        if (_countsAsSpend(t, cats, homeCode)) t,
     ];
     final spentByCat = <String, int>{};
     for (final t in spend) {
@@ -1581,7 +1657,7 @@ class LocalPulseRepository
       final key = back.key;
       var s = 0;
       for (final t in rows) {
-        if (_countsAsSpend(t, cats) &&
+        if (_countsAsSpend(t, cats, homeCode) &&
             cycleKeyFor(toDubaiDate(t.postedAt), payday) == key) {
           s += t.amountMinor;
         }
@@ -1601,7 +1677,7 @@ class LocalPulseRepository
     final byCard = <String, double>{}, byAccount = <String, double>{};
     final sourceLabels = <String, String>{};
     for (final t in spend) {
-      final tx = _toTx(t, accounts, cats);
+      final tx = _toTx(t, accounts, cats, home: home);
       final cur = byMerchant[tx.merchant];
       byMerchant[tx.merchant] = (
         cur?.$1 ?? tx.category,
@@ -3397,25 +3473,39 @@ class LocalPulseRepository
       today.month - 6,
       1,
     ).subtract(const Duration(days: 1));
-    final (rows, accounts, cats, cash, back) = await (
-      _txRows(since: since),
+    // Every figure in the home currency (#579); for AED nothing changes.
+    final home = await _homeFx();
+    final homeCode = home?.code ?? 'AED';
+    final (rows, accounts, cats, aedCash, back) = await (
+      _txRows(since: since).then((r) => _toHome(r, home)),
       _accountMap(),
       _categoryMap(),
       _cash(),
       _splits.othersShareByTransaction(),
     ).wait;
+    final cash = _aedIn(aedCash, home);
     // A split payment counts as your own share here too, the same as the
     // Budget tab; the friend's part is money they owe you, not your spending.
     final domain = [
       for (final t in rows)
-        if (t.currency == 'AED')
-          _toTx(t, accounts, cats, othersMinor: back[t.id] ?? 0),
+        if (t.currency == homeCode)
+          _toTx(
+            t,
+            accounts,
+            cats,
+            othersMinor: _othersIn(back[t.id] ?? 0, t, home),
+            home: home,
+          ),
     ];
     final months = cashflowFromTransactions(domain, now: now, payday: payday);
     final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
-    final dues = (await _dueBefore(end))
-        .fold<double>(0, (a, c) => a + c.totalDue);
-    final bills = _aed(await _billsLeft(rows, until: cycle.end));
+    final dues = _aedIn(
+      (await _dueBefore(end)).fold<double>(0, (a, c) => a + c.totalDue),
+      home,
+    );
+    final bills = _aed(
+      await _billsLeft(rows, until: cycle.end, home: homeCode),
+    );
     final committed = dues + bills;
     return Cashflow(
       months: months,
@@ -3440,8 +3530,9 @@ class LocalPulseRepository
       today.month - 5,
       1,
     ).subtract(const Duration(days: 1));
+    final home = await _homeFx();
     final (rows, cats) = await (
-      _txRows(since: since).then(_netOfSplits),
+      _txRows(since: since).then((r) => _netOfSplits(_toHome(r, home), home)),
       _categoryMap(),
     ).wait;
     final monthIdx = [
@@ -3449,7 +3540,7 @@ class LocalPulseRepository
     ];
     final by = <String, List<double>>{};
     for (final t in rows) {
-      if (!_countsAsSpend(t, cats)) continue;
+      if (!_countsAsSpend(t, cats, home?.code ?? 'AED')) continue;
       final d = toDubaiDate(t.postedAt);
       final i = monthIdx.indexOf(d.year * 12 + d.month - 1);
       if (i < 0) continue;
@@ -3466,8 +3557,13 @@ class LocalPulseRepository
     ], series.take(6).toList());
   }
 
-  /// Known recurring payments still to come before month end.
-  Future<int> _billsLeft(List<TxRow> rows, {CalDate? until}) async {
+  /// Known recurring payments still to come before month end, from [rows]
+  /// in the [home] currency.
+  Future<int> _billsLeft(
+    List<TxRow> rows, {
+    CalDate? until,
+    String home = 'AED',
+  }) async {
     final today = _today;
     final dismissed = {
       for (final r in await db.select(db.recurringChoices).get())
@@ -3475,7 +3571,7 @@ class LocalPulseRepository
     };
     final charges = [
       for (final t in rows)
-        if (t.direction == 'debit' && t.currency == 'AED')
+        if (t.direction == 'debit' && t.currency == home)
           if (merchantKey(t.merchantNormalized ?? t.merchantRaw)
               case final key?)
             recurring.Charge(
@@ -3535,14 +3631,20 @@ class LocalPulseRepository
     final cycle = info.on(today);
     final end = DateTime(cycle.end.year, cycle.end.month, cycle.end.day);
     final since = DateTime.utc(today.year - 1, today.month, 1);
-    final (budget, cash, dues, rows, goals) = await (
+    // In the home currency (#579), like the budget it reads.
+    final home = await _homeFx();
+    final (budget, aedCash, aedDues, rows, goals) = await (
       budgetOverview(),
       _cash(),
       _dueBefore(end),
-      _txRows(since: since),
+      _txRows(since: since).then((r) => _toHome(r, home)),
       _goalReserve(),
     ).wait;
-    final bills = _aed(await _billsLeft(rows, until: cycle.end));
+    final cash = _aedIn(aedCash, home);
+    final dues = [for (final c in aedDues) _aedIn(c.totalDue, home)];
+    final bills = _aed(
+      await _billsLeft(rows, until: cycle.end, home: home?.code ?? 'AED'),
+    );
     return computeSafeToSpend(
       nextPayday: info.isCalendar
           ? null
@@ -3555,7 +3657,7 @@ class LocalPulseRepository
       // Without budgets only the cash limit applies.
       budgetLeft: budget.planned > 0 ? budget.remaining : double.infinity,
       bills: bills,
-      cardDues: dues.fold<double>(0, (a, c) => a + c.totalDue),
+      cardDues: dues.fold<double>(0, (a, d) => a + d),
       goals: _aed(totalReserved(goals)),
       daysLeft: budget.daysLeft,
       goalLines: [
@@ -4164,4 +4266,11 @@ class RewardMomentData {
   final RewardCap? cap;
   final String? nudge;
   final CardCheck? check;
+}
+
+/// The home currency (when it is not AED) and the rates to reach it (#579).
+class _HomeFx {
+  const _HomeFx(this.code, this.book);
+  final String code;
+  final PriceBook book;
 }

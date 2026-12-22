@@ -19,6 +19,8 @@ library;
 
 import 'dart:math' as math;
 
+import '../utils/money.dart';
+
 /// How many completed months are looked at.
 const overrunLookback = 5;
 
@@ -396,12 +398,23 @@ String aedWhole(int minor) {
   return 'AED $b';
 }
 
+/// [minor] in whole units of the home [currency] (#579): exactly [aedWhole]
+/// for AED, "₹1,23,456" for rupees.
+String homeWhole(int minor, [String currency = 'AED']) =>
+    currency.toUpperCase() == 'AED'
+    ? aedWhole(minor)
+    : Money.fmt(minor / 100, currency, decimals: false);
+
 /// "Dining is AED 340 over".
-String overrunTitle(CategoryOverrun o, String label) =>
-    '$label is ${aedWhole(o.overMinor)} over';
+String overrunTitle(
+  CategoryOverrun o,
+  String label, {
+  String currency = 'AED',
+}) => '$label is ${homeWhole(o.overMinor, currency)} over';
 
 /// One plain sentence on why this is labelled the way it is.
-String overrunSentence(CategoryOverrun o) {
+String overrunSentence(CategoryOverrun o, {String currency = 'AED'}) {
+  String aedWhole(int minor) => homeWhole(minor, currency);
   final top = o.largest;
   final one = top == null
       ? null
@@ -437,10 +450,16 @@ const overrunCaveat =
     'Estimates from your past spending, to help you plan. You decide the budget; nothing changes unless you tap.';
 
 /// "Raise to AED 1,200".
-String raiseLabel(int ceilingMinor) => 'Raise to ${aedWhole(ceilingMinor)}';
+String raiseLabel(int ceilingMinor, {String currency = 'AED'}) =>
+    'Raise to ${homeWhole(ceilingMinor, currency)}';
 
 /// Where the extra would come from, in a sentence. [labelOf] names a category.
-String fundingSentence(FundingHint h, String Function(String id) labelOf) {
+String fundingSentence(
+  FundingHint h,
+  String Function(String id) labelOf, {
+  String currency = 'AED',
+}) {
+  String aedWhole(int minor) => homeWhole(minor, currency);
   if (h.sources.isEmpty) {
     return 'Your other flexible categories have nothing spare this month, so the extra would come out of what you save.';
   }

@@ -11,6 +11,7 @@ import '../../../core/utils/text_scale.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/card_util.dart';
 import '../../../data/insights.dart' show SafeToSpend;
+import '../../../data/home_currency_providers.dart';
 import '../../../data/models.dart';
 import '../../../core/utils/app_clock.dart';
 import '../../../data/providers.dart';
@@ -527,9 +528,12 @@ class _BudgetTile extends ConsumerWidget {
     if (b == null || b.planned <= 0) return const SizedBox.shrink();
     final over = b.spent > b.planned;
     final tone = over ? c.negative : (b.progress > 0.85 ? c.warning : c.accent);
+    // In the home currency (#579); exactly Money.aed for AED.
+    final ccy = ref.watch(homeCurrencyProvider).code;
+    String money(num v) => Money.fmt(v, ccy, decimals: false);
     final left = over
-        ? '${Money.aed(b.spent - b.planned, decimals: false)} over'
-        : '${Money.aed(b.remaining, decimals: false)} left';
+        ? '${money(b.spent - b.planned)} over'
+        : '${money(b.remaining)} left';
     void open() => context.go(Routes.budget);
     if (compact) {
       return _compactRow(
@@ -565,7 +569,7 @@ class _BudgetTile extends ConsumerWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: () => showWhySpent(context, b.spent),
                     child: Text(
-                      Money.aed(b.spent, decimals: false),
+                      money(b.spent),
                       style: PulseTheme.amount(c.textPrimary, size: 24),
                     ),
                   ),
@@ -573,7 +577,7 @@ class _BudgetTile extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       // "AED" and the number stay on one line.
-                      'of ${Money.aed(b.planned, decimals: false).replaceFirst(' ', '\u00A0')}',
+                      'of ${money(b.planned).replaceFirst(' ', '\u00A0')}',
                       style: context.tt.bodyMedium,
                     ),
                   ),

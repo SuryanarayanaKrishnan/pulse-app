@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart'
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/source/payment_source_provider.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/spreadsheet_export.dart';
 
@@ -31,12 +32,20 @@ Future<void> exportSpreadsheet(
     ).wait;
     // Account names by the one resolver the screens use (#512).
     final sources = SourceBook(cards: cards, banks: banks, plans: plans);
+    // Headings name the home currency the figures are in (#579).
+    final currency = ref.read(homeCurrencyProvider).code;
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
     final List<XFile> files;
     if (format == ExportFormat.xlsx) {
       files = [
         XFile.fromData(
-          SpreadsheetExport.xlsx(plan, cats, txs, sources: sources),
+          SpreadsheetExport.xlsx(
+            plan,
+            cats,
+            txs,
+            sources: sources,
+            currency: currency,
+          ),
           mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           name: 'pulse-$stamp.xlsx',
         ),
@@ -45,12 +54,20 @@ Future<void> exportSpreadsheet(
       Uint8List utf8Bytes(String s) => Uint8List.fromList(utf8.encode(s));
       files = [
         XFile.fromData(
-          utf8Bytes(SpreadsheetExport.budgetCsv(plan, cats)),
+          utf8Bytes(
+            SpreadsheetExport.budgetCsv(plan, cats, currency: currency),
+          ),
           mimeType: 'text/csv',
           name: 'pulse-budget-$stamp.csv',
         ),
         XFile.fromData(
-          utf8Bytes(SpreadsheetExport.transactionsCsv(txs, sources: sources)),
+          utf8Bytes(
+            SpreadsheetExport.transactionsCsv(
+              txs,
+              sources: sources,
+              currency: currency,
+            ),
+          ),
           mimeType: 'text/csv',
           name: 'pulse-transactions-$stamp.csv',
         ),

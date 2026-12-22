@@ -37,9 +37,10 @@ Evidence evidenceOf(Transaction t) => switch (t.source) {
 
 /// A payment that counts toward Spent (same rule the Budget uses): money out
 /// (or a refund, which takes it back off), not hidden, not a move between
-/// your own accounts, an expense category.
+/// your own accounts, an expense category, and in the home currency or
+/// convertible to it (#579).
 bool countsAsSpend(Transaction t) =>
-    t.currency == 'AED' &&
+    t.inHome &&
     (!t.isIncome || t.refund) &&
     !t.excluded &&
     !t.isOwnTransfer &&
@@ -50,7 +51,7 @@ class WhyLine {
   const WhyLine(this.tx, this.amount, {this.overCap = false});
   final Transaction tx;
 
-  /// What this payment adds to the figure (AED).
+  /// What this payment adds to the figure, in [WhyBreakdown.unit].
   final double amount;
 
   /// A cap working only: the cap was already full when this one came, so it
@@ -155,6 +156,8 @@ WhyBreakdown whySpent(
   return WhyBreakdown(
     title: categoryLabel ?? 'Spent this month',
     total: total,
+    // The home currency (#579): every line's spendAmount is in it.
+    unit: all.isEmpty ? 'AED' : all.first.homeCurrency,
     lines: _newestFirst(lines),
     note:
         'Card and account payments this month, not your own transfers or '
@@ -170,7 +173,10 @@ WhyBreakdown whyCap(List<Transaction> all, CardCapStatus card, CapMeter m) {
   final rate = m.rate;
   final picked = <Transaction>[];
   for (final t in all) {
-    if (!cards.contains(t.cardId) || !countsAsSpend(t)) continue;
+    // Card caps count in the card's own billing currency (AED), whatever the
+    // home currency is (#581).
+    if (!cards.contains(t.cardId) || t.currency != 'AED' || !countsAsSpend(t))
+      continue;
     final d = toDubaiDate(t.date);
     if (d < card.cycleStart || d > card.cycleEnd) continue;
     if (!m.isTotal && !m.categories.contains(_slug(t.category.id))) continue;
