@@ -30,7 +30,8 @@ class MoveSource {
 
 /// Opens Move money. [scope] says whose budget it is: Mine, or the Joint
 /// limits. [to] pre-selects the receiving category, [suggestMinor] the amount
-/// (the overspend being covered). Shows an Undo bar when done.
+/// (the overspend being covered). [currency] is the one the amounts are
+/// kept in (the home currency unless given). Shows an Undo bar when done.
 Future<void> showMoveMoney(
   BuildContext context,
   WidgetRef ref, {
@@ -41,10 +42,11 @@ Future<void> showMoveMoney(
   String? to,
   int? suggestMinor,
   VoidCallback? onChanged,
+  String? currency,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final svc = ref.read(budgetPlanServiceProvider);
-  final ccy = ref.read(homeCurrencyProvider).code;
+  final ccy = currency ?? ref.read(homeCurrencyProvider).code;
   final move = await showPulseSheet<BudgetMove>(
     context,
     builder: (_) => MoveMoneySheet(
@@ -54,6 +56,7 @@ Future<void> showMoveMoney(
       targets: targets,
       to: to,
       suggestMinor: suggestMinor,
+      currency: currency,
     ),
   );
   if (move == null) return;
@@ -85,7 +88,13 @@ class MoveMoneySheet extends ConsumerStatefulWidget {
     required this.targets,
     this.to,
     this.suggestMinor,
+    this.currency,
   });
+
+  /// The currency the amounts are kept in: the home currency for your own
+  /// budget, AED for the household's joint limits (shared between phones,
+  /// #639).
+  final String? currency;
   final DateTime month;
   final MoveScope scope;
   final List<MoveSource> sources;
@@ -242,7 +251,7 @@ class _MoveState extends ConsumerState<MoveMoneySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final ccy = ref.watch(homeCurrencyProvider).code;
+    final ccy = widget.currency ?? ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final src = _source;
     final ready = _from != null && _to != null && _minor != null;

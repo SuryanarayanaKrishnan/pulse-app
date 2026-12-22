@@ -139,10 +139,12 @@ class ClaimsScreen extends ConsumerWidget {
         ],
       ),
       body: p == null
-          ? const EmptyState(
-              icon: Icons.receipt_long_outlined,
-              title: 'Policy not found',
-              message: 'It may have been deleted.',
+          ? const SingleChildScrollView(
+              child: EmptyState(
+                icon: Icons.receipt_long_outlined,
+                title: 'Policy not found',
+                message: 'It may have been deleted.',
+              ),
             )
           : ListView(
               padding: const EdgeInsets.only(bottom: 60),

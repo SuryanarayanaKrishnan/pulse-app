@@ -22,6 +22,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
 import '../../household/household_providers.dart';
+import '../household/joint_views.dart' show JointMoney;
 import 'treemap_view.dart';
 
 enum ReportView { category, member }
@@ -94,6 +95,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       before = spendByCategory(all, range.previous);
     } else if (joint != null) {
       DateTime utc(CalDate d) => DateTime.utc(d.year, d.month, d.day);
+      // Shared payments are kept in AED; shown in the home currency (#639).
+      final jm = JointMoney(ref.watch(homeMoneyProvider));
       List<SpendSlice> memberSlices(ReportRange r) => [
         for (final m in hh.spendByMember(
           joint.txs,
@@ -102,17 +105,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           me: joint.me,
           shareMine: joint.shareMine,
         ))
-          SpendSlice(m.owner, m.spentMinor, m.count),
+          SpendSlice(m.owner, jm.minor(m.spentMinor), m.count),
       ];
       slices = memberSlices(range);
       before = memberSlices(range.previous);
       labelOf = joint.nameOf;
     }
     final shown = view == ReportView.category ? foldSmall(slices) : slices;
-    // Spending by category is in the home currency (#583). The household's
-    // shared payments are kept in AED, so the member view stays in AED.
+    // Spending by category is in the home currency (#583), and so is the
+    // member view: the household's shared payments, kept in AED, are
+    // converted (#639; AED when there is no rate).
     final ccy = view == ReportView.member
-        ? 'AED'
+        ? JointMoney(ref.watch(homeMoneyProvider)).currency
         : ref.watch(homeCurrencyProvider).code;
     final total = slices.fold(0, (a, s) => a + s.totalMinor);
     final prevTotal = before.fold(0, (a, s) => a + s.totalMinor);

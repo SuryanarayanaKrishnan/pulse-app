@@ -57,6 +57,19 @@ IconData _schemeIcon(RetirementScheme s) => switch (s) {
   _ => Icons.savings_outlined,
 };
 
+/// Schemes whose form asks what you put in each year (#637): the ones that
+/// grow, and NPS, whose own contribution fills 80CCD(1B).
+bool _takesContribution(RetirementScheme s) =>
+    retirementGrows(s) || s == RetirementScheme.nps;
+
+/// The yearly contribution field's words (#637). EPF counts only the
+/// employee's own share toward 80C.
+String retirementContributionLabel(RetirementScheme s) => switch (s) {
+  RetirementScheme.epf => 'Your own share each year',
+  RetirementScheme.nps => 'You put in each year',
+  _ => 'You add each year',
+};
+
 /// "₹1,25,000" or "AED 125,000" for a minor-unit amount in [currency]:
 /// rupees with the rupee sign and lakh grouping, like every other page
 /// (#622).
@@ -303,9 +316,10 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
   bool get _valid =>
       _balanceMinor != null &&
       _balanceOn != null &&
-      // The rate and contribution fields only show for a scheme that grows.
-      (!retirementGrows(_scheme) ||
-          (_rateError == null && _contributionError == null));
+      // The rate field only shows for a scheme that grows, the yearly
+      // contribution also for NPS (#637).
+      (!retirementGrows(_scheme) || _rateError == null) &&
+      (!_takesContribution(_scheme) || _contributionError == null);
 
   RetirementMeta _meta() {
     final details = {...?_old?.details}..remove('tier');
@@ -320,7 +334,10 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
       openedOn: _openedOn,
       balanceMinor: _balanceMinor!,
       balanceOn: _balanceOn!,
-      yearlyContributionMinor: parseMinor(_contribution.text),
+      // Only kept where the form asks for it (#637).
+      yearlyContributionMinor: _takesContribution(_scheme)
+          ? parseMinor(_contribution.text)
+          : null,
       rateBps: rate,
       rateOn: rate == null ? null : _rateOn,
       maturesOn: _scheme == RetirementScheme.ppf && _openedOn != null
@@ -513,6 +530,8 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
             title: 'More details',
             summary: grows
                 ? 'Rate, yearly contribution, dates'
+                : _takesContribution(_scheme)
+                ? 'Yearly contribution, provider, dates'
                 : 'Provider, dates',
             initiallyExpanded: hasMore,
             children: [
@@ -535,7 +554,7 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
               ),
               const SizedBox(height: Space.md),
               _dateButton('Opened', _openedOn, (d) => _openedOn = d),
-              if (grows) ...[
+              if (_takesContribution(_scheme)) ...[
                 const SizedBox(height: Space.md),
                 TextField(
                   key: const Key('retirement-contribution'),
@@ -544,7 +563,7 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
                     decimal: true,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'You add each year',
+                    hintText: retirementContributionLabel(_scheme),
                     prefixIcon: CurrencyPrefix(_currency),
                     prefixIconConstraints: kCurrencyPrefixConstraints,
                     errorText: _contributionError,
@@ -552,6 +571,16 @@ class _AddRetirementSheetState extends ConsumerState<AddRetirementSheet> {
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
+                if (_scheme == RetirementScheme.nps)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xs),
+                    child: Text(
+                      'What you put in yourself in a year. It fills 80CCD(1B) in the India tax view.',
+                      style: context.tt.bodySmall,
+                    ),
+                  ),
+              ],
+              if (grows) ...[
                 const SizedBox(height: Space.md),
                 TextField(
                   key: const Key('retirement-rate'),
@@ -778,7 +807,7 @@ class _DetailBody extends ConsumerWidget {
               if (m.yearlyContributionMinor != null)
                 _kv(
                   context,
-                  'You add each year',
+                  retirementContributionLabel(m.scheme),
                   money(m.yearlyContributionMinor!),
                 ),
               if (m.rateBps != null)

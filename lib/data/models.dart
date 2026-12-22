@@ -248,6 +248,39 @@ class Transaction {
   /// The payment can be added into home-currency totals.
   bool get inHome => homeAmount != null;
 
+  /// What this payment was charged, in the currency it was charged in
+  /// (#635). The ledger hands rows over converted to AED for the card
+  /// engines ([currency] and [amount] are then the AED figure), with the
+  /// original kept in [foreign]; this reads the original back. Unsigned,
+  /// like [amount].
+  String get chargedCurrency => foreign?.currency ?? currency;
+
+  /// The amount of [chargedCurrency] that was charged (see there).
+  double get chargedAmount => foreign?.amount ?? amount;
+
+  /// The currency one payment is shown in, on every screen that shows a
+  /// single payment (rows, its detail, the edit sheet, review, search):
+  /// what was charged ([chargedCurrency]). With home currency AED it is
+  /// [currency], the figure the app always showed (AED cards bill in AED),
+  /// so an AED home reads exactly as before. Totals never use it: they add
+  /// [homeAmount].
+  String get shownCurrency =>
+      homeCurrency == 'AED' ? currency : chargedCurrency;
+
+  /// The amount in [shownCurrency], unsigned like [amount].
+  double get shownAmount => homeCurrency == 'AED' ? amount : chargedAmount;
+
+  /// [shownAmount] signed like [signed].
+  double get shownSigned => isIncome ? shownAmount : -shownAmount;
+
+  /// Of a split payment, what the others owe, in [shownCurrency] (in
+  /// proportion when the payment is shown in another currency than
+  /// [currency]).
+  double get shownOthersShare {
+    if (shownCurrency == currency || amount == 0) return othersShare;
+    return othersShare * shownAmount / amount;
+  }
+
   /// Every channel that saw this payment, as stored wire names
   /// (`email`, `sms`, `statement`, `import`...). More than one means dedupe
   /// merged them into this single row. Empty when the repository does not
@@ -367,7 +400,9 @@ class Transaction {
     bool? edited,
     bool? categoryByYou,
 
-    /// Drops [foreign] and makes the payment AED (its amount was typed in AED).
+    /// Drops [foreign] and makes the payment one in the home currency: its
+    /// new amount was typed in the home currency (the edit sheet saves it
+    /// so, #580). For AED home that is AED, as before (#635).
     bool clearForeign = false,
   }) => Transaction(
     id: id,
@@ -390,16 +425,26 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
-    currency: clearForeign ? 'AED' : currency,
-    othersShare: othersShare,
+    currency: clearForeign ? homeCurrency : currency,
+    // Moved to the home currency: the others keep the same part of it.
+    othersShare:
+        clearForeign &&
+            currency != homeCurrency &&
+            amount != null &&
+            this.amount != 0
+        ? othersShare * amount / this.amount
+        : othersShare,
     foreign: clearForeign ? null : foreign,
     refund: refund,
     sources: sources,
     edited: edited ?? this.edited,
     categoryByYou: categoryByYou ?? this.categoryByYou,
     homeCurrency: homeCurrency,
-    // A new amount moves the converted figure in proportion.
-    homeValue: homeValue == null || amount == null || this.amount == 0
+    // A new amount moves the converted figure in proportion. A payment now
+    // in the home currency needs none ([homeAmount] is its amount).
+    homeValue: clearForeign
+        ? null
+        : homeValue == null || amount == null || this.amount == 0
         ? homeValue
         : homeValue! * amount / this.amount,
   );

@@ -780,27 +780,35 @@ Future<AssistantTurn?> _quickAnswer(
         r"\b(not|isn'?t|stop|cancel|ignore|pause|remove|delete|rename|mark|is a)\b",
       ).hasMatch(t)) {
     q.step('Looking at your subscriptions');
-    final r = await q.propose('list_subscriptions', const {});
-    final text = (r?.say ?? '')
-        .replaceAllMapped(
-          RegExp(r'(\d{4})-(\d{2})-(\d{2})'),
-          (m) => _date(
-            DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)),
-          ),
-        )
-        .replaceAll('[priceRise]', '(price went up)')
-        .replaceAll('[trialEnding]', '(free trial ending)')
-        .replaceAll('[unused]', '(not used lately)')
-        .replaceAll(RegExp(r'\[\w+\]'), '')
-        .replaceAll('; ', '\n');
+    await q.propose('list_subscriptions', const {});
     final subs = await env.services.subscriptions();
+    // Each amount in the home currency with its symbol, as on the
+    // Subscriptions screen and the card below (#583, #634).
+    String flagWords(String f) => switch (f) {
+      'priceRise' => ' (price went up)',
+      'trialEnding' => ' (free trial ending)',
+      'unused' => ' (not used lately)',
+      _ => '',
+    };
+    String next(String iso) {
+      final on = DateTime.tryParse(iso);
+      return on == null ? '' : ', next ${_date(on)}';
+    }
+
+    final text = [
+      for (final s in subs)
+        '${s.merchant} ${askMinor(s.amountMinor)} '
+            '${s.cadence.replaceAll('_', ' ')}${next(s.nextOn)}'
+            '${s.flags.map(flagWords).join()}'
+            '${s.confirmed ? ' (confirmed)' : ''}',
+    ].join('\n');
     final book = await q.mail();
     final fromMail = {
       for (final s in subs)
         if (book.renewalFor(s.merchant, s.key) != null) s.key,
     };
     return AssistantTurn(
-      text.isEmpty || text.startsWith('no ')
+      text.isEmpty
           ? 'I have not found any subscriptions yet.'
           : 'Your subscriptions: $text',
       const [],

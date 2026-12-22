@@ -216,10 +216,12 @@ class PolicyDetailScreen extends ConsumerWidget {
       body: p == null
           ? (async.isLoading
                 ? const SkeletonList(rows: 3)
-                : const EmptyState(
-                    icon: Icons.shield_outlined,
-                    title: 'Policy not found',
-                    message: 'It may have been deleted.',
+                : const SingleChildScrollView(
+                    child: EmptyState(
+                      icon: Icons.shield_outlined,
+                      title: 'Policy not found',
+                      message: 'It may have been deleted.',
+                    ),
                   ))
           : ListView(
               padding: const EdgeInsets.only(bottom: 60),

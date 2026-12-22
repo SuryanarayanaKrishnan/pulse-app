@@ -223,12 +223,6 @@ void main() {
         });
         await shutDown(tester);
       },
-      // Found by this work (#556), not fixed here (demo_bar.dart is not in
-      // this workstream): at 2x text on a 390 pt phone the demo bar's Row
-      // (lib/features/demo/demo_bar.dart:67, "Demo" + line + "Start with my
-      // money") overflows by 26 px on the right, on the first frame. With
-      // that one error set aside, every step below passes at 2x in dark.
-      skip: scale > 1,
     );
   }
 }

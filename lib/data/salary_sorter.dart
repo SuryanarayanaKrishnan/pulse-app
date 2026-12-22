@@ -13,6 +13,7 @@ import '../core/source/payment_source_provider.dart'
     show instalmentPlansProvider;
 import '../household/household_providers.dart' show jointDataProvider;
 import 'models.dart';
+import 'home_currency_providers.dart';
 import 'providers.dart';
 import 'recurring_providers.dart';
 
@@ -193,6 +194,11 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
       .catchError((_) => null);
   final from = landing.on.addDays(-3);
   bool inWindow(CalDate d) => !(d < from) && d < landing.nextPayday;
+  // The salary and goals are in the home currency; household bill shares,
+  // Tabby instalments and card dues are kept in AED, so they are converted
+  // to match (#639). The same figures for AED.
+  final hm = ref.watch(homeMoneyProvider);
+  int home(int aedMinor) => hm.minorFrom(aedMinor, 'AED') ?? aedMinor;
 
   final bills = <DueInput>[];
   for (
@@ -209,7 +215,12 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
       bills: [
         if (joint != null)
           for (final b in joint.bills)
-            BillInput(b.id, b.name, b.dueDay, billShares(b)[joint.me] ?? 0),
+            BillInput(
+              b.id,
+              b.name,
+              b.dueDay,
+              home(billShares(b)[joint.me] ?? 0),
+            ),
       ],
     );
     for (final i in month.items) {
@@ -229,7 +240,7 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
           'tabby:${p.id}:$n',
           'Tabby · ${p.merchant} (${n + 1} of ${p.items.length})',
           it.dueOn,
-          it.amountMinor,
+          home(it.amountMinor),
         ),
       );
     }
@@ -247,7 +258,7 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
             'card:${c.id}',
             cardSourceName(c),
             toDubaiDate(c.dueDate),
-            (c.totalDue * 100).round(),
+            home((c.totalDue * 100).round()),
           ),
     ],
     goals: [

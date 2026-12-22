@@ -6,6 +6,7 @@ import '../../core/utils/app_clock.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/health_cover.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/insurance_models.dart';
 import '../wealth/wealth_widgets.dart';
 import 'health_details.dart';
@@ -78,7 +79,9 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
   late final _notes = TextEditingController(text: _old?.notes);
 
   late List<String> _members = [...?_old?.members];
-  late String _currency = _old?.currency ?? 'AED';
+  // A new policy starts in the home currency (#636): with INR home an
+  // Indian policy is in rupees, so it counts in the India tax view.
+  late String _currency = _old?.currency ?? ref.read(homeCurrencyProvider).code;
   late PremiumFrequency _frequency =
       _old?.premiumFrequency ?? PremiumFrequency.yearly;
   late bool _employer = _old?.employerProvided ?? false;

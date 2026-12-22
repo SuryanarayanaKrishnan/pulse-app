@@ -13,6 +13,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/why_number.dart';
+import '../transactions/payment_amount.dart';
 import '../transactions/tx_detail_sheet.dart';
 
 IconData evidenceIcon(Evidence e) => switch (e) {
@@ -245,10 +246,7 @@ class _Line extends StatelessWidget {
             ),
           ),
           if (estimate)
-            Text(
-              'of ${Money.fmt(t.amount, t.currency)}',
-              style: context.tt.bodySmall,
-            ),
+            Text('of ${paymentAmountPlain(t)}', style: context.tt.bodySmall),
         ],
       ),
       onTap: () =>

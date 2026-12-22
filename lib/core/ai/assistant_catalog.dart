@@ -1043,7 +1043,9 @@ final List<AssistantTool> assistantTools = [
         l
             .map(
               (s) =>
-                  '${s.merchant} ${_minor(s.amountMinor)} ${s.cadence}, next ${s.nextOn}${s.flags.isEmpty ? '' : ' [${s.flags.join(', ')}]'}${s.confirmed ? ' (confirmed)' : ''}',
+                  // In the home currency, like the Subscriptions screen
+                  // (#583, #634), so the reply never labels it AED.
+                  '${s.merchant} ${_minor(s.amountMinor)} $askCurrency ${s.cadence}, next ${s.nextOn}${s.flags.isEmpty ? '' : ' [${s.flags.join(', ')}]'}${s.confirmed ? ' (confirmed)' : ''}',
             )
             .join('; '),
       );

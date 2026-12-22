@@ -8,13 +8,14 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../core/currency/home_currency.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/household_service.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../core/engine/budget_moves.dart';
 import '../../core/engine/pay_cycle.dart';
 import '../budgets/move_money_sheet.dart';
-import '../goals/goal_widgets.dart' show aedMinor;
 import 'household_common.dart';
 import 'household_screen.dart' show JointLimitSheet, addJointLimit;
 
@@ -50,6 +51,26 @@ class ScopeToggle extends StatelessWidget {
   );
 }
 
+/// Household figures are shared between members' phones in AED; each phone
+/// shows them in its own home currency (#639). For AED, and for a home
+/// currency with no AED rate, exactly the AED figures as before.
+class JointMoney {
+  const JointMoney(this.hm);
+  final HomeMoney hm;
+
+  bool get _converts => hm.minorFrom(100, 'AED') != null;
+
+  /// The currency the figures read in.
+  String get currency => _converts ? hm.code : 'AED';
+
+  /// [aedMinor] in [currency].
+  int minor(int aedMinor) => hm.minorFrom(aedMinor, 'AED') ?? aedMinor;
+
+  /// [aedMinor] in [currency], whole units: "AED 1,240", "₹28,182".
+  String text(int aedMinor) =>
+      Money.fmt(minor(aedMinor) / 100, currency, decimals: false);
+}
+
 // ---- Budget > Joint -------------------------------------------------------------------
 
 class JointBudgetView extends ConsumerWidget {
@@ -62,6 +83,7 @@ class JointBudgetView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final jm = JointMoney(ref.watch(homeMoneyProvider));
     final now = this.now ?? DateTime.now();
     // Months run payday to payday when a payday is known.
     final payday = ref.watch(payCycleProvider).value?.payday ?? 1;
@@ -130,9 +152,10 @@ class JointBudgetView extends ConsumerWidget {
       children: [
         HeroNumber(
           label: 'Household spent this month',
-          value: totalSpent / 100,
+          value: jm.minor(totalSpent) / 100,
+          currency: jm.currency,
           caption: hasLimits
-              ? 'of ${aedMinor(b.plannedMinor)} in joint limits · $daysLeft days left'
+              ? 'of ${jm.text(b.plannedMinor)} in joint limits · $daysLeft days left'
               : 'No joint limits yet · $daysLeft days left',
           footer: hasLimits
               ? Column(
@@ -146,7 +169,7 @@ class JointBudgetView extends ConsumerWidget {
                         const SizedBox(width: Space.sm),
                         Expanded(
                           child: Text(
-                            '${PulseColors.statusLabel(b.progress)} · ${aedMinor(b.remainingMinor.abs())} ${b.remainingMinor < 0 ? 'over' : 'left'} in limits',
+                            '${PulseColors.statusLabel(b.progress)} · ${jm.text(b.remainingMinor.abs())} ${b.remainingMinor < 0 ? 'over' : 'left'} in limits',
                             style: context.tt.bodyMedium!.copyWith(
                               color: c.textPrimary,
                             ),
@@ -211,6 +234,9 @@ class JointBudgetView extends ConsumerWidget {
                       categoryFor(cats, l.limit.categoryId),
                   ],
                   onChanged: () => ref.invalidate(budgetMovesProvider),
+                  // Joint limits are kept in AED, shared between phones:
+                  // the sheet moves AED, never labels them ₹ (#639).
+                  currency: 'AED',
                 ),
               ),
             ),
@@ -221,7 +247,7 @@ class JointBudgetView extends ConsumerWidget {
             dense: true,
             title:
                 '${categoryFor(cats, m.fromId).label} to ${categoryFor(cats, m.toId).label}',
-            subtitle: aedMinor(m.amountMinor),
+            subtitle: jm.text(m.amountMinor),
             trailing: TextAction(
               'Undo',
               color: c.accent,
@@ -267,7 +293,7 @@ class JointBudgetView extends ConsumerWidget {
                                   ),
                                 ),
                                 Text(
-                                  aedMinor(s.spentMinor),
+                                  jm.text(s.spentMinor),
                                   style: PulseTheme.amount(
                                     c.textPrimary,
                                     size: 15,
@@ -313,7 +339,7 @@ class JointBudgetView extends ConsumerWidget {
                   ),
                   title: g.name,
                   subtitle:
-                      '${aedMinor(g.kind == 'paydown' ? g.targetMinor - g.currentMinor : g.currentMinor)} of ${aedMinor(g.targetMinor)} · ${absOwnerLabel(j, g.owner)}',
+                      '${jm.text(g.kind == 'paydown' ? g.targetMinor - g.currentMinor : g.currentMinor)} of ${jm.text(g.targetMinor)} · ${absOwnerLabel(j, g.owner)}',
                   trailing: Text(
                     '${(g.progress * 100).round()}%',
                     style: PulseTheme.amount(c.textPrimary, size: 15),
@@ -347,6 +373,7 @@ class _LimitRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final jm = JointMoney(ref.watch(homeMoneyProvider));
     final over = l.remainingMinor < 0;
     return Pressable(
       onTap: () => showPulseSheet<void>(
@@ -377,8 +404,8 @@ class _LimitRow extends ConsumerWidget {
                       ),
                       Text(
                         over
-                            ? '${aedMinor(-l.remainingMinor)} over'
-                            : '${aedMinor(l.remainingMinor)} left',
+                            ? '${jm.text(-l.remainingMinor)} over'
+                            : '${jm.text(l.remainingMinor)} left',
                         style: context.tt.bodyMedium!.copyWith(
                           color: over ? c.negative : c.textSecondary,
                         ),
@@ -389,7 +416,7 @@ class _LimitRow extends ConsumerWidget {
                   Meter(value: l.progress, color: c.forProgress(l.progress)),
                   const SizedBox(height: 4),
                   Text(
-                    '${aedMinor(l.spentMinor)} of ${aedMinor(l.limit.limitMinor)}',
+                    '${jm.text(l.spentMinor)} of ${jm.text(l.limit.limitMinor)}',
                     style: context.tt.bodySmall,
                   ),
                 ],
@@ -404,13 +431,14 @@ class _LimitRow extends ConsumerWidget {
 
 // ---- Wealth > Joint --------------------------------------------------------------------
 
-class JointNetWorthView extends StatelessWidget {
+class JointNetWorthView extends ConsumerWidget {
   const JointNetWorthView(this.j, {super.key});
   final JointData j;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final jm = JointMoney(ref.watch(homeMoneyProvider));
     final nw = j.netWorth(NwScope.joint);
     final lines =
         [
@@ -432,9 +460,10 @@ class JointNetWorthView extends StatelessWidget {
       children: [
         HeroNumber(
           label: 'Joint total worth',
-          value: nw.netMinor / 100,
+          value: jm.minor(nw.netMinor) / 100,
+          currency: jm.currency,
           caption:
-              'Own ${aedMinor(nw.assetsMinor)} · Owe ${aedMinor(nw.liabilitiesMinor)}',
+              'Own ${jm.text(nw.assetsMinor)} · Owe ${jm.text(nw.liabilitiesMinor)}',
         ),
         const SectionHeader('By person'),
         RowGroup(
@@ -448,7 +477,7 @@ class JointNetWorthView extends StatelessWidget {
                     ? '${j.nameOf(o.owner)} (you)'
                     : j.nameOf(o.owner),
                 trailing: Text(
-                  Money.aed(o.netMinor / 100, decimals: false),
+                  jm.text(o.netMinor),
                   style: PulseTheme.amount(c.textPrimary, size: 15),
                 ),
               ),
@@ -463,10 +492,7 @@ class JointNetWorthView extends StatelessWidget {
                 title: l.name,
                 subtitle: absOwnerLabel(j, l.owner),
                 trailing: Text(
-                  Money.aed(
-                    (l.isLiability ? -l.valueMinor : l.valueMinor) / 100,
-                    decimals: false,
-                  ),
+                  jm.text(l.isLiability ? -l.valueMinor : l.valueMinor),
                   style: PulseTheme.amount(c.textPrimary, size: 15),
                 ),
               ),
