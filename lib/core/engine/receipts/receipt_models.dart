@@ -39,6 +39,7 @@ class ReceiptMessage {
     required this.body,
     required this.receivedAt,
     this.isHtml = false,
+    this.html,
   });
 
   /// Provider message id (also what the receipt link points at).
@@ -48,6 +49,16 @@ class ReceiptMessage {
   final String body;
   final DateTime receivedAt;
   final bool isHtml;
+
+  /// The mail's own HTML part, when it has one and [body] is its text.
+  /// The policy and deposit detectors (#554, #555) read tables from it, as
+  /// a label and its value sit in two cells. Parsed and dropped like the
+  /// body, never stored.
+  final String? html;
+
+  /// What the policy and deposit detectors read: the HTML when there is
+  /// one, else the text.
+  String get detectorBody => html ?? body;
 }
 
 class ReceiptItem {

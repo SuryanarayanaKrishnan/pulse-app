@@ -1,0 +1,490 @@
+/// Policy and deposit emails on the Wealth tab (#554, #555), Plus only:
+/// the reader the receipt scan hands each message to, the suggestions it
+/// leaves, and the rows that show them under Upcoming.
+///
+/// Never silent, never a spend. A renewal date moves only on the one policy
+/// the mail names, and only later, with a note. A new policy or deposit is
+/// a suggestion that opens its sheet prefilled. A premium receipt only ties
+/// the payment already on the ledger to its policy; the card or bank alert,
+/// or the statement, books the money.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/engine/dates.dart';
+import '../../core/engine/deposit_mail.dart';
+import '../../core/engine/holdings/holding_meta.dart';
+import '../../core/engine/insurance_mail.dart';
+import '../../core/engine/mail_wealth.dart';
+import '../../core/engine/receipts/receipt_models.dart';
+import '../../core/entitlement/entitlement.dart' show entitlementProvider;
+import '../../core/entitlement/mail_access.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/widgets.dart';
+import '../../data/insurance_models.dart';
+import '../../data/insurance_service.dart';
+import '../../data/local/mail_suggestions.dart';
+import '../../data/premium_service.dart';
+import '../../data/providers.dart';
+import '../../core/utils/app_clock.dart';
+import '../insurance/insurance_providers.dart';
+import '../insurance/policy_detail_screen.dart' show openPolicy;
+import '../insurance/policy_sheet.dart';
+import '../insurance/premium_providers.dart'
+    show premiumNotesProvider, premiumStateProvider;
+import 'deposit_providers.dart';
+import 'deposit_screens.dart';
+import 'wealth_widgets.dart' show formatDate;
+
+String _rate(int bps) {
+  final s = (bps / 100).toStringAsFixed(2);
+  return '${s.replaceFirst(RegExp(r'\.?0+$'), '')}%';
+}
+
+/// Reads one scanned message for policies and deposits. Returns true when
+/// the message is one, so the receipt scan never books it as a spend.
+class MailWealthReader {
+  MailWealthReader({
+    required this.insurance,
+    required this.deposits,
+    required this.premiums,
+    required this.store,
+    MailAccess Function()? plan,
+    DateTime Function()? clock,
+  }) : _plan = plan ?? (() => MailGate.current),
+       _clock = clock ?? AppClock.now;
+
+  final InsuranceService insurance;
+  final DepositService deposits;
+  final Future<PremiumService?> Function() premiums;
+  final MailSuggestionStore store;
+  final MailAccess Function() _plan;
+  final DateTime Function() _clock;
+
+  /// Something changed this run (a policy, a deposit or the list).
+  bool changed = false;
+
+  /// The plan the running scan was started with. A read can start before
+  /// [MailGate] has caught up with the saved plan (a background read in a
+  /// fresh start), so the scan passes it in; null falls back to the gate.
+  MailAccess? scanPlan;
+
+  Future<bool> read(ReceiptMessage m) async {
+    final ins = detectInsuranceMail(
+      from: m.from,
+      subject: m.subject,
+      body: m.detectorBody,
+      receivedAt: m.receivedAt,
+    );
+    final dep = ins == null
+        ? detectDepositAdvice(
+            from: m.from,
+            subject: m.subject,
+            body: m.detectorBody,
+          )
+        : null;
+    if (ins == null && dep == null) return false;
+    // Reading reminders from mail is Plus; on any other plan the mail is
+    // still kept out of spending.
+    if (!(scanPlan ?? _plan()).reminders) return true;
+    final received = toDubaiDate(m.receivedAt);
+    try {
+      if (ins != null) {
+        await _insurance(ins, received);
+      } else {
+        await _deposit(dep!, received);
+      }
+    } on Object {
+      // One mail that cannot be applied never stops the scan.
+    }
+    return true;
+  }
+
+  CalDate get _today => toDubaiDate(_clock());
+
+  Future<void> _insurance(InsuranceMailResult r, CalDate received) async {
+    final action = planInsuranceMail(
+      r,
+      await insurance.policies(),
+      received: received,
+    );
+    switch (action) {
+      case NoInsuranceAction():
+        return;
+      case PolicyRenewalUpdate(:final policy, :final from, :final to):
+        await insurance.savePolicy(policy.copyWith(renewsOn: to));
+        changed = true;
+        await store.add(
+          MailSuggestion(
+            id: 'renewed|${policy.id}|${to.toIso()}',
+            kind: MailSuggestionKind.policyRenewed,
+            title: '${policyTitle(policy)} renewal updated',
+            detail: from == null
+                ? 'Renews ${formatDate(to)}, read from your mail.'
+                : 'Now renews ${formatDate(to)}, not ${formatDate(from)}. Read from your mail.',
+            date: to,
+            seenOn: _today,
+            refId: policy.id,
+          ),
+        );
+      case PolicySuggestion(:final key, :final prefill):
+        final word = policyKindWord(prefill.kind);
+        final renews = prefill.renewsOn;
+        changed |= await store.add(
+          MailSuggestion(
+            id: key,
+            kind: MailSuggestionKind.addPolicy,
+            title:
+                'Add your ${word.isEmpty ? '' : '$word '}policy from ${prefill.insurer}?',
+            detail: renews == null
+                ? 'Found in your mail. Pulse reminds you before it renews.'
+                : 'Renews ${formatDate(renews)}. Found in your mail.',
+            date: renews ?? received,
+            seenOn: _today,
+            data: _policyJson(prefill),
+          ),
+        );
+      case PremiumReceipt(:final policy, :final amountMinor, :final paidOn):
+        await _linkPremium(policy, amountMinor, paidOn ?? received);
+    }
+  }
+
+  /// Ties the payment the receipt describes to [policy]. When no payment on
+  /// the ledger fits, nothing happens: the bank alert or the statement will
+  /// bring it, and the premium card offers it then.
+  Future<void> _linkPremium(
+    InsurancePolicy policy,
+    int? amountMinor,
+    CalDate paidOn,
+  ) async {
+    final svc = await premiums();
+    if (svc == null) return;
+    final picks = [
+      for (final c in await svc.suggestions(policy.id))
+        if (c.debit.date.daysSince(paidOn).abs() <= 7 &&
+            (amountMinor == null ||
+                (c.amountInPolicyMinor - amountMinor).abs() <=
+                    (amountMinor ~/ 100).clamp(100, 1 << 31)))
+          c,
+    ];
+    if (picks.isEmpty) return;
+    final c = picks.first;
+    await svc.confirmLink(policy.id, c.debit.id);
+    changed = true;
+    await store.add(
+      MailSuggestion(
+        id: 'premium|${policy.id}|${c.debit.id}',
+        kind: MailSuggestionKind.premiumLinked,
+        title: 'Premium tied to ${policyTitle(policy)}',
+        detail:
+            'The receipt in your mail matches your ${policyMoney(c.debit.currency, c.debit.amountMinor)} payment on ${formatDate(c.debit.date)}. It is still counted once.',
+        date: c.debit.date,
+        seenOn: _today,
+        refId: policy.id,
+      ),
+    );
+  }
+
+  Future<void> _deposit(DepositAdvice a, CalDate received) async {
+    final views = await deposits.deposits();
+    final action = planDepositAdvice(
+      a,
+      [for (final v in views) v.holding],
+      await store.depositKeys(),
+      received: received,
+    );
+    switch (action) {
+      case NoDepositAction():
+        return;
+      case DepositSuggestion(
+        :final key,
+        :final meta,
+        :final currency,
+        :final complete,
+        :final matchKey,
+      ):
+        changed |= await store.add(
+          MailSuggestion(
+            id: key,
+            kind: MailSuggestionKind.addDeposit,
+            title: 'Add this fixed deposit?',
+            detail: complete
+                ? '${meta.bank}, ${depositMoney(meta.principalMinor, currency)} at ${_rate(meta.rateBps)}, matures ${formatDate(meta.maturesOn)}. Found in your mail.'
+                : '${meta.bank}, ${depositMoney(meta.principalMinor, currency)}. Found in your mail; add the rate and dates.',
+            date: meta.maturesOn,
+            seenOn: _today,
+            data: {
+              'meta': meta.toJson(),
+              'currency': currency,
+              'matchKey': ?matchKey,
+            },
+          ),
+        );
+      case DepositRenewalUpdate(:final holding, :final meta):
+        await deposits.save(
+          id: holding.id,
+          meta: meta,
+          currency: holding.currency,
+          owner: holding.owner,
+          isPrivate: holding.isPrivate,
+        );
+        if (a.matchKey case final k?) await store.setDepositKey(k, holding.id);
+        changed = true;
+        final bank = meta.bank.isEmpty ? holding.name : meta.bank;
+        await store.add(
+          MailSuggestion(
+            id: 'fd-renewed|${holding.id}|${meta.maturesOn.toIso()}',
+            kind: MailSuggestionKind.depositRenewed,
+            title: '$bank fixed deposit renewed',
+            detail:
+                'New term to ${formatDate(meta.maturesOn)} at ${_rate(meta.rateBps)}, read from your mail.',
+            date: meta.maturesOn,
+            seenOn: _today,
+            refId: holding.id,
+          ),
+        );
+      case DepositCloseOffer(:final holding, :final advice):
+        if (advice.matchKey case final k?) {
+          await store.setDepositKey(k, holding.id);
+        }
+        final m = holding.deposit!;
+        final bank = m.bank.isEmpty ? holding.name : m.bank;
+        final paid = advice.maturityAmountMinor;
+        changed |= await store.add(
+          MailSuggestion(
+            id: 'fd-close|${holding.id}',
+            kind: MailSuggestionKind.closeDeposit,
+            title:
+                '$bank fixed deposit ${advice.kind == DepositAdviceKind.closed ? 'was closed' : 'has matured'}',
+            detail:
+                '${paid == null ? 'The bank says it was paid out' : 'The bank paid out ${depositMoney(paid, holding.currency)}'}. Mark it as paid out?',
+            date: received,
+            seenOn: _today,
+            refId: holding.id,
+          ),
+        );
+    }
+  }
+}
+
+Map<String, Object?> _policyJson(InsurancePolicy p) => {
+  'kind': p.kind.wire,
+  'insurer': p.insurer,
+  'currency': p.currency,
+  'premiumMinor': ?p.premiumMinor,
+  'sumInsuredMinor': ?p.sumInsuredMinor,
+  'startOn': ?p.startOn?.toIso(),
+  'renewsOn': ?p.renewsOn?.toIso(),
+  'ref': '${p.details[mailRefDetailKey] ?? ''}',
+};
+
+CalDate? _date(Object? v) {
+  if (v is! String) return null;
+  try {
+    return CalDate.parse(v);
+  } on Object {
+    return null;
+  }
+}
+
+int? _int(Object? v) => v is num ? v.toInt() : null;
+
+/// The new policy a suggestion prefills (empty id: saving adds it).
+InsurancePolicy policyFromSuggestion(MailSuggestion s) {
+  final d = s.data;
+  final ref = '${d['ref'] ?? ''}';
+  return InsurancePolicy(
+    id: '',
+    kind: PolicyKind.fromWire('${d['kind']}'),
+    insurer: '${d['insurer'] ?? ''}',
+    currency: '${d['currency'] ?? 'AED'}',
+    premiumMinor: _int(d['premiumMinor']),
+    sumInsuredMinor: _int(d['sumInsuredMinor']),
+    startOn: _date(d['startOn']),
+    renewsOn: _date(d['renewsOn']),
+    details: {if (ref.isNotEmpty) mailRefDetailKey: ref},
+  );
+}
+
+/// The deposit a suggestion prefills, or null when its data is unreadable.
+(DepositMeta, String)? depositFromSuggestion(MailSuggestion s) {
+  final m = s.data['meta'];
+  if (m is! Map) return null;
+  final meta = DepositMeta.fromJson(Map<String, Object?>.from(m));
+  if (meta == null) return null;
+  return (meta, '${s.data['currency'] ?? 'AED'}');
+}
+
+// ---- providers -----------------------------------------------------------------
+
+final mailSuggestionStoreProvider = Provider<MailSuggestionStore>((ref) {
+  final db = ref.watch(localDatabaseProvider);
+  return MailSuggestionStore(
+    db == null ? MemoryMailSuggestionKv() : DbMailSuggestionKv(db),
+  );
+});
+
+/// The reader the receipt scan hands every message to.
+final mailWealthReaderProvider = Provider<MailWealthReader>(
+  (ref) => MailWealthReader(
+    insurance: ref.watch(insuranceServiceProvider),
+    deposits: ref.watch(depositServiceProvider),
+    // Built here rather than awaited from premiumServiceProvider: a scan
+    // never waits for the price book. Without a cached one only AED
+    // amounts compare, as on the premium card.
+    premiums: () async {
+      final book = ref.read(priceBookProvider).value;
+      return PremiumService(
+        store: ref.read(insuranceStoreProvider),
+        repository: ref.read(repositoryProvider),
+        budget: ref.read(budgetPlanServiceProvider),
+        fx: (c) => book?.fx(c) ?? (c.toUpperCase() == 'AED' ? 1.0 : null),
+      );
+    },
+    store: ref.watch(mailSuggestionStoreProvider),
+  ),
+);
+
+/// What mail left to see, on Plus only: a free plan shows none, and keeps
+/// them for when reminders from mail are on again.
+final mailSuggestionsProvider = FutureProvider<List<MailSuggestion>>((
+  ref,
+) async {
+  if (!MailAccess.of(ref.watch(entitlementProvider)).reminders) {
+    return const [];
+  }
+  final store = ref.watch(mailSuggestionStoreProvider);
+  return store.all(today: toDubaiDate(AppClock.now()));
+});
+
+/// Refreshes what a mail scan may have changed: the list, policies,
+/// deposits and the premium cards.
+void refreshAfterMailScan(void Function(ProviderOrFamily p) invalidate) {
+  invalidate(mailSuggestionsProvider);
+  invalidate(policiesProvider);
+  invalidate(policyUpcomingProvider);
+  invalidate(insuranceSummaryProvider);
+  invalidate(depositsProvider);
+  invalidate(depositUpcomingProvider);
+  invalidate(premiumStateProvider);
+  invalidate(premiumNotesProvider);
+}
+
+// ---- rows ----------------------------------------------------------------------
+
+IconData _icon(MailSuggestionKind k) => switch (k) {
+  MailSuggestionKind.addPolicy ||
+  MailSuggestionKind.policyRenewed ||
+  MailSuggestionKind.premiumLinked => Icons.shield_outlined,
+  MailSuggestionKind.addDeposit ||
+  MailSuggestionKind.depositRenewed ||
+  MailSuggestionKind.closeDeposit => Icons.savings_outlined,
+};
+
+/// The mail rows at the top of Upcoming: suggestions to accept and notes on
+/// what changed. Tap acts; the cross dismisses (a dismissed one never comes
+/// back). Nothing shows on the free plan.
+class MailSuggestionRows extends ConsumerWidget {
+  const MailSuggestionRows({super.key});
+
+  Future<void> _resolve(WidgetRef ref, MailSuggestion s) async {
+    await ref.read(mailSuggestionStoreProvider).resolve(s.id);
+    ref.invalidate(mailSuggestionsProvider);
+  }
+
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    MailSuggestion s,
+  ) async {
+    switch (s.kind) {
+      case MailSuggestionKind.addPolicy:
+        final id = await showPulseSheet<String>(
+          context,
+          full: true,
+          builder: (_) => PolicySheet(initial: policyFromSuggestion(s)),
+        );
+        if (id != null) await _resolve(ref, s);
+      case MailSuggestionKind.addDeposit:
+        final d = depositFromSuggestion(s);
+        if (d == null) return _resolve(ref, s);
+        final (meta, currency) = d;
+        ManualHolding? saved;
+        final svc = ref.read(depositServiceProvider);
+        await showPulseSheet<void>(
+          context,
+          full: true,
+          builder: (_) => AddDepositSheet(
+            initial: DepositView(
+              holding: ManualHolding(
+                id: '',
+                kind: DepositMeta.kind,
+                name: meta.bank,
+                currency: currency,
+                meta: meta.toJson(),
+              ),
+              meta: meta,
+              today: svc.today,
+            ),
+            onSaved: (h) => saved = h,
+          ),
+        );
+        final h = saved;
+        if (h == null) return;
+        final key = s.data['matchKey'];
+        final store = ref.read(mailSuggestionStoreProvider);
+        if (key is String) await store.setDepositKey(key, h.id);
+        await _resolve(ref, s);
+      case MailSuggestionKind.closeDeposit:
+        final list = await ref.read(depositsProvider.future);
+        final v = list.where((x) => x.id == s.refId).firstOrNull;
+        if (v == null) return _resolve(ref, s);
+        if (!context.mounted) return;
+        if (await confirmDeleteDeposit(context, ref, v, paidOut: true)) {
+          await _resolve(ref, s);
+        }
+      case MailSuggestionKind.policyRenewed:
+      case MailSuggestionKind.premiumLinked:
+        await openPolicy(context, s.refId);
+      case MailSuggestionKind.depositRenewed:
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DepositDetailScreen(depositId: s.refId),
+          ),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(mailSuggestionsProvider).value ?? const [];
+    if (list.isEmpty) return const SizedBox.shrink();
+    final c = context.pc;
+    return RowGroup(
+      children: [
+        for (final s in list)
+          ListRow(
+            key: Key('mail-suggestion-${s.kind.name}-${s.id}'),
+            dense: true,
+            leading: IconWell(
+              _icon(s.kind),
+              color: s.kind.isNote ? c.calm : c.accent,
+            ),
+            title: s.title,
+            subtitle: s.detail,
+            subtitleMaxLines: 3,
+            stackTrailingOnLargeText: true,
+            trailing: IconButton(
+              key: Key('mail-suggestion-dismiss-${s.id}'),
+              tooltip: s.kind.isNote ? 'Got it' : 'Not now',
+              icon: Icon(Icons.close_rounded, size: 18, color: c.textTertiary),
+              onPressed: () => _resolve(ref, s),
+            ),
+            onTap: () => _open(context, ref, s),
+          ),
+      ],
+    );
+  }
+}

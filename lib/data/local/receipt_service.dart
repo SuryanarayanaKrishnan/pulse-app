@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/deposit_mail.dart' show detectDepositAdvice;
+import '../../core/engine/insurance_mail.dart' show detectInsuranceMail;
 import '../../core/engine/mail_detector.dart' show MailKind;
 import '../../core/engine/receipts/mail_renewals.dart';
 import '../../core/engine/receipts/receipt_booking.dart';
@@ -69,6 +71,42 @@ class ReceiptService {
 
   /// Most messages the look-back reads in one scan.
   final int lookbackBudget;
+
+  /// Reads a policy or deposit email (#554, #555) for the Wealth tab and
+  /// says whether the message was one. Set by the app before a scan; when
+  /// null, [isWealthMail] still keeps such mail out of spending.
+  Future<bool> Function(ReceiptMessage m)? wealthMail;
+
+  /// Insurance mail (renewals, schedules, premium receipts, claims) and
+  /// fixed deposit advices are never a spend of their own: a premium is
+  /// booked by the card or bank alert or the statement, and the receipt is
+  /// only linked to it.
+  static bool isWealthMail(ReceiptMessage m) =>
+      detectInsuranceMail(
+            from: m.from,
+            subject: m.subject,
+            body: m.detectorBody,
+            receivedAt: m.receivedAt,
+          ) !=
+          null ||
+      detectDepositAdvice(
+            from: m.from,
+            subject: m.subject,
+            body: m.detectorBody,
+          ) !=
+          null;
+
+  Future<bool> _wealth(ReceiptMessage m) async {
+    final hook = wealthMail;
+    if (hook != null) {
+      try {
+        return await hook(m);
+      } on Object {
+        // The reader failed: still never a spend.
+      }
+    }
+    return isWealthMail(m);
+  }
 
   static const inboxKey = 'receipts.inbox';
 
@@ -202,6 +240,12 @@ class ReceiptService {
       final r = parseReceipt(m);
       // A receipt held before Pulse recorded how sure it is is read again.
       if (inbox.seen(r) && !inbox.heldFromBefore(r.messageId)) continue;
+      // A policy or deposit email goes to Wealth, never to spending.
+      if (await _wealth(m)) {
+        inbox.markDone(r);
+        ignored++;
+        continue;
+      }
       // "Will renew on 15 Jan" is a charge that has not happened: it goes
       // to Subscriptions as upcoming, never to spending or Review (#511).
       if (r.mailKind == MailKind.renewalReminder.wire) {
