@@ -20,6 +20,8 @@ class KillingHoldingStore implements HoldingStore {
   @override
   Future<void> deleteHolding(String id) =>
       killer.write('deleteHolding', () => inner.deleteHolding(id));
+  @override
+  Future<T> transaction<T>(Future<T> Function() run) => inner.transaction(run);
 }
 
 /// The real on-device insurance store, with the app killed where [killer]
@@ -46,4 +48,6 @@ class KillingInsuranceStore implements InsuranceStore {
   @override
   Future<void> deleteClaim(String id) =>
       killer.write('deleteClaim', () => inner.deleteClaim(id));
+  @override
+  Future<T> transaction<T>(Future<T> Function() run) => inner.transaction(run);
 }

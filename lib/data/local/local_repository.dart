@@ -2647,6 +2647,7 @@ class LocalPulseRepository
     'cash' => AssetKind.cash,
     'fd' => AssetKind.fixedDeposit,
     'stock' || 'crypto' => AssetKind.stocks,
+    'fund' => AssetKind.funds,
     'gold' || 'gold_jewellery' => AssetKind.gold,
     'real_estate' => AssetKind.realEstate,
     'vehicle' => AssetKind.vehicle,
@@ -2659,6 +2660,7 @@ class LocalPulseRepository
     AssetKind.cash => 'cash',
     AssetKind.fixedDeposit => 'fd',
     AssetKind.stocks => 'stock',
+    AssetKind.funds => 'fund',
     AssetKind.gold => 'gold',
     AssetKind.realEstate => 'real_estate',
     AssetKind.vehicle => 'vehicle',
@@ -2721,11 +2723,14 @@ class LocalPulseRepository
   }
 
   /// True when every rate between [from] and [to] (both crossed through AED)
-  /// is a live quote, so a converted amount need not say "about".
+  /// is a live quote got in the last day ([isFreshQuote]), so a converted
+  /// amount need not say "about". A rate saved days ago while offline is
+  /// approximate (#606).
   static bool _liveFx(PriceBook book, String from, String to) {
+    final now = AppClock.now();
     for (final c in {from.toUpperCase(), to.toUpperCase()}) {
       if (c == 'AED') continue;
-      if (book.quote('FX_${c}_AED')?.status != 'live') return false;
+      if (!isFreshQuote(book.quote('FX_${c}_AED'), now)) return false;
     }
     return true;
   }

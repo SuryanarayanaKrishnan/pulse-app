@@ -274,11 +274,6 @@ final knownMessyIssues = <RegExp>[
   // convertMinor multiplies by 1e6 before rounding: past int64, a holding
   // over about AED 92 billion is capped in Total worth.
   RegExp(r'^net worth: Total worth reads'),
-  // Wealth's "Insurance value" page: the subtitle with a ₹ amount and its
-  // AED estimate is cut at two lines (wealth_screen.dart _subtitle).
-  RegExp(
-    r'/wealth-section/insuranceValue.*: amount .* cut short in .*Surrender value',
-  ),
   // couponDates floors at maturity minus 40 years when there is no issue
   // or purchase date: a bond maturing after 2066 shows a next coupon decades
   // away and too little income.

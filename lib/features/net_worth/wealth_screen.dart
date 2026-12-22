@@ -73,21 +73,33 @@ String ago(DateTime t, {DateTime? now}) {
 String? wealthOwnOweLine(List<Asset> list, {String currency = 'AED'}) {
   if (list.isEmpty) return null;
   var own = 0.0, owe = 0.0;
+  var ownApprox = false, oweApprox = false;
   for (final a in list) {
     if (a.isLiability) {
       owe += a.value;
+      oweApprox |= a.fxApprox;
     } else {
       own += a.value;
+      ownApprox |= a.fxApprox;
     }
   }
   if (own <= 0 && owe <= 0) return null;
-  String m(double v) => Money.fmt(v, currency, compact: true);
-  final base = 'You own ${m(own)} · You owe ${m(owe)}';
+  // A total that includes an amount converted at a rate that is not live
+  // says "about" (#607).
+  String m(double v, bool approx) =>
+      '${approx ? 'about ' : ''}${Money.fmt(v, currency, compact: true)}';
+  final base =
+      'You own ${m(own, ownApprox)} · You owe ${m(owe, oweApprox && owe > 0)}';
   if (owe > 0 && own > 0) {
     return '$base · debt is ${(owe / own * 100).round()}% of what you own';
   }
   return owe <= 0 ? '$base · nothing owed' : base;
 }
+
+/// True when some holding in [list] was converted at a rate that is not
+/// live (bundled, stale or saved days ago), so a total over it is about.
+bool wealthTotalApprox(List<Asset>? list) =>
+    list?.any((a) => a.fxApprox) ?? false;
 
 class WealthScreen extends ConsumerWidget {
   const WealthScreen({super.key});
@@ -157,7 +169,11 @@ class WealthScreen extends ConsumerWidget {
                         builder: (context) {
                           final c = context.pc;
                           return HeroNumber(
-                            label: 'Total worth',
+                            // Includes an amount converted at a rate that is
+                            // not live: the total is about (#607).
+                            label: wealthTotalApprox(assets.value)
+                                ? 'Total worth (about)'
+                                : 'Total worth',
                             value: nw.total,
                             currency: nw.currency,
                             onTap: () => showNetWorthWhy(context),
@@ -407,12 +423,15 @@ class _Body extends ConsumerWidget {
     }
     double sum(AssetKind k) =>
         (byKind[k] ?? []).fold(0.0, (a, e) => a + e.value);
+    // A kind with an amount converted at a rate that is not live (#607).
+    bool approx(AssetKind k) => wealthTotalApprox(byKind[k]);
     final kinds =
         AssetKind.values
             .where((k) => k != AssetKind.liability && byKind.containsKey(k))
             .toList()
           ..sort((a, b) => sum(b).compareTo(sum(a)));
     final totalAssets = kinds.fold(0.0, (a, k) => a + sum(k));
+    final anyApprox = kinds.any(approx);
     // At most nine slices, so each keeps a colour of its own; each kind
     // wears its own palette colour, the one its tile icon wears, never a
     // shade picked by rank (a fading shade fell below 3:1).
@@ -531,7 +550,8 @@ class _Body extends ConsumerWidget {
                 key: Key('wealth-tile-${k.name}'),
                 icon: k.icon,
                 label: k.label,
-                value: home.fmt(sum(k), compact: true),
+                value:
+                    '${approx(k) ? 'about ' : ''}${home.fmt(sum(k), compact: true)}',
                 caption: totalAssets > 0 && k != AssetKind.liability
                     ? '${(sum(k) / totalAssets * 100).round()}% of assets'
                     : countOf(k),
@@ -571,7 +591,7 @@ class _Body extends ConsumerWidget {
                 child: Center(
                   child: Semantics(
                     label:
-                        'Allocation of ${home.fmt(totalAssets, decimals: false)} in assets',
+                        'Allocation of ${anyApprox ? 'about ' : ''}${home.fmt(totalAssets, decimals: false)} in assets',
                     child: DonutChart(
                       size: 160,
                       thickness: 18,
@@ -583,15 +603,31 @@ class _Body extends ConsumerWidget {
                             tints[allocated[i]]!,
                           ),
                       ],
-                      center: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('You own', style: context.tt.bodySmall),
-                          Text(
-                            home.fmt(totalAssets, compact: true),
-                            style: PulseTheme.amount(c.textPrimary, size: 22),
+                      // Inside the ring, shrunk to fit at large text
+                      // ("You own about" is one line wider).
+                      center: SizedBox.square(
+                        dimension: 160 - 2 * 18 - Space.sm * 2,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                anyApprox ? 'You own about' : 'You own',
+                                style: context.tt.bodySmall,
+                                maxLines: 1,
+                              ),
+                              Text(
+                                home.fmt(totalAssets, compact: true),
+                                style: PulseTheme.amount(
+                                  c.textPrimary,
+                                  size: 22,
+                                ),
+                                maxLines: 1,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -755,6 +791,10 @@ class WealthSectionScreen extends ConsumerWidget {
                       ),
                       title: a.name,
                       subtitle: _subtitle(joint, a, home.code),
+                      // Held in another currency: its own amount, what it
+                      // comes to here and the note need a third line at
+                      // 320 pt (#617).
+                      subtitleMaxLines: a.originalCurrency != null ? 3 : 2,
                       onTap: a.id.startsWith('policy:')
                           ? () => openPolicy(
                               context,

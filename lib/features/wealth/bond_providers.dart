@@ -12,11 +12,15 @@ import '../../core/engine/holdings/holding_meta.dart';
 import '../../core/engine/prices.dart';
 import '../../core/engine/valuation.dart';
 import '../../data/local/holding_store.dart';
+import '../../data/local/reminder_ledger.dart';
 import '../../data/local/reminders.dart';
 import '../../data/providers.dart';
 
 /// Meta key for the maturity reminder switch (on when absent).
 const bondRemindKey = 'remindMaturity';
+
+/// The [ReminderLedger] group bonds are kept under.
+const bondLedgerGroup = 'bond';
 
 /// Days before maturity the reminder fires.
 const bondReminderDays = 7;
@@ -195,11 +199,14 @@ class BondService {
   BondService({
     required this.store,
     Reminders? reminders,
+    ReminderLedger? ledger,
     DateTime Function()? clock,
   }) : reminders = reminders ?? const NoopReminders(),
+       ledger = ledger ?? MemoryReminderLedger(),
        _clock = clock ?? AppClock.now;
   final HoldingStore store;
   final Reminders reminders;
+  final ReminderLedger ledger;
   final DateTime Function() _clock;
 
   /// Saves [meta] as a bond named [name] in [currency], with today's value
@@ -214,8 +221,35 @@ class BondService {
     String owner = 'me',
     bool isPrivate = false,
   }) async {
+    final saved = await write(
+      id: id,
+      name: name,
+      currency: currency,
+      meta: meta,
+      remindMaturity: remindMaturity,
+      goldPerGram: goldPerGram,
+      owner: owner,
+      isPrivate: isPrivate,
+    );
+    await remind(saved);
+    return saved;
+  }
+
+  /// Writes the bond row only, with no reminder: for a batch saved in one
+  /// transaction ([HoldingStore.transaction]), whose reminders are set with
+  /// [remind] once it has committed (#605).
+  Future<ManualHolding> write({
+    String id = '',
+    required String name,
+    required String currency,
+    required BondMeta meta,
+    bool remindMaturity = true,
+    double? goldPerGram,
+    String owner = 'me',
+    bool isPrivate = false,
+  }) {
     final today = toDubaiDate(_clock());
-    final saved = await store.saveHolding(
+    return store.saveHolding(
       ManualHolding(
         id: id,
         kind: BondMeta.kind,
@@ -227,13 +261,24 @@ class BondService {
         isPrivate: isPrivate,
       ),
     );
-    await _schedule(saved.id, saved.name, meta, remindMaturity);
-    return saved;
   }
 
+  /// Sets the maturity reminder of a saved bond (or takes it off).
+  Future<void> remind(ManualHolding h, {bool mark = true}) async {
+    final m = h.bond;
+    if (m == null) return;
+    if (mark) await ledger.mark(bondLedgerGroup, h.id, LedgerMark.scheduled);
+    await _schedule(h.id, h.name, m, h.meta[bondRemindKey] != false);
+  }
+
+  /// Marks the delete, cancels the reminder, then deletes the row (#600):
+  /// killed anywhere in between, the next app start finishes the delete and
+  /// leaves no reminder behind ([rescheduleReminders]).
   Future<void> delete(String id) async {
-    await store.deleteHolding(id);
+    await ledger.mark(bondLedgerGroup, id, LedgerMark.deleting);
     await reminders.cancel(bondReminderId(id));
+    await store.deleteHolding(id);
+    await ledger.drop(bondLedgerGroup, id);
   }
 
   Future<void> _schedule(
@@ -256,12 +301,19 @@ class BondService {
   }
 
   /// Re-registers every maturity reminder (after a reboot or a restore).
+  /// First clears the reminders of bonds that are gone and finishes a
+  /// delete that was cut off ([sweepReminderLedger]).
   Future<void> rescheduleReminders() async {
-    for (final h in await store.holdings(kind: BondMeta.kind)) {
-      final m = h.bond;
-      if (m != null) {
-        await _schedule(h.id, h.name, m, h.meta[bondRemindKey] != false);
-      }
+    final rows = await store.holdings(kind: BondMeta.kind);
+    final live = await sweepReminderLedger(
+      ledger: ledger,
+      group: bondLedgerGroup,
+      live: {for (final h in rows) h.id},
+      cancel: (id) => reminders.cancel(bondReminderId(id)),
+      finishDelete: store.deleteHolding,
+    );
+    for (final h in rows) {
+      if (live.contains(h.id)) await remind(h, mark: false);
     }
   }
 
@@ -290,6 +342,7 @@ final bondServiceProvider = Provider<BondService>(
   (ref) => BondService(
     store: ref.watch(holdingStoreProvider),
     reminders: ref.watch(remindersProvider),
+    ledger: ref.watch(reminderLedgerProvider),
   ),
 );
 

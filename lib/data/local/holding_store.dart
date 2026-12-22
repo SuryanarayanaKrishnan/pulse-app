@@ -19,6 +19,11 @@ abstract class HoldingStore {
 
   /// Soft delete.
   Future<void> deleteHolding(String id);
+
+  /// Runs [run] as one database transaction: every write this store makes
+  /// inside it lands together, or none does when it throws (the app killed
+  /// half way through an import, #605).
+  Future<T> transaction<T>(Future<T> Function() run);
 }
 
 Map<String, Object?> _meta(String json) {
@@ -87,6 +92,9 @@ class LocalHoldingStore implements HoldingStore {
       AssetsCompanion(deletedAt: Value(_clock().toUtc())),
     );
   }
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() run) => db.transaction(run);
 }
 
 /// Demo, web and tests.
@@ -119,4 +127,17 @@ class MemoryHoldingStore implements HoldingStore {
 
   @override
   Future<void> deleteHolding(String id) async => _rows.remove(id);
+
+  @override
+  Future<T> transaction<T>(Future<T> Function() run) async {
+    final before = Map.of(_rows);
+    try {
+      return await run();
+    } catch (_) {
+      _rows
+        ..clear()
+        ..addAll(before);
+      rethrow;
+    }
+  }
 }

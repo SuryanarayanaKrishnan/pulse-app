@@ -76,32 +76,44 @@ class DepositoryImportService {
     );
   }
 
-  /// Saves the included rows. An update keeps the holding's own name,
+  /// Saves the included rows, all of them or none (#605): the rows are
+  /// written in one database transaction, and the maturity reminders are
+  /// set only once it has committed. An update keeps the holding's own name,
   /// owner, privacy and maturity reminder choice.
   Future<DepositoryApplyReport> apply(DepositoryPreview p) async {
-    final existing = {
-      for (final h in await bonds.store.holdings(kind: BondMeta.kind)) h.id: h,
-    };
     var added = 0, updated = 0;
-    for (final r in p.rows) {
-      if (!r.include) continue;
-      final old = r.upsert.existingId == null
-          ? null
-          : existing[r.upsert.existingId];
-      await bonds.save(
-        id: old?.id ?? '',
-        name: r.upsert.name,
-        currency: old?.currency ?? 'INR',
-        meta: r.upsert.meta,
-        remindMaturity: old == null || old.meta[bondRemindKey] != false,
-        owner: old?.owner ?? 'me',
-        isPrivate: old?.isPrivate ?? false,
-      );
-      if (old == null) {
-        added++;
-      } else {
-        updated++;
+    final saved = await bonds.store.transaction(() async {
+      final existing = {
+        for (final h in await bonds.store.holdings(kind: BondMeta.kind))
+          h.id: h,
+      };
+      final out = <ManualHolding>[];
+      for (final r in p.rows) {
+        if (!r.include) continue;
+        final old = r.upsert.existingId == null
+            ? null
+            : existing[r.upsert.existingId];
+        out.add(
+          await bonds.write(
+            id: old?.id ?? '',
+            name: r.upsert.name,
+            currency: old?.currency ?? 'INR',
+            meta: r.upsert.meta,
+            remindMaturity: old == null || old.meta[bondRemindKey] != false,
+            owner: old?.owner ?? 'me',
+            isPrivate: old?.isPrivate ?? false,
+          ),
+        );
+        if (old == null) {
+          added++;
+        } else {
+          updated++;
+        }
       }
+      return out;
+    });
+    for (final h in saved) {
+      await bonds.remind(h);
     }
     return DepositoryApplyReport(added: added, updated: updated);
   }

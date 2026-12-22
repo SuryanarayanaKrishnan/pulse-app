@@ -23,11 +23,6 @@ import 'support.dart';
 
 final _now = dubai(2026, 12, 22, 10);
 
-/// Known failures are skipped so the suite stays green; run them with
-/// `--dart-define=RUN_KNOWN_FAILURES=true` to see them fail.
-const _runKnown = bool.fromEnvironment('RUN_KNOWN_FAILURES');
-String? _known(String why) => _runKnown ? null : why;
-
 const _limit = Duration(seconds: 5);
 
 Future<T> _opens<T>(Future<T> f, String what) => f.timeout(
@@ -251,10 +246,5 @@ void main() {
         reason: 'a ten day old rate is shown as exact',
       );
     },
-    skip: _known(
-      'FAILS (reported): LocalPulseRepository._liveFx only checks the '
-      'quote status ("live"), never its age, so a rate saved days ago '
-      'while offline converts INR holdings without "about"',
-    ),
   );
 }

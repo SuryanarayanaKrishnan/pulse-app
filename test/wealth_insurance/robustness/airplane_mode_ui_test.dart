@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/engine/dates.dart';
 import 'package:pulse/core/engine/holdings/holding_meta.dart';
+import 'package:pulse/core/engine/prices.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/insurance_models.dart';
 import 'package:pulse/data/local/holding_store.dart';
@@ -24,12 +25,10 @@ import 'support.dart';
 
 final _now = dubai(2026, 12, 22, 10);
 
-/// Known failures are skipped so the suite stays green; run them with
-/// `--dart-define=RUN_KNOWN_FAILURES=true` to see them fail.
-const _runKnown = bool.fromEnvironment('RUN_KNOWN_FAILURES');
-String? _known(String why) => _runKnown ? null : why;
-
-Future<(QaApp, Airplane)> _offlineApp(WidgetTester tester) async {
+Future<(QaApp, Airplane)> _offlineApp(
+  WidgetTester tester, {
+  List<PriceQuote> quotes = const [],
+}) async {
   final prev = AppClock.source;
   AppClock.source = () => _now;
   addTearDown(() => AppClock.source = prev);
@@ -40,6 +39,7 @@ Future<(QaApp, Airplane)> _offlineApp(WidgetTester tester) async {
     data: QaData.empty,
     location: '/wealth',
     seed: (db) async {
+      if (quotes.isNotEmpty) await LocalWealthStore(db).savePriceQuotes(quotes);
       await LocalWealthStore(db).saveJewellery(
         JewelleryItem(
           id: 'ring',
@@ -189,13 +189,76 @@ void main() {
       });
       await shutDown(tester);
     },
-    skip:
-        _known(
-          'FAILS (reported): Wealth shows the Fixed deposits tile (AED 22.1K) '
-          'and Total worth with an INR deposit converted at the bundled rate '
-          'and no "about"; the price line only says the gold price is an '
-          'estimate, and the deposit list shows rupees only',
-        ) !=
-        null,
   );
+
+  Future<void> scrollToTile(WidgetTester tester, QaApp app) async {
+    final tile = find.byKey(Key('wealth-tile-${AssetKind.fixedDeposit.name}'));
+    for (var i = 0; i < 20 && tile.evaluate().isEmpty; i++) {
+      await tester.drag(
+        find.byType(Scrollable).first,
+        const Offset(0, -300),
+        warnIfMissed: false,
+      );
+      await app.settle(1);
+    }
+    expect(tile, findsOneWidget);
+  }
+
+  testWidgets('bundled rate: Total worth and the Fixed deposits tile both '
+      'say about', (tester) async {
+    final (app, _) = await _offlineApp(tester);
+    await qaGuard(app, () async {
+      await app.settle(16);
+      expect(find.text('Total worth (about)'), findsOneWidget);
+      await scrollToTile(tester, app);
+      final tile = find.byKey(
+        Key('wealth-tile-${AssetKind.fixedDeposit.name}'),
+      );
+      expect(
+        find.descendant(of: tile, matching: find.textContaining('about ')),
+        findsOneWidget,
+        reason: app.visibleText.join(' | '),
+      );
+      // Gold is held in AED: its tile is exact.
+      final gold = find.byKey(Key('wealth-tile-${AssetKind.gold.name}'));
+      if (gold.evaluate().isNotEmpty) {
+        expect(
+          find.descendant(of: gold, matching: find.textContaining('about')),
+          findsNothing,
+        );
+      }
+    });
+    await shutDown(tester);
+  });
+
+  testWidgets('a rupee rate got an hour ago: the deposit is not marked '
+      'about', (tester) async {
+    final fetched = _now.subtract(const Duration(hours: 1)).toUtc();
+    final (app, _) = await _offlineApp(
+      tester,
+      quotes: [
+        PriceQuote(
+          symbol: 'FX_INR_AED',
+          price: 0.0433,
+          quotedAt: fetched,
+          fetchedAt: fetched,
+        ),
+      ],
+    );
+    await qaGuard(app, () async {
+      await app.settle(16);
+      expect(find.text('Total worth'), findsWidgets);
+      expect(find.text('Total worth (about)'), findsNothing);
+      await scrollToTile(tester, app);
+      final tile = find.byKey(
+        Key('wealth-tile-${AssetKind.fixedDeposit.name}'),
+      );
+      expect(
+        find.descendant(of: tile, matching: find.textContaining('about')),
+        findsNothing,
+        reason: app.visibleText.join(' | '),
+      );
+    });
+    await shutDown(tester);
+  });
 }

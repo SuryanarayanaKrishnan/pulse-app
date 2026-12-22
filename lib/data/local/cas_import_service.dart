@@ -7,7 +7,7 @@ import '../wealth_models.dart';
 import '../wealth_service.dart';
 import 'live_prices.dart';
 import 'statement_service.dart' show PdfReadStatus, PdfTextExtractor;
-import 'wealth_store.dart' show newWealthId;
+import 'wealth_store.dart' show LocalWealthStore, newWealthId;
 
 enum CasReadStatus {
   ok,
@@ -278,10 +278,20 @@ class CasImportService {
     );
   }
 
-  /// Saves the included rows. A statement is a snapshot, so an existing
-  /// holding of the same scheme takes the statement's units and cost; its
-  /// SIP is only changed when the user kept the hint on.
-  Future<CasApplyReport> apply(CasPreview p) async {
+  /// Saves the included rows, all of them or none (#605): on the phone's
+  /// database they are written in one transaction, so a kill half way
+  /// leaves the statement unimported rather than half imported. A
+  /// statement is a snapshot, so an existing holding of the same scheme
+  /// takes the statement's units and cost; its SIP is only changed when the
+  /// user kept the hint on.
+  Future<CasApplyReport> apply(CasPreview p) {
+    final store = wealth.store;
+    return store is LocalWealthStore
+        ? store.db.transaction(() => _apply(p))
+        : _apply(p);
+  }
+
+  Future<CasApplyReport> _apply(CasPreview p) async {
     var added = 0, updated = 0, sips = 0, manual = 0;
     final now = DateTime.now().toUtc();
     for (final c in p.candidates) {

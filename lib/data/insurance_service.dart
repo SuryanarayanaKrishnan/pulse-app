@@ -17,6 +17,7 @@ import 'insurance_models.dart';
 import 'local/attachments.dart';
 import 'local/ids.dart';
 import 'local/insurance_store.dart';
+import 'local/reminder_ledger.dart';
 import 'local/reminders.dart';
 import 'vault_service.dart';
 
@@ -72,6 +73,9 @@ class InsuranceSummary {
   /// Premiums left out because no exchange rate was known.
   final int unconverted;
 }
+
+/// The [ReminderLedger] group policies are kept under.
+const policyLedgerGroup = 'policy';
 
 /// Days before the renewal (or maturity) that a reminder fires.
 const policyReminderDays = [30, 7, 1];
@@ -167,14 +171,17 @@ class InsuranceService {
     required this.store,
     Reminders? reminders,
     AttachmentStorage? storage,
+    ReminderLedger? ledger,
     DateTime Function()? clock,
   }) : reminders = reminders ?? const NoopReminders(),
        storage = storage ?? MemoryAttachmentStorage(),
+       ledger = ledger ?? MemoryReminderLedger(),
        _clock = clock ?? AppClock.now;
 
   final InsuranceStore store;
   final Reminders reminders;
   final AttachmentStorage storage;
+  final ReminderLedger ledger;
   final DateTime Function() _clock;
 
   CalDate get today => toDubaiDate(_clock());
@@ -238,26 +245,75 @@ class InsuranceService {
 
   /// Deletes the policy, its claims, its reminders and its files. Health
   /// top-ups that sit on it are kept and unlinked, unless [deleteTopUps].
+  ///
+  /// Killed anywhere, nothing is left half done (#601): the delete is marked
+  /// first, the reminders are cancelled before the rows go, the unlinking
+  /// and the delete land in one transaction, and the next app start
+  /// finishes a marked delete ([rescheduleAll]).
   Future<void> deletePolicy(String id, {bool deleteTopUps = false}) async {
     final all = await store.policies();
-    final p = all.where((x) => x.id == id).firstOrNull;
-    for (final t in topUpsOf(id, all)) {
-      if (deleteTopUps) {
-        await deletePolicy(t.id);
-      } else {
-        await store.savePolicy(
-          t.copyWith(details: HealthCover.of(t).unlinked().writeTo(t.details)),
-        );
-      }
+    final gone = _deleteSet(id, all, deleteTopUps);
+    for (final g in gone) {
+      await ledger.mark(policyLedgerGroup, g, LedgerMark.deleting);
     }
-    await store.deletePolicy(id);
-    for (final n in reminderIds(id)) {
-      await reminders.cancel(n);
+    for (final g in gone) {
+      await _cancel(g);
     }
-    if (p != null) await storage.delete(p.filePaths);
+    await _deleteRows(gone);
+    for (final g in gone) {
+      await ledger.drop(policyLedgerGroup, g);
+    }
   }
 
-  Future<void> _schedule(InsurancePolicy p) async {
+  /// [id] and, with [withTopUps], every top-up resting on it (and on those).
+  static List<String> _deleteSet(
+    String id,
+    List<InsurancePolicy> all,
+    bool withTopUps,
+  ) {
+    final out = <String>[id];
+    if (!withTopUps) return out;
+    for (var i = 0; i < out.length; i++) {
+      for (final t in topUpsOf(out[i], all)) {
+        if (!out.contains(t.id)) out.add(t.id);
+      }
+    }
+    return out;
+  }
+
+  /// Unlinks the top-ups left behind and deletes [ids] with their claims in
+  /// one transaction, then deletes their files.
+  Future<void> _deleteRows(List<String> ids) async {
+    final files = <String>[];
+    await store.transaction(() async {
+      final all = await store.policies();
+      final byId = {for (final p in all) p.id: p};
+      for (final id in ids) {
+        for (final t in topUpsOf(id, all)) {
+          if (ids.contains(t.id)) continue;
+          await store.savePolicy(
+            t.copyWith(
+              details: HealthCover.of(t).unlinked().writeTo(t.details),
+            ),
+          );
+        }
+      }
+      for (final id in ids) {
+        files.addAll(byId[id]?.filePaths ?? const []);
+        await store.deletePolicy(id);
+      }
+    });
+    if (files.isNotEmpty) await storage.delete(files);
+  }
+
+  Future<void> _cancel(String policyId) async {
+    for (final n in reminderIds(policyId)) {
+      await reminders.cancel(n);
+    }
+  }
+
+  Future<void> _schedule(InsurancePolicy p, {bool mark = true}) async {
+    if (mark) await ledger.mark(policyLedgerGroup, p.id, LedgerMark.scheduled);
     final ids = reminderIds(p.id);
     for (final n in ids) {
       await reminders.cancel(n);
@@ -283,9 +339,20 @@ class InsuranceService {
 
   /// Re-registers every policy's reminders; safe on each app open (after a
   /// reboot, a restore or a clock change).
+  ///
+  /// First clears the reminders of policies that are gone and finishes a
+  /// delete that was cut off ([sweepReminderLedger]).
   Future<void> rescheduleAll() async {
-    for (final p in await store.policies()) {
-      await _schedule(p);
+    final rows = await store.policies();
+    final live = await sweepReminderLedger(
+      ledger: ledger,
+      group: policyLedgerGroup,
+      live: {for (final p in rows) p.id},
+      cancel: _cancel,
+      finishDelete: (id) => _deleteRows([id]),
+    );
+    for (final p in rows) {
+      if (live.contains(p.id)) await _schedule(p, mark: false);
     }
   }
 

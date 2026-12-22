@@ -40,11 +40,6 @@ import 'support.dart';
 
 final _now = dubai(2026, 12, 22, 10);
 
-/// Known failures are skipped so the suite stays green; run them with
-/// `--dart-define=RUN_KNOWN_FAILURES=true` to see them fail.
-const _runKnown = bool.fromEnvironment('RUN_KNOWN_FAILURES');
-String? _known(String why) => _runKnown ? null : why;
-
 /// One phone: its database and its OS reminders survive a kill; the app
 /// (the provider graph) does not.
 class _Phone {
@@ -86,13 +81,12 @@ class _Phone {
     return c;
   }
 
-  /// What every app open does for the new kinds (app.dart _refreshWealth).
+  /// What every app open does for the new kinds (app.dart _refreshWealth,
+  /// through rescheduleHoldingReminders), step by step so a failure shows
+  /// here instead of being skipped the way the app skips it.
   static Future<void> appStart(ProviderContainer c) async {
     await c.read(wealthServiceProvider).rescheduleReminders();
-    await rescheduleDepositReminders(
-      c.read(holdingStoreProvider),
-      c.read(remindersProvider),
-    );
+    await c.read(depositServiceProvider).rescheduleAll();
     await c.read(bondServiceProvider).rescheduleReminders();
     await c.read(insuranceServiceProvider).rescheduleAll();
   }
@@ -268,30 +262,22 @@ void main() {
   });
 
   group('delete', () {
-    test(
-      'a deposit deleted, killed before its reminders are cancelled: the '
-      'next start leaves no reminder for it',
-      () async {
-        final p = await _Phone.open();
-        final svc = p.c.read(depositServiceProvider);
-        final h = await svc.save(meta: _fdMeta, currency: 'AED');
-        expect(p.os.scheduled, hasLength(2));
-        p.os.failAfter = p.os.calls; // the delete lands, no cancel does
-        await p.killed(() => svc.delete(h.id));
-        await p.restart();
-        expect(await p.c.read(depositsProvider.future), isEmpty);
-        expect(
-          p.os.scheduled,
-          await p.cleanReminders(),
-          reason: 'a deleted deposit must not remind about its maturity',
-        );
-      },
-      skip: _known(
-        'FAILS (reported): DepositService.delete deletes the row, then '
-        'cancels; rescheduleAll only walks live deposits, so a kill in '
-        'between leaves "matures in 7 days" reminders for a deleted deposit',
-      ),
-    );
+    test('a deposit deleted, killed before its reminders are cancelled: the '
+        'next start leaves no reminder for it', () async {
+      final p = await _Phone.open();
+      final svc = p.c.read(depositServiceProvider);
+      final h = await svc.save(meta: _fdMeta, currency: 'AED');
+      expect(p.os.scheduled, hasLength(2));
+      p.os.failAfter = p.os.calls; // the delete lands, no cancel does
+      await p.killed(() => svc.delete(h.id));
+      await p.restart();
+      expect(await p.c.read(depositsProvider.future), isEmpty);
+      expect(
+        p.os.scheduled,
+        await p.cleanReminders(),
+        reason: 'a deleted deposit must not remind about its maturity',
+      );
+    });
 
     test(
       'a policy deleted, killed before its reminders are cancelled: the next '
@@ -307,11 +293,6 @@ void main() {
         expect(await p.c.read(policiesProvider.future), isEmpty);
         expect(p.os.scheduled, await p.cleanReminders());
       },
-      skip: _known(
-        'FAILS (reported): InsuranceService.deletePolicy deletes, then '
-        'cancels; rescheduleAll only walks live policies, so a kill in '
-        'between leaves renewal reminders for a deleted policy',
-      ),
     );
   });
 
@@ -417,108 +398,80 @@ void main() {
       return linkedPremiumIds(pol!).toSet();
     }
 
-    test(
-      'moving a payment to another policy, killed after the first write: '
-      'it stays with one of them',
-      () async {
-        final p = await _Phone.open();
-        final (a, b) = await twoPoliciesOnePayment(p);
-        final tx = (await linkedTo(p, a)).single;
-        p.insKill.afterWrite = p.insKill.writes + 1;
-        final prem = await p.c.read(premiumServiceProvider.future);
-        await p.killed(() => prem.confirmLink(b, tx));
-        await p.restart();
-        final onA = await linkedTo(p, a), onB = await linkedTo(p, b);
-        expect(
-          onA.contains(tx) || onB.contains(tx),
-          isTrue,
-          reason: 'the payment is linked to neither policy after the kill',
-        );
-      },
-      skip: _known(
-        'FAILS (reported): PremiumService.confirmLink saves the old policy '
-        '(link removed) and the new one (link added) as two writes with no '
-        'transaction; a kill in between leaves the premium linked to neither',
-      ),
-    );
+    test('moving a payment to another policy, killed after the first write: '
+        'it stays with one of them', () async {
+      final p = await _Phone.open();
+      final (a, b) = await twoPoliciesOnePayment(p);
+      final tx = (await linkedTo(p, a)).single;
+      p.insKill.afterWrite = p.insKill.writes + 1;
+      final prem = await p.c.read(premiumServiceProvider.future);
+      await p.killed(() => prem.confirmLink(b, tx));
+      await p.restart();
+      final onA = await linkedTo(p, a), onB = await linkedTo(p, b);
+      expect(
+        onA.contains(tx) || onB.contains(tx),
+        isTrue,
+        reason: 'the payment is linked to neither policy after the kill',
+      );
+    });
 
-    test(
-      '"Save for it monthly" killed after the policy is marked: trying '
-      'again sets the fund up',
-      () async {
-        final p = await _Phone.open();
-        final ins = p.c.read(insuranceServiceProvider);
-        final pol = await ins.savePolicy(_policy());
-        final prem = await p.c.read(premiumServiceProvider.future);
-        p.insKill.afterWrite = p.insKill.writes + 1;
-        await p.killed(() => prem.saveMonthly(pol.id));
-        await p.restart();
-        final again = await p.c.read(premiumServiceProvider.future);
-        final r = await again.saveMonthly(pol.id);
-        final plan = await p.c
-            .read(budgetPlanServiceProvider)
-            .store
-            .categories();
-        final fund = plan.where((c) => c.id == r.categoryId).firstOrNull;
-        expect(
-          fund,
-          isNotNull,
-          reason: 'the premiums fund has no budget line at all',
-        );
-        expect(
-          fund!.cycleCostMinor,
-          420000,
-          reason: 'the fund budget never got the yearly premium',
-        );
-      },
-      skip: _known(
-        'FAILS (reported): saveMonthly marks the policy first, then sets the '
-        'fund budget; after a kill in between, trying again returns early '
-        '("already saved for") and never sets the fund budget',
-      ),
-    );
-  });
-
-  test(
-    'a premium linked while saving monthly, killed before it moves into the '
-    'fund: the next start files it under the fund',
-    () async {
+    test('"Save for it monthly" killed after the policy is marked: trying '
+        'again sets the fund up', () async {
       final p = await _Phone.open();
       final ins = p.c.read(insuranceServiceProvider);
       final pol = await ins.savePolicy(_policy());
       final prem = await p.c.read(premiumServiceProvider.future);
-      final fund = await prem.saveMonthly(pol.id);
-      final repo = p.c.read(repositoryProvider);
-      final health = SpendCategory.defaults.firstWhere((x) => x.id == 'health');
-      final tx = await repo.addManualTransaction(
-        merchant: 'EXAMPLE INSURER',
-        amount: 4200,
-        category: health,
-        date: dubai(2026, 12, 21),
-      );
-      // The link is written; the move into the fund never runs.
       p.insKill.afterWrite = p.insKill.writes + 1;
-      await p.killed(() => prem.confirmLink(pol.id, tx.id));
+      await p.killed(() => prem.saveMonthly(pol.id));
       await p.restart();
       final again = await p.c.read(premiumServiceProvider.future);
-      await again.state(pol.id); // the policy card opens
-      final t = (await p.c.read(repositoryProvider).transactions()).firstWhere(
-        (x) => x.id == tx.id,
+      final r = await again.saveMonthly(pol.id);
+      final plan = await p.c.read(budgetPlanServiceProvider).store.categories();
+      final fund = plan.where((c) => c.id == r.categoryId).firstOrNull;
+      expect(
+        fund,
+        isNotNull,
+        reason: 'the premiums fund has no budget line at all',
       );
       expect(
-        t.category.id,
-        fund.categoryId,
-        reason:
-            'the premium is spent from Health, not from the fund saved for it',
+        fund!.cycleCostMinor,
+        420000,
+        reason: 'the fund budget never got the yearly premium',
       );
-    },
-    skip: _known(
-      'FAILS (reported): confirmLink saves the link, then moves the payment '
-      'into the premiums fund; after a kill in between nothing moves it on '
-      'the next start, so the premium counts against Health and the fund '
-      'is never drawn',
-    ),
-  );
+    });
+  });
+
+  test('a premium linked while saving monthly, killed before it moves into the '
+      'fund: the next start files it under the fund', () async {
+    final p = await _Phone.open();
+    final ins = p.c.read(insuranceServiceProvider);
+    final pol = await ins.savePolicy(_policy());
+    final prem = await p.c.read(premiumServiceProvider.future);
+    final fund = await prem.saveMonthly(pol.id);
+    final repo = p.c.read(repositoryProvider);
+    final health = SpendCategory.defaults.firstWhere((x) => x.id == 'health');
+    final tx = await repo.addManualTransaction(
+      merchant: 'EXAMPLE INSURER',
+      amount: 4200,
+      category: health,
+      date: dubai(2026, 12, 21),
+    );
+    // The link is written; the move into the fund never runs.
+    p.insKill.afterWrite = p.insKill.writes + 1;
+    await p.killed(() => prem.confirmLink(pol.id, tx.id));
+    await p.restart();
+    final again = await p.c.read(premiumServiceProvider.future);
+    await again.state(pol.id); // the policy card opens
+    final t = (await p.c.read(repositoryProvider).transactions()).firstWhere(
+      (x) => x.id == tx.id,
+    );
+    expect(
+      t.category.id,
+      fund.categoryId,
+      reason:
+          'the premium is spent from Health, not from the fund saved for it',
+    );
+  });
 
   group('depository CAS import', () {
     Future<DepositoryPreview> preview(_Phone p) async {
@@ -563,25 +516,15 @@ void main() {
       expect(p.os.scheduled, await p.cleanReminders());
     });
 
-    test(
-      'killed half way: all of the statement or none of it',
-      () async {
-        final p = await _Phone.open();
-        final pv = await preview(p);
-        p.holdKill.afterWrite = 2;
-        await p.killed(
-          () => p.c.read(depositoryImportServiceProvider).apply(pv),
-        );
-        final n =
-            (await p.c.read(holdingStoreProvider).holdings(kind: BondMeta.kind))
-                .length;
-        expect(n == 0 || n == pv.rows.length, isTrue, reason: '$n saved');
-      },
-      skip: _known(
-        'FAILS (reported): DepositoryImportService.apply saves bond by '
-        'bond with no transaction; a kill half way leaves part of the '
-        'statement imported (importing again heals it, see above)',
-      ),
-    );
+    test('killed half way: all of the statement or none of it', () async {
+      final p = await _Phone.open();
+      final pv = await preview(p);
+      p.holdKill.afterWrite = 2;
+      await p.killed(() => p.c.read(depositoryImportServiceProvider).apply(pv));
+      final n =
+          (await p.c.read(holdingStoreProvider).holdings(kind: BondMeta.kind))
+              .length;
+      expect(n == 0 || n == pv.rows.length, isTrue, reason: '$n saved');
+    });
   });
 }

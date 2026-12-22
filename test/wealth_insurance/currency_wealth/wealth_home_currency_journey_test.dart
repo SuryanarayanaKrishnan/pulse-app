@@ -152,7 +152,10 @@ void main() {
       expect(inrScreen['hero'], 'INR $inrTotal');
       expect(find.textContaining('₹', findRichText: true), findsWidgets);
       expect(inrScreen['ownOwe'], contains('₹'));
-      expect(inrScreen['car'], startsWith('₹'));
+      // The car's dirhams are converted at the bundled rate (no live
+      // quote here), so its tile says about (#607).
+      expect(inrAssets[_carId]!.fxApprox, isTrue);
+      expect(inrScreen['car'], startsWith('about ₹'));
       expect(inrScreen['fd'], startsWith('₹'));
       expect(inrScreen['fd'], Money.fmt(fdRupees / 100, 'INR', compact: true));
 
@@ -176,7 +179,7 @@ void main() {
           )
           .properties
           .label;
-      expect(donutLabel, startsWith('Allocation of ₹'));
+      expect(donutLabel, startsWith('Allocation of about ₹'));
 
       // The history chart: labels in rupees, past values converted and said
       // so in one line.
