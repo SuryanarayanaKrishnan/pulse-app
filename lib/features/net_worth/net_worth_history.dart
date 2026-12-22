@@ -265,6 +265,8 @@ class AssetsVsLiabilities extends StatelessWidget {
                     child: Text(
                       '${p.$1} ${Money.fmt(p.$2, currency, compact: true)}',
                       style: context.tt.bodySmall,
+                      // Two lines at large text, so the amount is never cut.
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

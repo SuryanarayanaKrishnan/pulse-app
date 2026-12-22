@@ -68,6 +68,9 @@ class Money {
   /// "4.5 L", "1.25 Cr", or the whole amount in Indian grouping below a lakh.
   static String _inrCompact(num abs) {
     String short(num v, String unit) {
+      // A thousand crore and up: whole crores in Indian grouping
+      // ("2,55,18,540 Cr"), never a long ungrouped figure.
+      if (v.round() >= 1000) return '${_inWhole.format(v)} $unit';
       final s = v
           .toStringAsFixed(2)
           .replaceFirst(RegExp(r'0+$'), '')
