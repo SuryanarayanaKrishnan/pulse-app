@@ -1,0 +1,311 @@
+/// Banks and deposit takers whose own advice mails the deposit reader and the
+/// CAS import know (#625, #628): everyday name, country and the sender
+/// domains they mail from, UAE and India.
+///
+/// Indian banks are moving their mail to the RBI-only `.bank.in` domain
+/// (alerts.sbi.bank.in, hdfc.bank.in, ...). Every bank keeps its old domains
+/// here too, because older mail in the inbox still comes from them. A
+/// `.bank.in` sender that is not listed is still an Indian bank: only banks
+/// regulated by the RBI can hold that domain.
+library;
+
+class DepositBank {
+  const DepositBank(this.name, this.country, this.domains, [this.aliases]);
+
+  /// Everyday name ("Emirates NBD", "HDFC Bank").
+  final String name;
+
+  /// 'AE' or 'IN'.
+  final String country;
+
+  /// Sender domains; a subdomain of one counts too (mail.hsbc.ae).
+  final List<String> domains;
+
+  /// Other names the bank signs with, lower case ("enbd", "fab").
+  final List<String>? aliases;
+}
+
+const depositBanks = <DepositBank>[
+  // ---- UAE --------------------------------------------------------------
+  DepositBank(
+    'Emirates NBD',
+    'AE',
+    ['emiratesnbd.com', 'emiratesnbd.ae'],
+    ['enbd'],
+  ),
+  DepositBank('Emirates Islamic', 'AE', [
+    'emiratesislamic.ae',
+    'emiratesislamic.com',
+  ]),
+  DepositBank('Liv', 'AE', ['liv.me']),
+  DepositBank(
+    'ADCB',
+    'AE',
+    ['adcb.com', 'adcb.ae'],
+    ['abu dhabi commercial bank'],
+  ),
+  DepositBank(
+    'First Abu Dhabi Bank',
+    'AE',
+    ['bankfab.com', 'bankfab.ae'],
+    ['fab'],
+  ),
+  DepositBank(
+    'Mashreq',
+    'AE',
+    ['mashreq.com', 'mashreqbank.com', 'mashreqneo.com'],
+    ['mashreq neo', 'mashreq bank'],
+  ),
+  DepositBank('Dubai Islamic Bank', 'AE', ['dib.ae'], ['dib']),
+  DepositBank(
+    'ADIB',
+    'AE',
+    ['adib.ae', 'adib.com'],
+    ['abu dhabi islamic bank'],
+  ),
+  DepositBank('RAKBANK', 'AE', ['rakbank.ae', 'rakbank.com'], ['rak bank']),
+  DepositBank('Commercial Bank of Dubai', 'AE', ['cbd.ae'], ['cbd']),
+  DepositBank('HSBC UAE', 'AE', ['hsbc.ae'], ['hsbc']),
+  DepositBank('National Bank of Fujairah', 'AE', ['nbf.ae'], ['nbf']),
+  DepositBank('Ajman Bank', 'AE', ['ajmanbank.ae']),
+  DepositBank('Wio Bank', 'AE', ['wio.io'], ['wio']),
+  DepositBank('Sharjah Islamic Bank', 'AE', ['sib.ae'], ['sib']),
+  DepositBank('Commercial Bank International', 'AE', ['cbiuae.com'], ['cbi']),
+  DepositBank('United Arab Bank', 'AE', ['uab.ae'], ['uab']),
+  DepositBank('Bank of Sharjah', 'AE', ['bankofsharjah.com']),
+  DepositBank('Al Hilal Bank', 'AE', ['alhilalbank.ae']),
+  DepositBank('Emirates Investment Bank', 'AE', ['eibank.com']),
+  DepositBank('National Bank of Umm Al Qaiwain', 'AE', ['nbq.ae'], ['nbq']),
+  DepositBank('Arab Bank UAE', 'AE', ['arabbank.ae']),
+  DepositBank('Citibank UAE', 'AE', ['citibank.ae']),
+  DepositBank('InvestBank', 'AE', ['investbank.ae']),
+  DepositBank('Zand Bank', 'AE', ['zand.ae']),
+  // ---- India: banks -------------------------------------------------------
+  DepositBank(
+    'State Bank of India',
+    'IN',
+    ['sbi.co.in', 'sbi.bank.in', 'onlinesbi.com', 'onlinesbi.sbi'],
+    ['sbi'],
+  ),
+  DepositBank(
+    'HDFC Bank',
+    'IN',
+    ['hdfcbank.net', 'hdfcbank.com', 'hdfc.bank.in', 'hdfcbank.bank.in'],
+    ['hdfc'],
+  ),
+  DepositBank(
+    'ICICI Bank',
+    'IN',
+    ['icicibank.com', 'icici.bank.in', 'icicibank.bank.in'],
+    ['icici'],
+  ),
+  DepositBank('Axis Bank', 'IN', [
+    'axisbank.com',
+    'axis.bank.in',
+    'axisbank.bank.in',
+  ]),
+  DepositBank(
+    'Kotak Mahindra Bank',
+    'IN',
+    ['kotak.com', 'kotakbank.com', 'kotak.bank.in'],
+    ['kotak'],
+  ),
+  DepositBank(
+    'IDFC FIRST Bank',
+    'IN',
+    ['idfcfirstbank.com', 'idfcfirst.bank.in', 'idfcbank.com'],
+    ['idfc first'],
+  ),
+  DepositBank('Yes Bank', 'IN', [
+    'yesbank.in',
+    'yes.bank.in',
+    'yesbank.bank.in',
+  ]),
+  DepositBank('IndusInd Bank', 'IN', [
+    'indusind.com',
+    'indusind.bank.in',
+    'indusindbank.com',
+  ]),
+  DepositBank('Federal Bank', 'IN', [
+    'federalbank.co.in',
+    'federal.bank.in',
+    'federalbank.bank.in',
+  ]),
+  DepositBank(
+    'Punjab National Bank',
+    'IN',
+    ['pnb.co.in', 'pnb.bank.in', 'pnbindia.in'],
+    ['pnb'],
+  ),
+  DepositBank(
+    'Bank of Baroda',
+    'IN',
+    [
+      'bankofbaroda.com',
+      'bankofbaroda.co.in',
+      'bankofbaroda.in',
+      'bankofbaroda.bank.in',
+      'bob.bank.in',
+    ],
+    ['bob'],
+  ),
+  DepositBank(
+    'Bank of India',
+    'IN',
+    [
+      'bankofindia.co.in',
+      'bankofindia.com',
+      'bankofindia.bank.in',
+      'boi.bank.in',
+    ],
+    ['boi'],
+  ),
+  DepositBank('Canara Bank', 'IN', [
+    'canarabank.com',
+    'canarabank.in',
+    'canarabank.co.in',
+    'canarabank.bank.in',
+  ]),
+  DepositBank('Union Bank of India', 'IN', [
+    'unionbankofindia.co.in',
+    'unionbankofindia.com',
+    'unionbankofindia.bank.in',
+    'unionbank.bank.in',
+  ]),
+  DepositBank(
+    'IDBI Bank',
+    'IN',
+    [
+      'idbibank.co.in',
+      'idbibank.com',
+      'idbi.co.in',
+      'idbi.bank.in',
+      'idbibank.bank.in',
+    ],
+    ['idbi'],
+  ),
+  DepositBank(
+    'Indian Overseas Bank',
+    'IN',
+    ['iob.in', 'iob.co.in', 'iob.bank.in'],
+    ['iob'],
+  ),
+  DepositBank('Indian Bank', 'IN', ['indianbank.in', 'indianbank.bank.in']),
+  DepositBank('Central Bank of India', 'IN', [
+    'centralbankofindia.co.in',
+    'centralbank.bank.in',
+  ]),
+  DepositBank('UCO Bank', 'IN', [
+    'ucobank.com',
+    'ucobank.co.in',
+    'uco.bank.in',
+  ]),
+  DepositBank('Bank of Maharashtra', 'IN', [
+    'bankofmaharashtra.in',
+    'mahabank.co.in',
+    'bankofmaharashtra.bank.in',
+  ]),
+  DepositBank('Punjab & Sind Bank', 'IN', ['psbindia.com', 'psb.bank.in']),
+  DepositBank('South Indian Bank', 'IN', [
+    'southindianbank.com',
+    'southindianbank.bank.in',
+  ]),
+  DepositBank('Karnataka Bank', 'IN', ['karnatakabank.com', 'ktkbank.com']),
+  DepositBank('Karur Vysya Bank', 'IN', ['kvb.co.in', 'kvb.bank.in']),
+  DepositBank('City Union Bank', 'IN', ['cityunionbank.com', 'cub.bank.in']),
+  DepositBank('RBL Bank', 'IN', ['rblbank.com', 'rbl.bank.in']),
+  DepositBank('Bandhan Bank', 'IN', ['bandhanbank.com', 'bandhan.bank.in']),
+  DepositBank('DCB Bank', 'IN', ['dcbbank.com', 'dcb.bank.in']),
+  DepositBank('CSB Bank', 'IN', ['csb.co.in', 'csb.bank.in']),
+  DepositBank('Dhanlaxmi Bank', 'IN', ['dhanbank.com', 'dhanlaxmi.bank.in']),
+  DepositBank('Tamilnad Mercantile Bank', 'IN', ['tmb.in', 'tmb.bank.in']),
+  DepositBank(
+    'AU Small Finance Bank',
+    'IN',
+    ['aubank.in', 'au.bank.in', 'aubank.bank.in'],
+    ['au bank'],
+  ),
+  DepositBank(
+    'Equitas Small Finance Bank',
+    'IN',
+    ['equitasbank.com', 'equitas.bank.in', 'equitasbank.bank.in'],
+    ['equitas'],
+  ),
+  DepositBank(
+    'Ujjivan Small Finance Bank',
+    'IN',
+    ['ujjivansfb.in', 'ujjivan.bank.in', 'ujjivansfb.bank.in'],
+    ['ujjivan'],
+  ),
+  DepositBank('Jana Small Finance Bank', 'IN', ['janabank.com']),
+  DepositBank('Suryoday Small Finance Bank', 'IN', ['suryodaybank.com']),
+  DepositBank('ESAF Small Finance Bank', 'IN', ['esafbank.com']),
+  DepositBank('Unity Small Finance Bank', 'IN', ['theunitybank.com']),
+  DepositBank('Shivalik Small Finance Bank', 'IN', ['shivalikbank.com']),
+  // ---- India: NBFC and housing finance deposit takers -----------------
+  DepositBank(
+    'Bajaj Finance',
+    'IN',
+    ['bajajfinserv.in', 'bajajfinance.in'],
+    ['bajaj finserv'],
+  ),
+  DepositBank(
+    'Shriram Finance',
+    'IN',
+    ['shriramfinance.in', 'shriramfinance.com', 'stfc.in'],
+    ['shriram'],
+  ),
+  DepositBank('Mahindra Finance', 'IN', ['mahindrafinance.com']),
+  DepositBank('Sundaram Finance', 'IN', ['sundaramfinance.in']),
+  DepositBank('Tata Capital', 'IN', ['tatacapital.com']),
+  DepositBank('PNB Housing Finance', 'IN', ['pnbhousing.com']),
+  DepositBank('LIC Housing Finance', 'IN', ['lichousing.com']),
+  DepositBank('ICICI Home Finance', 'IN', ['icicihfc.com']),
+];
+
+/// The listed bank that mails from [domain] (or a subdomain of it).
+DepositBank? depositBankForDomain(String domain) {
+  final d = domain.toLowerCase();
+  if (d.isEmpty) return null;
+  DepositBank? best;
+  var bestLen = 0;
+  for (final b in depositBanks) {
+    for (final k in b.domains) {
+      if ((d == k || d.endsWith('.$k')) && k.length > bestLen) {
+        best = b;
+        bestLen = k.length;
+      }
+    }
+  }
+  return best;
+}
+
+/// The country a sender domain points to when the bank is not listed: a
+/// `.bank.in` domain is always an Indian bank; otherwise the country code
+/// at the end ('.ae', '.in'). '' when it says nothing.
+String countryForDomain(String domain) {
+  final d = domain.toLowerCase();
+  final listed = depositBankForDomain(d);
+  if (listed != null) return listed.country;
+  if (d.endsWith('.bank.in') || d.endsWith('.in')) return 'IN';
+  if (d.endsWith('.ae')) return 'AE';
+  return '';
+}
+
+/// The listed bank a signature line or display name names exactly
+/// ("Emirates NBD", "FAB", "Regards, ADCB"). Null when none.
+DepositBank? depositBankForName(String text) {
+  final t = text
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9& ]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (t.isEmpty) return null;
+  for (final b in depositBanks) {
+    if (t == b.name.toLowerCase()) return b;
+    for (final a in b.aliases ?? const <String>[]) {
+      if (t == a) return b;
+    }
+  }
+  return null;
+}
