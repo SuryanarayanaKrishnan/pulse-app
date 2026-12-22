@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
-/// AED formatting helpers.
+/// Money formatting helpers: AED ([aed], [aedCompact]) and any currency
+/// ([fmt]), with Indian lakh and crore grouping for INR.
 class Money {
   const Money._();
 
@@ -25,6 +26,61 @@ class Money {
 
   /// "AED 1.2M".
   static String aedCompact(num value) => 'AED ${compact(value)}';
+
+  static final _inWhole = NumberFormat('#,##,##0', 'en_IN');
+  static final _inDec = NumberFormat('#,##,##0.00', 'en_IN');
+
+  /// Symbol shown before an amount in [currency]; the code itself when there
+  /// is no symbol the app uses.
+  static String symbolFor(String currency) =>
+      currency.toUpperCase() == 'INR' ? '₹' : currency.toUpperCase();
+
+  /// [value] (major units) in [currency]. AED is exactly [aed] (or
+  /// [aedCompact] with [compact]). INR uses ₹ and Indian grouping
+  /// ("₹1,23,456.50"); compact gives "₹4.5 L" and "₹1.25 Cr" (below a lakh
+  /// it is the whole rupee amount, "₹45,000"). Any other currency reads like
+  /// AED with its own code ("USD 1,234.50").
+  static String fmt(
+    num value,
+    String currency, {
+    bool compact = false,
+    bool decimals = true,
+    bool sign = false,
+  }) {
+    final ccy = currency.toUpperCase();
+    if (ccy == 'AED') {
+      if (!compact) return aed(value, decimals: decimals, sign: sign);
+      final body = aedCompact(value);
+      return sign && value > 0 ? '+$body' : body;
+    }
+    final prefix = value < 0 ? '-' : (sign && value > 0 ? '+' : '');
+    final abs = value.abs();
+    if (ccy == 'INR') {
+      final body = compact
+          ? _inrCompact(abs)
+          : (decimals ? _inDec : _inWhole).format(abs);
+      return '$prefix₹$body';
+    }
+    if (compact) return '$prefix$ccy ${Money.compact(abs)}';
+    return '$prefix$ccy ${(decimals ? _dec : _whole).format(abs)}';
+  }
+
+  /// "4.5 L", "1.25 Cr", or the whole amount in Indian grouping below a lakh.
+  static String _inrCompact(num abs) {
+    String short(num v, String unit) {
+      final s = v
+          .toStringAsFixed(2)
+          .replaceFirst(RegExp(r'0+$'), '')
+          .replaceFirst(RegExp(r'\.$'), '');
+      return '$s $unit';
+    }
+
+    // Promoted on the rounded figure, so 99,99,999 reads "1 Cr", not
+    // "100 L", and 99,999.60 reads "1 L", not "1,00,000".
+    if ((abs / 1e3).round() >= 10000) return short(abs / 1e7, 'Cr');
+    if (abs.round() >= 100000) return short(abs / 1e5, 'L');
+    return _inWhole.format(abs);
+  }
 
   /// An amount the person typed or pasted, or null when it is not a positive
   /// number. Reads "45,50" as 45.50 (a decimal comma, not 4,550),

@@ -31,6 +31,7 @@ const mirroredKvKeys = <String>[
   'setup.voice_done',
   'roundups.prefs',
   'salary.sorter.plans',
+  'home.currency',
 ];
 
 const _prefix = 'kv.';
