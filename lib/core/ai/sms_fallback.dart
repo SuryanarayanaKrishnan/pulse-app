@@ -19,6 +19,7 @@ library;
 import 'dart:convert';
 
 import '../../capture/kv_store.dart';
+import '../currency/capture_currency.dart';
 import '../engine/sms_parser.dart';
 import '../engine/types.dart';
 import '../engine/unread_message.dart' show directionFromWords;
@@ -116,7 +117,7 @@ class ModelReading {
     return ModelReading(
       isTransaction: isTx,
       amount: amount,
-      currency: s('currency')?.toUpperCase(),
+      currency: _currencyCode(s('currency')),
       direction: s('direction')?.toLowerCase(),
       merchant: s('merchant'),
       last4: s('last4'),
@@ -163,6 +164,21 @@ final _amountToken = RegExp(
   r'(?<![\d.,])\d[\d,]*(?:\.\d{1,3})?|(?<![\d])\.\d{1,3}',
 );
 
+/// The model's currency as an ISO code: "Rs", "Rs.", "₹" and "rupees" are
+/// INR, "Dhs" and "dirhams" AED (#580).
+String? _currencyCode(String? raw) {
+  final c = raw?.trim().toUpperCase().replaceAll(RegExp(r'\.$'), '');
+  if (c == null || c.isEmpty) return null;
+  if (const {'RS', '₹', 'RUPEE', 'RUPEES'}.contains(c)) return 'INR';
+  if (const {'DH', 'DHS', 'DIRHAM', 'DIRHAMS'}.contains(c)) return 'AED';
+  return c;
+}
+
+final _rupeeMark = RegExp(
+  r'₹|(?<![A-Za-z])(?:Rs\.?|rupees?)(?![A-Za-z])',
+  caseSensitive: false,
+);
+
 bool _currencyInText(String text, String cur) {
   if (RegExp(
     '(?<![A-Za-z])$cur(?![A-Za-z])',
@@ -170,28 +186,47 @@ bool _currencyInText(String text, String cur) {
   ).hasMatch(text)) {
     return true;
   }
+  if (cur == 'INR') return _rupeeMark.hasMatch(text);
   return cur == 'AED' &&
       RegExp(r'(?<![A-Za-z])Dhs?\b\.?', caseSensitive: false).hasMatch(text);
 }
+
+/// The message names some currency: a code, "Dhs", "Rs" or "₹".
+bool _namesAnyCurrency(String text) =>
+    _rupeeMark.hasMatch(text) ||
+    RegExp(
+      '(?<![A-Za-z])(?:$_curAlt|Dhs?)(?![A-Za-z])',
+      caseSensitive: false,
+    ).hasMatch(text);
 
 /// Checks [r] against [text]. Returns a transaction or null.
 ParsedTransaction? validateReading(
   ModelReading r,
   String text, {
   String? institution,
+  String? sender,
   DateTime? receivedAt,
 }) {
   if (!r.isTransaction) return null;
   final t = normaliseSmsText(text);
   final amt = r.amount;
-  final cur = r.currency;
+  // A message with no currency at all, from a bank whose home country is
+  // known, is in that bank's currency (#580): a UAE bank's in AED, an Indian
+  // bank's in INR. A message that names one must say the model's.
+  final bankCur = _namesAnyCurrency(t)
+      ? null
+      : bankCurrencyFor(institution: institution, sender: sender);
+  final cur = _currencyCode(r.currency) ?? bankCur;
   final dir = Direction.tryParse(r.direction);
   if (amt == null || cur == null || dir == null) return null;
   if (!RegExp(r'^\d[\d,]*(\.\d{1,3})?$|^\.\d{1,3}$').hasMatch(amt)) return null;
   final minor = parseMinorUnits(amt);
   if (minor == null || minor <= 0) return null;
   if (!RegExp(r'^[A-Z]{3}$').hasMatch(cur)) return null;
-  if (!_containsAmount(t, minor) || !_currencyInText(t, cur)) return null;
+  if (!_containsAmount(t, minor) ||
+      (cur != bankCur && !_currencyInText(t, cur))) {
+    return null;
+  }
   // The direction must agree with the message's own words ("debited",
   // "credited"): a model that turns a spend into income is not trusted.
   final said = directionFromWords(t);
@@ -483,6 +518,7 @@ class AiSmsFallback {
       reading,
       t,
       institution: institution,
+      sender: sender,
       receivedAt: receivedAt,
     );
     if (p == null) {

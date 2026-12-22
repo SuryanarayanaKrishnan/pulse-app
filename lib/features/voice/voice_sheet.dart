@@ -14,6 +14,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/card_util.dart' show rankCardsFor;
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart' show cashAccountKey;
@@ -164,6 +165,8 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       return;
     }
     final memory = ref.read(merchantMemoryProvider);
+    // An amount said with no currency is in the home currency (#580).
+    final home = ref.read(homeCurrencyProvider).code;
     VoiceDraft read(String t) => parseVoiceEntry(
       t,
       knownPeople: _people,
@@ -178,6 +181,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           ),
       ],
       spoken: true,
+      homeCurrency: home,
       // What they chose for this place, else what it was filed under last.
       rememberedCategory: (m) =>
           memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
@@ -207,6 +211,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           ),
       ],
       spoken: true,
+      homeCurrency: home,
       rememberedCategory: (m) =>
           memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
     );
@@ -405,11 +410,11 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     showPulseSheet<void>(
       root,
       builder: (_) => AddManualTxSheet(
-        initialAmount: d?.currency == 'AED' ? d?.amount : null,
+        initialAmount: d?.currency == d?.homeCurrency ? d?.amount : null,
         initialMerchant: d?.merchant,
         initialCategory: SpendCategory.byId(d?.categoryId),
         initialNote: [
-          if (d != null && d.currency != 'AED' && d.amount != null)
+          if (d != null && d.currency != d.homeCurrency && d.amount != null)
             '${d.currency} ${Money.number(d.amount!, decimals: true)}',
           if (d?.note != null) d!.note!,
         ].join(' · '),
@@ -965,13 +970,16 @@ class _Check extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final foreign = draft.amount != null && draft.currency != 'AED';
+    final foreign =
+        draft.amount != null && draft.currency != draft.homeCurrency;
     return Column(
       key: const Key('voice_check'),
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          foreign ? 'Check the AED amount' : 'I did not catch the amount',
+          foreign
+              ? 'Check the ${draft.homeCurrency} amount'
+              : 'I did not catch the amount',
           style: context.tt.headlineSmall,
           textAlign: TextAlign.center,
         ),

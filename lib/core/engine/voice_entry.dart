@@ -37,6 +37,7 @@ class VoiceDraft {
     required this.transcript,
     this.amount,
     this.currency = 'AED',
+    this.homeCurrency = 'AED',
     this.merchant,
     this.categoryId,
     this.categoryFromWords = false,
@@ -68,9 +69,13 @@ class VoiceDraft {
   /// Null when no amount was heard: nothing is saved then.
   final double? amount;
 
-  /// ISO code. Only AED saves straight away; another currency opens the
-  /// form so the AED amount can be checked.
+  /// ISO code. Only the home currency saves straight away; another
+  /// currency opens the form so the amount can be checked.
   final String currency;
+
+  /// The person's home currency (ISO code): what an amount said with no
+  /// currency is in, and the one that saves straight away (#580).
+  final String homeCurrency;
 
   /// Display name ("Carrefour", "VOX Cinemas"), or null when only a category
   /// was said ("30 on coffee").
@@ -125,8 +130,8 @@ class VoiceDraft {
   /// ("split 70 30 with kp", "kp owes me 30"). Empty for an equal split.
   final Map<String, double> shares;
 
-  /// Saved straight away, no form: an AED amount was heard.
-  bool get ready => amount != null && amount! > 0 && currency == 'AED';
+  /// Saved straight away, no form: an amount in the home currency was heard.
+  bool get ready => amount != null && amount! > 0 && currency == homeCurrency;
 
   /// My part of [amount].
   double? get myShare => amount == null
@@ -142,6 +147,7 @@ class VoiceDraft {
         transcript: transcript,
         amount: amount,
         currency: currency,
+        homeCurrency: homeCurrency,
         merchant: merchant,
         categoryId: categoryId ?? this.categoryId,
         categoryFromWords: categoryFromWords ?? this.categoryFromWords,
@@ -1063,6 +1069,7 @@ List<VoiceDraft> parseVoiceEntries(
   String? Function(String merchant)? rememberedCategory,
   List<VoiceCardOption> knownCards = const [],
   bool spoken = false,
+  String homeCurrency = 'AED',
 }) {
   VoiceDraft read(String t) => parseVoiceEntry(
     t,
@@ -1071,6 +1078,7 @@ List<VoiceDraft> parseVoiceEntries(
     rememberedCategory: rememberedCategory,
     knownCards: knownCards,
     spoken: spoken,
+    homeCurrency: homeCurrency,
   );
   final whole = read(text);
   final parts = text
@@ -1098,7 +1106,12 @@ VoiceDraft parseVoiceEntry(
   List<VoiceCardOption> knownCards = const [],
   // True for what a speech recogniser heard; false for typed text.
   bool spoken = false,
+  // What an amount said with no currency is in (#580): AED or INR.
+  String homeCurrency = 'AED',
 }) {
+  final home = homeCurrency.trim().isEmpty
+      ? 'AED'
+      : homeCurrency.trim().toUpperCase();
   final transcript = text.trim();
   // "٥٠", "۱٫۵k", "١٢٠ درهم كارفور": Arabic-Indic digits, the Arabic decimal
   // and thousands marks, dirhams and well-known shops in Arabic, read as
@@ -1202,7 +1215,7 @@ VoiceDraft parseVoiceEntry(
 
   // Amount: the number next to a currency word wins; else the first number.
   double? amount;
-  var currency = 'AED';
+  var currency = home;
   String? amountText;
   var amountAt = 0;
   final withCcy = RegExp(
@@ -1248,6 +1261,7 @@ VoiceDraft parseVoiceEntry(
       transcript: transcript,
       amount: amount,
       currency: currency,
+      homeCurrency: home,
       merchant: who,
       categoryId: 'other_income',
       income: true,
@@ -1669,6 +1683,7 @@ VoiceDraft parseVoiceEntry(
     transcript: transcript,
     amount: amount,
     currency: currency,
+    homeCurrency: home,
     merchant: merchant,
     categoryId: categoryId,
     categoryFromWords: fromWords,

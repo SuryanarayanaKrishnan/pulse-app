@@ -86,6 +86,7 @@ import 'local/insurance_store.dart';
 import 'local/holding_store.dart';
 import 'vault_service.dart';
 import 'repository.dart';
+import 'home_currency_providers.dart' show homeCurrencyProvider;
 import 'budget_import_service.dart';
 import '../core/demo/demo_gate.dart';
 
@@ -213,6 +214,8 @@ final ingestPipelineProvider = Provider<IngestPipeline?>((ref) {
     clock: AppClock.now,
     globalMap: ref.watch(globalMerchantMapProvider),
     memory: ref.read(merchantMemoryProvider),
+    // What a capture with no currency of its own books in (#580).
+    homeCurrency: () => ref.read(homeCurrencyProvider).code,
     // Only reached when the rules read nothing; a no-op unless the AI is on.
     aiFallback: (input) => ref
         .read(aiSmsFallbackProvider)

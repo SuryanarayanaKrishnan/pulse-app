@@ -831,6 +831,8 @@ class LocalPulseRepository
             merchantRaw: Value(name),
             merchantNormalized: Value(name),
             notes: Value(trimmedNote),
+            // Typed with no currency: the home currency (#580).
+            currency: Value(pipeline.homeCurrency),
             postedAt: on,
             source: 'manual',
             sources: const Value('["manual"]'),
@@ -861,7 +863,8 @@ class LocalPulseRepository
                   t.deletedAt.isNull() &
                   t.amountMinor.equals(amountMinor) &
                   t.direction.equals(direction) &
-                  t.currency.equals('AED') &
+                  // The typed payment's own currency, the home one (#580).
+                  t.currency.equals(pipeline.homeCurrency) &
                   t.postedAt.isBetweenValues(
                     on.subtract(const Duration(days: 2)),
                     on.add(const Duration(days: 2)),
@@ -1096,6 +1099,9 @@ class LocalPulseRepository
     String? merchant,
     double? amount,
     DateTime? date,
+    // The currency [amount] is in, when the person picked one; else the
+    // home currency every screen shows (#580).
+    String? currency,
   }) async {
     final row =
         await (db.select(db.transactions)
@@ -1123,8 +1129,11 @@ class LocalPulseRepository
     }
     final current = (row.merchantNormalized ?? row.merchantRaw ?? '').trim();
     final nameChanged = name != null && name != current;
+    // A payment already in that currency keeps it; one in another currency
+    // (shown converted) now counts at what the person says it cost.
+    final typedIn = (currency ?? pipeline.homeCurrency).toUpperCase();
     final amountChanged =
-        minor != null && (minor != row.amountMinor || row.currency != 'AED');
+        minor != null && (minor != row.amountMinor || row.currency != typedIn);
     final on = date?.toUtc();
     final dateChanged = on != null && on != row.postedAt.toUtc();
     final undo = TxEditUndo(txId, row);
@@ -1142,10 +1151,8 @@ class LocalPulseRepository
       TransactionsCompanion(
         // The bank's own text stays in merchantRaw ("Original text").
         merchantNormalized: nameChanged ? Value(name) : const Value.absent(),
-        // Typed in AED: a payment made in another currency now counts at
-        // what the user says it cost.
         amountMinor: amountChanged ? Value(minor) : const Value.absent(),
-        currency: amountChanged ? const Value('AED') : const Value.absent(),
+        currency: amountChanged ? Value(typedIn) : const Value.absent(),
         postedAt: dateChanged ? Value(on) : const Value.absent(),
         tags: Value(jsonEncode(tags)),
         reviewed: const Value(true),
