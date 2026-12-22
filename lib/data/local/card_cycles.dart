@@ -304,18 +304,20 @@ Future<List<CardCapStatus>> capStatuses(
     }(),
 ];
 
-/// Every expense of the last [months] months in AED, any account, as the
+/// Every expense of the last [months] months in [currency] (AED unless a
+/// budget path asks for the home currency, #579), any account, as the
 /// forecast's history. Transfers, card payments and fees are not spend.
 Future<List<LedgerSpend>> spendHistory(
   PulseDatabase db,
   CalDate today, {
   int months = 7,
   PriceBook? fx,
+  String currency = 'AED',
 }) async {
   final since = atDate(
     CalDate(today.year, today.month, 1).addDays(-31 * months),
   );
-  final rows = rowsInAed(
+  final rows = rowsInCurrency(
     await (db.select(db.transactions)..where(
           (t) =>
               t.deletedAt.isNull() &
@@ -324,8 +326,9 @@ Future<List<LedgerSpend>> spendHistory(
               t.postedAt.isBiggerOrEqualValue(since),
         ))
         .get(),
+    currency,
     fx,
-    onlyAed: true,
+    onlyTarget: true,
   );
   const notSpend = {'cc_payment', 'transfer', 'fees', 'savings', 'family'};
   return [

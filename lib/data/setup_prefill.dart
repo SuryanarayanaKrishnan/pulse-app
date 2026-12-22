@@ -39,7 +39,8 @@ class DetectedSalary {
 const detectedSalaryDays = 100;
 
 /// Pure: the salary the ledger shows, or null when none landed in the last
-/// [detectedSalaryDays] days. AED only (every total in the app is AED).
+/// [detectedSalaryDays] days, in the home currency (#579); a credit with no
+/// rate to it is left out.
 DetectedSalary? detectedSalaryOf(List<Transaction> txs, CalDate today) {
   final since = today.addDays(-detectedSalaryDays);
   final pays = [
@@ -48,15 +49,17 @@ DetectedSalary? detectedSalaryOf(List<Transaction> txs, CalDate today) {
           !t.excluded &&
           t.category.id == SpendCategory.salary.id &&
           !t.id.startsWith('salary-plan-') &&
-          t.currency == 'AED' &&
-          (t.amount * 100).round() >= minSalaryMinor &&
+          t.inHome &&
+          // The floor is an AED figure; [Transaction.amount] is AED for every
+          // payment that has a rate.
+          (t.currency != 'AED' || (t.amount * 100).round() >= minSalaryMinor) &&
           toDubaiDate(t.date) >= since &&
           toDubaiDate(t.date) <= today)
         SalaryPayment(
           toDubaiDate(t.date),
-          (t.amount * 100).round(),
+          (t.homeAmount! * 100).round(),
           t.merchant.trim().isEmpty ? null : t.merchant.trim(),
-          'AED',
+          t.homeCurrency,
         ),
   ];
   if (pays.isEmpty) return null;

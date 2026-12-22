@@ -132,18 +132,27 @@ class SplitAmount extends StatelessWidget {
     required this.color,
     this.currencyColor,
     this.size = 56,
+    this.currencyCode = 'AED',
   });
   final double value;
   final Color color;
   final Color? currencyColor;
   final double size;
 
+  /// The currency [value] is in (the home currency, #579). AED reads exactly
+  /// as it always did; INR shows a small ₹ before the figure.
+  final String currencyCode;
+
   @override
   Widget build(BuildContext context) {
-    final text = Money.aed(value, decimals: false);
-    final cut = text.indexOf(' ');
+    final text = Money.fmt(value, currencyCode, decimals: false);
+    final symbol = Money.symbolFor(currencyCode);
+    final glued = currencyCode.toUpperCase() == 'INR';
+    final cut = glued
+        ? text.indexOf(symbol) + symbol.length
+        : text.indexOf(' ');
     final currency = cut < 0 ? '' : text.substring(0, cut);
-    final figure = cut < 0 ? text : text.substring(cut + 1);
+    final figure = cut < 0 ? text : text.substring(glued ? cut : cut + 1);
     final big = PulseTheme.amount(color, size: size, weight: FontWeight.w600)
         .copyWith(
           letterSpacing: size >= 48 ? -1.5 : -1,
@@ -157,7 +166,8 @@ class SplitAmount extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
+          if (currency.isNotEmpty)
+            TextSpan(text: glued ? currency : '$currency ', style: small),
           TextSpan(text: figure, style: big),
         ],
       ),
