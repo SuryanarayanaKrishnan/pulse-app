@@ -4,17 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/engine/card_value.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 
-String _aed(int minor) => 'AED ${(minor / 100).toStringAsFixed(2)}';
+/// [minor] in the card's billing [currency]: "AED 12.50" as before, "₹12.50"
+/// for an Indian card.
+String _money(int minor, String currency) => currency.toUpperCase() == 'AED'
+    ? 'AED ${(minor / 100).toStringAsFixed(2)}'
+    : Money.fmt(minor / 100, currency);
 
 /// Calm one-line result of a card check. Always says it is an estimate.
-String cardCheckMessage(CardCheck c) {
+/// [currency] is the billing currency of the cards compared.
+String cardCheckMessage(CardCheck c, {String currency = 'AED'}) {
+  String m(int minor) => _money(minor, currency);
   final tail = c.estimated ? '(estimate, unverified terms)' : '(estimate)';
   if (c.right)
-    return 'Right card. ${c.paidTitle} earned about ${_aed(c.earnedMinor)} $tail';
-  return '${c.bestTitle} would have earned about ${_aed(c.bestMinor)} here, '
-      'vs ${_aed(c.earnedMinor)} on ${c.paidTitle} $tail';
+    return 'Right card. ${c.paidTitle} earned about ${m(c.earnedMinor)} $tail';
+  return '${c.bestTitle} would have earned about ${m(c.bestMinor)} here, '
+      'vs ${m(c.earnedMinor)} on ${c.paidTitle} $tail';
 }
 
 String missedBucket(int missedMinor) =>
@@ -25,8 +32,9 @@ String missedBucket(int missedMinor) =>
 void showCardCheckNudge(
   BuildContext context,
   Analytics analytics,
-  CardCheck check,
-) {
+  CardCheck check, {
+  String currency = 'AED',
+}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   final c = context.pc;
@@ -61,7 +69,7 @@ void showCardCheckNudge(
               color: check.right ? c.positive : c.warning,
             ),
             const SizedBox(width: Space.md),
-            Expanded(child: Text(cardCheckMessage(check))),
+            Expanded(child: Text(cardCheckMessage(check, currency: currency))),
           ],
         ),
       ),

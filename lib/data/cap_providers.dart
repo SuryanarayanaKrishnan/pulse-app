@@ -30,12 +30,14 @@ final partnerSpendWiringProvider = Provider<void>((ref) {
             t.owner != Owner.shared &&
             t.isDebit &&
             !t.excluded &&
-            t.currency == 'AED' &&
             t.cardCatalogId == catalogId)
+          // Kept in its own currency: the cap maths takes only rows in the
+          // card's billing currency (AED for a UAE card, INR for an Indian).
           PartnerSpend(
             id: t.id,
             at: t.postedAt,
             amountMinor: t.amountMinor,
+            currency: t.currency,
             categoryId: t.categoryId,
             merchant: t.merchant,
           ),
