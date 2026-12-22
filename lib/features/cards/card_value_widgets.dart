@@ -13,13 +13,20 @@ import '../wealth/wealth_widgets.dart' show pickDate;
 
 double _aed(int minor) => minor / 100;
 
-String _signed(int minor) =>
-    '${minor < 0 ? '−' : ''}${Money.aed(_aed(minor.abs()), decimals: false)}';
+/// Whole units in the card's billing currency ("AED 1,234", "₹1,234").
+String _money(int minor, String currency) =>
+    Money.fmt(_aed(minor), currency, decimals: false);
+
+String _signed(int minor, [String currency = 'AED']) =>
+    '${minor < 0 ? '−' : ''}${_money(minor.abs(), currency)}';
 
 /// A circular progress ring with a short caption underneath.
 class MilestoneRingView extends StatelessWidget {
-  const MilestoneRingView(this.ring, {super.key});
+  const MilestoneRingView(this.ring, {super.key, this.currency = 'AED'});
   final MilestoneRing ring;
+
+  /// The card's billing currency, which the ring's figures are in.
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +40,7 @@ class MilestoneRingView extends StatelessWidget {
       RingState.complete => 'Done',
       RingState.expired => 'Window closed',
       RingState.active =>
-        '${Money.aed(_aed(ring.remainingMinor), decimals: false)} to go'
+        '${_money(ring.remainingMinor, currency)} to go'
             '${ring.daysLeft == null ? '' : ' · ${ring.daysLeft} days left'}',
     };
     return Semantics(
@@ -57,8 +64,8 @@ class MilestoneRingView extends StatelessWidget {
               children: [
                 Text(ring.label, style: context.tt.titleSmall),
                 Text(
-                  '${Money.aed(_aed(ring.currentMinor), decimals: false)} of '
-                  '${Money.aed(_aed(ring.targetMinor), decimals: false)} · $detail',
+                  '${_money(ring.currentMinor, currency)} of '
+                  '${_money(ring.targetMinor, currency)} · $detail',
                   style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
                 ),
               ],
@@ -114,7 +121,7 @@ class CardValueSection extends ConsumerWidget {
             child: Column(
               children: [
                 for (final r in rings) ...[
-                  MilestoneRingView(r),
+                  MilestoneRingView(r, currency: x.currency),
                   const SizedBox(height: Space.md),
                 ],
               ],
@@ -132,7 +139,7 @@ class CardValueSection extends ConsumerWidget {
                   leading: const IconWell(Icons.card_giftcard_rounded),
                   title: b.name,
                   trailing: Text(
-                    Money.aed(_aed(b.annualValueMinor), decimals: false),
+                    _money(b.annualValueMinor, x.currency),
                     style: PulseTheme.amount(c.positive),
                   ),
                 ),
@@ -202,42 +209,43 @@ class NetValueRanking extends ConsumerWidget {
             indent: 24 + Space.md,
             children: [
               for (final (i, v) in r.ranking.indexed)
-                ListRow(
-                  key: ValueKey('net-${v.id}'),
-                  leading: SizedBox(
-                    width: 24,
-                    child: Text(
-                      '${i + 1}',
-                      style: PulseTheme.amount(c.textTertiary, size: 15),
+                if (r.extras[v.id]?.currency ?? 'AED' case final cur)
+                  ListRow(
+                    key: ValueKey('net-${v.id}'),
+                    leading: SizedBox(
+                      width: 24,
+                      child: Text(
+                        '${i + 1}',
+                        style: PulseTheme.amount(c.textTertiary, size: 15),
+                      ),
+                    ),
+                    title: _oneIssuer(v.title),
+                    subtitle: [
+                      if (v.annualRewardsMinor == 0)
+                        'No rewards'
+                      else
+                        '${_signed(v.annualRewardsMinor, cur)} rewards',
+                      if (v.annualBenefitsMinor > 0)
+                        '${_signed(v.annualBenefitsMinor, cur)} benefits',
+                      if (v.annualFeeMinor > 0)
+                        '${_signed(v.annualFeeMinor, cur)} fee',
+                      if (v.feeWaived) 'fee waived',
+                      if (v.estimated) 'unverified terms',
+                    ].join(' · '),
+                    // Nothing earned and nothing charged: a dash, not "AED 0".
+                    trailing: Text(
+                      v.netAnnualMinor == 0 && v.annualRewardsMinor == 0
+                          ? '–'
+                          : _signed(v.netAnnualMinor, cur),
+                      style: PulseTheme.amount(
+                        v.netAnnualMinor < 0
+                            ? c.negative
+                            : v.netAnnualMinor == 0
+                            ? c.textTertiary
+                            : c.textPrimary,
+                      ),
                     ),
                   ),
-                  title: _oneIssuer(v.title),
-                  subtitle: [
-                    if (v.annualRewardsMinor == 0)
-                      'No rewards'
-                    else
-                      '${_signed(v.annualRewardsMinor)} rewards',
-                    if (v.annualBenefitsMinor > 0)
-                      '${_signed(v.annualBenefitsMinor)} benefits',
-                    if (v.annualFeeMinor > 0)
-                      '${_signed(v.annualFeeMinor)} fee',
-                    if (v.feeWaived) 'fee waived',
-                    if (v.estimated) 'unverified terms',
-                  ].join(' · '),
-                  // Nothing earned and nothing charged: a dash, not "AED 0".
-                  trailing: Text(
-                    v.netAnnualMinor == 0 && v.annualRewardsMinor == 0
-                        ? '–'
-                        : _signed(v.netAnnualMinor),
-                    style: PulseTheme.amount(
-                      v.netAnnualMinor < 0
-                          ? c.negative
-                          : v.netAnnualMinor == 0
-                          ? c.textTertiary
-                          : c.textPrimary,
-                    ),
-                  ),
-                ),
             ],
           ),
       ],
@@ -268,6 +276,8 @@ class AnnualFeeSection extends ConsumerWidget {
     final c = context.pc;
     final o = fee.outlook;
     final rule = o.rule;
+    // Fee, waiver and spend are in the card's billing currency.
+    String money(int minor) => feeMoney(minor, rule.currency);
     final date = o.feeDate;
     final days = o.daysToFee;
     final target = rule.spendMinor;
@@ -314,7 +324,7 @@ class AnnualFeeSection extends ConsumerWidget {
             ListRow(
               key: const Key('fee_date_row'),
               leading: IconWell(Icons.event_rounded, color: c.accent),
-              title: '${feeAed(rule.feeMinor)} a year',
+              title: '${money(rule.feeMinor)} a year',
               subtitle: date == null
                   ? 'Tell us when it posts to get a countdown'
                   : days == 0
@@ -352,7 +362,7 @@ class AnnualFeeSection extends ConsumerWidget {
               Space.gutter,
               0,
             ),
-            child: MilestoneRingView(ring),
+            child: MilestoneRingView(ring, currency: rule.currency),
           ),
         if (o.state == FeeState.needsSpend && o.perDayMinor != null)
           Padding(
@@ -365,7 +375,7 @@ class AnnualFeeSection extends ConsumerWidget {
             child: Text(
               o.onPace
                   ? 'On pace to waive it.'
-                  : 'About ${feeAed(o.perDayMinor!)} a day reaches it in time.',
+                  : 'About ${money(o.perDayMinor!)} a day reaches it in time.',
               style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
             ),
           ),
@@ -395,7 +405,7 @@ class _GuessRow extends ConsumerWidget {
           ? 'Looks like the fee posted on $label'
           : 'Rough guess: around ${feeDateLabel(d)} each year',
       subtitle: charge
-          ? 'We found a ${feeAed(guess.amountMinor ?? rule.feeMinor)} fee charge. Same date next year?'
+          ? 'We found a ${feeMoney(guess.amountMinor ?? rule.feeMinor, rule.currency)} fee charge. Same date next year?'
           : 'Based on your first transaction on this card ($label)',
       trailing: TextButton(
         key: const Key('fee_guess_confirm'),
@@ -438,10 +448,10 @@ class FeeWatchStrip extends ConsumerWidget {
                 leading: IconWell(Icons.event_rounded, color: c.warning),
                 title: f.title,
                 subtitle: f.outlook.state == FeeState.needsSpend
-                    ? '${feeAed(f.outlook.remainingMinor)} more spend waives '
-                          '${feeAed(f.outlook.rule.feeMinor)} · '
+                    ? '${feeMoney(f.outlook.remainingMinor, f.outlook.rule.currency)} more spend waives '
+                          '${feeMoney(f.outlook.rule.feeMinor, f.outlook.rule.currency)} · '
                           '${feeDateLabel(f.outlook.feeDate!)}'
-                    : '${feeAed(f.outlook.rule.feeMinor)} posts '
+                    : '${feeMoney(f.outlook.rule.feeMinor, f.outlook.rule.currency)} posts '
                           '${feeDateLabel(f.outlook.feeDate!)}, no spend waiver',
               ),
           ],

@@ -13,6 +13,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../utils/money.dart';
 import 'dates.dart';
 import 'rewards.dart';
 
@@ -43,7 +44,12 @@ class CapMeter {
     required this.categories,
     required this.approxSpend,
     required this.isCashback,
+    this.currency = 'AED',
   });
+
+  /// The card's billing currency: every figure on the meter is in it (the
+  /// `Aed` names are historical; for an Indian card they hold rupees).
+  final String currency;
 
   /// Rule name, or [totalCapKey] for the card-wide cap.
   final String id;
@@ -96,7 +102,12 @@ class CardCapStatus {
     this.hasEarningRules = true,
     this.sharedWith = const [],
     this.withPartner = false,
+    this.currency = 'AED',
   });
+
+  /// The card's billing currency: spend, earned and every meter are in it,
+  /// never in the home currency.
+  final String currency;
 
   final String cardId;
   final String? catalogId;
@@ -176,6 +187,7 @@ CardCapStatus cardCapStatus({
   String? catalogId,
   List<String> sharedWith = const [],
   bool withPartner = false,
+  String currency = 'AED',
 }) {
   final res = computeCycle(spec, spends);
   final value = spec.pointValueAed;
@@ -208,6 +220,7 @@ CardCapStatus cardCapStatus({
         categories: r.categories,
         approxSpend: false,
         isCashback: spec.isCashback,
+        currency: currency,
       ),
     );
   }
@@ -229,6 +242,7 @@ CardCapStatus cardCapStatus({
         categories: const {},
         approxSpend: true,
         isCashback: spec.isCashback,
+        currency: currency,
       ),
     );
   }
@@ -245,6 +259,7 @@ CardCapStatus cardCapStatus({
     hasEarningRules: topRate > 0,
     sharedWith: sharedWith,
     withPartner: withPartner,
+    currency: currency,
   );
 }
 
@@ -260,7 +275,12 @@ class StackCapStatus {
     required this.earnedAed,
     required this.remainingSpendAed,
     required this.uncappedLegs,
+    this.currency = 'AED',
   });
+
+  /// The currency the quota is in: the first leg's billing currency. A leg
+  /// billed in another currency is not added in (see [stackCapStatus]).
+  final String currency;
 
   final String title;
   final List<CardCapStatus> legs;
@@ -291,9 +311,11 @@ List<CapMeter> _quotaMeters(CardCapStatus c) {
 StackCapStatus stackCapStatus(String title, List<CardCapStatus> legs) {
   var quota = 0.0, earned = 0.0, spend = 0.0;
   final uncapped = <String>[];
+  final currency = legs.isEmpty ? 'AED' : legs.first.currency;
   for (final l in legs) {
     final ms = _quotaMeters(l);
-    if (ms.isEmpty) {
+    // Caps in two currencies cannot be added up: such a leg stands apart.
+    if (ms.isEmpty || l.currency != currency) {
       uncapped.add(l.title);
       continue;
     }
@@ -310,6 +332,7 @@ StackCapStatus stackCapStatus(String title, List<CardCapStatus> legs) {
     earnedAed: earned,
     remainingSpendAed: spend,
     uncappedLegs: uncapped,
+    currency: currency,
   );
 }
 
@@ -349,23 +372,43 @@ class CapAlert {
   final bool isStack;
 }
 
-String _aed(double v) =>
+String _num(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
-/// `AED 300 of 300` for a cap figure.
-String capFigures(double earned, double cap) =>
-    'AED ${_aed(earned)} of ${_aed(cap)}';
+/// `AED 300 of 300` for a cap figure, in the card's [currency] (`₹500 of
+/// 1,000` for an Indian card).
+String capFigures(double earned, double cap, {String currency = 'AED'}) {
+  if (currency.toUpperCase() == 'AED') {
+    return 'AED ${_num(earned)} of ${_num(cap)}';
+  }
+  final whole = earned == earned.roundToDouble();
+  final cappedText = Money.fmt(
+    cap,
+    currency,
+    decimals: cap != cap.roundToDouble(),
+  );
+  final symbol = Money.symbolFor(currency);
+  final capBody = cappedText.startsWith(symbol)
+      ? cappedText.substring(symbol.length).trim()
+      : cappedText;
+  return '${Money.fmt(earned, currency, decimals: !whole)} of $capBody';
+}
 
 /// The line used by alerts, Which-card and the meter: names the card or stack
 /// and the figures; `null` below the near threshold.
-String? capLine(String title, CapLevel level, double earned, double cap) =>
-    switch (level) {
-      CapLevel.hit =>
-        '$title cap reached: ${capFigures(earned, cap)} this month',
-      CapLevel.near =>
-        '$title is nearly at its cap: ${capFigures(earned, cap)} this month',
-      CapLevel.ok => null,
-    };
+String? capLine(
+  String title,
+  CapLevel level,
+  double earned,
+  double cap, {
+  String currency = 'AED',
+}) => switch (level) {
+  CapLevel.hit =>
+    '$title cap reached: ${capFigures(earned, cap, currency: currency)} this month',
+  CapLevel.near =>
+    '$title is nearly at its cap: ${capFigures(earned, cap, currency: currency)} this month',
+  CapLevel.ok => null,
+};
 
 /// Every status at or over the near threshold. [muted] holds card ids (and
 /// `stack:<id>` keys) the user muted; those are left out.
@@ -389,7 +432,13 @@ List<CapAlert> capAlerts(
         cardId: c.cardId,
         title: c.title,
         level: m.level,
-        message: capLine(where, m.level, m.earnedAed, m.capAed)!,
+        message: capLine(
+          where,
+          m.level,
+          m.earnedAed,
+          m.capAed,
+          currency: c.currency,
+        )!,
       ),
     );
   }
@@ -407,7 +456,13 @@ List<CapAlert> capAlerts(
         cardId: 'stack:$id',
         title: s.title,
         level: s.level,
-        message: capLine(s.title, s.level, s.earnedAed, s.quotaAed)!,
+        message: capLine(
+          s.title,
+          s.level,
+          s.earnedAed,
+          s.quotaAed,
+          currency: s.currency,
+        )!,
         isStack: true,
       ),
     );

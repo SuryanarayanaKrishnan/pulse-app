@@ -71,7 +71,8 @@ class CardGlanceSection extends ConsumerWidget {
                 children: [
                   if (t.earned > 0) ...[
                     TextSpan(
-                      text: '${Money.aed(t.earned, decimals: false)} back',
+                      text:
+                          '${Money.fmt(t.earned, t.currency, decimals: false)} back',
                       style: TextStyle(
                         color: c.positive,
                         fontWeight: FontWeight.w600,
@@ -83,7 +84,7 @@ class CardGlanceSection extends ConsumerWidget {
                   if (t.capLeft > 0)
                     TextSpan(
                       text:
-                          ' · ${Money.aed(t.capLeft, decimals: false)} more to earn before caps',
+                          ' · ${Money.fmt(t.capLeft, t.currency, decimals: false)} more to earn before caps',
                     ),
                 ],
               ),
@@ -136,14 +137,14 @@ class _GlanceRow extends StatelessWidget {
         ? c.warning
         : c.accent;
     final earned = g.earnedAed > 0
-        ? '${Money.aed(g.earnedAed, decimals: false)} back'
+        ? '${Money.fmt(g.earnedAed, g.currency, decimals: false)} back'
         : 'Nothing earned yet';
     // What the cap bar measures, said under it in full: it used to share
     // one cut-off line with the earnings ("AED 89 left on groce...").
     final capText = g.exhausted
         ? 'Cap reached'
         : g.hasCap
-        ? '${Money.aed(g.capLeftAed ?? 0, decimals: false)} left before the '
+        ? '${Money.fmt(g.capLeftAed ?? 0, g.currency, decimals: false)} left before the '
               '${g.capLabel == null ? '' : '${g.capLabel!.toLowerCase()} '}cap'
         : null;
     final earnLine = [earned, ?capText].join(". ");

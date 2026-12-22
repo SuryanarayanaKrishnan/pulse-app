@@ -50,7 +50,7 @@ class MissedCashbackTile extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${Money.aed(missed.totalMinor / 100, decimals: false)} '
+                      '${Money.fmt(missed.totalMinor / 100, missed.currency, decimals: false)} '
                       'left on the table',
                       key: const Key('found-missed-total'),
                       style: context.tt.titleSmall,
@@ -101,7 +101,7 @@ class MissedCashbackSheet extends StatelessWidget {
       subtitle:
           'In the last $lookbackDays days, paying with the best card you hold '
           'would have earned '
-          '${Money.aed(missed.totalMinor / 100, decimals: false)} more.',
+          '${Money.fmt(missed.totalMinor / 100, missed.currency, decimals: false)} more.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -122,7 +122,11 @@ class MissedCashbackSheet extends StatelessWidget {
                       ' · ${m.bestTitle} earns more',
                   stackTrailingOnLargeText: true,
                   trailing: Text(
-                    Money.aed(m.missedMinor / 100, decimals: false),
+                    Money.fmt(
+                      m.missedMinor / 100,
+                      missed.currency,
+                      decimals: false,
+                    ),
                     style: PulseTheme.amount(c.textPrimary),
                   ),
                 ),

@@ -1,3 +1,4 @@
+import '../utils/money.dart';
 import 'dates.dart';
 
 /// Annual-fee tracking per card: the fee, the waiver rule from the catalog,
@@ -21,7 +22,12 @@ class FeeRule {
     this.sourceUrl,
     this.verifiedOn,
     this.quote,
+    this.currency = 'AED',
   });
+
+  /// The card's billing currency: the fee, the waiver threshold and the spend
+  /// toward it are all in it (an Indian card's fee is in rupees).
+  final String currency;
 
   final int feeMinor;
 
@@ -51,6 +57,7 @@ FeeRule? parseFeeRule({
   required int annualFeeMinor,
   required Map<String, Object?> perks,
   int? specWaiverSpendMinor,
+  String currency = 'AED',
 }) {
   if (annualFeeMinor <= 0) return null;
   final raw = perks['fee_waiver'];
@@ -73,6 +80,7 @@ FeeRule? parseFeeRule({
     sourceUrl: sourced ? url : null,
     verifiedOn: sourced ? on : null,
     quote: sourced ? quote.trim() : null,
+    currency: currency.toUpperCase(),
   );
 }
 
@@ -141,7 +149,7 @@ class FeeOutlook {
   }
 }
 
-/// One AED spend with its date (Dubai).
+/// One spend in the card's billing currency, with its date (Dubai).
 class FeeSpendItem {
   const FeeSpendItem(this.date, this.amountMinor);
   final CalDate date;
@@ -232,6 +240,12 @@ String feeAed(int minor) {
   return 'AED $b';
 }
 
+/// [minor] in [currency], rounded to whole units: exactly [feeAed] for AED,
+/// "₹2,500" (Indian grouping) for INR.
+String feeMoney(int minor, String currency) => currency.toUpperCase() == 'AED'
+    ? feeAed(minor)
+    : Money.fmt((minor + 50) ~/ 100, currency, decimals: false);
+
 /// The nudge due today for [o], or null when there is none (fee waived, no
 /// fee date, or the fee is more than 60 days away).
 FeeNudge? feeNudge({
@@ -252,18 +266,19 @@ FeeNudge? feeNudge({
     }
   }
   if (stage == null) return null;
-  final fee = feeAed(o.rule.feeMinor);
+  String money(int minor) => feeMoney(minor, o.rule.currency);
+  final fee = money(o.rule.feeMinor);
   final when = feeDateLabel(date);
   final check = o.rule.confirmed
       ? ''
       : ' We could not confirm this rule with the bank, so check it.';
   final String body;
   if (o.state == FeeState.needsSpend) {
-    final more = feeAed(o.remainingMinor);
+    final more = money(o.remainingMinor);
     final pace = o.onPace
         ? ' You are on pace.'
         : (days > 0 && o.perDayMinor != null
-              ? ' That is about ${feeAed(o.perDayMinor!)} a day.'
+              ? ' That is about ${money(o.perDayMinor!)} a day.'
               : '');
     final fallback = days <= 14
         ? ' If that is not realistic, ask the bank to waive it or close the card before $when.'
