@@ -5,12 +5,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/currency/home_currency.dart';
 import '../../core/engine/valuation.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/local/wealth_store.dart' show newWealthId;
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/wealth_models.dart';
 import '../../data/wealth_service.dart';
@@ -505,11 +507,13 @@ class _ValuePreview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = ref.watch(priceBookProvider).value;
+    // Worth shown in the home currency (#582).
+    final home = ref.watch(homeMoneyProvider);
     final v = valueFund(
       units: units,
       nav: nav,
       avgCostNav: cost,
-      fxToAed: book?.fx(currency),
+      fxToAed: book?.fxTo(currency, home.code),
     );
     if (book == null) return const SizedBox.shrink();
     return Padding(
@@ -517,7 +521,7 @@ class _ValuePreview extends ConsumerWidget {
       child: Text(
         v.valueAedMinor == null
             ? 'Worth $currency ${Money.number(v.valueNativeMinor / 100, decimals: true)}. No exchange rate for $currency yet, so it is left out of net worth.'
-            : 'Worth ${Money.aed(v.valueAedMinor! / 100, decimals: false)}'
+            : 'Worth ${home.fmtMinor(v.valueAedMinor!, decimals: false)}'
                   '${v.gainPct == null ? '' : ' · ${pctText(v.gainPct!)} on cost'}',
         key: const Key('fund-preview'),
         style: context.tt.bodyMedium,
@@ -558,6 +562,7 @@ class _FundDetailScreenState extends ConsumerState<FundDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final home = ref.watch(homeMoneyProvider);
     final funds = ref.watch(fundsProvider);
     final view = funds.value
         ?.where((x) => x.holding.id == widget.fundId)
@@ -604,7 +609,7 @@ class _FundDetailScreenState extends ConsumerState<FundDetailScreen> {
                     title: 'Fund not found',
                     message: 'It may have been deleted.',
                   ))
-          : _body(context, view, svc, c),
+          : _body(context, view, svc, c, home),
     );
   }
 
@@ -613,7 +618,9 @@ class _FundDetailScreenState extends ConsumerState<FundDetailScreen> {
     FundView view,
     WealthService svc,
     PulseColors c,
+    HomeMoney home,
   ) {
+    // The view is valued in the home currency (#582).
     final f = view.holding, v = view.value;
     final gain = v.gainAedMinor, pct = v.gainPct;
     String u(double x) => fmtNum(x);
@@ -626,11 +633,12 @@ class _FundDetailScreenState extends ConsumerState<FundDetailScreen> {
         HeroNumber(
           label: 'Value',
           value: (v.valueAedMinor ?? 0) / 100,
+          currencyCode: home.code,
           caption: v.valueAedMinor == null
               ? 'No exchange rate for ${f.currency}: not counted in net worth'
               : gain == null || pct == null
               ? 'Add your average cost to see gain or loss'
-              : '${Money.aed(gain / 100, decimals: false, sign: true)} (${pctText(pct)}) on cost',
+              : '${home.fmtMinor(gain, decimals: false, sign: true)} (${pctText(pct)}) on cost',
           captionColor: gain == null
               ? c.textTertiary
               : (gain >= 0 ? c.positive : c.negative),
@@ -665,11 +673,11 @@ class _FundDetailScreenState extends ConsumerState<FundDetailScreen> {
               'Value in ${f.currency}',
               Money.number(v.valueNativeMinor / 100, decimals: true),
             ),
-            if (v.fxRate != null && f.currency != 'AED')
+            if (v.fxRate != null && f.currency != home.code)
               _kv(
                 context,
                 'Exchange rate',
-                '1 ${f.currency} = AED ${v.fxRate!.toStringAsFixed(4)}',
+                '1 ${f.currency} = ${home.code} ${v.fxRate!.toStringAsFixed(4)}',
               ),
             if (f.hasSip)
               ListRow(

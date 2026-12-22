@@ -16,6 +16,7 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/insurance_models.dart';
 import '../../data/models.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import 'vehicle_providers.dart';
 import 'wealth_widgets.dart';
@@ -724,7 +725,7 @@ class _VehicleBody extends ConsumerWidget {
             children: [
               kv(
                 'Still owed on ${loan.name}',
-                Money.aed(loan.value, decimals: false),
+                ref.watch(homeMoneyProvider).fmt(loan.value, decimals: false),
               ),
               _equityRow(context, ref, loan, kv),
             ],
@@ -781,8 +782,9 @@ class _VehicleBody extends ConsumerWidget {
     );
   }
 
-  /// Value minus what is still owed. Loans are kept in AED, so a car held in
-  /// another currency uses its converted value from net worth.
+  /// Value minus what is still owed, in the home currency (#582): the loan
+  /// comes from net worth already in it, and so does a car held in another
+  /// currency.
   Widget _equityRow(
     BuildContext context,
     WidgetRef ref,
@@ -790,9 +792,10 @@ class _VehicleBody extends ConsumerWidget {
     Widget Function(String, String, {Key? key}) kv,
   ) {
     final owed = (loan.value * 100).round();
+    final home = ref.watch(homeMoneyProvider);
     int? valueAed;
     var about = false;
-    if (view.currency == 'AED') {
+    if (view.currency.toUpperCase() == home.code) {
       valueAed = view.valueMinor;
     } else {
       final own = ref
@@ -810,7 +813,7 @@ class _VehicleBody extends ConsumerWidget {
     }
     return kv(
       'Yours after the loan',
-      '${about ? 'About ' : ''}${Money.aed((valueAed - owed) / 100, decimals: false)}',
+      '${about ? 'About ' : ''}${home.fmtMinor(valueAed - owed, decimals: false)}',
       key: const Key('vehicle-equity'),
     );
   }

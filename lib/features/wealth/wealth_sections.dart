@@ -7,8 +7,8 @@ import '../../core/engine/valuation.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/wealth_service.dart';
 import '../net_worth/wealth_screen.dart' show ago;
@@ -463,9 +463,11 @@ class JewellerySection extends ConsumerWidget {
         ],
       );
     }
+    // Valued and paid both in the home currency (#582).
+    final home = ref.watch(homeMoneyProvider);
     final total = list.fold<int>(0, (a, v) => a + v.value.valueMinor);
-    final paid = list.every((v) => v.item.purchasePriceMinor != null)
-        ? list.fold<int>(0, (a, v) => a + v.item.purchasePriceMinor!)
+    final paid = list.every((v) => v.value.purchasePriceMinor != null)
+        ? list.fold<int>(0, (a, v) => a + v.value.purchasePriceMinor!)
         : null;
     final grams = list.fold<double>(0, (a, v) => a + v.item.weightGrams);
     return Column(
@@ -498,7 +500,7 @@ class JewellerySection extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${v.item.approximate ? '~' : ''}${Money.aed(v.value.valueMinor / 100, decimals: false)}',
+                      '${v.item.approximate ? '~' : ''}${home.fmtMinor(v.value.valueMinor, decimals: false)}',
                       style: PulseTheme.amount(c.textPrimary, size: 15),
                     ),
                     if (v.value.gainPct != null)
@@ -523,7 +525,7 @@ class JewellerySection extends ConsumerWidget {
             0,
           ),
           child: Text(
-            '${list.length} ${list.length == 1 ? 'piece' : 'pieces'} · ${grams.toStringAsFixed(1)} g · ${Money.aed(total / 100, decimals: false)}'
+            '${list.length} ${list.length == 1 ? 'piece' : 'pieces'} · ${grams.toStringAsFixed(1)} g · ${home.fmtMinor(total, decimals: false)}'
             '${paid == null || paid <= 0 ? '' : ' · ${pctText((total - paid) / paid * 100)} vs paid'}',
             style: context.tt.bodySmall,
           ),
@@ -539,6 +541,7 @@ class FundsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    final home = ref.watch(homeMoneyProvider);
     final list = ref.watch(fundsProvider).value ?? const [];
     final quotes = ref.watch(liveQuotesProvider).value ?? const {};
     final today = DateTime.now();
@@ -585,8 +588,8 @@ class FundsSection extends ConsumerWidget {
                     Text(
                       v.value.valueAedMinor == null
                           ? '–'
-                          : Money.aed(
-                              v.value.valueAedMinor! / 100,
+                          : home.fmtMinor(
+                              v.value.valueAedMinor!,
                               decimals: false,
                             ),
                       style: PulseTheme.amount(c.textPrimary, size: 15),

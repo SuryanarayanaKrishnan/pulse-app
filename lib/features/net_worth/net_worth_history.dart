@@ -10,11 +10,25 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart' show netWorthProvider;
 import '../../data/recurring_providers.dart';
 import '../wealth/allocation.dart';
 
 DateTime _dt(CalDate d) => DateTime(d.year, d.month, d.day);
+
+/// The one line under a chart whose past values were saved in another home
+/// currency and are shown converted (#582).
+class PastConvertedNote extends StatelessWidget {
+  const PastConvertedNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    "Past values converted at today's rate",
+    key: const Key('nw_past_converted'),
+    style: context.tt.bodySmall!.copyWith(color: context.pc.textSecondary),
+  );
+}
 
 /// Net worth over time with range chips (1M to All). [fallback] is drawn
 /// when there is not enough history yet (a brand-new install).
@@ -36,6 +50,11 @@ class NetWorthHistorySection extends ConsumerWidget {
         ref.invalidate(netWorthHistoryProvider);
       }
     });
+    // A new home currency redraws the line in it (#582).
+    ref.listen(homeCurrencyProvider, (prev, next) {
+      if (prev != next) ref.invalidate(netWorthHistoryProvider);
+    });
+    final home = ref.watch(homeMoneyProvider);
     final history = ref.watch(netWorthHistoryProvider).value;
     final range = ref.watch(nwRangeProvider);
     final today = ref.watch(recurringTodayProvider);
@@ -86,6 +105,7 @@ class NetWorthHistorySection extends ConsumerWidget {
     ];
     final ch = changeOver(pts);
     final estimated = pts.any((p) => p.estimated);
+    final converted = pts.any((p) => p.converted);
     return titled(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,7 +125,7 @@ class NetWorthHistorySection extends ConsumerWidget {
                 title: (i) => DateFormat('d MMM y').format(_dt(shown[i].date)),
                 fill: true,
                 height: 150,
-                format: Money.aedCompact,
+                format: (v) => home.fmt(v, compact: true),
                 series: [
                   ChartSeries('Total worth', [
                     for (final p in shown) p.netMinor / 100,
@@ -122,7 +142,7 @@ class NetWorthHistorySection extends ConsumerWidget {
               ),
               child: Text(
                 key: const Key('nw_change'),
-                '${ch.deltaMinor >= 0 ? '+' : '-'}${Money.aed(ch.deltaMinor.abs() / 100, decimals: false)}'
+                '${ch.deltaMinor >= 0 ? '+' : '-'}${home.fmtMinor(ch.deltaMinor.abs(), decimals: false)}'
                 '${ch.pct == 0 ? '' : ' (${ch.pct >= 0 ? '+' : ''}${ch.pct.toStringAsFixed(1)}%)'} over ${range == NwRange.all ? 'all time' : range.label}'
                 '${estimated ? '. Earlier days are estimated from your payments.' : ''}',
                 style: context.tt.bodySmall!.copyWith(
@@ -130,6 +150,16 @@ class NetWorthHistorySection extends ConsumerWidget {
                 ),
               ),
             ),
+            if (converted)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  Space.gutter,
+                  Space.xs,
+                  Space.gutter,
+                  0,
+                ),
+                child: PastConvertedNote(),
+              ),
           ] else
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -152,8 +182,11 @@ class NetWorthHistorySection extends ConsumerWidget {
 /// Assets and liabilities as two stacked bars on one scale, so debt reads
 /// against what you own.
 class AssetsVsLiabilities extends StatelessWidget {
-  const AssetsVsLiabilities(this.list, {super.key});
+  const AssetsVsLiabilities(this.list, {super.key, this.currency = 'AED'});
   final List<Asset> list;
+
+  /// The home currency the values in [list] are in (#582).
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +227,7 @@ class AssetsVsLiabilities extends StatelessWidget {
           children: [
             Expanded(child: Text(title, style: context.tt.titleSmall)),
             Text(
-              Money.aedCompact(total),
+              Money.fmt(total, currency, compact: true),
               style: PulseTheme.amount(c.textPrimary, size: 15),
             ),
           ],
@@ -230,7 +263,7 @@ class AssetsVsLiabilities extends StatelessWidget {
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
-                      '${p.$1} ${Money.aedCompact(p.$2)}',
+                      '${p.$1} ${Money.fmt(p.$2, currency, compact: true)}',
                       style: context.tt.bodySmall,
                       overflow: TextOverflow.ellipsis,
                     ),

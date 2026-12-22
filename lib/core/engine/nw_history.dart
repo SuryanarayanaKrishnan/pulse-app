@@ -13,12 +13,16 @@ class NwPoint {
     this.assetsMinor,
     this.liabilitiesMinor, {
     this.estimated = false,
+    this.converted = false,
   });
   final CalDate date;
   final int assetsMinor, liabilitiesMinor;
 
   /// Rebuilt from transactions, not stored on the day.
   final bool estimated;
+
+  /// Saved in another home currency and converted at today's rate (#582).
+  final bool converted;
   int get netMinor => assetsMinor - liabilitiesMinor;
 
   @override
@@ -27,10 +31,11 @@ class NwPoint {
       other.date == date &&
       other.assetsMinor == assetsMinor &&
       other.liabilitiesMinor == liabilitiesMinor &&
-      other.estimated == estimated;
+      other.estimated == estimated &&
+      other.converted == converted;
   @override
   int get hashCode =>
-      Object.hash(date, assetsMinor, liabilitiesMinor, estimated);
+      Object.hash(date, assetsMinor, liabilitiesMinor, estimated, converted);
 }
 
 enum NwRange {
@@ -68,6 +73,7 @@ List<NwPoint> pointsFor(List<NwPoint> all, NwRange range, CalDate today) {
         before.assetsMinor,
         before.liabilitiesMinor,
         estimated: before.estimated,
+        converted: before.converted,
       ),
     );
   }

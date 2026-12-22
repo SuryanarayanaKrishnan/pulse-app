@@ -12270,6 +12270,18 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AED'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12278,6 +12290,7 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
     liabilitiesMinor,
     netWorthMinor,
     breakdown,
+    currency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12346,6 +12359,12 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
         breakdown.isAcceptableOrUnknown(data['breakdown']!, _breakdownMeta),
       );
     }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
     return context;
   }
 
@@ -12379,6 +12398,10 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
         DriftSqlType.string,
         data['${effectivePrefix}breakdown'],
       )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
     );
   }
 
@@ -12395,6 +12418,10 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
   final int liabilitiesMinor;
   final int netWorthMinor;
   final String breakdown;
+
+  /// The home currency the amounts were saved in (v19, #582). Rows from
+  /// before the home currency existed are AED.
+  final String currency;
   const SnapshotRow({
     required this.id,
     required this.snapshotDate,
@@ -12402,6 +12429,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     required this.liabilitiesMinor,
     required this.netWorthMinor,
     required this.breakdown,
+    required this.currency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12412,6 +12440,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     map['liabilities_minor'] = Variable<int>(liabilitiesMinor);
     map['net_worth_minor'] = Variable<int>(netWorthMinor);
     map['breakdown'] = Variable<String>(breakdown);
+    map['currency'] = Variable<String>(currency);
     return map;
   }
 
@@ -12423,6 +12452,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
       liabilitiesMinor: Value(liabilitiesMinor),
       netWorthMinor: Value(netWorthMinor),
       breakdown: Value(breakdown),
+      currency: Value(currency),
     );
   }
 
@@ -12438,6 +12468,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
       liabilitiesMinor: serializer.fromJson<int>(json['liabilitiesMinor']),
       netWorthMinor: serializer.fromJson<int>(json['netWorthMinor']),
       breakdown: serializer.fromJson<String>(json['breakdown']),
+      currency: serializer.fromJson<String>(json['currency']),
     );
   }
   @override
@@ -12450,6 +12481,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
       'liabilitiesMinor': serializer.toJson<int>(liabilitiesMinor),
       'netWorthMinor': serializer.toJson<int>(netWorthMinor),
       'breakdown': serializer.toJson<String>(breakdown),
+      'currency': serializer.toJson<String>(currency),
     };
   }
 
@@ -12460,6 +12492,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     int? liabilitiesMinor,
     int? netWorthMinor,
     String? breakdown,
+    String? currency,
   }) => SnapshotRow(
     id: id ?? this.id,
     snapshotDate: snapshotDate ?? this.snapshotDate,
@@ -12467,6 +12500,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     liabilitiesMinor: liabilitiesMinor ?? this.liabilitiesMinor,
     netWorthMinor: netWorthMinor ?? this.netWorthMinor,
     breakdown: breakdown ?? this.breakdown,
+    currency: currency ?? this.currency,
   );
   SnapshotRow copyWithCompanion(NetWorthSnapshotsCompanion data) {
     return SnapshotRow(
@@ -12484,6 +12518,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
           ? data.netWorthMinor.value
           : this.netWorthMinor,
       breakdown: data.breakdown.present ? data.breakdown.value : this.breakdown,
+      currency: data.currency.present ? data.currency.value : this.currency,
     );
   }
 
@@ -12495,7 +12530,8 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
           ..write('assetsMinor: $assetsMinor, ')
           ..write('liabilitiesMinor: $liabilitiesMinor, ')
           ..write('netWorthMinor: $netWorthMinor, ')
-          ..write('breakdown: $breakdown')
+          ..write('breakdown: $breakdown, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
@@ -12508,6 +12544,7 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
     liabilitiesMinor,
     netWorthMinor,
     breakdown,
+    currency,
   );
   @override
   bool operator ==(Object other) =>
@@ -12518,7 +12555,8 @@ class SnapshotRow extends DataClass implements Insertable<SnapshotRow> {
           other.assetsMinor == this.assetsMinor &&
           other.liabilitiesMinor == this.liabilitiesMinor &&
           other.netWorthMinor == this.netWorthMinor &&
-          other.breakdown == this.breakdown);
+          other.breakdown == this.breakdown &&
+          other.currency == this.currency);
 }
 
 class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
@@ -12528,6 +12566,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
   final Value<int> liabilitiesMinor;
   final Value<int> netWorthMinor;
   final Value<String> breakdown;
+  final Value<String> currency;
   final Value<int> rowid;
   const NetWorthSnapshotsCompanion({
     this.id = const Value.absent(),
@@ -12536,6 +12575,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     this.liabilitiesMinor = const Value.absent(),
     this.netWorthMinor = const Value.absent(),
     this.breakdown = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   NetWorthSnapshotsCompanion.insert({
@@ -12545,6 +12585,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     required int liabilitiesMinor,
     required int netWorthMinor,
     this.breakdown = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        snapshotDate = Value(snapshotDate),
@@ -12558,6 +12599,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     Expression<int>? liabilitiesMinor,
     Expression<int>? netWorthMinor,
     Expression<String>? breakdown,
+    Expression<String>? currency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -12567,6 +12609,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
       if (liabilitiesMinor != null) 'liabilities_minor': liabilitiesMinor,
       if (netWorthMinor != null) 'net_worth_minor': netWorthMinor,
       if (breakdown != null) 'breakdown': breakdown,
+      if (currency != null) 'currency': currency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -12578,6 +12621,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     Value<int>? liabilitiesMinor,
     Value<int>? netWorthMinor,
     Value<String>? breakdown,
+    Value<String>? currency,
     Value<int>? rowid,
   }) {
     return NetWorthSnapshotsCompanion(
@@ -12587,6 +12631,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
       liabilitiesMinor: liabilitiesMinor ?? this.liabilitiesMinor,
       netWorthMinor: netWorthMinor ?? this.netWorthMinor,
       breakdown: breakdown ?? this.breakdown,
+      currency: currency ?? this.currency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -12612,6 +12657,9 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
     if (breakdown.present) {
       map['breakdown'] = Variable<String>(breakdown.value);
     }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -12627,6 +12675,7 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<SnapshotRow> {
           ..write('liabilitiesMinor: $liabilitiesMinor, ')
           ..write('netWorthMinor: $netWorthMinor, ')
           ..write('breakdown: $breakdown, ')
+          ..write('currency: $currency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -36452,6 +36501,7 @@ typedef $$NetWorthSnapshotsTableCreateCompanionBuilder =
       required int liabilitiesMinor,
       required int netWorthMinor,
       Value<String> breakdown,
+      Value<String> currency,
       Value<int> rowid,
     });
 typedef $$NetWorthSnapshotsTableUpdateCompanionBuilder =
@@ -36462,6 +36512,7 @@ typedef $$NetWorthSnapshotsTableUpdateCompanionBuilder =
       Value<int> liabilitiesMinor,
       Value<int> netWorthMinor,
       Value<String> breakdown,
+      Value<String> currency,
       Value<int> rowid,
     });
 
@@ -36501,6 +36552,11 @@ class $$NetWorthSnapshotsTableFilterComposer
 
   ColumnFilters<String> get breakdown => $composableBuilder(
     column: $table.breakdown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -36543,6 +36599,11 @@ class $$NetWorthSnapshotsTableOrderingComposer
     column: $table.breakdown,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$NetWorthSnapshotsTableAnnotationComposer
@@ -36579,6 +36640,9 @@ class $$NetWorthSnapshotsTableAnnotationComposer
 
   GeneratedColumn<String> get breakdown =>
       $composableBuilder(column: $table.breakdown, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 }
 
 class $$NetWorthSnapshotsTableTableManager
@@ -36627,6 +36691,7 @@ class $$NetWorthSnapshotsTableTableManager
                 Value<int> liabilitiesMinor = const Value.absent(),
                 Value<int> netWorthMinor = const Value.absent(),
                 Value<String> breakdown = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NetWorthSnapshotsCompanion(
                 id: id,
@@ -36635,6 +36700,7 @@ class $$NetWorthSnapshotsTableTableManager
                 liabilitiesMinor: liabilitiesMinor,
                 netWorthMinor: netWorthMinor,
                 breakdown: breakdown,
+                currency: currency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -36645,6 +36711,7 @@ class $$NetWorthSnapshotsTableTableManager
                 required int liabilitiesMinor,
                 required int netWorthMinor,
                 Value<String> breakdown = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => NetWorthSnapshotsCompanion.insert(
                 id: id,
@@ -36653,6 +36720,7 @@ class $$NetWorthSnapshotsTableTableManager
                 liabilitiesMinor: liabilitiesMinor,
                 netWorthMinor: netWorthMinor,
                 breakdown: breakdown,
+                currency: currency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

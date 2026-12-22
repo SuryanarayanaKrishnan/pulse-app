@@ -3,6 +3,7 @@ import 'wealth_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/currency/home_currency.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/prices.dart';
 import '../../core/engine/valuation.dart';
@@ -11,6 +12,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/local/wealth_store.dart' show newWealthId;
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/wealth_models.dart';
 import '../../data/wealth_service.dart';
@@ -168,15 +170,23 @@ class _AddJewellerySheetState extends ConsumerState<AddJewellerySheet> {
   Widget build(BuildContext context) {
     final c = context.pc;
     final book = ref.watch(priceBookProvider).value;
+    final home = ref.watch(homeMoneyProvider);
     final w = _w;
-    final price24 = book?.gold24;
+    // Gold per gram in the home currency (#582); the price paid is typed in
+    // AED and converted for the gain.
+    final toHome = home.isAed ? 1.0 : book?.fxTo('AED', home.code);
+    final aed24 = book?.gold24;
+    final price24 = aed24 == null || toHome == null ? null : aed24 * toHome;
+    final paid = parseMinor(_price.text);
     final preview = (w != null && price24 != null)
         ? valueJewellery(
             weightGrams: w,
             aedPerGram24: price24,
             karat: _karat,
             purity: _purity,
-            purchasePriceMinor: parseMinor(_price.text),
+            purchasePriceMinor: paid == null || toHome == 1
+                ? paid
+                : (paid * toHome!).round(),
           )
         : null;
     final editing = widget.initial != null;
@@ -257,13 +267,14 @@ class _AddJewellerySheetState extends ConsumerState<AddJewellerySheet> {
             ),
           const SizedBox(height: Space.lg),
           _ConfirmCard(
+            money: home,
             valueMinor: preview?.valueMinor,
             gainMinor: preview?.gainMinor,
             gainPct: preview?.gainPct,
             pureGrams: preview?.pureGrams,
             note: book == null || price24 == null
                 ? 'No gold price available yet.'
-                : 'AED ${price24.toStringAsFixed(2)} per gram of 24K · ${_priceAge(book)}',
+                : '${home.isAed ? 'AED ${price24.toStringAsFixed(2)}' : home.fmt(price24)} per gram of 24K · ${_priceAge(book)}',
             onMinus: () => _nudge(-0.1),
             onPlus: () => _nudge(0.1),
           ),
@@ -346,6 +357,7 @@ class _AddJewellerySheetState extends ConsumerState<AddJewellerySheet> {
 
 class _ConfirmCard extends StatelessWidget {
   const _ConfirmCard({
+    required this.money,
     required this.valueMinor,
     required this.gainMinor,
     required this.gainPct,
@@ -354,6 +366,7 @@ class _ConfirmCard extends StatelessWidget {
     required this.onMinus,
     required this.onPlus,
   });
+  final HomeMoney money;
   final int? valueMinor, gainMinor;
   final double? gainPct, pureGrams;
   final String note;
@@ -377,7 +390,7 @@ class _ConfirmCard extends StatelessWidget {
           Text(
             valueMinor == null
                 ? '–'
-                : Money.aed(valueMinor! / 100, decimals: false),
+                : money.fmtMinor(valueMinor!, decimals: false),
             key: const Key('jewellery-preview-value'),
             style: PulseTheme.amount(c.textPrimary, size: 28),
           ),
@@ -385,7 +398,7 @@ class _ConfirmCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
-                '${Money.aed(gain / 100, decimals: false, sign: true)} (${pctText(gainPct!)}) vs paid',
+                '${money.fmtMinor(gain, decimals: false, sign: true)} (${pctText(gainPct!)}) vs paid',
                 style: context.tt.bodySmall!.copyWith(
                   color: gain >= 0 ? c.positive : c.negative,
                 ),
@@ -495,6 +508,10 @@ class _DetailBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
     final i = view.item, v = view.value;
+    // The view is valued in the home currency (#582); the stored history is
+    // AED and shown converted at today's rate.
+    final home = ref.watch(homeMoneyProvider);
+    final toHome = home.isAed ? 1.0 : book?.fxTo('AED', home.code) ?? 1.0;
     final history = ref.watch(jewelleryHistoryProvider(i.id)).value ?? const [];
     final gain = v.gainMinor, pct = v.gainPct;
     String g(double x) =>
@@ -507,9 +524,10 @@ class _DetailBody extends ConsumerWidget {
         HeroNumber(
           label: 'Worth today',
           value: v.valueMinor / 100,
+          currencyCode: home.code,
           caption: gain == null || pct == null
               ? 'Add what you paid to see gain or loss'
-              : '${Money.aed(gain / 100, decimals: false, sign: true)} (${pctText(pct)}) vs paid',
+              : '${home.fmtMinor(gain, decimals: false, sign: true)} (${pctText(pct)}) vs paid',
           captionColor: gain == null
               ? c.textTertiary
               : (gain >= 0 ? c.positive : c.negative),
@@ -522,7 +540,7 @@ class _DetailBody extends ConsumerWidget {
             0,
           ),
           child: Text(
-            'Melt value: ${g(i.weightGrams)} g × ${i.purityLabel.split(' · ').first} × AED ${v.pricePerGram.toStringAsFixed(2)}/g (24K)'
+            'Melt value: ${g(i.weightGrams)} g × ${i.purityLabel.split(' · ').first} × ${home.isAed ? 'AED ${v.pricePerGram.toStringAsFixed(2)}' : home.fmt(v.pricePerGram)}/g (24K)'
             '${book?.origin == PriceOrigin.bundled ? ' · demo price' : ''}',
             style: context.tt.bodySmall,
           ),
@@ -541,10 +559,13 @@ class _DetailBody extends ConsumerWidget {
               title: (k) => formatDate(history[k].date),
               fill: true,
               height: 140,
-              format: (x) => Money.aed(x, decimals: false),
+              format: (x) => home.fmt(x, decimals: false),
               series: [
                 ChartSeries('Value', [
-                  for (final p in history) p.valueMinor / 100,
+                  for (final p in history)
+                    toHome == 1
+                        ? p.valueMinor / 100
+                        : (p.valueMinor * toHome).round() / 100,
                 ], c.accent),
               ],
             ),

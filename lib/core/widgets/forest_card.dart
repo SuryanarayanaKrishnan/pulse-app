@@ -132,18 +132,36 @@ class SplitAmount extends StatelessWidget {
     required this.color,
     this.currencyColor,
     this.size = 56,
+    this.currencyCode = 'AED',
   });
   final double value;
   final Color color;
   final Color? currencyColor;
   final double size;
 
+  /// The currency [value] is in (the home currency, #582); AED by default.
+  final String currencyCode;
+
   @override
   Widget build(BuildContext context) {
-    final text = Money.aed(value, decimals: false);
-    final cut = text.indexOf(' ');
-    final currency = cut < 0 ? '' : text.substring(0, cut);
-    final figure = cut < 0 ? text : text.substring(cut + 1);
+    final aed = currencyCode.toUpperCase() == 'AED';
+    final text = aed
+        ? Money.aed(value, decimals: false)
+        : Money.fmt(value, currencyCode, decimals: false);
+    final String currency, figure;
+    if (aed) {
+      final cut = text.indexOf(' ');
+      currency = cut < 0 ? '' : text.substring(0, cut);
+      figure = cut < 0 ? text : text.substring(cut + 1);
+    } else {
+      // "₹1,23,456" or "-₹500": the symbol small, the sign kept on the figure.
+      final sym = Money.symbolFor(currencyCode);
+      final at = text.indexOf(sym);
+      currency = at < 0 ? '' : sym;
+      figure = at < 0
+          ? text
+          : '${text.substring(0, at)}${text.substring(at + sym.length)}'.trim();
+    }
     final big = PulseTheme.amount(color, size: size, weight: FontWeight.w600)
         .copyWith(
           letterSpacing: size >= 48 ? -1.5 : -1,
@@ -157,7 +175,8 @@ class SplitAmount extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          if (currency.isNotEmpty) TextSpan(text: '$currency ', style: small),
+          if (currency.isNotEmpty)
+            TextSpan(text: aed ? '$currency ' : currency, style: small),
           TextSpan(text: figure, style: big),
         ],
       ),

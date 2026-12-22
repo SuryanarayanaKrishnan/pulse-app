@@ -74,9 +74,13 @@ class HeroNumber extends StatelessWidget {
     this.color,
     this.footer,
     this.onTap,
+    this.currencyCode = 'AED',
   });
   final String label;
   final double value;
+
+  /// The currency [value] is in (the home currency, #582); AED by default.
+  final String currencyCode;
   final String? caption;
   final Color? captionColor;
   final Color? color;
@@ -118,6 +122,17 @@ class HeroNumber extends StatelessWidget {
                             ? context.pc.negative
                             : context.pc.textPrimary),
                     currencyColor: context.pc.accent,
+                    currencyCode: currencyCode,
+                  )
+                : currencyCode.toUpperCase() != 'AED'
+                ? Text(
+                    Money.fmt(value, currencyCode, decimals: false),
+                    style: PulseTheme.amount(
+                      color ??
+                          (value < 0 ? context.pc.negative : context.tabInk()),
+                      size: 40,
+                      weight: FontWeight.w700,
+                    ),
                   )
                 : AmountText(
                     value,

@@ -14,6 +14,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import 'bond_providers.dart';
 import 'wealth_icons.dart';
@@ -110,6 +111,21 @@ class BondSection extends ConsumerWidget {
     for (final b in list) {
       totals[b.currency] = (totals[b.currency] ?? 0) + b.valueMinor;
     }
+    // Held in more than the home currency: the total in it as well (#582).
+    final home = ref.watch(homeMoneyProvider);
+    String? inHome;
+    if (totals.keys.any((k) => k.toUpperCase() != home.code)) {
+      var sum = 0;
+      for (final e in totals.entries) {
+        final m = home.minorFrom(e.value, e.key);
+        if (m == null) {
+          sum = -1;
+          break;
+        }
+        sum += m;
+      }
+      if (sum >= 0) inHome = 'about ${home.fmtMinor(sum, decimals: false)}';
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -155,7 +171,8 @@ class BondSection extends ConsumerWidget {
           ),
           child: Text(
             '${list.length} ${list.length == 1 ? 'bond' : 'bonds'} · '
-            '${[for (final e in totals.entries) bondMoney(e.key, e.value)].join(' + ')}',
+            '${[for (final e in totals.entries) bondMoney(e.key, e.value)].join(' + ')}'
+            '${inHome == null ? '' : ' · $inHome'}',
             style: context.tt.bodySmall,
           ),
         ),

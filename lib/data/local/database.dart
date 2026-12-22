@@ -61,7 +61,7 @@ class PulseDatabase extends _$PulseDatabase {
 
   /// Bump together with a new step in [migration] and a dump in
   /// `drift_schemas/` (`dart run drift_dev schema dump ...`).
-  static const currentSchemaVersion = 18;
+  static const currentSchemaVersion = 19;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -258,6 +258,15 @@ WHERE emoji = '🙂'
       from17To18: (m, schema) async {
         await m.createTable(schema.insurancePolicies);
         await m.createTable(schema.insuranceClaims);
+      },
+      // v19: the currency a net worth snapshot was saved in (#582), so
+      // history can be shown in the home currency. Additive; old rows are
+      // AED.
+      from18To19: (m, schema) async {
+        await m.addColumn(
+          schema.netWorthSnapshots,
+          schema.netWorthSnapshots.currency,
+        );
       },
     ),
     beforeOpen: (details) async {
