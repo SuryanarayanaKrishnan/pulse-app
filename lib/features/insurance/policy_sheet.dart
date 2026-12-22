@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/engine/dates.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/health_cover.dart';
 import '../../data/insurance_models.dart';
 import '../wealth/wealth_widgets.dart';
+import 'health_details.dart';
 import 'insurance_providers.dart';
 
 IconData policyIcon(PolicyKind k) => switch (k) {
@@ -89,6 +91,12 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
   final _removed = <String>[];
   final _added = <String>[];
   late bool _more = _old != null && _hasDetails(_old!);
+
+  /// Health cover details (#551), collapsed until tapped.
+  late final _health = HealthCoverForm(
+    _old == null ? const HealthCover() : HealthCover.of(_old!),
+  );
+  bool _cover = false;
   bool _busy = false;
 
   static bool _hasDetails(InsurancePolicy p) =>
@@ -125,6 +133,7 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
     ]) {
       c.dispose();
     }
+    _health.dispose();
     super.dispose();
   }
 
@@ -181,7 +190,9 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
         cashValueMinor: _savings ? parseMinor(_cash.text) : null,
         employerProvided: _employer,
         nominee: _nominee.text.trim(),
-        details: old?.details ?? const {},
+        details: _kind == PolicyKind.health
+            ? _health.toCover().writeTo(old?.details ?? const {})
+            : ({...?old?.details}..remove(HealthCover.key)),
         filePaths: _existing,
         notes: _notes.text.trim(),
         notificationId: old?.notificationId,
@@ -323,9 +334,53 @@ class _PolicySheetState extends ConsumerState<PolicySheet> {
             ),
           ),
           if (_more) ..._details(context),
+          if (_kind == PolicyKind.health) ..._coverDetails(context),
         ],
       ),
     );
+  }
+
+  List<Widget> _coverDetails(BuildContext context) {
+    final c = context.pc;
+    final all = ref.watch(policiesProvider).value ?? const [];
+    final bases = [
+      for (final p in all)
+        if (p.id != _old?.id &&
+            p.kind == PolicyKind.health &&
+            !HealthCover.of(p).layer.isTopUp)
+          p,
+    ];
+    return [
+      Semantics(
+        button: true,
+        expanded: _cover,
+        child: Pressable(
+          key: const Key('policy-cover'),
+          onTap: () => setState(() => _cover = !_cover),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Cover details',
+                    style: context.tt.labelLarge!.copyWith(color: c.accent),
+                  ),
+                ),
+                Icon(
+                  _cover
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  color: c.accent,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      if (_cover)
+        HealthCoverFields(form: _health, currency: _currency, bases: bases),
+    ];
   }
 
   List<Widget> _details(BuildContext context) => [
