@@ -77,7 +77,7 @@ class BondView {
       on.month == 2 && on.day == 29 ? 28 : on.day,
     );
     return [
-      for (final d in couponDates(meta))
+      for (final d in couponDates(meta, from: on))
         if (d >= on && d <= end) (d, couponOnMinor(meta, d)),
     ];
   }
@@ -146,7 +146,7 @@ List<BondUpcoming> bondUpcoming(
   final out = <BondUpcoming>[];
   for (final b in bonds) {
     final m = b.meta;
-    for (final d in couponDates(m)) {
+    for (final d in couponDates(m, from: today)) {
       if (d < today || d > end) continue;
       final amount = couponOnMinor(m, d);
       if (amount <= 0) continue;

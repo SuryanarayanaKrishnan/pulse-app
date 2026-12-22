@@ -30,7 +30,11 @@ enum MailSuggestionKind {
   depositRenewed,
 
   /// "Mark it as paid out?" after a maturity or closure advice.
-  closeDeposit;
+  closeDeposit,
+
+  /// "Mark Acme policy as surrendered?" after the insurer's mail says a
+  /// policy ended (#627). Never applied by itself: the person confirms.
+  endPolicy;
 
   /// A note only tells; nothing waits for an answer.
   bool get isNote =>
@@ -210,6 +214,15 @@ class MailSuggestionStore {
     ];
     final cut = done.length > maxDone ? done.length - maxDone : 0;
     await kv.write(doneKey, jsonEncode(done.sublist(cut)));
+  }
+
+  /// Resolves every [kind] suggestion about [refId] (the person did by hand
+  /// what it offered, like marking the policy as ended).
+  Future<void> resolveRef(String refId, MailSuggestionKind kind) async {
+    if (refId.isEmpty) return;
+    for (final x in await _load()) {
+      if (x.refId == refId && x.kind == kind) await resolve(x.id);
+    }
   }
 
   /// Takes every suggestion about [refId] off (its policy or deposit went).

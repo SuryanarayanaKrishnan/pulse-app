@@ -22,7 +22,12 @@
 /// dates are read day first (01/03/2027 is 1 March 2027).
 library;
 
-import '../../data/insurance_models.dart' show ClaimStatus, PolicyKind;
+import '../../data/insurance_models.dart'
+    show ClaimStatus, PolicyEndReason, PolicyKind;
+
+// Why a policy ended lives with the policy (#627); kept visible to every
+// file that reads it from here.
+export '../../data/insurance_models.dart' show PolicyEndReason;
 import 'dates.dart' show CalDate, toDubaiDate;
 import 'institutions.dart' show institutions;
 import 'receipts/receipt_parsers.dart' show htmlToLines;
@@ -58,20 +63,6 @@ enum InsuranceMailKind {
     }
     return null;
   }
-}
-
-/// Why a [InsuranceMailKind.policyEnded] policy ended.
-enum PolicyEndReason {
-  surrendered,
-  cancelled,
-  lapsed;
-
-  /// The word for "Mark Acme policy as surrendered?".
-  String get word => switch (this) {
-    PolicyEndReason.surrendered => 'surrendered',
-    PolicyEndReason.cancelled => 'cancelled',
-    PolicyEndReason.lapsed => 'lapsed',
-  };
 }
 
 /// What [detectInsuranceMail] found. Money is in minor units (fils, paise).

@@ -178,7 +178,9 @@ int? _stepMonths(PremiumFrequency f) => switch (f) {
 };
 
 /// True when the policy has a premium the person pays.
+/// An ended policy (#627) pays none any more.
 bool paysPremium(InsurancePolicy p) =>
+    !p.isEnded &&
     !p.employerProvided &&
     (p.premiumMinor ?? 0) > 0 &&
     p.premiumFrequency != PremiumFrequency.none;

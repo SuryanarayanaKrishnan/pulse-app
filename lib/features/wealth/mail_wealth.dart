@@ -31,6 +31,7 @@ import '../../data/providers.dart';
 import '../../core/utils/app_clock.dart';
 import '../insurance/insurance_providers.dart';
 import '../insurance/policy_detail_screen.dart' show openPolicy;
+import '../insurance/policy_end_sheet.dart' show showEndPolicySheet;
 import '../insurance/policy_sheet.dart';
 import '../insurance/premium_providers.dart'
     show premiumNotesProvider, premiumStateProvider;
@@ -111,6 +112,20 @@ class MailWealthReader {
       received: received,
     );
     switch (action) {
+      // Before NoInsuranceAction, which it extends.
+      case PolicyEndOffer(:final policy, :final reason):
+        changed |= await store.add(
+          MailSuggestion(
+            id: action.key,
+            kind: MailSuggestionKind.endPolicy,
+            title: action.title,
+            detail: action.detail,
+            date: received,
+            seenOn: _today,
+            refId: policy.id,
+            data: {'reason': reason.name, 'on': received.toIso()},
+          ),
+        );
       case NoInsuranceAction():
         return;
       case PolicyRenewalUpdate(:final policy, :final from, :final to):
@@ -205,20 +220,31 @@ class MailWealthReader {
         :final complete,
         :final matchKey,
       ):
+        final money = depositMoney(meta.principalMinor, currency);
         changed |= await store.add(
           MailSuggestion(
             id: key,
             kind: MailSuggestionKind.addDeposit,
-            title: 'Add this fixed deposit?',
-            detail: complete
-                ? '${meta.bank}, ${depositMoney(meta.principalMinor, currency)} at ${_rate(meta.rateBps)}, matures ${formatDate(meta.maturesOn)}. Found in your mail.'
-                : '${meta.bank}, ${depositMoney(meta.principalMinor, currency)}. Found in your mail; add the rate and dates.',
-            date: meta.maturesOn,
+            // "Opened / rolled over" with deposits at that bank: ask, never
+            // offer a new one blindly (#628).
+            title: action.askRenewal
+                ? '${meta.bank} fixed deposit opened or renewed'
+                : 'Add this fixed deposit?',
+            detail: action.askRenewal
+                ? '$money. $depositNewOrRenewalQuestion'
+                : complete
+                ? '${meta.bank}, $money at ${_rate(meta.rateBps)}, matures ${formatDate(meta.maturesOn)}. Found in your mail.'
+                : '${meta.bank}, $money. Found in your mail; add the rate and dates.',
+            date: action.askRenewal ? received : meta.maturesOn,
             seenOn: _today,
             data: {
               'meta': meta.toJson(),
               'currency': currency,
               'matchKey': ?matchKey,
+              if (action.askRenewal) 'renewalOf': action.renewalCandidates,
+              if (action.askRenewal && complete) 'rateKnown': true,
+              'knownStart': ?action.knownStart?.toIso(),
+              'knownMaturity': ?action.knownMaturity?.toIso(),
             },
           ),
         );
@@ -290,6 +316,35 @@ CalDate? _date(Object? v) {
 }
 
 int? _int(Object? v) => v is num ? v.toInt() : null;
+
+/// The question an "opened / rolled over" advice asks (#628).
+const depositNewOrRenewalQuestion = 'New deposit or a renewal of one you have?';
+
+/// The saved deposits an "opened / rolled over" suggestion may renew, in
+/// the order the reader ranked them. Deposits deleted since are left out.
+List<DepositView> renewalChoices(MailSuggestion s, List<DepositView> all) {
+  final ids = s.data['renewalOf'];
+  if (ids is! List) return const [];
+  final byId = {for (final v in all) v.id: v};
+  return [for (final id in ids) ?byId['$id']];
+}
+
+/// The renewed term to prefill on [old] from an "opened / rolled over"
+/// suggestion: what the mail stated, the rest carried on from [old].
+DepositMeta renewalFromSuggestion(MailSuggestion s, DepositMeta old) {
+  final d = depositFromSuggestion(s);
+  final rateKnown = s.data['rateKnown'] == true;
+  final fresh = d?.$1;
+  return depositRenewalPrefill(
+    old,
+    principalMinor: fresh?.principalMinor ?? old.principalMinor,
+    rateBps: fresh != null && (rateKnown || fresh.rateBps > 0)
+        ? fresh.rateBps
+        : null,
+    startOn: _date(s.data['knownStart']),
+    maturesOn: _date(s.data['knownMaturity']),
+  );
+}
 
 /// The new policy a suggestion prefills (empty id: saving adds it).
 InsurancePolicy policyFromSuggestion(MailSuggestion s) {
@@ -381,6 +436,7 @@ IconData _icon(MailSuggestionKind k) => switch (k) {
   MailSuggestionKind.addDeposit ||
   MailSuggestionKind.depositRenewed ||
   MailSuggestionKind.closeDeposit => Icons.savings_outlined,
+  MailSuggestionKind.endPolicy => Icons.do_not_disturb_on_outlined,
 };
 
 /// The mail rows at the top of Upcoming: suggestions to accept and notes on
@@ -417,6 +473,44 @@ class MailSuggestionRows extends ConsumerWidget {
         final (meta, currency) = d;
         ManualHolding? saved;
         final svc = ref.read(depositServiceProvider);
+        if (s.data['renewalOf'] is List) {
+          final choices = renewalChoices(
+            s,
+            await ref.read(depositsProvider.future),
+          );
+          if (choices.isNotEmpty) {
+            if (!context.mounted) return;
+            final pick = await showPulseSheet<_NewOrRenewal>(
+              context,
+              builder: (_) =>
+                  _NewOrRenewalSheet(bank: meta.bank, choices: choices),
+            );
+            if (pick == null) return;
+            if (pick.renews case final old?) {
+              if (!context.mounted) return;
+              await showPulseSheet<void>(
+                context,
+                full: true,
+                builder: (_) => AddDepositSheet(
+                  initial: DepositView(
+                    holding: old.holding,
+                    meta: renewalFromSuggestion(s, old.meta),
+                    today: svc.today,
+                  ),
+                  onSaved: (h) => saved = h,
+                ),
+              );
+              final h = saved;
+              if (h == null) return;
+              final key = s.data['matchKey'];
+              final store = ref.read(mailSuggestionStoreProvider);
+              if (key is String) await store.setDepositKey(key, h.id);
+              await _resolve(ref, s);
+              return;
+            }
+          }
+        }
+        if (!context.mounted) return;
         await showPulseSheet<void>(
           context,
           full: true,
@@ -449,6 +543,19 @@ class MailSuggestionRows extends ConsumerWidget {
         if (await confirmDeleteDeposit(context, ref, v, paidOut: true)) {
           await _resolve(ref, s);
         }
+      case MailSuggestionKind.endPolicy:
+        final list = await ref.read(policiesProvider.future);
+        final p = list.where((x) => x.id == s.refId).firstOrNull;
+        // Gone, or already marked by hand: nothing left to ask.
+        if (p == null || p.isEnded) return _resolve(ref, s);
+        if (!context.mounted) return;
+        final done = await showEndPolicySheet(
+          context,
+          p,
+          reason: PolicyEndReason.fromWire(s.data['reason']),
+          on: _date(s.data['on']),
+        );
+        if (done) await _resolve(ref, s);
       case MailSuggestionKind.policyRenewed:
       case MailSuggestionKind.premiumLinked:
         await openPolicy(context, s.refId);
@@ -490,6 +597,68 @@ class MailSuggestionRows extends ConsumerWidget {
             onTap: () => _open(context, ref, s),
           ),
       ],
+    );
+  }
+}
+
+/// The answer to "New deposit or a renewal of one you have?": [renews] is
+/// the saved deposit it renews, null for a new one.
+class _NewOrRenewal {
+  const _NewOrRenewal(this.renews);
+  final DepositView? renews;
+}
+
+/// Asks whether an "opened / rolled over" advice is a new deposit or the
+/// renewal of one already saved, listing those (#628).
+class _NewOrRenewalSheet extends StatelessWidget {
+  const _NewOrRenewalSheet({required this.bank, required this.choices});
+  final String bank;
+  final List<DepositView> choices;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return SheetScaffold(
+      title: depositNewOrRenewalQuestion,
+      subtitle:
+          'Your bank says a ${bank.isEmpty ? '' : '$bank '}deposit was opened or rolled over, not which.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RowGroup(
+            children: [
+              ListRow(
+                key: const Key('deposit-choice-new'),
+                leading: IconWell(Icons.add_rounded, color: c.accent),
+                title: 'A new deposit',
+                subtitle: 'Add it as its own deposit',
+                subtitleMaxLines: 2,
+                chevron: true,
+                onTap: () =>
+                    Navigator.of(context).pop(const _NewOrRenewal(null)),
+              ),
+            ],
+          ),
+          const SectionHeader('A renewal of'),
+          RowGroup(
+            children: [
+              for (final v in choices)
+                ListRow(
+                  key: Key('deposit-choice-renew-${v.id}'),
+                  leading: IconWell(Icons.autorenew_rounded, color: c.calm),
+                  title:
+                      '${v.title}, ${depositMoney(v.meta.principalMinor, v.currency)}',
+                  subtitle:
+                      '${v.daysToMaturity < 0 ? 'Matured' : 'Matures'} ${formatDate(v.meta.maturesOn)}',
+                  subtitleMaxLines: 2,
+                  stackTrailingOnLargeText: true,
+                  chevron: true,
+                  onTap: () => Navigator.of(context).pop(_NewOrRenewal(v)),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
