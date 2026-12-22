@@ -1,0 +1,50 @@
+SYNTHETIC TEST DATA: every name, number and value below is made up.
+NSDL Consolidated Account Statement
+CAS ID: SYN000000
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+EXAMPLE INVESTOR
+FLAT 1, EXAMPLE ROAD, EXAMPLE CITY 000000
+PAN: XXXXX0000X
+Summary of value of holdings of the investor
+Consolidated Portfolio Value as on 30-Nov-2026 ₹ 4,38,385.00
+Account Type Account Details No. of ISINs / Schemes Value in ₹
+NSDL Demat Account EXAMPLE SECURITIES LIMITED DP ID:IN300000 Client ID:10000000 6 2,94,140.00
+CDSL Demat Account EXAMPLE BROKING LIMITED BO ID:1200000000000000 1 20,248.00
+Mutual Fund Folios 1 Folio 1,23,997.00
+Page 1 of 4
+NSDL Demat Account
+EXAMPLE SECURITIES LIMITED
+DP ID:IN300000 Client ID:10000000
+Equities (E)
+ISIN Stock Symbol Company Name Face Value(₹) No. of Shares Market Price(₹) Value in ₹
+INE000A01010 EXMPL EXAMPLE LIMITED 10.00 50 1,200.50 60,025.00
+Sub Total 60,025.00
+Corporate Bonds (C)
+ISIN Company Name Coupon Rate Maturity Date Face Value(₹) No. of Bonds Market Price/ Face Value(₹) Value in ₹
+INE000B07AB1 EXAMPLE FINANCE LIMITED SR I 9.25 NCD 9.25 15-03-2027 1,000.00 25 1,012.40 25,310.00
+INE111C08CD2 SAMPLE HOUSING FINANCE LTD
+TAX FREE BOND SERIES 2A 7.35 22-01-2031 1,000.00 40 1,105.00 44,200.00
+Sub Total 69,510.00
+Page 2 of 4
+Government Securities (G)
+ISIN Security Name Coupon Rate Maturity Date Face Value(₹) Quantity Market Price(₹) Value in ₹
+IN0020230085 GOI LOAN 7.18% 2033 7.18 14-08-2033 100.00 500 101.25 50,625.00
+IN0020170026 SGB 2.50% SR-VI 2025-26 2.50 08-09-2033 5,926.00 10 8,898.00 88,980.00
+Sub Total 1,39,605.00
+Mutual Funds (M)
+ISIN ISIN Description Folio No. No. of Units NAV(₹) Value in ₹
+INF000K01AB1 EXAMPLE LIQUID FUND - DIRECT GROWTH 123456 10.000 2,500.00 25,000.00
+Sub Total 25,000.00
+CDSL Demat Account
+EXAMPLE BROKING LIMITED
+BO ID:1200000000000000
+Corporate Bonds (C)
+ISIN Company Name Coupon Rate Maturity Date Face Value(₹) No. of Bonds Market Price/ Face Value(₹) Value in ₹
+INE000B07AB1 EXAMPLE FINANCE LIMITED SR I 9.25 NCD 9.25 15-03-2027 1,000.00 20 1,012.40 20,248.00
+Sub Total 20,248.00
+Page 3 of 4
+Mutual Fund Folios (F)
+Scheme Name ISIN Folio No. Closing Bal. (Units) NAV (₹) Cumulative Amount Invested (₹) Valuation (₹)
+EXAMPLE FLEXI CAP FUND - DIRECT GROWTH INF000A01AB1 7654321/89 1,000.000 123.997 1,00,000.00 1,23,997.00
+Page 4 of 4
+Notes: Market prices are as on 30-Nov-2026. This is a system generated statement.
