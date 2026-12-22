@@ -1,0 +1,301 @@
+/// Bonds on the phone (#546): the list with today's values, saving and
+/// deleting with a maturity reminder, and the coupons and maturities due
+/// soon for Upcoming. The maths is in `core/engine/holdings/bonds.dart`.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/engine/dates.dart';
+import '../../core/engine/holdings/bonds.dart';
+import '../../core/engine/holdings/holding_meta.dart';
+import '../../core/engine/prices.dart';
+import '../../core/engine/valuation.dart';
+import '../../data/local/holding_store.dart';
+import '../../data/local/reminders.dart';
+import '../../data/providers.dart';
+
+/// Meta key for the maturity reminder switch (on when absent).
+const bondRemindKey = 'remindMaturity';
+
+/// Days before maturity the reminder fires.
+const bondReminderDays = 7;
+
+/// The price of a gram of 24K gold in [currency], in major units, from the
+/// price book (AED per gram, converted with the book's FX). Null when either
+/// price is missing.
+double? bondGoldPerGram(PriceBook? book, String currency) {
+  final aed = book?.gold24;
+  final rate = book?.fx(currency);
+  if (aed == null || rate == null || rate <= 0) return null;
+  return aed / rate;
+}
+
+/// One bond as the screens show it on [on].
+class BondView {
+  BondView(this.holding, this.meta, this.on, {this.goldPerGram});
+  final ManualHolding holding;
+  final BondMeta meta;
+  final CalDate on;
+
+  /// 24K gold per gram in the bond's currency, for gold-linked bonds.
+  final double? goldPerGram;
+
+  String get id => holding.id;
+  String get name => holding.name;
+  String get currency => holding.currency;
+  bool get matured => on > meta.maturesOn;
+  bool get remindMaturity => holding.meta[bondRemindKey] != false;
+
+  /// Gold-linked and valued from the gold price (not the face value).
+  bool get goldPriced =>
+      meta.type == BondType.goldLinked &&
+      (meta.gramsPerUnit ?? 0) > 0 &&
+      goldPerGram != null;
+
+  late final int valueMinor =
+      bondValueMinor(meta, on, gold24PerGram: goldPerGram) ?? 0;
+  late final int accruedMinor = accruedInterestMinor(meta, on);
+  late final CalDate? nextCouponOn = nextCoupon(meta, on);
+  int? get nextCouponMinor {
+    final d = nextCouponOn;
+    return d == null ? null : couponOnMinor(meta, d);
+  }
+
+  late final int incomeLeftMinor = incomeToMaturityMinor(meta, on);
+  late final double? ytm = yieldToMaturity(meta, on);
+
+  /// Coupons from [on] (inclusive) up to a year ahead.
+  List<(CalDate, int)> get nextYearCoupons {
+    final end = CalDate(
+      on.year + 1,
+      on.month,
+      on.month == 2 && on.day == 29 ? 28 : on.day,
+    );
+    return [
+      for (final d in couponDates(meta))
+        if (d >= on && d <= end) (d, couponOnMinor(meta, d)),
+    ];
+  }
+}
+
+/// Every bond with its value today (Dubai), gold-linked ones from the
+/// cached gold price.
+final bondsProvider = FutureProvider<List<BondView>>((ref) async {
+  final store = ref.watch(holdingStoreProvider);
+  PriceBook? book;
+  try {
+    book = await ref.watch(priceBookProvider.future);
+  } on Object {
+    book = null;
+  }
+  final today = toDubaiDate(DateTime.now());
+  return [
+    for (final h in await store.holdings(kind: BondMeta.kind))
+      if (h.bond case final m?)
+        BondView(h, m, today, goldPerGram: bondGoldPerGram(book, h.currency)),
+  ];
+});
+
+/// What is coming up on a bond.
+enum BondEventKind { coupon, maturity }
+
+/// One coupon or maturity due soon, for the Upcoming list.
+class BondUpcoming {
+  const BondUpcoming({
+    required this.kind,
+    required this.refId,
+    required this.title,
+    required this.detail,
+    required this.date,
+    required this.amountMinor,
+    required this.currency,
+    required this.status,
+  });
+  final BondEventKind kind;
+
+  /// The holding id (open it with [BondDetailScreen]).
+  final String refId;
+  final String title, detail, currency;
+  final CalDate date;
+  final int amountMinor;
+  final DueStatus status;
+}
+
+String _money(String currency, int minor) {
+  final whole = (minor / 100).round().toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return '$currency $whole';
+}
+
+/// Coupons and maturities from [today] up to [days] days ahead, soonest
+/// first. A maturity pays back face value x units (the last coupon is
+/// listed on its own).
+List<BondUpcoming> bondUpcoming(
+  Iterable<BondView> bonds,
+  CalDate today, {
+  int days = 30,
+}) {
+  final end = today.addDays(days);
+  final out = <BondUpcoming>[];
+  for (final b in bonds) {
+    final m = b.meta;
+    for (final d in couponDates(m)) {
+      if (d < today || d > end) continue;
+      final amount = couponOnMinor(m, d);
+      if (amount <= 0) continue;
+      out.add(
+        BondUpcoming(
+          kind: BondEventKind.coupon,
+          refId: b.id,
+          title: b.name,
+          detail: 'Coupon of ${_money(b.currency, amount)}',
+          date: d,
+          amountMinor: amount,
+          currency: b.currency,
+          status: dueStatus(d, today, soonDays: 7),
+        ),
+      );
+    }
+    final mat = m.maturesOn;
+    if (mat >= today && mat <= end) {
+      final back = (m.faceValueMinor * m.units).round();
+      out.add(
+        BondUpcoming(
+          kind: BondEventKind.maturity,
+          refId: b.id,
+          title: b.name,
+          detail: 'Matures, ${_money(b.currency, back)} paid back',
+          date: mat,
+          amountMinor: back,
+          currency: b.currency,
+          status: dueStatus(mat, today, soonDays: 7),
+        ),
+      );
+    }
+  }
+  out.sort((a, b) => a.date.compareTo(b.date));
+  return out;
+}
+
+/// Coupons and maturities in the next 30 days.
+final bondUpcomingProvider = FutureProvider<List<BondUpcoming>>((ref) async {
+  final bonds = await ref.watch(bondsProvider.future);
+  return bondUpcoming(bonds, toDubaiDate(DateTime.now()));
+});
+
+/// The notification id of a bond's maturity reminder.
+int bondReminderId(String holdingId) =>
+    notificationIdFor('bond-maturity:$holdingId');
+
+/// Saves and deletes bonds and keeps their maturity reminders in step.
+class BondService {
+  BondService({
+    required this.store,
+    Reminders? reminders,
+    DateTime Function()? clock,
+  }) : reminders = reminders ?? const NoopReminders(),
+       _clock = clock ?? DateTime.now;
+  final HoldingStore store;
+  final Reminders reminders;
+  final DateTime Function() _clock;
+
+  /// Saves [meta] as a bond named [name] in [currency], with today's value
+  /// written into the holding's value (what net worth falls back to).
+  Future<ManualHolding> save({
+    String id = '',
+    required String name,
+    required String currency,
+    required BondMeta meta,
+    bool remindMaturity = true,
+    double? goldPerGram,
+    String owner = 'me',
+    bool isPrivate = false,
+  }) async {
+    final today = toDubaiDate(_clock());
+    final saved = await store.saveHolding(
+      ManualHolding(
+        id: id,
+        kind: BondMeta.kind,
+        name: name.trim(),
+        currency: currency,
+        valueMinor: bondValueMinor(meta, today, gold24PerGram: goldPerGram),
+        meta: {...meta.toJson(), bondRemindKey: remindMaturity},
+        owner: owner,
+        isPrivate: isPrivate,
+      ),
+    );
+    await _schedule(saved.id, saved.name, meta, remindMaturity);
+    return saved;
+  }
+
+  Future<void> delete(String id) async {
+    await store.deleteHolding(id);
+    await reminders.cancel(bondReminderId(id));
+  }
+
+  Future<void> _schedule(
+    String id,
+    String name,
+    BondMeta meta,
+    bool remind,
+  ) async {
+    final nid = bondReminderId(id);
+    await reminders.cancel(nid);
+    if (!remind) return;
+    final at = reminderTime(meta.maturesOn, bondReminderDays, _clock());
+    if (at == null) return;
+    await reminders.schedule(
+      id: nid,
+      title: '$name matures in a week',
+      body: 'It is paid back on ${_dateText(meta.maturesOn)}.',
+      at: at,
+    );
+  }
+
+  /// Re-registers every maturity reminder (after a reboot or a restore).
+  Future<void> rescheduleReminders() async {
+    for (final h in await store.holdings(kind: BondMeta.kind)) {
+      final m = h.bond;
+      if (m != null) {
+        await _schedule(h.id, h.name, m, h.meta[bondRemindKey] != false);
+      }
+    }
+  }
+
+  Future<bool> requestReminderPermission() => reminders.requestPermission();
+}
+
+String _dateText(CalDate d) {
+  const m = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${d.day} ${m[d.month - 1]} ${d.year}';
+}
+
+final bondServiceProvider = Provider<BondService>(
+  (ref) => BondService(
+    store: ref.watch(holdingStoreProvider),
+    reminders: ref.watch(remindersProvider),
+  ),
+);
+
+/// Refreshes the bond list, Upcoming and net worth after a change.
+void invalidateBonds(WidgetRef ref) {
+  ref.invalidate(bondsProvider);
+  ref.invalidate(bondUpcomingProvider);
+  ref.invalidate(assetsProvider);
+  ref.invalidate(netWorthProvider);
+}
