@@ -56,9 +56,11 @@ IconData _schemeIcon(RetirementScheme s) => switch (s) {
   _ => Icons.savings_outlined,
 };
 
-/// "INR 1,25,000" style text for a minor-unit amount in [currency].
+/// A minor-unit amount in [currency], whole units, the way every other
+/// Wealth page writes it: "₹1,25,000" in Indian grouping for rupees, "AED
+/// 12,500" for dirhams (#599).
 String retirementMoney(String currency, int minor) =>
-    '$currency ${Money.number(minor / 100)}';
+    Money.fmt(minor / 100, currency, decimals: false);
 
 String _rateText(int bps) {
   final p = bps / 100;

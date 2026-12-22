@@ -9,7 +9,6 @@ import 'package:pulse/core/utils/money.dart';
 import 'package:pulse/data/home_currency_providers.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/local/local_repository.dart';
-import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
 
 import '../../flows/flow_harness.dart' show dubai;
@@ -54,33 +53,30 @@ void main() {
         () => repo.addCard(catalogId: 'adcb-365-cashback', last4: '4321'),
       );
       final paid = dubai(2026, 12, 9, 12);
-      await app.real(
-        () => repo.addManualTransaction(
-          merchant: 'Carrefour',
-          amount: 200,
-          category: SpendCategory.groceries,
-          date: paid,
-          accountId: card.id,
-        ),
-      );
-      await app.real(
-        () => app.db!
-            .into(app.db!.transactions)
-            .insert(
-              TransactionsCompanion.insert(
-                id: 'inr-1',
-                accountId: card.id,
-                amountMinor: 100000,
-                currency: const Value('INR'),
-                direction: 'debit',
-                categoryId: const Value('groceries'),
-                merchantRaw: const Value('BigBasket'),
-                merchantNormalized: const Value('BigBasket'),
-                postedAt: paid,
-                source: 'manual',
-              ),
-            ),
-      );
+      // The AED payment is stored in AED, as a card alert brings it in. A
+      // typed payment with no currency books in the home currency since
+      // #580, so with INR home it could not stand for an AED payment (#599).
+      Future<void> pay(String id, int minor, String ccy, String name) =>
+          app.real(
+            () => app.db!
+                .into(app.db!.transactions)
+                .insert(
+                  TransactionsCompanion.insert(
+                    id: id,
+                    accountId: card.id,
+                    amountMinor: minor,
+                    currency: Value(ccy),
+                    direction: 'debit',
+                    categoryId: const Value('groceries'),
+                    merchantRaw: Value(name),
+                    merchantNormalized: Value(name),
+                    postedAt: paid,
+                    source: 'manual',
+                  ),
+                ),
+          );
+      await pay('aed-1', 20000, 'AED', 'Carrefour');
+      await pay('inr-1', 100000, 'INR', 'BigBasket');
       void refresh() => c
         ..invalidate(budgetProvider)
         ..invalidate(budgetPlanProvider)
@@ -167,7 +163,7 @@ void main() {
       await app.real(
         () => c.read(homeCurrencyProvider.notifier).set(HomeCurrency.aed),
       );
-      refresh();
+      // No manual refresh: the app itself redoes the ledger on a switch.
       await app.settle(10);
       final back = await app.real(
         () => c.read(repositoryProvider).budgetOverview(),

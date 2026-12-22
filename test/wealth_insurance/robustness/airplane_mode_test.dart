@@ -103,8 +103,9 @@ Future<(Flow, Airplane)> _phone({List<PriceQuote>? cache}) async {
   return (f, air);
 }
 
-/// Every read Wealth, Insurance and Budget make on open.
-Future<void> _everythingOpens(Flow f) async {
+/// Every read Wealth, Insurance and Budget make on open. [spentMinor] is
+/// the AED 210 groceries payment in the home currency's minor units.
+Future<void> _everythingOpens(Flow f, {int spentMinor = 21000}) async {
   for (final p in [
     assetsProvider,
     netWorthProvider,
@@ -138,7 +139,7 @@ Future<void> _everythingOpens(Flow f) async {
     isNotEmpty,
   );
   final plan = await _opens(f.c.read(budgetPlanProvider.future), 'budget');
-  expect(plan.spentMinor, 21000);
+  expect(plan.spentMinor, spentMinor);
   await _opens(f.c.read(safeToSpendProvider.future), 'safe to spend');
 }
 
@@ -183,7 +184,10 @@ void main() {
     await f.c.read(homeCurrencyProvider.notifier).set(HomeCurrency.inr);
     f.c.invalidate(repositoryProvider);
     f.refresh();
-    await _everythingOpens(f);
+    // The budget totals in rupees too, at the bundled rate (#579): ledger and
+    // wealth read one home currency (#599).
+    final aedToInr = bundledPriceBook().fxTo('AED', 'INR')!;
+    await _everythingOpens(f, spentMinor: (21000 * aedToInr).round());
     final assets = await f.c.read(assetsProvider.future);
     final gold = assets.firstWhere((a) => a.name == 'Gold coins');
     expect(gold.originalCurrency, 'AED');

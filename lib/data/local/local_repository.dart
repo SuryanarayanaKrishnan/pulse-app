@@ -137,11 +137,27 @@ class LocalPulseRepository
 
   /// Reads the person's home currency code (#579), from the same store as
   /// `homeCurrencyProvider`. Null (or anything unreadable) means AED, which
-  /// is how the app worked before the choice existed.
+  /// is how the app worked before the choice existed. Only used when
+  /// [homeCurrencyNow] is not given (#599).
   final Future<String?> Function()? homeCurrency;
 
-  /// The home currency code: AED or INR.
+  /// The home currency code (AED or INR): the one answer every total in
+  /// this repository uses, ledger and budgets (#579) as much as wealth and
+  /// net worth (#582), so the two can never disagree (#599).
+  ///
+  /// [homeCurrencyNow] wins when given: it is the live setting, so a switch
+  /// applies at once and there is no storage read (and no race with the
+  /// save that follows a switch) on every total. Otherwise [homeCurrency] is
+  /// read from storage. Neither given, or unreadable: AED.
   Future<String> _home() async {
+    final now = homeCurrencyNow;
+    if (now != null) {
+      try {
+        return HomeCurrency.fromCode(now()).code;
+      } on Object {
+        return 'AED';
+      }
+    }
     final read = homeCurrency;
     if (read == null) return 'AED';
     try {
@@ -166,12 +182,9 @@ class LocalPulseRepository
   /// Jewellery, funds and prices (optional so older call sites still work).
   final WealthService? wealth;
 
-  /// The home currency code (AED or INR) that wealth and net worth totals are
-  /// shown in (#582). Read on every call, so a switch applies at once. AED
-  /// when not given.
+  /// The live home currency code (AED or INR), read on every call so a
+  /// switch applies at once (#582). See [_home], which every total uses.
   final String Function()? homeCurrencyNow;
-
-  String get _homeNow => (homeCurrencyNow?.call() ?? 'AED').toUpperCase();
 
   final PulseDatabase db;
   final CatalogService catalog;
@@ -2689,12 +2702,12 @@ class LocalPulseRepository
           ),
         );
     final code = currency.toUpperCase();
-    if (code == 'AED' && _homeNow == 'AED') {
+    if (code == 'AED' && await _home() == 'AED') {
       return Asset(id: id, name: name.trim(), kind: kind, value: value);
     }
     // Held in INR (say): valued in the home currency at the cached rate, as
     // assets() does.
-    final home = _homeNow;
+    final home = await _home();
     return _homeAsset(
       id: id,
       name: name.trim(),
@@ -2835,7 +2848,7 @@ class LocalPulseRepository
     // Every value below is in the home currency (#582); holdings keep their
     // own currency as the original amount. Balances, cards and pay-later
     // plans are counted in AED, as the ledger keeps them.
-    final home = _homeNow;
+    final home = await _home();
     final needBook =
         home != 'AED' ||
         assetRows.any((a) => a.currency != home || a.kind == BondMeta.kind);
@@ -3305,7 +3318,7 @@ class LocalPulseRepository
 
   @override
   Future<NetWorth> netWorth() async {
-    final home = _homeNow;
+    final home = await _home();
     final result = _netWorthIn(await assets(), home);
     final today = _today;
     await _saveSnapshot(today, result);
@@ -3427,7 +3440,7 @@ class LocalPulseRepository
 
   @override
   Future<List<NwPoint>> netWorthHistory() async {
-    final home = _homeNow;
+    final home = await _home();
     final result = _netWorthIn(await assets(), home);
     final today = _today;
     await _saveSnapshot(today, result);

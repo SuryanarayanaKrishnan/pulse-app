@@ -105,7 +105,8 @@ void main() {
     expect(m.balanceOn, _today);
     expect(m.rateBps, 750);
     expect(find.text('PPF'), findsOneWidget);
-    expect(find.text('INR 100,000'), findsOneWidget);
+    // Rupees read as rupees, as on the FD page (#599).
+    expect(find.text('₹1,00,000'), findsOneWidget);
   });
 
   testWidgets('edit an account from its detail screen', (t) async {

@@ -29,7 +29,6 @@ import '../core/env/env.dart';
 import '../core/network/api_client.dart';
 import 'api/api_pulse_repository.dart';
 import '../core/engine/prices.dart';
-import 'home_currency_providers.dart' show homeCurrencyProvider;
 import 'card_ranking.dart';
 import '../core/analytics/analytics.dart';
 import '../core/learning/learning_controller.dart';
@@ -87,7 +86,6 @@ import 'local/insurance_store.dart';
 import 'local/holding_store.dart';
 import 'vault_service.dart';
 import 'repository.dart';
-import 'home_currency_providers.dart' show homeCurrencyProvider;
 import 'budget_import_service.dart';
 import '../core/demo/demo_gate.dart';
 
@@ -586,10 +584,13 @@ final repositoryProvider = Provider<PulseRepository>((ref) {
     pipeline: pipeline,
     wealth: wealth,
     statementService: ref.watch(localStatementServiceProvider),
-    // Totals follow the home currency (#579): read from its own store, and a
-    // switch rebuilds the repository so every total is worked out again.
+    // Every total follows the home currency (#579, #582). The live setting
+    // is the one source the repository reads (#599); the stored one is only
+    // its fallback when no live setting is given. A switch does not rebuild
+    // the repository (that redid every card figure too, which never follows
+    // the home currency, #581): the app refreshes the ledger instead, see
+    // refreshLedgerOnHomeSwitch.
     homeCurrency: _homeCurrencyReader(ref),
-    // Read on each call, so wealth totals follow a switch at once (#582).
     homeCurrencyNow: () => ref.read(homeCurrencyProvider).code,
     // The demo household never talks to the server.
     shared: Env.useApi && _ownLedger(db)
@@ -599,7 +600,6 @@ final repositoryProvider = Provider<PulseRepository>((ref) {
 });
 
 Future<String?> Function() _homeCurrencyReader(Ref ref) {
-  ref.watch(homeCurrencyProvider);
   final kv = ref.watch(kvStoreProvider);
   return () => kv.read(HomeCurrencyController.storageKey);
 }
@@ -839,6 +839,17 @@ void invalidateLedgerFrom(Ref ref) => _ledgerProviders.forEach(ref.invalidate);
 /// Same, for callers that outlive their widget (an Undo snackbar).
 void invalidateLedgerIn(ProviderContainer container) {
   _ledgerProviders.forEach(container.invalidate);
+}
+
+/// Refreshes everything derived from transactions when the home currency
+/// changes (a switch in Settings, or the stored choice loading at start), so
+/// budgets, cash flow and the ledger total in it again (#579, #599). Call
+/// from the app's root widget: a provider may not invalidate the providers
+/// that depend on it, and every ledger provider depends on the repository.
+void refreshLedgerOnHomeSwitch(WidgetRef ref) {
+  ref.listen(homeCurrencyProvider, (prev, next) {
+    if (prev != next) invalidateLedger(ref);
+  });
 }
 
 /// The ledger and the cards, from a provider (a background job such as the
