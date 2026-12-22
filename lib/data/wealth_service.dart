@@ -24,7 +24,9 @@ class FundView {
   final FundValue value;
 }
 
-enum UpcomingKind { document, sip, buy }
+/// What an Upcoming line is about. Deposits, bonds and policies come from
+/// their own services and are merged in on the Wealth tab (#549).
+enum UpcomingKind { document, sip, buy, deposit, bond, policy }
 
 /// One line in the Wealth "upcoming" list.
 class UpcomingItem {

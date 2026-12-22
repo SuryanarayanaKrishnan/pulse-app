@@ -11,6 +11,7 @@ import '../../core/engine/holdings/holding_meta.dart';
 import '../../core/engine/valuation.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/utils/money.dart';
+import '../../core/utils/money_format.dart';
 import '../../data/local/holding_store.dart';
 import '../../data/local/reminders.dart';
 import '../../data/providers.dart';
@@ -22,12 +23,11 @@ const depositReminderDays = [7, 1];
 int depositNotificationId(String holdingId, int daysBefore) =>
     notificationIdFor('fd-maturity:$holdingId:$daysBefore');
 
-/// "AED 1,234" / "INR 1,23,456" style amount for a deposit's own currency.
+/// "AED 1,234" / "₹1,23,456" style amount for a deposit's own currency,
+/// the same way every holding in another currency reads (#543).
 String depositMoney(int minor, String currency, {bool decimals = false}) {
-  final v = minor / 100;
-  return currency == 'AED'
-      ? Money.aed(v, decimals: decimals)
-      : '$currency ${Money.number(v, decimals: decimals)}';
+  if (currency == 'AED') return Money.aed(minor / 100, decimals: decimals);
+  return formatMoney(decimals ? minor : (minor / 100).round() * 100, currency);
 }
 
 /// One deposit as the screens see it.

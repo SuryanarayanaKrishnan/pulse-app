@@ -6,6 +6,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/engine/holdings/bonds.dart';
 import '../../core/engine/holdings/holding_meta.dart';
 import '../../core/engine/prices.dart';
@@ -88,7 +89,7 @@ final bondsProvider = FutureProvider<List<BondView>>((ref) async {
   } on Object {
     book = null;
   }
-  final today = toDubaiDate(DateTime.now());
+  final today = toDubaiDate(AppClock.now());
   return [
     for (final h in await store.holdings(kind: BondMeta.kind))
       if (h.bond case final m?)
@@ -182,7 +183,7 @@ List<BondUpcoming> bondUpcoming(
 /// Coupons and maturities in the next 30 days.
 final bondUpcomingProvider = FutureProvider<List<BondUpcoming>>((ref) async {
   final bonds = await ref.watch(bondsProvider.future);
-  return bondUpcoming(bonds, toDubaiDate(DateTime.now()));
+  return bondUpcoming(bonds, toDubaiDate(AppClock.now()));
 });
 
 /// The notification id of a bond's maturity reminder.
@@ -196,7 +197,7 @@ class BondService {
     Reminders? reminders,
     DateTime Function()? clock,
   }) : reminders = reminders ?? const NoopReminders(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? AppClock.now;
   final HoldingStore store;
   final Reminders reminders;
   final DateTime Function() _clock;

@@ -31,6 +31,20 @@ import '../wallet/add_sheets.dart';
 import '../wallet/accounts_view.dart';
 import '../wealth/investing_screens.dart';
 import '../wealth/wealth_sections.dart';
+import '../wealth/allocation.dart';
+import '../insurance/insurance_providers.dart' show policiesProvider;
+import '../insurance/insurance_screen.dart' show InsuranceSection;
+import '../insurance/policy_detail_screen.dart' show openPolicy;
+import '../wealth/bond_providers.dart' show bondsProvider;
+import '../wealth/bond_screens.dart' show BondSection;
+import '../wealth/deposit_providers.dart' show depositsProvider;
+import '../wealth/deposit_screens.dart' show DepositSection;
+import '../wealth/gratuity_providers.dart' show gratuityHoldingProvider;
+import '../wealth/gratuity_screens.dart' show GratuityCard;
+import '../wealth/retirement_providers.dart' show retirementHoldingsProvider;
+import '../wealth/retirement_screens.dart' show RetirementSection;
+import '../wealth/vehicle_providers.dart' show vehiclesProvider;
+import '../wealth/vehicle_screens.dart' show VehicleSection;
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
@@ -262,13 +276,17 @@ class WealthSections extends ConsumerWidget {
   const WealthSections({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final docs = (ref.watch(documentsProvider).value ?? const []).length;
-    final rules = (ref.watch(ruleViewsProvider).value ?? const []).length;
-    final upcoming = (ref.watch(upcomingProvider).value ?? const []).length;
+    int count<T>(AsyncValue<List<T>> v) => (v.value ?? const []).length;
+    final docs = count(ref.watch(documentsProvider));
+    final rules = count(ref.watch(ruleViewsProvider));
+    final hasGratuity = ref.watch(gratuityHoldingProvider).value != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const GoalsSection(),
+        // What is coming up stays in view, never behind the row below; it
+        // draws nothing when nothing is due (#549).
+        const UpcomingSection(),
         const SizedBox(height: Space.md),
         DisclosureSection(
           key: const Key('wealth_more_sections'),
@@ -277,12 +295,23 @@ class WealthSections extends ConsumerWidget {
           leading: const IconWell(Icons.add_chart_rounded),
           title: 'More you can track',
           summary: wealthMoreSummary(
-            upcoming: upcoming,
             rules: rules,
             docs: docs,
+            cars: count(ref.watch(vehiclesProvider)),
+            deposits: count(ref.watch(depositsProvider)),
+            bonds: count(ref.watch(bondsProvider)),
+            retirement:
+                count(ref.watch(retirementHoldingsProvider)) +
+                (hasGratuity ? 1 : 0),
+            policies: count(ref.watch(policiesProvider)),
           ),
           children: const [
-            UpcomingSection(),
+            VehicleSection(),
+            DepositSection(),
+            BondSection(),
+            RetirementSection(),
+            GratuityCard(),
+            InsuranceSection(),
             JewellerySection(),
             FundsSection(),
             InvestmentsSection(),
@@ -295,18 +324,38 @@ class WealthSections extends ConsumerWidget {
   }
 }
 
-/// What sits inside "More you can track", with counts where there are any:
-/// "Gold, funds, stocks, investing plan, papers".
+/// What sits inside "More you can track", with counts where there are any.
+/// Cars, deposits, bonds, retirement and insurance lead when something is in
+/// them ("Cars (1), deposits (2), gold, funds, stocks, ..."), so the two
+/// lines the row shows name what is there first.
 String wealthMoreSummary({
-  required int upcoming,
+  int upcoming = 0,
   required int rules,
   required int docs,
+  int cars = 0,
+  int deposits = 0,
+  int bonds = 0,
+  int retirement = 0,
+  int policies = 0,
 }) {
-  final kinds = [
-    'Gold, funds, stocks',
-    rules > 0 ? 'investing plan ($rules)' : 'investing plan',
-    docs > 0 ? 'papers ($docs)' : 'papers',
+  String n(String label, int count) => count > 0 ? '$label ($count)' : label;
+  final tracked = <(String, int)>[
+    ('cars', cars),
+    ('deposits', deposits),
+    ('bonds', bonds),
+    ('retirement', retirement),
+    ('insurance', policies),
+  ];
+  final text = [
+    for (final (l, c) in tracked)
+      if (c > 0) n(l, c),
+    'gold, funds, stocks',
+    n('investing plan', rules),
+    n('papers', docs),
+    for (final (l, c) in tracked)
+      if (c <= 0) l,
   ].join(', ');
+  final kinds = '${text[0].toUpperCase()}${text.substring(1)}';
   return upcoming > 0 ? '$upcoming coming up · $kinds' : kinds;
 }
 
@@ -331,13 +380,13 @@ class _Body extends ConsumerWidget {
             .toList()
           ..sort((a, b) => sum(b).compareTo(sum(a)));
     final totalAssets = kinds.fold(0.0, (a, k) => a + sum(k));
-    final allocated = [
-      for (final k in kinds)
-        if (sum(k) > 0) k,
-    ];
-    // Each kind wears its own palette colour, the one its tile icon wears,
-    // never a shade picked by rank (a fading shade fell below 3:1).
-    final tints = assetKindColors(allocated, dark: c.isDark);
+    // At most nine slices, so each keeps a colour of its own; each kind
+    // wears its own palette colour, the one its tile icon wears, never a
+    // shade picked by rank (a fading shade fell below 3:1).
+    final allocated = wealthAllocation({for (final k in kinds) k: sum(k)});
+    final tints = allocationColors(allocated, dark: c.isDark);
+    String share(AllocationSlice s) =>
+        '${s.label} ${(s.value / totalAssets * 100).round()}%';
 
     // Gain per kind, from the views that know what was paid.
     final gold = ref.watch(jewelleryProvider).value ?? const [];
@@ -414,7 +463,7 @@ class _Body extends ConsumerWidget {
               height: 10,
               slices: [
                 for (final k in allocated)
-                  ChartSlice(k.label, sum(k), tints[k]!),
+                  ChartSlice(k.label, k.value, tints[k]!),
               ],
             ),
           ),
@@ -430,9 +479,8 @@ class _Body extends ConsumerWidget {
                     children: [
                       Dot(tints[k]!, size: 8),
                       const SizedBox(width: 5),
-                      Text(
-                        '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
-                        style: context.tt.bodySmall,
+                      Flexible(
+                        child: Text(share(k), style: context.tt.bodySmall),
                       ),
                     ],
                   ),
@@ -458,6 +506,9 @@ class _Body extends ConsumerWidget {
               ),
           ],
         ),
+        // Maturities, coupons, renewals and document dates: nothing at all
+        // when none is coming up (#549).
+        const UpcomingSection(),
         AssetsVsLiabilities(list),
         const SizedBox(height: Space.lg),
         // The split is secondary to the tiles above, which already show each
@@ -471,8 +522,7 @@ class _Body extends ConsumerWidget {
           summary: allocated.isEmpty
               ? 'Nothing to split yet'
               : [
-                  for (final k in allocated.take(3))
-                    '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
+                  for (final k in allocated.take(3)) share(k),
                   if (allocated.length > 3) '${allocated.length - 3} more',
                 ].join(' · '),
           children: [
@@ -495,7 +545,7 @@ class _Body extends ConsumerWidget {
                         for (var i = 0; i < allocated.length; i++)
                           ChartSlice(
                             allocated[i].label,
-                            sum(allocated[i]),
+                            allocated[i].value,
                             tints[allocated[i]]!,
                           ),
                       ],
@@ -533,9 +583,8 @@ class _Body extends ConsumerWidget {
                         children: [
                           Dot(tints[k]!, size: 8),
                           const SizedBox(width: 5),
-                          Text(
-                            '${k.label} ${(sum(k) / totalAssets * 100).round()}%',
-                            style: context.tt.bodySmall,
+                          Flexible(
+                            child: Text(share(k), style: context.tt.bodySmall),
                           ),
                         ],
                       ),
@@ -612,12 +661,16 @@ class WealthSectionScreen extends ConsumerWidget {
     final kind = AssetKind.values.where((k) => k.name == id).firstOrNull;
     final title = plan?.$1 ?? kind?.label ?? 'Wealth';
     final joint = ref.watch(jointDataProvider).value;
+    // Holdings that their own section above already lists (cars, deposits
+    // with details, bonds, retirement accounts, gratuity).
+    final shown = _shownInSections(ref, kind);
     // Bank accounts show as the same wallet stack as on Cards, not as rows.
     final assets = (ref.watch(assetsProvider).value ?? const <Asset>[])
         .where(
           (a) =>
               a.kind == kind &&
               !_inSections(a) &&
+              !shown.contains(a.id) &&
               !(kind == AssetKind.cash && a.id.startsWith('account:')),
         )
         .toList();
@@ -626,6 +679,14 @@ class WealthSectionScreen extends ConsumerWidget {
       AssetKind.funds => const <Widget>[FundsSection()],
       AssetKind.stocks => const <Widget>[InvestmentsSection()],
       AssetKind.cash => const <Widget>[AccountsView()],
+      AssetKind.vehicle => const <Widget>[VehicleSection()],
+      AssetKind.fixedDeposit => const <Widget>[DepositSection()],
+      AssetKind.bonds => const <Widget>[BondSection()],
+      AssetKind.retirement => const <Widget>[
+        RetirementSection(),
+        GratuityCard(),
+      ],
+      AssetKind.insuranceValue => const <Widget>[InsuranceSection()],
       _ => const <Widget>[],
     };
     return Scaffold(
@@ -659,7 +720,12 @@ class WealthSectionScreen extends ConsumerWidget {
                       ),
                       title: a.name,
                       subtitle: _subtitle(joint, a),
-                      onTap: a.editable
+                      onTap: a.id.startsWith('policy:')
+                          ? () => openPolicy(
+                              context,
+                              a.id.substring('policy:'.length),
+                            )
+                          : a.editable
                           ? () => showEditAssetSheet(
                               context,
                               a,
@@ -701,6 +767,28 @@ class WealthSectionScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// Ids of the holdings that [kind]'s own section lists, so they are not
+  /// listed twice under it.
+  static Set<String> _shownInSections(WidgetRef ref, AssetKind? kind) =>
+      switch (kind) {
+        AssetKind.vehicle => {
+          for (final v in ref.watch(vehiclesProvider).value ?? const []) v.id,
+        },
+        AssetKind.fixedDeposit => {
+          for (final v in ref.watch(depositsProvider).value ?? const []) v.id,
+        },
+        AssetKind.bonds => {
+          for (final v in ref.watch(bondsProvider).value ?? const []) v.id,
+        },
+        AssetKind.retirement => {
+          for (final h
+              in ref.watch(retirementHoldingsProvider).value ?? const [])
+            h.id,
+          ?ref.watch(gratuityHoldingProvider).value?.id,
+        },
+        _ => const {},
+      };
 
   /// The note, plus how the row is shared when there is a household. A
   /// holding kept in another currency leads with its own amount and the AED

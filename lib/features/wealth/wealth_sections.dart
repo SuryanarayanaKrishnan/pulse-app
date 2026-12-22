@@ -14,7 +14,18 @@ import '../../data/wealth_service.dart';
 import '../net_worth/wealth_screen.dart' show ago;
 import '../../core/engine/live_quote.dart';
 import '../../data/local/live_prices.dart';
+import '../insurance/insurance_providers.dart';
+import '../insurance/insurance_screen.dart' show addPolicy;
+import '../insurance/policy_detail_screen.dart' show openPolicy;
+import 'bond_providers.dart';
+import 'bond_screens.dart';
+import 'deposit_providers.dart';
+import 'deposit_screens.dart';
 import 'document_screens.dart';
+import 'gratuity_providers.dart';
+import 'gratuity_screens.dart';
+import 'retirement_screens.dart';
+import 'vehicle_screens.dart';
 import 'live_widgets.dart';
 import 'fund_screens.dart';
 import 'investing_screens.dart';
@@ -44,70 +55,180 @@ Future<void> _showWealthAddMenu(
       showPulseSheet<void>(context, builder: b, full: full);
     }
 
+    /// Closes this menu, then runs a flow that opens its own sheet.
+    void then(Future<void> Function() flow) {
+      Navigator.of(sheet).pop();
+      flow();
+    }
+
+    Widget row(
+      String key,
+      Widget leading,
+      String title,
+      String subtitle,
+      VoidCallback onTap,
+    ) => ListRow(
+      key: Key('wealth-add-$key'),
+      leading: leading,
+      title: title,
+      subtitle: subtitle,
+      chevron: true,
+      onTap: onTap,
+    );
+
+    Widget group(String label, List<Widget> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AddGroupLabel(label),
+        RowGroup(padding: EdgeInsets.zero, children: rows),
+      ],
+    );
+
     return SheetScaffold(
       title: 'Add to Wealth',
       subtitle: 'Saved on this phone only.',
-      child: RowGroup(
-        padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ListRow(
-            leading: IconWell(Icons.document_scanner_outlined, color: c.calm),
-            title: 'Scan a bill or portfolio',
-            subtitle:
+          RowGroup(
+            padding: EdgeInsets.zero,
+            children: [
+              row(
+                'scan',
+                IconWell(Icons.document_scanner_outlined, color: c.calm),
+                'Scan a bill or portfolio',
                 'Gold bill, stock or fund screenshot. Or just describe it',
-            chevron: true,
-            onTap: () {
-              Navigator.of(sheet).pop();
-              openScan(context);
-            },
+                () => then(() async => openScan(context)),
+              ),
+            ],
           ),
-          ListRow(
-            leading: const WealthIcon(WealthKind.stock, size: 32),
-            title: 'Stock or ETF',
-            subtitle: 'Live price and profit, in AED',
-            chevron: true,
-            onTap: () => open((_) => const AddHoldingSheet()),
-          ),
-          ListRow(
-            leading: const WealthIcon(WealthKind.investingRule, size: 32),
-            title: 'Investing rule',
-            subtitle: 'Like "buy \$200 of VOO monthly"',
-            chevron: true,
-            onTap: () => open((_) => const AddRuleSheet()),
-          ),
-          ListRow(
-            leading: const WealthIcon(WealthKind.gold, size: 32),
-            title: 'Gold or jewellery',
-            subtitle: 'Photo, weight and karat. Valued from the gold price',
-            chevron: true,
-            onTap: () => open((_) => const AddJewellerySheet()),
-          ),
-          ListRow(
-            leading: const WealthIcon(WealthKind.fund, size: 32),
-            title: 'Mutual fund',
-            subtitle: 'Search by name or enter by hand',
-            chevron: true,
-            onTap: () => open((_) => const AddFundSheet()),
-          ),
-          ListRow(
-            leading: IconWell(Icons.description_outlined, color: c.calm),
-            title: 'Document',
-            subtitle: 'Title deed, FD certificate, insurance, passport',
-            chevron: true,
-            onTap: () => open((_) => const AddDocumentSheet()),
-          ),
-          ListRow(
-            leading: const WealthIcon(WealthKind.property, size: 32),
-            title: 'Other asset or loan',
-            subtitle: 'Property, deposits, debts',
-            chevron: true,
-            onTap: () => open(assetSheet, full: false),
-          ),
+          group('Cash and deposits', [
+            row(
+              'deposit',
+              const WealthIcon(WealthKind.deposit, size: 32),
+              'Fixed deposit',
+              'Amount, rate and term. Reminds you before it matures',
+              () => open((_) => const AddDepositSheet()),
+            ),
+          ]),
+          group('Investments', [
+            row(
+              'stock',
+              const WealthIcon(WealthKind.stock, size: 32),
+              'Stock or ETF',
+              'Live price and profit, in AED',
+              () => open((_) => const AddHoldingSheet()),
+            ),
+            row(
+              'fund',
+              const WealthIcon(WealthKind.fund, size: 32),
+              'Mutual fund',
+              'Search by name or enter by hand',
+              () => open((_) => const AddFundSheet()),
+            ),
+            row(
+              'bond',
+              const WealthIcon(WealthKind.bond, size: 32),
+              'Bond or sukuk',
+              'Corporate, government, gold bonds. Coupons and maturity',
+              () => open((_) => const AddBondSheet()),
+            ),
+            row(
+              'gold',
+              const WealthIcon(WealthKind.gold, size: 32),
+              'Gold or jewellery',
+              'Photo, weight and karat. Valued from the gold price',
+              () => open((_) => const AddJewellerySheet()),
+            ),
+            row(
+              'rule',
+              const WealthIcon(WealthKind.investingRule, size: 32),
+              'Investing rule',
+              'Like "buy \$200 of VOO monthly"',
+              () => open((_) => const AddRuleSheet()),
+            ),
+          ]),
+          group('Property and vehicles', [
+            row(
+              'vehicle',
+              const WealthIcon(WealthKind.vehicle, size: 32),
+              'Car or vehicle',
+              'What you paid and when. Its value drops as it ages',
+              () => then(() => openAddVehicle(context)),
+            ),
+            row(
+              'other',
+              const WealthIcon(WealthKind.property, size: 32),
+              'Other asset or loan',
+              'Property, bank balance, cash, debts',
+              () => open(assetSheet, full: false),
+            ),
+          ]),
+          group('Retirement', [
+            row(
+              'retirement',
+              const WealthIcon(WealthKind.retirement, size: 32),
+              'Retirement account',
+              'PPF, EPF, NPS or Sukanya Samriddhi',
+              () => then(() => openAddRetirement(context)),
+            ),
+            row(
+              'gratuity',
+              IconWell(Icons.work_outline_rounded, color: c.calm),
+              'End of service gratuity',
+              'An estimate from your basic pay and years at work',
+              () => then(() async {
+                final existing = await ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                ).read(gratuityHoldingProvider.future).catchError((_) => null);
+                if (!context.mounted) return;
+                await showGratuitySheet(context, existing: existing);
+              }),
+            ),
+          ]),
+          group('Insurance', [
+            row(
+              'policy',
+              const WealthIcon(WealthKind.insurance, size: 32),
+              'Insurance policy',
+              'Health, life, car or home, with renewal reminders',
+              () => then(() => addPolicy(context)),
+            ),
+            row(
+              'document',
+              IconWell(Icons.description_outlined, color: c.calm),
+              'Document',
+              'Title deed, FD certificate, policy, passport',
+              () => open((_) => const AddDocumentSheet()),
+            ),
+          ]),
         ],
       ),
     );
   },
 );
+
+/// A small group label inside the Add to Wealth sheet.
+class _AddGroupLabel extends StatelessWidget {
+  const _AddGroupLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.lg, bottom: Space.xs),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text.toUpperCase(),
+        style: context.tt.labelSmall!.copyWith(
+          color: context.pc.textTertiary,
+          letterSpacing: 0.8,
+        ),
+      ),
+    ),
+  );
+}
 
 /// "Live · updated 3 min ago" / "Saved prices · updated 2 days ago" /
 /// "Demo prices" plus a refresh button when a price service is configured.
@@ -195,13 +316,86 @@ class _PriceStatusLineState extends ConsumerState<PriceStatusLine> {
   }
 }
 
-/// Documents with a date and fund SIPs, soonest first.
+/// Everything coming up on Wealth, soonest first: document dates, fund SIPs
+/// and planned buys, FD maturities, bond coupons and maturities, and policy
+/// renewals and premiums (#549). One source failing never hides the rest.
+final wealthUpcomingProvider = FutureProvider<List<UpcomingItem>>((ref) async {
+  Future<List<T>> safe<T>(Future<List<T>> f) =>
+      f.then((v) => v, onError: (Object _) => <T>[]);
+  final base = safe(ref.watch(upcomingProvider.future));
+  final fds = safe(ref.watch(depositUpcomingProvider.future));
+  final bonds = safe(ref.watch(bondUpcomingProvider.future));
+  final policies = safe(ref.watch(policyUpcomingProvider.future));
+  final out = <UpcomingItem>[
+    ...await base,
+    for (final d in await fds)
+      UpcomingItem(
+        kind: UpcomingKind.deposit,
+        refId: d.holdingId,
+        title: d.title,
+        detail: d.detail,
+        date: d.date,
+        status: d.status,
+      ),
+    for (final b in await bonds)
+      UpcomingItem(
+        kind: UpcomingKind.bond,
+        refId: b.refId,
+        title: b.title,
+        detail: b.detail,
+        date: b.date,
+        status: b.status,
+      ),
+    for (final p in await policies)
+      UpcomingItem(
+        kind: UpcomingKind.policy,
+        refId: p.policyId,
+        title: p.title,
+        detail: p.detail,
+        date: p.date,
+        status: p.status,
+      ),
+  ];
+  out.sort((a, b) => a.date.compareTo(b.date));
+  return out;
+});
+
+IconData _upcomingIcon(UpcomingKind k) => switch (k) {
+  UpcomingKind.document => Icons.event_available_outlined,
+  UpcomingKind.sip || UpcomingKind.buy => Icons.autorenew_rounded,
+  UpcomingKind.deposit => Icons.savings_outlined,
+  UpcomingKind.bond => Icons.receipt_long_outlined,
+  UpcomingKind.policy => Icons.shield_outlined,
+};
+
+/// Opens the page behind an Upcoming line; null when there is none.
+VoidCallback? _upcomingTap(BuildContext context, UpcomingItem u) =>
+    switch (u.kind) {
+      UpcomingKind.buy => null,
+      UpcomingKind.sip => () => context.push('${Routes.fund}/${u.refId}'),
+      UpcomingKind.document => () => context.push(
+        '${Routes.document}/${u.refId}',
+      ),
+      UpcomingKind.deposit => () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DepositDetailScreen(depositId: u.refId),
+        ),
+      ),
+      UpcomingKind.bond => () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BondDetailScreen(holdingId: u.refId),
+        ),
+      ),
+      UpcomingKind.policy => () => openPolicy(context, u.refId),
+    };
+
+/// What is coming up, soonest first (see [wealthUpcomingProvider]).
 class UpcomingSection extends ConsumerWidget {
   const UpcomingSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(upcomingProvider).value ?? const [];
+    final items = ref.watch(wealthUpcomingProvider).value ?? const [];
     if (items.isEmpty) return const SizedBox.shrink();
     final c = context.pc;
     return Column(
@@ -210,13 +404,12 @@ class UpcomingSection extends ConsumerWidget {
         const SectionHeader('Upcoming'),
         RowGroup(
           children: [
-            for (final u in items.take(5))
+            for (final (i, u) in items.take(6).indexed)
               ListRow(
+                key: Key('upcoming-${u.kind.name}-${u.refId}-$i'),
                 dense: true,
                 leading: IconWell(
-                  u.kind == UpcomingKind.document
-                      ? Icons.event_available_outlined
-                      : Icons.autorenew_rounded,
+                  _upcomingIcon(u.kind),
                   color: statusColor(context, u.status),
                 ),
                 title: u.title,
@@ -224,18 +417,14 @@ class UpcomingSection extends ConsumerWidget {
                 subtitleColor: u.status == DueStatus.upcoming
                     ? null
                     : statusColor(context, u.status),
+                subtitleMaxLines: 2,
+                stackTrailingOnLargeText: true,
                 trailing: Text(
                   formatDate(u.date),
                   style: PulseTheme.amount(c.textSecondary, size: 13),
                 ),
                 chevron: u.kind != UpcomingKind.buy,
-                onTap: u.kind == UpcomingKind.buy
-                    ? null
-                    : () => context.push(
-                        u.kind == UpcomingKind.sip
-                            ? '${Routes.fund}/${u.refId}'
-                            : '${Routes.document}/${u.refId}',
-                      ),
+                onTap: _upcomingTap(context, u),
               ),
           ],
         ),

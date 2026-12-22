@@ -5,13 +5,14 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/engine/holdings/holding_meta.dart';
 import '../../core/engine/holdings/retirement.dart';
 import '../../data/providers.dart';
 
 /// Today in Dubai. Overridden in tests.
 final retirementTodayProvider = Provider<CalDate>(
-  (ref) => toDubaiDate(DateTime.now()),
+  (ref) => toDubaiDate(AppClock.now()),
 );
 
 /// Retirement holdings shown in this section: every `retirement` holding

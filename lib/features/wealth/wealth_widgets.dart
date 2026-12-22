@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../core/utils/app_clock.dart';
 import '../../core/utils/money.dart';
 import '../../core/router/router.dart';
 
@@ -52,7 +53,7 @@ Future<CalDate?> pickDate(
   CalDate? initial,
   bool future = false,
 }) async {
-  final now = DateTime.now();
+  final now = AppClock.now();
   final init = initial == null
       ? now
       : DateTime(initial.year, initial.month, initial.day);

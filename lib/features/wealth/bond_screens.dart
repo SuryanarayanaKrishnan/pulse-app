@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/engine/holdings/bonds.dart';
 import '../../core/engine/holdings/holding_meta.dart';
 import '../../core/theme/theme.dart';
@@ -393,7 +394,7 @@ class _AddBondSheetState extends ConsumerState<AddBondSheet> {
     final editing = widget.initial != null;
     ref.watch(priceBookProvider);
     final meta = _meta;
-    final today = toDubaiDate(DateTime.now());
+    final today = toDubaiDate(AppClock.now());
     final value = meta == null
         ? null
         : bondValueMinor(meta, today, gold24PerGram: _gold());

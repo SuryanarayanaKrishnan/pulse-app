@@ -10,8 +10,9 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
+import '../../data/providers.dart' show netWorthProvider;
 import '../../data/recurring_providers.dart';
-import '../wealth/wealth_icons.dart';
+import '../wealth/allocation.dart';
 
 DateTime _dt(CalDate d) => DateTime(d.year, d.month, d.day);
 
@@ -27,6 +28,14 @@ class NetWorthHistorySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.pc;
+    // Today's point follows the total: a car, deposit or policy added or
+    // changed moves the line at once, not on the next app open (#549).
+    ref.listen(netWorthProvider, (prev, next) {
+      final was = prev?.value?.total, now = next.value?.total;
+      if (now != null && was != null && now != was) {
+        ref.invalidate(netWorthHistoryProvider);
+      }
+    });
     final history = ref.watch(netWorthHistoryProvider).value;
     final range = ref.watch(nwRangeProvider);
     final today = ref.watch(recurringTodayProvider);
@@ -163,15 +172,12 @@ class AssetsVsLiabilities extends StatelessWidget {
     final totalL = debts.values.fold(0.0, (a, b) => a + b);
     if (totalA <= 0 && totalL <= 0) return const SizedBox.shrink();
     final scale = totalA > totalL ? totalA : totalL;
-    final aEntries = assets.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final aSlices = wealthAllocation(assets);
     final lEntries = debts.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     // Each kind keeps its own palette colour (the one its icon wears), never
     // a fading shade picked by rank.
-    final aTints = assetKindColors([
-      for (final e in aEntries) e.key,
-    ], dark: c.isDark);
+    final aTints = allocationColors(aSlices, dark: c.isDark);
     final lTints = distinctColors([
       for (final e in lEntries) (e.key, e.key == 'Cards' ? 5 : 3),
     ], dark: c.isDark);
@@ -252,8 +258,7 @@ class AssetsVsLiabilities extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               bar('You own', totalA, [
-                for (final e in aEntries)
-                  (e.key.label, e.value, aTints[e.key]!),
+                for (final e in aSlices) (e.label, e.value, aTints[e]!),
               ], const Key('bar_assets')),
               const SizedBox(height: Space.xl),
               bar('You owe', totalL, [

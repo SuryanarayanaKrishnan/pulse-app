@@ -6,6 +6,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/dates.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/engine/holdings/gratuity.dart';
 import '../../core/engine/holdings/holding_meta.dart';
 import '../../data/providers.dart';
@@ -13,7 +14,7 @@ import '../../data/setup_prefill.dart';
 
 /// Today in Dubai; overridden in tests.
 final gratuityTodayProvider = Provider<CalDate>(
-  (ref) => toDubaiDate(DateTime.now()),
+  (ref) => toDubaiDate(AppClock.now()),
 );
 
 bool isGratuity(ManualHolding h) =>
