@@ -1,0 +1,3472 @@
+{
+ "meta": {
+  "generator": "tool/gen_fresh_heldout_2026_12b.py",
+  "seed": 722932258,
+  "note": "Second fresh held-out batch. Frozen before any run. Do not edit after results are seen."
+ },
+ "samples": [
+  {
+   "id": "ins2_pos_001",
+   "positive": true,
+   "source": "Daman",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "daman"
+   ],
+   "frm": "Daman <no-reply@damanhealth.ae>",
+   "subject": "Payment received - thank you",
+   "body": "Dear Mr. Test Person,\n\nThank you. We have received your premium payment as below.\n\nReceipt No\tRCPT426406320\nPolicy Number\t836266750330\nDate of Payment\t04-JAN-2027\nAmount Received\t8,208.00 AED\nPayment Mode\tCard ending 4821\n\nYours faithfully,\nDaman\n\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2027-01-04T14:32:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2027-01-04",
+    "premium_minor": 820800,
+    "currency": "AED",
+    "policy_last4": "0330",
+    "insurer": "Daman"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_002",
+   "positive": true,
+   "source": "Daman",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "daman"
+   ],
+   "frm": "Daman <claims@notify.damanhealth.ae>",
+   "subject": "Payment received - thank you",
+   "body": "Dear Sir / Madam,\n\nWe acknowledge receipt of AED 7,172.50 on 02-Dec-2026 towards policy no. 889889827466. Thank you for your payment.\n\n\nSincerely,\nDaman",
+   "received": "2026-12-02T07:47:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-02",
+    "premium_minor": 717250,
+    "currency": "AED",
+    "policy_last4": "7466",
+    "insurer": "Daman"
+   },
+   "tags": [
+    "receipt",
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_003",
+   "positive": true,
+   "source": "GIG Gulf",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "gig",
+    "gulf insurance"
+   ],
+   "frm": "GIG Gulf <alerts@gig-gulf.ae>",
+   "subject": "Premium Receipt for Policy HC4716057817",
+   "body": "Dear Sir / Madam,\n\nWe acknowledge receipt of Dhs. 12,334.25 on 05.12.2026 towards policy no. HC4716057817. Thank you for your payment.\n\n\nYours faithfully,\nGIG Gulf",
+   "received": "2026-12-05T10:06:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-05",
+    "premium_minor": 1233425,
+    "currency": "AED",
+    "policy_last4": "7817",
+    "insurer": "GIG Gulf"
+   },
+   "tags": [
+    "receipt",
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_004",
+   "positive": true,
+   "source": "GIG Gulf",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "gig",
+    "gulf insurance"
+   ],
+   "frm": "GIG Gulf <noreply@gig-gulf.ae>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Dear Member,\n\nThank you. We have received your premium payment as below.\n\nReceipt No - RCPT970219169\nPolicy Number - HLT/2223/9437935\nDate of Payment - 05/01/2027\nAmount Received - AED 6,807.00\nPayment Mode - Card ending 4821\n\nSincerely,\nGIG Gulf\n\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2027-01-05T09:57:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2027-01-05",
+    "premium_minor": 680700,
+    "currency": "AED",
+    "policy_last4": "7935",
+    "insurer": "GIG Gulf"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_005",
+   "positive": true,
+   "source": "GIG Gulf",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "gig",
+    "gulf insurance"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Receipt: motor insurance premium",
+   "body": "\n\nBegin forwarded message:\n\nFrom: GIG Gulf <service@gig-gulf.ae>\nDate: 22 Nov 2026\nSubject: Receipt: motor insurance premium\nTo: me@example.com\n\nDear Valued Client,\n\nThank you. We have received your premium payment as below.\n\nReceipt No: RCPT276562950\nPolicy Number: MOT/1096/1845024\nDate of Payment: 22-NOV-2026\nAmount Received: AED 3,845.18\nPayment Mode: Credit Card\n\nWarm regards,\nGIG Gulf\n\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2026-11-22T12:50:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "motor",
+    "paid_on": "2026-11-22",
+    "premium_minor": 384518,
+    "currency": "AED",
+    "policy_last4": "5024",
+    "insurer": "GIG Gulf"
+   },
+   "tags": [
+    "receipt",
+    "plain",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_006",
+   "positive": true,
+   "source": "Sukoon",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "sukoon",
+    "oman insurance"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Claim CCN26341379 update",
+   "body": "see below\n\n-----Original Message-----\nFrom: Sukoon <noreply@notify.sukoon.com>\nSent: 1 Dec 2026\nSubject: Claim CCN26341379 update\n\nDear Customer,\n\nWe regret to inform you that your claim has been repudiated.\n\nClaim Number: CCN26341379\nPolicy Number: 3510342430172673\nDate: 1st December 2026\n\nYours faithfully,\nSukoon Claims Team",
+   "received": "2026-12-01T08:00:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "rejected",
+    "insurer": "Sukoon"
+   },
+   "tags": [
+    "claim",
+    "rejected",
+    "plain",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_007",
+   "positive": true,
+   "source": "Sukoon",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "sukoon",
+    "oman insurance"
+   ],
+   "frm": "Sukoon <no-reply@mail.sukoon.com>",
+   "subject": "Premium Receipt for Policy 278378371427",
+   "body": "Dear Customer,\n\nThank you. We have received your premium payment as below.\n\nReceipt No - RCPT428059332\nPolicy Number - 278378371427\nDate of Payment - 21/12/2026\nAmount Received - Dhs. 1,587.75\nPayment Mode - Apple Pay\n\nSincerely,\nSukoon\n\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2026-12-21T07:32:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "home",
+    "paid_on": "2026-12-21",
+    "premium_minor": 158775,
+    "currency": "AED",
+    "policy_last4": "1427",
+    "insurer": "Sukoon"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_008",
+   "positive": true,
+   "source": "Orient Insurance",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "orient"
+   ],
+   "frm": "Orient Insurance <alerts@mail.insuranceuae.com>",
+   "subject": "Action required: travel insurance renewal",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Renewal Notice</h2><p>Dear Mr. Test Person, Your travel insurance with us is due for renewal. Please renew before the expiry date to keep your cover continuous.</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy Number</td><td><b>196934391271</b></td></tr><tr><td style=\"padding:4px\">Product</td><td><b>Travel Insurance</b></td></tr><tr><td style=\"padding:4px\">Expiry Date</td><td><b>25.05.2027</b></td></tr><tr><td style=\"padding:4px\">Renewal Premium (incl. VAT)</td><td><b>AED 1,170.50</b></td></tr></table><p>Renew online in 2 minutes or call our helpline. Ignore if already paid.</p></div></body></html>",
+   "received": "2027-04-10T10:15:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "travel",
+    "renews_on": "2027-05-25",
+    "premium_minor": 117050,
+    "currency": "AED",
+    "policy_last4": "1271",
+    "insurer": "Orient Insurance"
+   },
+   "tags": [
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_009",
+   "positive": true,
+   "source": "Orient Insurance",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "orient"
+   ],
+   "frm": "Orient Insurance <service@insuranceuae.com>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Dear Valued Client,\n\nWe acknowledge receipt of AED 2,323 on 9 Dec 2026 towards policy no. 167867840046. Thank you for your payment.\n\n\nThanks & Regards,\nOrient Insurance",
+   "received": "2026-12-09T19:27:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "motor",
+    "paid_on": "2026-12-09",
+    "premium_minor": 232300,
+    "currency": "AED",
+    "policy_last4": "0046",
+    "insurer": "Orient Insurance"
+   },
+   "tags": [
+    "receipt",
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_010",
+   "positive": true,
+   "source": "ADNIC",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "adnic",
+    "abu dhabi national insurance"
+   ],
+   "frm": "ADNIC <alerts@adnic.ae>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Dear Mr. Test Person,\n\nWe acknowledge receipt of Dhs. 14,058 on 11th January 2027 towards policy no. 993673519587. Thank you for your payment.\n\n\nThanks & Regards,\nADNIC",
+   "received": "2027-01-11T21:34:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2027-01-11",
+    "premium_minor": 1405800,
+    "currency": "AED",
+    "policy_last4": "9587",
+    "insurer": "ADNIC"
+   },
+   "tags": [
+    "receipt",
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_011",
+   "positive": true,
+   "source": "ADNIC",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "adnic",
+    "abu dhabi national insurance"
+   ],
+   "frm": "ADNIC <donotreply@adnic.ae>",
+   "subject": "Renewal confirmation: health cover",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Policy Schedule</h2><p>Dear Mr. Test Person, Thank you for renewing with ADNIC. Your renewed policy documents are attached.</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No</td><td><b>P/821789/12/2026/839869</b></td></tr><tr><td style=\"padding:4px\">Product Name</td><td><b>Health Cover</b></td></tr><tr><td style=\"padding:4px\">Period of Insurance</td><td><b>From 27.12.2026 To 26.12.2027</b></td></tr><tr><td style=\"padding:4px\">Sum Insured</td><td><b>500,000.00 AED</b></td></tr><tr><td style=\"padding:4px\">Total Premium Paid</td><td><b>Dhs 2,823.18</b></td></tr></table><p>Please check the details and inform us within 15 days of any error.</p></div></body></html>",
+   "received": "2026-12-27T12:18:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2026-12-27",
+    "policy_last4": "9869",
+    "renews_on": "2027-12-26",
+    "sum_insured_minor": 50000000,
+    "premium_minor": 282318,
+    "currency": "AED",
+    "insurer": "ADNIC"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_012",
+   "positive": true,
+   "source": "Al Wathba",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "wathba",
+    "awnic"
+   ],
+   "frm": "Al Wathba National Insurance Co. <alerts@mail.awnic.com>",
+   "subject": "Reminder: renew your home insurance before 22 Feb 2027",
+   "body": "Dear Mr. Test Person,\n\nYour home insurance policy no. AE/1024/3632177 expires on 2027-02-22. The renewal premium is AED 1,660.25. Sum insured AED 350,000.\n\nRenew online in 2 minutes or call our helpline. Ignore if already paid.\n\nYours faithfully,\nTeam Al Wathba",
+   "received": "2027-01-23T17:18:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "home",
+    "renews_on": "2027-02-22",
+    "premium_minor": 166025,
+    "currency": "AED",
+    "policy_last4": "2177",
+    "sum_insured_minor": 35000000,
+    "insurer": "Al Wathba"
+   },
+   "tags": [
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_013",
+   "positive": true,
+   "source": "Al Wathba",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "wathba",
+    "awnic"
+   ],
+   "frm": "Al Wathba National Insurance Co. <customercare@awnic.com>",
+   "subject": "Policy surrender confirmation",
+   "body": "Dear Customer,\n\nAs requested, your policy no. 172108463621 has been surrendered with effect from 9th November 2026.\nThe surrender value of AED 70,395.00 has been paid to your registered bank account.\nThe policy stands terminated and no further benefits are payable.\n\nSincerely,\nAl Wathba National Insurance Co.",
+   "received": "2026-11-09T14:51:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "surrendered",
+    "policy_last4": "3621",
+    "insurer": "Al Wathba"
+   },
+   "tags": [
+    "ended",
+    "surrendered"
+   ]
+  },
+  {
+   "id": "ins2_pos_014",
+   "positive": true,
+   "source": "Al Wathba",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "wathba",
+    "awnic"
+   ],
+   "frm": "Al Wathba National Insurance Co. <noreply@comms.awnic.com>",
+   "subject": "Premium Receipt for Policy 18606256490211",
+   "body": "Dear Sir / Madam,\n\nWe acknowledge receipt of 2,481.18 AED on 25 December 2026 towards policy no. 18606256490211. Thank you for your payment.\n\n\nSincerely,\nAl Wathba National Insurance Co.",
+   "received": "2026-12-25T10:19:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "motor",
+    "paid_on": "2026-12-25",
+    "premium_minor": 248118,
+    "currency": "AED",
+    "policy_last4": "0211",
+    "insurer": "Al Wathba"
+   },
+   "tags": [
+    "receipt",
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_015",
+   "positive": true,
+   "source": "Watania",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "watania"
+   ],
+   "frm": "Watania Takaful <no-reply@notify.watania.ae>",
+   "subject": "Renewal Notice for your Watania Motor Policy",
+   "body": "Dear Mr. Test Person,\n\nYour Motor Policy policy no. HC6360618001 expires on 2027-03-21. The renewal premium is AED4627.00. Sum insured AED 88,000.00.\n\nTo avoid a break in cover, renew on or before the due date.\n\nThanks & Regards,\nTeam Watania",
+   "received": "2027-02-28T09:30:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-03-21",
+    "premium_minor": 462700,
+    "currency": "AED",
+    "policy_last4": "8001",
+    "sum_insured_minor": 8800000,
+    "insurer": "Watania"
+   },
+   "tags": [
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_016",
+   "positive": true,
+   "source": "Watania",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "watania"
+   ],
+   "frm": "Watania Takaful <service@watania.ae>",
+   "subject": "Your car insurance is issued",
+   "body": "عزيزي العميل،\nDear Mr. Test Person,\n\nWe are pleased to enclose your policy certificate and schedule.\n\nPolicy No - H/3298/0292112\nProduct Name - Car Insurance\nPeriod of Insurance - From 18 Mar 2027 To 17 Mar 2028\nSum Insured - Dhs 175,000.00\nTotal Premium Paid - AED1966.18\n\nKeep this schedule handy when you make a claim.\n\nThanks & Regards,\nWatania Takaful\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2027-03-18T07:39:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "motor",
+    "start_on": "2027-03-18",
+    "policy_last4": "2112",
+    "renews_on": "2028-03-17",
+    "sum_insured_minor": 17500000,
+    "premium_minor": 196618,
+    "currency": "AED",
+    "insurer": "Watania"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_017",
+   "positive": true,
+   "source": "Dubai Insurance",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "dubai insurance",
+    "dic"
+   ],
+   "frm": "Dubai Insurance <claims@comms.dubins.ae>",
+   "subject": "Reminder: renew your Private Car Package Policy before 13 Mar 2027",
+   "body": "شكراً لاختياركم\nDear Valued Client,\n\nYour Private Car Package Policy policy no. 5378-9238-95727 expires on 2027-03-13. The renewal premium is AED 2,894. Sum insured Dhs 120,000.00.\n\nTo avoid a break in cover, renew on or before the due date.\n\nRegards,\nTeam Dubai Insurance",
+   "received": "2027-01-27T12:50:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-03-13",
+    "premium_minor": 289400,
+    "currency": "AED",
+    "policy_last4": "5727",
+    "sum_insured_minor": 12000000,
+    "insurer": "Dubai Insurance"
+   },
+   "tags": [
+    "sentence",
+    "arabic"
+   ]
+  },
+  {
+   "id": "ins2_pos_018",
+   "positive": true,
+   "source": "Dubai Insurance",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "dubai insurance",
+    "dic"
+   ],
+   "frm": "Dubai Insurance <service@comms.dubins.ae>",
+   "subject": "Your health cover is issued",
+   "body": "Dear Member,\nCongratulations! Your policy has been issued. Please find the policy schedule attached.\n\nPolicy No\n\nH/9667/6070728\n\nProduct Name\n\nHealth Cover\n\nPeriod of Insurance\n\nFrom 07/12/2026 To 06/12/2027\n\nSum Insured\n\n500,000.00 AED\n\nTotal Premium Paid\n\nAED 12,663.50\n\nFree look period: 15 days.\nSincerely,",
+   "received": "2026-12-07T18:24:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2026-12-07",
+    "policy_last4": "0728",
+    "renews_on": "2027-12-06",
+    "sum_insured_minor": 50000000,
+    "premium_minor": 1266350,
+    "currency": "AED",
+    "insurer": "Dubai Insurance"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_019",
+   "positive": true,
+   "source": "RAK Insurance",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "rak insurance",
+    "rakinsurance",
+    "rak"
+   ],
+   "frm": "RAK Insurance <donotreply@mail.rakinsurance.com>",
+   "subject": "Welcome to RAK Insurance - your policy documents",
+   "body": "Dear Sir / Madam,\n\nCongratulations! Your policy has been issued. Please find the policy schedule attached.\n\nPolicy No\t3220709796404402\nProduct Name\tCar Insurance\nPeriod of Insurance\tFrom 10th February 2027 To 9th February 2028\nSum Insured\t42,000.00 AED\nTotal Premium Paid\tAED 3,895.00\n\nKeep this schedule handy when you make a claim.\n\nSincerely,\nRAK Insurance\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2027-02-10T11:47:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "motor",
+    "start_on": "2027-02-10",
+    "policy_last4": "4402",
+    "renews_on": "2028-02-09",
+    "sum_insured_minor": 4200000,
+    "premium_minor": 389500,
+    "currency": "AED",
+    "insurer": "RAK Insurance"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_020",
+   "positive": true,
+   "source": "RAK Insurance",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "rak insurance",
+    "rakinsurance",
+    "rak"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Policy renewed successfully",
+   "body": "FYI, please add this.\n\n-----Original Message-----\nFrom: RAK Insurance <customercare@rakinsurance.com>\nSent: 20 Jan 2027\nSubject: Policy renewed successfully\n\nDear Mr. Test Person,\n\nThank you for renewing with RAK Insurance. Your renewed policy documents are attached.\n\nPolicy No: TP6803486783\nProduct Name: Motor Policy\nPeriod of Insurance: From 2027-01-20 To 2028-01-19\nSum Insured: AED65000.00\nTotal Premium Paid: Dhs. 1,734.75\n\nKeep this schedule handy when you make a claim.\n\nYours faithfully,\nRAK Insurance\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2027-01-20T19:06:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "motor",
+    "start_on": "2027-01-20",
+    "policy_last4": "6783",
+    "renews_on": "2028-01-19",
+    "sum_insured_minor": 6500000,
+    "premium_minor": 173475,
+    "currency": "AED",
+    "insurer": "RAK Insurance"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "plain",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_021",
+   "positive": true,
+   "source": "Salama",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "salama",
+    "islamic arab insurance"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Premium Receipt for Policy 309374063837",
+   "body": "FYI, please add this.\n\n-----Original Message-----\nFrom: Salama <customercare@comms.salama.ae>\nSent: 29 Dec 2026\nSubject: Premium Receipt for Policy 309374063837\n\nDear Sir / Madam,\n\nWe acknowledge receipt of AED3782.50 on 29 Dec 2026 towards policy no. 309374063837. Thank you for your payment.\n\n\nWarm regards,\nSalama",
+   "received": "2026-12-29T19:22:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "life_term",
+    "paid_on": "2026-12-29",
+    "premium_minor": 378250,
+    "currency": "AED",
+    "policy_last4": "3837",
+    "insurer": "Salama"
+   },
+   "tags": [
+    "receipt",
+    "sentence",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_022",
+   "positive": true,
+   "source": "Salama",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "salama",
+    "islamic arab insurance"
+   ],
+   "frm": "Salama <alerts@mail.salama.ae>",
+   "subject": "Payment received - thank you",
+   "body": "Dear Customer,\n\nThank you. We have received your premium payment as below.\n\nReceipt No:  RCPT274962933\nPolicy Number:  P/981204/22/2026/454598\nDate of Payment:  08-12-2026\nAmount Received:  AED 3,183.18\nPayment Mode:  Card ending 4821\nNext Due Date:  08-12-2027\n\nYours faithfully,\nSalama\n\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2026-12-08T08:24:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "life_term",
+    "paid_on": "2026-12-08",
+    "premium_minor": 318318,
+    "currency": "AED",
+    "policy_last4": "4598",
+    "renews_on": "2027-12-08",
+    "insurer": "Salama"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_023",
+   "positive": true,
+   "source": "Takaful Emarat",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "takaful emarat",
+    "emarat"
+   ],
+   "frm": "Takaful Emarat <policy@mail.takafulemarat.com>",
+   "subject": "Premium Due Reminder - Policy XXXXXXXXXXXXXXXXXXX4690",
+   "body": "Dear Member,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No.\tP/355084/58/2026/244690\nPlan\tTerm Assurance Policy\nPremium Mode\tMonthly\nDue Date\t09-06-2027\nPremium Amount\tDhs. 1,343.50\nLast date to pay (grace period)\t24-06-2027\n\nPay via our website, app, UPI or auto debit.\n\nThanks & Regards,\nTakaful Emarat",
+   "received": "2027-05-25T08:28:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-06-09",
+    "premium_minor": 134350,
+    "currency": "AED",
+    "policy_last4": "4690",
+    "insurer": "Takaful Emarat"
+   },
+   "tags": [
+    "life_due",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_024",
+   "positive": true,
+   "source": "Takaful Emarat",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "takaful emarat",
+    "emarat"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Renewal premium due for policy ending 8230",
+   "body": "Can you check this one\n\nBegin forwarded message:\n\nFrom: Takaful Emarat <customercare@comms.takafulemarat.com>\nDate: 23 Apr 2027\nSubject: Renewal premium due for policy ending 8230\nTo: me@example.com\n\n<html><body><div style=\"font-family:Arial\"><p>Premium due reminder</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No.</td><td><b>6883125549128230</b></td></tr><tr><td style=\"padding:4px\">Plan</td><td><b>Term Insurance Plan</b></td></tr><tr><td style=\"padding:4px\">Premium Mode</td><td><b>Yearly</b></td></tr><tr><td style=\"padding:4px\">Due Date</td><td><b>08-05-2027</b></td></tr><tr><td style=\"padding:4px\">Premium Amount</td><td><b>Dhs 4,203.18</b></td></tr><tr><td style=\"padding:4px\">Last date to pay (grace period)</td><td><b>07-06-2027</b></td></tr></table><p>Pay before the grace period ends.</p></div></body></html>",
+   "received": "2027-04-23T20:59:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-05-08",
+    "premium_minor": 420318,
+    "currency": "AED",
+    "policy_last4": "8230",
+    "insurer": "Takaful Emarat"
+   },
+   "tags": [
+    "life_due",
+    "html",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_025",
+   "positive": true,
+   "source": "Takaful Emarat",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "takaful emarat",
+    "emarat"
+   ],
+   "frm": "Takaful Emarat <alerts@takafulemarat.com>",
+   "subject": "Receipt: term life plan premium",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Premium Receipt</h2><p>Dear Customer, We have received your premium payment.</p><table border=\"0\"><tr><td style=\"padding:4px\">Receipt No</td><td><b>RCPT993591227</b></td></tr><tr><td style=\"padding:4px\">Policy Number</td><td><b>473185275912</b></td></tr><tr><td style=\"padding:4px\">Date of Payment</td><td><b>07-12-2026</b></td></tr><tr><td style=\"padding:4px\">Amount Received</td><td><b>Dhs. 2,607.75</b></td></tr><tr><td style=\"padding:4px\">Payment Mode</td><td><b>UPI</b></td></tr><tr><td style=\"padding:4px\">Next Due Date</td><td><b>07-12-2027</b></td></tr></table><p>This receipt is valid subject to realisation of payment.</p></div></body></html>",
+   "received": "2026-12-07T18:20:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "life_term",
+    "paid_on": "2026-12-07",
+    "premium_minor": 260775,
+    "currency": "AED",
+    "policy_last4": "5912",
+    "renews_on": "2027-12-07",
+    "insurer": "Takaful Emarat"
+   },
+   "tags": [
+    "receipt",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_026",
+   "positive": true,
+   "source": "Al Sagr",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "sagr"
+   ],
+   "frm": "Al Sagr National Insurance <customercare@comms.alsagrins.ae>",
+   "subject": "Claim 1600-0555051 update",
+   "body": "<html><body><p>Dear Member,</p><p>Unfortunately your claim cannot be admitted.</p><p>Claim Number: 1600-0555051</p><p>Policy Number: MOT/8603/9240560</p><p>Date: November 11, 2026</p><p>Sincerely,</p><p>Al Sagr National Insurance Claims Team</p></body></html>",
+   "received": "2026-11-11T17:53:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "rejected",
+    "insurer": "Al Sagr"
+   },
+   "tags": [
+    "claim",
+    "rejected",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_027",
+   "positive": true,
+   "source": "Al Sagr",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "sagr"
+   ],
+   "frm": "Al Sagr National Insurance <policy@notify.alsagrins.ae>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Dear Sir / Madam,\n\nThank you. We have received your premium payment as below.\n\nReceipt No - RCPT993701202\nPolicy Number - P/667268/77/2026/731921\nDate of Payment - 22 Dec 2026\nAmount Received - AED 5,988.18\nPayment Mode - Credit Card\n\nThanks & Regards,\nAl Sagr National Insurance\n\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2026-12-22T18:13:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "motor",
+    "paid_on": "2026-12-22",
+    "premium_minor": 598818,
+    "currency": "AED",
+    "policy_last4": "1921",
+    "insurer": "Al Sagr"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_028",
+   "positive": true,
+   "source": "Al Sagr",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "sagr"
+   ],
+   "frm": "Al Sagr National Insurance <customercare@mail.alsagrins.ae>",
+   "subject": "Policy expiring soon - 16295072020273",
+   "body": "عزيزي العميل،\nDear Sir / Madam,\n\nThis is a gentle reminder that your policy will expire on February 3, 2027.\n\nPolicy Number\n\n16295072020273\n\nProduct\n\nMotor Insurance\n\nVehicle\n\nKIA SELTOS\n\nRegistration No.\n\nAUH 7 22334\n\nExpiry Date\n\nFebruary 3, 2027\n\nInsured Value\n\n65,000.00 AED\n\nRenewal Premium (incl. VAT)\n\nDhs 3,416.00\n\nAny claim in the current year may change the renewal premium.\n\nThanks & Regards,\nAl Sagr National Insurance",
+   "received": "2027-01-13T09:07:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-02-03",
+    "premium_minor": 341600,
+    "currency": "AED",
+    "policy_last4": "0273",
+    "sum_insured_minor": 6500000,
+    "insurer": "Al Sagr"
+   },
+   "tags": [
+    "html_flattened",
+    "arabic"
+   ]
+  },
+  {
+   "id": "ins2_pos_029",
+   "positive": true,
+   "source": "Fidelity United",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "fidelity united",
+    "fidelity"
+   ],
+   "frm": "Fidelity United <claims@notify.fidelityunited.ae>",
+   "subject": "Your policy has lapsed",
+   "body": "Dear Valued Client,\n\nYour policy no. 5160-2472-93580 has lapsed as the premium was not paid within the revival period.\nThe revival period ended on 09/11/2026. The policy cannot be revived and all cover has ceased.\n\nRegards,\nFidelity United",
+   "received": "2026-11-09T11:15:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "lapsed",
+    "policy_last4": "3580",
+    "insurer": "Fidelity United"
+   },
+   "tags": [
+    "ended",
+    "lapsed"
+   ]
+  },
+  {
+   "id": "ins2_pos_030",
+   "positive": true,
+   "source": "Fidelity United",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "fidelity united",
+    "fidelity"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Premium payment acknowledgement",
+   "body": "For your records.\n\n---------- Forwarded message ---------\nFrom: Fidelity United <service@comms.fidelityunited.ae>\nDate: 31 Dec 2026\nSubject: Premium payment acknowledgement\nTo: <me@example.com>\n\n<html><body><div style=\"font-family:Arial\"><h2>Premium Receipt</h2><p>Dear Customer, We have received your premium payment.</p><table border=\"0\"><tr><td style=\"padding:4px\">Receipt No</td><td><b>RCPT735347080</b></td></tr><tr><td style=\"padding:4px\">Policy Number</td><td><b>HC1131976825</b></td></tr><tr><td style=\"padding:4px\">Date of Payment</td><td><b>31 December 2026</b></td></tr><tr><td style=\"padding:4px\">Amount Received</td><td><b>AED6515.75</b></td></tr><tr><td style=\"padding:4px\">Payment Mode</td><td><b>Card ending 4821</b></td></tr></table><p>This receipt is valid subject to realisation of payment.</p></div></body></html>",
+   "received": "2026-12-31T08:55:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-31",
+    "premium_minor": 651575,
+    "currency": "AED",
+    "policy_last4": "6825",
+    "insurer": "Fidelity United"
+   },
+   "tags": [
+    "receipt",
+    "html",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_031",
+   "positive": true,
+   "source": "Fidelity United",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "fidelity united",
+    "fidelity"
+   ],
+   "frm": "Fidelity United <alerts@notify.fidelityunited.ae>",
+   "subject": "Renewal Notice for your Fidelity United health insurance",
+   "body": "Dear Member,\n\nYour health insurance policy no. 00032582987994 expires on 2027-06-27. The renewal premium is 8,638.50 AED. Sum insured Dhs. 500,000.\n\nRenew online in 2 minutes or call our helpline. Ignore if already paid.\n\nSincerely,\nTeam Fidelity United",
+   "received": "2027-05-28T09:06:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "health",
+    "renews_on": "2027-06-27",
+    "premium_minor": 863850,
+    "currency": "AED",
+    "policy_last4": "7994",
+    "sum_insured_minor": 50000000,
+    "insurer": "Fidelity United"
+   },
+   "tags": [
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_032",
+   "positive": true,
+   "source": "Liva",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "liva",
+    "al ain ahlia"
+   ],
+   "frm": "Liva Insurance <claims@comms.livainsurance.ae>",
+   "subject": "Reminder: renew your home insurance before 9 Jun 2027",
+   "body": "Dear Mr. Test Person,\n\nThank you for choosing Liva. Your policy is approaching its renewal date. Details are below.\n\nPolicy Number\n\nH/9587/9525182\n\nProduct\n\nHome Insurance\n\nExpiry Date\n\n9 June 2027\n\nSum Insured\n\nAED 200,000.00\n\nRenewal Premium (incl. VAT)\n\nAED 698.50\n\nTo avoid a break in cover, renew on or before the due date.\n\nRegards,\nLiva Insurance",
+   "received": "2027-04-25T21:15:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "home",
+    "renews_on": "2027-06-09",
+    "premium_minor": 69850,
+    "currency": "AED",
+    "policy_last4": "5182",
+    "sum_insured_minor": 20000000,
+    "insurer": "Liva"
+   },
+   "tags": [
+    "html_flattened"
+   ]
+  },
+  {
+   "id": "ins2_pos_033",
+   "positive": true,
+   "source": "Liva",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "liva",
+    "al ain ahlia"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Surrender of policy XXXXXXXXXX6969 processed",
+   "body": "For your records.\n\nBegin forwarded message:\n\nFrom: Liva Insurance <renewals@mail.livainsurance.ae>\nDate: 26 Oct 2026\nSubject: Surrender of policy XXXXXXXXXX6969 processed\nTo: me@example.com\n\nDear Valued Client,\n\nAs requested, your policy no. 94751180156969 has been surrendered with effect from 26-10-2026.\nThe surrender value of 240,487.00 AED has been paid to your registered bank account.\nThe policy stands terminated and no further benefits are payable.\n\nWarm regards,\nLiva Insurance",
+   "received": "2026-10-26T07:53:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "surrendered",
+    "policy_last4": "6969",
+    "insurer": "Liva"
+   },
+   "tags": [
+    "ended",
+    "surrendered",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_034",
+   "positive": true,
+   "source": "Liva",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "liva",
+    "al ain ahlia"
+   ],
+   "frm": "Liva Insurance <donotreply@livainsurance.ae>",
+   "subject": "Policy surrender confirmation",
+   "body": "Dear Mr. Test Person,\n\nAs requested, your policy no. 3596-9489-51996 has been surrendered with effect from 2026-12-07.\nThe surrender value of AED 208,215.00 has been paid to your registered bank account.\nThe policy stands terminated and no further benefits are payable.\n\nThanks & Regards,\nLiva Insurance",
+   "received": "2026-12-07T16:13:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "surrendered",
+    "policy_last4": "1996",
+    "insurer": "Liva"
+   },
+   "tags": [
+    "ended",
+    "surrendered"
+   ]
+  },
+  {
+   "id": "ins2_pos_035",
+   "positive": true,
+   "source": "MetLife",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "metlife"
+   ],
+   "frm": "MetLife <no-reply@notify.metlife.ae>",
+   "subject": "Receipt: term assurance policy premium",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Premium Receipt</h2><p>Dear Valued Client, We have received your premium payment.</p><table border=\"0\"><tr><td style=\"padding:4px\">Receipt No</td><td><b>RCPT034371238</b></td></tr><tr><td style=\"padding:4px\">Policy Number</td><td><b>3388496874524903</b></td></tr><tr><td style=\"padding:4px\">Date of Payment</td><td><b>12-DEC-2026</b></td></tr><tr><td style=\"padding:4px\">Amount Received</td><td><b>Dhs 3,804.00</b></td></tr><tr><td style=\"padding:4px\">Payment Mode</td><td><b>Card ending 4821</b></td></tr><tr><td style=\"padding:4px\">Next Due Date</td><td><b>12-DEC-2027</b></td></tr></table><p>This receipt is valid subject to realisation of payment.</p></div></body></html>",
+   "received": "2026-12-12T13:36:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "life_term",
+    "paid_on": "2026-12-12",
+    "premium_minor": 380400,
+    "currency": "AED",
+    "policy_last4": "4903",
+    "renews_on": "2027-12-12",
+    "insurer": "MetLife"
+   },
+   "tags": [
+    "receipt",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_036",
+   "positive": true,
+   "source": "MetLife",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "metlife"
+   ],
+   "frm": "MetLife <renewals@notify.metlife.ae>",
+   "subject": "Claim registered: MC163488838",
+   "body": "Dear Valued Client,\n\nYour claim has been registered successfully.\n\nClaim Number: MC163488838\nPolicy Number: HC1914893049\nDate: 28-DEC-2026\n\nWarm regards,\nMetLife Claims Team",
+   "received": "2026-12-28T13:56:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "submitted",
+    "insurer": "MetLife"
+   },
+   "tags": [
+    "claim",
+    "submitted",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_037",
+   "positive": true,
+   "source": "MetLife",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "metlife"
+   ],
+   "frm": "MetLife <no-reply@notify.metlife.ae>",
+   "subject": "e-Policy Document - 0282211798161592",
+   "body": "Dear Customer,\n\nWelcome aboard. Your term assurance policy is now active.\n\nPolicy No\t0282211798161592\nProduct Name\tTerm Assurance Policy\nDate of Commencement\tNovember 29, 2026\nPolicy Term\t20 years\nSum Assured\t2,000,000.00 AED\nAnnualised Premium\tAED 3,625.75\n\nFree look period: you may return the policy within 15 days if not satisfied.\n\nThanks & Regards,\nMetLife\nThis e-mail is confidential. If you received it in error please delete it. Licensed by the Central Bank of the UAE.",
+   "received": "2026-11-29T17:32:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "life_term",
+    "start_on": "2026-11-29",
+    "policy_last4": "1592",
+    "sum_insured_minor": 200000000,
+    "premium_minor": 362575,
+    "currency": "AED",
+    "insurer": "MetLife"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_038",
+   "positive": true,
+   "source": "Zurich",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "zurich"
+   ],
+   "frm": "Zurich International Life <renewals@zurich.ae>",
+   "subject": "Payment received - thank you",
+   "body": "Dear Mr. Test Person,\n\nWe acknowledge receipt of Dhs. 6,114.25 on 15 Nov 2026 towards policy no. 0929-1486-49156. Thank you for your payment.\nYour next premium is due on 15 Nov 2027.\n\nWarm regards,\nZurich International Life",
+   "received": "2026-11-15T17:39:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "life_savings",
+    "paid_on": "2026-11-15",
+    "premium_minor": 611425,
+    "currency": "AED",
+    "policy_last4": "9156",
+    "renews_on": "2027-11-15",
+    "insurer": "Zurich"
+   },
+   "tags": [
+    "receipt",
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_039",
+   "positive": true,
+   "source": "Zurich",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "zurich"
+   ],
+   "frm": "Zurich International Life <customercare@mail.zurich.ae>",
+   "subject": "Claim registered: CCN62639304",
+   "body": "<html><body><p>Dear Member,</p><p>We have received your claim intimation.</p><p>Claim Number: CCN62639304</p><p>Policy Number: 855765340316</p><p>Date: 29 November 2026</p><p>Sincerely,</p><p>Zurich International Life Claims Team</p></body></html>",
+   "received": "2026-11-29T09:39:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "submitted",
+    "insurer": "Zurich"
+   },
+   "tags": [
+    "claim",
+    "submitted",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_040",
+   "positive": true,
+   "source": "Zurich",
+   "country": "AE",
+   "rare": false,
+   "insurer_aliases": [
+    "zurich"
+   ],
+   "frm": "Zurich International Life <noreply@notify.zurich.ae>",
+   "subject": "Your premium is due on 25 Jan 2027",
+   "body": "<html><body><div style=\"font-family:Arial\"><p>Premium due reminder</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No.</td><td><b>P/023308/73/2026/652951</b></td></tr><tr><td style=\"padding:4px\">Plan</td><td><b>Guaranteed Savings Plan</b></td></tr><tr><td style=\"padding:4px\">Premium Mode</td><td><b>Half-Yearly</b></td></tr><tr><td style=\"padding:4px\">Due Date</td><td><b>25-Jan-2027</b></td></tr><tr><td style=\"padding:4px\">Premium Amount</td><td><b>AED 14,239.50</b></td></tr><tr><td style=\"padding:4px\">Last date to pay (grace period)</td><td><b>24-Feb-2027</b></td></tr></table><p>Pay before the grace period ends.</p></div></body></html>",
+   "received": "2027-01-10T15:34:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_savings",
+    "renews_on": "2027-01-25",
+    "premium_minor": 1423950,
+    "currency": "AED",
+    "policy_last4": "2951",
+    "insurer": "Zurich"
+   },
+   "tags": [
+    "life_due",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_041",
+   "positive": true,
+   "source": "Union Insurance",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "union insurance",
+    "union"
+   ],
+   "frm": "Union Insurance <no-reply@comms.unioninsurance.ae>",
+   "subject": "Claim intimation registered - CCN14859950",
+   "body": "<html><body><p>Dear Mr. Test Person,</p><p>Your claim has been registered successfully.</p><p>Claim Number: CCN14859950</p><p>Policy Number: P/850992/69/2026/104965</p><p>Date: 21-Dec-2026</p><p>Thanks & Regards,</p><p>Union Insurance Claims Team</p></body></html>",
+   "received": "2026-12-21T16:56:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "submitted",
+    "insurer": "Union Insurance"
+   },
+   "tags": [
+    "claim",
+    "submitted",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_042",
+   "positive": true,
+   "source": "Union Insurance",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "union insurance",
+    "union"
+   ],
+   "frm": "Union Insurance <alerts@notify.unioninsurance.ae>",
+   "subject": "Documents required for claim 2263-7173081",
+   "body": "<html><body><p>Dear Customer,</p><p>Deficiency letter: please submit the pending requirements within 15 days.</p><p>Claim Number: 2263-7173081</p><p>Policy Number: 4797-8950-32138</p><p>Date: 26-12-2026</p><p>Pending documents: original bills, prescription, ID proof</p><p>Sincerely,</p><p>Union Insurance Claims Team</p></body></html>",
+   "received": "2026-12-26T20:39:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "info_requested",
+    "insurer": "Union Insurance"
+   },
+   "tags": [
+    "claim",
+    "info_requested",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_043",
+   "positive": true,
+   "source": "Union Insurance",
+   "country": "AE",
+   "rare": true,
+   "insurer_aliases": [
+    "union insurance",
+    "union"
+   ],
+   "frm": "Union Insurance <noreply@unioninsurance.ae>",
+   "subject": "Your health cover is issued",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Policy Schedule</h2><p>Dear Mr. Test Person, Welcome aboard. Your health cover is now active.</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No</td><td><b>359321698104</b></td></tr><tr><td style=\"padding:4px\">Product Name</td><td><b>Health Cover</b></td></tr><tr><td style=\"padding:4px\">Period of Insurance</td><td><b>From 17.02.2027 To 16.02.2028</b></td></tr><tr><td style=\"padding:4px\">Sum Insured</td><td><b>AED 500,000</b></td></tr><tr><td style=\"padding:4px\">Total Premium Paid</td><td><b>AED12236.25</b></td></tr></table><p>Please check the details and inform us within 15 days of any error.</p></div></body></html>",
+   "received": "2027-02-17T07:31:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2027-02-17",
+    "policy_last4": "8104",
+    "renews_on": "2028-02-16",
+    "sum_insured_minor": 50000000,
+    "premium_minor": 1223625,
+    "currency": "AED",
+    "insurer": "Union Insurance"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_044",
+   "positive": true,
+   "source": "LIC",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "lic",
+    "life insurance corporation"
+   ],
+   "frm": "LIC of India <claims@licindia.in>",
+   "subject": "Your premium is due on 16 Apr 2027",
+   "body": "Dear Policyholder,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No. : 543969066\nPlan : Term Life Plan\nPremium Mode : Half-Yearly\nDue Date : 16-Apr-2027\nPremium Amount : Rs.26,391.75\nLast date to pay (grace period) : 16-May-2027\n\nPay via our website, app, UPI or auto debit.\n\nThanks & Regards,\nLIC of India",
+   "received": "2027-04-01T10:00:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-04-16",
+    "premium_minor": 2639175,
+    "currency": "INR",
+    "policy_last4": "9066",
+    "insurer": "LIC"
+   },
+   "tags": [
+    "life_due",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_045",
+   "positive": true,
+   "source": "LIC",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "lic",
+    "life insurance corporation"
+   ],
+   "frm": "LIC of India <policy@notify.licindia.in>",
+   "subject": "Premium Due Reminder - Policy XXXXX1197",
+   "body": "<html><body><div style=\"font-family:Arial\"><p>Premium due reminder</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No.</td><td><b>277451197</b></td></tr><tr><td style=\"padding:4px\">Plan</td><td><b>Term Assurance Policy</b></td></tr><tr><td style=\"padding:4px\">Premium Mode</td><td><b>Monthly</b></td></tr><tr><td style=\"padding:4px\">Due Date</td><td><b>June 4, 2027</b></td></tr><tr><td style=\"padding:4px\">Premium Amount</td><td><b>INR 24127.00</b></td></tr><tr><td style=\"padding:4px\">Last date to pay (grace period)</td><td><b>June 19, 2027</b></td></tr></table><p>Pay before the grace period ends.</p></div></body></html>",
+   "received": "2027-05-20T12:29:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-06-04",
+    "premium_minor": 2412700,
+    "currency": "INR",
+    "policy_last4": "1197",
+    "insurer": "LIC"
+   },
+   "tags": [
+    "life_due",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_046",
+   "positive": true,
+   "source": "HDFC Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "hdfc life"
+   ],
+   "frm": "HDFC Life <service@notify.hdfclife.com>",
+   "subject": "Renewal confirmation: Term Insurance Plan",
+   "body": "Dear Mr. A Sample,\n\nThank you for renewing with HDFC Life. Your renewed policy documents are attached.\n\nPolicy No : P/671489/68/2026/380857\nProduct Name : Term Insurance Plan\nDate of Commencement : 29/12/2026\nPolicy Term : 15 years\nSum Assured : INR 1,50,00,000.00\nAnnualised Premium : INR 14,352.18\n\nFree look period: you may return the policy within 15 days if not satisfied.\n\nYours faithfully,\nHDFC Life\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2026-12-29T09:40:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "life_term",
+    "start_on": "2026-12-29",
+    "policy_last4": "0857",
+    "sum_insured_minor": 1500000000,
+    "premium_minor": 1435218,
+    "currency": "INR",
+    "insurer": "HDFC Life"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_047",
+   "positive": true,
+   "source": "HDFC Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "hdfc life"
+   ],
+   "frm": "HDFC Life <service@hdfclife.com>",
+   "subject": "Policy renewed successfully",
+   "body": "Dear Sir/Madam,\n\nThank you for renewing with HDFC Life. Your renewed policy documents are attached.\n\nPolicy No\tP/974181/83/2026/288984\nProduct Name\tTerm Life Plan\nDate of Commencement\t3 Mar 2027\nPolicy Term\t30 years\nSum Assured\tRs. 2 Crore\nAnnualised Premium\t₹ 22,990.18\n\nFree look period: you may return the policy within 15 days if not satisfied.\n\nSincerely,\nHDFC Life\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2027-03-03T13:35:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "life_term",
+    "start_on": "2027-03-03",
+    "policy_last4": "8984",
+    "sum_insured_minor": 2000000000,
+    "premium_minor": 2299018,
+    "currency": "INR",
+    "insurer": "HDFC Life"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_048",
+   "positive": true,
+   "source": "HDFC Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "hdfc life"
+   ],
+   "frm": "HDFC Life <service@comms.hdfclife.com>",
+   "subject": "Policy surrender confirmation",
+   "body": "Dear Ms. R Testuser,\n\nAs requested, your policy no. AE/7739/5676670 has been surrendered with effect from 13 Dec 2026.\nThe surrender value of Rs 2,23,764 has been paid to your registered bank account.\nThe policy stands terminated and no further benefits are payable.\n\nYours faithfully,\nHDFC Life",
+   "received": "2026-12-13T13:32:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "surrendered",
+    "policy_last4": "6670",
+    "insurer": "HDFC Life"
+   },
+   "tags": [
+    "ended",
+    "surrendered"
+   ]
+  },
+  {
+   "id": "ins2_pos_049",
+   "positive": true,
+   "source": "ICICI Lombard",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "icici lombard",
+    "lombard"
+   ],
+   "frm": "ICICI Lombard <claims@mail.icicilombard.com>",
+   "subject": "Welcome to ICICI Lombard - your policy documents",
+   "body": "धन्यवाद\nDear Sir/Madam,\nWelcome aboard. Your medical insurance is now active.\n\nPolicy No\n\nHLT/1859/4775290\n\nProduct Name\n\nMedical Insurance\n\nPeriod of Insurance\n\nFrom 10.02.2027 To 09.02.2028\n\nSum Insured\n\nINR 2500000.00\n\nTotal Premium Paid\n\nRs 42,870\n\nFree look period: 15 days.\nYours faithfully,",
+   "received": "2027-02-10T18:10:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2027-02-10",
+    "policy_last4": "5290",
+    "renews_on": "2028-02-09",
+    "sum_insured_minor": 250000000,
+    "premium_minor": 4287000,
+    "currency": "INR",
+    "insurer": "ICICI Lombard"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_050",
+   "positive": true,
+   "source": "ICICI Lombard",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "icici lombard",
+    "lombard"
+   ],
+   "frm": "Policybazaar <renewals@policybazaar.com>",
+   "subject": "Your ICICI Lombard policy renewal is coming up",
+   "body": "Hello Valued Customer,\n\nYour policy bought through Policybazaar is due for renewal soon.\n\nInsurer:  ICICI Lombard\nPolicy No.:  HC6498705655\nPlan:  Health Policy\nPolicy end date:  05-03-2027\nRenewal premium:  INR 29,836.00\n\nCompare and renew in minutes on our app.\n\nTeam Policybazaar",
+   "received": "2027-02-13T07:04:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "health",
+    "renews_on": "2027-03-05",
+    "premium_minor": 2983600,
+    "currency": "INR",
+    "policy_last4": "5655",
+    "insurer": "ICICI Lombard"
+   },
+   "tags": [
+    "broker"
+   ]
+  },
+  {
+   "id": "ins2_pos_051",
+   "positive": true,
+   "source": "Star Health",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "star health",
+    "star"
+   ],
+   "frm": "Star Health <service@starhealth.in>",
+   "subject": "Claim registered: 0030-1345908",
+   "body": "Hello Valued Customer,\n\nYour claim has been registered successfully.\n\nClaim Number: 0030-1345908\nPolicy Number: 222569538514\nDate: 20/11/2026\n\nSincerely,\nStar Health Claims Team",
+   "received": "2026-11-20T11:08:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "submitted",
+    "insurer": "Star Health"
+   },
+   "tags": [
+    "claim",
+    "submitted",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_052",
+   "positive": true,
+   "source": "Star Health",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "star health",
+    "star"
+   ],
+   "frm": "Star Health <claims@starhealth.in>",
+   "subject": "Receipt: health insurance premium",
+   "body": "Dear Customer,\n\nThank you. We have received your premium payment as below.\n\nReceipt No: RCPT495959523\nPolicy Number: 7626509993790772\nDate of Payment: 24/12/2026\nAmount Received: INR 24581.18\nPayment Mode: UPI\n\nSincerely,\nStar Health\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2026-12-24T07:11:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-24",
+    "premium_minor": 2458118,
+    "currency": "INR",
+    "policy_last4": "0772",
+    "insurer": "Star Health"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_053",
+   "positive": true,
+   "source": "Niva Bupa",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "niva bupa",
+    "niva",
+    "bupa"
+   ],
+   "frm": "Niva Bupa <claims@mail.nivabupa.com>",
+   "subject": "Premium payment acknowledgement",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Premium Receipt</h2><p>Hello Valued Customer, We have received your premium payment.</p><table border=\"0\"><tr><td style=\"padding:4px\">Receipt No</td><td><b>RCPT848636363</b></td></tr><tr><td style=\"padding:4px\">Policy Number</td><td><b>P/648024/09/2026/468268</b></td></tr><tr><td style=\"padding:4px\">Date of Payment</td><td><b>28/11/2026</b></td></tr><tr><td style=\"padding:4px\">Amount Received</td><td><b>Rs 60,055.25</b></td></tr><tr><td style=\"padding:4px\">Payment Mode</td><td><b>Apple Pay</b></td></tr></table><p>This receipt is valid subject to realisation of payment.</p></div></body></html>",
+   "received": "2026-11-28T12:47:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-11-28",
+    "premium_minor": 6005525,
+    "currency": "INR",
+    "policy_last4": "8268",
+    "insurer": "Niva Bupa"
+   },
+   "tags": [
+    "receipt",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_054",
+   "positive": true,
+   "source": "Niva Bupa",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "niva bupa",
+    "niva",
+    "bupa"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Claim approved - CLM/2027/538940",
+   "body": "see below\n\n---------- Forwarded message ---------\nFrom: Niva Bupa <customercare@nivabupa.com>\nDate: 10 Dec 2026\nSubject: Claim approved - CLM/2027/538940\nTo: <me@example.com>\n\nHello Valued Customer,\n\nCashless authorisation approved for the amount below.\n\nClaim Number: CLM/2027/538940\nPolicy Number: MOT/7671/4205842\nDate: 2026-12-10\nAmount Settled: Rs. 43,689.00\n\nRegards,\nNiva Bupa Claims Team",
+   "received": "2026-12-10T16:22:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "approved",
+    "claim_amount_minor": 4368900,
+    "insurer": "Niva Bupa"
+   },
+   "tags": [
+    "claim",
+    "approved",
+    "plain",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_055",
+   "positive": true,
+   "source": "Niva Bupa",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "niva bupa",
+    "niva",
+    "bupa"
+   ],
+   "frm": "Niva Bupa <claims@nivabupa.com>",
+   "subject": "Reminder: renew your medical insurance before 1 Jun 2027",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Renewal Notice</h2><p>Dear Policyholder, Thank you for choosing Niva Bupa. Your policy is approaching its renewal date. Details are below.</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy Number</td><td><b>3015-2469-42132</b></td></tr><tr><td style=\"padding:4px\">Product</td><td><b>Medical Insurance</b></td></tr><tr><td style=\"padding:4px\">Policy Expiry Date</td><td><b>01-06-2027</b></td></tr><tr><td style=\"padding:4px\">Sum Insured</td><td><b>25 Lakh</b></td></tr><tr><td style=\"padding:4px\">Renewal Premium (incl. GST)</td><td><b>Rs.12,112.00</b></td></tr></table><p>To avoid a break in cover, renew on or before the due date.</p></div></body></html>",
+   "received": "2027-04-17T16:07:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "health",
+    "renews_on": "2027-06-01",
+    "premium_minor": 1211200,
+    "currency": "INR",
+    "policy_last4": "2132",
+    "sum_insured_minor": 250000000,
+    "insurer": "Niva Bupa"
+   },
+   "tags": [
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_056",
+   "positive": true,
+   "source": "Care Health",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "care health",
+    "care insurance",
+    "care"
+   ],
+   "frm": "Care Health <claims@mail.careinsurance.com>",
+   "subject": "Policy expiring soon - H/6812/1552244",
+   "body": "कृपया ध्यान दें:\nDear Mr. A Sample,\n\nThank you for choosing Care Health. Your policy is approaching its renewal date. Details are below.\n\nPolicy Number\n\nH/6812/1552244\n\nProduct\n\nHealth Policy\n\nPolicy Expiry Date\n\n18/07/2027\n\nSum Insured\n\nINR 25,00,000.00\n\nRenewal Premium (incl. GST)\n\nINR 33,098.75\n\nTo avoid a break in cover, renew on or before the due date.\n\nThanks & Regards,\nCare Health",
+   "received": "2027-06-18T16:36:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "health",
+    "renews_on": "2027-07-18",
+    "premium_minor": 3309875,
+    "currency": "INR",
+    "policy_last4": "2244",
+    "sum_insured_minor": 250000000,
+    "insurer": "Care Health"
+   },
+   "tags": [
+    "html_flattened",
+    "hindi"
+   ]
+  },
+  {
+   "id": "ins2_pos_057",
+   "positive": true,
+   "source": "Care Health",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "care health",
+    "care insurance",
+    "care"
+   ],
+   "frm": "Care Health <claims@comms.careinsurance.com>",
+   "subject": "Claim approved - MC718855691",
+   "body": "<html><body><p>Dear Mr. A Sample,</p><p>Your claim has been approved.</p><p>Claim Number: MC718855691</p><p>Policy Number: 143036429543</p><p>Date: 18-Nov-2026</p><p>Amount Settled: Rs 22,945</p><p>Regards,</p><p>Care Health Claims Team</p></body></html>",
+   "received": "2026-11-18T09:31:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "approved",
+    "claim_amount_minor": 2294500,
+    "insurer": "Care Health"
+   },
+   "tags": [
+    "claim",
+    "approved",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_058",
+   "positive": true,
+   "source": "Care Health",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "care health",
+    "care insurance",
+    "care"
+   ],
+   "frm": "Care Health <donotreply@mail.careinsurance.com>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Dear Sir/Madam,\n\nThank you. We have received your premium payment as below.\n\nReceipt No: RCPT588021533\nPolicy Number: TP3486415852\nDate of Payment: 20 Dec 2026\nAmount Received: Rs 35,231.75\nPayment Mode: UPI\n\nSincerely,\nCare Health\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2026-12-20T17:35:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-20",
+    "premium_minor": 3523175,
+    "currency": "INR",
+    "policy_last4": "5852",
+    "insurer": "Care Health"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_059",
+   "positive": true,
+   "source": "HDFC ERGO",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "hdfc ergo",
+    "ergo"
+   ],
+   "frm": "HDFC ERGO <alerts@comms.hdfcergo.com>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Dear Customer,\n\nThank you. We have received your premium payment as below.\n\nReceipt No: RCPT885222516\nPolicy Number: HC8468412505\nDate of Payment: 15th December 2026\nAmount Received: INR 38463.25\nPayment Mode: Apple Pay\n\nThanks & Regards,\nHDFC ERGO\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2026-12-15T09:15:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-15",
+    "premium_minor": 3846325,
+    "currency": "INR",
+    "policy_last4": "2505",
+    "insurer": "HDFC ERGO"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_060",
+   "positive": true,
+   "source": "HDFC ERGO",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "hdfc ergo",
+    "ergo"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Receipt: householder insurance premium",
+   "body": "FYI, please add this.\n\n-----Original Message-----\nFrom: HDFC ERGO <service@hdfcergo.com>\nSent: 24 Nov 2026\nSubject: Receipt: householder insurance premium\n\nHello Valued Customer,\n\nThank you. We have received your premium payment as below.\n\nReceipt No : RCPT763292575\nPolicy Number : H/3127/6553219\nDate of Payment : 24th November 2026\nAmount Received : Rs 6,990.50\nPayment Mode : Credit Card\n\nRegards,\nHDFC ERGO\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2026-11-24T09:38:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "home",
+    "paid_on": "2026-11-24",
+    "premium_minor": 699050,
+    "currency": "INR",
+    "policy_last4": "3219",
+    "insurer": "HDFC ERGO"
+   },
+   "tags": [
+    "receipt",
+    "plain",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_061",
+   "positive": true,
+   "source": "HDFC ERGO",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "hdfc ergo",
+    "ergo"
+   ],
+   "frm": "HDFC ERGO <customercare@comms.hdfcergo.com>",
+   "subject": "Receipt: Motor Policy premium",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Premium Receipt</h2><p>Hello Valued Customer, We have received your premium payment.</p><table border=\"0\"><tr><td style=\"padding:4px\">Receipt No</td><td><b>RCPT713987181</b></td></tr><tr><td style=\"padding:4px\">Policy Number</td><td><b>416501731013</b></td></tr><tr><td style=\"padding:4px\">Date of Payment</td><td><b>27/12/2026</b></td></tr><tr><td style=\"padding:4px\">Amount Received</td><td><b>₹ 12,623.75</b></td></tr><tr><td style=\"padding:4px\">Payment Mode</td><td><b>Net Banking</b></td></tr></table><p>This receipt is valid subject to realisation of payment.</p></div></body></html>",
+   "received": "2026-12-27T19:06:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "motor",
+    "paid_on": "2026-12-27",
+    "premium_minor": 1262375,
+    "currency": "INR",
+    "policy_last4": "1013",
+    "insurer": "HDFC ERGO"
+   },
+   "tags": [
+    "receipt",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_062",
+   "positive": true,
+   "source": "Tata AIG",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "tata aig",
+    "tata"
+   ],
+   "frm": "Tata AIG <claims@notify.tataaig.com>",
+   "subject": "Action required: Motor Policy renewal",
+   "body": "Dear Policyholder,\n\nYour Motor Policy policy no. 414825543634 expires on 21st June 2027. The renewal premium is Rs 23,672.50. Sum insured Rs.4,50,000.00.\n\nAny claim in the current year may change the renewal premium.\n\nYours faithfully,\nTeam Tata AIG",
+   "received": "2027-05-22T13:27:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-06-21",
+    "premium_minor": 2367250,
+    "currency": "INR",
+    "policy_last4": "3634",
+    "sum_insured_minor": 45000000,
+    "insurer": "Tata AIG"
+   },
+   "tags": [
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_063",
+   "positive": true,
+   "source": "Tata AIG",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "tata aig",
+    "tata"
+   ],
+   "frm": "Tata AIG <noreply@tataaig.com>",
+   "subject": "Renewal confirmation: travel insurance",
+   "body": "धन्यवाद\n<html><body><div style=\"font-family:Arial\"><h2>Policy Schedule</h2><p>Dear Sir/Madam, Thank you for renewing with Tata AIG. Your renewed policy documents are attached.</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No</td><td><b>3466-8400-07898</b></td></tr><tr><td style=\"padding:4px\">Product Name</td><td><b>Travel Insurance</b></td></tr><tr><td style=\"padding:4px\">Period of Insurance</td><td><b>From 27.11.2026 To 26.11.2027</b></td></tr><tr><td style=\"padding:4px\">Sum Insured</td><td><b>₹ 30,00,000/-</b></td></tr><tr><td style=\"padding:4px\">Total Premium Paid</td><td><b>INR 7,617.00</b></td></tr></table><p>Please check the details and inform us within 15 days of any error.</p></div></body></html>",
+   "received": "2026-11-27T15:57:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "travel",
+    "start_on": "2026-11-27",
+    "policy_last4": "7898",
+    "renews_on": "2027-11-26",
+    "sum_insured_minor": 300000000,
+    "premium_minor": 761700,
+    "currency": "INR",
+    "insurer": "Tata AIG"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_064",
+   "positive": true,
+   "source": "Tata AIG",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "tata aig",
+    "tata"
+   ],
+   "frm": "Tata AIG <no-reply@comms.tataaig.com>",
+   "subject": "Renewal confirmation: Private Car Package Policy",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Policy Schedule</h2><p>Dear Policyholder, Thank you for renewing with Tata AIG. Your renewed policy documents are attached.</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No</td><td><b>436832842265</b></td></tr><tr><td style=\"padding:4px\">Product Name</td><td><b>Private Car Package Policy</b></td></tr><tr><td style=\"padding:4px\">Period of Insurance</td><td><b>From 25 February 2027 To 24 February 2028</b></td></tr><tr><td style=\"padding:4px\">Sum Insured</td><td><b>₹7,20,000</b></td></tr><tr><td style=\"padding:4px\">Total Premium Paid</td><td><b>₹26,863.75</b></td></tr></table><p>Please check the details and inform us within 15 days of any error.</p></div></body></html>",
+   "received": "2027-02-25T09:18:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "motor",
+    "start_on": "2027-02-25",
+    "policy_last4": "2265",
+    "renews_on": "2028-02-24",
+    "sum_insured_minor": 72000000,
+    "premium_minor": 2686375,
+    "currency": "INR",
+    "insurer": "Tata AIG"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_065",
+   "positive": true,
+   "source": "Bajaj Allianz",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "bajaj allianz",
+    "bajaj",
+    "bajaj general"
+   ],
+   "frm": "Bajaj Allianz <donotreply@comms.bajajallianz.co.in>",
+   "subject": "Your policy MOT/6772/3808485 is due for renewal",
+   "body": "Dear Policyholder,\n\nYour motor insurance policy no. MOT/6772/3808485 expires on 05-Mar-2027. The renewal premium is INR 25970.00. Sum insured ₹7,20,000.\n\nTo avoid a break in cover, renew on or before the due date.\n\nRegards,\nTeam Bajaj Allianz",
+   "received": "2027-02-23T07:13:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-03-05",
+    "premium_minor": 2597000,
+    "currency": "INR",
+    "policy_last4": "8485",
+    "sum_insured_minor": 72000000,
+    "insurer": "Bajaj Allianz"
+   },
+   "tags": [
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_066",
+   "positive": true,
+   "source": "Bajaj Allianz",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "bajaj allianz",
+    "bajaj",
+    "bajaj general"
+   ],
+   "frm": "Bajaj Allianz <donotreply@mail.bajajallianz.co.in>",
+   "subject": "Surrender of policy XXXXXXXXXXX9117 processed",
+   "body": "Dear Sir/Madam,\n\nAs requested, your policy no. 4757-7348-09117 has been surrendered with effect from 26-10-2026.\nThe surrender value of INR 23,330.00 has been paid to your registered bank account.\nThe policy stands terminated and no further benefits are payable.\n\nRegards,\nBajaj Allianz",
+   "received": "2026-10-26T18:01:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "surrendered",
+    "policy_last4": "9117",
+    "insurer": "Bajaj Allianz"
+   },
+   "tags": [
+    "ended",
+    "surrendered"
+   ]
+  },
+  {
+   "id": "ins2_pos_067",
+   "positive": true,
+   "source": "Bajaj Allianz",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "bajaj allianz",
+    "bajaj",
+    "bajaj general"
+   ],
+   "frm": "Bajaj Allianz <donotreply@mail.bajajallianz.co.in>",
+   "subject": "Your health insurance is issued",
+   "body": "Dear Customer,\nWe are pleased to enclose your policy certificate and schedule.\n\nPolicy No\n\n14961663568385\n\nProduct Name\n\nHealth Insurance\n\nPeriod of Insurance\n\nFrom 28.02.2027 To 27.02.2028\n\nSum Insured\n\nRs. 3,00,000.00\n\nTotal Premium Paid\n\nRs. 39,617.00\n\nFree look period: 15 days.\nWarm regards,",
+   "received": "2027-02-28T16:36:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2027-02-28",
+    "policy_last4": "8385",
+    "renews_on": "2028-02-27",
+    "sum_insured_minor": 30000000,
+    "premium_minor": 3961700,
+    "currency": "INR",
+    "insurer": "Bajaj Allianz"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_068",
+   "positive": true,
+   "source": "Digit",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "digit",
+    "go digit"
+   ],
+   "frm": "Digit <donotreply@godigit.com>",
+   "subject": "Premium payment acknowledgement",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Premium Receipt</h2><p>Dear Ms. R Testuser, We have received your premium payment.</p><table border=\"0\"><tr><td style=\"padding:4px\">Receipt No</td><td><b>RCPT526577436</b></td></tr><tr><td style=\"padding:4px\">Policy Number</td><td><b>MOT/2320/7541415</b></td></tr><tr><td style=\"padding:4px\">Date of Payment</td><td><b>December 7, 2026</b></td></tr><tr><td style=\"padding:4px\">Amount Received</td><td><b>₹30,672.50</b></td></tr><tr><td style=\"padding:4px\">Payment Mode</td><td><b>UPI</b></td></tr></table><p>This receipt is valid subject to realisation of payment.</p></div></body></html>",
+   "received": "2026-12-07T11:24:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "motor",
+    "paid_on": "2026-12-07",
+    "premium_minor": 3067250,
+    "currency": "INR",
+    "policy_last4": "1415",
+    "insurer": "Digit"
+   },
+   "tags": [
+    "receipt",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_069",
+   "positive": true,
+   "source": "Digit",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "digit",
+    "go digit"
+   ],
+   "frm": "Digit <no-reply@godigit.com>",
+   "subject": "Renewal confirmation: health insurance",
+   "body": "धन्यवाद\nHello Valued Customer,\nThank you for renewing with Digit. Your renewed policy documents are attached.\n\nPolicy No\n\n250689414488\n\nProduct Name\n\nHealth Insurance\n\nPeriod of Insurance\n\nFrom 31 January 2027 To 30 January 2028\n\nSum Insured\n\nINR 1000000.00\n\nTotal Premium Paid\n\n₹ 33,370.00\n\nFree look period: 15 days.\nThanks & Regards,",
+   "received": "2027-01-31T10:02:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2027-01-31",
+    "policy_last4": "4488",
+    "renews_on": "2028-01-30",
+    "sum_insured_minor": 100000000,
+    "premium_minor": 3337000,
+    "currency": "INR",
+    "insurer": "Digit"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_070",
+   "positive": true,
+   "source": "New India Assurance",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "new india"
+   ],
+   "frm": "New India Assurance <customercare@newindia.co.in>",
+   "subject": "Your policy has been renewed - HLT/2714/0461669",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Policy Schedule</h2><p>Dear Ms. R Testuser, Thank you for renewing with New India Assurance. Your renewed policy documents are attached.</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No</td><td><b>HLT/2714/0461669</b></td></tr><tr><td style=\"padding:4px\">Product Name</td><td><b>Health Policy</b></td></tr><tr><td style=\"padding:4px\">Period of Insurance</td><td><b>From 17 Mar 2027 To 16 Mar 2028</b></td></tr><tr><td style=\"padding:4px\">Sum Insured</td><td><b>Rs. 3,00,000.00</b></td></tr><tr><td style=\"padding:4px\">Total Premium Paid</td><td><b>Rs 48,522.18</b></td></tr></table><p>Please check the details and inform us within 15 days of any error.</p></div></body></html>",
+   "received": "2027-03-17T12:10:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2027-03-17",
+    "policy_last4": "1669",
+    "renews_on": "2028-03-16",
+    "sum_insured_minor": 30000000,
+    "premium_minor": 4852218,
+    "currency": "INR",
+    "insurer": "New India Assurance"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_071",
+   "positive": true,
+   "source": "New India Assurance",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "new india"
+   ],
+   "frm": "New India Assurance <alerts@notify.newindia.co.in>",
+   "subject": "Policy cancellation confirmed",
+   "body": "Dear Policyholder,\n\nYour policy AE/9271/9613642 has been cancelled as per your request, effective 17.11.2026.\nA refund of INR 3646.50 for the unexpired period will reach your card in 7 to 10 working days.\n\nSincerely,\nNew India Assurance",
+   "received": "2026-11-17T08:40:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "cancelled",
+    "policy_last4": "3642",
+    "insurer": "New India Assurance"
+   },
+   "tags": [
+    "ended",
+    "cancelled"
+   ]
+  },
+  {
+   "id": "ins2_pos_072",
+   "positive": true,
+   "source": "New India Assurance",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "new india"
+   ],
+   "frm": "New India Assurance <renewals@comms.newindia.co.in>",
+   "subject": "Payment received - thank you",
+   "body": "Dear Sir/Madam,\n\nWe acknowledge receipt of Rs 45,588 on 25 Nov 2026 towards policy no. DM9810670026. Thank you for your payment.\n\n\nRegards,\nNew India Assurance",
+   "received": "2026-11-25T12:02:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-11-25",
+    "premium_minor": 4558800,
+    "currency": "INR",
+    "policy_last4": "0026",
+    "insurer": "New India Assurance"
+   },
+   "tags": [
+    "receipt",
+    "sentence"
+   ]
+  },
+  {
+   "id": "ins2_pos_073",
+   "positive": true,
+   "source": "SBI Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "sbi life"
+   ],
+   "frm": "Policybazaar <renewals@policybazaar.com>",
+   "subject": "Your SBI Life policy renewal is coming up",
+   "body": "Dear Policyholder,\n\nYour policy bought through Policybazaar is due for renewal soon.\n\nInsurer:  SBI Life\nPolicy No.:  HP4698586962\nPlan:  Term Assurance Policy\nPolicy end date:  March 19, 2027\nRenewal premium:  INR 31,187.18\n\nCompare and renew in minutes on our app.\n\nTeam Policybazaar",
+   "received": "2027-02-27T16:49:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-03-19",
+    "premium_minor": 3118718,
+    "currency": "INR",
+    "policy_last4": "6962",
+    "insurer": "SBI Life"
+   },
+   "tags": [
+    "broker"
+   ]
+  },
+  {
+   "id": "ins2_pos_074",
+   "positive": true,
+   "source": "SBI Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "sbi life"
+   ],
+   "frm": "SBI Life <donotreply@notify.sbilife.co.in>",
+   "subject": "Your premium is due on 25 Jun 2027",
+   "body": "<html><body><div style=\"font-family:Arial\"><p>Premium due reminder</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No.</td><td><b>TP2805534930</b></td></tr><tr><td style=\"padding:4px\">Plan</td><td><b>Term Life Plan</b></td></tr><tr><td style=\"padding:4px\">Premium Mode</td><td><b>Half-Yearly</b></td></tr><tr><td style=\"padding:4px\">Due Date</td><td><b>25 Jun 2027</b></td></tr><tr><td style=\"padding:4px\">Premium Amount</td><td><b>₹24,254.75</b></td></tr><tr><td style=\"padding:4px\">Last date to pay (grace period)</td><td><b>25 Jul 2027</b></td></tr></table><p>Pay before the grace period ends.</p></div></body></html>",
+   "received": "2027-06-10T19:08:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-06-25",
+    "premium_minor": 2425475,
+    "currency": "INR",
+    "policy_last4": "4930",
+    "insurer": "SBI Life"
+   },
+   "tags": [
+    "life_due",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_075",
+   "positive": true,
+   "source": "SBI Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "sbi life"
+   ],
+   "frm": "SBI Life <policy@notify.sbilife.co.in>",
+   "subject": "Your premium is due on 7 Apr 2027",
+   "body": "Hello Valued Customer,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No.: 0381-2641-29422\nPlan: Term Life Plan\nPremium Mode: Quarterly\nDue Date: 07-APR-2027\nPremium Amount: ₹30,279\nLast date to pay (grace period): 07-MAY-2027\n\nPay via our website, app, UPI or auto debit.\n\nYours faithfully,\nSBI Life",
+   "received": "2027-03-23T13:08:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-04-07",
+    "premium_minor": 3027900,
+    "currency": "INR",
+    "policy_last4": "9422",
+    "insurer": "SBI Life"
+   },
+   "tags": [
+    "life_due",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_076",
+   "positive": true,
+   "source": "Axis Max Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "max life",
+    "axis max"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Claim decision - CLM/2026/023347",
+   "body": "FYI, please add this.\n\nBegin forwarded message:\n\nFrom: Axis Max Life <customercare@axismaxlife.com>\nDate: 4 Jan 2027\nSubject: Claim decision - CLM/2026/023347\nTo: me@example.com\n\nHello Valued Customer,\n\nWe regret to inform you that your claim has been repudiated.\n\nClaim Number: CLM/2026/023347\nPolicy Number: 8624-2946-00394\nDate: 4th January 2027\n\nThanks & Regards,\nAxis Max Life Claims Team",
+   "received": "2027-01-04T09:37:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "rejected",
+    "insurer": "Axis Max Life"
+   },
+   "tags": [
+    "claim",
+    "rejected",
+    "plain",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_077",
+   "positive": true,
+   "source": "Axis Max Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "max life",
+    "axis max"
+   ],
+   "frm": "Axis Max Life <donotreply@axismaxlife.com>",
+   "subject": "Surrender of policy XXXXXXXXXXX6885 processed",
+   "body": "Dear Sir/Madam,\n\nAs requested, your policy no. 7167-4515-16885 has been surrendered with effect from 2026-11-03.\nThe surrender value of ₹ 2,16,771/- has been paid to your registered bank account.\nThe policy stands terminated and no further benefits are payable.\n\nSincerely,\nAxis Max Life",
+   "received": "2026-11-03T14:16:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "end_reason": "surrendered",
+    "policy_last4": "6885",
+    "insurer": "Axis Max Life"
+   },
+   "tags": [
+    "ended",
+    "surrendered"
+   ]
+  },
+  {
+   "id": "ins2_pos_078",
+   "positive": true,
+   "source": "Axis Max Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "max life",
+    "axis max"
+   ],
+   "frm": "Axis Max Life <policy@notify.axismaxlife.com>",
+   "subject": "Grace period ending for policy XXXXXXXX7706",
+   "body": "Dear Mr. A Sample,\n\nWe have not received the premium of ₹ 34,161.50 due on 21 December 2026 for policy MT4978237706.\nYour policy is now in the grace period and will lapse if the premium is not paid by 20 January 2027.\nA lapsed policy loses all benefits including the life cover.\n\nYours faithfully,\nAxis Max Life",
+   "received": "2027-01-02T21:53:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "premium_minor": 3416150,
+    "currency": "INR",
+    "policy_last4": "7706",
+    "insurer": "Axis Max Life"
+   },
+   "tags": [
+    "lapse_warning"
+   ]
+  },
+  {
+   "id": "ins2_pos_079",
+   "positive": true,
+   "source": "Magma HDI",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "magma"
+   ],
+   "frm": "Magma HDI General Insurance <claims@comms.magmahdi.com>",
+   "subject": "Reminder: renew your Private Car Package Policy before 18 May 2027",
+   "body": "Dear Mr. A Sample,\n\nThis is a gentle reminder that your policy will expire on 18 May 2027.\n\nPolicy Number\t182735253074\nProduct\tPrivate Car Package Policy\nVehicle\tTESLA MODEL 3\nRegistration No.\tDXB K 12345\nPolicy Expiry Date\t18 May 2027\nInsured Value\t4,50,000\nRenewal Premium (incl. GST)\t₹ 37,125.25\n\nAny claim in the current year may change the renewal premium.\n\nRegards,\nMagma HDI General Insurance\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2027-05-08T11:09:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-05-18",
+    "premium_minor": 3712525,
+    "currency": "INR",
+    "policy_last4": "3074",
+    "sum_insured_minor": 45000000,
+    "insurer": "Magma HDI"
+   },
+   "tags": [
+    "label_rows"
+   ]
+  },
+  {
+   "id": "ins2_pos_080",
+   "positive": true,
+   "source": "Magma HDI",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "magma"
+   ],
+   "frm": "Magma HDI General Insurance <renewals@notify.magmahdi.com>",
+   "subject": "Cashless request approved CLM/2027/512941",
+   "body": "<html><body><p>Dear Policyholder,</p><p>Cashless authorisation approved for the amount below.</p><p>Claim Number: CLM/2027/512941</p><p>Policy Number: 395954856070</p><p>Date: 2026-11-21</p><p>Amount Settled: Rs.33,931.00</p><p>Sincerely,</p><p>Magma HDI General Insurance Claims Team</p></body></html>",
+   "received": "2026-11-21T16:24:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "approved",
+    "claim_amount_minor": 3393100,
+    "insurer": "Magma HDI"
+   },
+   "tags": [
+    "claim",
+    "approved",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_081",
+   "positive": true,
+   "source": "Magma HDI",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "magma"
+   ],
+   "frm": "Magma HDI General Insurance <no-reply@magmahdi.com>",
+   "subject": "Your Motor Policy is issued",
+   "body": "Dear Sir/Madam,\nWe are pleased to enclose your policy certificate and schedule.\n\nPolicy No\n\nTP1876481760\n\nProduct Name\n\nMotor Policy\n\nPeriod of Insurance\n\nFrom 31-Dec-2026 To 30-Dec-2027\n\nSum Insured\n\n₹ 7,20,000.00\n\nTotal Premium Paid\n\n₹18,482\n\nFree look period: 15 days.\nRegards,",
+   "received": "2026-12-31T16:00:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "motor",
+    "start_on": "2026-12-31",
+    "policy_last4": "1760",
+    "renews_on": "2027-12-30",
+    "sum_insured_minor": 72000000,
+    "premium_minor": 1848200,
+    "currency": "INR",
+    "insurer": "Magma HDI"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_082",
+   "positive": true,
+   "source": "Universal Sompo",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "universal sompo",
+    "sompo"
+   ],
+   "frm": "Universal Sompo <renewals@comms.universalsompo.com>",
+   "subject": "Policy Schedule for 0822977156",
+   "body": "धन्यवाद\nDear Customer,\nWelcome aboard. Your health insurance is now active.\n\nPolicy No\n\n0822977156\n\nProduct Name\n\nHealth Insurance\n\nPeriod of Insurance\n\nFrom 25-DEC-2026 To 24-DEC-2027\n\nSum Insured\n\n₹10,00,000\n\nTotal Premium Paid\n\nINR 50,114.00\n\nFree look period: 15 days.\nWarm regards,",
+   "received": "2026-12-25T08:19:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "health",
+    "start_on": "2026-12-25",
+    "policy_last4": "7156",
+    "renews_on": "2027-12-24",
+    "sum_insured_minor": 100000000,
+    "premium_minor": 5011400,
+    "currency": "INR",
+    "insurer": "Universal Sompo"
+   },
+   "tags": [
+    "issued",
+    "new",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_083",
+   "positive": true,
+   "source": "Universal Sompo",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "universal sompo",
+    "sompo"
+   ],
+   "frm": "Universal Sompo <customercare@universalsompo.com>",
+   "subject": "Premium payment acknowledgement",
+   "body": "Dear Policyholder,\n\nThank you. We have received your premium payment as below.\n\nReceipt No: RCPT499649835\nPolicy Number: 08714523555022\nDate of Payment: 28-12-2026\nAmount Received: INR 36068.00\nPayment Mode: Net Banking\n\nRegards,\nUniversal Sompo\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2026-12-28T15:46:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-28",
+    "premium_minor": 3606800,
+    "currency": "INR",
+    "policy_last4": "5022",
+    "insurer": "Universal Sompo"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_084",
+   "positive": true,
+   "source": "Universal Sompo",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "universal sompo",
+    "sompo"
+   ],
+   "frm": "Universal Sompo <donotreply@universalsompo.com>",
+   "subject": "Reminder: renew your health insurance before 24 Jun 2027",
+   "body": "Dear Customer,\n\nYour health insurance with us is due for renewal. Please renew before the expiry date to keep your cover continuous.\n\nPolicy Number - P/684568/08/2026/973423\nProduct - Health Insurance\nPolicy Expiry Date - 24/06/2027\nSum Insured - Rs.10,00,000.00\nRenewal Premium (incl. GST) - INR 61665.25\n\nRenew online in 2 minutes or call our helpline. Ignore if already paid.\n\nSincerely,\nUniversal Sompo\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2027-06-03T19:39:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "health",
+    "renews_on": "2027-06-24",
+    "premium_minor": 6166525,
+    "currency": "INR",
+    "policy_last4": "3423",
+    "sum_insured_minor": 100000000,
+    "insurer": "Universal Sompo"
+   },
+   "tags": [
+    "label_rows"
+   ]
+  },
+  {
+   "id": "ins2_pos_085",
+   "positive": true,
+   "source": "Shriram Life",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "shriram"
+   ],
+   "frm": "Shriram Life <service@comms.shriramlife.com>",
+   "subject": "Premium Due Reminder - Policy XXXXXXXXXX9305",
+   "body": "Dear Sir/Madam,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No.:  10824527619305\nPlan:  Money Back Policy\nPremium Mode:  Yearly\nDue Date:  03-APR-2027\nPremium Amount:  INR 1,41,629.00\nLast date to pay (grace period):  03-MAY-2027\n\nPay via our website, app, UPI or auto debit.\n\nRegards,\nShriram Life",
+   "received": "2027-03-19T17:54:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_savings",
+    "renews_on": "2027-04-03",
+    "premium_minor": 14162900,
+    "currency": "INR",
+    "policy_last4": "9305",
+    "insurer": "Shriram Life"
+   },
+   "tags": [
+    "life_due",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_086",
+   "positive": true,
+   "source": "Shriram Life",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "shriram"
+   ],
+   "frm": "Shriram Life <renewals@shriramlife.com>",
+   "subject": "Premium Due Reminder - Policy XXXXXXXXXXXXXXXXXXX1814",
+   "body": "<html><body><div style=\"font-family:Arial\"><p>Premium due reminder</p><table border=\"0\"><tr><td style=\"padding:4px\">Policy No.</td><td><b>P/986385/97/2026/151814</b></td></tr><tr><td style=\"padding:4px\">Plan</td><td><b>Savings Plan</b></td></tr><tr><td style=\"padding:4px\">Premium Mode</td><td><b>Monthly</b></td></tr><tr><td style=\"padding:4px\">Due Date</td><td><b>19-May-2027</b></td></tr><tr><td style=\"padding:4px\">Premium Amount</td><td><b>Rs.85,941.00</b></td></tr><tr><td style=\"padding:4px\">Last date to pay (grace period)</td><td><b>03-Jun-2027</b></td></tr></table><p>Pay before the grace period ends.</p></div></body></html>",
+   "received": "2027-05-04T15:16:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_savings",
+    "renews_on": "2027-05-19",
+    "premium_minor": 8594100,
+    "currency": "INR",
+    "policy_last4": "1814",
+    "insurer": "Shriram Life"
+   },
+   "tags": [
+    "life_due",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_087",
+   "positive": true,
+   "source": "Shriram Life",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "shriram"
+   ],
+   "frm": "Shriram Life <donotreply@shriramlife.com>",
+   "subject": "Grace period ending for policy XXXXXXXXXXX2370",
+   "body": "Dear Customer,\n\nWe have not received the premium of Rs.52,032.00 due on 25-Dec-2026 for policy 3086-8875-42370.\nYour policy is now in the grace period and will lapse if the premium is not paid by 24-Jan-2027.\nA lapsed policy loses all benefits including the life cover.\n\nWarm regards,\nShriram Life",
+   "received": "2027-01-06T07:33:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_savings",
+    "premium_minor": 5203200,
+    "currency": "INR",
+    "policy_last4": "2370",
+    "insurer": "Shriram Life"
+   },
+   "tags": [
+    "lapse_warning"
+   ]
+  },
+  {
+   "id": "ins2_pos_088",
+   "positive": true,
+   "source": "Bandhan Life",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "bandhan"
+   ],
+   "frm": "Bandhan Life <service@mail.bandhanlife.com>",
+   "subject": "Receipt: Term Insurance Plan premium",
+   "body": "<html><body><div style=\"font-family:Arial\"><h2>Premium Receipt</h2><p>Dear Sir/Madam, We have received your premium payment.</p><table border=\"0\"><tr><td style=\"padding:4px\">Receipt No</td><td><b>RCPT066748100</b></td></tr><tr><td style=\"padding:4px\">Policy Number</td><td><b>3346-7266-73451</b></td></tr><tr><td style=\"padding:4px\">Date of Payment</td><td><b>21.12.2026</b></td></tr><tr><td style=\"padding:4px\">Amount Received</td><td><b>INR 9489.00</b></td></tr><tr><td style=\"padding:4px\">Payment Mode</td><td><b>Card ending 4821</b></td></tr></table><p>This receipt is valid subject to realisation of payment.</p></div></body></html>",
+   "received": "2026-12-21T11:11:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "life_term",
+    "paid_on": "2026-12-21",
+    "premium_minor": 948900,
+    "currency": "INR",
+    "policy_last4": "3451",
+    "insurer": "Bandhan Life"
+   },
+   "tags": [
+    "receipt",
+    "html"
+   ]
+  },
+  {
+   "id": "ins2_pos_089",
+   "positive": true,
+   "source": "Bandhan Life",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "bandhan"
+   ],
+   "frm": "Bandhan Life <donotreply@notify.bandhanlife.com>",
+   "subject": "Your premium is due on 15 Aug 2027",
+   "body": "Hello Valued Customer,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No. - P/416249/72/2026/268227\nPlan - Term Insurance Plan\nPremium Mode - Quarterly\nDue Date - 15 Aug 2027\nPremium Amount - Rs. 18,043.00\nLast date to pay (grace period) - 14 Sep 2027\n\nPay via our website, app, UPI or auto debit.\n\nWarm regards,\nBandhan Life",
+   "received": "2027-07-31T18:48:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-08-15",
+    "premium_minor": 1804300,
+    "currency": "INR",
+    "policy_last4": "8227",
+    "insurer": "Bandhan Life"
+   },
+   "tags": [
+    "life_due",
+    "flat"
+   ]
+  },
+  {
+   "id": "ins2_pos_090",
+   "positive": true,
+   "source": "Bandhan Life",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "bandhan"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Your premium is due on 8 Feb 2027",
+   "body": "Can you check this one\n\n-----Original Message-----\nFrom: Bandhan Life <service@mail.bandhanlife.com>\nSent: 24 Jan 2027\nSubject: Your premium is due on 8 Feb 2027\n\nDear Customer,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No.: 7518732858771604\nPlan: Term Assurance Policy\nPremium Mode: Half-Yearly\nDue Date: 8th February 2027\nPremium Amount: Rs. 27,262.00\nLast date to pay (grace period): 10th March 2027\n\nPay via our website, app, UPI or auto debit.\n\nThanks & Regards,\nBandhan Life",
+   "received": "2027-01-24T18:21:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_term",
+    "renews_on": "2027-02-08",
+    "premium_minor": 2726200,
+    "currency": "INR",
+    "policy_last4": "1604",
+    "insurer": "Bandhan Life"
+   },
+   "tags": [
+    "life_due",
+    "plain",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_091",
+   "positive": true,
+   "source": "IFFCO Tokio",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "iffco",
+    "tokio"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Policy renewed successfully",
+   "body": "\n\n---------- Forwarded message ---------\nFrom: IFFCO Tokio <policy@mail.iffcotokio.co.in>\nDate: 9 Dec 2026\nSubject: Policy renewed successfully\nTo: <me@example.com>\n\nDear Customer,\nThank you for renewing with IFFCO Tokio. Your renewed policy documents are attached.\n\nPolicy No\n\n43616473437863\n\nProduct Name\n\nPrivate Car Package Policy\n\nPeriod of Insurance\n\nFrom 2026-12-09 To 2027-12-08\n\nSum Insured\n\nRs.7,20,000.00\n\nTotal Premium Paid\n\nINR 23171.75\n\nFree look period: 15 days.\nSincerely,",
+   "received": "2026-12-09T13:43:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "policy_kind": "motor",
+    "start_on": "2026-12-09",
+    "policy_last4": "7863",
+    "renews_on": "2027-12-08",
+    "sum_insured_minor": 72000000,
+    "premium_minor": 2317175,
+    "currency": "INR",
+    "insurer": "IFFCO Tokio"
+   },
+   "tags": [
+    "issued",
+    "renewed",
+    "flat",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_092",
+   "positive": true,
+   "source": "IFFCO Tokio",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "iffco",
+    "tokio"
+   ],
+   "frm": "Spouse Sample <spouse.sample@gmail.com>",
+   "subject": "Fwd: Reminder: renew your car insurance before 4 Apr 2027",
+   "body": "Can you check this one\n\n---------- Forwarded message ---------\nFrom: IFFCO Tokio <no-reply@mail.iffcotokio.co.in>\nDate: 5 Mar 2027\nSubject: Reminder: renew your car insurance before 4 Apr 2027\nTo: <me@example.com>\n\nप्रिय ग्राहक,\nDear Ms. R Testuser,\n\nThank you for choosing IFFCO Tokio. Your policy is approaching its renewal date. Details are below.\n\nPolicy Number\n\nAE/9254/0679786\n\nProduct\n\nCar Insurance\n\nVehicle\n\nKIA SELTOS\n\nRegistration No.\n\nSHJ 3 45678\n\nPolicy Expiry Date\n\n04-04-2027\n\nInsured Value\n\n₹ 7,20,000.00\n\nRenewal Premium (incl. GST)\n\nRs. 15,990.75\n\nAny claim in the current year may change the renewal premium.\n\nWarm regards,\nIFFCO Tokio",
+   "received": "2027-03-05T20:28:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-04-04",
+    "premium_minor": 1599075,
+    "currency": "INR",
+    "policy_last4": "9786",
+    "sum_insured_minor": 72000000,
+    "insurer": "IFFCO Tokio"
+   },
+   "tags": [
+    "html_flattened",
+    "hindi",
+    "forwarded"
+   ]
+  },
+  {
+   "id": "ins2_pos_093",
+   "positive": true,
+   "source": "IFFCO Tokio",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "iffco",
+    "tokio"
+   ],
+   "frm": "IFFCO Tokio <no-reply@comms.iffcotokio.co.in>",
+   "subject": "Renewal Notice for your IFFCO Tokio car insurance",
+   "body": "Dear Sir/Madam,\n\nThank you for choosing IFFCO Tokio. Your policy is approaching its renewal date. Details are below.\n\nPolicy Number:  MT6049121300\nProduct:  Car Insurance\nVehicle:  KIA SELTOS\nRegistration No.:  AUH 7 22334\nPolicy Expiry Date:  18-May-2027\nInsured Value:  11,50,000\nRenewal Premium (incl. GST):  Rs 33,500.50\n\nAny claim in the current year may change the renewal premium.\n\nYours faithfully,\nIFFCO Tokio\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2027-04-03T07:26:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-05-18",
+    "premium_minor": 3350050,
+    "currency": "INR",
+    "policy_last4": "1300",
+    "sum_insured_minor": 115000000,
+    "insurer": "IFFCO Tokio"
+   },
+   "tags": [
+    "label_rows"
+   ]
+  },
+  {
+   "id": "ins2_pos_094",
+   "positive": true,
+   "source": "Canara HSBC Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "canara hsbc",
+    "canara"
+   ],
+   "frm": "Canara HSBC Life <claims@mail.canarahsbclife.com>",
+   "subject": "Premium Due Reminder - Policy XXXXXXXXXXXX3923",
+   "body": "Dear Sir/Madam,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No. - MOT/9861/7673923\nPlan - Savings Plan\nPremium Mode - Quarterly\nDue Date - 31 May 2027\nPremium Amount - ₹ 37,642.00\nLast date to pay (grace period) - 30 June 2027\n\nPay via our website, app, UPI or auto debit.\n\nThanks & Regards,\nCanara HSBC Life",
+   "received": "2027-05-16T09:45:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_savings",
+    "renews_on": "2027-05-31",
+    "premium_minor": 3764200,
+    "currency": "INR",
+    "policy_last4": "3923",
+    "insurer": "Canara HSBC Life"
+   },
+   "tags": [
+    "life_due",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_095",
+   "positive": true,
+   "source": "Canara HSBC Life",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "canara hsbc",
+    "canara"
+   ],
+   "frm": "Canara HSBC Life <no-reply@notify.canarahsbclife.com>",
+   "subject": "Premium Due Reminder - Policy XXXXXXXXXXXX6276",
+   "body": "Dear Customer,\n\nThe premium for your policy is falling due. Kindly pay on time to keep the policy in force.\n\nPolicy No. : MOT/7909/5416276\nPlan : Money Back Policy\nPremium Mode : Monthly\nDue Date : 01-08-2027\nPremium Amount : ₹ 50,535/-\nLast date to pay (grace period) : 16-08-2027\n\nPay via our website, app, UPI or auto debit.\n\nSincerely,\nCanara HSBC Life",
+   "received": "2027-07-17T21:10:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "life_savings",
+    "renews_on": "2027-08-01",
+    "premium_minor": 5053500,
+    "currency": "INR",
+    "policy_last4": "6276",
+    "insurer": "Canara HSBC Life"
+   },
+   "tags": [
+    "life_due",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_096",
+   "positive": true,
+   "source": "ManipalCigna",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "manipalcigna",
+    "manipal cigna",
+    "cigna"
+   ],
+   "frm": "ManipalCigna <renewals@mail.manipalcigna.com>",
+   "subject": "Premium Receipt for Policy DM4906904179",
+   "body": "Hello Valued Customer,\n\nThank you. We have received your premium payment as below.\n\nReceipt No\tRCPT573877770\nPolicy Number\tDM4906904179\nDate of Payment\t09-Dec-2026\nAmount Received\t₹ 28,354.18\nPayment Mode\tNet Banking\n\nSincerely,\nManipalCigna\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2026-12-09T12:21:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "policy_kind": "health",
+    "paid_on": "2026-12-09",
+    "premium_minor": 2835418,
+    "currency": "INR",
+    "policy_last4": "4179",
+    "insurer": "ManipalCigna"
+   },
+   "tags": [
+    "receipt",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_pos_097",
+   "positive": true,
+   "source": "ManipalCigna",
+   "country": "IN",
+   "rare": false,
+   "insurer_aliases": [
+    "manipalcigna",
+    "manipal cigna",
+    "cigna"
+   ],
+   "frm": "ManipalCigna <customercare@mail.manipalcigna.com>",
+   "subject": "Action required: health insurance renewal",
+   "body": "Dear Sir/Madam,\n\nThank you for choosing ManipalCigna. Your policy is approaching its renewal date. Details are below.\n\nPolicy Number: AE/3479/9711672\nProduct: Health Insurance\nPolicy Expiry Date: 24-03-2027\nSum Insured: 25 Lakh\nRenewal Premium (incl. GST): ₹ 28,356.50\n\nRenew online in 2 minutes or call our helpline. Ignore if already paid.\n\nSincerely,\nManipalCigna\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2027-02-22T11:40:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "health",
+    "renews_on": "2027-03-24",
+    "premium_minor": 2835650,
+    "currency": "INR",
+    "policy_last4": "1672",
+    "sum_insured_minor": 250000000,
+    "insurer": "ManipalCigna"
+   },
+   "tags": [
+    "label_rows"
+   ]
+  },
+  {
+   "id": "ins2_pos_098",
+   "positive": true,
+   "source": "Zuno",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "zuno"
+   ],
+   "frm": "Zuno General Insurance <no-reply@comms.hizuno.com>",
+   "subject": "Renewal Notice for your Zuno motor insurance",
+   "body": "Dear Sir/Madam,\n\nYour motor insurance with us is due for renewal. Please renew before the expiry date to keep your cover continuous.\n\nPolicy Number\n\n1408-6233-66195\n\nProduct\n\nMotor Insurance\n\nVehicle\n\nKIA SELTOS\n\nRegistration No.\n\nDXB K 12345\n\nPolicy Expiry Date\n\n2027-06-24\n\nInsured Value\n\nRs.4,50,000.00\n\nRenewal Premium (incl. GST)\n\nINR 7,246.18\n\nTo avoid a break in cover, renew on or before the due date.\n\nRegards,\nZuno General Insurance",
+   "received": "2027-05-10T21:39:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-06-24",
+    "premium_minor": 724618,
+    "currency": "INR",
+    "policy_last4": "6195",
+    "sum_insured_minor": 45000000,
+    "insurer": "Zuno"
+   },
+   "tags": [
+    "html_flattened"
+   ]
+  },
+  {
+   "id": "ins2_pos_099",
+   "positive": true,
+   "source": "Zuno",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "zuno"
+   ],
+   "frm": "Zuno General Insurance <no-reply@hizuno.com>",
+   "subject": "Policy expiring soon - DM2588129892",
+   "body": "प्रिय ग्राहक,\nDear Sir/Madam,\n\nThis is a gentle reminder that your policy will expire on 27-Mar-2027.\n\nPolicy Number:  DM2588129892\nProduct:  Motor Policy\nVehicle:  TOYOTA LAND CRUISER\nRegistration No.:  DXB K 12345\nPolicy Expiry Date:  27-Mar-2027\nInsured Value:  ₹ 18,90,000/-\nRenewal Premium (incl. GST):  Rs 21,913.18\n\nRenew online in 2 minutes or call our helpline. Ignore if already paid.\n\nSincerely,\nZuno General Insurance\n\nThis is a system generated mail. Please do not reply. Insurance is the subject matter of solicitation. For grievances write to the grievance cell.",
+   "received": "2027-03-06T20:03:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "policy_kind": "motor",
+    "renews_on": "2027-03-27",
+    "premium_minor": 2191318,
+    "currency": "INR",
+    "policy_last4": "9892",
+    "sum_insured_minor": 189000000,
+    "insurer": "Zuno"
+   },
+   "tags": [
+    "label_rows",
+    "hindi"
+   ]
+  },
+  {
+   "id": "ins2_pos_100",
+   "positive": true,
+   "source": "Zuno",
+   "country": "IN",
+   "rare": true,
+   "insurer_aliases": [
+    "zuno"
+   ],
+   "frm": "Zuno General Insurance <alerts@mail.hizuno.com>",
+   "subject": "Claim approved - MC401848352",
+   "body": "Hello Valued Customer,\n\nYour claim has been approved.\n\nClaim Number: MC401848352\nPolicy Number: P/387715/88/2026/572690\nDate: 13-11-2026\nClaim Amount: Rs.31,967.00\n\nRegards,\nZuno General Insurance Claims Team",
+   "received": "2026-11-13T17:24:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "claim_status": "approved",
+    "claim_amount_minor": 3196700,
+    "insurer": "Zuno"
+   },
+   "tags": [
+    "claim",
+    "approved",
+    "plain"
+   ]
+  },
+  {
+   "id": "ins2_neg_001",
+   "positive": false,
+   "frm": "MetLife <claims@mail.metlife.ae>",
+   "subject": "Get AED 1 million cover at just AED 3/day",
+   "body": "Dear Sir / Madam,\n\nIntroducing our new plan with sum insured up to Dhs 250,000.00 and premium starting AED 12,133.75.\nBuy now and get 10% off. Offer valid till 5 Jan 2028.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2027-07-30T07:10:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_002",
+   "positive": false,
+   "frm": "ManipalCigna <no-reply@mail.manipalcigna.com>",
+   "subject": "Exclusive offer on health insurance",
+   "body": "Dear Mr. A Sample,\n\nIntroducing our new plan with sum insured up to INR 50,00,000.00 and premium starting ₹43,601.18.\nBuy now and get 10% off. Offer valid till 5 May 2027.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2027-04-18T18:05:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_003",
+   "positive": false,
+   "frm": "ICICI Lombard <alerts@mail.icicilombard.com>",
+   "subject": "Exclusive offer on health cover",
+   "body": "Dear Sir/Madam,\n\nIntroducing our new plan with sum insured up to Rs 5,00,000 and premium starting Rs 56,875.18.\nBuy now and get 10% off. Offer valid till 29 Sep 2027.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2027-02-08T21:38:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_004",
+   "positive": false,
+   "frm": "Union Insurance <alerts@unioninsurance.ae>",
+   "subject": "Exclusive offer on medical insurance",
+   "body": "Dear Mr. Test Person,\n\nIntroducing our new plan with sum insured up to 1,000,000.00 AED and premium starting AED 5,247.\nBuy now and get 10% off. Offer valid till 20 Jan 2028.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2027-12-22T11:59:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_005",
+   "positive": false,
+   "frm": "GIG Gulf <renewals@mail.gig-gulf.ae>",
+   "subject": "Exclusive offer on medical insurance",
+   "body": "Dear Mr. Test Person,\n\nIntroducing our new plan with sum insured up to 1,000,000.00 AED and premium starting Dhs. 8,620.\nBuy now and get 10% off. Offer valid till 17 Jan 2027.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2027-06-10T16:47:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_006",
+   "positive": false,
+   "frm": "Zuno General Insurance <claims@comms.hizuno.com>",
+   "subject": "New: top up your health cover",
+   "body": "Dear Ms. R Testuser,\n\nIntroducing our new plan with sum insured up to ₹25,00,000 and premium starting INR 15,397.50.\nBuy now and get 10% off. Offer valid till 2 Feb 2027.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2027-10-25T18:25:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_007",
+   "positive": false,
+   "frm": "Fidelity United <policy@mail.fidelityunited.ae>",
+   "subject": "Get AED 1 million cover at just AED 3/day",
+   "body": "Dear Customer,\n\nIntroducing our new plan with sum insured up to 250,000.00 AED and premium starting AED 5,555.50.\nBuy now and get 10% off. Offer valid till 1 Jul 2027.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2027-06-29T15:05:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_008",
+   "positive": false,
+   "frm": "Niva Bupa <donotreply@mail.nivabupa.com>",
+   "subject": "Get 1 Crore cover at just ₹20/day",
+   "body": "Dear Mr. A Sample,\n\nIntroducing our new plan with sum insured up to Rs. 5,00,000.00 and premium starting ₹ 39,070.00.\nBuy now and get 10% off. Offer valid till 27 Jan 2027.\nT&C apply. Insurance is the subject matter of solicitation.",
+   "received": "2026-12-07T09:47:00+04:00",
+   "neg_class": "promo",
+   "expect": null,
+   "tags": [
+    "promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_009",
+   "positive": false,
+   "frm": "Union Insurance <policy@notify.unioninsurance.ae>",
+   "subject": "Your Motor Policy quote QT85224483 is ready",
+   "body": "Thanks for requesting a quote.\nQuote reference: QT85224483\nPremium: Dhs. 909\nInsured value: AED 175,000\nQuote valid until 01/12/2026. Buy now to get covered.",
+   "received": "2027-11-07T19:23:00+04:00",
+   "neg_class": "quote",
+   "expect": null,
+   "tags": [
+    "quote"
+   ]
+  },
+  {
+   "id": "ins2_neg_010",
+   "positive": false,
+   "frm": "HDFC ERGO <policy@hdfcergo.com>",
+   "subject": "Your motor insurance quote QT71728995 is ready",
+   "body": "Thanks for requesting a quote.\nQuote reference: QT71728995\nPremium: Rs. 7,082.75\nInsured value: ₹11,50,000\nQuote valid until 08/07/2027. Buy now to get covered.",
+   "received": "2027-02-26T15:04:00+04:00",
+   "neg_class": "quote",
+   "expect": null,
+   "tags": [
+    "quote"
+   ]
+  },
+  {
+   "id": "ins2_neg_011",
+   "positive": false,
+   "frm": "Dubai Insurance <renewals@comms.dubins.ae>",
+   "subject": "Your car insurance quote QT73696834 is ready",
+   "body": "Thanks for requesting a quote.\nQuote reference: QT73696834\nPremium: 5,080.25 AED\nInsured value: 175,000.00 AED\nQuote valid until 16/02/2027. Buy now to get covered.",
+   "received": "2027-11-05T09:40:00+04:00",
+   "neg_class": "quote",
+   "expect": null,
+   "tags": [
+    "quote"
+   ]
+  },
+  {
+   "id": "ins2_neg_012",
+   "positive": false,
+   "frm": "Al Sagr National Insurance <service@mail.alsagrins.ae>",
+   "subject": "Your car insurance quote QT14060365 is ready",
+   "body": "Thanks for requesting a quote.\nQuote reference: QT14060365\nPremium: Dhs 3,318.00\nInsured value: AED 120,000.00\nQuote valid until 24/10/2027. Buy now to get covered.",
+   "received": "2027-03-12T11:54:00+04:00",
+   "neg_class": "quote",
+   "expect": null,
+   "tags": [
+    "quote"
+   ]
+  },
+  {
+   "id": "ins2_neg_013",
+   "positive": false,
+   "frm": "ADNIC <policy@comms.adnic.ae>",
+   "subject": "Your motor insurance quote QT19322009 is ready",
+   "body": "Thanks for requesting a quote.\nQuote reference: QT19322009\nPremium: AED4731.00\nInsured value: AED 120,000.00\nQuote valid until 31/03/2027. Buy now to get covered.",
+   "received": "2028-01-05T14:21:00+04:00",
+   "neg_class": "quote",
+   "expect": null,
+   "tags": [
+    "quote"
+   ]
+  },
+  {
+   "id": "ins2_neg_014",
+   "positive": false,
+   "frm": "Orient Insurance <claims@insuranceuae.com>",
+   "subject": "Health tips for the winter",
+   "body": "Stay healthy this season.\nRead: 5 ways to lower your premium\nWebinar on retirement planning on 18 May 2027.\nUnsubscribe",
+   "received": "2027-04-29T21:16:00+04:00",
+   "neg_class": "newsletter",
+   "expect": null,
+   "tags": [
+    "newsletter"
+   ]
+  },
+  {
+   "id": "ins2_neg_015",
+   "positive": false,
+   "frm": "Zuno General Insurance <policy@mail.hizuno.com>",
+   "subject": "Monthly insights from Zuno",
+   "body": "Stay healthy this season.\nRead: 5 ways to lower your premium\nWebinar on retirement planning on 14 June 2027.\nUnsubscribe",
+   "received": "2026-12-21T20:08:00+04:00",
+   "neg_class": "newsletter",
+   "expect": null,
+   "tags": [
+    "newsletter"
+   ]
+  },
+  {
+   "id": "ins2_neg_016",
+   "positive": false,
+   "frm": "Bandhan Life <renewals@notify.bandhanlife.com>",
+   "subject": "Health tips for the winter",
+   "body": "Stay healthy this season.\nRead: 5 ways to lower your premium\nWebinar on retirement planning on 23 January 2027.\nUnsubscribe",
+   "received": "2027-09-13T14:58:00+04:00",
+   "neg_class": "newsletter",
+   "expect": null,
+   "tags": [
+    "newsletter"
+   ]
+  },
+  {
+   "id": "ins2_neg_017",
+   "positive": false,
+   "frm": "Tata AIG <service@mail.tataaig.com>",
+   "subject": "Monthly insights from Tata AIG",
+   "body": "Stay healthy this season.\nRead: 5 ways to lower your premium\nWebinar on retirement planning on 16 October 2027.\nUnsubscribe",
+   "received": "2027-06-07T18:52:00+04:00",
+   "neg_class": "newsletter",
+   "expect": null,
+   "tags": [
+    "newsletter"
+   ]
+  },
+  {
+   "id": "ins2_neg_018",
+   "positive": false,
+   "frm": "Emirates NBD <cards@emiratesnbd.com>",
+   "subject": "Complimentary travel insurance on your credit card",
+   "body": "Your card comes with free travel insurance up to USD 500,000 and purchase protection.\nActivate before your next trip. Policy wording on our website.",
+   "received": "2027-09-13T07:13:00+04:00",
+   "neg_class": "card_insurance_ad",
+   "expect": null,
+   "tags": [
+    "card_insurance_ad"
+   ]
+  },
+  {
+   "id": "ins2_neg_019",
+   "positive": false,
+   "frm": "HDFC Bank <cards@hdfcbank.net>",
+   "subject": "Complimentary travel insurance on your credit card",
+   "body": "Your card comes with free travel insurance up to USD 500,000 and purchase protection.\nActivate before your next trip. Policy wording on our website.",
+   "received": "2027-12-15T18:06:00+04:00",
+   "neg_class": "card_insurance_ad",
+   "expect": null,
+   "tags": [
+    "card_insurance_ad"
+   ]
+  },
+  {
+   "id": "ins2_neg_020",
+   "positive": false,
+   "frm": "FAB <cards@bankfab.com>",
+   "subject": "Complimentary travel insurance on your credit card",
+   "body": "Your card comes with free travel insurance up to USD 500,000 and purchase protection.\nActivate before your next trip. Policy wording on our website.",
+   "received": "2027-05-04T08:49:00+04:00",
+   "neg_class": "card_insurance_ad",
+   "expect": null,
+   "tags": [
+    "card_insurance_ad"
+   ]
+  },
+  {
+   "id": "ins2_neg_021",
+   "positive": false,
+   "frm": "ICICI Bank <cards@icicibank.com>",
+   "subject": "Complimentary travel insurance on your credit card",
+   "body": "Your card comes with free travel insurance up to USD 500,000 and purchase protection.\nActivate before your next trip. Policy wording on our website.",
+   "received": "2027-03-02T17:59:00+04:00",
+   "neg_class": "card_insurance_ad",
+   "expect": null,
+   "tags": [
+    "card_insurance_ad"
+   ]
+  },
+  {
+   "id": "ins2_neg_022",
+   "positive": false,
+   "frm": "HDFC Bank <loans@hdfcbank.net>",
+   "subject": "Pre-approved personal loan of Rs. 5,00,000",
+   "body": "Get instant disbursal. Loan protection insurance available. EMI starting Rs. 9,999.",
+   "received": "2027-09-06T12:05:00+04:00",
+   "neg_class": "loan_offer",
+   "expect": null,
+   "tags": [
+    "loan_offer"
+   ]
+  },
+  {
+   "id": "ins2_neg_023",
+   "positive": false,
+   "frm": "LIC of India <noreply@mail.licindia.in>",
+   "subject": "Survival benefit payout for policy XXXXX1319",
+   "body": "Dear Policyholder,\n\nWe are happy to inform you that the survival benefit of ₹ 91,422/- under policy no. 464091319 has been credited to your bank account on 17/07/2027.\nYour policy continues in force. Next premium due as per schedule.",
+   "received": "2026-12-09T12:17:00+04:00",
+   "neg_class": "survival_benefit",
+   "expect": null,
+   "tags": [
+    "survival_benefit"
+   ]
+  },
+  {
+   "id": "ins2_neg_024",
+   "positive": false,
+   "frm": "HDFC Life <alerts@comms.hdfclife.com>",
+   "subject": "Survival benefit payout for policy XXXXXXXXXXXX3928",
+   "body": "Dear Ms. R Testuser,\n\nWe are happy to inform you that the survival benefit of Rs 57,577 under policy no. MOT/1793/2933928 has been credited to your bank account on 03/03/2027.\nYour policy continues in force. Next premium due as per schedule.",
+   "received": "2027-02-27T18:20:00+04:00",
+   "neg_class": "survival_benefit",
+   "expect": null,
+   "tags": [
+    "survival_benefit"
+   ]
+  },
+  {
+   "id": "ins2_neg_025",
+   "positive": false,
+   "frm": "SBI Life <renewals@mail.sbilife.co.in>",
+   "subject": "Survival benefit payout for policy XXXXXXXX2974",
+   "body": "Dear Customer,\n\nWe are happy to inform you that the survival benefit of ₹ 1,42,975/- under policy no. DM3563692974 has been credited to your bank account on 17/10/2027.\nYour policy continues in force. Next premium due as per schedule.",
+   "received": "2027-04-27T13:53:00+04:00",
+   "neg_class": "survival_benefit",
+   "expect": null,
+   "tags": [
+    "survival_benefit"
+   ]
+  },
+  {
+   "id": "ins2_neg_026",
+   "positive": false,
+   "frm": "Shriram Life <alerts@comms.shriramlife.com>",
+   "subject": "Survival benefit payout for policy XXXXXXXXXXXXXXXXXXX7421",
+   "body": "Dear Ms. R Testuser,\n\nWe are happy to inform you that the survival benefit of INR 108064.00 under policy no. P/179948/48/2026/387421 has been credited to your bank account on 18/05/2027.\nYour policy continues in force. Next premium due as per schedule.",
+   "received": "2027-04-02T07:20:00+04:00",
+   "neg_class": "survival_benefit",
+   "expect": null,
+   "tags": [
+    "survival_benefit"
+   ]
+  },
+  {
+   "id": "ins2_neg_027",
+   "positive": false,
+   "frm": "Care Health <renewals@comms.careinsurance.com>",
+   "subject": "e-Mandate registration successful",
+   "body": "Your auto debit mandate for policy 239724129635 has been registered with your bank. Maximum amount INR 52,381.00. Frequency: as and when presented.",
+   "received": "2027-03-25T14:19:00+04:00",
+   "neg_class": "mandate_confirmation",
+   "expect": null,
+   "tags": [
+    "mandate_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_028",
+   "positive": false,
+   "frm": "Union Insurance <customercare@unioninsurance.ae>",
+   "subject": "Auto debit set up for your premium",
+   "body": "Your auto debit mandate for policy P/019513/80/2026/236939 has been registered with your bank. Maximum amount AED 26,926.50. Frequency: as and when presented.",
+   "received": "2027-01-12T09:51:00+04:00",
+   "neg_class": "mandate_confirmation",
+   "expect": null,
+   "tags": [
+    "mandate_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_029",
+   "positive": false,
+   "frm": "Al Wathba National Insurance Co. <donotreply@awnic.com>",
+   "subject": "e-Mandate registration successful",
+   "body": "Your auto debit mandate for policy 330868369210 has been registered with your bank. Maximum amount Dhs 18,665.50. Frequency: as and when presented.",
+   "received": "2027-02-14T13:38:00+04:00",
+   "neg_class": "mandate_confirmation",
+   "expect": null,
+   "tags": [
+    "mandate_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_030",
+   "positive": false,
+   "frm": "Bajaj Allianz <donotreply@bajajallianz.co.in>",
+   "subject": "e-Mandate registration successful",
+   "body": "Your auto debit mandate for policy 2093-6600-95651 has been registered with your bank. Maximum amount Rs.57,487.50. Frequency: as and when presented.",
+   "received": "2027-09-02T12:47:00+04:00",
+   "neg_class": "mandate_confirmation",
+   "expect": null,
+   "tags": [
+    "mandate_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_031",
+   "positive": false,
+   "frm": "SBI Life <policy@comms.sbilife.co.in>",
+   "subject": "Service request 906831464 registered",
+   "body": "We have received your request for nominee update for policy MT8917030399. It will be completed within 7 working days.",
+   "received": "2027-11-07T12:28:00+04:00",
+   "neg_class": "request_confirmation",
+   "expect": null,
+   "tags": [
+    "request_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_032",
+   "positive": false,
+   "frm": "Salama <customercare@mail.salama.ae>",
+   "subject": "Service request 056883088 registered",
+   "body": "We have received your request for change of address for policy P/745072/46/2026/550899. It will be completed within 7 working days.",
+   "received": "2027-07-10T13:18:00+04:00",
+   "neg_class": "request_confirmation",
+   "expect": null,
+   "tags": [
+    "request_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_033",
+   "positive": false,
+   "frm": "Bajaj Allianz <claims@mail.bajajallianz.co.in>",
+   "subject": "Service request 200398978 registered",
+   "body": "We have received your request for email id update for policy TP6992489278. It will be completed within 7 working days.",
+   "received": "2027-02-15T20:58:00+04:00",
+   "neg_class": "request_confirmation",
+   "expect": null,
+   "tags": [
+    "request_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_034",
+   "positive": false,
+   "frm": "Al Wathba National Insurance Co. <donotreply@awnic.com>",
+   "subject": "Service request 663653746 registered",
+   "body": "We have received your request for email id update for policy DM0659428176. It will be completed within 7 working days.",
+   "received": "2027-07-09T17:23:00+04:00",
+   "neg_class": "request_confirmation",
+   "expect": null,
+   "tags": [
+    "request_confirmation"
+   ]
+  },
+  {
+   "id": "ins2_neg_035",
+   "positive": false,
+   "frm": "Zurich International Life <donotreply@mail.zurich.ae>",
+   "subject": "Annual policy statement for FY 2025-26",
+   "body": "Policy No: P/739839/28/2026/236047\nFund value as on 31/03/2026: AED 882,897.00\nTotal premium paid to date: AED 386,565.00\nThis statement is for information only.",
+   "received": "2027-11-13T11:40:00+04:00",
+   "neg_class": "status_report",
+   "expect": null,
+   "tags": [
+    "status_report"
+   ]
+  },
+  {
+   "id": "ins2_neg_036",
+   "positive": false,
+   "frm": "LIC of India <donotreply@mail.licindia.in>",
+   "subject": "Annual policy statement for FY 2025-26",
+   "body": "Policy No: 048172519\nFund value as on 31/03/2026: ₹ 7,20,315/-\nTotal premium paid to date: INR 2,81,396.00\nThis statement is for information only.",
+   "received": "2028-01-02T14:43:00+04:00",
+   "neg_class": "status_report",
+   "expect": null,
+   "tags": [
+    "status_report"
+   ]
+  },
+  {
+   "id": "ins2_neg_037",
+   "positive": false,
+   "frm": "HDFC Life <renewals@hdfclife.com>",
+   "subject": "Annual policy statement for FY 2025-26",
+   "body": "Policy No: 148071424388\nFund value as on 31/03/2026: INR 849029.00\nTotal premium paid to date: ₹2,58,149\nThis statement is for information only.",
+   "received": "2027-12-23T10:57:00+04:00",
+   "neg_class": "status_report",
+   "expect": null,
+   "tags": [
+    "status_report"
+   ]
+  },
+  {
+   "id": "ins2_neg_038",
+   "positive": false,
+   "frm": "Niva Bupa <alerts@mail.nivabupa.com>",
+   "subject": "Premium paid certificate for income tax (80D)",
+   "body": "Please find attached the premium certificate for FY 2025-26 for policy TP1102837631. Total premium paid during the year Rs. 56,425.00.",
+   "received": "2027-07-07T15:45:00+04:00",
+   "neg_class": "tax_certificate",
+   "expect": null,
+   "tags": [
+    "tax_certificate"
+   ]
+  },
+  {
+   "id": "ins2_neg_039",
+   "positive": false,
+   "frm": "ManipalCigna <claims@manipalcigna.com>",
+   "subject": "Premium paid certificate for income tax (80D)",
+   "body": "Please find attached the premium certificate for FY 2025-26 for policy HC8069608673. Total premium paid during the year ₹ 32,740/-.",
+   "received": "2027-08-04T08:07:00+04:00",
+   "neg_class": "tax_certificate",
+   "expect": null,
+   "tags": [
+    "tax_certificate"
+   ]
+  },
+  {
+   "id": "ins2_neg_040",
+   "positive": false,
+   "frm": "HDFC ERGO <noreply@notify.hdfcergo.com>",
+   "subject": "Premium paid certificate for income tax (80D)",
+   "body": "Please find attached the premium certificate for FY 2025-26 for policy 7973-1067-88653. Total premium paid during the year Rs. 24,934.25.",
+   "received": "2027-01-03T20:02:00+04:00",
+   "neg_class": "tax_certificate",
+   "expect": null,
+   "tags": [
+    "tax_certificate"
+   ]
+  },
+  {
+   "id": "ins2_neg_041",
+   "positive": false,
+   "frm": "Shriram Life <customercare@shriramlife.com>",
+   "subject": "Your one time password",
+   "body": "OTP for login to your policy account is 029717. Valid for 10 minutes. Do not share.",
+   "received": "2027-07-19T18:40:00+04:00",
+   "neg_class": "otp",
+   "expect": null,
+   "tags": [
+    "otp"
+   ]
+  },
+  {
+   "id": "ins2_neg_042",
+   "positive": false,
+   "frm": "MetLife <claims@mail.metlife.ae>",
+   "subject": "Your one time password",
+   "body": "OTP for login to your policy account is 308162. Valid for 10 minutes. Do not share.",
+   "received": "2027-08-16T16:05:00+04:00",
+   "neg_class": "otp",
+   "expect": null,
+   "tags": [
+    "otp"
+   ]
+  },
+  {
+   "id": "ins2_neg_043",
+   "positive": false,
+   "frm": "Takaful Emarat <noreply@mail.takafulemarat.com>",
+   "subject": "Your one time password",
+   "body": "OTP for login to your policy account is 084473. Valid for 10 minutes. Do not share.",
+   "received": "2027-10-15T14:03:00+04:00",
+   "neg_class": "otp",
+   "expect": null,
+   "tags": [
+    "otp"
+   ]
+  },
+  {
+   "id": "ins2_neg_044",
+   "positive": false,
+   "frm": "RAK Insurance <claims@comms.rakinsurance.com>",
+   "subject": "How was your claim experience?",
+   "body": "Your claim CLM/2026/955090 was closed recently. Please rate us on a scale of 1 to 10. It takes 30 seconds.",
+   "received": "2027-06-28T15:38:00+04:00",
+   "neg_class": "survey",
+   "expect": null,
+   "tags": [
+    "survey"
+   ]
+  },
+  {
+   "id": "ins2_neg_045",
+   "positive": false,
+   "frm": "Magma HDI General Insurance <alerts@magmahdi.com>",
+   "subject": "How was your claim experience?",
+   "body": "Your claim CLM/2026/340439 was closed recently. Please rate us on a scale of 1 to 10. It takes 30 seconds.",
+   "received": "2027-09-02T19:25:00+04:00",
+   "neg_class": "survey",
+   "expect": null,
+   "tags": [
+    "survey"
+   ]
+  },
+  {
+   "id": "ins2_neg_046",
+   "positive": false,
+   "frm": "Digit <donotreply@godigit.com>",
+   "subject": "How was your claim experience?",
+   "body": "Your claim CLM/2026/479314 was closed recently. Please rate us on a scale of 1 to 10. It takes 30 seconds.",
+   "received": "2027-02-28T18:20:00+04:00",
+   "neg_class": "survey",
+   "expect": null,
+   "tags": [
+    "survey"
+   ]
+  },
+  {
+   "id": "ins2_neg_047",
+   "positive": false,
+   "frm": "Bajaj Allianz <policy@comms.bajajallianz.co.in>",
+   "subject": "Your proposal is pending documents",
+   "body": "Proposal No: PR12060300\nWe need your medical reports to complete underwriting. Your policy will be issued once we receive them.",
+   "received": "2027-08-01T11:56:00+04:00",
+   "neg_class": "proposal_pending",
+   "expect": null,
+   "tags": [
+    "proposal_pending"
+   ]
+  },
+  {
+   "id": "ins2_neg_048",
+   "positive": false,
+   "frm": "Universal Sompo <donotreply@notify.universalsompo.com>",
+   "subject": "Your proposal is pending documents",
+   "body": "Proposal No: PR17844246\nWe need your medical reports to complete underwriting. Your policy will be issued once we receive them.",
+   "received": "2027-03-24T19:05:00+04:00",
+   "neg_class": "proposal_pending",
+   "expect": null,
+   "tags": [
+    "proposal_pending"
+   ]
+  },
+  {
+   "id": "ins2_neg_049",
+   "positive": false,
+   "frm": "Union Insurance <no-reply@unioninsurance.ae>",
+   "subject": "Your proposal is pending documents",
+   "body": "Proposal No: PR76157587\nWe need your medical reports to complete underwriting. Your policy will be issued once we receive them.",
+   "received": "2027-07-18T07:24:00+04:00",
+   "neg_class": "proposal_pending",
+   "expect": null,
+   "tags": [
+    "proposal_pending"
+   ]
+  },
+  {
+   "id": "ins2_neg_050",
+   "positive": false,
+   "frm": "Emirates <offers@emirates.email>",
+   "subject": "Travel with peace of mind",
+   "body": "Add travel insurance to your booking from AED 49. Cover for medical expenses and cancellation.",
+   "received": "2027-02-04T20:47:00+04:00",
+   "neg_class": "airline_promo",
+   "expect": null,
+   "tags": [
+    "airline_promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_051",
+   "positive": false,
+   "frm": "Policybazaar <offers@policybazaar.com>",
+   "subject": "Health insurance premiums are rising - lock in today",
+   "body": "Compare 50+ plans. Sum insured 10 Lakh from Rs 650/month. Talk to an advisor.",
+   "received": "2026-12-29T11:26:00+04:00",
+   "neg_class": "aggregator_promo",
+   "expect": null,
+   "tags": [
+    "aggregator_promo"
+   ]
+  },
+  {
+   "id": "ins2_neg_052",
+   "positive": false,
+   "frm": "InsuranceMarket.ae <hello@insurancemarket.ae>",
+   "subject": "Is your car insurance up for renewal?",
+   "body": "Compare quotes from 20 insurers and save up to 40%. Get a quote in 2 minutes.",
+   "received": "2026-12-23T16:54:00+04:00",
+   "neg_class": "aggregator_promo",
+   "expect": null,
+   "tags": [
+    "aggregator_promo"
+   ]
+  }
+ ]
+}
