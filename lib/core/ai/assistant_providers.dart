@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/home_currency_providers.dart' show homeMoneyProvider;
 import '../../data/investing_service.dart';
 import '../../data/benefits_providers.dart';
 import '../../data/providers.dart';
@@ -12,6 +13,7 @@ import '../engine/investing.dart';
 import '../engine/recurring_plan.dart';
 import '../engine/sms_parser.dart';
 import '../entitlement/entitlement.dart';
+import '../utils/app_clock.dart';
 import '../source/payment_source_provider.dart';
 import 'ai_providers.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
@@ -22,6 +24,7 @@ import 'ask_history.dart';
 import 'ai_review_providers.dart';
 import 'assistant_services.dart';
 import 'assistant_tools.dart';
+import 'assistant_wealth_providers.dart';
 
 /// The real [AssistantServices]: reads and writes through the same providers
 /// and services the screens use, so a change shows up everywhere at once.
@@ -395,6 +398,10 @@ class AssistantChatController extends Notifier<AssistantChat> {
       services: ref.read(assistantServicesProvider),
       memory: ref.read(aiMemoryProvider),
       mail: ref.read(assistantMailProvider),
+      // Totals in the home currency; cars, deposits, bonds and policies
+      // for "when does my FD mature?" (#584).
+      money: ref.read(homeMoneyProvider),
+      wealth: ref.read(assistantWealthProvider),
     ),
   );
 
@@ -428,6 +435,9 @@ class AssistantChatController extends Notifier<AssistantChat> {
     try {
       turn = await _assistant().ask(
         t,
+        // The app's clock, so answers count days from the same "today" the
+        // screens use (Wealth, Upcoming, the start screen) (#584).
+        now: AppClock.now(),
         onStep: (s) {
           if (!ref.mounted || !state.busy || turnId != _turn) return;
           if (current != null && current != s && !done.contains(current)) {

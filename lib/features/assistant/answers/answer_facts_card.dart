@@ -114,6 +114,7 @@ class AnswerFactsCard extends StatelessWidget {
                         AnswerAmountBox(
                           child: AmountText(
                             f.amountMinor! / 100,
+                            currency: card.currency,
                             size: f.strong ? 18 : 16,
                             decimals: dec,
                             animate: false,
