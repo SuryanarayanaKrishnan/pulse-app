@@ -13,8 +13,12 @@ import '../../core/utils/app_clock.dart';
 import '../../core/utils/money.dart';
 import '../../core/utils/money_format.dart';
 import '../../data/local/holding_store.dart';
+import '../../data/local/reminder_ledger.dart';
 import '../../data/local/reminders.dart';
 import '../../data/providers.dart';
+
+/// The [ReminderLedger] group deposits are kept under.
+const depositLedgerGroup = 'fd';
 
 /// Days before maturity that a reminder fires.
 const depositReminderDays = [7, 1];
@@ -87,12 +91,15 @@ class DepositService {
   DepositService({
     required this.store,
     Reminders? reminders,
+    ReminderLedger? ledger,
     DateTime Function()? clock,
   }) : reminders = reminders ?? const NoopReminders(),
+       ledger = ledger ?? MemoryReminderLedger(),
        _clock = clock ?? AppClock.now;
 
   final HoldingStore store;
   final Reminders reminders;
+  final ReminderLedger ledger;
   final DateTime Function() _clock;
 
   CalDate get today => toDubaiDate(_clock());
@@ -156,9 +163,14 @@ class DepositService {
     );
   }
 
+  /// Marks the delete, cancels the reminders, then deletes the row (#600):
+  /// killed anywhere in between, the next app start finishes the delete and
+  /// leaves no reminder behind ([rescheduleAll]).
   Future<void> delete(String id) async {
-    await store.deleteHolding(id);
+    await ledger.mark(depositLedgerGroup, id, LedgerMark.deleting);
     await cancelReminders(id);
+    await store.deleteHolding(id);
+    await ledger.drop(depositLedgerGroup, id);
   }
 
   Future<void> cancelReminders(String id) async {
@@ -167,7 +179,10 @@ class DepositService {
     }
   }
 
-  Future<void> _schedule(ManualHolding h) async {
+  Future<void> _schedule(ManualHolding h, {bool mark = true}) async {
+    if (mark) {
+      await ledger.mark(depositLedgerGroup, h.id, LedgerMark.scheduled);
+    }
     await cancelReminders(h.id);
     final m = h.deposit;
     if (m == null) return;
@@ -188,10 +203,20 @@ class DepositService {
     }
   }
 
-  /// Re-registers every deposit's reminders; safe on each app open.
+  /// Re-registers every deposit's reminders; safe on each app open. First
+  /// clears the reminders of deposits that are gone and finishes a delete
+  /// that was cut off ([sweepReminderLedger]).
   Future<void> rescheduleAll() async {
-    for (final h in await store.holdings(kind: DepositMeta.kind)) {
-      await _schedule(h);
+    final rows = await store.holdings(kind: DepositMeta.kind);
+    final live = await sweepReminderLedger(
+      ledger: ledger,
+      group: depositLedgerGroup,
+      live: {for (final h in rows) h.id},
+      cancel: cancelReminders,
+      finishDelete: store.deleteHolding,
+    );
+    for (final h in rows) {
+      if (live.contains(h.id)) await _schedule(h, mark: false);
     }
   }
 }
@@ -200,10 +225,12 @@ class DepositService {
 Future<void> rescheduleDepositReminders(
   HoldingStore store,
   Reminders reminders, {
+  ReminderLedger? ledger,
   DateTime Function()? clock,
 }) => DepositService(
   store: store,
   reminders: reminders,
+  ledger: ledger,
   clock: clock,
 ).rescheduleAll();
 
@@ -240,6 +267,7 @@ final depositServiceProvider = Provider<DepositService>(
   (ref) => DepositService(
     store: ref.watch(holdingStoreProvider),
     reminders: ref.watch(remindersProvider),
+    ledger: ref.watch(reminderLedgerProvider),
   ),
 );
 

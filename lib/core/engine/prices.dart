@@ -24,6 +24,18 @@ class PriceQuote {
   final DateTime fetchedAt;
 }
 
+/// How long a saved quote counts as current. A rate the phone got longer
+/// ago than this (days offline, say) converts amounts as "about" (#606).
+const quoteFreshFor = Duration(hours: 24);
+
+/// True when [q] is a live quote that the phone got no more than
+/// [quoteFreshFor] before [now]. A stale, bundled or missing quote, or one
+/// saved days ago, is approximate.
+bool isFreshQuote(PriceQuote? q, DateTime now) =>
+    q != null &&
+    q.status == 'live' &&
+    now.toUtc().difference(q.fetchedAt.toUtc()) <= quoteFreshFor;
+
 /// Where a [PriceBook] came from, for the "updated X ago" line.
 enum PriceOrigin { fetched, cached, bundled }
 
