@@ -1,0 +1,190 @@
+{
+ "payday": 25,
+ "tabMonth": "2026-11-01",
+ "tabPlanned": 1170000,
+ "tabSpent": 912965,
+ "homePlanned": 1170000,
+ "homeSpent": 912965,
+ "overviewPlanned": 11700.0,
+ "overviewSpent": 9129.65,
+ "safeBudgetLeft": 2570.35,
+ "cashSpendThisMonth": 9318.65,
+ "cashBalance": 67150.0,
+ "transactions": [
+  "bf242815a7fe4ff7e1238f3c2adbc9c6|Carrefour|214.5|groceries|2026-12-20T08:00:00.000Z",
+  "0ed26c76f6fb2d0d7a480e5beca034b6|Talabat|67.0|dining|2026-12-19T09:14:00.000Z",
+  "75b122b8c1bfa3bca80738c6285fc785|Careem|38.0|transport|2026-12-19T08:37:00.000Z",
+  "fd63cb6284c34369065fc575b3b3f9c1|Amazon.ae|183.59|shopping|2026-12-18T09:51:00.000Z",
+  "702f6e319826e77de515ce231403c5b1|Karak stall|12.0|dining|2026-12-17T08:00:00.000Z",
+  "3b3e5ff2cbeb4d46cb11a1a464998ac5|Hotel Lisboa|905.1|shopping|2026-12-16T10:28:00.000Z",
+  "ebb4076d0eb3d6b3da37df53380eb93f|Pharmacy|85.0|health|2026-12-15T08:00:00.000Z",
+  "30caebd9b81db75dc6e3e4033418c389|du|349.0|utilities|2026-12-14T11:42:00.000Z",
+  "b834b3547c1883f8e7c465852876692d|Flipkart|108.21|shopping|2026-12-14T11:05:00.000Z",
+  "19ba5810133e31897948f77b6b05264d|Noon|189.0|shopping|2026-12-13T12:19:00.000Z",
+  "6488e6f4c1dfa47666f0a16b1d0de1d9|Card payment|1500.0|cc_payment|2026-12-12T08:00:00.000Z",
+  "d970a8946e88bab7c58116a9dd22cd7f|Spinneys|146.25|groceries|2026-12-11T12:56:00.000Z",
+  "split_seed-cleaning|Cleaning|80.0|other|2026-12-07T08:00:00.000Z",
+  "71a2fd7e01276424a778a6d450fb4118|DEWA|410.0|utilities|2026-12-06T13:33:00.000Z",
+  "39633650ce34a60f703f561dfb85040d|Rent|6500.0|rent|2026-12-02T14:10:00.000Z",
+  "cb21deac7a4806e7199efbbce6cb4f87|Pet Store|220.0|c_2fead711430fa4485a4cc3a281eed4fc|2026-11-30T14:47:00.000Z",
+  "e2579d91ead7917600b7d841027462c9|Zuma|380.0|dining|2026-11-17T15:24:00.000Z",
+  "0c64aaabe5450166beaa075b894308df|Lulu|276.0|groceries|2026-11-14T16:01:00.000Z"
+ ],
+ "cards": [
+  "Cashback|4821|3190.0",
+  "Cashback Credit Card|1093|1240.0",
+  "Card|7710|640.0"
+ ],
+ "assets": [
+  "Example Bank ••3310|14800.0",
+  "Example Bank ••9902|52000.0",
+  "Wallet cash|350.0",
+  "Gold coins|18500.0",
+  "Index fund|42300.0",
+  "Bank deposit|30000.0",
+  "Studio flat|650000.0",
+  "Watch|4200.0",
+  "Bangle|10271.25",
+  "Chain|2988.0",
+  "Example Flexi Cap Fund|3872.94",
+  "Car loan|38000.0",
+  "Personal loan|9000.0",
+  "Everyday|3190.0",
+  "SIB Cashback Credit Card|1240.0",
+  "Tabby Card|640.0"
+ ],
+ "netWorth": 777212.19,
+ "splits": [
+  "Flat 1204|3|Internet:389.0,Cleaning:240.0"
+ ],
+ "txDetail": [
+  "bf242815a7fe4ff7e1238f3c2adbc9c6|214.50|AED|sms|1b03b767feef24d2e2c3e8bc0b393442|Mashreq ••4821|null|null|null|0.00|false|null|null|false",
+  "0ed26c76f6fb2d0d7a480e5beca034b6|67.00|AED|sms|994b3e282c7727af064850f2abba6c1e|Tabby ••7710|null|null|null|0.00|false|null|null|false",
+  "75b122b8c1bfa3bca80738c6285fc785|38.00|AED|email|a1a5fef945bc3900880bd1b1867301a8|SIB ••1093|null|null|null|0.00|false|null|null|false",
+  "fd63cb6284c34369065fc575b3b3f9c1|183.59|AED|email|1b03b767feef24d2e2c3e8bc0b393442|Mashreq ••4821|USD|49.99|true|0.00|false|null|null|false",
+  "702f6e319826e77de515ce231403c5b1|12.00|AED|manual|eaaa610896f9bce8557bc081f2154751|Wallet cash|null|null|null|0.00|false|with the team, paid cash|null|false",
+  "3b3e5ff2cbeb4d46cb11a1a464998ac5|905.10|AED|sms|a1a5fef945bc3900880bd1b1867301a8|SIB ••1093|EUR|210.0|true|0.00|false|null|null|false",
+  "ebb4076d0eb3d6b3da37df53380eb93f|85.00|AED|manual|1796a8105a5d044e10226257aba12b9d|Example Bank ••3310|null|null|null|0.00|false|null|null|false",
+  "30caebd9b81db75dc6e3e4033418c389|349.00|AED|sms|a1a5fef945bc3900880bd1b1867301a8|SIB ••1093|null|null|null|0.00|false|null|null|false",
+  "b834b3547c1883f8e7c465852876692d|108.21|AED|email|1b03b767feef24d2e2c3e8bc0b393442|Mashreq ••4821|INR|2499.0|true|0.00|false|null|null|false",
+  "19ba5810133e31897948f77b6b05264d|189.00|AED|email|994b3e282c7727af064850f2abba6c1e|Tabby ••7710|null|null|null|0.00|true|null|null|false",
+  "6488e6f4c1dfa47666f0a16b1d0de1d9|1500.00|AED|manual|1b03b767feef24d2e2c3e8bc0b393442|Mashreq ••4821|null|null|null|0.00|false|null|card_bill|false",
+  "d970a8946e88bab7c58116a9dd22cd7f|146.25|AED|sms|1b03b767feef24d2e2c3e8bc0b393442|Mashreq ••4821|null|null|null|0.00|false|null|null|false",
+  "split_seed-cleaning|80.00|AED|manual|eaaa610896f9bce8557bc081f2154751|Wallet cash|null|null|null|0.00|false|Your share of Flat 1204, paid by Friend A|null|false",
+  "71a2fd7e01276424a778a6d450fb4118|410.00|AED|email|a1a5fef945bc3900880bd1b1867301a8|SIB ••1093|null|null|null|0.00|false|null|null|false",
+  "39633650ce34a60f703f561dfb85040d|6500.00|AED|sms|1796a8105a5d044e10226257aba12b9d|Example Bank ••3310|null|null|null|0.00|false|null|null|false",
+  "cb21deac7a4806e7199efbbce6cb4f87|220.00|AED|email|1b03b767feef24d2e2c3e8bc0b393442|Mashreq ••4821|null|null|null|0.00|false|null|null|false",
+  "e2579d91ead7917600b7d841027462c9|380.00|AED|sms|a1a5fef945bc3900880bd1b1867301a8|SIB ••1093|null|null|null|0.00|false|null|null|false",
+  "0c64aaabe5450166beaa075b894308df|276.00|AED|email|1b03b767feef24d2e2c3e8bc0b393442|Mashreq ••4821|null|null|null|0.00|false|null|null|false"
+ ],
+ "cardDetail": [
+  "1b03b767feef24d2e2c3e8bc0b393442|mashreq-cashback|Mashreq|Cashback|4821|Everyday|12|7|25000.00|3190.00|3190.00|0.00|2027-01-07T00:00:00.000Z",
+  "a1a5fef945bc3900880bd1b1867301a8|sib-cashback|SIB|Cashback Credit Card|1093|null|20|15|15000.00|1240.00|1240.00|0.00|2027-01-15T00:00:00.000Z",
+  "994b3e282c7727af064850f2abba6c1e|tabby-card|Tabby|Card|7710|null|null|null|5000.00|640.00|640.00|0.00|2027-12-01T00:00:00.000Z"
+ ],
+ "bankAccounts": [
+  "1796a8105a5d044e10226257aba12b9d|Example Bank|Current account|current|3310|14800.00|0.00|6585.00",
+  "3b83079dd795f588b4aa897ed722026e|Example Bank|Savings Saver|savings|9902|52000.00|0.00|0.00",
+  "eaaa610896f9bce8557bc081f2154751|Cash|On hand|cash|null|350.00|0.00|92.00"
+ ],
+ "assetDetail": [
+  "account:1796a8105a5d044e10226257aba12b9d|Example Bank ••3310|cash|14800.00|true|Account balance",
+  "account:3b83079dd795f588b4aa897ed722026e|Example Bank ••9902|cash|52000.00|true|Account balance",
+  "account:eaaa610896f9bce8557bc081f2154751|Wallet cash|cash|350.00|true|Account balance",
+  "d9b694b9ed7e2055711f37a75e6436e3|Gold coins|gold|18500.00|true|",
+  "aacd6c8dd0b0e021e2febe5c377d2035|Index fund|other|42300.00|true|",
+  "90b34d0f4564ec64f0e9525d4ddbaafb|Bank deposit|fixedDeposit|30000.00|true|",
+  "515fdfe6316ffce273d00475551e9b93|Studio flat|realEstate|650000.00|true|",
+  "8d2713afcd49a7f124d743a8d7fe9830|Watch|other|4200.00|true|",
+  "jewel:seed-bangle|Bangle|gold|10271.25|false|22.5 g · 22K · 916",
+  "jewel:seed-chain|Chain|gold|2988.00|false|8 g · 18K · 750",
+  "fund:seed-fund|Example Flexi Cap Fund|funds|3872.94|false|1234.567 units · NAV INR 72.45",
+  "2686a12c2ce06410166513a07571b626|Car loan|liability|38000.00|true|Example Bank",
+  "2b2bc9977254303ee908887ccb7fea73|Personal loan|liability|9000.00|true|",
+  "card:1b03b767feef24d2e2c3e8bc0b393442|Everyday|liability|3190.00|false|Card balance",
+  "card:a1a5fef945bc3900880bd1b1867301a8|SIB Cashback Credit Card|liability|1240.00|false|Card balance",
+  "card:994b3e282c7727af064850f2abba6c1e|Tabby Card|liability|640.00|false|Card balance"
+ ],
+ "netWorthSeries": [
+  "777212.19",
+  "777212.19",
+  "777212.19",
+  "777212.19",
+  "777212.19",
+  "777212.19"
+ ],
+ "loans": [
+  "2686a12c2ce06410166513a07571b626|auto|Example Bank|60000.0|3.49|1450.0|2027-01-05T00:00:00.000Z|2029-06-05T00:00:00.000Z",
+  "2b2bc9977254303ee908887ccb7fea73|other|null|null|null|null|-|-"
+ ],
+ "categories": [
+  "salary|Salary|null|income|false",
+  "groceries|Groceries|null|expense|false",
+  "dining|Dining & Delivery|null|expense|false",
+  "transport|Transport & Fuel|null|expense|false",
+  "car_loan|Car Loan|null|expense|false",
+  "home_loan|Home Loan|null|expense|false",
+  "rent|Rent & Housing|null|expense|false",
+  "utilities|Utilities|null|expense|false",
+  "telecom|Telecom|null|expense|false",
+  "fixed_expenses|Fixed Expenses|null|expense|false",
+  "education|Education Fees|null|expense|false",
+  "health|Health|null|expense|false",
+  "shopping|Shopping|null|expense|false",
+  "travel|Travel|null|expense|false",
+  "entertainment|Entertainment|null|expense|false",
+  "family|Family & Remittances|null|expense|false",
+  "savings|Savings & Investments|null|expense|false",
+  "cc_payment|Credit Card Payments|null|transfer|false",
+  "fees|Fees|null|expense|false",
+  "other|Other|null|expense|false",
+  "c_2fead711430fa4485a4cc3a281eed4fc|Pets|pets|expense|true"
+ ],
+ "rules": [],
+ "goals": [
+  "seed-holiday|Holiday|save|1000000|100000|300000|700000|100000|1",
+  "seed-paydown|Clear the car loan|paydown|3800000|null|0|0|0|0"
+ ],
+ "jewellery": [
+  "seed-bangle|Bangle|22.5|22|980000|1027125|498.0",
+  "seed-chain|Chain|8.0|18|null|298800|498.0"
+ ],
+ "documents": [
+  "seed-passport|Passport|DocCategory.passport|2027-02-10|expiry|60|829091822",
+  "seed-car-ins|Car insurance|DocCategory.insurance|2027-01-03|renewal|14|574436121"
+ ],
+ "funds": [
+  "seed-fund|Example Flexi Cap Fund|INR|1234.567|72.45|1000000|5|387294|327155"
+ ],
+ "upcoming": [
+  "document|seed-car-ins|Car insurance|Renews in 14 days|2027-01-03|dueSoon",
+  "sip|seed-fund|Example Flexi Cap Fund|SIP in 16 days · INR 10,000|2027-01-05|upcoming",
+  "document|seed-passport|Passport|Expires in 52 days|2027-02-10|upcoming"
+ ],
+ "splitDetail": [
+  "g6e7c885dcbcec29f7e0e053447a631cf|Flat 1204|group|me:You,m4a0569a4591d1147f288b53abea49255:Friend A,m12fb819547a246d26540db945e89e6d4:Friend B|seed-internet:Internet:389.0:me:me+m4a0569a4591d1147f288b53abea49255+m12fb819547a246d26540db945e89e6d4,seed-cleaning:Cleaning:240.0:m4a0569a4591d1147f288b53abea49255:me+m4a0569a4591d1147f288b53abea49255+m12fb819547a246d26540db945e89e6d4|m12fb819547a246d26540db945e89e6d4>me:50.0"
+ ],
+ "friends": [
+  "p413a0ba187d92a77fec0c59ebe6a4d2d|Friend A",
+  "p563d540a2ea9215502e5448a52de7266|Friend B"
+ ],
+ "vault": [
+  "seed-v1|bank|Example Bank|Current account|Banking app|Sibling|1480000",
+  "seed-v2|insurance|Example Insurer|Term life|Folder in the study||null"
+ ],
+ "nominees": [
+  "seed-n1|Sibling|Brother"
+ ],
+ "salary": "1850000|25",
+ "household": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|Our household|m-me|m-me:Me,m-partner:Partner",
+ "householdBills": [
+  "b_rent|Rent|650000|1|rent"
+ ],
+ "householdLimits": [
+  "l_groc|groceries|220000"
+ ],
+ "householdMirror": [
+  "lines|p:car|{name: Partner car loan, liability: true, value_minor: 1450000, currency: AED, owner: m-partner}",
+  "transactions|p1|{category_id: groceries, amount_minor: 41250, currency: AED, direction: debit, merchant: Spinneys, posted_at: 2026-12-17T08:00:00.000Z, excluded: false, owner: shared}"
+ ]
+}
