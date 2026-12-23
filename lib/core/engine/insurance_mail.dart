@@ -17,9 +17,14 @@
 /// reference (a policy number, a certificate or member number, or for a
 /// claim a claim number).
 ///
-/// UAE (AED, "Dhs") and Indian (INR, "Rs.", "₹", lakh grouping and the words
-/// lakh and crore) insurers, English with a few Arabic keywords. Numeric
-/// dates are read day first (01/03/2027 is 1 March 2027).
+/// UAE (AED, "Dhs", "UAE Dirham") and Indian (INR, "Rs.", "₹", lakh grouping
+/// and the words lakh and crore) insurers, English with a few Arabic
+/// keywords; a figure printed in US dollars, euros or pounds keeps that
+/// currency. Numeric dates are read day first (01/03/2027 is 1 March 2027);
+/// month names may be spelled, cut short, run together ("03FEB2027") or
+/// follow a weekday. Tables are read whatever their layout (#642): HTML,
+/// pipes, tabs or plain text columns split by wide gaps, as label and value
+/// rows or as a header row over value rows.
 library;
 
 import '../../data/insurance_models.dart'
@@ -117,7 +122,8 @@ class InsuranceMailResult {
   /// (receipt). Null for claim updates.
   final int? premiumMinor;
 
-  /// "AED" or "INR" for [premiumMinor]; null when no premium was found.
+  /// "AED" or "INR" (or "USD", "EUR", "GBP" as printed) for [premiumMinor]
+  /// or [claimAmountMinor]; null when no amount was found.
   final String? currency;
 
   /// Sum insured or sum assured. Never an amount paid.
@@ -382,7 +388,8 @@ const _histMark = '\uE000';
   final raw = isHtml
       ? htmlToLines(_flattenHtmlTables(body))
       : _flattenPipeTables([
-          for (final l in body.split(RegExp(r'\r?\n'))) _tabPair(l),
+          for (final l in _flattenColumnTables(body.split(RegExp(r'\r?\n'))))
+            _tabPair(l),
         ]);
   final lines = <String>[];
   final history = <int>{};
@@ -401,6 +408,13 @@ final _digitRe = RegExp(r'\d');
 /// "Policy No", a tab, "1234": a label and its value split by tabs, as a plain
 /// text table prints them, become "Policy No: 1234".
 String _tabPair(String l) {
+  // "Premium amount ........ AED 1,200": dot or underscore leaders.
+  l = l.replaceFirstMapped(
+    RegExp(
+      r'^(\s*[A-Za-z\u0600-\u06ff][^:_]{1,40}?)\s*(?:\.{3,}|_{3,}|…+)\s*:?\s*(?=\S)',
+    ),
+    (m) => '${m[1]}: ',
+  );
   final m = RegExp(r'^\s*([^\t:|]{2,40}?)[ ]*\t+\s*(\S.*)$').firstMatch(l);
   if (m == null) return l;
   final label = m.group(1)!.trim();
@@ -439,24 +453,30 @@ List<String> _tableRowsToLines(List<List<String>> rows, String heading) {
       !_digitRe.hasMatch(c.replaceAll(RegExp(r'@?\s*\d+(\.\d+)?\s*%'), '')) &&
       RegExp(r'[A-Za-z\u0600-\u06ff]{2,}').hasMatch(c) &&
       c.length <= 48;
+  // A value with a stray bar in it ("1800 123 | Visit us") makes a row
+  // longer than its header: the extra cells belong to the last column.
+  List<String> fit(List<String> row, int n) => row.length <= n || n < 2
+      ? row
+      : [...row.sublist(0, n - 1), row.sublist(n - 1).join(' ')];
   while (i < rows.length) {
     final r = rows[i];
-    final next = i + 1 < rows.length ? rows[i + 1] : null;
+    final next = i + 1 < rows.length ? fit(rows[i + 1], r.length) : null;
     final header =
         r.length >= 2 &&
-        r.every(labelish) &&
+        (r.every(labelish) || (r.length >= 3 && r.every(_headerCellish))) &&
         next != null &&
         next.length == r.length &&
         (_digitRe.hasMatch(next.first) ||
             (r.length >= 3 &&
-                next.where(_digitRe.hasMatch).length * 2 >= next.length));
+                next.where(_digitRe.hasMatch).length >= 2 &&
+                next.where(_digitRe.hasMatch).length * 3 >= next.length));
     if (header) {
       final values = <List<String>>[];
       var j = i + 1;
       while (j < rows.length &&
-          rows[j].length == r.length &&
+          fit(rows[j], r.length).length == r.length &&
           rows[j].any(_digitRe.hasMatch)) {
-        values.add(rows[j]);
+        values.add(fit(rows[j], r.length));
         j++;
       }
       final hist =
@@ -594,6 +614,177 @@ List<String> _flattenPipeTables(List<String> raw) {
     out.add(l);
   }
   flush();
+  return out;
+}
+
+/// A header cell of a table: words that name a column. Unlike a label it
+/// may carry a small number ("Renew online in 2 minutes") but never reads
+/// as a value (an amount, a date or a reference).
+bool _headerCellish(String c) {
+  // A rate in a header ("GST @18%") still makes it a header.
+  final t = c.replaceAll(RegExp(r'@?\s*\d+(\.\d+)?\s*%'), '').trim();
+  if (t.isEmpty || t.length > 48) return false;
+  if (!RegExp(r'[A-Za-z\u0600-\u06ff]{2,}').hasMatch(t)) return false;
+  final digits = _digitRe.allMatches(t).length;
+  final letters = RegExp(r'[A-Za-z\u0600-\u06ff]').allMatches(t).length;
+  if (digits > 2 || letters < 3 * digits) return false;
+  if (_moneyRe.hasMatch(t) || _dateRe.hasMatch(t)) return false;
+  // A value has a run of digits at its edge ("POL 1234", "12 Lakh").
+  if (RegExp(r'^\d|\d$').hasMatch(t)) return false;
+  return true;
+}
+
+/// A rule under a header ("-----", "=== ===", "|---|").
+final _ruleLineRe = RegExp(r'^\s*[\-=_+|:~]{3,}[\-=_+|:~\s]*$');
+
+/// The cells of a plain text table row: text split by tabs or by runs of
+/// two or more spaces, each with where it starts and ends on the line.
+List<({int start, int end, String text})> _columnCells(String line) {
+  final out = <({int start, int end, String text})>[];
+  if (line.contains('\t')) {
+    var at = 0;
+    for (final part in line.split('\t')) {
+      final t = part.trim();
+      if (t.isNotEmpty) out.add((start: at, end: at + part.length, text: t));
+      at += part.length + 1;
+    }
+    return out;
+  }
+  for (final m in RegExp(r'\S+(?: \S+)*').allMatches(line)) {
+    out.add((start: m.start, end: m.end, text: m[0]!));
+  }
+  return out;
+}
+
+/// The value cells of [row] lined up under the header [header]: each cell
+/// goes to the column it overlaps most, so a missing value leaves its
+/// column empty and a value split by a wide gap stays in one column.
+List<String> _alignRow(
+  List<({int start, int end, String text})> header,
+  List<({int start, int end, String text})> row,
+  bool tabs,
+) {
+  final n = header.length;
+  if (row.length == n) return [for (final c in row) c.text];
+  if (tabs) return const [];
+  final cols = List<List<String>>.generate(n, (_) => []);
+  for (final c in row) {
+    var best = -1;
+    var bestOverlap = -1;
+    for (var k = 0; k < n; k++) {
+      final lo = header[k].start;
+      final hi = k + 1 < n ? header[k + 1].start : 1 << 20;
+      final ov = (c.end < hi ? c.end : hi) - (c.start > lo ? c.start : lo);
+      if (ov > bestOverlap) {
+        best = k;
+        bestOverlap = ov;
+      }
+    }
+    // A cell that starts before the first column still belongs to it.
+    if (bestOverlap <= 0) best = c.start < header.first.start ? 0 : best;
+    cols[best].add(c.text);
+  }
+  return [for (final c in cols) c.join(' ')];
+}
+
+/// Turns plain text tables into "label: value" lines: a header row of
+/// three or more column names (cells split by tabs or wide gaps),
+/// optionally a rule, then rows of values lined up under it; and a lone
+/// "Label      value" row split by a wide gap.
+List<String> _flattenColumnTables(List<String> raw) {
+  final out = <String>[];
+  var i = 0;
+  while (i < raw.length) {
+    final l = raw[i];
+    final tabs = l.contains('\t');
+    final head = _columnCells(l);
+    // Two column names make a header only over a row whose first value
+    // reads as one ("Claim No    Policy No" over "CL-123    P-456").
+    bool twoColHeader() {
+      if (head.length != 2) return false;
+      var k = i + 1;
+      while (k < raw.length && _ruleLineRe.hasMatch(raw[k])) {
+        k++;
+      }
+      if (k >= raw.length || raw[k].contains('\t') != tabs) return false;
+      final v = _columnCells(raw[k]);
+      return v.length == 2 &&
+          _digitRe.hasMatch(v.first.text) &&
+          !_headerCellish(v.first.text) &&
+          !raw[k].contains(':');
+    }
+
+    if ((head.length >= 3 || twoColHeader()) &&
+        !l.contains(':') &&
+        head.every((c) => _headerCellish(c.text))) {
+      var j = i + 1;
+      while (j < raw.length && _ruleLineRe.hasMatch(raw[j])) {
+        j++;
+      }
+      final rows = <List<String>>[];
+      while (j < raw.length && raw[j].trim().isNotEmpty) {
+        if (_ruleLineRe.hasMatch(raw[j])) {
+          j++;
+          continue;
+        }
+        final cells = _columnCells(raw[j]);
+        if (cells.length < 2 || (raw[j].contains('\t') != tabs)) break;
+        final row = _alignRow(head, cells, tabs);
+        final filled = row.where((c) => c.isNotEmpty).toList();
+        if (row.isEmpty ||
+            filled.length * 2 < head.length ||
+            filled.where(_digitRe.hasMatch).isEmpty) {
+          break;
+        }
+        rows.add(row);
+        j++;
+      }
+      if (rows.isNotEmpty) {
+        final prev = [
+          for (final o in out.reversed)
+            if (o.trim().isNotEmpty) o,
+        ];
+        final heading = prev.take(2).toList().reversed.join(' ');
+        out.addAll(
+          _tableRowsToLines([
+            [for (final c in head) c.text],
+            ...rows,
+          ], heading),
+        );
+        i = j;
+        continue;
+      }
+    }
+    // "Policy No: 123      Due date: 05/03/2027": pairs side by side.
+    if (head.length >= 2 &&
+        head.every(
+          (c) =>
+              RegExp(r'^[A-Za-z\u0600-\u06ff][^:]{1,40}(:-|:|=)\s*\S')
+                  .hasMatch(c.text),
+        )) {
+      out.addAll([for (final c in head) c.text]);
+      i++;
+      continue;
+    }
+    // "Policy No      12345": a label and its value split by a wide gap.
+    if (head.length == 2 &&
+        !tabs &&
+        !l.contains(':') &&
+        head[1].start - head[0].end >= 3) {
+      final label = head[0].text;
+      if (label.length <= 40 &&
+          RegExp(r'^[A-Za-z\u0600-\u06ff]').hasMatch(label) &&
+          !RegExp(r'[.!?,;]$').hasMatch(label) &&
+          !_digitRe.hasMatch(label) &&
+          label.split(' ').length <= 6) {
+        out.add('$label: ${head[1].text}');
+        i++;
+        continue;
+      }
+    }
+    out.add(l);
+    i++;
+  }
   return out;
 }
 
@@ -1024,7 +1215,7 @@ _Insurer? _insurerInText(String text) {
 }
 
 final _insurerLabelRe = RegExp(
-  r'^(?:insurer|insurance company|insurer name|underwritten by|insured with|issued by)\s*[:\-]?\s*(.*)$',
+  r'^(?:insurer|insurance company|insurer name|underwritten by|insured with|issued by)\s*(?::-|[:\-=])?\s*(.*)$',
   caseSensitive: false,
 );
 
@@ -1194,7 +1385,7 @@ final _claimWordRe = RegExp(
 );
 final _claimCueRe = RegExp(
   r'claim (has been |is |was )?(registered|approved|settled|rejected|repudiated|received|intimated|processed|paid|submitted|lodged|declined|under review|on hold|sanctioned|authori[sz]ed)|'
-  r'claim (status|update|intimation|settlement|reference|number|no\b|id\b)|'
+  r'claim (status|update|intimation|settlement|reference|ref\b|number|no\b|id\b)|'
   r'cashless (request|approval|authori[sz]ation)|pre-?auth(ori[sz]ation)? (approved|request|status)|'
   r'reimbursement (claim|request)|(additional|pending|missing) documents|documents? (required|pending)|query (has been )?raised|deficiency|'
   // "We have settled your claim CLM123", "your claim CLM/9 under policy
@@ -1291,7 +1482,28 @@ final _endedRe = RegExp(
   r'no longer in force|cancel+ation of (your |the )?policy (has been |is |was )?(processed|confirmed|completed|effected)|'
   // "Policy P-1-2 ended on 23/11/2026 (cancelled)".
   r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (ended|terminated|cancel+ed|ceased) (on|from|w\.?e\.?f\.?|with effect)\b|'
-  r'policy (has |had )?(now )?lapsed|policy stands lapsed',
+  r'policy (has |had )?(now )?lapsed|policy stands lapsed|'
+  r'(policy|plan|contract)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (is |has )?(now )?(in|gone into|moved to) (a )?lapsed? (state|status|condition|mode)|'
+  r'(we have |we\x27ve |we )(now )?(cancel+ed|terminated|surrendered|closed) (your |the )(policy|plan|contract|cover)\b|'
+  // "Policy status: Lapsed" on a line of its own (a table row).
+  r'(?<![^\n])\s*(policy |plan |current |contract )?status\s*(:-|[:=\-])?\s*(lapsed|terminated|surrendered|cancel+ed|foreclosed|discontinued)\b',
+);
+
+/// A policy cancellation that went through ("Your cancellation request has
+/// been processed", "Cancellation effective 28/12/2026"). Counted only when
+/// the mail is not about a mandate or a payment method.
+final _cancelDoneRe = RegExp(
+  r'cancel+ation (request )?(has been |is |was )?(now )?(successfully )?(processed|confirmed|completed|effected|approved|accepted|executed)|'
+  r'policy cancel+ation (is |has been )?(confirmed|processed|completed|successful|approved)|'
+  r'(?<![^\n])\s*(date of |policy )?cancel+ation (effective|date)( date| from| on)?\s*(:-|[:=\-])?\s*\S*\d',
+);
+
+/// Words that put a cancellation on a mandate, a card or a request rather
+/// than on the policy.
+final _cancelNotPolicyRe = RegExp(
+  r'auto[- ]?debit|auto[- ]?pay|e-?mandate|\bmandate|standing instruction|\bnach\b|\becs\b|'
+  r'recurring payment|\brider\b|add-?on|endorsement|appointment|\btrip cancel|'
+  r'\bclaim\b[^.\n]{0,40}cancel|cancel\w*[^.\n]{0,20}\bclaim\b',
 );
 
 /// Says the lapse is for good: no revival or reinstatement is possible, so
@@ -1306,7 +1518,7 @@ final _noRevivalRe = RegExp(
 /// a request, not the policy ("the auto debit for policy 123 has been
 /// cancelled").
 final _endedNotPolicyRe = RegExp(
-  r'(mandate|auto[- ]?debit|standing instruction|\bnach\b|\becs\b|\bsi\b|payment|transaction|instal+ment|endorsement|rider|add-?on)[^.\n]{0,40}$',
+  r'(mandate|auto[- ]?debit|standing instruction|\bnach\b|\becs\b|\bsi\b|payment|transaction|instal+ment|endorsement|rider|add-?on|claim|trip)[^.\n]{0,40}$',
 );
 
 /// True when the mail says the policy itself has ended.
@@ -1314,6 +1526,9 @@ bool _endedHit(String t) {
   for (final m in _endedRe.allMatches(t)) {
     final from = m.start < 60 ? 0 : m.start - 60;
     if (_endedNotPolicyRe.hasMatch(t.substring(from, m.start))) continue;
+    return true;
+  }
+  if (_cancelDoneRe.hasMatch(t) && !_cancelNotPolicyRe.hasMatch(t)) {
     return true;
   }
   return false;
@@ -1449,7 +1664,14 @@ bool _debitAhead(List<String> lines, List<_Date> dates) {
 }
 
 final _debitAheadRe = RegExp(
-  r'(premium|contribution|instal+ment|renewal amount)(?:[^.\n]|(?<=\bno)\.|(?<=\d)\.(?=\d)){0,60}?\bwill be (auto[- ]?)?(debited|deducted|collected|charged)|'
+  r'(premium|contribution|instal+ment|renewal amount|\b(an|the) amount)(?:[^.\n]|(?<=\bno)\.|(?<=\d)\.(?=\d)){0,60}?\bwill be (auto[- ]?)?(debited|deducted|collected|charged)|'
+  // "This is an advance notice of your premium collection", "Advance
+  // intimation of premium debit".
+  r'\badvance (notice|intimation|information|reminder) (of|for|about) (the |your )?(upcoming )?(renewal )?(premium|contribution|instal+ment|auto[- ]?debit|debit|deduction|collection)|'
+  r'\b(amount|premium|contribution|instal+ment) to be (auto[- ]?)?(debited|deducted|collected|charged)\b|'
+  // "Your auto debit of INR 29,442.00 for policy 87 is scheduled on".
+  r'\b(auto[- ]?debit|debit|deduction|collection|auto[- ]?pay(ment)?)\b(?:[^.\n]|(?<=\d)\.(?=\d)){0,80}?\b(is|has been) scheduled\b|'
+  r'\b(auto[- ]?debit|debit|deduction|collection) (is )?scheduled (for|on)\b|'
   r'\b(upcoming|scheduled) (auto[- ]?debit|debit|deduction|collection) (of|for)\b|'
   r'\bwill (auto[- ]?)?(debit|deduct|collect|charge) (your |the )?(renewal )?(premium|contribution|instal+ment)',
 );
@@ -1578,10 +1800,11 @@ int _promoScore(String t) => _promoCues.where((r) => r.hasMatch(t)).length;
 // ---- money ---------------------------------------------------------------------
 
 const _curMark =
-    r'(?:\bAED(?![a-z])|\bDhs?(?![a-z])\.?|د\.إ\.?|درهم|\bINR(?![a-z])|\bRs(?![a-z])\.?|₹|\bRupees\b)';
+    r'(?:\bAED(?![a-z])|\bUAE\s+Dirhams?\b|\bDirhams?\b|\bDhs?(?![a-z])\.?|د\.إ\.?|درهم|\bINR(?![a-z])|\bRs(?![a-z])\.?|₹|\bRupees\b|'
+    r'\bUSD(?![a-z])|\bUS\s?\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£)';
 const _num =
     r'(\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)';
-const _scale = r'(?:\s*(lakhs?|lacs?|lac|crores?|cr\b))?';
+const _scale = r'(?:\s*(lakhs?|lacs?|lac|crores?|cr\b|l(?![a-z0-9])))?';
 
 final _moneyRe = RegExp(
   '(?:($_curMark)\\s*$_num$_scale(?:/-)?|$_num$_scale(?:/-)?\\s*($_curMark))',
@@ -1590,7 +1813,7 @@ final _moneyRe = RegExp(
 
 /// "(AED)", "(in ₹)", "in INR": the currency a label names for a bare figure.
 final _labelCurRe = RegExp(
-  r'\((?:in\s+)?(aed|dhs?|inr|rs\.?|₹)\)|\bin\s+(aed|inr|rs\.?|₹)\b',
+  r'\((?:in\s+)?(aed|dhs?|inr|rs\.?|₹|usd|dirhams?)\)|\bin\s+(aed|inr|rs\.?|₹|usd|dirhams?)\b',
   caseSensitive: false,
 );
 final _bareNumRe = RegExp(r'(?:^|[:\s])' + _num + r'(?:/-)?\s*$');
@@ -1604,10 +1827,18 @@ final _bareScaledRe = RegExp(
 
 String? _isoOf(String mark) {
   final m = mark.trim().toLowerCase().replaceAll('.', '');
-  if (m == 'aed' || m.startsWith('dh') || m == 'د إ' || m.startsWith('د')) {
+  if (m == 'aed' ||
+      m.startsWith('dh') ||
+      m.startsWith('uae') ||
+      m.startsWith('dirham') ||
+      m == 'د إ' ||
+      m.startsWith('د')) {
     return 'AED';
   }
   if (m == 'inr' || m == 'rs' || m == '₹' || m == 'rupees') return 'INR';
+  if (m == 'usd' || m.startsWith('us')) return 'USD';
+  if (m == 'eur' || m == '€') return 'EUR';
+  if (m == 'gbp' || m == '£') return 'GBP';
   return null;
 }
 
@@ -1616,7 +1847,7 @@ int? _minorOf(String n, String? scale) {
   if (v == null) return null;
   var mult = 1.0;
   final s = scale?.toLowerCase() ?? '';
-  if (s.startsWith('lakh') || s.startsWith('lac')) mult = 100000;
+  if (s.startsWith('lakh') || s.startsWith('lac') || s == 'l') mult = 100000;
   if (s.startsWith('cr')) mult = 10000000;
   return (v * mult * 100).round();
 }
@@ -1658,7 +1889,7 @@ class _Money {
 bool _hasWords(String s) => RegExp(r'[a-z\u0600-\u06ff]{3,}').hasMatch(s);
 
 final _weekdayTailRe = RegExp(
-  r'\b(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day)?\.?,?\s*$',
+  r'\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\.?,?\s*$',
   caseSensitive: false,
 );
 
@@ -1666,6 +1897,9 @@ String _labelBefore(List<String> lines, int i, String before) {
   var label = before
       .replaceFirst(_weekdayTailRe, '')
       .replaceAll(_labelCurRe, ' ')
+      // "Renewal premium :-", "Amount claimed =", "Debit date -": the
+      // separator is not part of the label.
+      .replaceAll(RegExp(r'(?:\s*(?::-|:|=|-|–|—))+\s*$'), '')
       .replaceAll(RegExp(r'\s+(?=[:\-]?\s*$)'), '')
       .trim()
       .toLowerCase();
@@ -1782,6 +2016,8 @@ List<_Money> _money(List<String> lines) {
 
 final _sumInsuredRe = RegExp(
   r'sum (insured|assured)|insured (value|amount|declared value)|\bidv\b|'
+  // "To continue your cover of ₹50,00,000", "insured for AED 500,000".
+  r'\bcover(age)? (of|worth)\s*$|\binsured for\s*$|'
   r'cover(age)? (amount|limit)|basic sum|vehicle value|value of (the )?vehicle|'
   r'annual (limit|benefit)|aggregate limit|death benefit|life cover\b',
 );
@@ -1818,7 +2054,11 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   // A takaful plan calls its premium a contribution.
   if (RegExp(r'premium|contribution').hasMatch(label)) s += 3;
   // "Thank you for your payment of AED 450", "a payment of".
-  if (RegExp(r'payment of\s*$|instal+ment of\s*$').hasMatch(label)) s += 3;
+  if (RegExp(
+    r'payment of\s*$|instal+ment of\s*$|(auto[- ]?)?(debit|deduction|collection) of\s*$',
+  ).hasMatch(label)) {
+    s += 3;
+  }
   // In prose: "Pay AED 465 before then", "Renew it for Dhs 272".
   if (RegExp(
     r'\b(please |kindly )?pay\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)? (for|at)\s*$|'
@@ -1827,8 +2067,8 @@ int _premiumScore(String label, InsuranceMailKind kind) {
     s += 2;
   }
   if (RegExp(
-    r'amount (due|payable|paid|received|to be paid|debited|charged)|total (amount|payable|due|paid)|'
-    r'amount\s*[:\-]?\s*$|you paid|paid\s*[:\-]?\s*$|received\s*[:\-]?\s*$|payable\s*[:\-]?\s*$|'
+    r'amount (to be )?(due|payable|paid|received|debited|deducted|collected|charged)|total (amount|payable|due|paid)|'
+    r'amount\s*[:\-]?\s*$|\b(an|the) amount of\s*$|you paid|paid\s*[:\-]?\s*$|received\s*[:\-]?\s*$|payable\s*[:\-]?\s*$|'
     r'renewal (amount|price)|total\s*[:\-]?\s*$|قسط|المبلغ',
   ).hasMatch(label)) {
     s += 2;
@@ -1915,9 +2155,11 @@ const _mon =
     r'(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 
 final _dateRe = RegExp(
-  r'(?<iy>\d{4})-(?<im>\d{2})-(?<id>\d{2})(?!\d)|'
+  r'(?<![\d/])(?<iy>(?:19|20)\d{2})(?<is>[\-/.])(?<im>\d{1,2})\k<is>(?<id>\d{1,2})(?![\d/])|'
   r'(?<!\d)(?<nd>\d{1,2})[/.\-](?<nm>\d{1,2})[/.\-](?<ny>\d{4}|\d{2})(?![\d/])|'
-  '(?<!\\d)(?<ad>\\d{1,2})(?:st|nd|rd|th)?[\\s\\-]+(?:of\\s+)?(?<am>$_mon)\\.?[\\s\\-,]+(?<ay>\\d{4})|'
+  // "03FEB2027", "25nov2026": day, month and year run together.
+  '(?<![A-Za-z0-9])(?<cd>\\d{1,2})(?<cm>$_mon)(?<cy>\\d{4})(?![A-Za-z0-9])|'
+  '(?<!\\d)(?<ad>\\d{1,2})(?:st|nd|rd|th)?[\\s\\-/.]+(?:of\\s+)?(?<am>$_mon)\\.?[\\s\\-,/.]+(?:\x27)?(?<ay>\\d{4})|'
   // "07-JAN-28", "06/Feb/27": a two digit year only with a month name
   // and joined by - / or .
   '(?<!\\d)(?<sd>\\d{1,2})[\\-/.](?<sm>$_mon)\\.?[\\-/.](?<sy>\\d{2})(?![\\d:])|'
@@ -1952,6 +2194,10 @@ CalDate? _dateOf(RegExpMatch m) {
   int? mon(String g) => _months[m.namedGroup(g)!.substring(0, 3).toLowerCase()];
   if (m.namedGroup('iy') != null) return _mk(n('iy'), n('im'), n('id'));
   if (m.namedGroup('nd') != null) return _mk(n('ny'), n('nm'), n('nd'));
+  if (m.namedGroup('cd') != null) {
+    final mo = mon('cm');
+    return mo == null ? null : _mk(n('cy'), mo, n('cd'));
+  }
   if (m.namedGroup('ad') != null) {
     final mo = mon('am');
     return mo == null ? null : _mk(n('ay'), mo, n('ad'));
@@ -2016,7 +2262,7 @@ String _clauseBefore(String line, int end) {
 final _rangeJoinRe = RegExp(
   r'^\s*(\d{1,2}[:.]\d{2}(\s*(hrs?|hours|am|pm))?)?\s*(midnight|noon|hrs)?\s*'
   r'(to|till|until|upto|up to|-|–|—|through)\s*'
-  r'((mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(day)?\.?,?\s*)?$',
+  r'((monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\.?,?\s*)?$',
   caseSensitive: false,
 );
 
@@ -2200,7 +2446,8 @@ CalDate? _pickPaidOn(List<_Date> dates) {
   for (final d in dates) {
     if (RegExp(
       r'payment date|paid on|date of (payment|receipt|debit)|receipt date|transaction date|received on|debit date|'
-      r'realisation date|realization date|(received|paid|collected|debited|deducted|charged|receipt of|towards)\b.*\bon\s*$',
+      r'realisation date|realization date|(received|paid|collected|debited|deducted|charged|receipt of|towards)\b.*\bon\s*$|'
+      r'\b(payment|receipt|remittance)\b.*\bdated\s*$',
     ).hasMatch(d.label)) {
       return d.date;
     }
@@ -2258,7 +2505,7 @@ final _kindWords = <PolicyKind, RegExp>{
 final _productLabelRe = RegExp(
   r'^(?:product(?: name)?|plan(?: name)?|policy (?:type|name|product|plan)|cover(?:age)? type|'
   r'type of (?:policy|cover|insurance)|scheme(?: name)?|line of business|insurance type|product type)'
-  r'\s*[:\-]\s*(.+)$',
+  r'\s*(?::-|[:\-=])\s*(.+)$',
   caseSensitive: false,
 );
 
