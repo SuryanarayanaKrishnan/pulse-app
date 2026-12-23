@@ -134,6 +134,10 @@ final _neverOut = RegExp(
   r'\b(?:purchase|spent|pos|point of sale|atm|cash withdrawal|withdrawn at|emi|sip|insurance|premium|loan|rent|school|fees? (?:for|of)|charges?(?: of|:)|subscription|used (?:for|at)|swiped|bill ?pay(?:ment)?|biller|recharge|merchant)\b',
   caseSensitive: false,
 );
+final _feeAside = RegExp(
+  r'\b(?:incl(?:uding|usive of|\.)?|plus|after)\s+(?:our|the|a|an|your|of)?\s*(?:[a-z]+\s+)?(?:fees?|charges?)\s+of\b',
+  caseSensitive: false,
+);
 final _neverIn = RegExp(
   r'\b(?:refund(?:ed)?|revers(?:al|ed)|cash ?back|salary|sal|payroll|wps|interest|int\.? ?(?:pd|paid|cr)|dividend|div|matur(?:ed|ity)|fd (?:closure|proceeds)|redemption|reward|prize|loan disburs\w*|claim|rent|commission|bonus|pension|cash deposit|cheque|chq)\b',
   caseSensitive: false,
@@ -157,7 +161,7 @@ Set<String> accountDigitsIn(String text) => {
 };
 
 final _refToken = RegExp(
-  r'(?<![A-Za-z0-9])[A-Za-z]{0,6}\d[A-Za-z0-9]{7,24}(?![A-Za-z0-9])',
+  r'(?<![A-Za-z0-9])[A-Za-z]{0,6}\d[A-Za-z0-9]{6,24}(?![A-Za-z0-9])',
 );
 
 /// Bank references in a text: long tokens with mostly digits. Phone numbers,
@@ -169,7 +173,10 @@ Set<String> moveReferences(String text) => {
 
 bool _isReference(String s) {
   final digits = s.replaceAll(RegExp(r'\D'), '');
-  if (digits.length < 8) return false;
+  // "CBDTT8840127": letters in front make seven digits a reference.
+  if (digits.length < (RegExp(r'^[A-Za-z]{2,}\d+$').hasMatch(s) ? 7 : 8)) {
+    return false;
+  }
   if (s == digits) {
     // 8 digits can be a date; +971 and +91 numbers are phones, and so is a
     // ten digit Indian mobile.
@@ -204,6 +211,27 @@ Set<int> statedAmounts(String text, String currency) => {
       ?parseMinorUnits(m.group(2) ?? m.group(3)!),
 };
 
+/// [text] states exactly this amount and names its currency, even with words
+/// between them ("INR to be credited: 2,11,957.50"). Round thousands need the
+/// currency right beside them.
+bool statesAmount(String text, String currency, int minor) {
+  if (statedAmounts(text, currency).contains(minor)) return true;
+  if (minor % 100000 == 0) return false;
+  final names = currency == 'INR'
+      ? RegExp(r'\b(?:INR|Rs)\b|₹|\brupees\b', caseSensitive: false)
+      : RegExp('\\b$currency\\b', caseSensitive: false);
+  if (!names.hasMatch(text)) return false;
+  for (final m in RegExp(r'\d[\d,]*(?:\.\d{1,2})').allMatches(text)) {
+    if (parseMinorUnits(m[0]!) == minor &&
+        !_balanceBefore.hasMatch(
+          text.substring(m.start < 28 ? 0 : m.start - 28, m.start),
+        )) {
+      return true;
+    }
+  }
+  return false;
+}
+
 String _code(String s) {
   final u = s.toUpperCase().replaceAll('.', '');
   return u == 'RS' || u == '₹' ? 'INR' : u;
@@ -211,13 +239,28 @@ String _code(String s) {
 
 const _notNames = {
   'TRANSFER', 'TRANSFERRED', 'TRF', 'IMPS', 'NEFT', 'RTGS', 'UPI', 'IPI', //
+  'SELF', 'SENDER', 'LEFT', 'MOVED', 'GETS', 'INVOICE', 'CREDIT', 'DEBIT',
   'AANI', 'BANK', 'ACCOUNT', 'YOUR', 'FROM', 'THE', 'HAS', 'BEEN', 'WITH',
   'DEAR', 'CUSTOMER', 'REF', 'INR', 'AED', 'USD', 'CREDITED', 'DEBITED',
   'NRE', 'NRO', 'SAVINGS', 'CURRENT', 'PAYMENT', 'MONEY', 'SENT', 'FOR',
-  'INDIA', 'ENDING', 'NUMBER', 'BALANCE', 'AVAILABLE', 'OWN', 'SELF', 'MR',
+  'INDIA', 'ENDING', 'NUMBER', 'BALANCE', 'AVAILABLE', 'OWN', 'MR',
   'MRS', 'MS', 'FUND', 'FUNDS', 'INWARD', 'OUTWARD', 'REMITTANCE', 'LTD',
   'EXCHANGE', 'INTERNATIONAL', 'OVERSEAS', 'LLC', 'HDFC', 'ICICI', 'SBI',
-  'AXIS', 'KOTAK', 'BENEFICIARY', 'A', 'AC', 'ON', 'VIA', 'BY', 'TO', 'AND',
+  'AXIS', 'KOTAK', 'IBAN', 'CARD', 'CBD', 'DIB', 'ENBD', 'FAB', 'ADCB',
+  'ADIB', 'SIB', 'RAK', 'RAKBANK', 'MASHREQ', 'HSBC', 'WIO', 'LIV', 'IDFC',
+  'FEDERAL', 'INDUSIND', 'PNB', 'BARODA', 'CANARA', 'EMIRATES', 'NBD',
+  'ISLAMIC',
+  'DUBAI',
+  'UAE',
+  'OTHER',
+  'BENEFICIARY',
+  'A',
+  'AC',
+  'ON',
+  'VIA',
+  'BY',
+  'TO',
+  'AND',
 };
 
 final _outName = RegExp(
@@ -282,15 +325,17 @@ TransferMatch matchMove(
     return TransferMatch.none;
   }
 
-  final dt = debit.text, ct = credit.text;
+  // "1,508.40 USD left, including our fee of 8.40": the fee is not what the
+  // line is for.
+  final dt = debit.text.replaceAll(_feeAside, ' '), ct = credit.text;
   // Proof in the messages themselves.
   final sameRef = moveReferences(dt)
       .intersection(moveReferences(ct))
       .isNotEmpty;
   final stated =
       cross &&
-      (statedAmounts(dt, credit.currency).contains(credit.amountMinor) ||
-          statedAmounts(ct, debit.currency).contains(debit.amountMinor));
+      (statesAmount(dt, credit.currency, credit.amountMinor) ||
+          statesAmount(ct, debit.currency, debit.amountMinor));
   final named =
       (credit.last4 != null &&
           credit.last4 != debit.last4 &&
@@ -380,7 +425,7 @@ TransferMatch matchMove(
       names.$1.isNotEmpty && names.$2.isNotEmpty && !sameName && !viaFirm;
 
   // The debit names an account, and it is not the one this credit is on.
-  if (!viaFirm && !cross && debit.last4 != null && credit.last4 != null) {
+  if (!viaFirm && debit.last4 != null && credit.last4 != null) {
     final to = accountDigitsIn(dt)..remove(debit.last4);
     if (to.isNotEmpty && !to.contains(credit.last4)) return TransferMatch.none;
   }

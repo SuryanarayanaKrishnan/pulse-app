@@ -170,6 +170,21 @@ final _topUpWords = RegExp(
   caseSensitive: false,
 );
 
+final _toCard = RegExp(
+  r'\b(?:to|towards|into)\s+(?:your\s+)?(?:(?!using|with|via|from|at|on|by|through|thru)[A-Za-z&]+\s+){0,4}?(?:credit|cr\.?|covered)\s*card\b',
+  caseSensitive: false,
+);
+final _shopping = RegExp(
+  r'\b(?:purchase|spent|pos|using your|used (?:at|for)|merchant)\b',
+  caseSensitive: false,
+);
+
+/// Money the bank says landed on a card, in words other than "payment".
+final _landedOnCard = RegExp(
+  r'\b(?:received|posted|got)\b(?:[^.]|\.(?=\d)){0,60}?\b(?:for|to|towards|on)\s+(?:your\s+)?(?:[A-Za-z&]+\s+){0,4}?card\b',
+  caseSensitive: false,
+);
+
 /// A credit on a card account that says it is a payment, not a refund.
 final _paymentReceived = RegExp(
   r'\b(?:RECEIPT\s+OF\s+(?:YOUR\s+)?PAYMENT|RECEIVED\s+YOUR\s+PAYMENT|PAYMENT\s+(?:OF\s+)?(?:AED|USD|DHS?)?\s?[\d,.]+\s+(?:HAS\s+BEEN\s+|WAS\s+)?(?:RECEIVED|POSTED|CREDITED)|POSTED\s+TO\s+YOUR|PAID\s+TO\s+YOUR|PAYMENT\s+TOWARDS|CARD\s+PAYMENT\s+RECEIVED|PAYMENT\s+RECEIVED|PAYMENT\s*-?\s*THANK\s*YOU|THANK\s+YOU\s+FOR\s+YOUR\s+PAYMENT|AUTOPAY|CARD\s+PAYMENT|SUCCESSFUL\s+PAYMENT|PAYMENT\s+OF)\b',
@@ -249,6 +264,19 @@ OwnTransferVerdict? classifyOwnTransfer({
   }
 
   if (direction == Direction.debit) {
+    // 0. Out of a bank account and to a credit card, in any words: "paid from
+    // ***0658 to Mashreq credit card ***3854", "payment to Cr.Card XXX7048",
+    // "taken from your account and applied to your Credit Card".
+    if (!source.isCard && _toCard.hasMatch(body) && !_shopping.hasMatch(body)) {
+      final card = named != null && named.isCard
+          ? named
+          : _cardNamed(others, up);
+      return OwnTransferVerdict(
+        OwnTransferKind.cardBill,
+        card == null ? 'A card bill payment' : 'Paying your ${_label(card)}',
+        counterpartyId: card?.id,
+      );
+    }
     // 1. "Credit card payment", "Payment to card XXXX1234".
     if (_billWords.hasMatch(body)) {
       final card = named != null && named.isCard
@@ -327,7 +355,12 @@ OwnTransferVerdict? classifyOwnTransfer({
       source.name == 'Card not known' &&
       RegExp(r'\bCARD\b', caseSensitive: false).hasMatch(body);
   if ((source.isCard || unknownCard) &&
-      _paymentReceived.hasMatch(body) &&
+      (_paymentReceived.hasMatch(body) ||
+          (_landedOnCard.hasMatch(body) &&
+              !RegExp(
+                r'\b(?:cash ?back|reward|interest|waiver|credit of)\b',
+                caseSensitive: false,
+              ).hasMatch(body))) &&
       !_shopCredit.hasMatch(body)) {
     return OwnTransferVerdict(
       OwnTransferKind.cardBill,

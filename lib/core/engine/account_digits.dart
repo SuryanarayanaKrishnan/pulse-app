@@ -14,9 +14,11 @@ final _account = RegExp(
   r'(?:(?<![A-Za-z])(?<word>a\s?/\s?c|ac|acct?|acc|account|savings|nre|nro|bank|card)\b\.?'
   r'(?:/(?:card|account))?'
   r'(?:\s*(?:no|number|num|debited|credited)\b\.?)?(?:\s*:)?'
-  r'(?:\s*(?:ending|ends)(?:\s+(?:with|in))?)?\s*\(?'
-  r'|\b(?<bare>to|from|in)\s*:?\s+(?=[xX*•]{2}))'
-  r'(?:(?:\d{4}[ \-]?)?(?:[xX*•]{4}[ \-]?){2,3}|\d{0,6}[xX*•.#]+[ \-]?\d*?|)'
+  r'(?:\s*(?:is\s+)?(?:ending|ends)(?:\s+(?:with|in))?)?\s*\(?'
+  r'|\b(?<bare>to|from|in|into)\s*:?\s+(?=[xX*•]{2}))'
+  r'(?:(?:\d{4}[ \-]?)?(?:[xX*•]{4}[ \-]?){2,3}|\d{0,6}[xXN*•.#]+[ \-]?\d*?|)'
+  // An American Express card prints its last five.
+  r'(?:\d(?=\d{4}(?!\d)))?'
   r'(?<d>\d{3,4})(?![\dxX*•]|[,.]\d|[/\-]\d)',
   caseSensitive: false,
 );
@@ -56,15 +58,16 @@ String? ownAccountDigits(
               RegExp(r'debited', caseSensitive: false).hasMatch(a[0]!),
         )
         .firstOrNull;
-    if (from != null || explicitOnly) return from?.namedGroup('d');
+    if (from != null) return from.namedGroup('d');
     // A debit card spends from an account; when both are named, the account
     // is the one with the balance.
-    if (RegExp(r'\bdebit card\b', caseSensitive: false).hasMatch(t)) {
+    if (_debitCard.hasMatch(t)) {
       final acct = accounts
           .where((a) => a.namedGroup('word') != null && !_isCard(a))
           .firstOrNull;
       if (acct != null) return acct.namedGroup('d');
     }
+    if (explicitOnly) return null;
     return (accounts
                 .where((a) => !bare(a, 'to') && !after(a, 'to|beneficiary'))
                 .firstOrNull ??
@@ -81,6 +84,20 @@ String? ownAccountDigits(
               .firstOrNull ??
           accounts.firstOrNull)
       ?.namedGroup('d');
+}
+
+final _debitCard = RegExp(r'\bdebit card\b', caseSensitive: false);
+
+/// A debit card spend that may also name the account behind the card.
+bool namesDebitCardAccount(String text) => _debitCard.hasMatch(text);
+
+/// The digits printed on the debit card a text names, or null.
+String? debitCardDigits(String text) {
+  if (!_debitCard.hasMatch(text)) return null;
+  for (final a in _account.allMatches(text.replaceAll(RegExp(r'\s+'), ' '))) {
+    if (_isCard(a)) return a.namedGroup('d');
+  }
+  return null;
 }
 
 bool _isCard(RegExpMatch a) => a.namedGroup('word')?.toLowerCase() == 'card';

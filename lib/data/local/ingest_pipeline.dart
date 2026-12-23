@@ -1238,8 +1238,7 @@ class IngestPipeline {
       if (key == null) return true;
       final name = a.institution;
       if (name == null) return false;
-      return _bankKey(name) == key ||
-          normName(name) == normName(key);
+      return _bankKey(name) == key || normName(name) == normName(key);
     }
 
     if (p.last4 != null) {
@@ -1509,6 +1508,14 @@ class IngestPipeline {
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
     var found = _resolveAccount(accounts, p);
+    // A debit card spend that names both the card and its account is read as
+    // the account's. Someone who has it here by the card's digits keeps that.
+    if (found == null) {
+      final card = debitCardDigits(text);
+      if (card != null && card != p.last4) {
+        found = _resolveAccount(accounts, p.copyWith(last4: card));
+      }
+    }
     if (found == null && !_couldBeAnswered(accounts, p)) {
       // Nobody could answer "which card is this?" (no card at that bank is
       // waiting for its digits), so parking it would hide a real payment

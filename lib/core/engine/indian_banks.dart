@@ -85,6 +85,7 @@ const indianBanks = <IndianBank>[
   IndianBank(
     'federal',
     'Federal Bank',
+    aliases: ['Federal One'],
     senders: ['FEDBNK', 'FEDFIB'],
     domains: ['federalbank.co.in', 'federal.bank.in'],
   ),
@@ -182,6 +183,19 @@ const indianBanks = <IndianBank>[
     domains: ['ktkbank.com', 'karnatakabank.bank.in'],
   ),
   IndianBank(
+    'scbindia',
+    'StanChart',
+    aliases: ['Standard Chartered India'],
+    senders: ['SCBANK', 'SCBNKI'],
+    domains: ['sc.bank.in'],
+  ),
+  IndianBank(
+    'amexindia',
+    'American Express India',
+    senders: ['AMEXIN'],
+    domains: ['welcome.americanexpress.com', 'aexp.co.in'],
+  ),
+  IndianBank(
     'southindian',
     'South Indian Bank',
     senders: ['SIBSMS'],
@@ -276,6 +290,27 @@ IndianBank? indianBankFromSender(String? sender) {
   return null;
 }
 
+/// A header no list has ("AD-ONECRD-S") on a text that names an Indian bank
+/// in its words and speaks of rupees. Operators check who may use a header,
+/// so a named bank behind one is that bank or its card partner; promotional
+/// headers end in "-P" and never count.
+IndianBank? indianBankFromHeader(String? sender, String text) {
+  final s = sender?.trim().toUpperCase() ?? '';
+  if (!RegExp(r'^[A-Z]{2}-[A-Z]{6}(?:-[STG])?$').hasMatch(s)) return null;
+  if (!_rupees.hasMatch(text)) return null;
+  for (final b in indianBanks) {
+    if ([b.name, ...b.aliases].any(
+      (n) => RegExp(
+        '(?<![A-Za-z])${RegExp.escape(n)}(?![A-Za-z])',
+        caseSensitive: false,
+      ).hasMatch(text),
+    )) {
+      return b;
+    }
+  }
+  return null;
+}
+
 const _amt = r'\d[\d,]*(?:\.\d{1,2})?';
 
 const _foreign = 'USD|EUR|GBP|AED|SGD|CAD|AUD|JPY|CHF|SAR|QAR|THB|MYR|HKD';
@@ -289,8 +324,8 @@ final _rupees = RegExp(
 
 /// Any currency an Indian card can be used in, rupees included.
 final _money = RegExp(
-  '(?:(?<![A-Za-z])(?<c1>INR|Rs|$_foreign)\\.?|(?<c2>₹))\\)?\\s*:?\\s*(?<a1>$_amt)'
-  '|(?<a2>$_amt)\\s*(?<c3>INR|Rs\\.?|rupees|$_foreign)(?![A-Za-z])',
+  '(?:(?<![A-Za-z])(?<c1>INR|Rs|$_foreign)\\.?|(?<c2>₹))\\)?(?: (?:equivalent|amount))?(?: (?:credited|debited))?\\s*:?\\s*(?<a1>$_amt)'
+  '|(?<![\\dxX*•])(?<a2>$_amt)\\s*(?<c3>INR|Rs\\.?|rupees|$_foreign)(?![A-Za-z]| (?:amount|equivalent)\\b)',
   caseSensitive: false,
 );
 
@@ -302,23 +337,28 @@ final _bareAmount = RegExp(
 
 /// What a figure is when it is not the movement.
 final _otherFigure = RegExp(
-  r'(?:\b(?:bal(?:ance)?|limit|lmt|available|avail|avl|avbl|aval|clr|clear|outstanding|due|charges?|fees?|gst|rate)\b[^\d₹]{0,24})$',
+  r'(?:\b(?:bal(?:ance)?|limit|lmt|available|avail|avl|avbl|aval|clr|clear|outstanding|due|charges?|fees?|gst|rate)\b[^\d₹]{0,24}|@\s*|\bper\s+)$',
   caseSensitive: false,
 );
 
 final _out = RegExp(
-  r'\b(?:debited|debit(?= of| for| by| alert)|deducted|sent|spent|paid|withdrawn|withdrawal|withdrew|transferred|used|using your|charged|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
+  r'\b(?:debited|debit(?= of| for| by| alert|:)|deducted|moved from|sent(?! by you)|spent|paid|cleared|withdrawn|withdrawal|withdrew|transferred|used|using your|charged|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
   caseSensitive: false,
 );
 final _in = RegExp(
-  r'\b(?:credited|credit(?= of| for| by| alert)|received|deposited|deposit(?= of| by)|refund(?:ed)?|reversed|reversal|added to your|cr\b)',
+  r'\b(?:credited|credit(?= of| for| by| alert| in your| has been)|by transfer|received|deposited|deposit(?= of| by)|refund(?:ed)?|reversed|reversal|added to your|cr\b)',
   caseSensitive: false,
 );
 
 /// A card used, with nothing that says which way: "The transaction on your
 /// Credit Card for INR 7,150.00 is Approved".
 final _cardUsed = RegExp(
-  r'\b(?:transaction|txn)\b.{0,160}?\b(?:approved|successful|done)\b',
+  r'\b(?:transaction|txn|charge)\b.{0,160}?\b(?:approved|successful|done|card)\b|\bfund transfer\b.{0,60}?\b(?:complete|completed|successful)\b',
+  caseSensitive: false,
+);
+
+final _paidIn = RegExp(
+  r'\bcredited (?:to|account)\b|\bdate of credit\b|\bcredited on\b|\binterest\b[^.]{0,60}\bcredited\b|\bfunds received\b',
   caseSensitive: false,
 );
 
@@ -338,14 +378,20 @@ final _dates = RegExp(
   caseSensitive: false,
 );
 
+final _movedOn = RegExp(
+  r'\b(?:cleared|debited|credited|executed|processed|paid)\s+on\s*:?\s*$',
+  caseSensitive: false,
+);
+
 /// A name after from, to or at, up to the next field.
 const _who =
     r"(?<m>[A-Za-z][A-Za-z0-9&'.@\-*/ ]{1,48}?)"
-    r'(?=\s+(?:on|ref|refno|upi|via|avl|aval|avail|info|for|dated?|at|has|is|was|if|not|using|with|through|by)\b|\s*[.;,(]\s*(?:\D|$)|\s*\n|\s*$|\s+\d{1,2}[/\-])';
+    r'(?=\s+(?:on|ref|refno|upi|via|avl|aval|avail|info|for|dated?|at|has|is|was|if|not|using|with|through|by)\b|\s*[.;,(]\s*(?:\D|$)|\s*\||\s*$|\s+\d{1,2}[/\-])';
 final _notAccount =
     r'(?!(?:your|my|the|hdfc|icici|sbi|axis|kotak)?\s*(?:bank\s*)?(?:a\s?/\s?c|acct?|account|card|ac)\b)';
+const _month = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
 final _toWho = RegExp(
-  '\\b(?:to|trf to|towards|at|on(?=\\s+[A-Z]{3}))\\s+(?:vpa\\s+)?$_notAccount(?!your\\b|date\\b|\\d)$_who',
+  '\\b(?:to|trf to|towards|at|on(?=\\s+[A-Z]{3}))\\s+(?:vpa\\s+)?$_notAccount(?!your\\b|$_month\\s*\\d|date\\b|\\d)$_who',
   caseSensitive: false,
 );
 final _fromWho = RegExp(
@@ -362,6 +408,12 @@ final _thenCredited = RegExp(
 /// "Info: NEFT-CITIN26123-AL ANSARI EXCHANGE", "UPI/P2A/6345/RAHUL".
 final _info = RegExp(
   r'(?:\binfo\b\s*[:.\-]?\s*|(?<![A-Za-z]))(?<m>(?:UPI|IMPS|NEFT|RTGS|ACH|NACH|INWARD|FT|TT|SWIFT)\s?(?:Cr|Dr)?\s?[\-/:*][A-Za-z0-9/\-:*. &]{3,90})',
+  caseSensitive: false,
+);
+
+/// "Info: IRCTC."
+final _plainInfo = RegExp(
+  r"\binfo\s*:\s*(?<m>[A-Za-z][A-Za-z0-9&'*\- ]{1,40}?)(?=\s*(?:[.|,;]|$))",
   caseSensitive: false,
 );
 
@@ -414,8 +466,15 @@ class IndianBankParser implements MessageParser {
 
   @override
   ParsedTransaction? parse(String text, {DateTime? receivedAt}) {
-    final t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (t.isEmpty) return null;
+    // One field a line in many mails: a line's end keeps "XX1694" and the
+    // next line's "INR" apart. A label alone on its line belongs to the next.
+    final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (flat.isEmpty) return null;
+    final t = text
+        .trim()
+        .replaceAll(RegExp(r':[ \t]*\r?\n\s*'), ': ')
+        .replaceAll(RegExp(r'\s*\n\s*'), ' | ')
+        .replaceAll(RegExp(r'\s+'), ' ');
 
     // Which way: the first completed verb is about the person's account.
     // Anything after it ("RAHUL credited") is about the other side.
@@ -423,7 +482,7 @@ class IndianBankParser implements MessageParser {
     if (_notice.hasMatch(t)) return null;
     final used = o == null && i == null ? _cardUsed.firstMatch(t) : null;
     if (o == null && i == null && used == null) return null;
-    final Direction direction;
+    Direction direction;
     if (used != null) {
       direction = Direction.debit;
     } else if (o == null) {
@@ -432,6 +491,13 @@ class IndianBankParser implements MessageParser {
       direction = Direction.debit;
     } else {
       direction = i.start < o.start ? Direction.credit : Direction.debit;
+    }
+    // Interest or a remittance "paid" to an account the text says was
+    // credited came in.
+    if (direction == Direction.debit &&
+        _paidIn.hasMatch(t) &&
+        !RegExp(r'\bdebited\b', caseSensitive: false).hasMatch(t)) {
+      direction = Direction.credit;
     }
     final verb = used ?? (direction == Direction.credit ? i! : o!);
     // A sentence that says it has yet to happen, or did not, moved nothing.
@@ -445,7 +511,17 @@ class IndianBankParser implements MessageParser {
 
     int? minor;
     var currency = 'INR';
-    for (final m in _money.allMatches(t)) {
+    // Rupees first: a remittance advice also says what was sent in dirhams.
+    final figures = _money.allMatches(t).toList();
+    bool rupees(RegExpMatch m) =>
+        m.namedGroup('c2') != null ||
+        RegExp('^(?:INR|RS|RUPEES)').hasMatch(
+          (m.namedGroup('c1') ?? m.namedGroup('c3') ?? '').toUpperCase(),
+        );
+    for (final m in [
+      ...figures.where(rupees),
+      ...figures.where((m) => !rupees(m)),
+    ]) {
       final before = t.substring(m.start < 34 ? 0 : m.start - 34, m.start);
       if (_otherFigure.hasMatch(before)) continue;
       final v = parseMinorUnits(m.namedGroup('a1') ?? m.namedGroup('a2')!);
@@ -461,11 +537,16 @@ class IndianBankParser implements MessageParser {
     }
     if (minor == null || minor <= 0) return null;
 
-    final digits = ownAccountDigits(t, direction);
+    final digits = ownAccountDigits(flat, direction);
 
     var postedAt = receivedAt;
     var dateOnly = false;
-    for (final m in _dates.allMatches(t)) {
+    // The day the money moved, before a cheque's or a value date.
+    final days = _dates.allMatches(t).toList();
+    bool moved(RegExpMatch m) => _movedOn.hasMatch(
+      t.substring(m.start < 24 ? 0 : m.start - 24, m.start),
+    );
+    for (final m in [...days.where(moved), ...days.where((m) => !moved(m))]) {
       final d = _day(m.group(1)!.trim());
       if (d == null) continue;
       if (receivedAt != null &&
@@ -521,7 +602,7 @@ class IndianBankParser implements MessageParser {
           .firstMatch(t)
           ?.namedGroup('m'),
     );
-    return who ?? inRef;
+    return who ?? inRef ?? clean(_plainInfo.firstMatch(t)?.namedGroup('m'));
   }
 }
 

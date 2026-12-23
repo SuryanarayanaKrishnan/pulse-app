@@ -9,6 +9,7 @@ library;
 
 import 'dates.dart';
 import 'indian_banks.dart' show indianStatementHeading;
+import 'statement_balance.dart';
 import 'dedupe.dart' as dd show merchantScore;
 import 'types.dart';
 
@@ -314,10 +315,12 @@ final _openingLine = RegExp(
 );
 
 StatementKind detectKind(String text) =>
-    _accountTable.hasMatch(text) && _openingLine.hasMatch(text)
+    (_accountTable.hasMatch(text) && _openingLine.hasMatch(text)) ||
+        // A row for a card bill names a card number too.
+        (!_printsMinimum.hasMatch(text) && rowsByRunningBalance(text) != null)
     ? StatementKind.bankAccount
     : RegExp(
-        r'credit card statement|card number|minimum (?:payment|amount)|'
+        r'credit card statement|credit card\s*-?\s*statement|minimum due|card number|minimum (?:payment|amount)|'
         r'payment due date|credit limit|main card|\b\d{4,6}[ ]?x{4,}[ x]*\d{4}\b',
         caseSensitive: false,
       ).hasMatch(text)
@@ -808,7 +811,11 @@ void _extractSummary(List<String> lines, ParsedStatement stmt, Layout layout) {
       continue;
     }
     final cc = _ccyLabel.firstMatch(ln);
-    if (cc != null) stmt.currency = cc[1]!.toUpperCase();
+    // "Currency UAE Dirham" names a country first.
+    if (cc != null) {
+      final c = cc[1]!.toUpperCase();
+      if (_knownCcy.contains(c)) stmt.currency = c;
+    }
     if (stmt.last4 == null) {
       if (kind == StatementKind.creditCard) {
         final cm = _cardNum.firstMatch(ln);
@@ -1473,12 +1480,60 @@ ParsedStatement? parseStatement(
   return all.isEmpty ? null : all.first;
 }
 
+final _printsMinimum = RegExp(
+  r'\bminimum (?:amount |payment )?due\b|\bcredit card (?:monthly )?statement\b',
+  caseSensitive: false,
+);
+
+bool _sameRows(List<BalancedRow> a, List<StatementLine> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    // The rows may be listed newest first.
+    final l = b[i];
+    if (!a.any(
+      (r) =>
+          r.date == l.postedOn &&
+          r.amountMinor == l.amountMinor &&
+          r.direction == l.direction,
+    )) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// The account's or card's digits from the lines above the first row, when
+/// no label gave them ("Account ending 2931", "Savings Account - XXXX9473").
+String? _headingDigits(String text) {
+  final re = RegExp(
+    r'\b(?:account|a/c|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s+|[xX*]{2,}[xX* \-]*)(\d{4})(?!\d)',
+    caseSensitive: false,
+  );
+  for (final l in text.split('\n').take(25)) {
+    if (RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false).hasMatch(l)) {
+      break;
+    }
+    final m = re.firstMatch(l);
+    if (m != null) return m[1];
+  }
+  return null;
+}
+
+/// Card rows that end in "D" or "C" ("3,066.25 D", SBI Card): spelled out so
+/// the usual markers read them.
+String _spellMarkers(String text) {
+  final re = RegExp(r'(\d\.\d{2}) ([DC])[ \t]*$', multiLine: true);
+  if (re.allMatches(text).length < 2) return text;
+  return text.replaceAllMapped(re, (m) => '${m[1]} ${m[2]}R');
+}
+
 ParsedStatement? _parseOne(
   String text, {
   String? institution,
   StatementKind? kind,
 }) {
   final k = kind ?? detectKind(text);
+  if (k == StatementKind.creditCard) text = _spellMarkers(text);
   final layout = k == StatementKind.creditCard
       ? (_cardLayouts[institution] ?? _generic)
       : (_accountLayouts[institution] ?? const Layout());
@@ -1520,6 +1575,40 @@ ParsedStatement? _parseOne(
       stmt = flipped;
     }
   }
+  // The running balance settles what a layout missed: used only when every
+  // row adds up, and only when it differs from what was read (#699).
+  if (kind != StatementKind.creditCard) {
+    final rows = _printsMinimum.hasMatch(text)
+        ? null
+        : rowsByRunningBalance(text);
+    if (rows != null && !_sameRows(rows, stmt.lines)) {
+      final bank = stmt.kind == StatementKind.bankAccount
+          ? stmt
+          : parseStatementText(text, StatementKind.bankAccount, const Layout());
+      bank.lines
+        ..clear()
+        ..addAll([
+          for (final r in rows)
+            StatementLine(
+              postedOn: r.date,
+              description: _cleanDescription(r.description),
+              amountMinor: r.amountMinor,
+              direction: r.direction,
+              balanceMinor: r.balanceMinor,
+            ),
+        ]);
+      bank
+        ..warnings.clear()
+        ..openingMinor =
+            rows.first.balanceMinor -
+            (rows.first.direction == Direction.credit
+                ? rows.first.amountMinor
+                : -rows.first.amountMinor)
+        ..closingMinor = rows.last.balanceMinor;
+      stmt = bank;
+    }
+  }
+  stmt.last4 ??= _headingDigits(text);
   stmt.institution = institution;
   // No "Currency:" label, and the heading is an Indian bank's: rupees (#699).
   if (institution == null && !_ccyLabel.hasMatch(text)) {
