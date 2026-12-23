@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../billing/billing_config.dart';
+import '../billing/store_entitlement_service.dart';
+
 import 'mail_access.dart';
 
 /// What the user is on. Two plans only; everything else derives from this.
@@ -40,12 +43,35 @@ enum PlusFeature {
 }
 
 class PlusOffer {
-  const PlusOffer(this.id, this.title, this.priceAed, this.period, {this.note});
+  const PlusOffer(
+    this.id,
+    this.title,
+    this.priceAed,
+    this.period, {
+    this.note,
+    this.priceLabel,
+    this.rawPrice,
+    this.currencyCode,
+  });
   final String id;
   final String title;
+
+  /// The beta's placeholder price. Store offers carry 0 here and show
+  /// [priceLabel], the store's own localised price, instead.
   final int priceAed;
   final String period;
   final String? note;
+
+  /// The price exactly as the store formats it ("AED 149.00", "₹999").
+  /// Null for the beta's placeholder offers.
+  final String? priceLabel;
+
+  /// The store's numeric price, for per-month lines. Never typed in.
+  final double? rawPrice;
+  final String? currencyCode;
+
+  /// True when this offer came from the App Store or Google Play.
+  bool get fromStore => priceLabel != null;
 }
 
 /// Placeholder pricing for the friends-and-family beta. Nobody is charged.
@@ -54,16 +80,46 @@ const plusOffers = [
   PlusOffer('plus-yearly', 'Yearly', 149, 'year', note: 'Two months free'),
 ];
 
+/// Where an [Entitlement] came from.
+enum EntitlementSource { mock, appStore, play }
+
 class Entitlement {
-  const Entitlement(this.plan, {this.offerId, this.since, this.mock = true});
+  const Entitlement(
+    this.plan, {
+    this.offerId,
+    this.since,
+    this.mock = true,
+    this.source = EntitlementSource.mock,
+    this.expiresAt,
+    this.willRenew = false,
+    this.inTrial = false,
+    this.inGracePeriod = false,
+  });
   const Entitlement.free() : this(Plan.free);
 
   final Plan plan;
+
+  /// The offer (beta) or store product id the plan was bought with.
   final String? offerId;
   final DateTime? since;
 
   /// True while billing is the beta stand-in. Real billing returns false.
   final bool mock;
+
+  final EntitlementSource source;
+
+  /// When the current paid period ends. Null for the beta and for free.
+  final DateTime? expiresAt;
+
+  /// The store will renew at [expiresAt] (false once the person cancels).
+  final bool willRenew;
+
+  /// Inside an introductory free trial.
+  final bool inTrial;
+
+  /// The store could not take the renewal payment and is retrying; Plus
+  /// stays on meanwhile.
+  final bool inGracePeriod;
 
   bool get isPlus => plan == Plan.plus;
   bool allows(PlusFeature f) => isPlus;
@@ -79,8 +135,20 @@ abstract class EntitlementService {
   /// Completes a purchase of [offer]. Throws on failure or cancellation.
   Future<Entitlement> purchase(PlusOffer offer);
 
-  /// Ends Plus (cancel or refund).
+  /// Ends Plus (cancel or refund). Store billing can't cancel from inside
+  /// the app (the person does that in the store), so it just reloads.
   Future<Entitlement> cancel();
+
+  /// Asks the store again for what this account owns (the Restore
+  /// purchases button, a reinstall, a new phone).
+  Future<Entitlement> restore();
+
+  /// The offers to show on the paywall, in display order.
+  Future<List<PlusOffer>> offers();
+
+  /// Plan changes that happen outside a call: a purchase that finishes
+  /// later, a renewal, an expiry.
+  Stream<Entitlement> get changes;
 }
 
 /// Beta billing: no payment, no SDK. A purchase just stores a flag on the phone.
@@ -130,11 +198,33 @@ class MockEntitlementService implements EntitlementService {
     } catch (_) {}
     return const Entitlement.free();
   }
+
+  @override
+  Future<Entitlement> restore() => load();
+
+  @override
+  Future<List<PlusOffer>> offers() async => plusOffers;
+
+  @override
+  Stream<Entitlement> get changes => const Stream.empty();
 }
 
-final entitlementServiceProvider = Provider<EntitlementService>(
-  (ref) => MockEntitlementService(),
-);
+/// Billing for this build. Off (the default) is [MockEntitlementService],
+/// exactly as the friends-and-family beta behaves; a build made with
+/// `--dart-define=PULSE_BILLING=store` sells Plus through the App Store and
+/// Google Play (#648). The store plugin is never touched in the beta.
+final entitlementServiceProvider = Provider<EntitlementService>((ref) {
+  switch (ref.watch(billingModeProvider)) {
+    case BillingMode.mock:
+      return MockEntitlementService();
+    case BillingMode.store:
+      final s = StoreEntitlementService(
+        platform: ref.watch(storePlatformProvider),
+      );
+      ref.onDispose(s.dispose);
+      return s;
+  }
+});
 
 class EntitlementController extends Notifier<Entitlement> {
   @override
@@ -144,6 +234,13 @@ class EntitlementController extends Notifier<Entitlement> {
     listenSelf((_, next) => MailGate.current = MailAccess.of(next));
     MailGate.current = MailAccess.free;
     _hasLoaded = false;
+    final service = ref.watch(entitlementServiceProvider);
+    // A purchase that finishes later, a renewal or an expiry (store
+    // billing). The beta's stream is empty.
+    final sub = service.changes.listen((e) {
+      if (ref.mounted) state = e;
+    });
+    ref.onDispose(sub.cancel);
     _loaded = _load();
     return const Entitlement.free();
   }
@@ -175,7 +272,18 @@ class EntitlementController extends Notifier<Entitlement> {
   Future<void> cancel() async {
     state = await ref.read(entitlementServiceProvider).cancel();
   }
+
+  /// The Restore purchases button: asks the store what this account owns.
+  Future<void> restore() async {
+    state = await ref.read(entitlementServiceProvider).restore();
+  }
 }
+
+/// The paywall's offers: the beta's placeholders, or the store's products
+/// with the store's own prices when store billing is on.
+final plusOffersProvider = FutureProvider<List<PlusOffer>>(
+  (ref) => ref.watch(entitlementServiceProvider).offers(),
+);
 
 final entitlementProvider =
     NotifierProvider<EntitlementController, Entitlement>(
