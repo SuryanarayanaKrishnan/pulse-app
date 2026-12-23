@@ -5,21 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
+import '../film/film_kit.dart';
 
 /// Length of one loop. Every tour moment is five seconds or less.
 const kMomentLoop = Duration(milliseconds: 4800);
-
-/// Where in the loop the picture is complete and holding. Used as the still
-/// frame when the system asks for reduced motion.
-const kSettled = 0.86;
-
-/// Eased progress of [t] between [a] and [b], clamped to 0..1.
-double seg(double t, double a, double b, [Curve curve = Curves.easeOutCubic]) =>
-    curve.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
-
-/// Fade in at the start of the loop, out at the end, so the loop never jumps.
-double stageAlpha(double t) =>
-    seg(t, 0, .05, Curves.linear) * (1 - seg(t, .92, .99, Curves.linear));
 
 /// Runs [builder] with a looping 0..1 value, or holds the settled frame when
 /// the platform asks for reduced motion.
@@ -68,44 +57,6 @@ class _LoopingMomentState extends State<LoopingMoment>
   );
 }
 
-/// Fade and a short rise.
-class _Appear extends StatelessWidget {
-  const _Appear(this.p, {required this.child, this.dy = 10, this.dx = 0});
-  final double p;
-  final double dy;
-  final double dx;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => Opacity(
-    opacity: p.clamp(0.0, 1.0),
-    child: Transform.translate(
-      offset: Offset(dx * (1 - p), dy * (1 - p)),
-      child: child,
-    ),
-  );
-}
-
-/// The 300 x 300 stage every moment is drawn on. Scales down on small phones.
-class _Stage extends StatelessWidget {
-  const _Stage({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => MediaQuery(
-    // A picture, not text to read: it keeps its proportions at any text size.
-    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: SizedBox(width: 300, height: 320, child: child),
-    ),
-  );
-}
-
-BoxDecoration _panel(PulseColors c) => BoxDecoration(
-  color: c.surface,
-  borderRadius: BorderRadius.circular(Radii.lg),
-  border: Border.all(color: c.border, width: 0.5),
-);
-
 String _n(num v) => Money.number(v);
 
 // ---------------------------------------------------------------------------
@@ -128,7 +79,7 @@ class SafeToSpendMoment extends StatelessWidget {
     final value = pd > 0 ? afterTake + (199 - 2790) * pd : afterTake;
     final color = Color.lerp(c.textPrimary, c.accent, pd)!;
 
-    Widget row(String label, String amount, double p) => _Appear(
+    Widget row(String label, String amount, double p) => FilmAppear(
       p,
       dx: -10,
       dy: 0,
@@ -152,12 +103,12 @@ class SafeToSpendMoment extends StatelessWidget {
       ),
     );
 
-    return _Stage(
+    return FilmStage(
       child: Align(
         alignment: Alignment.center,
         child: Container(
           padding: const EdgeInsets.all(Space.lg),
-          decoration: _panel(c),
+          decoration: filmPanel(c),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +126,7 @@ class SafeToSpendMoment extends StatelessWidget {
               const SizedBox(height: Space.sm),
               SizedBox(
                 height: 20,
-                child: _Appear(
+                child: FilmAppear(
                   pd,
                   dy: 4,
                   child: Text(
@@ -202,81 +153,6 @@ class SafeToSpendMoment extends StatelessWidget {
 // (b) The right-card alert
 // ---------------------------------------------------------------------------
 
-class _MiniCard extends StatelessWidget {
-  const _MiniCard({
-    required this.name,
-    required this.tint,
-    required this.last4,
-  });
-  final String name;
-  final Color tint;
-  final String last4;
-
-  /// White type sits on the card, so its lightest corner is darkened until
-  /// the name reads at 4.5:1. In dark the accent is pale (Stone dark is near
-  /// white), and a pale card left the name unreadable (#205).
-  Color get _face => _darkEnoughForWhite(tint);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 208,
-    height: 124,
-    padding: const EdgeInsets.all(Space.lg),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(Radii.lg - 4),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [_face, Color.lerp(_face, Colors.black, .35)!],
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 26,
-              height: 20,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .28),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.contactless_outlined,
-              size: 20,
-              color: Colors.white.withValues(alpha: .85),
-            ),
-          ],
-        ),
-        const Spacer(),
-        Text(name, style: context.tt.titleSmall!.copyWith(color: Colors.white)),
-        Text(
-          '•••• $last4',
-          style: PulseTheme.amount(
-            Colors.white.withValues(alpha: .75),
-            size: 13,
-            weight: FontWeight.w500,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-double _contrastWithWhite(Color c) => 1.05 / (c.computeLuminance() + 0.05);
-
-/// [tint], darkened just enough for white text on it to reach 4.5:1.
-Color _darkEnoughForWhite(Color tint) {
-  var c = tint;
-  for (var i = 1; i <= 20 && _contrastWithWhite(c) < 4.6; i++) {
-    c = Color.lerp(tint, Colors.black, i * .05)!;
-  }
-  return c;
-}
-
 /// A tap at the till, a quiet alert, and the better card sliding in.
 class RightCardMoment extends StatelessWidget {
   const RightCardMoment({super.key, required this.t});
@@ -294,7 +170,7 @@ class RightCardMoment extends StatelessWidget {
     final tag = seg(t, .64, .76);
     // A single soft ring where the tap lands.
     final ring = seg(t, .02, .16, Curves.easeOut);
-    return _Stage(
+    return FilmStage(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -302,7 +178,7 @@ class RightCardMoment extends StatelessWidget {
             left: 0,
             right: 0,
             top: 0,
-            child: _Appear(
+            child: FilmAppear(
               alert,
               dy: -16,
               child: Container(
@@ -310,7 +186,7 @@ class RightCardMoment extends StatelessWidget {
                   horizontal: Space.md,
                   vertical: Space.md,
                 ),
-                decoration: _panel(
+                decoration: filmPanel(
                   c,
                 ).copyWith(borderRadius: BorderRadius.circular(Radii.md + 2)),
                 child: Row(
@@ -353,19 +229,19 @@ class RightCardMoment extends StatelessWidget {
             left: 0,
             right: 0,
             top: 80,
-            child: _Appear(
+            child: FilmAppear(
               money,
               child: Row(
                 children: [
                   Expanded(
-                    child: _Figure(
+                    child: FilmFigure(
                       label: 'Earned',
                       value: '+AED 1.86',
                       color: c.positive,
                     ),
                   ),
                   Expanded(
-                    child: _Figure(
+                    child: FilmFigure(
                       label: 'Missed',
                       value: 'AED 7.44',
                       color: c.warning,
@@ -384,7 +260,7 @@ class RightCardMoment extends StatelessWidget {
                 offset: Offset(-60 * out, 26 * out),
                 child: Transform.scale(
                   scale: 1 - .06 * out,
-                  child: const _MiniCard(
+                  child: const FilmMiniCard(
                     name: 'Everyday card',
                     tint: Color(0xFF6B7470),
                     last4: '4821',
@@ -400,7 +276,7 @@ class RightCardMoment extends StatelessWidget {
               opacity: into,
               child: Transform.translate(
                 offset: Offset(60 * (1 - into), 0),
-                child: _MiniCard(
+                child: FilmMiniCard(
                   name: 'Grocer Plus',
                   tint: c.accent,
                   last4: '9307',
@@ -413,7 +289,7 @@ class RightCardMoment extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: Center(
-              child: _Appear(
+              child: FilmAppear(
                 tag,
                 dy: 6,
                 child: Text(
@@ -427,25 +303,6 @@ class RightCardMoment extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-  final String label;
-  final String value;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Text(label, style: context.tt.bodySmall),
-      const SizedBox(height: 2),
-      Text(value, style: PulseTheme.amount(color, size: 22)),
-    ],
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -507,7 +364,7 @@ class AutoCaptureMoment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    Widget source(IconData icon, String label, double p) => _Appear(
+    Widget source(IconData icon, String label, double p) => FilmAppear(
       p,
       dy: -8,
       child: Column(
@@ -535,7 +392,7 @@ class AutoCaptureMoment extends StatelessWidget {
       double p, {
       Color? amtColor,
     }) {
-      return _Appear(
+      return FilmAppear(
         p,
         dy: 8,
         child: SizedBox(
@@ -569,7 +426,7 @@ class AutoCaptureMoment extends StatelessWidget {
       );
     }
 
-    return _Stage(
+    return FilmStage(
       child: Stack(
         children: [
           Positioned.fill(
@@ -613,7 +470,7 @@ class AutoCaptureMoment extends StatelessWidget {
                 horizontal: Space.lg,
                 vertical: Space.sm,
               ),
-              decoration: _panel(c),
+              decoration: filmPanel(c),
               child: Column(
                 children: [
                   entry(
@@ -676,7 +533,7 @@ class NetWorthMoment extends StatelessWidget {
       // The tile's border warms to the accent while its value is landing.
       final glow = math.sin(tick * math.pi);
       tiles.add(
-        _Appear(
+        FilmAppear(
           appear,
           dy: 12,
           child: Container(
@@ -723,7 +580,7 @@ class NetWorthMoment extends StatelessWidget {
       );
     }
     final done = seg(t, .70, .80);
-    return _Stage(
+    return FilmStage(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -739,7 +596,7 @@ class NetWorthMoment extends StatelessWidget {
           ),
           SizedBox(
             height: 24,
-            child: _Appear(
+            child: FilmAppear(
               done,
               dy: 4,
               child: Text(
@@ -782,7 +639,7 @@ class AskPulseMoment extends StatelessWidget {
     final pq = seg(t, .06, .2);
     final pa = seg(t, .3, .48);
     final pr = seg(t, .52, .7);
-    Widget row(String name, String amount, double p) => _Appear(
+    Widget row(String name, String amount, double p) => FilmAppear(
       p,
       dy: 6,
       child: SizedBox(
@@ -809,14 +666,14 @@ class AskPulseMoment extends StatelessWidget {
         ),
       ),
     );
-    return _Stage(
+    return FilmStage(
       child: Align(
         alignment: Alignment.center,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Appear(
+            FilmAppear(
               pq,
               dy: 8,
               child: Align(
@@ -838,12 +695,12 @@ class AskPulseMoment extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Space.md),
-            _Appear(
+            FilmAppear(
               pa,
               dy: 10,
               child: Container(
                 padding: const EdgeInsets.all(Space.lg),
-                decoration: _panel(c),
+                decoration: filmPanel(c),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
