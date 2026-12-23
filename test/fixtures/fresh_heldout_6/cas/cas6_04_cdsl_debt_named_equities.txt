@@ -1,0 +1,27 @@
+CDSL
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period 01-11-2026 to 30-11-2026
+
+Name : Karthik Bose
+PAN : XXXXX4319M
+
+DP : AXIS SECURITIES LIMITED   BO ID : 1301721742725359
+
+EQUITY AND ETF HOLDINGS AS ON 30-11-2026
+ISIN          SECURITY                                          CURRENT BAL    FREE BAL  LENT BAL          RATE           VALUE
+INE279A011Z0  TREASURY GILTS INDUSTRIES LIMITED EQ                   24.000      24.000     0.000      3,387.12       81,290.88
+INE710B01BD6  SOVEREIGN BOND CAPITAL LIMITED EQ                     175.000     175.000     0.000      1,415.56     2,47,723.00
+INE179S01ND3  DEBT SOLUTIONS AND RECOVERY LIMITED EQ                123.000     123.000     0.000        321.13       39,498.99
+INE803S010Y0  PERPETUAL ENGINEERING LIMITED EQ                      246.000     246.000     0.000        553.96     1,36,274.16
+INE749Z01PF8  GILT EDGE FINVEST LIMITED EQ                          106.000     106.000     0.000      2,317.84     2,45,691.04
+INF304L01ZQ7  BHARAT BOND ETF - APRIL 2032 EQ                       850.000     850.000     0.000      1,284.50    10,91,825.00
+INF507F01OR9  NORTHERN STAR GILT 5 YEAR ETF EQ                      300.000     300.000     0.000        261.15       78,345.00
+
+BONDS / DEBENTURES AS ON 30-11-2026
+ISIN          ISSUER                                    COUPON (%)      MATURITY  FACE VALUE     QTY       PRICE           VALUE
+INE221S07CM4  ADITYAPUR POWER TRANSMISSION LIMITED            7.95    12/09/2030    1,000.00      40      998.75       39,950.00
+
+TOTAL PORTFOLIO VALUE : 19,60,598.07
+
+Mutual fund units held in this demat account are shown above along with listed ETFs.
+This is a computer generated statement and does not require a signature.
