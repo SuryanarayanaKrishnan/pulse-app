@@ -81,6 +81,17 @@ const depositBanks = <DepositBank>[
   DepositBank('Citibank UAE', 'AE', ['citibank.ae']),
   DepositBank('InvestBank', 'AE', ['investbank.ae']),
   DepositBank('Zand Bank', 'AE', ['zand.ae']),
+  DepositBank(
+    'Al Masraf',
+    'AE',
+    ['almasraf.ae'],
+    ['arab bank for investment and foreign trade'],
+  ),
+  DepositBank('Noor Bank', 'AE', ['noorbank.com']),
+  DepositBank('Ruya', 'AE', ['ruya.ae'], ['ruya bank']),
+  DepositBank('Al Maryah Community Bank', 'AE', ['mbank.ae'], ['mbank']),
+  DepositBank('Emirates Development Bank', 'AE', ['edb.gov.ae']),
+  DepositBank('Mashreq Al Islami', 'AE', ['mashreqalislami.com']),
   // ---- India: banks -------------------------------------------------------
   DepositBank(
     'State Bank of India',
@@ -245,6 +256,105 @@ const depositBanks = <DepositBank>[
   DepositBank('ESAF Small Finance Bank', 'IN', ['esafbank.com']),
   DepositBank('Unity Small Finance Bank', 'IN', ['theunitybank.com']),
   DepositBank('Shivalik Small Finance Bank', 'IN', ['shivalikbank.com']),
+  DepositBank(
+    'Utkarsh Small Finance Bank',
+    'IN',
+    ['utkarsh.bank'],
+    ['utkarsh'],
+  ),
+  DepositBank('Capital Small Finance Bank', 'IN', ['capitalbank.co.in']),
+  DepositBank('North East Small Finance Bank', 'IN', ['nesfb.com']),
+  DepositBank(
+    'The Jammu & Kashmir Bank',
+    'IN',
+    ['jkbank.com', 'jkbank.net', 'jkbank.bank.in'],
+    ['j&k bank', 'jammu & kashmir bank', 'jammu and kashmir bank', 'jk bank'],
+  ),
+  DepositBank('Nainital Bank', 'IN', ['nainitalbank.co.in']),
+  DepositBank('DBS Bank India', 'IN', ['dbs.bank.in'], ['dbs bank india']),
+  // ---- India: co-operative banks ---------------------------------------
+  DepositBank(
+    'Saraswat Co-operative Bank',
+    'IN',
+    ['saraswatbank.com', 'saraswat.bank.in'],
+    ['saraswat bank', 'saraswat'],
+  ),
+  DepositBank(
+    'Cosmos Co-operative Bank',
+    'IN',
+    ['cosmosbank.com', 'cosmosbank.in', 'cosmos.bank.in'],
+    ['cosmos bank', 'cosmos'],
+  ),
+  DepositBank(
+    'SVC Co-operative Bank',
+    'IN',
+    ['svcbank.com', 'svc.bank.in'],
+    ['svc bank', 'shamrao vithal co-operative bank'],
+  ),
+  DepositBank(
+    'NKGSB Co-operative Bank',
+    'IN',
+    ['nkgsb-bank.com', 'nkgsb.bank.in'],
+    ['nkgsb bank', 'nkgsb'],
+  ),
+  DepositBank(
+    'Abhyudaya Co-operative Bank',
+    'IN',
+    ['abhyudayabank.co.in', 'abhyudaya.bank.in'],
+    ['abhyudaya bank', 'abhyudaya'],
+  ),
+  DepositBank(
+    'TJSB Sahakari Bank',
+    'IN',
+    ['tjsbbank.co.in', 'tjsb.bank.in'],
+    ['tjsb bank', 'tjsb'],
+  ),
+  DepositBank(
+    'Bharat Co-operative Bank',
+    'IN',
+    ['bharatbank.com'],
+    ['bharat bank'],
+  ),
+  DepositBank(
+    'Janata Sahakari Bank',
+    'IN',
+    ['janatabankpune.com'],
+    ['janata sahakari bank'],
+  ),
+  DepositBank(
+    'Kalupur Commercial Co-operative Bank',
+    'IN',
+    ['kalupurbank.com'],
+    ['kalupur bank'],
+  ),
+  DepositBank('Apna Sahakari Bank', 'IN', ['apnabank.co.in'], ['apna bank']),
+  DepositBank('Zoroastrian Co-operative Bank', 'IN', ['zoroastrianbank.com']),
+  DepositBank('Citizen Credit Co-operative Bank', 'IN', [
+    'citizencreditbank.com',
+  ]),
+  DepositBank('Thane Bharat Sahakari Bank', 'IN', ['thanebharatbank.com']),
+  DepositBank('Kalyan Janata Sahakari Bank', 'IN', ['kalyanjanata.in']),
+  DepositBank(
+    'Dombivli Nagari Sahakari Bank',
+    'IN',
+    ['dnsbank.in'],
+    ['dns bank'],
+  ),
+  DepositBank(
+    'GP Parsik Sahakari Bank',
+    'IN',
+    ['gpparsikbank.com'],
+    ['gp parsik bank'],
+  ),
+  DepositBank('Mehsana Urban Co-operative Bank', 'IN', ['mucbank.com']),
+  DepositBank('Rajkot Nagarik Sahakari Bank', 'IN', ['rnsbindia.com']),
+  DepositBank('Ahmedabad Mercantile Co-operative Bank', 'IN', [
+    'amco-bank.com',
+  ]),
+  DepositBank('New India Co-operative Bank', 'IN', ['newindiabank.in']),
+  DepositBank('Bassein Catholic Co-operative Bank', 'IN', ['bccb.co.in']),
+  DepositBank('Nutan Nagarik Sahakari Bank', 'IN', ['nutanbank.com']),
+  DepositBank('Visakhapatnam Co-operative Bank', 'IN', ['vcbl.in']),
   // ---- India: NBFC and housing finance deposit takers -----------------
   DepositBank(
     'Bajaj Finance',
@@ -271,6 +381,20 @@ const depositBanks = <DepositBank>[
   DepositBank('Tata Capital', 'IN', ['tatacapital.com']),
   DepositBank('PNB Housing Finance', 'IN', ['pnbhousing.com']),
   DepositBank('LIC Housing Finance', 'IN', ['lichousing.com'], ['lic hfl']),
+  DepositBank('Sundaram Home Finance', 'IN', ['sundaramhome.in']),
+  DepositBank(
+    'Tamil Nadu Power Finance',
+    'IN',
+    ['tnpowerfinance.com'],
+    ['tnpfidc', 'tamil nadu power finance and infrastructure development'],
+  ),
+  DepositBank('Muthoot Capital Services', 'IN', ['muthootcap.com']),
+  DepositBank(
+    'KTDFC',
+    'IN',
+    ['ktdfc.com'],
+    ['kerala transport development finance corporation'],
+  ),
   DepositBank('ICICI Home Finance', 'IN', ['icicihfc.com']),
 ];
 
@@ -307,6 +431,27 @@ String countryForText(String text) {
   ).hasMatch(text);
   if (ae && !inn) return 'AE';
   if (inn && !ae) return 'IN';
+  return '';
+}
+
+/// The country an unlisted bank's own name points to: India for a
+/// co-operative, sahakari, nagari, gramin or small finance bank (a kind of
+/// bank only India licenses under that name); the UAE for a name with an
+/// emirate in it ("Bank of Fujairah"). '' when the name says neither.
+String countryForBankName(String name) {
+  final n = name.toLowerCase();
+  if (RegExp(
+    r'co-?\s?op(erative)?\b|\bsahakari\b|\bnagari(k)?\b|\bgramin\b|\bgrameen\b|'
+    r'small finance bank|\burban (co-?op|bank)|\bpattan\b|\bnagrik\b',
+  ).hasMatch(n)) {
+    return 'IN';
+  }
+  if (RegExp(
+    r'\b(dubai|abu dhabi|sharjah|ajman|fujairah|ras al khaimah|umm al qaiwain|'
+    r'emirates)\b',
+  ).hasMatch(n)) {
+    return 'AE';
+  }
   return '';
 }
 
