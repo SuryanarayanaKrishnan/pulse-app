@@ -181,26 +181,29 @@ void main() {
         tester.view.devicePixelRatio = 2;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-          MaterialApp(
-            theme: PulseTheme.light,
-            darkTheme: PulseTheme.dark,
-            themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: const TextScaler.linear(1.5)),
-              child: child!,
-            ),
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => ListView(
-                  children: [
-                    const FeatureShortcuts(ids: ['recurring', 'household']),
-                    TextButton(
-                      key: const Key('shortcut-all'),
-                      onPressed: () => showAllFeaturesSheet(context),
-                      child: const Text('Search'),
-                    ),
-                  ],
+          ProviderScope(
+            overrides: [tourKvProvider.overrideWithValue(MemoryKvStore())],
+            child: MaterialApp(
+              theme: PulseTheme.light,
+              darkTheme: PulseTheme.dark,
+              themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => ListView(
+                    children: [
+                      const FeatureShortcuts(ids: ['recurring', 'household']),
+                      TextButton(
+                        key: const Key('shortcut-all'),
+                        onPressed: () => showAllFeaturesSheet(context),
+                        child: const Text('Search'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

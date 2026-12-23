@@ -2,9 +2,42 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
 
-/// A feature that opens as a sheet rather than a screen: Search runs it
-/// instead of going to [PulseFeature.route].
-enum FeatureAction { askPulse, quickAdd, scanCard }
+/// A feature that opens as a sheet or runs in place rather than opening a
+/// screen: Search runs it instead of going to [PulseFeature.route].
+enum FeatureAction {
+  askPulse,
+  quickAdd,
+  scanCard,
+  voice,
+  scanReceipt,
+  customiseHome,
+  homeWidget,
+  exportExcel,
+  exportCsv,
+}
+
+/// The catalog's own release numbers, for [PulseFeature.addedIn] and the
+/// "New" mark in Search (feature_news.dart). Not the store build number:
+/// that differs between iOS and Android and is only known in CI.
+///
+/// Everything in the app at the tester build (4c9b43d, Dec 19) or before.
+const testerBuildRelease = 1;
+
+/// The release this build is. The first change after a build ships that
+/// adds a feature raises this by one; that feature, and any other added
+/// before the next build ships, gets this number as its `addedIn`. Search
+/// then marks it New for people who update, never on a fresh install.
+const currentFeatureRelease = testerBuildRelease;
+
+/// The five tabs. Always on screen, so not catalog entries of their own; a
+/// catalog route on one is switched to, not pushed.
+const tabRoutes = {
+  Routes.home,
+  Routes.budget,
+  Routes.cards,
+  Routes.splits,
+  Routes.wealth,
+};
 
 /// One place in the app a person can go to, with the words they might
 /// search for it by.
@@ -16,6 +49,7 @@ class PulseFeature {
     required this.icon,
     required this.route,
     required this.group,
+    required this.addedIn,
     this.keywords = const [],
     this.action,
   });
@@ -26,17 +60,24 @@ class PulseFeature {
   final String route;
   final String group;
 
+  /// The catalog release that brought this feature to people (see
+  /// [currentFeatureRelease]). Decides the "New" mark.
+  final int addedIn;
+
   /// Extra search words ("repeat" finds Recurring, "joint" finds Household).
   final List<String> keywords;
 
-  /// Set for a sheet (Ask Pulse, Quick add, card scan); [route] is then
-  /// where that sheet lives, for anything that can only navigate.
+  /// Set for a sheet or an in-place action (Ask Pulse, Quick add, card scan,
+  /// export...); [route] is then where it lives, for anything that can only
+  /// navigate.
   final FeatureAction? action;
 
-  /// Added in the last two builds: Search shows a small "New" beside it.
-  bool get isNew => newFeatureIds.contains(id);
+  /// True when [route] is one of the five tabs.
+  bool get isTab => tabRoutes.contains(Uri.parse(route).path);
 
-  bool matches(String query) {
+  /// Whether every word of [query] is in this feature's words. [isNew] adds
+  /// "new", so typing "new" lists what Search marks New.
+  bool matches(String query, {bool isNew = false}) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
     final hay =
@@ -45,19 +86,6 @@ class PulseFeature {
     return q.split(RegExp(r'\s+')).every(hay.contains);
   }
 }
-
-/// Features added in the last two builds (Dec 17 and this one). Search marks
-/// them "New"; drop ids from here once they have been out a while.
-const newFeatureIds = <String>{
-  'ask-pulse',
-  'quick-add',
-  'card-scan',
-  'benefits',
-  'subscriptions',
-  'salary-plan',
-  'roundups',
-  'household-caps',
-};
 
 /// Every feature that is not one of the five tabs. Titles match the screens
 /// they open, so what is searched for is what is found.
@@ -69,6 +97,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.auto_awesome_outlined,
     route: Routes.ai,
     group: 'AI',
+    addedIn: testerBuildRelease,
     keywords: [
       'assistant',
       'ask',
@@ -88,6 +117,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.receipt_long_outlined,
     route: Routes.activity,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: [
       'activity',
       'transactions',
@@ -104,6 +134,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.calendar_month_rounded,
     route: '${Routes.activity}?view=calendar',
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['day', 'month', 'date', 'daily'],
   ),
   PulseFeature(
@@ -113,6 +144,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.call_split_rounded,
     route: Routes.splits,
     group: 'Together',
+    addedIn: testerBuildRelease,
     keywords: [
       'split',
       'share',
@@ -134,6 +166,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.bolt_rounded,
     route: Routes.whichCard,
     group: 'Cards',
+    addedIn: testerBuildRelease,
     keywords: ['best', 'checkout', 'cashback', 'pay'],
   ),
   PulseFeature(
@@ -141,8 +174,9 @@ const pulseFeatures = <PulseFeature>[
     title: 'Welcome offers',
     subtitle: 'Sign-up bonuses on cards worth getting',
     icon: Icons.redeem_outlined,
-    route: Routes.cards,
+    route: '${Routes.cards}?pane=offers',
     group: 'Cards',
+    addedIn: testerBuildRelease,
     keywords: ['bonus', 'sign up', 'new card', 'apply', 'offer'],
   ),
   PulseFeature(
@@ -152,6 +186,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.workspace_premium_outlined,
     route: Routes.plus,
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: ['premium', 'upgrade', 'subscription', 'paid'],
   ),
   PulseFeature(
@@ -161,6 +196,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.event_repeat_rounded,
     route: Routes.recurring,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['repeat', 'rules', 'subscription', 'bills', 'monthly'],
   ),
   PulseFeature(
@@ -170,6 +206,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.home_work_outlined,
     route: Routes.household,
     group: 'Together',
+    addedIn: testerBuildRelease,
     keywords: [
       'joint',
       'partner',
@@ -198,6 +235,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.grid_view_rounded,
     route: Routes.reports,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: [
       'treemap',
       'spending',
@@ -217,6 +255,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.flight_takeoff_rounded,
     route: Routes.remittances,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: [
       'remittance',
       'remit',
@@ -236,6 +275,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.flag_outlined,
     route: Routes.goals,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['saving', 'target', 'savings'],
   ),
   PulseFeature(
@@ -245,6 +285,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.savings_outlined,
     route: Routes.goals,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['round up', 'spare change', 'roundup'],
   ),
   PulseFeature(
@@ -254,6 +295,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.category_outlined,
     route: Routes.categories,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['budget', 'limit', 'icons'],
   ),
   PulseFeature(
@@ -263,6 +305,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.auto_mode_rounded,
     route: Routes.automations,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['rules', 'categorise', 'merchant', 'automations', 'sort'],
   ),
   PulseFeature(
@@ -272,6 +315,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.fact_check_outlined,
     route: Routes.statements,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['statement', 'reconcile', 'pdf'],
   ),
   PulseFeature(
@@ -281,6 +325,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.inbox_outlined,
     route: Routes.review,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['uncategorised', 'inbox'],
   ),
   PulseFeature(
@@ -290,6 +335,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.layers_outlined,
     route: Routes.cardsRanked,
     group: 'Cards',
+    addedIn: testerBuildRelease,
     keywords: ['best moves', 'stack', 'cashback', 'savings', 'rewards'],
   ),
   PulseFeature(
@@ -299,6 +345,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.lock_outline_rounded,
     route: Routes.legacy,
     group: 'Together',
+    addedIn: testerBuildRelease,
     keywords: ['legacy', 'emergency', 'will', 'documents'],
   ),
   PulseFeature(
@@ -308,6 +355,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.cloud_upload_outlined,
     route: Routes.backup,
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: ['restore', 'export'],
   ),
   PulseFeature(
@@ -317,6 +365,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.shield_outlined,
     route: Routes.privacy,
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: ['analytics', 'data'],
   ),
   PulseFeature(
@@ -326,6 +375,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.power_outlined,
     route: Routes.connections,
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: [
       'gmail',
       'email',
@@ -348,6 +398,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.payments_outlined,
     route: '/settings/money',
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: ['pay', 'income', 'payday', 'paycheck'],
   ),
   PulseFeature(
@@ -357,6 +408,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.call_split_rounded,
     route: Routes.salaryPlan,
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: ['payday', 'sorter', 'split salary', 'allocate', 'pay day'],
   ),
   PulseFeature(
@@ -366,6 +418,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.palette_outlined,
     route: '/settings/look',
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: [
       'appearance',
       'dark',
@@ -383,6 +436,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.help_outline_rounded,
     route: '/settings/help',
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: ['tour', 'tips', 'bug', 'feedback', 'shake', 'walkthrough'],
   ),
   PulseFeature(
@@ -392,6 +446,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.credit_card_rounded,
     route: Routes.household,
     group: 'Together',
+    addedIn: testerBuildRelease,
     keywords: [
       'cap',
       'cashback',
@@ -412,6 +467,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.auto_awesome_rounded,
     route: Routes.ai,
     group: 'AI',
+    addedIn: testerBuildRelease,
     action: FeatureAction.askPulse,
     keywords: [
       'ask',
@@ -430,6 +486,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.edit_rounded,
     route: Routes.home,
     group: 'Money',
+    addedIn: testerBuildRelease,
     action: FeatureAction.quickAdd,
     keywords: [
       'add',
@@ -448,6 +505,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.document_scanner_rounded,
     route: Routes.cards,
     group: 'Cards',
+    addedIn: testerBuildRelease,
     action: FeatureAction.scanCard,
     keywords: ['scan', 'camera', 'photo', 'add card', 'new card'],
   ),
@@ -458,6 +516,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.card_giftcard_rounded,
     route: Routes.benefits,
     group: 'Cards',
+    addedIn: testerBuildRelease,
     keywords: [
       'perks',
       'vouchers',
@@ -475,6 +534,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.autorenew_rounded,
     route: '${Routes.recurring}?view=subs',
     group: 'Money',
+    addedIn: testerBuildRelease,
     keywords: [
       'renewal',
       'renewals',
@@ -493,7 +553,373 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.storefront_outlined,
     route: '/settings/look',
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: ['logo', 'logos', 'merchant', 'brand', 'icons', 'look'],
+  ),
+  PulseFeature(
+    id: 'say-it',
+    title: 'Say it',
+    subtitle: 'Log a payment by voice: say "40 at Carrefour" and it is saved',
+    icon: Icons.mic_rounded,
+    route: Routes.home,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    action: FeatureAction.voice,
+    keywords: [
+      'voice',
+      'speak',
+      'talk',
+      'mic',
+      'microphone',
+      'dictate',
+      'siri',
+      'action button',
+      'log by voice',
+      'add',
+    ],
+  ),
+  PulseFeature(
+    id: 'scan-receipt',
+    title: 'Scan a receipt',
+    subtitle: 'A paper receipt read on this phone. You check it before saving',
+    icon: Icons.document_scanner_outlined,
+    route: Routes.home,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    action: FeatureAction.scanReceipt,
+    keywords: ['receipt', 'paper', 'photo', 'camera', 'bill', 'invoice'],
+  ),
+  PulseFeature(
+    id: 'customise-home',
+    title: 'Customise Home',
+    subtitle: 'Add, hide or reorder what Home shows',
+    icon: Icons.dashboard_customize_outlined,
+    route: Routes.home,
+    group: 'Settings',
+    addedIn: testerBuildRelease,
+    action: FeatureAction.customiseHome,
+    keywords: [
+      'customize',
+      'add to home',
+      'make home yours',
+      'tiles',
+      'dashboard',
+      'reorder',
+      'hide',
+      'layout',
+      'calm home',
+    ],
+  ),
+  PulseFeature(
+    id: 'home-widget',
+    title: 'Home Screen widget',
+    subtitle: 'Safe to spend, your next card bill and the card to use',
+    icon: Icons.widgets_outlined,
+    route: Routes.home,
+    group: 'Settings',
+    addedIn: testerBuildRelease,
+    action: FeatureAction.homeWidget,
+    keywords: [
+      'widget',
+      'widgets',
+      'home screen',
+      'lock screen',
+      'glance',
+      'standby',
+    ],
+  ),
+  PulseFeature(
+    id: 'app-lock',
+    title: 'App lock',
+    subtitle: 'Face ID, fingerprint or passcode to open Pulse',
+    icon: Icons.lock_person_outlined,
+    route: Routes.privacy,
+    group: 'Settings',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'lock',
+      'face id',
+      'touch id',
+      'fingerprint',
+      'passcode',
+      'pin',
+      'biometric',
+      'security',
+    ],
+  ),
+  PulseFeature(
+    id: 'sync',
+    title: 'Use on two phones',
+    subtitle: 'Keep a second phone in step, through your backup',
+    icon: Icons.sync_rounded,
+    route: Routes.sync,
+    group: 'Settings',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'sync',
+      'second phone',
+      'two devices',
+      'devices',
+      'ipad',
+      'tablet',
+      'another phone',
+      'sync devices',
+    ],
+  ),
+  PulseFeature(
+    id: 'learning-preview',
+    title: 'What would be shared',
+    subtitle: 'Exactly what "Help improve categories" would send, if you agree',
+    icon: Icons.visibility_outlined,
+    route: Routes.learningPreview,
+    group: 'Settings',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'learning',
+      'improve categories',
+      'preview',
+      'data sent',
+      'shared',
+      'privacy',
+    ],
+  ),
+  PulseFeature(
+    id: 'budget-month',
+    title: 'Budget month',
+    subtitle: 'Calendar month, or payday to payday',
+    icon: Icons.date_range_rounded,
+    route: '${Routes.settings}/money',
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'pay cycle',
+      'month start',
+      'payday to payday',
+      'cycle',
+      'period',
+      'calendar month',
+    ],
+  ),
+  PulseFeature(
+    id: 'budget-build',
+    title: 'Build my budget',
+    subtitle: 'From your salary and real spending, in a few answers',
+    icon: Icons.auto_awesome_outlined,
+    route: Routes.budgetSetup,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    keywords: ['create budget', 'new budget', 'make a budget', 'set budget'],
+  ),
+  PulseFeature(
+    id: 'budget-import',
+    title: 'Import my sheet',
+    subtitle: 'Bring a budget from Excel, Google Sheets or a CSV',
+    icon: Icons.upload_file_outlined,
+    route: Routes.budgetImport,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'import',
+      'excel',
+      'spreadsheet',
+      'google sheets',
+      'csv',
+      'upload',
+      'another app',
+      'move from',
+    ],
+  ),
+  PulseFeature(
+    id: 'budget-plan',
+    title: 'Plan details',
+    subtitle: 'Flex groups, rollover and moving money between categories',
+    icon: Icons.tune_rounded,
+    route: Routes.budgetPlan,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    keywords: ['rollover', 'roll over', 'carry over', 'flex', 'move money'],
+  ),
+  PulseFeature(
+    id: 'cash-flow',
+    title: 'Cash flow',
+    subtitle: 'Money in and out, and where you will be by month end, on Budget',
+    icon: Icons.waterfall_chart_rounded,
+    route: Routes.budget,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'in and out',
+      'income',
+      'projected',
+      'month end',
+      'forecast',
+      'savings rate',
+    ],
+  ),
+  PulseFeature(
+    id: 'export',
+    title: 'Export to Excel',
+    subtitle: 'Your budget and every payment, as a spreadsheet to share',
+    icon: Icons.ios_share_rounded,
+    route: Routes.budget,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    action: FeatureAction.exportExcel,
+    keywords: ['export', 'excel', 'xlsx', 'download', 'spreadsheet', 'share'],
+  ),
+  PulseFeature(
+    id: 'export-csv',
+    title: 'Export as CSV',
+    subtitle: 'Budget and payments as CSV files, for Google Sheets',
+    icon: Icons.table_chart_outlined,
+    route: Routes.budget,
+    group: 'Money',
+    addedIn: testerBuildRelease,
+    action: FeatureAction.exportCsv,
+    keywords: ['export', 'csv', 'google sheets', 'download'],
+  ),
+  PulseFeature(
+    id: 'credit',
+    title: 'Credit',
+    subtitle: 'What you owe on cards, minimums due and how much limit you use',
+    icon: Icons.credit_score_outlined,
+    route: '${Routes.cards}?pane=credit',
+    group: 'Cards',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'credit score',
+      'utilisation',
+      'utilization',
+      'limit',
+      'minimum due',
+      'owe',
+      'debt',
+    ],
+  ),
+  PulseFeature(
+    id: 'setup',
+    title: 'Finish setting up',
+    subtitle: 'Cards, past months and automatic payments, a step at a time',
+    icon: Icons.checklist_rounded,
+    route: Routes.setup,
+    group: 'Settings',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'set up',
+      'setup',
+      'set up pulse',
+      'get started',
+      'checklist',
+      'steps',
+    ],
+  ),
+  PulseFeature(
+    id: 'wealth-cash',
+    title: 'Bank and cash',
+    subtitle: 'Your accounts, their balances, money in and out',
+    icon: Icons.account_balance_rounded,
+    route: '${Routes.wealthSection}/cash',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: ['bank account', 'balance', 'savings account', 'accounts'],
+  ),
+  PulseFeature(
+    id: 'wealth-deposits',
+    title: 'Fixed deposits',
+    subtitle: 'Deposits you hold, in Wealth',
+    icon: Icons.savings_rounded,
+    route: '${Routes.wealthSection}/fixedDeposit',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: ['fd', 'deposit', 'term deposit'],
+  ),
+  PulseFeature(
+    id: 'wealth-stocks',
+    title: 'Stocks',
+    subtitle: 'Shares you hold and how they are doing',
+    icon: Icons.show_chart_rounded,
+    route: '${Routes.wealthSection}/stocks',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: ['shares', 'equity', 'portfolio', 'investments', 'etf'],
+  ),
+  PulseFeature(
+    id: 'wealth-funds',
+    title: 'Mutual funds',
+    subtitle: 'Indian funds by name, or any fund by hand. Stays on this phone',
+    icon: Icons.pie_chart_rounded,
+    route: '${Routes.wealthSection}/funds',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: ['fund', 'funds', 'sip', 'nav', 'mf', 'india', 'investments'],
+  ),
+  PulseFeature(
+    id: 'wealth-gold',
+    title: 'Gold',
+    subtitle: 'Valued on this phone from the live gold price',
+    icon: Icons.diamond_rounded,
+    route: '${Routes.wealthSection}/gold',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: ['jewellery', 'jewelry', 'bars', 'coins', 'grams', 'tola'],
+  ),
+  PulseFeature(
+    id: 'wealth-property',
+    title: 'Real estate',
+    subtitle: 'Homes and land you own, in Wealth',
+    icon: Icons.apartment_rounded,
+    route: '${Routes.wealthSection}/realEstate',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: ['property', 'house', 'flat', 'apartment', 'villa', 'land'],
+  ),
+  PulseFeature(
+    id: 'wealth-loans',
+    title: 'You owe',
+    subtitle: 'Car, home and personal loans, and what is left to pay',
+    icon: Icons.credit_score_rounded,
+    route: '${Routes.wealthSection}/liability',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'loan',
+      'mortgage',
+      'car loan',
+      'personal loan',
+      'loans',
+      'debt',
+      'emi',
+    ],
+  ),
+  PulseFeature(
+    id: 'wealth-papers',
+    title: 'Papers',
+    subtitle: 'Documents like title deeds and policies, reminded before expiry',
+    icon: Icons.description_outlined,
+    route: '${Routes.wealthSection}/papers',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: [
+      'papers',
+      'document',
+      'deed',
+      'certificate',
+      'policy',
+      'insurance',
+      'expiry',
+      'renew',
+    ],
+  ),
+  PulseFeature(
+    id: 'wealth-plan',
+    title: 'Investing plan',
+    subtitle:
+        'A rule like "SIP 5000 monthly": reminders and whether you kept it',
+    icon: Icons.autorenew_rounded,
+    route: '${Routes.wealthSection}/plan',
+    group: 'Wealth',
+    addedIn: testerBuildRelease,
+    keywords: ['invest', 'investing', 'sip', 'rule', 'monthly buy'],
   ),
   PulseFeature(
     id: 'settings',
@@ -502,6 +928,7 @@ const pulseFeatures = <PulseFeature>[
     icon: Icons.settings_outlined,
     route: Routes.settings,
     group: 'Settings',
+    addedIn: testerBuildRelease,
     keywords: ['preferences'],
   ),
 ];
