@@ -3842,7 +3842,11 @@ def cas_6():
 
 # Label errors found after the first measurement (mail text never changes).
 # id -> {expect key: new value}; a value of None removes the key.
-LABEL_FIXES = {}
+LABEL_FIXES = {
+    # The product name ("Senior Citizens Red Carpet Insurance Policy") does
+    # not say health, and no other words in the mail name the kind.
+    'ins7-026': {'policy_kind': None},
+}
 
 
 def build(specs, prefix):
