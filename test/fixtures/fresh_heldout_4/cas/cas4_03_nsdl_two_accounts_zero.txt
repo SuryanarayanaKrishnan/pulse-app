@@ -1,0 +1,19 @@
+NSDL Consolidated Account Statement
+Holdings as on 31-Oct-2026
+
+Account 1  NSDL  DP ID IN306204  Client ID 08139820
+Corporate Bonds
+ISIN  Name  Coupon  Maturity  Face Value  Qty  Price  Value
+INER9XK07AC5  DEMO CAPITAL LTD ZERO COUPON BOND  0.00  12-08-2028  1,00,000.00  3  86,410.00  2,59,230.00
+INE8EQZ071I3  EXAMPLE NBFC LTD 9.35 NCD  9.35  01-02-2030  1,000.00  60  1,004.10  60,246.00
+
+Account 2  NSDL  DP ID IN301718  Client ID 13974786
+Corporate Bonds
+ISIN  Name  Coupon  Maturity  Face Value  Qty  Price  Value
+INE8EQZ071I3  EXAMPLE NBFC LTD 9.35 NCD  9.35  01-02-2030  1,000.00  40  1,004.10  40,164.00
+
+Government Securities
+ISIN  Name  Coupon  Maturity  Face Value  Qty  Price  Value
+IN0020821743  182 DAY T-BILL 2027  0.00  29-04-2027  100.00  1000  97.12  97,120.00
+
+Grand Total  4,56,760.00
