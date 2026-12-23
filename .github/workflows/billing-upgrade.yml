@@ -1,0 +1,382 @@
+name: Billing upgrade over the tester build (Android)
+
+# #655 item 5: the billing branch's release APK, installed over the build
+# testers have now (the commit the android-latest release points at), keeps
+# the app's data and a tester's beta Plus flag, and starts normally. Then a
+# store-mode build (PULSE_BILLING=store) is installed over that and must
+# start too. Guide: docs/BILLING.md ("Tests").
+#
+# What it proves, on an API 30 emulator (google_apis image, so `adb root`
+# can read and seed the app's private storage):
+#   - both new APKs install over the tester build in place (same signing key,
+#     higher version code), so a phone updates without uninstalling;
+#   - the beta Plus flag (MockEntitlementService's preferences, the same keys
+#     test/billing/billing_switch_test.dart loads) and a sentinel survive;
+#   - every data file the tester build wrote is still there, and the
+#     encrypted database (files/pulse.db) is the same database, not a new
+#     one (same file and the same random key salt in its first 16 bytes);
+#   - each build starts, stays up, and shows readable text with no error
+#     screen ("failed to open" would mean the database key was lost).
+# What it does NOT prove: the rows inside the encrypted database (it can't be
+# read from outside the app), or that the screen says "Plus" (the flag is
+# checked in storage; billing_switch_test proves the app reads it). Anything
+# it can't check makes it fail, never pass quietly.
+#
+# Reads the android-latest tag; never moves it, never publishes anything.
+
+on:
+  pull_request:
+    paths:
+      - 'lib/core/billing/**'
+      - 'lib/core/entitlement/**'
+      - 'lib/features/plus/**'
+      - 'ios/Runner/Pulse.storekit'
+      - 'integration_test/billing_*'
+      - '.github/workflows/billing-upgrade.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: billing-upgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade:
+    name: Upgrade over the tester build keeps data
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Find the tester build (android-latest)
+        run: |
+          set -euo pipefail
+          git fetch --force origin 'refs/tags/android-latest:refs/tags/android-latest' || true
+          TESTER=$(git rev-parse --verify -q 'refs/tags/android-latest^{commit}' || true)
+          if [ -z "$TESTER" ]; then echo "::error::no android-latest tag: nothing to upgrade from"; exit 1; fi
+          # The release notes name the commit too; they should agree.
+          NOTE=$(gh release view android-latest -R "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null | sed -n 's/^sha: //p' | head -1 || true)
+          if [ -n "$NOTE" ] && [ "$NOTE" != "$TESTER" ]; then
+            echo "::warning::android-latest tag is $TESTER but its notes say $NOTE; using the tag"
+          fi
+          echo "TESTER_SHA=$TESTER" >> "$GITHUB_ENV"
+          echo "Tester build: $TESTER; branch: $(git rev-parse HEAD)"
+          git worktree add --detach "$RUNNER_TEMP/tester" "$TESTER"
+
+      - name: Free disk space (two Android builds and an emulator)
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model (both trees)
+        run: |
+          tool/fetch_voice_model.sh ~/voice-model-cache
+          if [ -x "$RUNNER_TEMP/tester/tool/fetch_voice_model.sh" ]; then
+            (cd "$RUNNER_TEMP/tester" && tool/fetch_voice_model.sh ~/voice-model-cache)
+          fi
+
+      - name: Gradle heap for CI
+        run: |
+          mkdir -p ~/.gradle
+          {
+            echo 'org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError'
+            echo 'kotlin.daemon.jvmargs=-Xmx1536m'
+          } >> ~/.gradle/gradle.properties
+
+      # Same signing as ci.yml: the beta key when the secret is there (pull
+      # requests from this repo), else the runner's debug key. Both builds run
+      # on this one machine, so either way they share a key, as testers' phones
+      # need. The signatures are compared below.
+      - name: Signing key (secret; debug key when absent)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            printf '%s' "$KS" | base64 -d > android/app/pulse-beta.keystore
+            cp android/app/pulse-beta.keystore "$RUNNER_TEMP/tester/android/app/pulse-beta.keystore"
+            echo "signing with the beta key"
+          else
+            echo "::notice::No ANDROID_KEYSTORE_B64 secret; both builds use this runner's debug key"
+          fi
+
+      # Version codes 1 < 2 < 3 so each install is an in-place update, as on
+      # a phone (real builds use the CI run number, which only grows).
+      - name: Build the tester APK (release, at android-latest)
+        timeout-minutes: 30
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        working-directory: ${{ runner.temp }}/tester
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=GIT_SHA=${TESTER_SHA::7} --build-number 1
+          mkdir -p "$RUNNER_TEMP/apks"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/tester.apk"
+
+      - name: Build the branch APKs (release; beta mode, then store mode)
+        timeout-minutes: 40
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=GIT_SHA=${GITHUB_SHA::7} --build-number 2
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/branch-beta.apk"
+          flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=GIT_SHA=${GITHUB_SHA::7} --dart-define=PULSE_BILLING=store --build-number 3
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/apks/branch-store.apk"
+          ls -lh "$RUNNER_TEMP/apks"
+
+      - name: All three APKs are signed with the same key
+        run: |
+          set -euo pipefail
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for a in tester branch-beta branch-store; do
+            "$SIGNER" verify --print-certs "$RUNNER_TEMP/apks/$a.apk" | grep -m1 'SHA-256 digest' | tee "$RUNNER_TEMP/apks/$a.cert"
+          done
+          cmp "$RUNNER_TEMP/apks/tester.cert" "$RUNNER_TEMP/apks/branch-beta.cert"
+          cmp "$RUNNER_TEMP/apks/tester.cert" "$RUNNER_TEMP/apks/branch-store.cert"
+
+      - name: Write the on-emulator check
+        run: |
+          cat > "$RUNNER_TEMP/billing-upgrade.sh" <<'SH'
+          #!/usr/bin/env bash
+          # Runs inside android-emulator-runner. See the header of
+          # .github/workflows/billing-upgrade.yml for what it proves.
+          set -u
+          PKG=com.pulse.pulse
+          APKS="$RUNNER_TEMP/apks"
+          OUT=upgrade-out
+          S="$OUT/summary.txt"
+          D="/data/data/$PKG"
+          PREFS="$D/shared_prefs/FlutterSharedPreferences.xml"
+          SENTINEL="run-$GITHUB_RUN_ID"
+          mkdir -p "$OUT"
+          fail() { echo "FAIL: $*" | tee -a "$S"; exit 1; }
+          ok() { echo "ok: $*" | tee -a "$S"; }
+          sh_() { adb shell "$@" | tr -d '\r'; }
+
+          adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+          [ "$(sh_ id -u)" = 0 ] || fail "adb root is not available on this image: app data can't be seeded or checked"
+
+          launch_and_check() {
+            local label=$1
+            adb logcat -c
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+            sleep 35
+            adb exec-out screencap -p > "$OUT/$label.png"
+            adb logcat -d -v time > "$OUT/$label-logcat.txt"
+            if grep -Eq "FATAL EXCEPTION|ANR in $PKG|Process $PKG .* has died" "$OUT/$label-logcat.txt"; then
+              grep -E -A15 "FATAL EXCEPTION" "$OUT/$label-logcat.txt" | head -40 | tee -a "$S"
+              fail "$label: the app crashed"
+            fi
+            [ -n "$(sh_ pidof "$PKG")" ] || fail "$label: the app is not running after 35 s"
+            # Screen text through accessibility: Flutter fills in its
+            # semantics when uiautomator connects.
+            local txt=""
+            for i in 1 2 3 4; do
+              adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+              adb pull /sdcard/ui.xml "$OUT/$label-ui.xml" >/dev/null 2>&1 || true
+              txt=$(python3 - "$OUT/$label-ui.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          try:
+              root = ET.parse(sys.argv[1]).getroot()
+          except Exception:
+              sys.exit(0)
+          seen = []
+          for n in root.iter('node'):
+              for a in ('text', 'content-desc'):
+                  v = (n.get(a) or '').strip()
+                  if v and v not in seen:
+                      seen.append(v)
+          print('\n'.join(seen))
+          PY
+              )
+              [ -n "$txt" ] && break
+              sleep 5
+            done
+            printf '%s\n' "$txt" > "$OUT/$label-screen.txt"
+            [ -n "$txt" ] || fail "$label: no readable text on screen, so an error screen can't be ruled out"
+            if grep -Eqi "something went wrong|failed to open" "$OUT/$label-screen.txt"; then
+              fail "$label: error screen: $(head -c 300 "$OUT/$label-screen.txt")"
+            fi
+            adb shell am force-stop "$PKG"
+            sleep 2
+            ok "$label: started, stayed up 35 s, no error screen"
+          }
+
+          pref() { # value of a string preference, from a pulled file
+            python3 - "$1" "$2" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          try:
+              root = ET.parse(sys.argv[1]).getroot()
+          except Exception:
+              sys.exit(0)
+          for n in root:
+              if n.get('name') == sys.argv[2]:
+                  print(n.text or n.get('value') or '')
+          PY
+          }
+          pull_prefs() { sh_ cat "$PREFS" 2>/dev/null > "$1"; }
+          db_head() { sh_ "head -c 16 $D/files/pulse.db | od -An -tx1" | tr -d ' \n'; }
+          snapshot() { sh_ "cd $D && find . -type f ! -path './cache/*' ! -path './code_cache/*' -exec stat -c '%i %s %n' {} +" | sort -k3 > "$1"; }
+
+          # 1. The tester build, as on a tester's phone.
+          adb uninstall "$PKG" >/dev/null 2>&1 || true
+          adb install "$APKS/tester.apk" > "$OUT/install-tester.txt" 2>&1 || { cat "$OUT/install-tester.txt"; fail "the tester build did not install"; }
+          launch_and_check tester-first-start
+
+          # 2. A tester who turned Plus on in the beta: MockEntitlementService's
+          #    keys, as shared_preferences stores them, plus a sentinel.
+          sh_ mkdir -p "$D/shared_prefs"
+          pull_prefs "$OUT/prefs-tester.xml"
+          python3 - "$OUT/prefs-tester.xml" "$OUT/prefs-seeded.xml" "$SENTINEL" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          src, dst, sentinel = sys.argv[1:]
+          try:
+              root = ET.parse(src).getroot()
+          except Exception:
+              root = ET.Element('map')
+          want = {
+              'flutter.entitlement_plan': 'plus',
+              'flutter.entitlement_offer': 'plus-yearly',
+              'flutter.entitlement_since': '2026-12-17T10:00:00.000',
+              'flutter.billing_upgrade_sentinel': sentinel,
+          }
+          for n in list(root):
+              if n.get('name') in want:
+                  root.remove(n)
+          for k, v in want.items():
+              e = ET.SubElement(root, 'string', name=k)
+              e.text = v
+          with open(dst, 'wb') as f:
+              f.write(b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n")
+              f.write(ET.tostring(root))
+          PY
+          adb push "$OUT/prefs-seeded.xml" /data/local/tmp/prefs.xml >/dev/null
+          APP_UID=$(sh_ stat -c %u "$D")
+          sh_ "cat /data/local/tmp/prefs.xml > $PREFS && chown $APP_UID:$APP_UID $D/shared_prefs $PREFS && chmod 660 $PREFS && restorecon -R $D/shared_prefs"
+          # The tester build must read and keep what was seeded.
+          launch_and_check tester-with-plus
+          pull_prefs "$OUT/prefs-before.xml"
+          [ "$(pref "$OUT/prefs-before.xml" flutter.entitlement_plan)" = plus ] || fail "the tester build dropped the seeded Plus flag"
+          [ "$(pref "$OUT/prefs-before.xml" flutter.billing_upgrade_sentinel)" = "$SENTINEL" ] || fail "the tester build dropped the sentinel"
+          snapshot "$OUT/files-before.txt"
+          DB_BEFORE=$(awk '$3=="./files/pulse.db"{print $1" "$2}' "$OUT/files-before.txt")
+          [ -n "$DB_BEFORE" ] || fail "the tester build made no files/pulse.db, so keeping the database can't be checked"
+          # The encrypted database starts with its random key salt, made once
+          # when the file is created: the same first bytes later mean the
+          # same database (an inode alone can be reused by a new file).
+          SALT_BEFORE=$(db_head)
+          [ "$SALT_BEFORE" != "53514c69746520666f726d6174203300" ] || fail "files/pulse.db is not encrypted, so its key salt can't identify it"
+          ok "tester build: Plus flag seeded and kept; database present (inode size: $DB_BEFORE)"
+
+          check_kept() {
+            local label=$1
+            pull_prefs "$OUT/prefs-$label.xml"
+            [ "$(pref "$OUT/prefs-$label.xml" flutter.entitlement_plan)" = plus ] || fail "$label: the beta Plus flag was lost"
+            [ "$(pref "$OUT/prefs-$label.xml" flutter.entitlement_offer)" = plus-yearly ] || fail "$label: the beta Plus offer was lost"
+            [ "$(pref "$OUT/prefs-$label.xml" flutter.billing_upgrade_sentinel)" = "$SENTINEL" ] || fail "$label: preferences were reset"
+            python3 - "$OUT/prefs-before.xml" "$OUT/prefs-$label.xml" <<'PY' | tee -a "$S"
+          import sys, xml.etree.ElementTree as ET
+          a = {n.get('name') for n in ET.parse(sys.argv[1]).getroot()}
+          b = {n.get('name') for n in ET.parse(sys.argv[2]).getroot()}
+          gone = sorted(a - b)
+          print('note: preferences the new build removed: ' + (', '.join(gone) if gone else 'none'))
+          PY
+            snapshot "$OUT/files-$label.txt"
+            local missing
+            missing=$(awk '{print $3}' "$OUT/files-before.txt" | grep -Ev -- '-(wal|shm|journal)$|/tmp/|\.tmp$' | while read -r f; do
+              awk -v f="$f" '$3==f{found=1} END{exit !found}' "$OUT/files-$label.txt" || echo "$f"
+            done)
+            [ -z "$missing" ] || fail "$label: data files gone after the upgrade: $missing"
+            local db
+            db=$(awk '$3=="./files/pulse.db"{print $1" "$2}' "$OUT/files-$label.txt")
+            [ -n "$db" ] || fail "$label: files/pulse.db is gone"
+            [ "${db%% *}" = "${DB_BEFORE%% *}" ] || fail "$label: files/pulse.db was deleted and made again (inode ${DB_BEFORE%% *} -> ${db%% *})"
+            [ "${db##* }" -gt 0 ] || fail "$label: files/pulse.db is empty"
+            [ "$(db_head)" = "$SALT_BEFORE" ] || fail "$label: files/pulse.db is a new database (its key salt changed)"
+            ok "$label: Plus flag, preferences, every data file and the same database kept (inode size: $db)"
+          }
+
+          # 3. The branch's beta build over it: what testers get next.
+          adb install -r "$APKS/branch-beta.apk" > "$OUT/install-branch-beta.txt" 2>&1 || { cat "$OUT/install-branch-beta.txt"; fail "the branch build did not install over the tester build (signing key or version code)"; }
+          ok "branch beta build installed over the tester build in place"
+          launch_and_check branch-beta
+          check_kept branch-beta
+
+          # 4. A store build over that (no Play Store on this image: billing
+          #    is unavailable and the app must still start).
+          adb install -r "$APKS/branch-store.apk" > "$OUT/install-branch-store.txt" 2>&1 || { cat "$OUT/install-branch-store.txt"; fail "the store build did not install over the beta build"; }
+          ok "branch store build installed over the beta build in place"
+          launch_and_check branch-store
+          check_kept branch-store
+
+          ok "all upgrade checks passed"
+          SH
+          chmod +x "$RUNNER_TEMP/billing-upgrade.sh"
+          bash -n "$RUNNER_TEMP/billing-upgrade.sh"
+
+      - name: Upgrade on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash "${{ runner.temp }}/billing-upgrade.sh"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "# Upgrade over the tester build (${TESTER_SHA::7}) to ${GITHUB_SHA::7}"
+            echo
+            if [ -f upgrade-out/summary.txt ]; then sed 's/^/- /' upgrade-out/summary.txt; else echo "The emulator check did not run (build failed?)."; fi
+            echo
+            echo "Not proven here: rows inside the encrypted database; the Plus flag is checked in storage (billing_switch_test proves the app reads it)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: billing-upgrade
+          path: upgrade-out
+          retention-days: 14

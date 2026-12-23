@@ -1,0 +1,263 @@
+name: iOS billing (StoreKit, no store account)
+
+# Pulse Plus bought through StoreKit on an iPhone simulator using the local
+# configuration ios/Runner/Pulse.storekit, with no Apple account (#655).
+# Guide and what is and isn't covered: docs/BILLING.md ("iOS StoreKit test").
+#
+# How the StoreKit file is applied. Xcode hands a scheme's StoreKit file to
+# the simulator only when Xcode itself launches the app; `flutter test` and
+# `flutter run` launch through simctl and never do. So this job:
+#   1. builds the store-mode app (PULSE_BILLING=store) for the simulator,
+#   2. runs `xcodebuild test` with the RunnerBilling scheme (the shipping
+#      Runner scheme plus StoreKitConfigurationFileReference): Xcode launches
+#      the store-mode app as the RunnerTests host and gives StoreKit the file
+#      for the app's bundle id,
+#   3. runs integration_test/billing_storekit_test.dart with `flutter test`
+#      on that same simulator, installed over the primed app (--no-uninstall).
+# The Flutter test's first real step asks StoreKit for both products and
+# FAILS, saying the configuration was not applied, if StoreKit doesn't know
+# them. This job can never pass by skipping: the last step also checks the
+# log for the steps that must have passed.
+#
+# Never publishes a release, never touches a tag, needs no secrets.
+
+on:
+  pull_request:
+    paths:
+      - 'lib/core/billing/**'
+      - 'lib/core/entitlement/**'
+      - 'lib/features/plus/**'
+      - 'ios/Runner/Pulse.storekit'
+      - 'ios/Runner.xcodeproj/xcshareddata/xcschemes/RunnerBilling.xcscheme'
+      - 'integration_test/billing_*'
+      - '.github/workflows/ios-billing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-billing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storekit:
+    name: StoreKit purchase journey on an iPhone simulator
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Same Xcode choice as the release build (workmanager_apple needs the iOS 26 SDK).
+      - name: Select newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
+      - run: flutter pub get
+
+      - name: The StoreKit file is test-only
+        run: |
+          set -euo pipefail
+          test -f ios/Runner/Pulse.storekit
+          python3 -c "import json; json.load(open('ios/Runner/Pulse.storekit'))"
+          grep -q 'identifier = "../Runner/Pulse.storekit"' ios/Runner.xcodeproj/xcshareddata/xcschemes/RunnerBilling.xcscheme
+          if grep -q '\.storekit' ios/Runner.xcodeproj/project.pbxproj; then
+            echo "::error::a .storekit file is in the Xcode project and would ship in the app"; exit 1
+          fi
+
+      # Apple bug FB22237318: command-line runs don't hand the StoreKit file
+      # to the iOS 26.5 simulator runtime. Prefer the newest runtime below
+      # 26.5 when the runner has one; otherwise use the newest and say so.
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          read -r UDID NAME_RT < <(python3 - <<'PY'
+          import json, subprocess
+          def ver(s): return tuple(int(x) for x in s.split('.'))
+          rts = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', '-j', 'runtimes', 'available']))['runtimes']
+          ios = sorted([r for r in rts if r.get('platform') == 'iOS' or r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS')],
+                       key=lambda r: ver(r['version']), reverse=True)
+          good = [r for r in ios if ver(r['version']) < (26, 5)]
+          pick = (good or ios)
+          devs = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', '-j', 'devices', 'available']))['devices']
+          for r in pick:
+              phones = [d for d in devs.get(r['identifier'], []) if d['name'].startswith('iPhone')]
+              if phones:
+                  d = phones[0]
+                  print(d['udid'], f"{d['name']}|iOS-{r['version']}|{'ok' if good else 'only-26.5-or-newer'}")
+                  break
+          else:
+              raise SystemExit('no iPhone simulator available')
+          PY
+          )
+          echo "Using $NAME_RT ($UDID)"
+          case "$NAME_RT" in *only-26.5-or-newer*) echo "::warning::Only iOS 26.5+ simulator runtimes here; StoreKit may not get the file (FB22237318).";; esac
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "name=${NAME_RT%%|*}" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+
+      # As ios-journeys.yml: answer the notifications alert before the app
+      # runs, because the test can't tap a system alert.
+      - name: Pre-answer the notifications alert
+        run: |
+          brew tap wix/brew >/dev/null
+          brew trust wix/brew >/dev/null 2>&1 || true
+          brew install wix/brew/applesimutils >/dev/null
+          applesimutils --byId "${{ steps.sim.outputs.udid }}" --bundle com.pulse.pulse --setPermissions "notifications=YES" || echo "::warning::could not pre-allow notifications"
+          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+
+      - name: Build the store-mode app for the simulator
+        run: |
+          flutter build ios --simulator --debug \
+            --dart-define-from-file=deploy/app.defines.json \
+            --dart-define=PULSE_BILLING=store
+
+      # Step 2 above. The RunnerTests results don't matter here (some need
+      # microphone permissions this job doesn't grant); what matters is that
+      # Xcode built and launched the app through the RunnerBilling scheme.
+      - name: Give StoreKit the local configuration (xcodebuild, RunnerBilling scheme)
+        timeout-minutes: 15
+        run: |
+          mkdir -p proof
+          set +e
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace \
+            -scheme RunnerBilling \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:RunnerTests \
+            -parallel-testing-enabled NO \
+            -resultBundlePath proof/prime.xcresult \
+            CODE_SIGNING_ALLOWED=NO > proof/prime.log 2>&1
+          echo "xcodebuild exit code $?"
+          set -e
+          tail -40 proof/prime.log
+          if grep -Eq "BUILD FAILED|because the build failed|does not contain a scheme named|is not currently configured for the test action" proof/prime.log; then
+            echo "::error::xcodebuild could not build or launch the RunnerBilling scheme, so StoreKit never got the file. See proof/prime.log."
+            exit 1
+          fi
+          grep -Eq "Testing started|Test Suite|Test run started|Test session results|\*\* TEST (SUCCEEDED|FAILED) \*\*" proof/prime.log || {
+            echo "::error::xcodebuild never launched the app under the RunnerBilling scheme. See proof/prime.log."; exit 1; }
+
+      - name: Run the StoreKit journey (retried once)
+        timeout-minutes: 20
+        run: |
+          UDID=${{ steps.sim.outputs.udid }}
+          tool/qa_watch.sh "$UDID" com.pulse.pulse proof > proof/watch.log 2>&1 &
+          WATCH=$!
+          RC=1
+          for attempt in 1 2; do
+            set +e
+            flutter test integration_test/billing_storekit_test.dart -d "$UDID" \
+              --no-uninstall \
+              --dart-define-from-file=deploy/app.defines.json \
+              --dart-define=PULSE_BILLING=store \
+              --reporter expanded 2>&1 | tee "proof/test-$attempt.log"
+            RC=${PIPESTATUS[0]}
+            set -e
+            cp "proof/test-$attempt.log" proof/test.log
+            [ "$RC" = 0 ] && break
+            echo "::warning::attempt $attempt failed (exit $RC)"
+            xcrun simctl io "$UDID" screenshot "proof/attempt-$attempt-end.png" || true
+          done
+          kill -INT $WATCH || true; sleep 4
+          exit $RC
+
+      # Never green by skipping: the steps this job claims must be in the log.
+      - name: Check what was proven
+        run: |
+          set -euo pipefail
+          for s in store_build storekit_products open_paywall paywall_store_offers buy_yearly_starts_purchase; do
+            grep -q "BILLING_RESULT $s PASS" proof/test.log || { echo "::error::step $s did not pass"; exit 1; }
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          [ -f proof/test.log ] || { echo "No test log: the build or the StoreKit step failed." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          {
+            echo "# StoreKit journey on ${{ steps.sim.outputs.name }}"
+            echo
+            echo "| Step | Result |"
+            echo "|---|---|"
+            grep -E "BILLING_RESULT" proof/test.log | sed -E 's/^.*BILLING_RESULT ([a-z_]+) (.*)$/| \1 | \2 |/' || true
+            echo
+            grep -E "QA_NOTE" proof/test.log | sed -E 's/^.*QA_NOTE [^ ]+ /- /' || true
+            echo
+            echo "Not covered here (docs/BILLING.md): confirming the App Store sheet, restore after reinstall, renewal and expiry."
+          } | tee proof/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Simulator log on failure
+        if: failure()
+        run: |
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log show --last 20m \
+            --predicate 'process == "Runner" OR subsystem CONTAINS "storekit"' --style compact 2>/dev/null \
+            | tail -300 > proof/simulator.log || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-billing-proof
+          path: proof
+          retention-days: 14
+
+  store-release-build:
+    name: Store-mode release build compiles and ships no StoreKit file
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Select newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+
+      - name: Cache the speech model
+        uses: actions/cache@v4
+        with:
+          path: ~/voice-model-cache
+          key: voice-model-gigaspeech-int8-v1
+
+      - name: Fetch the speech model
+        run: tool/fetch_voice_model.sh ~/voice-model-cache
+
+      - run: flutter pub get
+
+      - name: Build (store mode, release, no code signing)
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define-from-file=deploy/app.defines.json \
+            --dart-define=PULSE_BILLING=store
+
+      - name: No StoreKit test file inside the app
+        run: |
+          set -euo pipefail
+          test -d build/ios/iphoneos/Runner.app
+          found=$(find build/ios/iphoneos/Runner.app -iname '*.storekit' | head -5)
+          if [ -n "$found" ]; then echo "::error::test StoreKit file inside the app: $found"; exit 1; fi
+          echo "ok: no .storekit file in Runner.app"
