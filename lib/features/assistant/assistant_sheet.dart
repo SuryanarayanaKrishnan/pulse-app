@@ -9,6 +9,7 @@ import '../../core/router/router.dart';
 import '../../core/router/app_shell.dart' show AppShellItems;
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../auth/session.dart' show sessionProvider;
 import '../coach/coach.dart' show coachOpen;
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/scan_receipt_sheet.dart' show ScanReceiptSheet;
@@ -841,12 +842,15 @@ class AssistantButton extends ConsumerWidget {
         Space.lg;
     // One teaching card at a time: while a first-visit tab tip is up, the
     // quick-button coach waits its turn instead of stacking a second
-    // black card over the tip and the page. At large text the coach card
-    // grows over the rows it floats above; the pill's long-press and
-    // Settings still teach customising without covering the page.
-    final suppressCoach =
-        ref.watch(tipControllerProvider).shown != null ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    // black card over the tip and the page. At large text the coach docks
+    // to one slim line instead of hiding (#666), so Settings' replay works
+    // there too.
+    final suppressCoach = ref.watch(tipControllerProvider).shown != null;
+    // The demo shows sample money: the tip waits for the person's own, so
+    // it is neither shown nor used up there (#666), like the tab tips.
+    final session = ref.watch(sessionProvider);
+    final docked =
+        MediaQuery.textScalerOf(context).scale(1) > QuickCoachCard.dockFrom;
     final button = Positioned(
       right: Space.lg,
       bottom: bottom,
@@ -870,10 +874,14 @@ class AssistantButton extends ConsumerWidget {
               ),
             ),
           ),
-          child: QuickActionButtons(
-            collapse: hidden,
-            open: quickMenuOpen,
-            suppressCoach: suppressCoach,
+          child: ListenableBuilder(
+            listenable: session,
+            builder: (context, _) => QuickActionButtons(
+              collapse: hidden,
+              open: quickMenuOpen,
+              suppressCoach: suppressCoach,
+              demo: session.demo,
+            ),
           ),
         ),
       ),
@@ -883,7 +891,11 @@ class AssistantButton extends ConsumerWidget {
     // without also pressing whatever sits underneath.
     return Positioned.fill(
       child: ListenableBuilder(
-        listenable: Listenable.merge([quickMenuOpen, quickButtonState]),
+        listenable: Listenable.merge([
+          quickMenuOpen,
+          quickButtonState,
+          session,
+        ]),
         builder: (context, child) {
           final open = quickMenuOpen.value;
           // A little air between a snackbar and the "+" under it — and
@@ -892,13 +904,19 @@ class AssistantButton extends ConsumerWidget {
           // snackbar's Undo lands and eats its tap (the compact coach
           // in #473 moved that X onto Undo on Budget).
           final qb = quickButtonState.value;
-          final cardShown =
+          final coachShown =
               !open &&
-              ((!suppressCoach && qb.loaded && !qb.coachSeen) ||
-                  quickButtonSuggestion(qb) != null);
-          _publishClearance(
-            _addButtonHeight + Space.sm + (cardShown ? 156 : 0),
-          );
+              !suppressCoach &&
+              !session.demo &&
+              qb.loaded &&
+              !qb.coachSeen;
+          final suggestionShown = !open && quickButtonSuggestion(qb) != null;
+          final card = coachShown
+              ? (docked ? QuickCoachCard.dockedHeight + Space.sm : 156)
+              : suggestionShown
+              ? 156
+              : 0;
+          _publishClearance(_addButtonHeight + Space.sm + card);
           return Stack(
             children: [
               if (open)
@@ -954,6 +972,7 @@ class QuickActionButtons extends StatefulWidget {
     this.open,
     this.onAction,
     this.suppressCoach = false,
+    this.demo = false,
   });
 
   /// Test seam: when set, actions report here instead of opening sheets.
@@ -961,6 +980,10 @@ class QuickActionButtons extends StatefulWidget {
 
   /// True while another teaching card (the tab tip) is showing.
   final bool suppressCoach;
+
+  /// In the demo the coach is neither shown nor used up: it waits for the
+  /// person's own money (#666).
+  final bool demo;
 
   /// Fires when the page scrolls or the buttons slide away: close the choices.
   final Listenable? collapse;
@@ -1063,12 +1086,13 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
 
   void _toggleChoices() {
     // Using the chevron is the coach's lesson learned: never show it again.
-    dismissQuickCoach();
+    // Not in the demo, where the coach was never shown.
+    if (!widget.demo) dismissQuickCoach();
     _open = !_open;
   }
 
   void _customise() {
-    dismissQuickCoach();
+    if (!widget.demo) dismissQuickCoach();
     _open = false;
     showQuickCustomise(context);
   }
@@ -1142,13 +1166,23 @@ class _QuickActionButtonsState extends State<QuickActionButtons> {
     final qb = quickButtonState.value;
     final suggestion = _open ? null : quickButtonSuggestion(qb);
     final showCoach =
-        !_open && !widget.suppressCoach && qb.loaded && !qb.coachSeen;
+        !_open &&
+        !widget.suppressCoach &&
+        !widget.demo &&
+        qb.loaded &&
+        !qb.coachSeen;
+    final docked =
+        MediaQuery.textScalerOf(context).scale(1) > QuickCoachCard.dockFrom;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (showCoach) ...[
-          QuickCoachCard(shortcut: qb.shortcut, onDismiss: dismissQuickCoach),
+          QuickCoachCard(
+            shortcut: qb.shortcut,
+            onDismiss: dismissQuickCoach,
+            docked: docked,
+          ),
           const SizedBox(height: Space.sm),
         ] else if (suggestion != null) ...[
           QuickSuggestionCard(
