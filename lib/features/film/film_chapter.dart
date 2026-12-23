@@ -26,6 +26,7 @@ class FilmChapter {
     required this.scene,
     required this.description,
     this.duration = defaultDuration,
+    this.action,
   }) : assert(id != ''),
        assert(title != ''),
        assert(description != '');
@@ -52,4 +53,23 @@ class FilmChapter {
 
   /// How long the chapter plays before the film moves on by itself.
   final Duration duration;
+
+  /// A link under the caption, such as "See what Plus adds". Null for none.
+  final FilmAction? action;
+}
+
+/// A link a chapter offers under its caption. The player draws it as a
+/// text button of at least 48dp, read after the caption.
+@immutable
+class FilmAction {
+  const FilmAction({required this.label, required this.onPressed, this.key})
+    : assert(label != '');
+
+  final String label;
+
+  /// Runs with the player's own context, so it can open a route.
+  final void Function(BuildContext context) onPressed;
+
+  /// Finds the button in tests.
+  final Key? key;
 }
