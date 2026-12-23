@@ -1,0 +1,1006 @@
+{
+ "cases": [
+  {
+   "id": "b2_statement_inr_hdfc",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "HDFC BANK LIMITED\nStatement of account\nMR ROHAN DESHMUKH\nAccount No : XXXXXXXXXX7053   NRE SAVINGS\nStatement From : 01/10/2026 To : 31/10/2026\nOpening Balance : 52,282.17\n\nDate      Narration                                  Chq./Ref.No.       Value Dt Withdrawal Amt.   Deposit Amt. Closing Balance\n03/10/26  ATW-512967XXXXXX4431-S1ACPU82-PUNE         0000627611094420   03/10/26       8,000.00                     44,282.17\n07/10/26  INWARD REM FIRC 07OCT4419082-AED 13000     07OCT4419082       07/10/26                   3,11,740.00    3,56,022.17\n          ROHAN DESHMUKH-RATE 23.98\n08/10/26  FUNDS TRF TO XXXXXXXXXX1694-ROHAN DESHMUKH FT28108830267      08/10/26    1,75,000.00                   1,81,022.17\n13/10/26  FD BOOKED THROUGH NETBANKING XX8615        0000000008615      13/10/26      90,000.00                     91,022.17\n19/10/26  NEFT DR-YESB0000120-PARIJAT INTERIORS-     HDFCH00418826503   20/10/26      56,200.00                     34,822.17\n          NETBANK,MUM-HDFCH00418826503-INTERIOR WORK\n31/10/26  CREDIT INTEREST CAPITALISED                000000000000000    31/10/26                        418.00      35,240.17\nSTATEMENT SUMMARY :-\nOpening Balance   Dr Count   Cr Count   Debits   Credits   Closing Bal\n52,282.17   4   2   3,29,200.00   3,12,158.00   35,240.17",
+   "expect": {
+    "currency": "INR",
+    "last4": "7053",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-03",
+      "amount_minor": 800000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-07",
+      "amount_minor": 31174000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 17500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-13",
+      "amount_minor": 9000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-19",
+      "amount_minor": 5620000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 41800,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_icici",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "ICICI Bank\nDetailed Statement\nAccount Number: XXXXXXXX0518 (INR) - ROHAN DESHMUKH\nTransaction Period: From 01/11/2026 To 30/11/2026\nBalance brought forward: 34,789.73\nS No. Value Date Transaction Date Cheque Number Transaction Remarks Withdrawal Amount (INR) Deposit Amount (INR) Balance (INR)\n1 02/11/2026 02/11/2026 - BIL/ONL/000871250443/TATA POWER/EBILL 1,684.20 0.00 33,105.53\n2 05/11/2026 05/11/2026 - MMT/IMPS/631009441277/RENT NOV/SAMEER WAG/Yes Bank 27,500.00 0.00 5,605.53\n3 08/11/2026 09/11/2026 118344 CLG/MAYUR TILES/YESB 4,250.00 0.00 1,355.53\n4 13/11/2026 13/11/2026 - NEFT-CITIN26317440281-ZEPHYR ANALYTICS PVT LTD-SALARY 0.00 1,26,415.00 1,27,770.53\n5 13/11/2026 13/11/2026 - UPI/631788204419/dinner split/tanvi.kulkarni@/State Bank Of I 0.00 1,365.00 1,29,135.53\n6 18/11/2026 18/11/2026 - ATM/CASH WDL/18-11-26/POWAI 10,000.00 0.00 1,19,135.53\n7 27/11/2026 27/11/2026 - ACH/LICHOUSINGFIN/0093318 33,125.50 0.00 86,010.03\nTotal withdrawals 76,559.70 Total deposits 1,27,780.00\nClosing balance as on 30/11/2026: 86,010.03",
+   "expect": {
+    "currency": "INR",
+    "last4": "0518",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-02",
+      "amount_minor": 168420,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-05",
+      "amount_minor": 2750000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 425000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 12641500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 136500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 1000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-27",
+      "amount_minor": 3312550,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_sbi",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "STATE BANK OF INDIA\nAccount Name       : Mr. ROHAN DESHMUKH\nAccount Number     : XXXXXXX3907\nAccount Description: NRE SB CHQ-GEN-PUB IND-NONRURAL-INR\nAccount Statement from 1 Oct 2026 to 31 Oct 2026\nBalance as on 1 Oct 2026 : 42,691.06\n\nTxn Date    Value Date   Description                           Ref No./Cheque No.            Debit        Credit       Balance\n5 Oct 2026  5 Oct 2026  BY TRANSFER-INWARD REMITTANCE         TRANSFER FROM 4897732                  95,720.00   1,38,411.06\n12 Oct 2026  12 Oct 2026  TO TRANSFER-INB NEFT UTR NO:          SBIN126285770331         27,350.00                 1,11,061.06\n17 Oct 2026  17 Oct 2026  ATM WDL-ATM CASH 5190 MG ROAD KOCHI                             9,500.00                 1,01,561.06\n21 Oct 2026  21 Oct 2026  BY TRANSFER-UPI/CR/629477103855/      TRANSFER FROM 5099                      2,875.50   1,04,436.56\n                          PRIYANKA/HDFC/priyankas@/refund\n31 Oct 2026  31 Oct 2026  DEBIT-ACH DR HDFC0000060              HDFC ERGO GENERAL INS    14,060.00                   90,376.56\n31 Oct 2026  31 Oct 2026  CREDIT INTEREST                                                                 503.00     90,879.56\nClosing Balance as on 31 Oct 2026 : 90,879.56\n**This is a computer generated statement and does not require a signature.",
+   "expect": {
+    "currency": "INR",
+    "last4": "3907",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-05",
+      "amount_minor": 9572000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 2735000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-17",
+      "amount_minor": 950000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-21",
+      "amount_minor": 287550,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 1406000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 50300,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_axis",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "AXIS BANK LTD\nStatement of Axis Account No :XXXXXXXXXXX8840 for the period (From : 01-10-2026 To : 31-10-2026)\nROHAN DESHMUKH\nScheme : PRIME SAVINGS\n\nTran Date  Chq No  Particulars                                            Debit        Credit       Balance  Init.Br\n                   OPENING BALANCE                                                                19246.40\n06-10-2026         UPI/P2M/627988431052/GRUHINI SUPER/ICICI Bank        5275.00                    13971.40  1248\n14-10-2026         NEFT/HDFCN52026101455203/ROHAN DESHMUKH NRO/                     175000.00     188971.40  1248\n                   HDFC BANK\n16-10-2026         GST @18% on Charge                                     31.86                   188939.54  1248\n22-10-2026 118207  BY CLG/CHQ/PMC BANK                                               64900.00     253839.54  1248\n26-10-2026         CreditCard Payment XX 9462 Ref#RT8820914             9361.00                   244478.54  1248\n29-10-2026         INB/IFT/TANVI KULKARNI/TPARTY TRANSFER              42500.00                   201978.54  1248\n                   TRANSACTION TOTAL                                57167.86   239900.00\n                   CLOSING BALANCE                                                                201978.54",
+   "expect": {
+    "currency": "INR",
+    "last4": "8840",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-06",
+      "amount_minor": 527500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 17500000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-16",
+      "amount_minor": 3186,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 6490000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-26",
+      "amount_minor": 936100,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-29",
+      "amount_minor": 4250000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_kotak",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Kotak Mahindra Bank\nROHAN DESHMUKH\nPeriod : 01-11-2026 To 30-11-2026\nCust.Reln.No. XXXXX2094   Account No. XXXXXX6315\nCurrency INR   Branch POWAI\nB/F 52,085.15(Cr)\nDate Narration Chq/Ref No Withdrawal(Dr)/Deposit(Cr) Balance\n02-11-2026 NACH-DR-BAJAJ FINANCE LTD NACHDR021126 7,215.00(Dr) 44,870.15(Cr)\n06-11-2026 UPI/CHAAYOS POWAI/631044870912/UPI UPI-631044912003 386.00(Dr) 44,484.15(Cr)\n11-11-2026 NEFT GIRNAR POLYMERS LTD NEFTINW-0771204 41,870.00(Cr) 86,354.15(Cr)\nINV 2026/144\n19-11-2026 IMPS-ROHAN DESHMUKH-IDFB IMPS-632377041985 58,300.00(Dr) 28,054.15(Cr)\nSELF TRANSFER\n28-11-2026 Int.Pd:01-09-2026 to 30-11-2026  229.00(Cr) 28,283.15(Cr)\nStatement Summary\nOpening Balance 52,085.15(Cr)\nTotal Withdrawal Amount 65,901.00(Dr)\nTotal Deposit Amount 42,099.00(Cr)\nClosing Balance 28,283.15(Cr)",
+   "expect": {
+    "currency": "INR",
+    "last4": "6315",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-02",
+      "amount_minor": 721500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-06",
+      "amount_minor": 38600,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-11",
+      "amount_minor": 4187000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 5830000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-28",
+      "amount_minor": 22900,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_federal",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "FEDERAL BANK\nName: ROHAN DESHMUKH\nAccount Number: XXXXXXXXXX7782   Type: NRE SAVINGS\nStatement of Account for the period 01-NOV-2026 to 30-NOV-2026\nDate | Value Date | Particulars | Tran Type | Tran ID | Withdrawals | Deposits | Balance | DR/CR\nOpening Balance | | | | | | | 3,88,201.60 | Cr\n03-Nov-2026 | 03-Nov-2026 | POS/BHIMA SUPERBAZAR/KOCHI | TFR | S7710023 | 3,480.00 |  | 3,84,721.60 | Cr\n09-Nov-2026 | 09-Nov-2026 | TFR TO XXXXXXXXXX7790 NRO | TFR | S88230145 | 2,10,000.00 |  | 1,74,721.60 | Cr\n18-Nov-2026 | 17-Nov-2026 | INWARD REM IRM/2026/341188 AED 11200 @ 23.90 | TFR | S90118832 |  | 2,67,680.00 | 4,42,401.60 | Cr\n24-Nov-2026 | 24-Nov-2026 | NEFT/FDRLN26328004417/LATA DESHMUKH/CNRB | TFR | S91445020 | 1,20,000.00 |  | 3,22,401.60 | Cr\n26-Nov-2026 | 26-Nov-2026 | NEFT CHGS WAIVED/SMS CHGS Q3 | TFR | S91500817 | 17.70 |  | 3,22,383.90 | Cr\nGRAND TOTAL | | | | | 3,33,497.70 | 2,67,680.00 | 3,22,383.90 | Cr\nClosing Balance: 3,22,383.90 Cr",
+   "expect": {
+    "currency": "INR",
+    "last4": "7782",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-03",
+      "amount_minor": 348000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 21000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 26768000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-24",
+      "amount_minor": 12000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 1770,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_idfc",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "IDFC FIRST Bank\nSTATEMENT OF ACCOUNT\nACCOUNT NO : XXXXXXX2076   ACCOUNT TYPE : SAVINGS\nSTATEMENT PERIOD : 01-Nov-26 TO 30-Nov-26\nOpening Balance : 13,613.88\nTransaction Date Value Date Particulars Debit Credit Balance\n05-Nov-26 05-Nov-26 UPI/RRN 630922417006/BLISSCLUB/REFUND 1,999.00 15,612.88\n10-Nov-26 10-Nov-26 ATM-NFS/CASH WITHDRAWAL/BANER 4,000.00 11,612.88\n19-Nov-26 19-Nov-26 IMPS-CR/632377041985/ROHAN DESHMUKH/KOTAK 58,300.00 69,912.88\n21-Nov-26 21-Nov-26 UPI/DR/632511806690/DAILY HARVEST ORGANICS 2,745.00 67,167.88\n25-Nov-26 25-Nov-26 NACH/TATA AIA LIFE/PREMIUM 18,420.00 48,747.88\n30-Nov-26 30-Nov-26 MONTHLY SAVINGS INTEREST CREDIT 174.35 48,922.23\nTotal Debit 25,165.00 Total Credit 60,473.35\nClosing Balance : 48,922.23",
+   "expect": {
+    "currency": "INR",
+    "last4": "2076",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-05",
+      "amount_minor": 199900,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-10",
+      "amount_minor": 400000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 5830000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-21",
+      "amount_minor": 274500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-25",
+      "amount_minor": 1842000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 17435,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_pnb",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "PUNJAB NATIONAL BANK\nStatement Period : 01/11/2026 to 30/11/2026   (latest transaction first)\nAccount No. XXXXXXXXXXXX3362   Customer ROHAN DESHMUKH\nOpening Balance on 01/11/2026 : 20,418.66 Cr.\nTxn Date    Instr.ID    Withdrawal      Deposit      Balance       Remarks\n29/11/2026                   14.16                 19,589.50 Cr.  SMS CHRG FOR:01-08-2026to31-10-2026\n20/11/2026                             3,725.00    19,603.66 Cr.  UPI/632466108302/CR/OMKAR/UBIN\n12/11/2026  660187        6,240.00                 15,878.66 Cr.  CHQ PAID TO SHREE HARDWARE\n07/11/2026                            15,000.00    22,118.66 Cr.  BY CASH AURANGABAD\n04/11/2026               13,300.00                  7,118.66 Cr.  NEFT_OUT:PUNBH26308114520/LIC HOUSING FINANCE\nClosing Balance on 30/11/2026 : 19,589.50 Cr.",
+   "expect": {
+    "currency": "INR",
+    "last4": "3362",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-29",
+      "amount_minor": 1416,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 372500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-12",
+      "amount_minor": 624000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-07",
+      "amount_minor": 1500000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-04",
+      "amount_minor": 1330000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_bob",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Bank of Baroda\nMain Account Holder Name : ROHAN DESHMUKH\nSavings Account - XXXXXXXXXX9473\nStatement for the period 01-11-2026 to 30-11-2026\nTRAN DATE VALUE DATE NARRATION CHQ.NO. WITHDRAWAL(DR) DEPOSIT(CR) BALANCE(INR)\n01-11-2026 Opening Balance - - 4,270.18 Cr\n06-11-2026 06-11-2026 NEFT-ICICN22026110633-VAIDYA CLINIC - - 28,750.00 33,020.18 Cr\n14-11-2026 14-11-2026 NEFT-KKBKH26318-R DESHMUKH - - 31,000.00 64,020.18 Cr\n17-11-2026 16-11-2026 TO CASH SELF 004471 12,000.00 - 52,020.18 Cr\n21-11-2026 21-11-2026 IMPS/P2A/632588104417/ROHAN DESHMUKH/UTIB - - 75,000.00 1,27,020.18 Cr\n26-11-2026 26-11-2026 UPI/633011448820/NILGIRI TEA HOUSE - 1,150.00 - 1,25,870.18 Cr\n30-11-2026 Closing Balance - - 1,25,870.18 Cr",
+   "expect": {
+    "currency": "INR",
+    "last4": "9473",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-06",
+      "amount_minor": 2875000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 3100000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 1200000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-21",
+      "amount_minor": 7500000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 115000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_hdfc_card",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "HDFC Bank Credit Cards\nCredit Card Statement\nName : ROHAN DESHMUKH\nCard No: 4893 77XX XXXX 5534\nStatement Date: 20/11/2026   Billing period 21/10/2026 - 20/11/2026\nPayment Due Date 09/12/2026   Credit Limit 3,50,000.00\nOpening Balance 17,945.60\nDomestic Transactions\nDate Transaction Description Amount (in Rs.)\n24/10/2026 CROSSWORD BOOKSTORES PUNE 1,290.00\n28/10/2026 IKEA INDIA NAVI MUMBAI 31,448.90\n02/11/2026 NETBANKING TRANSFER (Ref# 00000000001102014482) 17,945.60 Cr\n09/11/2026 SWIGGY BANGALORE 742.10\n14/11/2026 FAB HOTELS GURGAON 8,904.00\n17/11/2026 IKEA INDIA NAVI MUMBAI RETURN 1,179.00 Cr\nTotal Dues\n41,206.00\nClosing Balance 41,206.00",
+   "expect": {
+    "currency": "INR",
+    "last4": "5534",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-24",
+      "amount_minor": 129000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-28",
+      "amount_minor": 3144890,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-02",
+      "amount_minor": 1794560,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 74210,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 890400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 117900,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_icici_card",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "ICICI BANK CREDIT CARD STATEMENT\nROHAN DESHMUKH\n4315XXXXXXXX3007\nSTATEMENT DATE November 10, 2026   Statement period : October 11, 2026 to November 10, 2026\nPrevious Balance 6,240.00\nDate SerNo. Transaction Details Amount (in INR)\n18-Oct-26 9870114520 VISTARA CAFE BKC MUMBAI IN 2,318.00 DR\n21-Oct-26 9870220931 VISTARA CAFE BKC MUMBAI IN 2,318.00 CR\n26-Oct-26 9870431177 BBPS Payment received 6,240.00 CR\n27-Oct-26 9870460082 URBAN LADDER BLR BANGALORE IN 4,436.00 DR\n05-Nov-26 9870711245 SPICEKART FOODS REFUND 1,128.50 CR\n07-Nov-26 9870760319 INDIGO GURGAON IN 4,956.50 DR\nPurchases / Charges 11,710.50   Payments / Credits 9,686.50\nTotal Amount due 8,264.00\nClosing balance 8,264.00",
+   "expect": {
+    "currency": "INR",
+    "last4": "3007",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-18",
+      "amount_minor": 231800,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-21",
+      "amount_minor": 231800,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-26",
+      "amount_minor": 624000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 443600,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-05",
+      "amount_minor": 112850,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-07",
+      "amount_minor": 495650,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_inr_sbi_card",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "SBI Card\nMONTHLY STATEMENT\nCredit Card Number XXXX XXXX XXXX XX19 / ending 8219\nStatement Date 20 Nov 2026    for Statement Period: 21 Oct 26 to 20 Nov 26\nPrevious Balance ( Rs ) 23,117.00\nTRANSACTIONS FOR ROHAN DESHMUKH\nDate  Transaction Details  Amount ( Rs )\n23 Oct 26  RELIANCE SMART KOCHI IN  3,066.25 D\n29 Oct 26  PAYMENT RECEIVED 000PP016302110087640CPKL  23,117.00 C\n03 Nov 26  FUEL SURCHARGE WAIVER EXCL TAX  25.40 C\n03 Nov 26  HP AUTO CARE ERNAKULAM IN  2,540.00 D\n07 Nov 26  PAYMENT RECEIVED UPI  5,500.00 C\n16 Nov 26  TITAN EYE PLUS KOCHI IN  7,315.00 D\nTotal Outstanding / Closing Balance ( Rs ) 7,395.85",
+   "expect": {
+    "currency": "INR",
+    "last4": "8219",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-23",
+      "amount_minor": 306625,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-29",
+      "amount_minor": 2311700,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-03",
+      "amount_minor": 2540,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-03",
+      "amount_minor": 254000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-07",
+      "amount_minor": 550000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-16",
+      "amount_minor": 731500,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_enbd",
+   "source": "statement_aed",
+   "bank": "enbd",
+   "text": "Emirates NBD Bank (P.J.S.C.)\nSTATEMENT OF ACCOUNT\nMR ROHAN DESHMUKH\nAccount No. XXXXXXXXX6092   Currency AED   Type CURRENT ACCOUNT\nStatement period 01 Oct 2026 to 31 Oct 2026\nDate     Description                                   Debits      Credits       Balance\n         BROUGHT FORWARD                                                     9,892.86Cr\n01OCT26  CARD NO.4XXXXXXXXXXX5178 UNION COOP AL        412.25                 9,480.61Cr\n         WASL DUBAI ARE 30-09-2026\n06OCT26  DIRECTREMIT 610066DRX92 ICICI INDIA         6,150.00                 3,330.61Cr\n08OCT26  AANI TRF FARIDA NASSER EBILAEAD77                        2,150.00    5,480.61Cr\n22OCT26  CC PAYMENT 5521 VIA MOBILE BANKING          1,936.45                 3,544.16Cr\n28OCT26  WPS SALARY NIMBLE ROBOTICS DMCC                         21,340.00   24,884.16Cr\n         OCT 2026\n30OCT26  DEWA BILL 2008841190                          687.12                24,197.04Cr\n         CARRIED FORWARD                                                     24,197.04Cr\nClosing balance AED 24,197.04",
+   "expect": {
+    "currency": "AED",
+    "last4": "6092",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-01",
+      "amount_minor": 41225,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-06",
+      "amount_minor": 615000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 215000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 193645,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-28",
+      "amount_minor": 2134000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-30",
+      "amount_minor": 68712,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_adcb",
+   "source": "statement_aed",
+   "bank": "adcb",
+   "text": "Abu Dhabi Commercial Bank PJSC\nAccount Statement\nCustomer Name ROHAN DESHMUKH\nAccount Number XXXXXXX904153 AED\nFrom 01/10/2026 To 31/10/2026\nPosting Date Value Date Description Ref/Cheque No Debit Amount Credit Amount Running Balance\nOpening Balance 14,724.90\n07/10/2026 07/10/2026 OVERSEAS TRANSFER HDFC BANK INR 311740.00 ADC07102277 13,000.00 - 1,724.90\n12/10/2026 12/10/2026 ATM CASH WITHDRAWAL AL WAHDA 4408120 400.00 - 1,324.90\n25/10/2026 25/10/2026 SALARY TRANSFER WPS1025 - 16,820.00 18,144.90\n25/10/2026 24/10/2026 POS PURCHASE GEANT EXPRESS DUBAI 7711034 318.60 - 17,826.30\n29/10/2026 29/10/2026 CHEQUE DEPOSIT CLEARING 000918 - 2,750.00 20,576.30\n30/10/2026 30/10/2026 ETISALAT BILL PAYMENT EB4420071 419.00 - 20,157.30\n31/10/2026 31/10/2026 FALCON GYM DIRECT DEBIT DDS88120 275.00 - 19,882.30\nClosing Balance 19,882.30\nTotal Debits 14,412.60 Total Credits 19,570.00",
+   "expect": {
+    "currency": "AED",
+    "last4": "4153",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-07",
+      "amount_minor": 1300000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 40000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-25",
+      "amount_minor": 1682000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-25",
+      "amount_minor": 31860,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-29",
+      "amount_minor": 275000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-30",
+      "amount_minor": 41900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 27500,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_fab",
+   "source": "statement_aed",
+   "bank": "fab",
+   "text": "First Abu Dhabi Bank\nAccount statement\nAccount: XXXX XXXX XXXX 3380 | AED | Personal Current\nPeriod: 01 Nov 2026 - 30 Nov 2026\nOpening balance 16,409.70\nDATE VALUE DATE DESCRIPTION AMOUNT BALANCE\n02 Nov 2026 02 Nov 2026 OUTWARD TT FT26306K88Q1 ICICI INDIA -9,350.00 7,059.70\n12 Nov 2026 12 Nov 2026 CREDIT CARD SETTLEMENT XXXX9136 -1,560.00 5,499.70\n17 Nov 2026 17 Nov 2026 IPP CREDIT SANDSTONE EVENTS LLC +7,085.50 12,585.20\nINV 0088\n22 Nov 2026 20 Nov 2026 POS LULU KHALIDIYA ABU DHABI -233.15 12,352.05\n26 Nov 2026 26 Nov 2026 AANI WISE PAYMENTS LTD -4,425.00 7,927.05\n30 Nov 2026 30 Nov 2026 MINIMUM BALANCE FEE REVERSAL +26.25 7,953.30\nClosing balance 7,953.30",
+   "expect": {
+    "currency": "AED",
+    "last4": "3380",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-02",
+      "amount_minor": 935000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-12",
+      "amount_minor": 156000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 708550,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-22",
+      "amount_minor": 23315,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 442500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 2625,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_mashreq",
+   "source": "statement_aed",
+   "bank": "mashreq",
+   "text": "Mashreqbank psc\nE-Statement of Account\nROHAN DESHMUKH\nAccount Number : XXXXXXXX1719  NEO CURRENT ACCOUNT - AED\nStatement Period : 01-Nov-2026 to 30-Nov-2026\nDate  Transaction  Reference  Amount  Balance\nOpening Balance  455.22 CR\n01-Nov-2026  INWARD FUNDS TRANSFER TERRACOTTA DESIGN FZCO  MSQ0111204  8,960.00 CR  9,415.22 CR\n04-Nov-2026  EMIRATES AIRLINE REFUND  MSQ0411871  925.00 CR  10,340.22 CR\n05-Nov-2026  CHQ 000031 PAID  MSQ0511013  3,700.00 DR  6,640.22 CR\n15-Nov-2026  VIRGIN MEGASTORE DUBAI  MSQ1511664  599.00 DR  6,041.22 CR\n18-Nov-2026  OUTWARD TELEX TRANSFER  MSQ1811550  4,120.75 DR  1,920.47 CR\nFEDERAL BANK INDIA\n25-Nov-2026  RTA SALIK RECHARGE  MSQ2511209  150.00 DR  1,770.47 CR\nClosing Balance  1,770.47 CR",
+   "expect": {
+    "currency": "AED",
+    "last4": "1719",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-01",
+      "amount_minor": 896000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-04",
+      "amount_minor": 92500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-05",
+      "amount_minor": 370000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-15",
+      "amount_minor": 59900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 412075,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-25",
+      "amount_minor": 15000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_dib",
+   "source": "statement_aed",
+   "bank": "dib",
+   "text": "Dubai Islamic Bank\nStatement of Account   Al Islami Savings\nAccount No: 001-520-XXXXXXX-8826   Currency: AED\nStatement Date 30-11-2026   Period 01-11-2026 to 30-11-2026\nTransaction Date Description Reference Debit Credit Balance\nOpening Balance 5,220.05\n05-11-2026 PROFIT DISTRIBUTION PD110526 0.00 11.48 5,231.53\n15-11-2026 INWARD LOCAL TRANSFER OLEANDER TRADING DIB441120 0.00 5,610.00 10,841.53\n18-11-2026 ATM WITHDRAWAL AL QUOZ DIB441902 1,200.00 0.00 9,641.53\n25-11-2026 SALARY NOVEMBER DIB443377 0.00 12,615.00 22,256.53\n30-11-2026 INTERNATIONAL TRANSFER INDIA DIB444810 4,250.00 0.00 18,006.53\nROHAN DESHMUKH SIBL\n30-11-2026 VAT ON CHARGES DIB444811 0.75 0.00 18,005.78\nClosing Balance 18,005.78",
+   "expect": {
+    "currency": "AED",
+    "last4": "8826",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-05",
+      "amount_minor": 1148,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-15",
+      "amount_minor": 561000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 120000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-25",
+      "amount_minor": 1261500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 425000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 75,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_adib",
+   "source": "statement_aed",
+   "bank": "adib",
+   "text": "ABU DHABI ISLAMIC BANK\nAccount Statement - ROHAN DESHMUKH\nAccount number XXXXXX5047 (AED) Ghina Savings\n01/11/2026 - 30/11/2026\nDate        Details                                           Money in   Money out      Balance\n            Opening balance                                                         6,690.80\n06/11/2026  SHJ COOPERATIVE SOCIETY SHARJAH                               364.35     6,326.45\n13/11/2026  TRANSFER TO WASEEM AKHTAR                                   1,980.00     4,346.45\n20/11/2026  END OF SERVICE SETTLEMENT PELAGIC CO           24,000.00                28,346.45\n23/11/2026  SEWA BILL 3390021                                           1,018.20    27,328.25\n30/11/2026  COVERED CARD PAYMENT XX3367                                 1,015.60    26,312.65\n            Closing balance                                                         26,312.65",
+   "expect": {
+    "currency": "AED",
+    "last4": "5047",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-06",
+      "amount_minor": 36435,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 198000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 2400000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-23",
+      "amount_minor": 101820,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 101560,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_rakbank",
+   "source": "statement_aed",
+   "bank": "rakbank",
+   "text": "RAKBANK\nThe National Bank of Ras Al Khaimah (P.S.C.)\nAccount Statement for A/C XXXXXXXX7264 AED\nPeriod 01-Nov-2026 to 30-Nov-2026\nBalance B/F 15,322.40Cr\nDate Value Date Ref Description Amount Balance\n09-Nov-2026 09-Nov-2026 26313RMT880 RAKMONEYTRANSFER FEDERAL BANK 12,400.00Dr 2,922.40Cr\n09-Nov-2026 09-Nov-2026 26313RMT880 REMITTANCE FEE 15.00Dr 2,907.40Cr\n09-Nov-2026 09-Nov-2026 26313RMT880 VAT 5PCT 0.75Dr 2,906.65Cr\n13-Nov-2026 13-Nov-2026 MB88210 CR CARD PYMT XX8013 740.00Dr 2,166.65Cr\n27-Nov-2026 30-Nov-2026 CLG7731 CLEARING CHQ 100553 4,630.00Cr 6,796.65Cr\n29-Nov-2026 29-Nov-2026 POS11290 AL ADIL TRADING BUR DUBAI 143.85Dr 6,652.80Cr\nBalance C/F 6,652.80Cr\nClosing Balance AED 6,652.80",
+   "expect": {
+    "currency": "AED",
+    "last4": "7264",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-09",
+      "amount_minor": 1240000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 1500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 75,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 74000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-27",
+      "amount_minor": 463000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-29",
+      "amount_minor": 14385,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_cbd",
+   "source": "statement_aed",
+   "bank": "cbd",
+   "text": "Commercial Bank of Dubai\nAccount activity statement, most recent first\nAccount ending 2931, AED, ROHAN DESHMUKH\nFrom 01/11/26 to 30/11/26\nOpening balance on 01/11/26: 5,315.33\nDate Details Amount Balance\n28/11/26 MONOPRIX MARINA DUBAI -121.65 5,239.68\n24/11/26 DU TELECOM POSTPAID -314.00 5,361.33\n21/11/26 IPP SIB ROHAN DESHMUKH 5,085.00 5,675.33\n03/11/26 SI OVERSEAS TRF INDIA -1,850.00 590.33\n03/11/26 TRF TO OWN ACCT 2946 -2,875.00 2,440.33\nClosing balance on 30/11/26: 5,239.68",
+   "expect": {
+    "currency": "AED",
+    "last4": "2931",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-28",
+      "amount_minor": 12165,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-24",
+      "amount_minor": 31400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-21",
+      "amount_minor": 508500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-03",
+      "amount_minor": 185000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-03",
+      "amount_minor": 287500,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_hsbc",
+   "source": "statement_aed",
+   "bank": "hsbc",
+   "text": "HSBC Bank Middle East Limited\nHSBC Advance   Account Number ***-***0658   AED\nStatement Period 01Nov2026 to 30Nov2026\nDate       Transaction Details                    Deposits   Withdrawals       Balance\n01Nov2026  BALANCE BROUGHT FORWARD                                       11,874.63\n08Nov2026  GRANITE BAY LOGISTICS TT8811093        10,400.00                   22,274.63\n10Nov2026  GLOBAL TRANSFER HSBC INDIA 6431                      14,500.00      7,774.63\n10Nov2026  LATA DESHMUKH INDIA                                   4,400.00      3,374.63\n19Nov2026  HSBC CREDIT CARD 4492                                 2,701.15        673.48\n26Nov2026  CASH DEPOSIT CDM JLT                    5,250.00                    5,923.48\n30Nov2026  CLOSING BALANCE                                               5,923.48",
+   "expect": {
+    "currency": "AED",
+    "last4": "0658",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-08",
+      "amount_minor": 1040000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-10",
+      "amount_minor": 1450000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-10",
+      "amount_minor": 440000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 270115,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 525000,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_sib",
+   "source": "statement_aed",
+   "bank": "sib",
+   "text": "Sharjah Islamic Bank PJSC\nCustomer Statement\nA/C No. XXXXXXXXXX4470   Currency UAE Dirham\nStatement from 01-11-2026 to 30-11-2026\nOpening Balance: 13,940.10\nSr Date Ref No Particulars Amount D/C Balance\n01 13-11-2026 SIB11130021 OVERSEAS TRANSFER INDIA 5,450.00 D 8,490.10\n02 17-11-2026 SIB11170388 INWARD ACH TERRAZZO WORKS LLC 3,320.00 C 11,810.10\n03 21-11-2026 SIB11210114 LOCAL TRF CBD 2931 5,085.00 D 6,725.10\n04 22-11-2026 SIB11220940 CARD PURCHASE AL MADINA SHARJAH 87.90 D 6,637.20\n05 30-11-2026 SIB11300001 PROFIT PAID 6.02 C 6,643.22\nClosing Balance: 6,643.22",
+   "expect": {
+    "currency": "AED",
+    "last4": "4470",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-13",
+      "amount_minor": 545000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 332000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-21",
+      "amount_minor": 508500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-22",
+      "amount_minor": 8790,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 602,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_enbd_card",
+   "source": "statement_aed",
+   "bank": "enbd",
+   "text": "Emirates NBD\nCredit Card Statement\nROHAN DESHMUKH\nCard Number 5XXX XXXX XXXX 5521\nStatement Date 25/11/2026   Statement Period 26/10/2026 to 25/11/2026\nPayment Due Date 20/12/2026   Credit Limit AED 30,000.00\nPrevious Statement Balance 3,422.70\nTransaction Date Posting Date Description Amount (AED)\n28/10/2026 29/10/2026 CARREFOUR HYPER MIRDIF DUBAI ARE 512.35\n04/11/2026 05/11/2026 AMAZON.AE DUBAI ARE 164.00\n09/11/2026 11/11/2026 HOME CENTRE MIRDIF DUBAI ARE 876.00\n13/11/2026 13/11/2026 PAYMENT RECEIVED - THANK YOU 3,422.70CR\n15/11/2026 17/11/2026 AMAZON.AE DUBAI ARE REFUND 164.00CR\n23/11/2026 24/11/2026 DU TELECOM DUBAI ARE 389.55\nClosing Balance 1,777.90\nTotal Amount Due AED 1,777.90\nMinimum Payment Due AED 100.00",
+   "expect": {
+    "currency": "AED",
+    "last4": "5521",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-28",
+      "amount_minor": 51235,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-04",
+      "amount_minor": 16400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 87600,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 342270,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-15",
+      "amount_minor": 16400,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-23",
+      "amount_minor": 38955,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b2_statement_aed_eib_card",
+   "source": "statement_aed",
+   "bank": "eib",
+   "text": "Emirates Islamic\nSkywards Credit Card - Statement of Account\nCard no. ending 6186\nStatement period 11 Oct 26 to 10 Nov 26\nOPENING BALANCE  AED 1,284.45 DR\nDate       Details                                     Amount AED\n15 Oct 26  PET CORNER JLT DUBAI                         212.00 DR\n22 Oct 26  PAYMENT VIA EI+ APP                        1,284.45 CR\n26 Oct 26  ADNOC 118 DUBAI                              158.40 DR\n01 Nov 26  CLOUDPEAK.IO USD 24.00                        90.12 DR\n01 Nov 26  FOREIGN TRANSACTION FEE                        2.70 DR\n08 Nov 26  MANAZIL PHARMACY AL BARSHA                    67.25 DR\nCLOSING BALANCE  AED 530.47 DR\nMinimum due AED 100.00   Pay by 05 Dec 26",
+   "expect": {
+    "currency": "AED",
+    "last4": "6186",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-15",
+      "amount_minor": 21200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 128445,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-26",
+      "amount_minor": 15840,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-01",
+      "amount_minor": 9012,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-01",
+      "amount_minor": 270,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-08",
+      "amount_minor": 6725,
+      "direction": "debit"
+     }
+    ]
+   }
+  }
+ ]
+}
