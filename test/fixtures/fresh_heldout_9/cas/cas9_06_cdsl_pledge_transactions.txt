@@ -1,0 +1,21 @@
+CDSL CONSOLIDATED ACCOUNT STATEMENT
+FOR THE PERIOD 01-OCT-2026 TO 31-OCT-2026
+
+NAME: GAUTAM SHETTY   BO ID: 1204542969002091   DP: ANGEL ONE LIMITED
+
+HOLDINGS AS ON 31-OCT-2026
+ISIN          SECURITY                                       CURR BAL   FREE BAL   PLEDGE BAL  LOCK-IN BAL  RATE        VALUE
+INE832E01713  WIPRO LIMITED-EQ                                 200.000    200.000       0.000        0.000     245.10    49,020.00
+INE792J01767  COAL INDIA LTD-EQ                                180.000    180.000       0.000        0.000     388.70    69,966.00
+INE667Q01568  DLF LIMITED-EQ                                    75.000     75.000       0.000        0.000     794.15    59,561.25
+INE978J07Y21  9.50 IIFL FINANCE NCD 21NV28 FVRS1000            150.000     50.000     100.000        0.000   1,007.10   151,065.00
+INE146G07X48  9.75 INDIABULLS HOUSING NCD 30SP29 FVRS1000       60.000      0.000       0.000       60.000     998.50    59,910.00
+IN0020190743  2.50% GOLDBONDS2027 SR-IX                         20.000     20.000       0.000        0.000  12,885.00   257,700.00
+
+TRANSACTIONS DURING THE PERIOD
+DATE         ISIN          SECURITY                              DESCRIPTION                    DEBIT     CREDIT    BALANCE
+08-OCT-2026  INE645N08K31  8.40 NHPC BOND 27JN26 FVRS10LAC       REDEMPTION                     2.000     -         0.000
+14-OCT-2026  INE978J07Y21  9.50 IIFL FINANCE NCD 21NV28 FVRS1000 PLEDGE CREATED (BROKER MTF)    -         -         150.000
+21-OCT-2026  INE832E01713  WIPRO LIMITED-EQ                      BUY / MARKET                   -         50.000    200.000
+
+Pledged and locked-in balances are included in the current balance.
