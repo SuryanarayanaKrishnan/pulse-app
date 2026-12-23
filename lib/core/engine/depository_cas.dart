@@ -372,9 +372,22 @@ _Col _colOf(String cell) {
   if (c.contains('face value') || RegExp(r'^fv\b').hasMatch(c)) {
     return _Col.face;
   }
+  // CDSL's balance split ("Current | Frozen | Pledged | Free"): the
+  // current balance is the holding, pledged and frozen units included; the
+  // other balances are parts of it.
+  if (RegExp(
+    r'^(free|frozen|pledged?|pledge|lock[ \-]?in|locked|earmarked|blocked|'
+    r'pending|lent|safe ?keep\w*|remat|demat|pldg|frzn|lckd)\b',
+  ).hasMatch(c)) {
+    return _Col.other;
+  }
+  if (RegExp(r'^curr(ent|\.)?$|^(total|closing) (balance|holding)')
+      .hasMatch(c)) {
+    return _Col.units;
+  }
   if (RegExp(
     r'\bno\.? of\b|\bunits?\b|quantity|\bqty\b|'
-    r'^curr(ent|\.)? ?bal|\bbalance\b|\bbonds\b',
+    r'^curr(ent|\.)? ?bal|\bbalance\b|\bbonds\b|^(no\.? of )?shares$',
   ).hasMatch(c)) {
     return _Col.units;
   }
@@ -557,9 +570,16 @@ int? _couponFromName(String name) {
         r'\b(\d{1,2}\.\d{1,3})(?:\s+[A-Z]{1,6}){1,3}\s+\d{2}(?:'
         '${_shortMonths.keys.join('|')}'
         r')\d{2}\b',
+      ).firstMatch(name) ??
+      // CDSL's government names: "GOI 7.10 2034", "GS 7.18 2033", "7.26 GS
+      // 2033", "TN SDL 7.45 2035" (a figure next to the maturity year).
+      RegExp(
+        r'\b(?:GOI|GS|G-?SEC|GOVT|SDL)\s+(\d{1,2}\.\d{1,3})\s+(?:19|20)\d\d\b|'
+        r'\b(\d{1,2}\.\d{1,3})\s+(?:GOI|GS|G-?SEC|GOVT|SDL)\s+(?:19|20)\d\d\b',
+        caseSensitive: false,
       ).firstMatch(name);
   if (m == null) return null;
-  return (double.parse(m[1]!) * 100).round();
+  return (double.parse(m[1] ?? m[2]!) * 100).round();
 }
 
 /// NSDL short month codes in security names ("NCD 27JL27").
@@ -656,6 +676,16 @@ DepositoryCas parseDepositoryCas(String text) {
     caseSensitive: false,
   );
   final serialRow = RegExp(r'^(\s*)\d{1,3}[.)]?(\s+)(?=IN[A-Z0-9]{10}\b)');
+  // A table printed with a pipe at each end of a row ("| INE633Y01317 |
+  // MARUTI | ..."): the first pipe goes, so the row starts with its ISIN
+  // like any other pipe table.
+  // A serial number cell before the ISIN ("| 1 | INE... |", "| Sr | ISIN
+  // |") goes with it.
+  final leadPipe = RegExp(
+    r'^(\s*)\|\s*(?:(?:sr\.?|s\.?\s?no\.?|sl\.?(?:\s?no\.?)?|no\.|#|'
+    r'\d{1,3}[.)]?)\s*\|\s*)?(?=(?:IN[A-Z0-9]{10}|ISIN)\b)',
+    caseSensitive: false,
+  );
   for (var l in text.split(RegExp(r'\r?\n'))) {
     l = l
         .replaceFirstMapped(
@@ -664,6 +694,10 @@ DepositoryCas parseDepositoryCas(String text) {
         )
         .replaceFirstMapped(
           serialRow,
+          (m) => '${m[1]}${' ' * (m[0]!.length - m[1]!.length)}',
+        )
+        .replaceFirstMapped(
+          leadPipe,
           (m) => '${m[1]}${' ' * (m[0]!.length - m[1]!.length)}',
         );
     final t = l.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -767,6 +801,7 @@ DepositoryCas parseDepositoryCas(String text) {
   // Fund rows printed with the scheme name first ("SCHEME | INF... | ...").
   var fundRows = 0;
   final rows = <(_Row, _Section, _Header)>[];
+  final labelledRows = <(String, _Section, _Parsed)>[];
   _Row? open;
   _Section openSection = section;
   _Header openLayout = layout;
@@ -790,6 +825,13 @@ DepositoryCas parseDepositoryCas(String text) {
       layout = lay;
       continue;
     }
+    // A page break inside a row whose name wrapped and whose figures are
+    // still to come: the row goes on after it.
+    if (open != null &&
+        _needsMore(open!, openLayout) &&
+        RegExp(r'^page \d+ of \d+$', caseSensitive: false).hasMatch(line)) {
+      continue;
+    }
     if (_pageNoiseRe.hasMatch(line) ||
         RegExp(
           r'^(MUTUAL FUND UNITS HELD|HOLDING STATEMENT)',
@@ -805,6 +847,14 @@ DepositoryCas parseDepositoryCas(String text) {
       continue;
     }
     final isin = _isinRe.firstMatch(line);
+    // "ISIN  NAME  Shares: 397  Price: 343.50  Value: 1,36,369.50": a row
+    // that labels its own figures, read whatever table it sits in.
+    final labelled = isin == null ? null : _labelledRow(line);
+    if (labelled != null) {
+      close();
+      labelledRows.add((isin![1]!, section, labelled));
+      continue;
+    }
     // A fund unit row of a pipe table whose ISIN column is not the first
     // ("SCHEME | INF... | folio | units | ..."): a skipped fund holding.
     if (isin == null && layout.layout == _Layout.pipe) {
@@ -866,6 +916,8 @@ DepositoryCas parseDepositoryCas(String text) {
     for (final (row, sec, lay) in rows) (row, sec, lay, null),
     for (final (isin, parsed) in _verticalBlocks(lines))
       (_Row(isin, parsed.name), _Section.none, _verticalHeader, parsed),
+    for (final (isin, sec, parsed) in labelledRows)
+      (_Row(isin, parsed.name), sec, _verticalHeader, parsed),
   ];
 
   for (final (row, sec, lay, given) in entries) {
@@ -972,6 +1024,107 @@ DepositoryCas parseDepositoryCas(String text) {
   );
 }
 
+/// What a "Key: value" label of a holding block or row names: name, type,
+/// coupon, maturity, face, units, price or value; null for anything else.
+String? _blockKey(String k) {
+  if (RegExp(
+    r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$',
+  ).hasMatch(k)) {
+    return 'name';
+  } else if (RegExp(r'^(security |instrument |asset )?(type|class|category)$')
+      .hasMatch(k)) {
+    return 'type';
+  } else if (RegExp(r'^(coupon|interest|profit)( rate)?$|^rate of interest$')
+      .hasMatch(k)) {
+    return 'coupon';
+  } else if (RegExp(r'^(final )?(maturity|redemption)( date)?$|^matures on$')
+      .hasMatch(k)) {
+    return 'maturity';
+  } else if (RegExp(r'^(face value|fv)( per (unit|bond))?$').hasMatch(k)) {
+    return 'face';
+  } else if (RegExp(
+    r'^(units|shares|bonds|quantity|qty|balance|holding)( held)?$|^no\.? of (units|shares|bonds)$|^current balance$',
+  ).hasMatch(k)) {
+    return 'units';
+  } else if (RegExp(
+    r'^(market price|price|nav|closing price|rate)( per (unit|gram))?$',
+  ).hasMatch(k)) {
+    return 'price';
+  } else if (RegExp(r'^(market |current |closing )?value$|^valuation$')
+      .hasMatch(k)) {
+    return 'value';
+  }
+  return null;
+}
+
+/// A holding's "Key: value" fields (see [_blockKey]) as a parsed row; null
+/// without its units and value.
+_Parsed? _fromFields(Map<String, String> f) {
+  String money(String v) => v
+      .replaceAll(RegExp(r'(?:rs\.?|inr|₹|`)\s*', caseSensitive: false), '')
+      .replaceAll(_unitWordRe, '')
+      .trim()
+      .split(' ')
+      .first;
+  final units = f['units'] == null ? null : _num(money(f['units']!));
+  final value = f['value'] == null ? null : _num(money(f['value']!));
+  if (units == null || value == null) return null;
+  final price = f['price'] == null ? null : _num(money(f['price']!));
+  final face = f['face'] == null ? null : _num(money(f['face']!));
+  final c = f['coupon'] == null
+      ? null
+      : RegExp(r'(\d{1,2}(?:\.\d{1,4})?)\s*%').firstMatch(f['coupon']!);
+  final cv = c == null ? null : double.parse(c[1]!);
+  final mat = f['maturity'];
+  final perp =
+      mat != null && RegExp(r'^perp', caseSensitive: false).hasMatch(mat);
+  return _Parsed(
+    name: f['name'] ?? '',
+    units: units,
+    value: _paise(value),
+    price: price == null ? null : _paise(price),
+    face: face == null || face <= 0 ? null : _paise(face),
+    coupon: cv != null && cv < 30 ? (cv * 100).round() : null,
+    maturity: mat == null || perp ? null : _dateIn(mat),
+    perpetual: perp,
+    extra: f['type'] ?? '',
+  );
+}
+
+/// A holding printed on one line as its ISIN, its name and labelled
+/// figures ("INE079P016W1   STATE BANK OF INDIA   Shares: 397   Price:
+/// 343.50   Value: 1,36,369.50"); null for any other line, or one without
+/// its units and value.
+_Parsed? _labelledRow(String line) {
+  final m = _isinRe.firstMatch(line);
+  if (m == null) return null;
+  final rest = line.substring(m.end);
+  // Each colon's label: the longest run of its last one to four words
+  // that names a field.
+  final hits = <(int, int, String)>[];
+  for (final c in RegExp(r'\s*:\s*').allMatches(rest)) {
+    final words = RegExp(r'[A-Za-z][A-Za-z.()/]*')
+        .allMatches(rest.substring(0, c.start))
+        .toList();
+    for (var k = words.length < 4 ? words.length : 4; k >= 1; k--) {
+      final from = words[words.length - k];
+      final label = rest.substring(from.start, c.start).toLowerCase().trim();
+      final key = _blockKey(label);
+      if (key == null) continue;
+      hits.add((from.start, c.end, key));
+      break;
+    }
+  }
+  if (hits.length < 2) return null;
+  final f = <String, String>{'name': rest.substring(0, hits.first.$1).trim()};
+  for (var i = 0; i < hits.length; i++) {
+    final end = i + 1 < hits.length ? hits[i + 1].$1 : rest.length;
+    f.putIfAbsent(hits[i].$3, () => rest.substring(hits[i].$2, end).trim());
+  }
+  if (f['name']!.isEmpty) return null;
+  return _fromFields(f);
+}
+
 /// Marks a holding read from a vertical block.
 const _verticalHeader = _Header(_Layout.unknown, hasFace: false);
 
@@ -996,12 +1149,6 @@ List<(String, _Parsed)> _verticalBlocks(List<String> lines) {
     caseSensitive: false,
   );
   final kv = RegExp(r"^([A-Za-z][A-Za-z ./()'&]{1,40}?)\s*[:\-]\s*(\S.*)$");
-  String money(String v) => v
-      .replaceAll(RegExp(r'(?:rs\.?|inr|₹|`)\s*', caseSensitive: false), '')
-      .replaceAll(_unitWordRe, '')
-      .trim()
-      .split(' ')
-      .first;
   for (var i = 0; i < lines.length; i++) {
     final m = isinLine.firstMatch(lines[i]);
     if (m == null) continue;
@@ -1022,65 +1169,12 @@ List<(String, _Parsed)> _verticalBlocks(List<String> lines) {
       }
       final k = p[1]!.toLowerCase().trim();
       final v = p[2]!.trim();
-      String? key;
-      if (RegExp(
-        r'^(security|scheme|company|issuer|bond|scrip)?\s*(name|description)$|^security$',
-      ).hasMatch(k)) {
-        key = 'name';
-      } else if (RegExp(
-        r'^(security |instrument |asset )?(type|class|category)$',
-      ).hasMatch(k)) {
-        key = 'type';
-      } else if (RegExp(
-        r'^(coupon|interest|profit)( rate)?$|^rate of interest$',
-      ).hasMatch(k)) {
-        key = 'coupon';
-      } else if (RegExp(
-        r'^(final )?(maturity|redemption)( date)?$|^matures on$',
-      ).hasMatch(k)) {
-        key = 'maturity';
-      } else if (RegExp(r'^(face value|fv)( per (unit|bond))?$').hasMatch(k)) {
-        key = 'face';
-      } else if (RegExp(
-        r'^(units|shares|bonds|quantity|qty|balance|holding)( held)?$|^no\.? of (units|shares|bonds)$|^current balance$',
-      ).hasMatch(k)) {
-        key = 'units';
-      } else if (RegExp(
-        r'^(market price|price|nav|closing price|rate)( per (unit|gram))?$',
-      ).hasMatch(k)) {
-        key = 'price';
-      } else if (RegExp(r'^(market |current |closing )?value$|^valuation$')
-          .hasMatch(k)) {
-        key = 'value';
-      }
+      final key = _blockKey(k);
       if (key != null) f.putIfAbsent(key, () => v);
     }
-    final units = f['units'] == null ? null : _num(money(f['units']!));
-    final value = f['value'] == null ? null : _num(money(f['value']!));
-    if (units == null || value == null) continue;
-    final price = f['price'] == null ? null : _num(money(f['price']!));
-    final face = f['face'] == null ? null : _num(money(f['face']!));
-    final c = f['coupon'] == null
-        ? null
-        : RegExp(r'(\d{1,2}(?:\.\d{1,4})?)\s*%').firstMatch(f['coupon']!);
-    final cv = c == null ? null : double.parse(c[1]!);
-    final mat = f['maturity'];
-    final perp =
-        mat != null && RegExp(r'^perp', caseSensitive: false).hasMatch(mat);
-    out.add((
-      isin,
-      _Parsed(
-        name: f['name'] ?? '',
-        units: units,
-        value: _paise(value),
-        price: price == null ? null : _paise(price),
-        face: face == null || face <= 0 ? null : _paise(face),
-        coupon: cv != null && cv < 30 ? (cv * 100).round() : null,
-        maturity: mat == null || perp ? null : _dateIn(mat),
-        perpetual: perp,
-        extra: f['type'] ?? '',
-      ),
-    ));
+    final parsed = _fromFields(f);
+    if (parsed == null) continue;
+    out.add((isin, parsed));
     i = j - 1;
   }
   return out;
