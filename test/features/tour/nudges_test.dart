@@ -200,6 +200,27 @@ void main() {
     expect(c.read(nudgeProvider).opened['statements'], isNotNull);
   });
 
+  test('Goals is not finding round-ups; their own view is (#662)', () async {
+    final kv = MemoryKvStore()..data['tour.seen'] = '1';
+    final c = await _make(kv);
+    final n = c.read(nudgeProvider.notifier);
+    await n.noteOpened('/goals');
+    expect(c.read(nudgeProvider).opened.keys, ['goals']);
+    await n.noteOpened('/goals?view=roundups');
+    expect(c.read(nudgeProvider).opened.keys, containsAll(['roundups']));
+  });
+
+  test('the Combos pane, not Compare cards, is the combos feature', () async {
+    final kv = MemoryKvStore()..data['tour.seen'] = '1';
+    final c = await _make(kv);
+    final n = c.read(nudgeProvider.notifier);
+    await n.noteOpened('/cards-ranked');
+    await n.noteOpened('/cards');
+    expect(c.read(nudgeProvider).opened, isEmpty);
+    await n.noteOpened('/cards?pane=combos');
+    expect(c.read(nudgeProvider).opened.keys, ['combos']);
+  });
+
   test(
     'an upgrade keeps the old "seen" flags; reset clears everything',
     () async {

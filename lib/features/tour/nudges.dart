@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/route_match.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/app_clock.dart';
@@ -108,7 +109,8 @@ final nudges = <Nudge>[
     body:
         'Pulse tallies the change from each card payment toward a goal you '
         'pick. Turn it on in Goals.',
-    route: Routes.goals,
+    // Its own view of Goals, so opening Goals is not finding round-ups.
+    route: '${Routes.goals}?view=roundups',
     relevant: (s) => s.cardPayments30d >= 5 && s.roundUpsOn == false,
   ),
   Nudge(
@@ -116,7 +118,8 @@ final nudges = <Nudge>[
     icon: Icons.layers_outlined,
     title: 'Card combos',
     body: 'Some card pairs earn more together. See the best ones.',
-    route: Routes.cardsRanked,
+    // The Combos pane of Cards (Compare cards ranks single cards).
+    route: '${Routes.cards}?pane=combos',
     relevant: _hasCards,
   ),
   const Nudge(
@@ -446,12 +449,14 @@ class NudgeController extends Notifier<NudgeStore> {
     ),
   );
 
-  /// A screen opened: when it is a nudge's feature, that nudge does not
-  /// come back to introduce what the person already found.
-  Future<void> noteOpened(String path) async {
+  /// A screen opened ([location]: its path and query): when it is a
+  /// nudge's feature, that nudge does not come back to introduce what the
+  /// person already found. A view (`?view=`, `?pane=`) only counts for the
+  /// nudge that names it ([routeOpens]).
+  Future<void> noteOpened(String location) async {
     final ids = [
       for (final n in nudges)
-        if (Uri.parse(n.route).path == path) n.id,
+        if (routeOpens(n.route, location)) n.id,
     ];
     if (ids.isEmpty || !state.loaded) return;
     final now = AppClock.now().millisecondsSinceEpoch;

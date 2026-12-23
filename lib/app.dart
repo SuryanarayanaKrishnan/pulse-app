@@ -241,15 +241,25 @@ class _PulseAppState extends ConsumerState<PulseApp>
   /// down" belongs to the page that was scrolled: carried over to a tab too
   /// short to scroll, the buttons never came back.
   void _onRoute() {
-    final path = _router.routeInformationProvider.value.uri.path;
+    final uri = _router.routeInformationProvider.value.uri;
+    // Path and query: a view inside a screen (`/activity?view=calendar`,
+    // `/cards?pane=combos`) is a feature of its own (#662).
+    final location = uri.toString();
+    if (location != _openedAt) {
+      _openedAt = location;
+      // A feature found by hand is not introduced again by a nudge.
+      unawaited(ref.read(nudgeProvider.notifier).noteOpened(location));
+      // Nor is it marked New in Search any more.
+      unawaited(ref.read(featureNewsProvider.notifier).noteOpened(location));
+    }
+    final path = uri.path;
     if (path == _fabPath) return;
     _fabPath = path;
-    // A feature found by hand is not introduced again by a nudge.
-    unawaited(ref.read(nudgeProvider.notifier).noteOpened(path));
-    // Nor is it marked New in Search any more.
-    unawaited(ref.read(featureNewsProvider.notifier).noteOpened(path));
     if (_fabHidden.value) _fabHidden.value = false;
   }
+
+  /// The last location [_onRoute] passed on as opened.
+  String? _openedAt;
 
   /// A walkthrough scrolls the page to show each part, which reads as
   /// "scrolled down" and slid Add, Ask and the mic away. When it ends they
