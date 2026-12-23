@@ -36,6 +36,16 @@ extension QuickShortcutCopy on QuickShortcut {
     QuickShortcut.askEachTime => Icons.add,
   };
 
+  /// What one tap does, for the tip. Short: the docked tip at large text
+  /// is one line.
+  String get tipAction => switch (this) {
+    QuickShortcut.say => 'log by voice',
+    QuickShortcut.type => 'log by hand',
+    QuickShortcut.scan => 'read a receipt',
+    QuickShortcut.ask => 'ask about money',
+    QuickShortcut.askEachTime => 'see every choice',
+  };
+
   /// Name used in the customise sheet and the suggestion prompt.
   String get choiceName => switch (this) {
     QuickShortcut.say => 'Say it',
@@ -44,6 +54,37 @@ extension QuickShortcutCopy on QuickShortcut {
     QuickShortcut.ask => 'Ask Pulse',
     QuickShortcut.askEachTime => 'Ask each time',
   };
+}
+
+/// The chevron's choices, top to bottom, as [QuickActionButtons] stacks
+/// them. The tip names them in this order (#666).
+const quickMenuOrder = [
+  QuickShortcut.ask,
+  QuickShortcut.scan,
+  QuickShortcut.say,
+  QuickShortcut.type,
+];
+
+/// "A, B and C" (or "A, B or C").
+String _spoken(List<String> items, String last) => items.length < 2
+    ? items.join()
+    : '${items.sublist(0, items.length - 1).join(', ')} $last ${items.last}';
+
+/// The tip's first line, from the shortcut actually on the pill (#666):
+/// "Tap Say it to log by voice."
+String quickTipTitle(QuickShortcut s) => 'Tap ${s.caption} to ${s.tipAction}.';
+
+/// The tip's second line: what else the chevron holds. With "Ask each time"
+/// the main tap opens the same choices, so it names all of them.
+String quickTipMore(QuickShortcut s) {
+  if (s == QuickShortcut.askEachTime) {
+    return '${_spoken([for (final o in quickMenuOrder) o.caption], 'or')}.';
+  }
+  final others = [
+    for (final o in quickMenuOrder)
+      if (o != s) o.caption,
+  ];
+  return 'The arrow has ${_spoken(others, 'and')}.';
 }
 
 /// Persisted quick-button state: the 1-tap shortcut, whether the one-time
@@ -371,103 +412,166 @@ class QuickSplitPill extends StatelessWidget {
 
 /// First-run anchored coach: shown once, dismissible, and only while the
 /// pill itself is on screen (the caller hides both together on scroll,
-/// sheet and keyboard).
+/// sheet and keyboard). Its words come from the shortcut on the pill and
+/// the chevron's real choices; its colours follow the tab tip, dark in light
+/// mode and a raised surface in dark mode (#666).
+///
+/// [docked]: at large text a two-line card would grow over the rows it
+/// floats above, so it becomes one slim line above the pill instead (its
+/// full words are still read aloud). Without it the tip could never show at
+/// large text, and Settings' replay did nothing.
 class QuickCoachCard extends StatelessWidget {
   const QuickCoachCard({
     super.key,
     required this.shortcut,
     required this.onDismiss,
+    this.docked = false,
   });
 
   final QuickShortcut shortcut;
   final VoidCallback onDismiss;
+  final bool docked;
+
+  /// Height of the docked line (the dismiss target sets it).
+  static const dockedHeight = 48.0;
+
+  /// Text scale above which the tip docks.
+  static const dockFrom = 1.3;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
     final tt = context.tt;
+    final bg = c.isDark ? c.surfaceElevated : c.textPrimary;
+    final fg = c.isDark ? c.textPrimary : c.bg;
+    final title = quickTipTitle(shortcut);
+    final more = quickTipMore(shortcut);
+    final dismiss = Semantics(
+      container: true,
+      button: true,
+      label: 'Dismiss quick-button tip',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const Key('quick_coach_dismiss'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onDismiss,
+        child: SizedBox(
+          width: docked ? dockedHeight : 44,
+          height: docked ? dockedHeight : 44,
+          child: Icon(
+            Icons.close_rounded,
+            size: 20,
+            color: docked ? fg.withValues(alpha: .6) : fg,
+          ),
+        ),
+      ),
+    );
+    final words = docked
+        ? Text(
+            title,
+            key: const Key('quick_coach_docked'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // Capped like the tab tip, so the line stays one slim strip.
+            textScaler: MediaQuery.textScalerOf(context)
+                .clamp(maxScaleFactor: dockFrom),
+            style: tt.bodySmall!.copyWith(
+              color: fg,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              height: 1.3,
+            ),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: tt.titleSmall?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                // Short on purpose: this card floats, so every line is a
+                // line of page it covers. Long-press customising is taught
+                // in Settings and by the pill's own semantics action.
+                more,
+                style: tt.bodySmall?.copyWith(
+                  color: fg.withValues(alpha: 0.85),
+                ),
+              ),
+            ],
+          );
+    final width = docked
+        ? (MediaQuery.sizeOf(context).width - 2 * Space.lg).clamp(0.0, 420.0)
+        : 288.0;
     // Only the X takes taps: the card floats over content (and snackbars)
     // and must never block what is behind it.
     return ConstrainedBox(
       key: const Key('quick_coach'),
-      constraints: const BoxConstraints(maxWidth: 288),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.textPrimary,
-                  borderRadius: BorderRadius.circular(Radii.lg),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+      constraints: docked
+          ? BoxConstraints.tightFor(width: width)
+          : BoxConstraints(maxWidth: width),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(
+                      docked ? Radii.md : Radii.lg,
                     ),
-                  ],
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.lg,
-              Space.sm + 2,
-              Space.sm,
-              Space.sm + 2,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  child: IgnorePointer(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Tap ${shortcut.caption} to log.',
-                          style: tt.titleSmall?.copyWith(
-                            color: c.bg,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          // Short on purpose: this card floats, so every
-                          // line is a line of page it covers. Long-press
-                          // customising is taught in Settings and by the
-                          // pill's own semantics action.
-                          'Chevron: Scan, Type it, Ask Pulse.',
-                          style: tt.bodySmall?.copyWith(
-                            color: c.bg.withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ],
+            Padding(
+              padding: docked
+                  ? const EdgeInsets.only(left: Space.lg)
+                  : const EdgeInsets.fromLTRB(
+                      Space.lg,
+                      Space.sm + 2,
+                      Space.sm,
+                      Space.sm + 2,
+                    ),
+              child: Row(
+                mainAxisSize: docked ? MainAxisSize.max : MainAxisSize.min,
+                crossAxisAlignment: docked
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    fit: docked ? FlexFit.tight : FlexFit.loose,
+                    child: IgnorePointer(
+                      child: Semantics(
+                        // The docked line shows the first sentence only; a
+                        // screen reader hears both.
+                        label: docked ? '$title $more' : null,
+                        excludeSemantics: docked,
+                        child: words,
+                      ),
                     ),
                   ),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Dismiss quick-button tip',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    key: const Key('quick_coach_dismiss'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onDismiss,
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(Icons.close_rounded, size: 20, color: c.bg),
-                    ),
-                  ),
-                ),
-              ],
+                  dismiss,
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
