@@ -220,7 +220,10 @@ class MailWealthReader {
         :final complete,
         :final matchKey,
       ):
-        final money = depositMoney(meta.principalMinor, currency);
+        // An advice that shows no amount must not read as zero.
+        final money = meta.principalMinor > 0
+            ? depositMoney(meta.principalMinor, currency)
+            : 'Amount not shown';
         changed |= await store.add(
           MailSuggestion(
             id: key,

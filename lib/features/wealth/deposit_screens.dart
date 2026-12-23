@@ -197,7 +197,9 @@ class _AddDepositSheetState extends ConsumerState<AddDepositSheet> {
 
   late final _bank = TextEditingController(text: _old?.bank);
   late final _principal = TextEditingController(
-    text: _old == null ? '' : _plain(_old!.principalMinor / 100),
+    text: _old == null || _old!.principalMinor <= 0
+        ? ''
+        : _plain(_old!.principalMinor / 100),
   );
   late final _rate = TextEditingController(
     text: _old == null || _old!.rateBps <= 0 ? '' : _plain(_old!.rateBps / 100),

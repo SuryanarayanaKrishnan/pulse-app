@@ -62,6 +62,14 @@ const fdOpenedMail = TestMail(
       '<p>This is a system generated mail. Please do not reply.</p></body></html>',
 );
 
+/// A one-line e-advice that names the deposit but shows no amount.
+const fdOpenedNoAmountMail = TestMail(
+  'Emirates NBD <noreply@emiratesnbd.com>',
+  'Fixed deposit e-advice',
+  'Dear Customer, the advice for your fixed deposit XXXX6397 opened today '
+      'is attached. This is a system generated mail.',
+);
+
 /// The card alert for the premium in [premiumMail].
 const premiumAlertMail = TestMail(
   'Emirates NBD <alerts@emiratesnbd.com>',

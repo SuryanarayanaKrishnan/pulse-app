@@ -328,6 +328,41 @@ void main() {
     });
   });
 
+  testWidgets('an FD advice with no amount never shows or saves a zero', (
+    tester,
+  ) async {
+    final box = _Mailbox();
+    await _journey(tester, box, (j) async {
+      box.add('f0', fdOpenedNoAmountMail, _daysAgo(2));
+      await _scan(j, box);
+      expect(await j.holdings('fd'), isEmpty, reason: 'never added silently');
+      final list = await j.upcomingOnWealth();
+      final row = find.descendant(
+        of: list,
+        matching: find.text('Add this fixed deposit?'),
+      );
+      expect(row, findsOneWidget);
+      final texts = [
+        for (final e
+            in find
+                .descendant(of: list, matching: find.byType(Text))
+                .evaluate())
+          (e.widget as Text).data ?? '',
+      ].join(' | ');
+      expect(texts, isNot(contains('0.00')), reason: texts);
+      expect(texts, contains('Amount not shown'));
+      await j.tap(row);
+      expect(find.text('Add a fixed deposit'), findsOneWidget);
+      final fields = [
+        for (final e in find.byType(EditableText).evaluate())
+          (e.widget as EditableText).controller.text,
+      ];
+      expect(fields, isNot(contains('0')), reason: '$fields');
+      await j.tapKey('fd_save');
+      expect(await j.holdings('fd'), isEmpty, reason: 'no amount, no save');
+    });
+  });
+
   testWidgets('a premium receipt alone books nothing', (tester) async {
     final box = _Mailbox();
     await _journey(tester, box, (j) async {
