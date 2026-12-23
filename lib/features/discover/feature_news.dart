@@ -85,7 +85,8 @@ Future<bool> _ranBefore(KvStore kv) async {
     if (await kv.read(k) != null) return true;
   }
   for (final t in TipTab.values) {
-    if (await kv.read(TourProgressController.tipKey(t)) != null) return true;
+    // The tab tip's seen flag (see IntroLegacy), kept since the first build.
+    if (await kv.read('tips.seen.${t.key}') != null) return true;
   }
   return false;
 }

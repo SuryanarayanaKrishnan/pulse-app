@@ -1,92 +1,45 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+/// Screens that have a walkthrough.
+///
+/// Whether a walkthrough was seen, and whether it may start now, is the
+/// intro scheduler's (`introProvider`, #661 and #664): each screen's
+/// walkthrough is the intro [CoachScreen.introId] (`walkthrough_<key>`),
+/// which reads and writes the old `coach.seen.<key>` flag, so an update
+/// replays nothing already seen.
+library;
 
-import '../tour/tour_progress.dart';
-
-/// Screens that have a first-visit walkthrough.
 enum CoachScreen {
-  home('home'),
-  budget('budget'),
-  cards('cards'),
-  splits('splits'),
-  wealth('wealth'),
-  categories('categories'),
-  vault('vault'),
-  capture('capture'),
-  plus('plus');
+  home('home', '/home'),
+  budget('budget', '/budget'),
+  cards('cards', '/cards'),
+  splits('splits', '/splits'),
+  wealth('wealth', '/wealth'),
+  categories('categories', '/categories'),
+  vault('vault', '/legacy'),
+  capture('capture', '/apple-pay-setup'),
+  plus('plus', '/plus');
 
-  const CoachScreen(this.key);
+  const CoachScreen(this.key, this.path);
   final String key;
-}
 
-@immutable
-class CoachProgress {
-  const CoachProgress({
-    this.loaded = false,
-    this.storageFailed = false,
-    this.seen = const {},
-  });
-  final bool loaded;
+  /// The route this walkthrough lives on (the scheduler's `screen`).
+  final String path;
 
-  /// Storage could not be read: stay quiet rather than nag.
-  final bool storageFailed;
-  final Set<CoachScreen> seen;
+  /// The scheduler's id for this screen's walkthrough.
+  String get introId => 'walkthrough_$key';
 
-  bool isSeen(CoachScreen s) => storageFailed || seen.contains(s);
-}
-
-class CoachProgressController extends Notifier<CoachProgress> {
-  static String keyOf(CoachScreen s) => 'coach.seen.${s.key}';
-
-  @override
-  CoachProgress build() {
-    _load();
-    return const CoachProgress();
-  }
-
-  Future<void> _load() async {
-    try {
-      final kv = ref.read(tourKvProvider);
-      final seen = <CoachScreen>{};
-      for (final s in CoachScreen.values) {
-        if (await kv.read(keyOf(s)) == '1') seen.add(s);
-      }
-      if (!ref.mounted) return;
-      state = CoachProgress(loaded: true, seen: seen);
-    } catch (_) {
-      if (ref.mounted) {
-        state = const CoachProgress(loaded: true, storageFailed: true);
-      }
+  /// The screen whose walkthrough has [introId], or null.
+  static CoachScreen? byIntroId(String introId) {
+    for (final s in values) {
+      if (s.introId == introId) return s;
     }
+    return null;
   }
 
-  Future<void> markSeen(CoachScreen s) async {
-    if (state.seen.contains(s)) return;
-    state = CoachProgress(
-      loaded: state.loaded,
-      storageFailed: state.storageFailed,
-      seen: {...state.seen, s},
-    );
-    try {
-      await ref.read(tourKvProvider).write(keyOf(s), '1');
-    } catch (_) {}
-  }
-
-  /// Settings > Replay walkthroughs: every screen shows its walkthrough again.
-  Future<void> resetAll() async {
-    state = CoachProgress(
-      loaded: state.loaded,
-      storageFailed: state.storageFailed,
-    );
-    try {
-      for (final s in CoachScreen.values) {
-        await ref.read(tourKvProvider).remove(keyOf(s));
-      }
-    } catch (_) {}
+  /// The screen with [key], or null.
+  static CoachScreen? byKey(String key) {
+    for (final s in values) {
+      if (s.key == key) return s;
+    }
+    return null;
   }
 }
-
-final coachProgressProvider =
-    NotifierProvider<CoachProgressController, CoachProgress>(
-      CoachProgressController.new,
-    );

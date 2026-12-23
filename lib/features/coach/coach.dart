@@ -9,6 +9,8 @@ import '../../core/widgets/haptics.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
 import '../auth/session.dart';
+import '../tour/intro/intro_registry.dart' show introById;
+import '../tour/intro/intro_scheduler.dart';
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../tour/tour_progress.dart';
 import 'coach_copy.dart';
@@ -39,10 +41,22 @@ void _coachClosed() => Future.microtask(() {
   if (coachOpen.value > 0) coachOpen.value--;
 });
 
-/// Wraps a screen so it can run its first-visit walkthrough. The walkthrough
-/// starts by itself once per screen (after the intro tour has been seen),
-/// can be replayed from the screen's help button or from Settings, and is
-/// skippable at any point.
+/// Every mounted [CoachHost], newest last, so a tab tip in the app shell can
+/// start the walkthrough of the tab in front ("Show me around").
+final _hosts = <_CoachHostState>[];
+
+/// Wraps a screen so it can run its walkthrough.
+///
+/// One walkthrough per session (#664): on a screen's first visit the host
+/// asks the intro scheduler for the blocking slot and starts only when it is
+/// granted. When it is not (this session already had its walkthrough, or
+/// today's are used), nothing dims the screen: the tab's tip shows instead,
+/// with a "Show me around" button that starts this walkthrough on request.
+/// A walkthrough is never re-run by itself; its re-introduction is that tab
+/// tip. The Capture and Plus walkthroughs only run on request.
+///
+/// It can be replayed from the tab tip, from Search ("Show me around this
+/// screen") or from Settings, and is skippable at any point.
 class CoachHost extends ConsumerStatefulWidget {
   const CoachHost({
     super.key,
@@ -54,16 +68,38 @@ class CoachHost extends ConsumerStatefulWidget {
   final Widget child;
   final Duration delay;
 
-  /// Replays the walkthrough of the screen around [context], if it has one.
+  /// Replays the walkthrough of the screen around [context], if it has one
+  /// (the person asked).
   static bool replay(BuildContext context) {
     final s = context.getInheritedWidgetOfExactType<_CoachScope>();
     if (s == null) return false;
-    s.host._start(force: true);
+    s.host._start(prompted: true);
     return true;
   }
 
   static bool isAvailable(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_CoachScope>() != null;
+
+  /// Whether [screen]'s walkthrough can start on request now: its screen is
+  /// in front with at least one of its steps' targets on it.
+  static bool canShowAround(CoachScreen screen) => _hostFor(screen) != null;
+
+  /// Starts [screen]'s walkthrough because the person asked ("Show me
+  /// around" on its tab tip). False when its screen is not in front.
+  static bool showAround(CoachScreen screen) {
+    final h = _hostFor(screen);
+    if (h == null) return false;
+    return h._start(prompted: true);
+  }
+
+  static _CoachHostState? _hostFor(CoachScreen screen) {
+    for (final h in _hosts.reversed) {
+      if (h.widget.screen == screen && h._visible && h._steps().isNotEmpty) {
+        return h;
+      }
+    }
+    return null;
+  }
 
   @override
   ConsumerState<CoachHost> createState() => _CoachHostState();
@@ -75,7 +111,14 @@ class _CoachHostState extends ConsumerState<CoachHost> {
   OverlayEntry? _entry;
   bool _scheduled = false;
 
+  /// The scheduler's slot this host holds (reserved, or the walkthrough on
+  /// screen), to give back however the walkthrough ends.
+  bool _holding = false;
+  late final IntroController _intros = ref.read(introProvider.notifier);
+
   GlobalKey keyFor(String id) => _keys.putIfAbsent(id, GlobalKey.new);
+
+  String get _id => widget.screen.introId;
 
   TipTab? get _tipTab {
     for (final t in TipTab.values) {
@@ -89,12 +132,27 @@ class _CoachHostState extends ConsumerState<CoachHost> {
       TickerMode.valuesOf(context).enabled &&
       (ModalRoute.of(context)?.isCurrent ?? true);
 
+  /// The steps whose targets are on screen now.
+  List<(CoachStep, GlobalKey)> _steps() => [
+    for (final s in coachStepsFor(
+      widget.screen,
+      ref.read(contentPacksProvider).pack('walkthrough'),
+    ))
+      if (_keys[s.id]?.currentContext != null) (s, _keys[s.id]!),
+  ];
+
+  /// Starts the first-visit walkthrough when the scheduler grants the
+  /// blocking slot. Asked again on later frames and whenever the scheduler
+  /// changes, so a walkthrough held back by an open sheet starts once it
+  /// closes; one refused for the session stays refused, and the tab tip
+  /// offers it instead.
   void _consider() {
-    if (_scheduled || _entry != null) return;
-    final p = ref.read(coachProgressProvider);
-    final tour = ref.read(tourProgressProvider);
-    if (!p.loaded || p.isSeen(widget.screen)) return;
+    if (_scheduled || _entry != null || _holding) return;
+    final intro = introById(_id, ref.read(introRegistryProvider));
+    // Not a first-visit walkthrough (Capture, Plus): on request only.
+    if (intro == null || !intro.firstVisit) return;
     // The intro tour goes first; never stack the two.
+    final tour = ref.read(tourProgressProvider);
     if (!tour.loaded || !tour.tourSeen) return;
     // Like the tab tips, walkthroughs wait for the person's own money, set
     // up (#660). Not in the demo (back from sign-in, the tour is already
@@ -103,41 +161,76 @@ class _CoachHostState extends ConsumerState<CoachHost> {
     // then, the walkthrough was used up behind the setup screen.
     final session = ref.read(sessionProvider);
     if (session.demo || session.mustSignIn || !session.connected) return;
-    if (!_visible) return;
+    if (!_visible || _steps().isEmpty) return;
+    final pick = _intros.requestSlot(
+      IntroRequest.forIntro(
+        _id,
+        screen: widget.screen.path,
+        covered: introCovered(context),
+      ),
+    );
+    if (pick == null) return;
+    _holding = true;
     _scheduled = true;
-    // The walkthrough replaces this tab's one-line tip: mark it seen and
-    // take it down if it is already up, so the two never stack (#438).
-    final tab = _tipTab;
-    if (tab != null) {
-      ref.read(tourProgressProvider.notifier).markTipSeen(tab);
-      if (ref.read(tipControllerProvider).shown == tab) {
-        ref.read(tipControllerProvider.notifier).hide();
-      }
-    }
     _timer = Timer(widget.delay, () {
       _scheduled = false;
-      if (_visible) _start();
+      if (!_visible || !_start()) _letGo();
     });
   }
 
-  void _start({bool force = false}) {
-    if (!mounted || _entry != null) return;
-    final steps = <(CoachStep, GlobalKey)>[
-      for (final s in coachStepsFor(
-        widget.screen,
-        ref.read(contentPacksProvider).pack('walkthrough'),
-      ))
-        if (_keys[s.id]?.currentContext != null) (s, _keys[s.id]!),
-    ];
-    if (steps.isEmpty) return;
+  /// Gives the slot back without counting anything (not shown).
+  void _letGo() {
+    if (!_holding) return;
+    _holding = false;
+    _intros.release(_id);
+  }
+
+  /// Opens the walkthrough. Unprompted, it needs the slot [_consider] was
+  /// granted; [prompted] (the person asked), it asks for a replay, which
+  /// only waits for another walkthrough to close. True when it opened.
+  bool _start({bool prompted = false}) {
+    if (!mounted || _entry != null) return false;
+    final steps = _steps();
+    if (prompted) {
+      // A first-visit start still waiting gives way to the person's ask.
+      _timer?.cancel();
+      _scheduled = false;
+      if (steps.isEmpty) return false;
+      final d = _intros.decide(
+        IntroRequest.replay(_id, screen: widget.screen.path),
+      );
+      if (d.granted) {
+        _holding = true;
+      } else if (d.outcome == IntroOutcome.introUp) {
+        // Another walkthrough is open.
+        return false;
+      }
+      // Records still loading, or a screen the registry does not know: the
+      // person asked, so it opens anyway, unrecorded.
+    } else if (!_holding || steps.isEmpty) {
+      return false;
+    }
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
-    ref.read(coachProgressProvider.notifier).markSeen(widget.screen);
+    if (overlay == null) {
+      _letGo();
+      return false;
+    }
+    if (_holding) _intros.markShown(_id);
+    // The walkthrough says what this tab's one-line tip says: take the tip
+    // down if it is up, and count it as seen so the two never stack (#438).
+    // It still comes back later as the walkthrough's re-introduction.
+    final tab = _tipTab;
+    if (tab != null) {
+      if (ref.read(tipControllerProvider).shown == tab) {
+        ref.read(tipControllerProvider.notifier).hide();
+      }
+      _intros.markCovered(tab.introId);
+    }
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => _CoachOverlay(
         steps: steps,
-        onClosed: () {
+        onClosed: (done) {
           // Already taken down by dispose (the screen went away while the
           // walkthrough was closing): removing it twice is an error.
           if (_entry != entry) return;
@@ -145,12 +238,25 @@ class _CoachHostState extends ConsumerState<CoachHost> {
           _coachClosed();
           entry.remove();
           entry.dispose();
+          if (_holding) {
+            _holding = false;
+            // Skipped: it may be offered again by the tab tip. Finished: it
+            // simply frees the slot.
+            done ? _intros.release(_id) : _intros.markDismissed(_id);
+          }
         },
       ),
     );
     _entry = entry;
     overlay.insert(entry);
     coachOpen.value++;
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _hosts.add(this);
   }
 
   @override
@@ -163,6 +269,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
 
   @override
   void dispose() {
+    _hosts.remove(this);
     _timer?.cancel();
     final e = _entry;
     _entry = null;
@@ -171,12 +278,14 @@ class _CoachHostState extends ConsumerState<CoachHost> {
       e.remove();
       e.dispose();
     }
+    // Gone mid-walkthrough or before it started: the slot goes back.
+    _letGo();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(coachProgressProvider, (_, _) => _consider());
+    ref.listen(introProvider, (_, _) => _consider());
     ref.listen(tourProgressProvider, (_, _) => _consider());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _consider();
@@ -205,7 +314,10 @@ class CoachTarget extends StatelessWidget {
 class _CoachOverlay extends StatefulWidget {
   const _CoachOverlay({required this.steps, required this.onClosed});
   final List<(CoachStep, GlobalKey)> steps;
-  final VoidCallback onClosed;
+
+  /// Called once it has faded out: `true` when the person went through to
+  /// the end ("Got it"), `false` when they skipped or went back.
+  final ValueChanged<bool> onClosed;
 
   @override
   State<_CoachOverlay> createState() => _CoachOverlayState();
@@ -274,7 +386,7 @@ class _CoachOverlayState extends State<_CoachOverlay>
 
   Future<void> _go(int next) async {
     if (_busy || !mounted) return;
-    if (next >= widget.steps.length) return _close();
+    if (next >= widget.steps.length) return _close(done: true);
     _busy = true;
     final ctx = widget.steps[next].$2.currentContext;
     if (ctx == null) {
@@ -343,11 +455,11 @@ class _CoachOverlayState extends State<_CoachOverlay>
     }
   }
 
-  Future<void> _close() async {
+  Future<void> _close({bool done = false}) async {
     if (_closing) return;
     _closing = true;
     if (!_reduced) await _enter.reverse();
-    if (mounted) widget.onClosed();
+    if (mounted) widget.onClosed(done);
   }
 
   /// Android back closes the walkthrough rather than the screen under it or,
@@ -577,7 +689,7 @@ class _CoachOverlayState extends State<_CoachOverlay>
                             : 'Step ${_i + 2} of $n',
                         onTap: () {
                           Haptics.tap();
-                          last ? _close() : _go(_i + 1);
+                          last ? _close(done: true) : _go(_i + 1);
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(

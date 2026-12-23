@@ -31,6 +31,7 @@ import '../rewards/reward_moment.dart';
 import '../coach/coach_progress.dart';
 import '../discover/all_features_sheet.dart';
 import '../onboarding/start_choice.dart';
+import '../tour/intro/intro_scheduler.dart' show introProvider;
 import '../tour/nudges.dart';
 import '../tour/tour_progress.dart';
 import '../assistant/quick_button.dart';
@@ -524,7 +525,11 @@ class HelpSettings extends ConsumerWidget {
                 title: 'Replay walkthroughs',
                 subtitle: 'Show the guide on every screen again',
                 onTap: () async {
-                  await ref.read(coachProgressProvider.notifier).resetAll();
+                  await ref
+                      .read(introProvider.notifier)
+                      .resetSeen(
+                        ids: [for (final s in CoachScreen.values) s.introId],
+                      );
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -540,7 +545,11 @@ class HelpSettings extends ConsumerWidget {
                 title: 'Reset tips',
                 subtitle: 'Show the first-visit tip on each tab again',
                 onTap: () async {
-                  await ref.read(tourProgressProvider.notifier).resetTips();
+                  await ref
+                      .read(introProvider.notifier)
+                      .resetSeen(
+                        ids: [for (final t in TipTab.values) t.introId],
+                      );
                   await ref.read(nudgeProvider.notifier).resetAll();
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
