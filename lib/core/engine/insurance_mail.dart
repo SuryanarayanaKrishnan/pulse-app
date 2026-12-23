@@ -25,6 +25,14 @@
 /// follow a weekday. Tables are read whatever their layout (#642): HTML,
 /// pipes, tabs or plain text columns split by wide gaps, as label and value
 /// rows or as a header row over value rows.
+///
+/// Field sources rank (#647): the mail's own labelled lines first, then
+/// the subject's parts, footer segments and attachment file names, which
+/// are read for a field only when no line gives it. An image's alt text is
+/// read as a line. Each field is picked from all its candidates by label
+/// strength and consistency (a figure also written in words, the first of
+/// several listed policies); a premium's paid date is the day the mail came
+/// only when no paid date is printed anywhere.
 library;
 
 import '../../data/insurance_models.dart'
@@ -193,11 +201,18 @@ InsuranceMailResult? detectInsuranceMail({
   // carry none of this mail's facts.
   final footerText = prep.footer.join('\n').toLowerCase();
 
+  // Lower priority sources (#647): read for a field only when the mail's
+  // own lines do not give it.
+  final aux = _auxLines(subject, body, prep.footer);
   final policyRef =
       _groupCoverRef(all) ??
       _findRef(all, _policyRefRe) ??
-      _findRef(all, _parenRefRe);
-  final claimRef = _findRef(all, _claimRefRe);
+      _findRef(all, _parenRefRe) ??
+      _proseRef(all) ??
+      (aux.isEmpty ? null : _findRef(aux, _policyRefRe));
+  final claimRef =
+      _findRef(all, _claimRefRe) ??
+      (aux.isEmpty ? null : _findRef(aux, _claimRefRe));
 
   // Must be about insurance at all: its words, or a policy number.
   if (!_insuranceContextRe.hasMatch('$text\n$footerText') &&
@@ -226,6 +241,18 @@ InsuranceMailResult? detectInsuranceMail({
   final received = receivedAt == null ? null : toDubaiDate(receivedAt);
   final money = _money(all);
   final dates = _dates(all, received);
+  final auxMoney = aux.isEmpty
+      ? const <_Money>[]
+      : [
+          for (final m in _money([...all, ...aux]))
+            if (m.line >= all.length) m,
+        ];
+  final auxDates = aux.isEmpty
+      ? const <_Date>[]
+      : [
+          for (final d in _dates([...all, ...aux]))
+            if (d.line >= all.length) d,
+        ];
   // Figures in a table of past payments are not this mail's premium.
   final current = [
     for (final m in money)
@@ -290,15 +317,36 @@ InsuranceMailResult? detectInsuranceMail({
   String? currency;
   int? claimAmount;
   if (kind == InsuranceMailKind.claimUpdate) {
-    final c = _pickClaimAmount(current);
+    final c = _pickClaimAmount(current) ?? _pickClaimAmount(auxMoney);
     claimAmount = c?.minor;
     currency = c?.currency;
   } else if (kind != InsuranceMailKind.policyEnded) {
-    final p = _pickPremium(_withoutGroupTotal(current, money), kind);
+    final pool = _withoutGroupTotal(current, money);
+    // A mail listing several policies under their own numbers is read for
+    // the first one: its premium, not a later policy's or their total.
+    final blockEnd = _firstPolicyBlockEnd(all);
+    final p =
+        (blockEnd == null
+            ? null
+            : _pickPremium([
+                for (final m in pool)
+                  if (m.line < blockEnd) m,
+              ], kind)) ??
+        _pickPremium(pool, kind) ??
+        _pickPremium(auxMoney, kind);
     premium = p?.minor;
     currency = p?.currency;
   }
-  final sumInsured = _pickSumInsured(money);
+  var sumInsured = _pickSumInsured(money) ?? _pickSumInsured(auxMoney);
+  // A travel cover's limit in dollars beside a premium in dirhams is the
+  // cover's limit, not the sum insured of this policy (#647).
+  if (sumInsured != null &&
+      currency != null &&
+      kind != InsuranceMailKind.claimUpdate &&
+      sumInsured.currency != currency &&
+      !(sumInsured.currency == 'INR' || sumInsured.currency == 'AED')) {
+    sumInsured = null;
+  }
   // A schedule that prints only the sum insured still says its currency.
   if (currency == null &&
       sumInsured != null &&
@@ -313,17 +361,24 @@ InsuranceMailResult? detectInsuranceMail({
   var dateLabelled = false;
   if (kind != InsuranceMailKind.claimUpdate &&
       kind != InsuranceMailKind.policyEnded) {
-    final r = _pickRenewal(dates, kind, received);
+    final r =
+        _pickRenewal(dates, kind, received) ??
+        (auxDates.isEmpty ? null : _pickRenewal(auxDates, kind, null));
     renewsOn = r?.date;
     graceEndsOn = r?.graceEnd;
     dateLabelled = r != null && r.labelled;
-    startOn = _pickStart(dates, kind);
+    startOn = _pickStart(dates, kind) ?? _pickStart(auxDates, kind);
   }
   if (kind == InsuranceMailKind.premiumPaid) {
-    paidOn = _pickPaidOn(dates) ?? received;
+    // The day the mail came only when no paid date is printed anywhere.
+    paidOn =
+        _pickPaidOn(dates) ??
+        _pickPaidOn(auxDates) ??
+        _solePastDate(dates, received) ??
+        received;
   } else if (kind == InsuranceMailKind.policyIssued) {
     // "Premium received on: 08-Dec-2026" in a renewed policy's mail.
-    paidOn = _pickPaidOn(dates);
+    paidOn = _pickPaidOn(dates) ?? _pickPaidOn(auxDates);
   }
 
   // Promotions and cross sell: a reference alone does not make a mail about
@@ -446,19 +501,23 @@ const _histMark = '\uE000';
     caseSensitive: false,
   ).hasMatch(body);
   final raw = isHtml
-      ? htmlToLines(_flattenHtmlTables(_decodeEntities(body, html: true)))
+      ? htmlToLines(
+          _flattenHtmlTables(_imageAltText(_decodeEntities(body, html: true))),
+        )
       : _flattenPipeTables([
           for (final l in _flattenColumnTables(
             _rejoinBrokenLabels(
               _markPipeTables(
-                _decodeEntities(body, html: false).split(RegExp(r'\r?\n')),
+                _reflow(
+                  _decodeEntities(body, html: false).split(RegExp(r'\r?\n')),
+                ),
               ),
             ),
           ))
             _tabPair(l),
         ]);
   final kept = <({String text, bool hist})>[];
-  for (final l in raw) {
+  for (final l in _unrunLines(raw)) {
     final hist = l.contains(_histMark);
     var t = _clean(
       _normaliseText(_decodeEntities(l.replaceAll(_histMark, ''), html: false)),
@@ -467,6 +526,10 @@ const _histMark = '\uE000';
     // due"), its header ("On 10 Dec 2026, X wrote:") not at all.
     t = t.replaceFirst(RegExp(r'^(>\s*)+'), '').trim();
     if (t.isEmpty || _quoteHeaderRe.hasMatch(t)) continue;
+    // An attachment's file name is read on its own, below every line of
+    // the mail (#647): its words ("Cancellation_Policy_1.pdf") say nothing
+    // of what happened.
+    if (_attachmentLineRe.hasMatch(t)) continue;
     // A PDF cut a slashed reference after a slash ("HME/26/" over
     // "004417 has been cancelled"): one line again.
     if (kept.isNotEmpty &&
@@ -484,6 +547,25 @@ const _histMark = '\uE000';
   final footer = <String>[];
   for (var i = 0; i < kept.length; i++) {
     if (footerAt.contains(i)) {
+      // A text message or a mail run together on one line puts the facts
+      // and "For any help, call us" in the same line (#647): only its
+      // footer sentences go to the footer.
+      final parts = _sentences(kept[i].text);
+      final facts = [
+        for (final p in parts)
+          if (!_footerLineRe.hasMatch(p)) p,
+      ];
+      if (facts.isNotEmpty &&
+          facts.length < parts.length &&
+          _footerLineRe.hasMatch(kept[i].text)) {
+        footer.addAll([
+          for (final p in parts)
+            if (_footerLineRe.hasMatch(p)) p,
+        ]);
+        if (kept[i].hist) history.add(lines.length);
+        lines.add(facts.join(' '));
+        continue;
+      }
       footer.add(kept[i].text);
       continue;
     }
@@ -785,7 +867,15 @@ List<String> _rejoinBrokenLabels(List<String> raw) {
       joined.add(out.length);
       out.add('$w: ${next.trim()}');
       i++;
-    } else if (RegExp(r'^\s*[a-z]').hasMatch(next) &&
+    } else if ((RegExp(r'^\s*[a-z]').hasMatch(next) ||
+            // In a mail written in capitals: "AUTHORISED" over "AMOUNT
+            // AED 16,143.24", the next line's first word ending the label.
+            (w == w.toUpperCase() &&
+                !_labelHeadRe.hasMatch(w) &&
+                _labelTailRe.hasMatch(
+                  RegExp(r'^\s*([A-Z]{2,})\b').firstMatch(next)?.group(1) ??
+                      '-',
+                ))) &&
         RegExp(r'\d').hasMatch(next) &&
         next.trim().length < 80) {
       // "Paid" over "on      21 November 2026".
@@ -1396,7 +1486,7 @@ const _insurers = <_Insurer>[
   _Insurer('Watania', ['watania'], ['watania']),
   _Insurer('Tokio Marine', ['tokio marine'], ['tokiomarine']),
   _Insurer('Union Insurance', ['union insurance'], ['unioninsurance']),
-  _Insurer('Al Ain Ahlia', ['al ain ahlia'], ['alainahlia']),
+  _Insurer('Al Ain Ahlia', ['al ain ahlia'], ['alainahlia', 'alaininsurance']),
   _Insurer('Emirates Insurance', ['emirates insurance'], ['eminsco']),
   _Insurer('Fidelity United', ['fidelity united'], ['fidelityunited']),
   _Insurer('Liva', ['liva insurance', 'liva'], ['livainsurance', 'liva']),
@@ -1650,12 +1740,13 @@ _Insurer? _byName(String name) =>
 
 /// The insurer named in [text] at the earliest position, longest name
 /// first at that position.
-_Insurer? _insurerInText(String text) {
+_Insurer? _insurerInText(String text, {bool skipTpa = false}) {
   final t = text.toLowerCase();
   _Insurer? best;
   var bestAt = 1 << 30;
   var bestLen = 0;
   for (final (alias, ins) in _aliasIndex) {
+    if (skipTpa && _tpaNames.contains(ins.name)) continue;
     final m = RegExp('(?<![a-z0-9])${RegExp.escape(alias)}(?![a-z0-9])')
         .firstMatch(t);
     if (m == null) continue;
@@ -1702,10 +1793,20 @@ _Insurer? _insurerBySender(String from) {
   return hit;
 }
 
+/// Claims administrators (TPAs) that write for the insurer: the insurer
+/// the mail names wins over the TPA's own name.
+const _tpaNames = {'NEXtCARE'};
+
 String _insurerOf(String from, String subject, List<String> lines) {
   final domain = _domainOf(from);
   final isBroker = _brokerDomains.any(domain.contains);
   final bySender = _insurerBySender(from);
+  if (bySender != null && _tpaNames.contains(bySender.name)) {
+    // "Your claim under policy UV/48/1 (Sukoon Insurance PJSC)" from
+    // NEXtCARE, "Claims administrator on behalf of Sukoon".
+    final named = _insurerInText([subject, ...lines].join('\n'), skipTpa: true);
+    return (named ?? bySender).name;
+  }
   if (bySender != null) return bySender.name;
   final group = _groupDomains.entries
       .where((e) => domain.split('.').any((p) => p.contains(e.key)))
@@ -1775,7 +1876,7 @@ final _policyRefRe = RegExp(
   // - 4972/782561/01/3878".
   r'(?<![a-z])(?<!master )(?<!group )(?:policy(?:\s*/\s*(?:contract|certificate))?|pol\.|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)\s*'
   r'(?:no\.?|number|num\.?|#|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
-  r'(?:(?:is|:-|:|-|–|#|\.|=)\s*){0,2}([*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
+  r'(?:(?:is|:-|:|-|–|#|\.|=)\s*){0,2}(\d{4}(?: \d{4}){2,4}(?![A-Z0-9])|[*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
   caseSensitive: false,
 );
 
@@ -1864,15 +1965,23 @@ String? _findRef(List<String> lines, RegExp re) {
   for (final l in candidates) {
     // Try each place a label starts, so "Health Policy policy 1234/56"
     // still finds the number after the second "policy".
-    final starts = <RegExpMatch>[];
+    final starts = <(int, RegExpMatch)>[];
     for (var pos = 0; pos < l.length;) {
       final m = re.firstMatch(l.substring(pos));
       if (m == null) break;
-      starts.add(re.firstMatch(l.substring(pos + m.start))!);
+      starts.add((pos + m.start, re.firstMatch(l.substring(pos + m.start))!));
       pos += m.start + 1;
     }
-    for (final m in starts) {
+    for (final (at, m) in starts) {
       var v = m.group(1)!;
+      // "your approved claim is 100000.00 INR": a sum, not a reference.
+      if (RegExp(r'^\d+$').hasMatch(v) &&
+          RegExp(
+            r'^(\.\d{1,2}(?!\d)|,\d|\s*(inr|aed|rs\b|dhs?\b|usd|/-|lakhs?|crores?))',
+            caseSensitive: false,
+          ).hasMatch(l.substring(at + m.end))) {
+        continue;
+      }
       v = v.replaceAll(RegExp(r'[\-/.]+$'), '');
       final digits = RegExp(r'\d').allMatches(v).length;
       if (digits < 3) continue;
@@ -1905,7 +2014,7 @@ final _claimWordRe = RegExp(
 );
 final _claimCueRe = RegExp(
   r'claim (has been |is |was )?(registered|approved|settled|rejected|repudiated|received|intimated|processed|paid|submitted|lodged|declined|under review|on hold|sanctioned|authori[sz]ed)|'
-  r'claim (status|update|intimation|settlement|reference|ref\b|number|no\b|id\b)|'
+  r'claim (status|update|intimation|settlement|reference|ref\b|number|no\b|id\b|payment advice|payment letter|decision)|'
   r'cashless (request|approval|authori[sz]ation)|pre-?auth(ori[sz]ation)? (approved|request|status)|'
   r'reimbursement (claim|request)|(additional|pending|missing) documents|documents? (required|pending)|query (has been )?raised|deficiency|'
   // "Reimbursement processed: the claim amount was credited via NEFT",
@@ -1917,7 +2026,10 @@ final _claimCueRe = RegExp(
   // P-1 for AED 500 has been rejected": the claim's own news, with its
   // number and figures in between.
   r'(settled|approved|rejected|repudiated|declined|registered|received|processed|sanctioned|paid) (your |the )?claim\b|'
-  r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been |is |was |stands |been )?(registered|approved|settled|rejected|repudiated|declined|sanctioned)\b',
+  r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been |is |was |stands |been )?(registered|approved|settled|rejected|repudiated|declined|sanctioned)\b|'
+  // "Your claim for treatment abroad has been paid": paid only with its
+  // verb, so "to claim, the premium must be paid" is no claim news.
+  r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been|was|stands|have been) (paid|credited|reimbursed|remitted)\b',
 );
 
 /// A refund claimed from an airline, a travel site or a shop. Baggage
@@ -2000,6 +2112,10 @@ final _paidCueRe = RegExp(
   r'^(total )?(premium|contribution|instal+ment|amount|renewal premium)( amount)? (received|collected|debited|realised|realized)\b|'
   r'(auto[- ]?debit|debit|deduction|transaction|payment|standing instruction|nach|e-?mandate|si)\b(?:(?!regist|activat|set ?up|cancel|modif|revok|deactiv)[^.\n]){0,40}\b(was |is |has been )?(processed |executed )?successful(ly)?\b|'
   r'we have (debited|charged|collected)|'
+  // "Received from A. Kumar the sum of Rs. 12,345.50", "Rs 2,450 recd
+  // against policy 1", "Premium acknowledgement".
+  r'received (with thanks )?from\b[^\n]{1,80}?\b(a |the )?sum of|\b(recd|rcvd|rec\x27d)\b|'
+  r'(premium|payment|contribution) acknowledge?ment|'
   r'تم استلام',
 );
 
@@ -2153,6 +2269,9 @@ final _renewalRe = RegExp(
   r'\blapse|grace period|before it expires|policy expir(y|es|ing)|renewal (premium|contribution)|'
   r'has expired|expired on|time to renew|upcoming renewal|ends on|cover ends|renewal date|'
   r'renew your [a-z ]{0,30}(policy|cover|plan|insurance)|up for renewal|'
+  // "Health renewal | Policy HX-1 | due 14/02/2027": a renewal with its
+  // due date printed.
+  r'\brenewal\b[^\n]{0,80}\bdue (on |by )?\d{1,2}(st|nd|rd|th)?[\s/.\-]|'
   r'تجديد|ينتهي',
 );
 
@@ -2454,8 +2573,14 @@ class _Money {
     this.indianScale = false,
     this.clause = '',
     this.after = '',
+    this.confirmed = false,
   });
   final int minor;
+
+  /// The same sum is also written out in words next to the figure
+  /// ("Rs. 44,011.00 (Rupees Forty Four Thousand Eleven only)"), as a
+  /// receipt states the amount it acknowledges.
+  final bool confirmed;
 
   /// Lower-case words right after the figure, to the end of its sentence
   /// ("was transferred on 25/11 to your account").
@@ -2486,6 +2611,14 @@ final _weekdayTailRe = RegExp(
 );
 
 String _labelBefore(List<String> lines, int i, String before) {
+  // "Premium collected: AED 1,710.00 | Start 28/12/2026": a bar ends the
+  // field before it, so a figure's label is its own segment's words.
+  final bar = before.lastIndexOf('|');
+  if (bar >= 0 &&
+      RegExp(r'[A-Za-z\u0600-\u06ff]{2,}')
+          .hasMatch(before.substring(bar + 1))) {
+    before = before.substring(bar + 1);
+  }
   var label = before
       .replaceFirst(_weekdayTailRe, '')
       .replaceAll(_labelCurRe, ' ')
@@ -2515,6 +2648,7 @@ List<_Money> _money(List<String> lines) {
     final l = lines[i];
     var prevEnd = 0;
     var found = false;
+    final inWords = _wordAmounts(l);
     for (final m in _moneyRe.allMatches(l)) {
       final mark = m.group(1) ?? m.group(6);
       final n = m.group(1) != null ? m.group(2) : m.group(4);
@@ -2540,10 +2674,49 @@ List<_Money> _money(List<String> lines) {
           option: option,
           clause: _clauseBefore(l, m.start),
           after: _clauseAfter(l, m.end),
+          confirmed: inWords.any(
+            (w) =>
+                w.minor == minor &&
+                w.currency == cur &&
+                ((w.start >= m.end && w.start - m.end <= 16) ||
+                    (w.end <= m.start && m.start - w.end <= 10)),
+          ),
         ),
       );
     }
     if (found) continue;
+    // "a sum of Rupees Forty Four Thousand Eleven only" with no figure.
+    if (inWords.isNotEmpty) {
+      var at = 0;
+      for (final w in inWords) {
+        curs.add(w.currency);
+        out.add(
+          _Money(
+            w.minor,
+            w.currency,
+            _labelBefore(
+              lines,
+              i,
+              l
+                  .substring(at, w.start)
+                  .replaceFirst(
+                    RegExp(
+                      r'(rupees|\brs\.?|\binr|uae dirhams?|dirhams?|\baed|\bdhs?\.?)\s*$',
+                      caseSensitive: false,
+                    ),
+                    '',
+                  ),
+            ),
+            i,
+            clause: _clauseBefore(l, w.start),
+            after: _clauseAfter(l, w.end),
+            confirmed: true,
+          ),
+        );
+        at = w.end;
+      }
+      continue;
+    }
     // "Sum Insured: 25 Lakh".
     final scaled = _bareScaledRe.firstMatch(l);
     if (scaled != null) {
@@ -2582,7 +2755,9 @@ List<_Money> _money(List<String> lines) {
           !RegExp(r'\b(no|number|id|code|year|age|term|days?|months?)\b')
               .hasMatch(label) &&
           !RegExp(
-            r'(policy|receipt|ref\w*|account|a/c|card|mobile|phone|certificate|member)\s*[:#\-]?\s*$',
+            r'(policy|receipt|ref\w*|account|a/c|card|mobile|phone|certificate|member)\s*[:#\-]?\s*$|'
+            // "Paid to : account ending 1662".
+            r'(account|a/c|card|mobile|phone)\b[^:]{0,12}\b(ending|ends)( in| with)?\s*[:#\-]?\s*$',
           ).hasMatch(label)) {
         bareNoCur.add(_Money(minor, '', label, i));
       }
@@ -2610,15 +2785,20 @@ final _sumInsuredRe = RegExp(
   r'sum (insured|assured)|insured (value|amount|declared value)|\bidv\b|'
   // "To continue your cover of ₹50,00,000", "insured for AED 500,000".
   r'\bcover(age)? (of|worth)\s*$|\binsured for\s*$|'
-  r'cover(age)? (amount|limit)|basic sum|vehicle value|value of (the )?vehicle|'
-  r'annual (limit|benefit)|aggregate limit|death benefit|life cover\b',
+  r'cover(age)? (amount|limit)|basic sum|sum covered|vehicle value|value of (the )?vehicle|'
+  r'annual (limit|benefit)|aggregate limit|death benefit|life cover\b|'
+  // "Plan: Health Plus Floater | Cover: Rs. 15 Lakhs": a field named only
+  // "Cover" is the amount the plan covers.
+  r'^[\-•*►▪·\s]*cover(age)?\s*$',
 );
 
 final _notPremiumRe = RegExp(
   r'sum (insured|assured)|insured (value|amount|declared)|\bidv\b|cover(age)?\b|limit|'
   r'deductible|excess|co-?pay|bonus|\bncb\b|fund value|maturity|surrender|claim|'
   r'discount|save|saving|off\b|starting|\bfrom\b|as low as|cashback|refund|'
-  r'balance|benefit|value of|outstanding loan|loan|vehicle value|death',
+  r'balance|benefit|value of|outstanding loan|loan|vehicle value|death|'
+  // "Last Year's Premium", "Previous premium", "Expiring policy premium".
+  r"\blast year\x27?s?\b|\bprevious\b|\bprior\b|\bexpiring\b",
 );
 
 final _taxOnlyRe = RegExp(
@@ -2633,10 +2813,17 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   // pay" the cover is not what the figure is.
   final cut = label.lastIndexOf(RegExp(r'[.;,!?]\s'));
   final clause = cut < 0 ? label : label.substring(cut + 1);
+  // Last year's premium is not this one, however it is labelled.
+  if (RegExp(r"\blast year\x27?s?\b|\bprevious\b|\bprior\b|\bexpiring\b")
+      .hasMatch(clause)) {
+    return -1;
+  }
   if (_notPremiumRe.hasMatch(clause)) {
     // "Premium for sum insured of" still names the premium first.
     if (!RegExp(
-      r'(premium|contribution)\s*(amount|payable|due|paid)?\s*[:\-]?\s*$',
+      r'(premium|contribution)\s*(amount|payable|due|paid)?\s*[:\-]?\s*$|'
+      // "Received with thanks from A. Kumar a sum of": the receipt's sum.
+      r'(?<!insured |assured )\b(a |the )?sum of\s*$',
     ).hasMatch(label)) {
       return -1;
     }
@@ -2647,7 +2834,8 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   if (RegExp(r'premium|contribution').hasMatch(label)) s += 3;
   // "Thank you for your payment of AED 450", "a payment of".
   if (RegExp(
-    r'payment of\s*$|instal+ment of\s*$|(auto[- ]?)?(debit|deduction|collection) of\s*$',
+    r'payment of\s*$|instal+ment of\s*$|(auto[- ]?)?(debit|deduction|collection) of\s*$|'
+    r'(received|recd|collected)\b[^.]{0,60}(?<!insured |assured )\b(a |the )?sum of\s*$',
   ).hasMatch(label)) {
     s += 3;
   }
@@ -2684,7 +2872,29 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   _Money? best;
   var bestScore = 0;
   for (final m in money) {
-    final s = m.option ? 0 : _premiumScore(m.label, kind);
+    var s = m.option ? 0 : _premiumScore(m.label, kind);
+    // "Rs 2,450 recd against policy 1", "AED 610 is due on 5 Jan": the
+    // words after a figure that opens its sentence say what it is.
+    if (s == 0 && !m.option) {
+      final after = m.after;
+      if ((kind == InsuranceMailKind.premiumPaid ||
+              kind == InsuranceMailKind.policyIssued) &&
+          RegExp(
+            r"^(has been |was |is )?(successfully )?(recd|rcvd|rec'd|received|paid|debited|deducted|collected|charged|credited)\b(?! by you)",
+          ).hasMatch(after)) {
+        s = 2;
+      } else if (kind == InsuranceMailKind.renewalDue &&
+          RegExp(r'^(is |will be |falls |becomes )?(due|payable)\b')
+              .hasMatch(after)) {
+        s = 2;
+      }
+    }
+    // A figure also written out in words is the sum a receipt or notice
+    // states formally: worth a point more, and enough alone in a receipt.
+    if (m.confirmed && s > 0) s += 1;
+    if (m.confirmed && s == 0 && kind == InsuranceMailKind.premiumPaid) {
+      s = 1;
+    }
     if (s <= 0) continue;
     if (best == null ||
         s > bestScore ||
@@ -2752,7 +2962,8 @@ List<_Money> _withoutGroupTotal(List<_Money> current, List<_Money> all) {
     // that moved is what a paid claim is about.
     if (RegExp(
           r'(amount|sum) (paid|credited|transferred|reimbursed|settled|released|remitted)|'
-          r'(paid|credited|transferred|reimbursed|settled|released|remitted) amount|net amount',
+          r'(paid|credited|transferred|reimbursed|settled|released|remitted) amount|net amount|'
+          r'payment amount|amount of (the )?payment',
         ).hasMatch(m.label) &&
         !RegExp(r'to be|will be|payable').hasMatch(m.label)) {
       s = 3;
@@ -2859,7 +3070,7 @@ class _Date {
 /// A dot that ends a short form ("Policy no.", "Rs.", "Ref."), not a
 /// sentence.
 final _abbrevDotRe = RegExp(
-  r'(?<![a-z])(no|nos|num|ref|pol|cert|rs|dhs?|a/c|acct|approx|mr|mrs|ms|dr|st|co|ltd|pvt|inc)\.$',
+  r'(?<![a-z])(no|nos|num|ref|pol|cert|rs|dhs?|aed|inr|incl|excl|a/c|acct|approx|mr|mrs|ms|dr|st|co|ltd|pvt|inc)\.$',
   caseSensitive: false,
 );
 
@@ -3106,7 +3317,9 @@ CalDate? _pickStart(List<_Date> dates, InsuranceMailKind kind) {
       r'(cover|coverage|insurance|policy) (starts|begins|commences)( on| from)?\s*[:\-]?\s*$|starts on\s*$|'
       // "Policy L1 covers you starting 09 Dec 2026", "with effect from".
       r'\b(starting|beginning|commencing)( on| from)?\s*$|with effect from\s*$|\bw\.?e\.?f\.?\s*$|'
-      r'(covers?|covered|insured|protected)( you)? (from|effective)\s*$|\beffective( on)?\s*[:\-]?\s*$',
+      r'(covers?|covered|insured|protected)( you)? (from|effective)\s*$|\beffective( on)?\s*[:\-]?\s*$|'
+      // "Premium collected: AED 1,710.00 | Start 28/12/2026".
+      r'^\s*(start|starts|from)\s*[:\-]?\s*$',
     ).hasMatch(d.label)) {
       return d.date;
     }
@@ -3127,8 +3340,9 @@ CalDate? _pickStart(List<_Date> dates, InsuranceMailKind kind) {
 CalDate? _pickPaidOn(List<_Date> dates) {
   for (final d in dates) {
     if (RegExp(
-      r'payment date|paid on|date of (payment|receipt|debit)|receipt date|transaction date|received on|debit date|'
-      r'realisation date|realization date|(received|paid|collected|debited|deducted|charged|receipt of|towards)\b.*\bon\s*$|'
+      r'payment date|paid on|date of (payment|receipt|debit|credit|realisation|realization)|receipt date|transaction date|received on|debit date|'
+      r'realisation date|realization date|value date|credit date|\btxn\.? date|'
+      r"(received|recd|rcvd|rec'd|paid|collected|debited|deducted|charged|credited|realised|realized|receipt of|towards)\b.*\bon\s*$|"
       r'\b(payment|receipt|remittance)\b.*\bdated\s*$',
     ).hasMatch(d.label)) {
       return d.date;
@@ -3148,7 +3362,7 @@ CalDate? _pickPaidOn(List<_Date> dates) {
   for (final d in dates) {
     if (RegExp(r'\bon\s*$').hasMatch(d.label) &&
         RegExp(
-          r'\b(receipt of|received|paid|collected|debited|deducted|charged|realised|realized)\b',
+          r"\b(receipt of|received|recd|rcvd|rec'd|paid|collected|debited|deducted|charged|credited|realised|realized)\b",
         ).hasMatch(d.clause) &&
         !RegExp(
           r'\b(next|due|will|expir\w*|valid (till|until|up ?to))\b|\brenews? on',
@@ -3168,7 +3382,9 @@ final _kindWords = <PolicyKind, RegExp>{
     r'plate (no|number)|chassis|\bidv\b|no claim (bonus|discount)|\bncb\b|own damage|سيارة|مركبة',
   ),
   PolicyKind.health: RegExp(
-    r'health|medical|mediclaim|hospital|cashless|\bnetwork\b|\btpa\b|family floater|'
+    // "a declaration of good health" in a life policy's revival letter is
+    // no health cover.
+    r'(?<!good )(?<!sound )(?<!of )health(?! declaration)|medical|mediclaim|hospital|cashless|\bnetwork\b|\btpa\b|family floater|'
     r'in-?patient|out-?patient|e-?card|member id|thiqa|enhanced plan|\barogya|'
     r'essential benefits? plan|\bebp\b|basic (health|medical) plan|'
     r'\bpatient\b|\bclinic\b|discharge summary|pharmacy|\bdoctor\b|hospitali[sz]ation|\btreatment\b|صحي',
@@ -3183,7 +3399,7 @@ final _kindWords = <PolicyKind, RegExp>{
     r'whole life|child plan|wealth plan',
   ),
   PolicyKind.home: RegExp(
-    r'home (insurance|contents|cover|shield|policy|protect)|household|contents|\bbuilding\b|'
+    r'home (insurance|contents|cover|shield|policy|protect|renewal|plan|premium)|household|contents|\bbuilding\b|'
     r'householder|property insurance|home & contents|منزل',
   ),
   PolicyKind.travel: RegExp(
@@ -3201,7 +3417,10 @@ final _productLabelRe = RegExp(
 );
 
 final _productInProseRe = RegExp(
-  r'\byour ([a-z][a-z0-9 &+\-]{2,40}?) (policy|plan|cover|insurance)\b',
+  r'\byour ([a-z][a-z0-9 &+\-]{2,40}?) (policy|plan|cover|insurance)\b|'
+  // "Your monthly premium of 1,069 INR for Saral Term Plan (policy 1)":
+  // the plan a payment is for, up to four words before its "plan".
+  r'\b(?:for|under) (?:your |the |a )?((?:[a-z][a-z0-9&+\-]* ){0,3}[a-z][a-z0-9&+\-]*) (?:policy|plan)\b',
 );
 
 PolicyKind _policyKindOf(
@@ -3220,7 +3439,7 @@ PolicyKind _policyKindOf(
   final named = [
     for (final l in lines)
       for (final m in _productInProseRe.allMatches(l.toLowerCase()))
-        m.group(1)!,
+        (m.group(1) ?? m.group(3))!,
   ];
   final score = <PolicyKind, int>{};
   for (final e in _kindWords.entries) {
@@ -3277,7 +3496,11 @@ ClaimStatus _claimStatusOf(String text) {
     return ClaimStatus.rejected;
   }
   if (RegExp(
-    r'settled|(has been|was) paid|credited|transferred to your|disbursed|reimbursed|released|payment (of|has been) made',
+    r'settled|(has been|was) paid|credited|transferred to your|disbursed|reimbursed|released|payment (of|has been) made|'
+    // "Claim settlement letter ... Amount paid Rs.47,143": the letter that
+    // states what was paid after deductions.
+    r'(claim )?(settlement|payment) (letter|advice)\b[^\n]*(\n[^\n]*){0,8}\n\s*(net )?(amount|sum) (paid|settled)\b(?! by you)|'
+    r'\b(amount|sum) paid to you\b',
   ).hasMatch(t)) {
     return ClaimStatus.paid;
   }
@@ -3299,4 +3522,484 @@ ClaimStatus _claimStatusOf(String text) {
     return ClaimStatus.infoRequested;
   }
   return ClaimStatus.submitted;
+}
+
+// ---- extra field sources (#647) -----------------------------------------------
+
+/// A plain text mail wrapped at a fixed width cuts a sentence, a date
+/// ("on 9 November" / "2026") or a sum ("for AED" / "1,052") over two
+/// lines (#647): a long prose line that does not end its sentence is
+/// joined to the next line when that line goes on with the sentence (no
+/// list item, field, quote or table row).
+List<String> _reflow(List<String> raw) {
+  bool tabular(String l) =>
+      l.contains('\t') ||
+      l.contains('|') ||
+      RegExp(r'[^.!?\s] {2,}\S').hasMatch(l.trim()) ||
+      RegExp(r'[\-=_]{5,}').hasMatch(l);
+  final field = RegExp(
+    r'^([\-•*►▪·]\s*)?[A-Za-z][A-Za-z /()&.\x27\-]{1,40}?\s*(:-|:|=|\s-\s)\s*\S',
+  );
+  final out = <String>[];
+  for (final l in raw) {
+    if (out.isNotEmpty) {
+      final prev = out.last;
+      final p = prev.trimRight();
+      final n = l.trim();
+      // A line that ends on "of", "the", a currency or a month name goes
+      // on in the next line, whatever that line looks like.
+      final dangling = RegExp(
+        '\\b(of|to|for|and|or|the|a|an|on|in|at|by|with|from|is|are|was|be|aed|inr|rs\\.?|dhs?|dirhams?|$_mon)\$',
+        caseSensitive: false,
+      ).hasMatch(p);
+      // "... Premium charged: AED 8,019.25. Sum" / "Assured on Death: AED
+      // 1,000,000.00.": a label cut after its first word.
+      final lastClause = p.split(RegExp(r'[.;!?]\s+')).last.trim();
+      final labelCut =
+          field.hasMatch(n) &&
+          lastClause.isNotEmpty &&
+          lastClause.split(RegExp(r'\s+')).length <= 2 &&
+          !_digitRe.hasMatch(lastClause) &&
+          lastClause != p.trim();
+      // A field line is prose too when a sentence ends inside it
+      // ("Premium received. Amount: Rs.71,615.00. Date: Sunday, 15").
+      final prose =
+          RegExp(r'[a-z0-9)][.!?]\s+[A-Z]')
+              .allMatches(p)
+              .any(
+                (m) => !_abbrevDotRe.hasMatch(p.substring(0, m.start + 2)),
+              ) ||
+          !field.hasMatch(p.trimLeft());
+      if (p.length >= 40 &&
+          p.trim().split(RegExp(r'\s+')).length >= 6 &&
+          !RegExp(r'[.:;!?|]$').hasMatch(p) &&
+          (prose || dangling) &&
+          !tabular(prev) &&
+          !p.trimLeft().startsWith('>') &&
+          n.isNotEmpty &&
+          !tabular(l) &&
+          !n.startsWith('>') &&
+          (!field.hasMatch(n) || labelCut || dangling) &&
+          !RegExp(r'^(\(?\d{1,2}[.)]|[\-•*►▪·]|\[)').hasMatch(n) &&
+          !RegExp(r'<[^>@\s]+@[^>\s]+>').hasMatch(n) &&
+          !_quoteHeaderRe.hasMatch(n)) {
+        out[out.length - 1] = '$p $n';
+        continue;
+      }
+    }
+    out.add(l);
+  }
+  return out;
+}
+
+/// A text message, or a mail whose line breaks were lost, runs its fields
+/// together on one line ("Policy No: 1. Premium: AED 500. Due Date: 12
+/// Jan 2027. Plan: X"): such a line is read as one line per sentence, the
+/// way the mail would print them (#647). Only a line with three sentences
+/// or more, two of them "label: value" fields, is cut.
+List<String> _unrunLines(List<String> raw) {
+  final field = RegExp(
+    r'^[(\-•*]?\s*[A-Za-z][A-Za-z /()&.\x27\-]{1,40}?\s*(:-|:|=)\s*\S',
+  );
+  final out = <String>[];
+  for (final l in raw) {
+    final hist = l.contains(_histMark);
+    final t = l.replaceAll(_histMark, '');
+    if (t.length < 80) {
+      out.add(l);
+      continue;
+    }
+    final parts = _sentences(t);
+    if (parts.length < 3 || parts.where(field.hasMatch).length < 2) {
+      out.add(l);
+      continue;
+    }
+    for (final p in parts) {
+      out.add(hist ? '$_histMark$p' : p);
+    }
+  }
+  return out;
+}
+
+/// [line] cut into its sentences: at a full stop, "!", "?" or ";" followed
+/// by a space, never inside a figure ("1,600.25") or after a short form
+/// ("Policy No.", "Rs.", "Ltd.").
+List<String> _sentences(String line) {
+  final out = <String>[];
+  var start = 0;
+  for (final m in RegExp(r'[.;!?](?=\s)').allMatches(line)) {
+    if (_abbrevDotRe.hasMatch(line.substring(start, m.start + 1))) continue;
+    final part = line.substring(start, m.end).trim();
+    if (part.isNotEmpty) out.add(part);
+    start = m.end;
+  }
+  final tail = line.substring(start).trim();
+  if (tail.isNotEmpty) out.add(tail);
+  return out;
+}
+
+/// Lines read only for a field the mail's own lines do not give: the
+/// subject's bare figure, footer lines split at their separators,
+/// attachment file names and image alt text. They rank below every line
+/// of the mail: a field is taken from them only when no line gives it.
+List<String> _auxLines(String subject, String body, List<String> footer) {
+  final out = <String>[];
+  void add(String s) {
+    final t = _clean(_normaliseText(_decodeEntities(s, html: false)));
+    if (t.isNotEmpty && !out.contains(t)) out.add(t);
+  }
+
+  // "Home renewal due 12-Jan-2027 | Policy GIG-1 | AED 4,266.00": a figure
+  // alone in a subject that announces a renewal or a receipt is its
+  // amount.
+  final subj = _normaliseText(_decodeEntities(subject, html: false));
+  if (RegExp(
+    r'renew|premium|contribution|\bdue\b|receipt|\bpaid\b|payment|instal+ment',
+    caseSensitive: false,
+  ).hasMatch(subj)) {
+    for (final seg in subj.split(RegExp(r'\s[|•·]\s|\s[\-–—]\s'))) {
+      final m = _moneyRe.firstMatch(seg);
+      if (m != null && seg.trim().length - (m.end - m.start) <= 1) {
+        add('Amount: ${seg.trim()}');
+      }
+    }
+  }
+  // Footer lines carry a fact between disclaimers ("Policy no. P-1 | Toll
+  // free 800 123"): each segment is read on its own.
+  // Banners that sell something ("cover of Rs. 1 Crore starting at Rs.
+  // 17/day", "Valid till Feb 23rd") are no facts of this policy.
+  for (final l in footer) {
+    for (final seg in l.split(RegExp(r'\s*[|•·]\s*'))) {
+      final low = seg.toLowerCase();
+      if (_digitRe.hasMatch(seg) &&
+          !_footerLineRe.hasMatch(seg) &&
+          _promoScore(low) == 0 &&
+          !RegExp(
+            r'offer|starting|\bfrom\b|refer|earn|voucher|reward|discount|cashback|\bt ?& ?c|per (day|month)|/day|/month|valid (till|until|up ?to)|\*',
+          ).hasMatch(low)) {
+        add(seg);
+      }
+    }
+  }
+  final raw = _decodeEntities(body, html: true);
+  for (final l in _attachmentFacts(raw)) {
+    add(l);
+  }
+  return out;
+}
+
+/// An HTML mail's image that carries words in its alt text ("<img
+/// alt="Renewal premium AED 11,801.00">") is read as a line of text, the
+/// way a plain text copy of the mail prints it ("[image: ...]") (#647).
+/// A logo, a name or a one word banner says nothing and is dropped.
+String _imageAltText(String html) => html.replaceAllMapped(
+  RegExp(
+    r'''<img\b[^>]*?\balt\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>''',
+    caseSensitive: false,
+  ),
+  (m) {
+    final alt = (m.group(1) ?? m.group(2) ?? '').trim();
+    final words = alt.split(RegExp(r'\s+'));
+    // A name in title case ("Salama Islamic Arab Insurance Company") is
+    // the sender's logo; facts carry a figure or a sentence.
+    final sentence =
+        words.length >= 4 && words.any((w) => RegExp(r'^[a-z]').hasMatch(w));
+    if (words.length < 2 ||
+        (!_digitRe.hasMatch(alt) && !sentence) ||
+        RegExp(
+          r'^[\w&.\- ]{0,40}\b(logo|banner|icon|header|footer)$',
+          caseSensitive: false,
+        ).hasMatch(alt)) {
+      return ' ';
+    }
+    return '<p>[image: ${_escape(alt)}]</p>';
+  },
+);
+
+/// A line that only lists attachments: "Attachments:", "Attached:
+/// Policy_Schedule_1.pdf", "Premium_Receipt_2.pdf (64 KB)".
+final _attachmentLineRe = RegExp(
+  r'^(\[?(attachments?|attached|enclosures?)\s*:?\]?\s*)?'
+  r'(\[?[A-Za-z0-9][A-Za-z0-9_\-. ]{0,90}\.(pdf|jpe?g|png|tiff?|docx?|xlsx?|html?|zip)\]?(\s*\(\s*\d+(\.\d+)?\s*[kKmM]i?[bB]\s*\))?[,;\s]*)*$',
+  caseSensitive: false,
+);
+
+/// The reference an attachment's file name carries, as a labelled line:
+/// "Policy_Schedule_EIC229252232.pdf" reads as "Policy number:
+/// EIC229252232", "Claim_Settlement_CLM12345.pdf" as "Claim number:
+/// CLM12345". A name with no policy or claim word, or with more than one
+/// code and none named, says nothing.
+List<String> _attachmentFacts(String raw) {
+  final out = <String>[];
+  for (final m in RegExp(
+    r'(?<![A-Za-z0-9_\-])([A-Za-z0-9][A-Za-z0-9_\- ]{2,90}?)\.(pdf|jpe?g|png|tiff?|docx?|xlsx?|html?|zip)(?![A-Za-z0-9])',
+    caseSensitive: false,
+  ).allMatches(raw)) {
+    final tokens = <String>[
+      for (final t
+          in m
+              .group(1)!
+              // "PolicySchedule": a capital after a small letter starts a word.
+              .replaceAllMapped(
+                RegExp(r'([a-z])(?=[A-Z][a-z])'),
+                (x) => '${x[1]} ',
+              )
+              .split(RegExp(r'[\s_]+')))
+        // "P-900251-01-2027-039433" stays one reference; "Policy-Schedule"
+        // is two words.
+        if (RegExp(r'\d').allMatches(t).length >= 5 &&
+            RegExp(r'^[A-Za-z0-9]{1,6}(-[A-Za-z0-9]+)+$').hasMatch(t) &&
+            !RegExp(r'(^|-)[A-Za-z]{4,}(-|$)').hasMatch(t))
+          t
+        else
+          ...t.split('-'),
+    ].where((t) => t.isNotEmpty).toList();
+    final words = [
+      for (final t in tokens)
+        if (!_digitRe.hasMatch(t)) t.toLowerCase(),
+    ];
+    bool isCode(String t) =>
+        // "XXXXXX1940": a masked reference keeps its last four.
+        RegExp(r'^[A-Za-z]{0,4}[xX*]{2,}\d{4}$').hasMatch(t) ||
+        t.length >= 6 &&
+            RegExp(r'\d').allMatches(t).length >= 5 &&
+            // A date ("20261212", "12122026") is no reference.
+            !RegExp(r'^(19|20)\d{6}$|^\d{2}(0[1-9]|1[0-2])(19|20)\d{2}$')
+                .hasMatch(t) &&
+            !RegExp(
+              r'^(txn|trn|inv|ord|rcpt|rct|utr|ref)',
+              caseSensitive: false,
+            ).hasMatch(t);
+    final codes = <int>[
+      for (var k = 0; k < tokens.length; k++)
+        if (isCode(tokens[k])) k,
+    ];
+    if (codes.isEmpty) continue;
+    final claimish = words.any(
+      (w) =>
+          RegExp(r'^(claims?|settlement|preauth|reimbursement)$').hasMatch(w),
+    );
+    final policyish = words.any(
+      (w) => RegExp(
+        r'^(policy|policies|schedule|certificate|cert|coi|renewal|endorsement|covernote|premium|contribution|takaful|insurance|ecard|e-card)$',
+      ).hasMatch(w),
+    );
+    if (!claimish && !policyish) continue;
+    // The code right after its own word, else the only code.
+    int? pick;
+    for (final k in codes) {
+      final prev = k > 0 ? tokens[k - 1].toLowerCase() : '';
+      if (RegExp(r'^(policy|certificate|cert|claim)$').hasMatch(prev)) {
+        pick = k;
+        break;
+      }
+      // "Receipt_No_R123456": a receipt's own number.
+      if (RegExp(r'^(no|number)$').hasMatch(prev) &&
+          k > 1 &&
+          RegExp(r'^(receipt|invoice|transaction|payment)$')
+              .hasMatch(tokens[k - 2].toLowerCase())) {
+        continue;
+      }
+    }
+    if (pick == null && codes.length == 1) pick = codes.single;
+    if (pick == null) continue;
+    out.add(
+      claimish && !policyish
+          ? 'Claim number: ${tokens[pick]}'
+          : 'Policy number: ${tokens[pick]}',
+    );
+  }
+  return out;
+}
+
+/// "Your Annual Multi Trip travel insurance EIC276165315 is coming up for
+/// renewal": a reference written straight after the cover's name with no
+/// label. Read only when no labelled reference is printed, and only with
+/// six digits or more.
+final _proseRefRe = RegExp(
+  r'(?<![a-z])(?:insurance|policy|cover|plan|takaful)\s+(?!no\b|number\b)([A-Z]{0,5}[\-/]?\d[A-Z0-9/\-]{6,30})(?![A-Za-z0-9])',
+  caseSensitive: false,
+);
+
+String? _proseRef(List<String> lines) {
+  final r = _findRef(lines, _proseRefRe);
+  if (r == null || RegExp(r'\d').allMatches(r).length < 6) return null;
+  // "plan 2026-2027": years, not a reference.
+  if (RegExp(r'^(19|20)\d{2}[\-/](19|20)?\d{2}$').hasMatch(r)) return null;
+  return r;
+}
+
+/// Where the first policy's block ends in a mail that lists several
+/// policies, each under its own number ("1. Health ... Policy No: A ...
+/// Premium: X / 2. Two Wheeler ... Policy No: B ..."): the line that starts
+/// the second policy's block. Null when the mail names one policy.
+int? _firstPolicyBlockEnd(List<String> lines) {
+  final refs = <(int, String)>[];
+  for (var i = 0; i < lines.length; i++) {
+    final r =
+        _findRef([lines[i]], _ownPolicyRefRe) ??
+        _findRef([
+          lines[i],
+        ], RegExp(_policyRefRe.pattern, caseSensitive: false));
+    if (r == null) continue;
+    if (refs.any((e) => _last4(e.$2) == _last4(r))) continue;
+    refs.add((i, r));
+  }
+  if (refs.length < 2) return null;
+  var end = refs[1].$1;
+  // Back over the second policy's heading ("2. Two Wheeler Package").
+  for (var k = 0; k < 2 && end - 1 > refs[0].$1; k++) {
+    final l = lines[end - 1];
+    if (RegExp(r'^\s*(\(?\d{1,2}[.)]|[a-z][.)]|[•*\-►▪·])\s+\D').hasMatch(l) ||
+        !_digitRe.hasMatch(l)) {
+      end--;
+    } else {
+      break;
+    }
+  }
+  return end;
+}
+
+/// The paid date of a receipt that labels none: the one date printed in
+/// the weeks before the mail that no label gives another meaning (a
+/// start, an issue, a due date). Null when there is none or more than one.
+CalDate? _solePastDate(List<_Date> dates, CalDate? received) {
+  if (received == null) return null;
+  final found = <CalDate>{};
+  for (final d in dates) {
+    if (d.rangeStart || d.rangeEnd) continue;
+    final age = received.daysSince(d.date);
+    if (age < 0 || age > 60) continue;
+    if (RegExp(
+      r'start|commenc|inception|risk|effective|issue|generat|print|birth|\bdob\b|\bdue\b|expir|renew|valid|'
+      r'till|until|upto|maturity|period|from|\bto\s*$|admission|admitted|discharge|claim|loss|accident|'
+      r'statement|letter|sent|joining|enrol|registration|proposal|request|next',
+    ).hasMatch('${d.label} ${d.clause}')) {
+      continue;
+    }
+    found.add(d.date);
+  }
+  return found.length == 1 ? found.single : null;
+}
+
+// ---- amounts in words (#647) ----------------------------------------------------
+
+const _wordValues = {
+  'zero': 0, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, //
+  'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11,
+  'twelve': 12, 'thirteen': 13, 'fourteen': 14, 'fifteen': 15,
+  'sixteen': 16, 'seventeen': 17, 'eighteen': 18, 'nineteen': 19,
+  'twenty': 20, 'thirty': 30, 'forty': 40, 'fourty': 40, 'fifty': 50,
+  'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90,
+};
+const _wordScales = {
+  'hundred': 100,
+  'thousand': 1000,
+  'lakh': 100000,
+  'lakhs': 100000,
+  'lac': 100000,
+  'lacs': 100000,
+  'million': 1000000,
+  'crore': 10000000,
+  'crores': 10000000,
+};
+
+final _numberWordRe = () {
+  final w = [..._wordValues.keys, ..._wordScales.keys].join('|');
+  return RegExp(
+    '\\b(?:$w)(?:(?:[\\s\\-,]+|\\s+and\\s+)(?:$w))*\\b',
+    caseSensitive: false,
+  );
+}();
+
+/// The whole number a run of number words spells ("Forty Four Thousand
+/// Eleven", "One Lakh Thirteen Thousand Seven Hundred Eighty Nine").
+int? _wordsValue(String run) {
+  var total = 0;
+  var current = 0;
+  var any = false;
+  for (final w in run.toLowerCase().split(RegExp(r'[\s\-,]+'))) {
+    if (w.isEmpty || w == 'and') continue;
+    final v = _wordValues[w];
+    if (v != null) {
+      current += v;
+      any = true;
+      continue;
+    }
+    final sc = _wordScales[w];
+    if (sc == null) return null;
+    any = true;
+    if (sc == 100) {
+      current = (current == 0 ? 1 : current) * 100;
+    } else {
+      total += (current == 0 ? 1 : current) * sc;
+      current = 0;
+    }
+  }
+  return any ? total + current : null;
+}
+
+/// Amounts written in words on [line]: "(Rupees Forty Four Thousand Eleven
+/// only)", "UAE Dirhams Five Thousand Twelve and Fils Seventy Three Only",
+/// "Nine Hundred Eighty Eight Dirhams and 81/100". Each needs a currency
+/// word next to it; paise and fils are read too. Minor units.
+List<({int start, int end, int minor, String currency})> _wordAmounts(
+  String line,
+) {
+  final out = <({int start, int end, int minor, String currency})>[];
+  final runs = _numberWordRe.allMatches(line).toList();
+  for (var k = 0; k < runs.length; k++) {
+    final m = runs[k];
+    final run = m.group(0)!;
+    final words = run.split(RegExp(r'[\s\-,]+')).where((w) => w.isNotEmpty);
+    // "one" alone ("one policy") is no amount.
+    if (words.length < 2 &&
+        !_wordScales.containsKey(run.toLowerCase().trim())) {
+      continue;
+    }
+    final before = line.substring(0, m.start).toLowerCase();
+    final cb = RegExp(
+      r'(rupees|\brs\.?|\binr|uae dirhams?|dirhams?|\baed|\bdhs?\.?)\s*(only\s*)?$',
+    ).firstMatch(before);
+    var end = m.end;
+    var rest = line.substring(end).toLowerCase();
+    final ca = cb == null
+        ? RegExp(r'^\s*(rupees|uae dirhams?|dirhams?)\b').firstMatch(rest)
+        : null;
+    if (cb == null && ca == null) continue;
+    final cur = _isoOf(
+      (cb?.group(1) ?? ca!.group(1))!.replaceFirst(RegExp(r'^uae\s+'), ''),
+    );
+    if (cur != 'INR' && cur != 'AED') continue;
+    if (ca != null) {
+      end += ca.end;
+      rest = line.substring(end).toLowerCase();
+    }
+    final whole = _wordsValue(run);
+    if (whole == null || whole == 0) continue;
+    var fraction = 0;
+    // "and Paise Fifty", "and fils seventy three", "and 81/100".
+    final fr = RegExp(r'^\s*(and\s+)?(paise|fils)\s+').firstMatch(rest);
+    if (fr != null &&
+        k + 1 < runs.length &&
+        runs[k + 1].start == end + fr.end) {
+      fraction = _wordsValue(runs[k + 1].group(0)!) ?? 0;
+      end = runs[k + 1].end;
+      k++;
+    } else {
+      final fx = RegExp(r'^\s*and\s+(\d{1,2})\s*/\s*100\b').firstMatch(rest);
+      if (fx != null) {
+        fraction = int.parse(fx.group(1)!);
+        end += fx.end;
+      }
+    }
+    if (fraction > 99) continue;
+    out.add((
+      start: m.start,
+      end: end,
+      minor: whole * 100 + fraction,
+      currency: cur!,
+    ));
+  }
+  return out;
 }
