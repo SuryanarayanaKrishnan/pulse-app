@@ -25,6 +25,15 @@ class FixedEntitlementService implements EntitlementService {
     plan = Plan.free;
     return _now;
   }
+
+  @override
+  Future<Entitlement> restore() async => _now;
+
+  @override
+  Future<List<PlusOffer>> offers() async => plusOffers;
+
+  @override
+  Stream<Entitlement> get changes => const Stream.empty();
 }
 
 /// The override that puts a test on Plus: every Gmail part is read.
