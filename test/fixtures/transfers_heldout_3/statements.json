@@ -1,0 +1,1056 @@
+{
+ "cases": [
+  {
+   "id": "b3_statement_inr_icici_savings",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "ICICI Bank Limited\nStatement of Transactions in Savings Account XXXXXXXX8642 in INR for the period November 01, 2026 - November 30, 2026\nMs. NIVEDITA SESHADRI\nS No.  Value Date  Transaction Date  Cheque Number  Transaction Remarks                         Withdrawal Amount (INR)  Deposit Amount (INR)  Balance (INR)\n       B/F                                                                                                   24,310.55\n1      02/11/2026  02/11/2026        -              UPI/630622871904/groceries/                         1,842.00                           22,468.55\n                                               thendral.mart@okicici\n2      05/11/2026  05/11/2026        -              NEFT-HDFCH26309771204-NIVEDITA SESHADRI-                           1,40,000.00       1,62,468.55\n                                               SELF-50100XXXX3157-HDFC0000082\n3      06/11/2026  06/11/2026        -              BIL/INFT/EKX8810274/Flat maint/                     6,350.00                         1,56,118.55\n                                               LAKEFRONT RESIDENTS A\n4      14/11/2026  14/11/2026        -              BIL/ONL/000914772031/ICICI Bank                     9,317.45                         1,46,801.10\n                                               /43150XXXXXXX2007\n5      20/11/2026  20/11/2026        -              ACH/TARANGMF/ICIC7021904260018                      7,500.00                         1,39,301.10\n6      27/11/2026  27/11/2026        -              MMT/IMPS/633118204975/NA/                          55,000.00                           84,301.10\n                                               NIVEDITA SESH/STATE BANK OF I\n7      30/11/2026  30/11/2026        -              Int.Pd:01-09-2026 to 30-11-2026                                         412.00         84,713.10\nPage 1 of 1\nClosing balance as on November 30, 2026: INR 84,713.10",
+   "expect": {
+    "currency": "INR",
+    "last4": "8642",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-02",
+      "amount_minor": 184200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-05",
+      "amount_minor": 14000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-06",
+      "amount_minor": 635000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 931745,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 750000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-27",
+      "amount_minor": 5500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 41200,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_sbi_savings",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Account Statement\nAccount Name       : Ms. NIVEDITA SESHADRI\nAccount Number     : 00000040XX317206\nCurrency           : INR\nAccount Statement from 1 Nov 2026 to 30 Nov 2026\nBalance as on 1 Nov 2026 : 25,715.32\nTxn Date     Value Date   Description                                 Ref No./Cheque No.          Debit          Credit         Balance\n7 Nov 2026   7 Nov 2026   TO TRANSFER-                                TRANSFER TO 489716         1,260.00                      24,455.32\n                          UPI/DR/631177402936/SELVI MO/HDFC/selvimob/Pay-\n9 Nov 2026   9 Nov 2026   BY TRANSFER-                                TRANSFER FROM 31996                      62,400.00       86,855.32\n                          NEFT*HDFC0000240*HDFCN52026110944718*MISTLETOE L-\n12 Nov 2026  12 Nov 2026  ATM WDL-                                                               5,000.00                      81,855.32\n                          ATM CASH 8841 SP ANNA NAGAR CHENNAI-\n18 Nov 2026  18 Nov 2026  by debit card-OTHPOS632204417790AKSHARA BOOK-                            2,870.00                      78,985.32\n25 Nov 2026  25 Nov 2026  BY TRANSFER-                                MAB000119284603                          58,000.00     1,36,985.32\n                          INB IMPS632907715844/NIVEDITA SESH/XX642/-\n27 Nov 2026  27 Nov 2026  CHEQUE WDL-                                 004518                    36,000.00                    1,00,985.32\n                          CHEQUE TRANSFER TO 60218\n**This is a computer generated statement and does not require a signature.",
+   "expect": {
+    "currency": "INR",
+    "last4": "7206",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-07",
+      "amount_minor": 126000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 6240000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-12",
+      "amount_minor": 500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 287000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-25",
+      "amount_minor": 5800000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-27",
+      "amount_minor": 3600000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_axis_nre",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "AXIS BANK\nStatement of Axis Account No : 9240XXXXXXX9035 for the period (From : 01-11-2026 To : 30-11-2026)\nScheme : NRE SAVINGS   Currency : INR\nTran Date   Chq No   Particulars                                               Debit          Credit         Balance   Init.Br\n                     OPENING BALANCE                                                         11078.55\n10-11-2026           IMPS/P2A/631418260914/NIVEDITA S/ICIC/SELF            9999.00                         1079.55   248\n11-11-2026           INWARD REM/FIRC2631500417/AED 12600.00/                             300762.00       301841.55   248\n                     NIVEDITA SESHADRI\n13-11-2026           NEFT/MB/AXOMB31710448261/NIVEDITA SESHADRI/         210000.00                        91841.55   248\n                     CANARA BANK\n16-11-2026  118203   TO SELF CHQ PAID                                     15000.00                        76841.55   248\n21-11-2026           UPI/P2M/632566019938/ARAM ORGANICS/                   1376.25                        75465.30   248\n                     YES BANK/UPI\n30-11-2026           SB:9240XXXXXXX9035:Int.Pd:01-11 to 30-11                               251.00        75716.30   248\n                     TRANSACTION TOTAL                     236375.25       301013.00\n                     CLOSING BALANCE                                                         75716.30\n++++ End of Statement ++++",
+   "expect": {
+    "currency": "INR",
+    "last4": "9035",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-10",
+      "amount_minor": 999900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-11",
+      "amount_minor": 30076200,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 21000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-16",
+      "amount_minor": 1500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-21",
+      "amount_minor": 137625,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 25100,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_kotak_signed_two_pages",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Kotak Mahindra Bank Ltd.\nAccount Statement 01 Nov 2026 - 30 Nov 2026\nNIVEDITA SESHADRI\nAccount No. XXXXXX4480   Savings - Edge\n#   Date         Description                                   Chq/Ref. No.        Withdrawal (Dr.)/Deposit (Cr.)     Balance\n-   -            Opening Balance                                                                      3,170.45\n1   03 Nov 2026  UPI/harini.dance/630710945528/fees            UPI-630710945528             +4,500.00        7,670.45\n2   07 Nov 2026  NEFT AXOMB31190775823 NIVEDITA SESHADRI       NEFTINW-0881940276          +68,000.00       75,670.45\n                 AXIS BANK LTD\n3   12 Nov 2026  UPI/SARAVANA ELECTR/631677109842/Payment      UPI-631677109842             -3,300.00       72,370.45\n4   15 Nov 2026  IB BILLPAY DR-KOTAK CARD XX3372               IB-7710452819               -11,248.60       61,121.85\nStatement generated on 03 Dec 2026                                      Page 1 of 2\nKotak Mahindra Bank Ltd.\n#   Date         Description                                   Chq/Ref. No.        Withdrawal (Dr.)/Deposit (Cr.)     Balance\n5   19 Nov 2026  MB:SENT TO NIVEDITA SESHADRI                  KKBKH26323770418            -40,000.00       21,121.85\n                 IDFC FIRST XX7719\n6   24 Nov 2026  ATM/CASH WDL/VELACHERY MAIN RD                632810073355                 -4,000.00       17,121.85\n7   30 Nov 2026  Chrg: SMS Alerts Q3                                                           -17.70       17,104.15\nAccount Summary\nOpening Balance 3,170.45  Total Withdrawal (Dr) 58,566.30  Total Deposit (Cr) 72,500.00  Closing Balance 17,104.15",
+   "expect": {
+    "currency": "INR",
+    "last4": "4480",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-03",
+      "amount_minor": 450000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-07",
+      "amount_minor": 6800000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-12",
+      "amount_minor": 330000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-15",
+      "amount_minor": 1124860,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 4000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-24",
+      "amount_minor": 400000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 1770,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_federal_nre",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "FEDERAL BANK\nSTATEMENT OF ACCOUNT\nName : NIVEDITA SESHADRI\nA/c No : XXXXXXXXXX1263   Scheme : NRE SB   Currency : INR\nPeriod : 01-11-2026 to 30-11-2026\nDate        Value Date  Particulars                                      Tran Type   Withdrawals      Deposits         Balance  DR/CR\n                        Opening Balance                                                                       11,736.45  CR\n12-11-2026  12-11-2026  IRM/TT/FBLIRM2631600284/AED 3400                 TFR                           80,954.00       92,690.45  CR\n                        NIVEDITA SESHADRI\n13-11-2026  13-11-2026  NEFT OUT/FDRLN26317048832/                       TFR            35,500.00                      57,190.45  CR\n                        PNB/NIVEDITA SESHADRI SELF\n16-11-2026  16-11-2026  IRM/TT/FBLIRM2632000719/AED 5000                 TFR                         1,19,075.00     1,76,265.45  CR\n17-11-2026  17-11-2026  IMPS/632111470658/SIBL/NIVEDITA SESHADRI         TFR            45,000.00                    1,31,265.45  CR\n20-11-2026  20-11-2026  CREDIT CARD PYMT HDFC XX6610 BBPS                TFR            21,466.00                    1,09,799.45  CR\n28-11-2026  28-11-2026  UPIOUT/633270914466/neelam.florist@okaxis        TFR               899.00                    1,08,900.45  CR\nGRAND TOTAL                                                                           1,02,865.00    2,00,029.00\n**END OF STATEMENT**",
+   "expect": {
+    "currency": "INR",
+    "last4": "1263",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-12",
+      "amount_minor": 8095400,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 3550000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-16",
+      "amount_minor": 11907500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 4500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 2146600,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-28",
+      "amount_minor": 89900,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_pnb_newest_first",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "PUNJAB NATIONAL BANK\nAccount Statement for Account Number XXXXXXXXXXXX8391\nStatement Period : 01/11/2026 to 30/11/2026\nCustomer Name NIVEDITA SESHADRI\nTransaction Date | Cheque Number | Withdrawal | Deposit | Balance | Narration\n30/11/2026 |  | 17.70 |  | 12,341.20 Cr. | SMS CHRG FOR:01-09-2026to30-11-2026\n28/11/2026 | 000391 | 3,000.00 |  | 12,358.90 Cr. | SELF WITHDRAWAL\n26/11/2026 |  |  | 2,200.00 | 15,358.90 Cr. | UPI/CR/633070124581/GOPIKA V/SBIN\n22/11/2026 |  | 1,164.00 |  | 13,158.90 Cr. | POS/SARADHA STORES/CHENNAI/632644198302\n19/11/2026 |  | 27,500.00 |  | 14,322.90 Cr. | IMPS-OUT/632310664809/UBIN0/XX7034\n13/11/2026 |  |  | 35,500.00 | 41,822.90 Cr. | NEFT_IN:null//FDRLN26317048832/NIVEDITA SESHADRI\nOpening balance on 01/11/2026 6,322.90 Cr.\nClosing balance on 30/11/2026 12,341.20 Cr.",
+   "expect": {
+    "currency": "INR",
+    "last4": "8391",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-13",
+      "amount_minor": 3550000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 2750000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-22",
+      "amount_minor": 116400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 220000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-28",
+      "amount_minor": 300000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 1770,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_canara_stacked_lines",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Canara Bank\nStatement for A/c XXXXXXXXX4245 between 01-Nov-2026 and 30-Nov-2026\nCustomer Name NIVEDITA SESHADRI   IFSC Code CNRB0000611\nOpening Balance Rs. 7,644.90\nClosing Balance Rs. 13,095.55\nDate Particulars Deposits Withdrawals Balance\nUPI/DR/631040772915/KALYANI S/KVBL/\n06-11-2026 kalyanistat@ybl/UPI\nChq: 520.00 7,124.90\nNEFT CR-UTIB0000248-NIVEDITA SESHADRI-\n14-11-2026 AXOMB31710448261\nChq: 2,10,000.00 2,17,124.90\nRTGS DR-ICIC0000393-MARUTAM INTERIORS-\n18-11-2026 ANNA NAGAR-CNRBR52026111800744120\nChq: 2,05,000.00 12,124.90\nIMPS-CR/632519008427/LEELA K/\n21-11-2026 IOBA/rent share\nChq: 9,250.00 21,374.90\npage 1\nDate Particulars Deposits Withdrawals Balance\n25-11-2026 INSTALMENT GOLD LOAN 77120\nChq: 8,412.35 12,962.55\n30-11-2026 SBINT 01-08-2026 TO 31-10-2026\nChq: 133.00 13,095.55\npage 2",
+   "expect": {
+    "currency": "INR",
+    "last4": "4245",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-06",
+      "amount_minor": 52000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 21000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 20500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-21",
+      "amount_minor": 925000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-25",
+      "amount_minor": 841235,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 13300,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_idfc_savings",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "IDFC FIRST Bank\nSTATEMENT OF ACCOUNT\nCUSTOMER NAME : NIVEDITA SESHADRI\nACCOUNT NO : XXXXXXX7719\nSTATEMENT PERIOD : 01-NOV-2026 TO 30-NOV-2026\nOpening Balance      Total Debit      Total Credit      Closing Balance\n6,109.36      39,105.50      1,26,568.42      93,572.28\nTransaction Date  Value Date    Particulars                                   Cheque No.   Debit        Credit       Balance\n13-NOV-2026       13-NOV-2026   NEFT/HDFCN52026111367205/NIVEDITA                                        85,000.00     91,109.36\n                                SESHADRI/SELF\n14-NOV-2026       14-NOV-2026   UPI/DR/631833940275/TANGEDCO/                                6,275.50                  84,833.86\n                                ICICI/tnebonline\n18-NOV-2026       18-NOV-2026   NACH/VELAN HOUSING FINANCE/EMI 041                          28,640.00                  56,193.86\n19-NOV-2026       19-NOV-2026   NEFT/KKBKH26323770418/NIVEDITA SESHADRI                                  40,000.00     96,193.86\n24-NOV-2026       24-NOV-2026   DEBIT CARD/POS/MARUDHAM FASHIONS CHENNAI                     4,190.00                  92,003.86\n28-NOV-2026       28-NOV-2026   UPI/CR/633202876619/MEENAL P/AXIS/lunch                                   1,250.00     93,253.86\n30-NOV-2026       30-NOV-2026   MONTHLY SAVINGS INTEREST CREDIT                                             318.42     93,572.28\nREGISTERED OFFICE: KRM Tower, 7th Floor, Chennai",
+   "expect": {
+    "currency": "INR",
+    "last4": "7719",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-13",
+      "amount_minor": 8500000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 627550,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 2864000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 4000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-24",
+      "amount_minor": 419000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-28",
+      "amount_minor": 125000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 31842,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_union_drcr_brackets",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Union Bank of India\nStatement of Account\nAccount Number  XXXXXXXXXXX7034     Statement Period  01/11/2026 To 30/11/2026\nS.No  Date        Transaction Id  Remarks                                          Amount(Rs.)       Balance(Rs.)\n1     04/11/2026  S40172265       UPIAR/630855217746/DR/SRI VENGA/KVBL/srivenga      610.00 (Dr)      3852.40 (Cr)\n2     19/11/2026  S51820037       IMPSAR/632310664809/PUNB/                       27500.00 (Cr)     31352.40 (Cr)\n                                  NIVEDITA SESHADRI\n3     20/11/2026  S52274190       UPIAR/632418893051/DR/KUMARAN/SBIN/kumaran.m      940.00 (Dr)     30412.40 (Cr)\n4     23/11/2026  S55019243       CASH WITHDRAWAL ATM 6071XX                       6000.00 (Dr)     24412.40 (Cr)\n5     26/11/2026  S58316602       IMPSAR/633014477809/PUNB/                       18750.00 (Cr)     43162.40 (Cr)\n                                  NIVEDITA SESHADRI\n6     29/11/2026  S60448815       NACH/SURAKSHA LIFE/71XXXX209                     4412.00 (Dr)     38750.40 (Cr)\nOpening Balance : 4462.40 (Cr)   Closing Balance : 38750.40 (Cr)\nhttps://www.unionbankofindia.bank.in",
+   "expect": {
+    "currency": "INR",
+    "last4": "7034",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-04",
+      "amount_minor": 61000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 2750000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 94000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-23",
+      "amount_minor": 600000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 1875000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-29",
+      "amount_minor": 441200,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_indusind_type_column",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "IndusInd Bank\nAccount Statement\nName: NIVEDITA SESHADRI\nAccount No.: XXXXXXXX5508\nFrom 01-Nov-2026 To 30-Nov-2026\nBank Reference    Value Date   Transaction Date & Time  Type    Payment Narration            Debit       Credit     Available Balance\nS72204918         08-Nov-2026  08-Nov-2026 16:12:55    Credit  UPI/631260047715/CR/                      12,380.00     35,255.06\n                                                                 ANJALI SURESH/HDFC\nFTT26320118       16-Nov-2026  16-Nov-2026 16:12:55    Credit  INW REMIT AED 4000                        95,520.00   1,30,775.06\n                                                                 NIVEDITA SESHADRI DIB\nS77310864         17-Nov-2026  17-Nov-2026 09:41:07    Debit   NEFT/INDBN17114420937/        90,000.00                 40,775.06\n                                                                 NIVEDITA SESHADRI/IDIB\nS78110329         18-Nov-2026  18-Nov-2026 16:12:55    Debit   UPI/632209917364/DR/           1,845.00                 38,930.06\n                                                                 BOOKMYSEAT/ICIC\nS83005571         26-Nov-2026  26-Nov-2026 16:12:55    Debit   CC PAYMENT XX8129              7,950.40                 30,979.66\nOpening Balance: 22,875.06\nClosing Balance: 30,979.66\nThis is a system generated statement",
+   "expect": {
+    "currency": "INR",
+    "last4": "5508",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-08",
+      "amount_minor": 1238000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-16",
+      "amount_minor": 9552000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 9000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 184500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 795040,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_sbicard_d_c_marks",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "SBI Card\nCREDIT CARD MONTHLY STATEMENT\nNIVEDITA SESHADRI\nCredit Card Number  XXXX XXXX XXXX 9384\nStatement Date  22 Nov 2026    Payment Due Date  12 Dec 2026\n*Total Amount Due ( ₹ )   14,318.00\n**Minimum Amount Due ( ₹ )   716.00\nACCOUNT SUMMARY\nPrevious Balance   Payments, Reversals & other Credits   Purchases & Other Debits   Fee, Taxes & Interest   Total Outstanding\n8,642.15   9,743.55   15,419.40   0.00   14,318.00\nDate        Transaction Details                                Amount ( ₹ )\nTRANSACTIONS FOR NIVEDITA SESHADRI\n26 Oct 26   THENDRAL SUPERMARKET CHENNAI IN                  3,127.40 D\n02 Nov 26   PAYMENT RECEIVED 000PP016306BBPSAAB40221         8,642.15 C\n06 Nov 26   YATRIK HOLIDAYS GURGAON IN                       9,480.00 D\n11 Nov 26   MALLIGAI BEAUTY RETAIL MUMBAI IN                 1,612.00 D\n15 Nov 26   MALLIGAI BEAUTY RETAIL MUMBAI IN                 1,100.40 C\n19 Nov 26   FUEL SURCHARGE WAIVER EXCL TAX                   1.00 C\n20 Nov 26   GANESH AUTO FUELS CHENNAI IN                     1,200.00 D\n(C=Credit; D=Debit; EN=Encash; FP=Flexipay)",
+   "expect": {
+    "currency": "INR",
+    "last4": "9384",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-26",
+      "amount_minor": 312740,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-02",
+      "amount_minor": 864215,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-06",
+      "amount_minor": 948000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-11",
+      "amount_minor": 161200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-15",
+      "amount_minor": 110040,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 100,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 120000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_inr_icici_card",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "ICICI Bank\nCREDIT CARD STATEMENT\nMs. NIVEDITA SESHADRI\nSTATEMENT DATE  November 27, 2026\nPAYMENT DUE DATE  December 15, 2026\n4315XXXXXXXX2007\nDate         SerNo.        Transaction Details                          Reward Points   Intl.# amount   Amount (in₹)\n30/10/2026   12880417330   KATHAI AUDIO MUMBAI IN                          10                   1,099.00\n04/11/2026   12880424523   RAILSEVA WEB NEW DELHI IN                       51                   5,140.20\n14/11/2026   12880431716   BBPS Payment received                                                9,317.45 CR\n17/11/2026   12880438909   MIRROR ROOM SALON CHENNAI IN                    26                   2,697.00\n22/11/2026   12880446102   PAGODA NOODLE HOUSE CHENNAI IN                  15                   1,560.00\n25/11/2026   12880453295   VOLTNEST RETAIL CHENNAI IN                      32                   3,240.00\nSTATEMENT SUMMARY\nPrevious Balance     Purchases / Charges     Cash Advances     Payments / Credits     Total Amount due\n₹9,317.45     ₹13,736.20     ₹0.00     ₹9,317.45     ₹13,736.20",
+   "expect": {
+    "currency": "INR",
+    "last4": "2007",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-30",
+      "amount_minor": 109900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-04",
+      "amount_minor": 514020,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 931745,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 269700,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-22",
+      "amount_minor": 156000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-25",
+      "amount_minor": 324000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_fab_current",
+   "source": "statement_aed",
+   "bank": "fab",
+   "text": "First Abu Dhabi Bank P.J.S.C.\nAccount Statement\nAccount Name NIVEDITA SESHADRI\nAccount number XXXXXXXXXXXX7318\nCurrency AED\nStatement from 01/11/2026 to 30/11/2026\nDATE          VALUE DATE    DESCRIPTION                                             DEBIT          CREDIT         BALANCE\n                            Opening Balance                                                               11,511.20\n10 Nov 2026   10 Nov 2026   INWARD IPP FT26314KQ7YV                                         3,200.00      14,711.20\n                            NIVEDITA SESHADRI ADCB\n16 Nov 2026   16 Nov 2026   OUTWARD REMITTANCE                               8,450.00                      6,261.20\n                            INR 201,617.00 FEDERAL BANK\n18 Nov 2026   18 Nov 2026   ATM CASH WDL MUSSAFAH 21:55                        700.00                      5,561.20\n23 Nov 2026   23 Nov 2026   CHEQUE DEPOSIT 000063                                          12,500.00      18,061.20\n24 Nov 2026   24 Nov 2026   CC PAYMENT 5XXXXXXXXXXX5923                      1,480.25                     16,580.95\n27 Nov 2026   27 Nov 2026   POS SAFFRON GRILL DUBAI AE                         118.50                     16,462.45\n                            CARD XXXX6641\n30 Nov 2026   30 Nov 2026   MONTHLY ACCOUNT FEE INCL VAT                        26.25                     16,436.20\n                            Closing Balance                                                               16,436.20\nKindly examine this statement and notify us of any errors within 30 days",
+   "expect": {
+    "currency": "AED",
+    "last4": "7318",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-10",
+      "amount_minor": 320000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-16",
+      "amount_minor": 845000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 70000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-23",
+      "amount_minor": 1250000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-24",
+      "amount_minor": 148025,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-27",
+      "amount_minor": 11850,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 2625,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_adcb_pipes",
+   "source": "statement_aed",
+   "bank": "adcb",
+   "text": "Abu Dhabi Commercial Bank PJSC\nCONSOLIDATED STATEMENT\nMS NIVEDITA SESHADRI\nAccount Number: XXXXXXXXX450920\nAccount Type: Current Account - AED\nPeriod: 01-Nov-2026 To 30-Nov-2026\nPosting Date | Value Date | Description | Ref/Cheque No | Debit Amount | Credit Amount | Balance\n01-Nov-2026 | | Balance brought forward | | | | 14,606.88\n10-Nov-2026 | 10-Nov-2026 | IPI TRF TO NIVEDITA SESHADRI FAB | FT26314KQ7YV | 3,200.00 | - | 11,406.88\n11-Nov-2026 | 11-Nov-2026 | INWARD TT DESERT LOOM TRADING LLC | IT2631500817 | - | 7,345.00 | 18,751.88\n13-Nov-2026 | 13-Nov-2026 | POS PURCHASE AL RUWAIS HYPERMART AE |  | 142.90 | - | 18,608.98\n14-Nov-2026 | 14-Nov-2026 | ATM CASH WITHDRAWAL CORNICHE BRANCH 2 |  | 2,000.00 | - | 16,608.98\n25-Nov-2026 | 25-Nov-2026 | SALARY NOV 2026 PALMYRA DESIGN STUDIO | SAL26329 | - | 14,975.00 | 31,583.98\n26-Nov-2026 | 26-Nov-2026 | REMITTANCE INR HDFC BANK 3157 | RM26330MB4410 | 9,200.00 | - | 22,383.98\nTotal | | | | 14,542.90 | 22,320.00 |\nADCB is licensed by the Central Bank of the UAE",
+   "expect": {
+    "currency": "AED",
+    "last4": "0920",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-10",
+      "amount_minor": 320000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-11",
+      "amount_minor": 734500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-13",
+      "amount_minor": 14290,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 200000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-25",
+      "amount_minor": 1497500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 920000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_mashreq_neo_signed",
+   "source": "statement_aed",
+   "bank": "mashreq",
+   "text": "mashreq\nStatement of Account\nNIVEDITA SESHADRI\nNEO Savings Account No. XXXXXXXX5046    AED\n01 November 2026 - 30 November 2026\nDate        Transaction                                                  Amount (AED)      Balance (AED)\n01 Nov 26   Opening balance                                                           13,069.05\n14 Nov 26   INTL TRF MQ26111480552 STATE BANK OF INDIA                      -2,850.00          10,219.05\n19 Nov 26   CARD PURCHASE GULF GADGETS DUBAI 18-11-2026                       -212.00          10,007.05\n20 Nov 26   INTL TRF MQ26112077103 STATE BANK OF INDIA                      -6,275.00           3,732.05\n            NIVEDITA SESHADRI INR 149,407.75 @23.81\n21 Nov 26   AANI RECEIVED FAISAL M K                                         1,120.00           4,852.05\n27 Nov 26   CREDIT CARD SETTLEMENT 6488                                       -905.55           3,946.50\n30 Nov 26   INTEREST EARNED                                                      9.36           3,955.86\n30 Nov 26   Closing balance                                                            3,955.86\nPage 1 of 1",
+   "expect": {
+    "currency": "AED",
+    "last4": "5046",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-14",
+      "amount_minor": 285000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 21200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 627500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-21",
+      "amount_minor": 112000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-27",
+      "amount_minor": 90555,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 936,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_dib_savings",
+   "source": "statement_aed",
+   "bank": "dib",
+   "text": "Dubai Islamic Bank\nACCOUNT STATEMENT\nCustomer: NIVEDITA SESHADRI\nAccount No: XXXXXXXXXXX3391   Al Islami Savings Account   AED\nStatement Period: 01/11/2026 - 30/11/2026\nDate        Description                                        Debit         Credit        Balance\n            BALANCE B/F                                                             3,190.37 CR\n05/11/2026  WPS SALARY                                                    8,900.00  12,090.37 CR\n            PEARL QUILL PUBLISHING FZE\n16/11/2026  INTL TRF INR NIVEDITA SESHADRI INDUSIND          4,015.00                8,075.37 CR\n            INCL CHARGES AED 15\n19/11/2026  DEBIT CARD GULF PETAL FLOWERS SHARJAH              181.60                7,893.77 CR\n22/11/2026  TRF VIA UAEFTS RAKBANK                           5,560.00                2,333.77 CR\n            NIVEDITA SESHADRI\n28/11/2026  CASH DEPOSIT DEIRA BRANCH                                     1,800.00   4,133.77 CR\n30/11/2026  PROFIT PAID NOV 2026                                             38.92   4,172.69 CR\n            BALANCE C/F                                                             4,172.69 CR",
+   "expect": {
+    "currency": "AED",
+    "last4": "3391",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-05",
+      "amount_minor": 890000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-16",
+      "amount_minor": 401500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-19",
+      "amount_minor": 18160,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-22",
+      "amount_minor": 556000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-28",
+      "amount_minor": 180000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 3892,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_rak_two_pages_carried_forward",
+   "source": "statement_aed",
+   "bank": "rakbank",
+   "text": "RAKBANK\ne-Statement of Account\nMs NIVEDITA SESHADRI\nAccount Number : XXXXXXXXX2254\nAccount Currency : AED\nFrom : 01-NOV-2026   To : 30-NOV-2026\nDate         Description                                    Cheque No.    Withdrawal       Deposit         Balance\n             Balance Brought Forward                                                               13,131.30Cr\n09-NOV-2026  CHQ PAID GREENWOOD NURSERY FZE                 100018      3,100.00                   10,031.30Cr\n17-NOV-2026  UAEFTS OUTWARD CBD NIVEDITA SESHADRI                       5,201.05                    4,830.25Cr\n             FEE 1.05 INCL\n18-NOV-2026  RAKMONEYTRANSFER RMT8817704256                             3,200.00                    1,630.25Cr\n             KOTAK MAHINDRA BANK INDIA\n             Balance Carried Forward                                                                1,630.25Cr\nThe National Bank of Ras Al Khaimah (P.S.C.)     Page 1 / 2\nDate         Description                                    Cheque No.    Withdrawal       Deposit         Balance\n             Balance Brought Forward                                                                1,630.25Cr\n23-NOV-2026  UAEFTS INWARD DIB NIVEDITA SESHADRI                                      5,560.00      7,190.25Cr\n28-NOV-2026  RAKMONEYTRANSFER RMT8820461973                             4,000.00                    3,190.25Cr\n             AXIS BANK INDIA\n29-NOV-2026  POS NEST AND TIMBER DUBAI                                    449.10                    2,741.15Cr\n30-NOV-2026  FALL BELOW FEE                                                26.25                    2,714.90Cr\n             Closing Balance                                                                        2,714.90Cr\nPage 2 / 2",
+   "expect": {
+    "currency": "AED",
+    "last4": "2254",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-09",
+      "amount_minor": 310000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 520105,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-18",
+      "amount_minor": 320000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-23",
+      "amount_minor": 556000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-28",
+      "amount_minor": 400000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-29",
+      "amount_minor": 44910,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 2625,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_cbd_dr_cr_column",
+   "source": "statement_aed",
+   "bank": "cbd",
+   "text": "Commercial Bank of Dubai\nStatement of Account\nNIVEDITA SESHADRI\nA/C NO XXXXXX9102   CCY AED   01/11/2026 TO 30/11/2026\nTRN DATE    PARTICULARS                                   AMOUNT  DR/CR          BALANCE\n01/11/2026  OPENING BALANCE                                                   4,684.09\n17/11/2026  INWARD UAEFTS RAKBANK                       5,200.00  CR          9,884.09\n20/11/2026  SWITCH CASH WDL                             1,500.00  DR          8,384.09\n            CBD ATM AL QUOZ\n24/11/2026  AANI TO IMRAN QADRI                           275.00  DR          8,109.09\n29/11/2026  ETISALAT BILL PAYMENT MOBILE APP            1,087.20  DR          7,021.89\n30/11/2026  TRF FROM XXXXXX0471 OWN ACCOUNT             9,300.00  CR         16,321.89\n30/11/2026  REMIT INR INDIA                             7,750.00  DR          8,571.89\n            FEDERAL BANK NIVEDITA SESHADRI\n30/11/2026  CLOSING BALANCE                                                   8,571.89\nDEBITS 10,612.20   CREDITS 14,500.00",
+   "expect": {
+    "currency": "AED",
+    "last4": "9102",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-17",
+      "amount_minor": 520000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-20",
+      "amount_minor": 150000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-24",
+      "amount_minor": 27500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-29",
+      "amount_minor": 108720,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 930000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 775000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_hsbc_date_once_per_day",
+   "source": "statement_aed",
+   "bank": "hsbc",
+   "text": "HSBC Bank Middle East Limited\nYour Statement\nNIVEDITA SESHADRI\nAccount number XXXXXXXX7740\n2 November to 1 December 2026\nDate        Payment type and details                      Paid out        Paid in         Balance\n02 Nov 26   BALANCE BROUGHT FORWARD                                                     2,640.75\n03 Nov 26   TFR ONLINE                                      400.00                      2,240.75\n            NIVEDITA SESHADRI CBD\n26 Nov 26   CR SALARY                                                  18,750.00\n            NORTHLIGHT ADVISORY DMCC\n            DD HSBC CARD 3064                             2,208.00                     18,782.75\n28 Nov 26   VIS PAGE AND VINYL STORE                        399.00                     18,383.75\n            DUBAI\n01 Dec 26   TFR GLOBAL MONEY TRANSFER                    15,000.00                      3,383.75\n            HDFC BANK INDIA NIVEDITA SESHADRI\n01 Dec 26   BALANCE CARRIED FORWARD                                                     3,383.75\nAccount Summary\nOpening Balance 2,640.75\nPayments In 18,750.00\nPayments Out 18,007.00\nClosing Balance 3,383.75",
+   "expect": {
+    "currency": "AED",
+    "last4": "7740",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-03",
+      "amount_minor": 40000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 1875000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 220800,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-28",
+      "amount_minor": 39900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-12-01",
+      "amount_minor": 1500000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_wio_current",
+   "source": "statement_aed",
+   "bank": null,
+   "text": "Wio Bank PJSC\nAccount statement\nNivedita Seshadri\nPersonal Current account, AED\nAccount number ••••••4407\n1 Nov 2026 – 30 Nov 2026\nOpening balance  3,512.60 AED\nClosing balance  6,703.10 AED\nDate  Ref. number  Description  Amount  Balance\n09/11/2026  P70418822  From NIVEDITA SESHADRI, First Abu Dhabi Bank  +2,375.00  5,887.60\n12/11/2026  P70422129  To Nivedita Seshadri, Federal Bank, INR 80,954.00  -3,400.00  2,487.60\n17/11/2026  P70425436  BEAN LANE CAFE Dubai, card 3318  -47.50  2,440.10\n23/11/2026  P70428743  From USD account 4419, exchange rate 3.6650  +4,398.00  6,838.10\n26/11/2026  P70432050  SOUKBASKET.COM, card 3318  -360.00  6,478.10\n29/11/2026  P70435357  Aani from Reem Haddadin  +225.00  6,703.10\nWio Bank PJSC is licensed by the CBUAE. Page 1 of 1",
+   "expect": {
+    "currency": "AED",
+    "last4": "4407",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-09",
+      "amount_minor": 237500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-12",
+      "amount_minor": 340000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-17",
+      "amount_minor": 4750,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-23",
+      "amount_minor": 439800,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-26",
+      "amount_minor": 36000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-29",
+      "amount_minor": 22500,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_emirates_islamic_compact",
+   "source": "statement_aed",
+   "bank": "eib",
+   "text": "EMIRATES ISLAMIC BANK P.J.S.C\nStatement of Account\nAccount Name: NIVEDITA SESHADRI\nIBAN: AE•• •••• •••• •••• 3617\nAccount No.: 37074XXXX3617    Product: SMART SAVER    Currency: AED\nStatement Period: 01-11-2026 to 30-11-2026\nDate  Description  Debit  Credit  Balance\n01/11/26 BALANCE FORWARD 9,901.30 Cr\n06/11/26 QUICK REMIT CANARA BANK INDIA\nNIVEDITA SESHADRI REF QR2631008812 4,020.00 Dr 5,881.30 Cr\n06/11/26 QUICK REMIT CHARGES 15.00 Dr 5,866.30 Cr\n09/11/26 CREDIT CARD PAYMENT 7782 760.40 Dr 5,105.90 Cr\n12/11/26 ONLINE BANKING TRANSFER FROM HALA MANSOUR 1,950.00 Cr 7,055.90 Cr\n22/11/26 VISA PURCHASE DAILYDOZ MART\nDUBAI AE 94.35 Dr 6,961.55 Cr\n30/11/26 PROFIT CREDIT 12.08 Cr 6,973.63 Cr\n30/11/26 CLOSING BALANCE 6,973.63 Cr\n*** End of Statement ***",
+   "expect": {
+    "currency": "AED",
+    "last4": "3617",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-11-06",
+      "amount_minor": 402000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-06",
+      "amount_minor": 1500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 76040,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-12",
+      "amount_minor": 195000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-22",
+      "amount_minor": 9435,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-30",
+      "amount_minor": 1208,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_enbd_card",
+   "source": "statement_aed",
+   "bank": "enbd",
+   "text": "Emirates NBD\nCREDIT CARD STATEMENT\nMs. NIVEDITA SESHADRI\nCard Number   4XXX XXXX XXXX 1175\nStatement Date   10/11/2026\nPayment Due Date   05/12/2026\nPrevious Balance   2,114.90\nTRANSACTION DATE   POSTING DATE   DESCRIPTION                                     AMOUNT (AED)\nPRIMARY CARD\n14/10/2026         15/10/2026     OLIVE OVEN BAKERY DUBAI ARE                         86.75\n19/10/2026         20/10/2026     DUNEWINGS TRAVEL DUBAI ARE                       1,860.00\n27/10/2026         27/10/2026     PAYMENT RECEIVED - THANK YOU                     2,114.90CR\n01/11/2026         02/11/2026     PADNOTES APP INC SAN FRANCISCO USA USD 14.99        55.84\n04/11/2026         05/11/2026     NORDIK HOME DUBAI ARE                            1,345.86\n07/11/2026         07/11/2026     NORDIK HOME DUBAI ARE REFUND                       160.00CR\nTotal Payment Due   3,188.45\nMinimum Payment Due   159.42",
+   "expect": {
+    "currency": "AED",
+    "last4": "1175",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-14",
+      "amount_minor": 8675,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-19",
+      "amount_minor": 186000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 211490,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-01",
+      "amount_minor": 5584,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-04",
+      "amount_minor": 134586,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-07",
+      "amount_minor": 16000,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_adcb_card_two_pages",
+   "source": "statement_aed",
+   "bank": "adcb",
+   "text": "ADCB\nCredit Card Statement\nNIVEDITA SESHADRI\nCard No. XXXX XXXX XXXX 8306   TouchPoints Titanium\nStatement Date: 15 Nov 2026    Payment Due Date: 10 Dec 2026\nOutstanding balance from last statement 1,730.00\nDate Description Amount in AED\n18/10/2026 LAYLASTYLE.COM DUBAI 478.00\n23/10/2026 ORCHID HOTEL MUSCAT OMN\nOMR 82.500 @ 9.6242 794.00\n29/10/2026 MOBILE APP PAYMENT RECEIVED 1,730.00 CR\n03/11/2026 FIXWELL HARDWARE DUBAI 319.00\nContinued on next page\nADCB Credit Card Statement   Page 2 of 2\nDate Description Amount in AED\n06/11/2026 ORYX ELECTRONICS DUBAI 3,399.00\n09/11/2026 LAYLASTYLE.COM DUBAI REFUND 189.00 CR\n12/11/2026 DAILYDOZ MART DUBAI 441.00\nNew charges 5,431.00\nPayments and credits 1,919.00\nTotal amount due 5,242.00\nMinimum amount due 262.10",
+   "expect": {
+    "currency": "AED",
+    "last4": "8306",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-18",
+      "amount_minor": 47800,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-23",
+      "amount_minor": 79400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-29",
+      "amount_minor": 173000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-03",
+      "amount_minor": 31900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-06",
+      "amount_minor": 339900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-09",
+      "amount_minor": 18900,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-12",
+      "amount_minor": 44100,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b3_statement_aed_scb_card_columns",
+   "source": "statement_aed",
+   "bank": null,
+   "text": "Standard Chartered Bank UAE\nCREDIT CARD e-STATEMENT\nClient Name: NIVEDITA SESHADRI\nCard Number: 5XXX-XXXX-XXXX-2618\nStatement Date: 18 Nov 2026\nTrans Date  Post Date   Description                                     Debit (AED)    Credit (AED)\n                        PREVIOUS BALANCE                                         955.00\n21 OCT 2026 21 OCT 2026 CARDAMOM HOUSE DUBAI AE                             310.00               \n28 OCT 2026 28 OCT 2026 PAYMENT VIA SC MOBILE THANK YOU                                    955.00\n02 NOV 2026 02 NOV 2026 SUMMIT TRAIL SPORTS DUBAI AE                        712.60               \n10 NOV 2026 10 NOV 2026 ROYAL PALM DENTAL CLINIC DUBAI AE                 1,950.00               \n14 NOV 2026 14 NOV 2026 BRIGHTSCREEN DUBAI AE                               503.00               \n                        CURRENT BALANCE                                        3,475.60\nMinimum Amount Due 173.78\nLate payment charge applies if the minimum is not paid by the due date",
+   "expect": {
+    "currency": "AED",
+    "last4": "2618",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-10-21",
+      "amount_minor": 31000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-28",
+      "amount_minor": 95500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-11-02",
+      "amount_minor": 71260,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-10",
+      "amount_minor": 195000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-11-14",
+      "amount_minor": 50300,
+      "direction": "debit"
+     }
+    ]
+   }
+  }
+ ]
+}
