@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 /// Counts the sheets and dialogs open on the root navigator, so floating
@@ -17,6 +18,10 @@ class ModalTracker extends NavigatorObserver {
   /// 0 before the app has made a tracker. The intro scheduler reads it so
   /// no intro opens over a sheet.
   static int get openNow => last?._n ?? 0;
+
+  /// [open] of the app's tracker, or null before there is one: for code
+  /// that waits for a sheet to close (a tab tip held back by one).
+  static ValueListenable<int>? get openCount => last?.open;
 
   /// How many pop-up routes (sheets, dialogs, menus) are open.
   final open = ValueNotifier<int>(0);
