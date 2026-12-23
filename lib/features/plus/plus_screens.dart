@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/entitlement/entitlement.dart';
+import '../../core/entitlement/tier_copy.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart';
@@ -34,18 +35,6 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
       'Ask Pulse',
       'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
     ),
-  ];
-
-  /// What never needs Plus. Said in full, so nobody wonders what gets
-  /// locked later.
-  static const _alwaysFree = [
-    'Budget and your number for today',
-    'Payments from bank texts, Wallet taps and statements',
-    'Cards, due dates and which card to use',
-    'Everyday card combos and welcome bonuses',
-    'Splits with friends',
-    'Gold, funds, property and net worth',
-    'Encrypted backup to a new phone',
   ];
 
   @override
@@ -116,7 +105,7 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
               style: context.tt.titleMedium,
             ),
             const SizedBox(height: Space.sm),
-            for (final f in _alwaysFree)
+            for (final f in kAlwaysFree)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.xs),
                 child: Row(

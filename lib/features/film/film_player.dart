@@ -331,6 +331,7 @@ class FilmScreen extends StatelessWidget {
 
 const _orderTitle = OrdinalSortKey(0);
 const _orderCaption = OrdinalSortKey(1);
+const _orderAction = OrdinalSortKey(1.5);
 const _orderScene = OrdinalSortKey(2);
 const _orderProgress = OrdinalSortKey(3);
 const _orderBack = OrdinalSortKey(4);
@@ -450,10 +451,12 @@ class _Body extends StatelessWidget {
     final bodySize = context.tt.bodyLarge!.fontSize ?? 17;
     final scale = scaler.scale(bodySize) / bodySize;
     final width = (box.maxWidth - 2 * _side).clamp(0.0, double.infinity);
+    final action = chapter.action;
     final words =
         _measure(context, chapter.title, _titleStyle(context), width) +
         Space.sm +
-        _measure(context, chapter.caption, _captionStyle(context), width);
+        _measure(context, chapter.caption, _captionStyle(context), width) +
+        (action == null ? 0 : Space.xs + FilmPlayer.minTarget);
     // Room left for the picture: gaps above it, between it and the title,
     // and under the caption.
     final sceneRoom = box.maxHeight - words - Space.lg - Space.lg - Space.lg;
@@ -486,6 +489,22 @@ class _Body extends StatelessWidget {
               style: _captionStyle(context),
             ),
           ),
+          if (action != null) ...[
+            const SizedBox(height: Space.xs),
+            Semantics(
+              sortKey: _orderAction,
+              child: Builder(
+                builder: (context) => _TextButton(
+                  key: action.key ?? const Key('film_action'),
+                  label: action.label,
+                  color: context.pc.accent,
+                  // Flush with the caption: the target still reaches 48dp.
+                  padding: EdgeInsets.zero,
+                  onTap: () => action.onPressed(context),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
       alignment: AlignmentDirectional.topStart,
@@ -705,10 +724,12 @@ class _TextButton extends StatelessWidget {
     required this.label,
     required this.color,
     required this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: Space.md),
   });
   final String label;
   final Color color;
   final VoidCallback onTap;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -724,7 +745,7 @@ class _TextButton extends StatelessWidget {
           minWidth: FilmPlayer.minTarget,
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.md),
+          padding: padding,
           child: Center(
             widthFactor: 1,
             child: Text(
