@@ -50,7 +50,7 @@ Future<void> _pump(
         analyticsProvider.overrideWithValue(NoopAnalytics()),
         // Walkthroughs and tips are intros on the scheduler, quiet on sample
         // data (#664): this app runs on the person's own ledger.
-        ownLedgerIntros,
+        ...introTestOverrides(),
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,

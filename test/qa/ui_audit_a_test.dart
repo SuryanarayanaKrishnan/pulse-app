@@ -18,7 +18,7 @@ void main() {
       tester,
       data: QaData.demo,
       // Tips are intros on the scheduler, quiet on sample data (#664).
-      overrides: [ownLedgerIntros],
+      overrides: introTestOverrides(),
       location: '/budget',
       size: const Size(393, 852),
       dpr: 1,
