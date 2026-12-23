@@ -7,6 +7,7 @@ import '../../core/entitlement/tier_copy.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart';
+import '../film/film_routes.dart';
 
 PlusFeature? _featureFrom(String? name) =>
     PlusFeature.values.where((f) => f.name == name).firstOrNull;
@@ -97,6 +98,27 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
                     ),
                 ],
               ),
+            ),
+            const SizedBox(height: Space.md),
+            RowGroup(
+              indent: ListRow.leadingInset,
+              children: [
+                ListRow(
+                  key: const Key('plus_see_film'),
+                  leading: IconWell(
+                    Icons.play_circle_outline_rounded,
+                    color: c.accent,
+                  ),
+                  title: 'See what $kPaidTierShortName does',
+                  subtitle: filmLengthLabel(
+                    ref.read(plusFilmChaptersProvider)(context),
+                  ),
+                  chevron: true,
+                  onTap: () => context.push(
+                    filmLocation(FilmKind.plus, FilmSource.paywall),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: Space.xl),
             Text(

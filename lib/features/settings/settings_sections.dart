@@ -13,6 +13,7 @@ import '../../backup/backup_state.dart';
 import '../../household/household_providers.dart';
 import '../../sync/sync_providers.dart';
 import '../sync/sync_screen.dart';
+import '../../core/entitlement/tier_copy.dart';
 import '../../core/logos/merchant_logos.dart';
 import '../../core/privacy/app_lock.dart';
 import '../../core/analytics/privacy_controller.dart';
@@ -30,6 +31,7 @@ import '../../data/card_upsell_providers.dart';
 import '../rewards/reward_moment.dart';
 import '../coach/coach_progress.dart';
 import '../discover/all_features_sheet.dart';
+import '../film/film_routes.dart';
 import '../onboarding/start_choice.dart';
 import '../tour/nudges.dart';
 import '../tour/tour_progress.dart';
@@ -498,7 +500,7 @@ class HelpSettings extends ConsumerWidget {
         headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
         leading: const IconWell(Icons.play_circle_outline_rounded),
         title: 'Tour and tips',
-        summary: 'Every feature, replay the tour, walkthroughs, tab tips',
+        summary: 'Every feature, the intro film, walkthroughs, tab tips',
         children: [
           RowGroup(
             indent: ListRow.leadingInset,
@@ -512,11 +514,31 @@ class HelpSettings extends ConsumerWidget {
                 onTap: () => showAllFeaturesSheet(context),
               ),
               ListRow(
+                key: const Key('settings_watch_intro'),
                 leading: const IconWell(Icons.play_circle_outline_rounded),
-                title: 'Replay the tour',
-                subtitle: 'Four short moments, about 20 seconds',
+                title: 'Watch the intro',
+                subtitle: filmLengthLabel(
+                  ref.read(introFilmChaptersProvider)(
+                    context,
+                    FilmSource.settings,
+                  ),
+                ),
                 chevron: true,
-                onTap: () => context.push(Routes.tour),
+                onTap: () => context.push(
+                  filmLocation(FilmKind.intro, FilmSource.settings),
+                ),
+              ),
+              ListRow(
+                key: const Key('settings_what_plus_adds'),
+                leading: const IconWell(Icons.workspace_premium_outlined),
+                title: 'What $kPaidTierShortName adds',
+                subtitle: filmLengthLabel(
+                  ref.read(plusFilmChaptersProvider)(context),
+                ),
+                chevron: true,
+                onTap: () => context.push(
+                  filmLocation(FilmKind.plus, FilmSource.settings),
+                ),
               ),
               ListRow(
                 key: const Key('replay_walkthroughs'),
