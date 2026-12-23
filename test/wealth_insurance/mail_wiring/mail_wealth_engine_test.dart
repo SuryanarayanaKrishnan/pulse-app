@@ -245,6 +245,27 @@ void main() {
       expect(s.matchKey, 'emirates nbd|4184');
     });
 
+    test('a notice that a deposit will roll over never offers a new one', () {
+      const notice = DepositAdvice(
+        kind: DepositAdviceKind.renewed,
+        bank: 'Sample Bank',
+        country: 'AE',
+        currency: 'AED',
+        principalMinor: 5000000,
+        maturesOn: CalDate(2026, 12, 30),
+        last4: '9911',
+        renewalNotice: true,
+      );
+      expect(notice.canAddHolding, isFalse);
+      final a = planDepositAdvice(
+        notice,
+        const [],
+        const {},
+        received: _received,
+      );
+      expect(a, isA<NoDepositAction>());
+    });
+
     test('a deposit already saved is not suggested again', () {
       final a = planDepositAdvice(
         _dep(fdOpenedMail),

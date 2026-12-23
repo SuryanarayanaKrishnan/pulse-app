@@ -345,6 +345,9 @@ DepositMailAction planDepositAdvice(
           ),
         );
       }
+      // A notice that a deposit will roll over only updates one already
+      // saved; it never offers a new one.
+      if (a.renewalNotice) return const NoDepositAction();
       return _suggest(a, received);
     case DepositAdviceKind.opened:
       if (a.openedOrRenewed) {
