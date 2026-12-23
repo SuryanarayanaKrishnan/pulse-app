@@ -8,6 +8,7 @@
 library;
 
 import 'dates.dart';
+import 'indian_banks.dart' show indianStatementHeading;
 import 'dedupe.dart' as dd show merchantScore;
 import 'types.dart';
 
@@ -1520,6 +1521,15 @@ ParsedStatement? _parseOne(
     }
   }
   stmt.institution = institution;
+  // No "Currency:" label, and the heading is an Indian bank's: rupees (#699).
+  if (institution == null && !_ccyLabel.hasMatch(text)) {
+    final h = indianStatementHeading(text);
+    if (h.isIndian) {
+      stmt
+        ..currency = 'INR'
+        ..institution = h.bank?.name;
+    }
+  }
   stmt.parser =
       '${institution ?? 'generic'}:${k == StatementKind.creditCard ? 'credit_card' : 'bank_account'}';
   // A statement with no purchases is still a statement when its summary was

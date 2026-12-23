@@ -24,7 +24,7 @@ const _currencies =
     'THB|TRY|LKR|PHP';
 
 final _money = RegExp(
-  '(?<![A-Za-z])(?:($_currencies|Dhs?\\.?|د\\.إ)\\s?(\\d[\\d,]*(?:\\.\\d{1,3})?)'
+  '(?<![A-Za-z])(?:($_currencies|Dhs?\\.?|Rs\\.?|₹|د\\.إ)\\s?(\\d[\\d,]*(?:\\.\\d{1,3})?)'
   '|(\\d[\\d,]*(?:\\.\\d{1,3})?)\\s?($_currencies|Dhs?\\.?)(?![A-Za-z]))',
   caseSensitive: false,
 );
@@ -72,6 +72,7 @@ UnreadGuess? guessUnread(String text) {
   final amt = m.group(2) ?? m.group(3)!;
   var cur = (m.group(1) ?? m.group(4)!).toUpperCase();
   if (cur.startsWith('DH') || cur == 'د.إ') cur = 'AED';
+  if (cur.startsWith('RS') || cur == '₹') cur = 'INR';
   final minor = parseMinorUnits(amt);
   if (minor == null || minor <= 0) return null;
   final l4 = RegExp(

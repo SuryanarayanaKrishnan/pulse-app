@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart' as dd;
+import '../../core/engine/indian_banks.dart' show indianBankNamed;
 import '../../core/engine/institutions.dart';
 import '../../core/engine/own_transfers.dart' show mergedIntoTagPrefix;
 import '../../core/engine/receipts/receipt_booking.dart';
@@ -62,7 +63,11 @@ Future<AccountRow?> resolveStatementAccount(
     db.accounts,
   )..where((a) => a.deletedAt.isNull())).get();
   String key(String? s) =>
-      s == null ? '' : (institutions.resolveKey(s) ?? normName(s));
+      s == null
+      ? ''
+      : (institutions.resolveKey(s) ??
+            indianBankNamed(s)?.key ??
+            normName(s));
   final bank = key(institution ?? parsed.institution);
   bool sameBank(AccountRow a) => bank.isEmpty || key(a.institution) == bank;
   final wantType = parsed.kind == StatementKind.creditCard
@@ -155,6 +160,7 @@ Future<StatementTxnResult> importStatementTransactions(
       institution: key == null ? inst : institutions.get(key)?.name ?? inst,
       last4: parsed.last4,
       isAccount: parsed.kind == StatementKind.bankAccount,
+      currency: parsed.currency,
     );
     onPlaceholder = true;
   } else {

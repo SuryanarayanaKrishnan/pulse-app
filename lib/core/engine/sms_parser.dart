@@ -10,7 +10,9 @@
 ///   {DATE} optional date in the text  -> group  date
 library;
 
+import 'account_digits.dart';
 import 'dates.dart';
+import 'indian_banks.dart';
 import 'institutions.dart';
 import 'tabby_parser.dart';
 import 'types.dart';
@@ -78,7 +80,7 @@ const _currencies =
 final _placeholders = <String, String>{
   '{AMT}':
       '(?<cur>$_currencies|Dhs?\\.?)\\s?(?<amt>\\d[\\d,]*(?:\\.\\d{1,3})?|\\.\\d{1,3})',
-  '{L4}': r'(?:(?:x|X|\*|•){1,}\s?)?(?<![\d#])(?<last4>\d{4})\b',
+  '{L4}': r'(?:(?:x|X|\*|•){1,}\s?)?(?<![\d#])(?<!\d{1,2}[/\-.](?:\d{1,2}|[A-Za-z]{3})[/\-.])(?<last4>\d{4})\b',
   '{M}':
       r"(?<merchant>[A-Za-z0-9&'.\-*/+@ ]{2,60}?)"
       r'(?=\s*(?:\.(?:\s|$)|[,;]|\s(?:on|using|via|with|ref|avl|avail|available|bal|balance|total|date|at|from|'
@@ -128,7 +130,7 @@ final _dueReminder = RegExp(
   caseSensitive: false,
 );
 final _spentWords = RegExp(
-  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment)\b',
+  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment|amount sent|you sent|(?:has|have) been transferred|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
   caseSensitive: false,
 );
 
@@ -255,7 +257,7 @@ bool isNonTransactionNotice(String text) {
 /// payment whose money came back ("Your unsuccessful transaction of AED 210
 /// has been credited") is a credit and still books.
 final _noMoneyMoved = RegExp(
-  r'\b(?:declined|failed|unsuccessful|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
+  r'\b(?:declined|not approved|failed|unsuccessful|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
   caseSensitive: false,
 );
 final _cameBack = RegExp(
@@ -293,7 +295,7 @@ final _creditOverride = RegExp(
   // A payment that a card received: "payment of AED 750 to your card",
   // "posted to your card". Never when it says it came out of an account.
   r'^(?!.*\b(?:from (?:your )?(?:[\w ]{0,20}?)(?:a/c|acc(?:ount)?|acct)\b|debited|deducted|fees?|charged|charges|interest))(?=.*?\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:to|towards|posted to|applied to|for|on) your\b[^.]{0,30}?\bcard\b|.*?\b(?:card )?payment received\b)'
-  r'|\brefund(?:ed)?\b(?![^.]{0,30}\bpolicy\b)|\breversal\b|\breversed\b|\bsalary\b(?![^.]{0,20}\b(?:transfer(?:red)? to|paid to|sent)\b)|\binward\b|\b(?:we have |we )?received your payment\b|\b(?:confirm|acknowledge)\w* (?:the )?receipt of (?:your )?payment\b|\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:has been|was|is) (?:received|credited)\b|\b(?:transfer|remittance) received\b|\bunsuccessful transaction\b(?:[^.]|\.(?=\d)){0,60}\bcredited\b',
+  r'|\brefund(?:ed)?\b(?![^.]{0,30}\bpolicy\b)|\breversal\b|\breversed\b|\bsalary\b(?![^.]{0,20}\b(?:transfer(?:red)? to|paid to|sent)\b)|\binward\b|\b(?:we have |we )?received your payment\b|\b(?:confirm|acknowledge)\w* (?:the )?receipt of (?:your )?payment\b|\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:has been|was|is) (?:received|credited)\b|\b(?:transfer|remittance) received\b|\bcr\.? transaction\b|\bcredit card payment\b(?![\s\S]*\b(?:from|debited|deducted)\b)[\s\S]{0,90}?\breceived\b|\bunsuccessful transaction\b(?:[^.]|\.(?=\d)){0,60}\bcredited\b',
   caseSensitive: false,
 );
 
@@ -377,6 +379,11 @@ final List<Template> commonTemplates = [
     r'(?:debit |credit )?card purchase\b,?(?: (?:debit|credit),?)?'
     r'(?: (?:a/?c|acc(?:oun)?t)\.?(?: no\.?| number)?:? ?[x*•]*\d{3,4},?)?'
     r' card(?: no\.?| number| ending)?:? ?{L4},? {AMT},? {M}',
+  ),
+  // An account and its card, then amount and shop ("Debit / Account
+  // XXXX7701 / Card XXXX0925 / AED 132.00 / ADNOC / 06/10/26"; FAB).
+  tpl(
+    r'^debit,? (?:a/?c|acc(?:oun)?t)\.?(?: no\.?)?:? ?{L4},? card(?: no\.?)?:? ?[x*•]*\d{4},? {AMT},? {M}',
   ),
   // Labelled lines in any order ("ATM Cash Withdrawal / Card: XXXX7179 /
   // Location: ENBD ATM / Amount: AED 500.00"; Emirates Islamic and others).
@@ -617,7 +624,7 @@ final _genAmount = RegExp(
 /// What an amount is when it is not the transaction: a balance, a limit,
 /// a due figure, a condition ("on spends above AED 100").
 final _notTheAmount = RegExp(
-  r'(?:\b(?:bal(?:ance)?|limit|available|avail|avl|outstanding|due|minimum|min\.?|total due|above|over|exceeding|up to|upto)\b[^\d]{0,20})$',
+  r'(?:\b(?:bal(?:ance)?|limit|available|avail|avl|outstanding|due|minimum|min\.?|charges?|fees?|total due|above|over|exceeding|up to|upto)\b[^\d]{0,20})$',
   caseSensitive: false,
 );
 final _amountLabel = RegExp(
@@ -819,6 +826,7 @@ class ParserRegistry {
         institutions.fromSender(s) != null ||
         institutions.resolveKey(s) != null ||
         bankFromEmailSender(s) != null ||
+        indianBankFromSender(s) != null ||
         walletFromSender(s) != null ||
         walletFromEmail(s) != null ||
         _userSenders.contains(normName(s))) {
@@ -853,11 +861,17 @@ class ParserRegistry {
     if (institution == null || institution.isEmpty) return null;
     final direct = _parsers[institution.toLowerCase()];
     if (direct != null) return direct;
-    final key = institutions.resolveKey(institution);
+    final key =
+        institutions.resolveKey(institution) ??
+        indianBankNamed(institution)?.key;
     return key == null ? null : _parsers[key];
   }
 
-  List<String> get institutionKeys => _parsers.keys.toList()..sort();
+  /// The UAE banks and wallets. Indian banks take no downloaded wordings.
+  List<String> get institutionKeys => [
+    for (final e in _parsers.entries)
+      if (e.value is! IndianBankParser) e.key,
+  ]..sort();
 
   /// Explicit institution, then sender id, then text sniffing, then fallback.
   MessageParser? resolve(String? institution, String? sender, String text) {
@@ -865,7 +879,9 @@ class ParserRegistry {
     if (byName != null) return byName;
     if (sender != null && sender.isNotEmpty) {
       final key =
-          institutions.fromSender(sender) ?? bankFromEmailSender(sender);
+          institutions.fromSender(sender) ??
+          bankFromEmailSender(sender) ??
+          indianBankFromSender(sender)?.key;
       if (key != null && _parsers.containsKey(key)) return _parsers[key];
     }
     for (final candidate in _parsers.values) {
@@ -894,7 +910,12 @@ class ParserRegistry {
     // A shop or ride receipt forwarded with no sender (iPhone) is not a bank
     // alert; the bank's own text for the same spend arrives separately.
     if (noSender && _merchantReceipt.hasMatch(text)) return null;
-    text = normaliseAmountOrder(normaliseArabicAlert(text));
+    text = normaliseAmountOrder(
+      normaliseArabicAlert(text).replaceAllMapped(
+        _amountInLabel,
+        (m) => 'Amount: ${m[1]!.toUpperCase()} ',
+      ),
+    );
     final parser = resolve(institution, sender, text);
     if (parser == null) return null;
     final trusted =
@@ -902,6 +923,11 @@ class ParserRegistry {
         (sender != null &&
             (institutions.fromSender(sender) != null ||
                 bankFromEmailSender(sender) != null));
+    // An Indian bank's reader knows its own fields; when it is not sure, the
+    // UAE wordings must not guess at them (#699).
+    if (parser is IndianBankParser) {
+      return parser.parse(text, receivedAt: receivedAt);
+    }
     final fb = fallback;
     var parsed = identical(parser, fb) && fb is GenericParser
         ? fb.parseWith(text, receivedAt: receivedAt, trustedSender: trusted)
@@ -929,7 +955,7 @@ class ParserRegistry {
       // AED 45.00 done on your Credit Card ending 1234"). Every bank's own
       // templates are specific, so try them all before giving up.
       for (final p in _parsers.values) {
-        if (identical(p, parser)) continue;
+        if (identical(p, parser) || p is IndianBankParser) continue;
         final r = p.parse(text, receivedAt: receivedAt);
         if (r != null) {
           parsed = r.institution == null && p.institution.isNotEmpty
@@ -956,6 +982,23 @@ class ParserRegistry {
         parsed = parsed.copyWith(merchantRaw: 'Card payment');
       }
     }
+    // The person's own account, when no wording caught it ("XXX052001",
+    // "XXX618") or the text names both ends of a transfer and the reader took
+    // the other one (#699).
+    if (parsed != null) {
+      if (parsed.last4 == null) {
+        final own = ownAccountDigits(text, parsed.direction);
+        if (own != null) parsed = parsed.copyWith(last4: own);
+      } else if (parsed.direction == Direction.debit &&
+          _twoEnded.hasMatch(text)) {
+        final own = ownAccountDigits(
+          text,
+          Direction.debit,
+          explicitOnly: true,
+        );
+        if (own != null) parsed = parsed.copyWith(last4: own);
+      }
+    }
     // A landed bank cashback credit with no shop named is still named, like
     // wallet cashback (#365): Activity should not show a blank merchant.
     if (parsed != null &&
@@ -967,6 +1010,18 @@ class ParserRegistry {
     return parsed;
   }
 }
+
+/// A message about money going from one account to another.
+final _twoEnded = RegExp(
+  r'\b(?:transfer(?:red)?|remit(?:tance|ted)?|you (?:have )?sent|payment has been made|paid from)\b',
+  caseSensitive: false,
+);
+
+/// "Amount in AED: 9,000.00" reads as "Amount: AED 9,000.00".
+final _amountInLabel = RegExp(
+  '\\bamount in ($_currencies)\\s*:\\s*(?=\\d)',
+  caseSensitive: false,
+);
 
 final _cashbackCreditWording = RegExp(
   r'\bcashback\b(?:[^.]|\.(?=\d)){0,60}?\b(?:credited|credit|received|posted|added)\b'
@@ -1229,6 +1284,8 @@ ParserRegistry buildDefaultRegistry() {
   allBankParsers.forEach(r.register);
   r.register(TabbyParser());
   r.register(EMoneyWalletParser());
+  // After every UAE bank: a UAE text that names an Indian bank is not one's.
+  indianBankParsers.forEach(r.register);
   return r;
 }
 

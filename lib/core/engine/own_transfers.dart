@@ -40,6 +40,26 @@ const mergedTagPrefix = 'merged:';
 const mergedIntoTagPrefix = 'merged_into:';
 const fromAccountTagPrefix = 'from:';
 
+/// `maybe_link:<transactionId>`: likely the other side, waiting for an answer.
+/// Nothing else about the line changes until the person gives one (#701).
+const maybeLinkTagPrefix = 'maybe_link:';
+
+/// `not_link:<transactionId>`: the person said these are two payments.
+const notLinkTagPrefix = 'not_link:';
+
+/// The person said "that was spending": never taken for a transfer again.
+const notTransferTag = 'not_transfer';
+
+/// `move_fee:<minor units>`: what the move cost, in the line's currency.
+const moveFeeTagPrefix = 'move_fee:';
+
+/// `pays:<card account id>` on a bank's debit for a card bill when the card
+/// itself has shown no receipt: the bill counts it as paid (#703).
+const paysCardTagPrefix = 'pays:';
+
+/// `maybe_pays:<card account id>`: a card this payment could have been for.
+const maybePaysTagPrefix = 'maybe_pays:';
+
 /// How far apart a card bill payment and the card's receipt for it may land:
 /// banks post a payment a few days after it was made.
 const cardBillWindow = handPaidWindow;
@@ -135,6 +155,12 @@ final _billWords = RegExp(
   // "transferred from your account XXX456 to your credit card".
   r'|(?:DEDUCTED|DEBITED|TRANSFERRED|PAID)\s+FROM\s+YOUR\s+(?:[A-Z]+\s+){0,3}?(?:ACCOUNT|A/C|ACCT)\b[^.]{0,40}?\bTO\s+YOUR\s+(?:[A-Z]+\s+){0,3}?CARD'
   r'|AS\s+(?:A\s+)?PAYMENT\s+(?:TO|FOR|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CARD'
+  // "Payment of AED 3,275.40 towards your Credit Card ending 8832", "for
+  // payment of Mashreq Credit Card", "towards BILLPAY AXIS BANK CREDIT CARD".
+  // Never "payment of AED 50 to NOON using your credit card".
+  r'|PAYMENT\s+OF\s+(?:[A-Z]{2,3}\.?\s?)?[\d,.]+\s+(?:TOWARDS|TO|FOR|INTO)\s+(?:(?!USING|WITH|VIA|FROM|ON\b|BY\b|AT\b|THROUGH)[A-Z&]+\s+){0,4}?(?:CREDIT|COVERED)\s+CARD'
+  r'|(?:FOR|TOWARDS)\s+(?:THE\s+)?PAYMENT\s+OF\s+(?:(?!USING|WITH|VIA|FROM|ON\b|BY\b|AT\b)[A-Z&]+\s+){0,4}?(?:CREDIT|COVERED)\s+CARD'
+  r'|(?:TOWARDS|FOR)\s+BILL\s?PAY(?:MENT)?\s+(?:[A-Z&]+\s+){0,4}?CREDIT\s+CARD'
   r'|PAYMENT\s+(?:TOWARDS|FOR)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD|PAID\s+(?:TO|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CREDIT\s+CARD|CREDIT\s+CARD\s+(?:ENDING\s+)?(?:[X*]+\s?)?\d{3,4}\s+(?:PAYMENT|PMT))\b',
   caseSensitive: false,
 );

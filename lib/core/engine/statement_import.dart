@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'dates.dart';
+import 'indian_banks.dart';
 import 'sheet_import.dart';
 import 'statement_parser.dart';
 import 'types.dart';
@@ -401,6 +402,15 @@ ParsedStatement? parseStatementTable(
   final stmt = ParsedStatement(kind)
     ..institution = institution
     ..last4 = _tableLast4(pre.toString());
+  // An Indian bank's file names no currency: its heading says whose it is.
+  final heading = institution == null || indianBankNamed(institution) != null
+      ? indianStatementHeading(pre.toString())
+      : null;
+  if ((heading?.isIndian ?? false) || indianBankNamed(institution) != null) {
+    stmt
+      ..currency = 'INR'
+      ..institution = institution ?? heading?.bank?.name;
+  }
   final signed = <int>[]; // +credit / -debit, in file order
   final balances = <int?>[];
   var skipped = 0;

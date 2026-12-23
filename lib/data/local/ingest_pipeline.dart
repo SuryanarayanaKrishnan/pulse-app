@@ -10,6 +10,8 @@ import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart';
 import '../../core/engine/habit_model.dart';
 import '../../core/engine/holds.dart';
+import '../../core/engine/account_digits.dart';
+import '../../core/engine/indian_banks.dart' show indianBankNamed;
 import '../../core/engine/institutions.dart';
 import '../../core/engine/mail_detector.dart' show descriptorAliasesFor;
 import '../../core/engine/receipts/receipt_booking.dart';
@@ -35,6 +37,7 @@ import 'database.dart';
 import 'ids.dart';
 import 'own_transfers_store.dart';
 import 'remittance_store.dart';
+import 'transfer_links.dart' show relinkTransfers;
 import '../../core/utils/app_clock.dart';
 
 /// Structured fields supplied by a capture that already knows them (the iOS
@@ -352,6 +355,14 @@ class IngestPipeline {
         );
       }
     }
+    // One message about both of the person's own accounts (#704).
+    if (input.fields == null) {
+      final own = parseOwnTransferNotice(text);
+      if (own != null) {
+        final done = await _ingestOwnTransfer(input, own, text);
+        if (done != null) return done;
+      }
+    }
     await voidExpiredHolds();
     final notice = input.fields == null
         ? parseHoldNotice(text, sender: input.sender, subject: input.title)
@@ -443,6 +454,90 @@ class IngestPipeline {
     );
     if (outcome.isNew && !input.historic) _results.add(outcome);
     return outcome;
+  }
+
+  /// Books both sides of a transfer the bank told in one message, on the
+  /// accounts that are in Pulse. Null when neither is: the message is then
+  /// left out as before, so nobody gets accounts they never added.
+  Future<IngestOutcome?> _ingestOwnTransfer(
+    IngestInput input,
+    OwnTransferNotice n,
+    String text,
+  ) async {
+    final accounts = await (db.select(
+      db.accounts,
+    )..where((a) => a.deletedAt.isNull())).get();
+    final bank =
+        input.institution ??
+        (input.sender == null
+            ? null
+            : institutions.fromSender(input.sender!) ??
+                  bankFromEmailSender(input.sender));
+    ParsedTransaction side(String digits, Direction d) => ParsedTransaction(
+      amountMinor: n.amountMinor,
+      currency: n.currency,
+      direction: d,
+      merchantRaw: d == Direction.debit
+          ? 'Transfer to own account'
+          : 'Transfer from own account',
+      last4: digits,
+      postedAt: input.receivedAt,
+      institution: bank,
+      confidence: 0.85,
+    );
+    final sides = [
+      side(n.fromDigits, Direction.debit),
+      side(n.toDigits, Direction.credit),
+    ];
+    final known = [
+      for (final p in sides)
+        if (_resolveAccount(accounts, p) case final a?
+            when a.type == 'bank' || a.type == unconfirmedType)
+          (p, a),
+    ];
+    if (known.isEmpty) return null;
+    if (await _isRedelivery(input, text)) {
+      return const IngestOutcome(IngestStatus.duplicate, reason: 'redelivered');
+    }
+    IngestOutcome? first;
+    for (final (p, _) in known) {
+      final hash = computeExternalHash(
+        input.channel,
+        externalId: input.externalId == null
+            ? null
+            : '${input.externalId}#${p.direction.name}',
+        sender: input.sender,
+        rawText: '$text#${p.direction.name}',
+        fieldsJson: null,
+        receivedAt: input.receivedAt,
+      );
+      final seen = await (db.select(
+        db.rawIngests,
+      )..where((r) => r.externalHash.equals(hash))).getSingleOrNull();
+      if (seen != null) {
+        first ??= IngestOutcome(
+          IngestStatus.duplicate,
+          transactionId: seen.transactionId,
+        );
+        continue;
+      }
+      final rawId = newId();
+      await db
+          .into(db.rawIngests)
+          .insert(
+            RawIngestsCompanion.insert(
+              id: rawId,
+              channel: input.channel.wire,
+              externalHash: hash,
+              payload: jsonEncode(input.toJson()),
+              parseStatus: const Value('pending'),
+            ),
+          );
+      final o = await _process(rawId, input, p, text);
+      if (o.isNew && !input.historic) _results.add(o);
+      first ??= o;
+    }
+    return first;
   }
 
   // ---- the "Couldn't read" list -------------------------------------------
@@ -779,7 +874,7 @@ class IngestPipeline {
   /// Retries messages that had no matching account (after the user added a
   /// card or account). Returns how many became transactions.
   Future<int> reprocessPending() async {
-    await absorbAutoCards();
+    final absorbed = await absorbAutoCards();
     final rows =
         await (db.select(db.rawIngests)
               ..where((r) => r.parseStatus.equals('needs_review'))
@@ -801,6 +896,13 @@ class IngestPipeline {
       } on Object catch (e) {
         debugPrint('Reprocess failed for ${r.id}: $e');
       }
+    }
+    // Payments already here may be two sides of one move: once after an
+    // update, and again when a new account took over some of them (#705).
+    try {
+      await relinkTransfers(db, force: absorbed > 0);
+    } on Object catch (e) {
+      debugPrint('Relinking transfers failed: $e');
     }
     return made;
   }
@@ -953,7 +1055,9 @@ class IngestPipeline {
   }
 
   static String _bankKey(String name) =>
-      institutions.resolveKey(name) ?? normName(name);
+      institutions.resolveKey(name) ??
+      indianBankNamed(name)?.key ??
+      normName(name);
 
   /// An alert that names the last four digits gets a placeholder of its own.
   /// Without digits there is nothing to tell two cards apart by, so every
@@ -974,6 +1078,11 @@ class IngestPipeline {
             name: '${account ? 'Account' : 'Card'} ending $last4',
             institution: Value(p.institution),
             last4: Value(last4),
+            // An account keeps its bank's currency, not the payment's: a USD
+            // purchase on a UAE card is still a dirham card (#699).
+            currency: Value(
+              bankCurrencyFor(institution: p.institution) ?? 'AED',
+            ),
           ),
         );
     return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
@@ -1024,6 +1133,7 @@ class IngestPipeline {
     String? institution,
     String? last4,
     bool isAccount = false,
+    String currency = 'AED',
   }) async {
     if (last4 != null) {
       final autos = (await (db.select(
@@ -1047,6 +1157,9 @@ class IngestPipeline {
               name: '${isAccount ? 'Account' : 'Card'} ending $last4',
               institution: Value(institution),
               last4: Value(last4),
+              currency: Value(
+                bankCurrencyFor(institution: institution) ?? currency,
+              ),
             ),
           );
       return (db.select(
@@ -1118,12 +1231,14 @@ class IngestPipeline {
   AccountRow? _resolveIn(List<AccountRow> all, ParsedTransaction p) {
     final key = p.institution == null
         ? null
-        : (institutions.resolveKey(p.institution!) ?? p.institution);
+        : (institutions.resolveKey(p.institution!) ??
+              indianBankNamed(p.institution)?.key ??
+              p.institution);
     bool sameInstitution(AccountRow a) {
       if (key == null) return true;
       final name = a.institution;
       if (name == null) return false;
-      return (institutions.resolveKey(name) ?? normName(name)) == key ||
+      return _bankKey(name) == key ||
           normName(name) == normName(key);
     }
 

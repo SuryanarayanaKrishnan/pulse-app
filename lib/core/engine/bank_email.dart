@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 
+import 'indian_banks.dart' show indianBankDomains;
 import 'institutions.dart';
 
 /// One email, reduced to what the parser needs. The body is never stored.
@@ -179,6 +180,7 @@ List<String> bankEmailDomains() {
   final out = <String>{
     for (final ds in institutions.emailDomainsByKey.values) ...ds,
     ...nonBankEmailDomains,
+    ...indianBankDomains,
   }.toList()..sort();
   return out;
 }

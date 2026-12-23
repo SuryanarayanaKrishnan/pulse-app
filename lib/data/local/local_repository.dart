@@ -58,7 +58,9 @@ import '../../core/source/payment_source.dart'
     show SourceBook, isPayLaterIssuer, sourceBankName, sourceCardName;
 import 'catalog_service.dart';
 import 'database.dart';
+import 'card_dues_store.dart' show setBillCard;
 import 'own_transfers_store.dart';
+import 'transfer_links.dart';
 import 'tabby_instalments_store.dart' show loadInstalmentPlans;
 import '../../core/engine/own_transfers.dart'
     show cardBillTag, handPaidWindow, origCategoryTagPrefix, ownTransferTag;
@@ -290,6 +292,16 @@ class LocalPulseRepository
       learned: t.tags.contains('"${eng.learnedTag}"'),
       guess: t.tags.contains('"guess_category"'),
       transferKind: _transferKind(t),
+      linkedTo: _tagValueOf(t.tags, 'link'),
+      maybeLinkedTo: _tagValueOf(t.tags, 'maybe_link'),
+      moveFee: switch (int.tryParse(_tagValueOf(t.tags, 'move_fee') ?? '')) {
+        final int m => m / 100,
+        _ => null,
+      },
+      maybePays: [
+        for (final m in RegExp('"maybe_pays:([^"]+)"').allMatches(t.tags))
+          m.group(1)!,
+      ],
       currency: t.currency,
       othersShare: _aed(othersMinor),
       foreign: _fxOf(t.tags),
@@ -341,6 +353,10 @@ class LocalPulseRepository
     );
   }
 
+  /// The value of a `name:value` tag, or null.
+  static String? _tagValueOf(String tags, String name) =>
+      RegExp('"$name:([^"]+)"').firstMatch(tags)?.group(1);
+
   /// Own-account movement kind from the tags, else null.
   static String? _transferKind(TxRow t) {
     if (!t.tags.contains('"own_transfer"')) return null;
@@ -350,6 +366,18 @@ class LocalPulseRepository
   @override
   Future<void> resolveTransfer(String txId, {required bool isTransfer}) =>
       isTransfer ? confirmOwnTransfer(db, txId) : revertOwnTransfer(db, txId);
+
+  @override
+  Future<void> resolveMovePair(String a, String b, {required bool? same}) =>
+      switch (same) {
+        true => confirmMaybePair(db, a, b),
+        false => refuseMaybePair(db, a, b),
+        null => reopenMaybePair(db, a, b),
+      };
+
+  @override
+  Future<void> setBillPaymentCard(String txId, String cardId) =>
+      setBillCard(db, txId, cardId);
 
   @override
   Future<void> setReviewed(Iterable<String> txIds, bool reviewed) async {

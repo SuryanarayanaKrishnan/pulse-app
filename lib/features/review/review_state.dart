@@ -21,6 +21,7 @@ import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
 import '../recurring/subscriptions_list.dart' show flagText;
+import '../../core/utils/money.dart';
 import '../../data/statements.dart';
 
 /// Now, as a function so tests can move the clock.
@@ -86,7 +87,81 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
     invalidateLedgerIn(container);
   }
 
+  final repo = ref.read(repositoryProvider);
+  Future<void> answered(Future<void> Function() f) async {
+    await f();
+    invalidateLedgerIn(container);
+  }
+
+  // "Are these two the same money?" once per pair, asked on the debit (#701).
+  final moves = [
+    for (final t in txs)
+      if (!t.isIncome && byId[t.maybeLinkedTo] != null) (t, byId[t.maybeLinkedTo]!),
+  ];
+  final inMove = {
+    for (final (a, b) in moves) ...[a.id, b.id],
+  };
+  // A bill payment that fits two cards' bills (#703).
+  final whichCard = [
+    for (final t in txs)
+      if (t.maybePays.length == 2 && !t.reviewed) t,
+  ];
+  final asked = {...inMove, for (final t in whichCard) t.id};
+  final cardNames = whichCard.isEmpty
+      ? const <String, String>{}
+      : {
+          for (final c in await ref.read(myCardsProvider.future))
+            c.id: cardSourceName(c),
+        };
+
   return orderInbox([
+    for (final (out, into) in moves)
+      ReviewItem(
+        id: 'move:${out.id}|${into.id}',
+        kind: ReviewKind.other,
+        txIds: [out.id, into.id],
+        amount: out.shownAmount,
+        currency: out.shownCurrency,
+        confidence: 0.3,
+        date: out.date,
+        title: 'Is this the same money?',
+        subtitle: moveQuestion(out, into),
+        acceptLabel: 'Same money',
+        rejectLabel: 'Not the same',
+        onAccept: () => answered(
+          () => repo.resolveMovePair(out.id, into.id, same: true),
+        ),
+        onReject: () => answered(
+          () => repo.resolveMovePair(out.id, into.id, same: false),
+        ),
+        onUndo: () => answered(
+          () => repo.resolveMovePair(out.id, into.id, same: null),
+        ),
+      ),
+    for (final t in whichCard)
+      if (cardNames[t.maybePays[0]] != null &&
+          cardNames[t.maybePays[1]] != null)
+        ReviewItem(
+          id: 'pays:${t.id}',
+          kind: ReviewKind.other,
+          txIds: [t.id],
+          amount: t.shownAmount,
+          currency: t.shownCurrency,
+          confidence: 0.3,
+          date: t.date,
+          title: 'Which card did this pay?',
+          subtitle: 'Both cards have a bill of this amount.',
+          acceptLabel: cardNames[t.maybePays[0]]!,
+          rejectLabel: cardNames[t.maybePays[1]]!,
+          onAccept: () => answered(() async {
+            await repo.setBillPaymentCard(t.id, t.maybePays[0]);
+            await repo.setReviewed([t.id], true);
+          }),
+          onReject: () => answered(() async {
+            await repo.setBillPaymentCard(t.id, t.maybePays[1]);
+            await repo.setReviewed([t.id], true);
+          }),
+        ),
     for (final c in aiMoves)
       ReviewItem(
         id: 'ai:${c.id}',
@@ -134,7 +209,10 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
           onUndo: () => decide(i, null),
         ),
     for (final t in txs)
-      if (!t.reviewed && !inPair.contains(t.id) && !aiMoved.contains(t.id))
+      if (!t.reviewed &&
+          !inPair.contains(t.id) &&
+          !aiMoved.contains(t.id) &&
+          !asked.contains(t.id))
         ReviewItem(
           id: 'tx:${t.id}',
           kind: t.isOwnTransfer ? ReviewKind.transfer : ReviewKind.category,
@@ -146,6 +224,24 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         ),
   ]);
 });
+
+/// Both sides of a possible move, in words: "AED 10,000.00 left Mashreq, and
+/// ₹2,28,500.00 reached HDFC Bank. That is ₹22.85 for each dirham."
+String moveQuestion(Transaction out, Transaction into) {
+  final a = Money.fmt(out.shownAmount, out.shownCurrency);
+  final b = Money.fmt(into.shownAmount, into.shownCurrency);
+  final said = '$a left ${out.accountLabel}, and $b reached '
+      '${into.accountLabel}.';
+  if (out.shownCurrency == into.shownCurrency || out.shownAmount == 0) {
+    final fee = out.shownAmount - into.shownAmount;
+    return fee > 0.004
+        ? '$said The difference is ${Money.fmt(fee, out.shownCurrency)}.'
+        : said;
+  }
+  final rate = into.shownAmount / out.shownAmount;
+  return '$said That is ${Money.fmt(rate, into.shownCurrency)} '
+      'for each ${Money.fmt(1, out.shownCurrency, decimals: false)}.';
+}
 
 /// Remembers that two rows are two payments, so they are not offered again.
 Future<void> rememberDistinct(WidgetRef ref, String a, String b) async {

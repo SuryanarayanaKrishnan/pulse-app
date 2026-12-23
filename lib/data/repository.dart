@@ -49,6 +49,14 @@ abstract class PulseRepository {
   /// the line and its other leg are reviewed.
   Future<void> resolveTransfer(String txId, {required bool isTransfer});
 
+  /// Answers "are these two payments the same money?" (#701). [same] true
+  /// makes them one move between your accounts, false keeps them apart for
+  /// good, null opens the question again (Undo).
+  Future<void> resolveMovePair(String a, String b, {required bool? same});
+
+  /// Says which card a bill payment was for, when more than one fits.
+  Future<void> setBillPaymentCard(String txId, String cardId);
+
   Future<Transaction> addManualTransaction({
     required String merchant,
     required double amount,
@@ -548,6 +556,16 @@ mixin LocalOnlyFeatures implements PulseRepository {
 
   @override
   Future<void> resolveTransfer(String txId, {required bool isTransfer}) async {}
+
+  @override
+  Future<void> resolveMovePair(
+    String a,
+    String b, {
+    required bool? same,
+  }) async {}
+
+  @override
+  Future<void> setBillPaymentCard(String txId, String cardId) async {}
 
   @override
   Future<void> setTransactionNote(String txId, String? note) =>

@@ -805,6 +805,16 @@ class MockPulseRepository
   }
 
   @override
+  Future<void> resolveMovePair(
+    String a,
+    String b, {
+    required bool? same,
+  }) async {}
+
+  @override
+  Future<void> setBillPaymentCard(String txId, String cardId) async {}
+
+  @override
   Future<void> setReviewed(Iterable<String> txIds, bool reviewed) async {
     final ids = txIds.toSet();
     _tx = [

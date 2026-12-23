@@ -5,7 +5,9 @@ import 'package:drift/drift.dart';
 import '../../core/engine/own_transfers.dart';
 import '../../core/engine/types.dart';
 import '../../core/engine/wallet_parser.dart' show walletMentioned, walletNamed;
+import 'card_dues_store.dart' show markBillPayment;
 import 'database.dart';
+import 'transfer_links.dart';
 
 List<String> _tags(TxRow t) => [
   for (final x in jsonDecode(t.tags) as List) '$x',
@@ -69,6 +71,7 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
   )..where((x) => x.id.equals(txId))).getSingleOrNull();
   if (t == null || t.deletedAt != null) return null;
   if (_tags(t).contains(ownTransferTag)) return null;
+  if (_tags(t).contains(notTransferTag)) return null;
 
   final accts = await (db.select(
     db.accounts,
@@ -177,10 +180,26 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
             (close(n) || _tags(n).contains(cardBillTag)))
           legOf(n),
     ]);
-    if (hit == null) return null;
+    // Money out of or into a bank account, judged on both messages: other
+    // currencies, a fee taken, no "own account" wording (#700, #702).
+    Future<OwnTransferVerdict?> across() async =>
+        await linkAcrossAccounts(db, t.id, text: text)
+        ? const OwnTransferVerdict(
+            OwnTransferKind.ownAccount,
+            'Matches a payment between your own accounts',
+          )
+        : null;
+    if (hit == null) return across();
     other = byId[hit.id];
     final kind = OwnTransferKind.fromTags(_tags(other!));
     if (kind == null) return null;
+    // Between two bank accounts the other message has a say too: a friend's
+    // money of the same amount is not the other half.
+    if (kind == OwnTransferKind.ownAccount &&
+        source.type == 'bank' &&
+        accts.any((a) => a.id == other!.accountId && a.type == 'bank')) {
+      return across();
+    }
     verdict = OwnTransferVerdict(
       kind,
       'Matches a payment between your own accounts',
@@ -234,7 +253,12 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     final tags = before
       ..removeWhere(
         (s) =>
-            s.startsWith(linkTagPrefix) || s.startsWith(origCategoryTagPrefix),
+            s.startsWith(linkTagPrefix) ||
+            s.startsWith(origCategoryTagPrefix) ||
+            // The card's own receipt now says it was paid.
+            (linkTo != null &&
+                (s.startsWith(paysCardTagPrefix) ||
+                    s.startsWith(maybePaysTagPrefix))),
       )
       ..addAll([
         ownTransferTag,
@@ -304,6 +328,13 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
       }
     }
   });
+  if (other == null) {
+    if (verdict.kind == OwnTransferKind.ownAccount) {
+      await linkAcrossAccounts(db, t.id, text: text);
+    } else if (direction == Direction.debit) {
+      await markBillPayment(db, t.id, namedCardId: verdict.counterpartyId);
+    }
+  }
   return verdict;
 }
 
@@ -409,8 +440,13 @@ Future<void> revertOwnTransfer(PulseDatabase db, String txId) async {
             s.startsWith(origCategoryTagPrefix) ||
             s.startsWith(mergedTagPrefix) ||
             s.startsWith(mergedIntoTagPrefix) ||
-            s.startsWith(fromAccountTagPrefix),
+            s.startsWith(fromAccountTagPrefix) ||
+            s.startsWith(moveFeeTagPrefix) ||
+            s.startsWith(paysCardTagPrefix) ||
+            s.startsWith(maybePaysTagPrefix) ||
+            s.startsWith(maybeLinkTagPrefix),
       );
+      tags.add(notTransferTag);
       // A debit folded into the card's credit comes back as its own line,
       // with its statement line, if it had one.
       final folded = mergedInto(x) != null;

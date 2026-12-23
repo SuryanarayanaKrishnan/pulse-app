@@ -31,6 +31,7 @@ import '../../data/repository.dart' show cashAccountKey;
 import 'edit_tx_sheet.dart';
 import 'paid_with.dart';
 import 'recategorise_sheet.dart';
+import 'move_rows.dart';
 import 'tx_impact.dart';
 import 'payment_amount.dart';
 
@@ -384,6 +385,7 @@ class _TxDetailSheetState extends ConsumerState<TxDetailSheet> {
                   ),
                 ),
               TxSplitRow(tx: tx),
+              if (tx.linkedTo != null) MoveRows(tx: tx),
               if (!tx.isIncome && !tx.isOwnTransfer) _SentHomeRow(tx.id),
               OwnerRow(table: 'transactions', id: tx.id, title: tx.merchant),
               ListRow(

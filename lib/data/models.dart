@@ -220,6 +220,10 @@ class Transaction {
     this.learned = false,
     this.guess = false,
     this.transferKind,
+    this.linkedTo,
+    this.maybeLinkedTo,
+    this.moveFee,
+    this.maybePays = const [],
     this.currency = 'AED',
     this.othersShare = 0,
     this.foreign,
@@ -339,6 +343,21 @@ class Transaction {
   final String? transferKind;
   bool get isOwnTransfer => transferKind != null;
 
+  /// The payment on the other account that is the same money (#700). Set on
+  /// both sides of a move between your own accounts.
+  final String? linkedTo;
+
+  /// A payment that is likely the same money, waiting for your answer. It
+  /// changes nothing about this one until you give it (#701).
+  final String? maybeLinkedTo;
+
+  /// What the move cost, in [chargedCurrency]. Null when nothing was taken
+  /// or it cannot be told (another currency on the other side).
+  final double? moveFee;
+
+  /// Cards this bill payment could have been for, when more than one fits.
+  final List<String> maybePays;
+
   /// The category was filled in from this person's own earlier choice for the
   /// same merchant (not a rule, not a default).
   final bool learned;
@@ -425,6 +444,10 @@ class Transaction {
     note: clearNote ? null : (note ?? this.note),
     learned: learned,
     transferKind: clearTransfer ? null : transferKind,
+    linkedTo: clearTransfer ? null : linkedTo,
+    maybeLinkedTo: maybeLinkedTo,
+    moveFee: clearTransfer ? null : moveFee,
+    maybePays: clearTransfer ? const [] : maybePays,
     currency: clearForeign ? homeCurrency : currency,
     // Moved to the home currency: the others keep the same part of it.
     othersShare:
