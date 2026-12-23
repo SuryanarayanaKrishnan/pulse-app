@@ -14,6 +14,7 @@ import datetime as dt
 import json
 import os
 import random
+import re
 import sys
 
 SEED = 20261223
@@ -150,7 +151,7 @@ def shown_money(body, minor):
     """Whether an amount is printed in the body (any grouping or words)."""
     b = body.replace(',', '')
     units = minor // 100
-    if str(units) in b:
+    if re.search(rf'(?<!\d){units}(?!\d)', b):
         return True
     if units % 10000000 == 0 and f'{units // 10000000} Crore' in b:
         return True
@@ -166,6 +167,25 @@ def prune(e, body, fd, money, dates):
     for k in dates:
         if e.get(k) is not None and fd(D.fromisoformat(e[k])) not in body:
             e[k] = None
+
+
+def kind_from_words(text):
+    """Label fix after the first run: policy_kind is labelled only when the
+    mail's own words say it (the reader's contract: best guess from the words
+    in the mail, other when unsure). Multi line insurers (Sukoon, GIG, HDFC
+    ERGO...) and product names such as Jeevan Anand do not say it by
+    themselves. Two families named: ambiguous, not labelled."""
+    t = text.lower()
+    for phrase in ('premium paying term', 'medical cost'):
+        t = t.replace(phrase, ' ')
+    found = set()
+    if re.search(r'\bhealth\b|medical|mediclaim|hospital|clinic|patient', t):
+        found.add('health')
+    if re.search(r'\bterm\b', t):
+        found.add('life_term')
+    if re.search(r'saving|endowment|wealth|guarantee|money back|ulip', t):
+        found.add('life_savings')
+    return found.pop() if len(found) == 1 else None
 
 
 def html_escape(s):
@@ -917,6 +937,10 @@ def build_ins(kind, variant, region, line, style, idx, broker=False):
         when = f'{rday - dt.timedelta(days=2):%a, %d %b %Y} at 18:40'
         body = quoted(body, q, f'{holder} <{USER_MAIL}>', when)
         subj = 'Re: ' + subj
+    e['policy_kind'] = kind_from_words(subj + '\n' + body)
+    if kind == 'claim_update' and line == 'life':
+        # A hospital claim at a life insurer (a rider): its kind is unknown.
+        e['policy_kind'] = None
     prune(e, body, fd, ['premium_minor', 'sum_insured_minor',
                         'claim_amount_minor'],
           ['renews_on', 'start_on'] + (['paid_on'] if show_paid else []))
@@ -1479,8 +1503,12 @@ def build_dep(kind, variant, bank, style, idx):
     tenure_ok = e['matures_on'] is not None and e['start_on'] is not None \
         and fd(D.fromisoformat(e['start_on'])) in body \
         and tenure_text_used[0] in body
-    if e['rate_bps'] is not None and not any(
-            f'{e["rate_bps"] / 100:{f}}' in body for f in ('.2f', 'g')):
+    # Label fix after the first run (see the results file): a whole number
+    # rate such as 8 was kept whenever the digit 8 appeared anywhere.
+    rate = e['rate_bps']
+    if rate is not None and not any(
+            re.search(r'(?<![\d.])' + re.escape(f'{rate / 100:{f}}') + r'\s*%',
+                      body) for f in ('.2f', 'g')):
         e['rate_bps'] = None
     prune(e, body, fd, ['principal_minor', 'maturity_amount_minor'],
           ['start_on'] + ([] if tenure_ok else ['matures_on']))

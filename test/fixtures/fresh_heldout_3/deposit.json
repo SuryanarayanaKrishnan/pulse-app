@@ -1722,7 +1722,7 @@
     "country": "IN",
     "currency": "INR",
     "principal_minor": 290000000,
-    "rate_bps": 800,
+    "rate_bps": null,
     "start_on": null,
     "matures_on": "2026-12-03",
     "maturity_amount_minor": 313187288,
