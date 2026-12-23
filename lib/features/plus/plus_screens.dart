@@ -303,6 +303,11 @@ class _MockBillingScreenState extends ConsumerState<MockBillingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The test checkout must never sell anything in a store build, even
+    // when opened by a deep link: show the real paywall instead.
+    if (ref.watch(billingModeProvider) == BillingMode.store) {
+      return const PlusStorePaywall();
+    }
     final c = context.pc;
     final o = _offer;
     return Scaffold(

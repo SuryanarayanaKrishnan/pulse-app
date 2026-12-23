@@ -1,6 +1,8 @@
 import '../entitlement/entitlement.dart';
 import 'billing_contracts.dart';
-import 'products.dart';
+import 'secure_entitlement_cache.dart';
+
+export 'secure_entitlement_cache.dart' show planLength;
 
 /// Where a Plus subscription stands (#654).
 ///
@@ -67,12 +69,6 @@ class SubscriptionStatus {
       'SubscriptionStatus(${state.name}, $productId, ends $endsAt, '
       'trial: $inTrial)';
 }
-
-/// How long one period of [productId] lasts, rounded up (a year can have
-/// 366 days, a month 31) so a boundary never cuts a paid day short.
-Duration planLength(String? productId) => productId == PlusProducts.monthly
-    ? const Duration(days: 31)
-    : const Duration(days: 366);
 
 /// The state of a purchase the verifier checked, at [now].
 ///
@@ -154,27 +150,9 @@ Entitlement entitlementOfPurchase(VerifiedPurchase p, DateTime now) {
 const offlineGrace = Duration(days: 3);
 
 /// The entitlement a cached store answer still gives at [now], or null when
-/// the cache can't be trusted any more (expired past [offlineGrace], or the
-/// clock was set back by more than one plan length).
-///
-/// A cache with no end date (a verifier that can't read one on the phone)
-/// is treated as ending one plan length after it was last verified.
-Entitlement? entitlementOfCache(CachedEntitlement c, DateTime now) {
-  final length = planLength(c.productId);
-  // The phone's clock reads far earlier than when the store last answered:
-  // it was set back. Small differences (time zones, a wrong clock fixed)
-  // are tolerated; the store refresh that follows settles it anyway.
-  if (c.lastVerifiedAt.isAfter(now.add(length))) return null;
-  final end = c.expiresAt ?? c.lastVerifiedAt.add(length);
-  if (!now.isBefore(end.add(offlineGrace))) return null;
-  return Entitlement(
-    Plan.plus,
-    offerId: c.productId,
-    mock: false,
-    source: c.source,
-    expiresAt: c.expiresAt,
-    willRenew: c.willRenew,
-    inTrial: c.inTrial,
-    inGracePeriod: c.inGracePeriod,
-  );
-}
+/// the cache can't be trusted any more. One rule for the whole app:
+/// [usableEntitlement] (#651) decides (offline grace only for a renewing or
+/// retrying subscription, clock set back, absurd expiry, no end date trusted
+/// for [offlineGrace] after the last check).
+Entitlement? entitlementOfCache(CachedEntitlement c, DateTime now) =>
+    usableEntitlement(c, now, offlineGrace: offlineGrace);

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
@@ -10,6 +11,8 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:pulse/core/billing/billing_contracts.dart';
 import 'package:pulse/core/billing/products.dart';
 import 'package:pulse/core/billing/purchase_verifier_impl.dart';
+import 'package:pulse/core/billing/secure_entitlement_cache.dart';
+import 'package:pulse/core/billing/store_entitlement_service.dart';
 import 'package:pulse/core/entitlement/entitlement.dart';
 
 // Fixtures: see test/billing/fixtures/README.md. Every key and purchase is
@@ -964,9 +967,12 @@ void main() {
       expect(v.lastRejection, VerifyRejection.unsupported);
     });
 
-    test('provider builds without touching a store', () {
-      expect(purchaseVerifierProvider, isNotNull);
-      expect(StorePurchaseVerifier(), isA<PurchaseVerifier>());
+    test('a store build checks purchases with this verifier and keeps the '
+        'plan in the secure cache', () {
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      expect(c.read(purchaseVerifierProvider), isA<StorePurchaseVerifier>());
+      expect(c.read(entitlementCacheProvider), isA<SecureEntitlementCache>());
     });
   });
 

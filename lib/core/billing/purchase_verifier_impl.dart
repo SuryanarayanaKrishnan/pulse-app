@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart';
@@ -244,8 +243,3 @@ class StorePurchaseVerifier implements PurchaseVerifier {
   @visibleForTesting
   static void resetLogOnce() => _loggedNoKey = false;
 }
-
-/// The verifier a store build uses. Building it touches no store.
-final purchaseVerifierProvider = Provider<PurchaseVerifier>(
-  (ref) => StorePurchaseVerifier(),
-);

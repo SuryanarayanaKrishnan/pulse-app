@@ -217,17 +217,18 @@ void main() {
       );
     });
 
-    test('no end date: one plan length from the last check', () {
+    test('no end date: trusted only for the offline grace after the last '
+        'check (#651)', () {
       final c = cached(productId: PlusProducts.monthly);
-      final monthEnd = DateTime(2027, 1, 1).add(planLength(c.productId));
+      final lastCheck = DateTime(2027, 1, 1);
       expect(
         entitlementOfCache(
           c,
-          monthEnd.add(offlineGrace).subtract(const Duration(minutes: 1)),
+          lastCheck.add(offlineGrace).subtract(const Duration(minutes: 1)),
         ),
         isNotNull,
       );
-      expect(entitlementOfCache(c, monthEnd.add(offlineGrace)), isNull);
+      expect(entitlementOfCache(c, lastCheck.add(offlineGrace)), isNull);
     });
 
     test('clock set back by more than a plan length: not trusted', () {

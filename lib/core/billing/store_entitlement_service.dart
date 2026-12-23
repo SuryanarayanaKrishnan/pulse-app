@@ -16,6 +16,8 @@ import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_inte
 import '../entitlement/entitlement.dart';
 import 'billing_contracts.dart';
 import 'products.dart';
+import 'purchase_verifier_impl.dart';
+import 'secure_entitlement_cache.dart';
 import 'subscription_state.dart';
 
 /// The platform the store plugin talks to. Creating [InAppPurchase.instance]
@@ -37,17 +39,17 @@ final storePlatformProvider = Provider<InAppPurchasePlatform Function()>(
   (ref) => defaultStorePlatform,
 );
 
-/// Checks purchases before they unlock Plus. #653 replaces the default with
-/// the real verifier; until then it is [DebugPassThroughVerifier], which
-/// trusts nothing in a release build.
+/// Checks purchases before they unlock Plus (#653): App Store purchases
+/// only when StoreKit verified them, Google Play purchases by their
+/// signature against the Play licence key.
 final purchaseVerifierProvider = Provider<PurchaseVerifier>(
-  (ref) => const DebugPassThroughVerifier(),
+  (ref) => StorePurchaseVerifier(),
 );
 
-/// Where the last verified store answer is kept. #651 replaces the default
-/// with the secure on-phone cache; until then it lasts as long as the app.
+/// Where the last verified store answer is kept (#651): Keychain /
+/// Keystore, this device only, never in a backup.
 final entitlementCacheProvider = Provider<EntitlementCache>(
-  (ref) => MemoryEntitlementCache(),
+  (ref) => SecureEntitlementCache(),
 );
 
 /// The clock billing reads (expiry, offline grace, the 12-hour check).

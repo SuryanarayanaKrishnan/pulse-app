@@ -192,22 +192,12 @@ void main() {
         isEmpty,
         reason: 'The store paywall still shows the beta test-checkout line.',
       );
-      // A fresh simulator has never had the free week, so it is eligible.
-      final intro = find.byKey(BillingKeys.introOffer);
-      if (!await qa.scrollTo(intro)) {
-        throw TestFailure(
-          'No free-week sentence (Key(\'store_intro_offer\')) though this '
-          'simulator is eligible. Saw: ${qa.screen}',
-        );
-      }
-      await qa.see(
-        find.descendant(
-          of: intro,
-          matching: find.textContaining('7'),
-          matchRoot: true,
-        ),
-        'the 7-day free trial in the intro sentence',
-        max: const Duration(seconds: 5),
+      // The free-week sentence is not shown yet: the plugin doesn't expose
+      // StoreKit's intro-offer eligibility, and Pulse never promises a trial
+      // it can't confirm (#685). Report it, never assume it.
+      // ignore: avoid_print
+      print(
+        'NOT_COVERED: intro offer sentence (eligibility not exposed, #685)',
       );
       await qa.shot('offers');
     });
