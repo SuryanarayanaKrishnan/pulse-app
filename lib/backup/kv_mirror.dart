@@ -1,5 +1,6 @@
 import '../capture/kv_store.dart';
 import '../data/local/database.dart';
+import 'backup_exclusions.dart';
 
 /// Preferences a person built up that live in the phone's key-value store, not
 /// in the ledger database. The backup only copies the database, so on a new
@@ -10,7 +11,8 @@ import '../data/local/database.dart';
 /// when the app opens on a restored database ([restoreKvFromDb]).
 ///
 /// Only things worth keeping across phones: not tokens, install ids, caches or
-/// one-time "seen" flags.
+/// one-time "seen" flags. Never the plan the person is on: an entitlement key
+/// ([isEntitlementKey]) is skipped even if listed here, both ways (#651).
 const mirroredKvKeys = <String>[
   'capture.user_senders',
   'ai.memory',
@@ -42,6 +44,7 @@ const _prefix = 'kv.';
 Future<int> mirrorKvToDb(KvStore kv, PulseDatabase db) async {
   var n = 0;
   for (final k in mirroredKvKeys) {
+    if (isEntitlementKey(k)) continue;
     final v = await kv.read(k);
     if (v == null || v.isEmpty) {
       if (await db.setting('$_prefix$k') != null) {
@@ -60,6 +63,7 @@ Future<int> mirrorKvToDb(KvStore kv, PulseDatabase db) async {
 Future<int> restoreKvFromDb(KvStore kv, PulseDatabase db) async {
   var n = 0;
   for (final k in mirroredKvKeys) {
+    if (isEntitlementKey(k)) continue;
     final v = await db.setting('$_prefix$k');
     if (v == null || v.isEmpty) continue;
     final here = await kv.read(k);
