@@ -113,6 +113,40 @@ abstract final class AnalyticsSchema {
     'health', 'cap_watch', 'overrun', 'family', 'monthly_close', //
   ];
 
+  /// Every feature intro's id (a test keeps this in step with the intro
+  /// registry and the old keys it reads).
+  static const introIds = [
+    'tour',
+    'tip_home', 'tip_budget', 'tip_cards', 'tip_splits', 'tip_wealth',
+    'walkthrough_home', 'walkthrough_budget', 'walkthrough_cards',
+    'walkthrough_splits', 'walkthrough_wealth', 'walkthrough_categories',
+    'walkthrough_vault', 'walkthrough_capture', 'walkthrough_plus',
+    'card_cap_near', 'card_shared_cap', 'card_which_card', 'card_statements',
+    'card_review', 'card_roundups', 'card_combos', 'card_recurring',
+    'card_goals', 'card_reports', 'card_household', 'card_ask_pulse',
+    'card_backup', 'card_vault', 'card_salary_plan', 'card_benefits',
+    'card_automations',
+    'quick_button', 'wealth_kinds', //
+  ];
+
+  /// Why an intro showed (a test keeps this in step with `IntroKind`).
+  static const introKinds = [
+    'contextual', 'first_visit', 'whats_new', 'queue', 'reintro',
+    'spotlight', 'prompted', //
+  ];
+
+  /// Where an intro showed (a test keeps this in step with `IntroSurface`).
+  static const introSurfaces = [
+    'walkthrough', 'home_card', 'screen_card', 'tip', 'quick_tip', //
+  ];
+
+  static const _intro = EnumProp('Which feature intro', introIds);
+  static const _introKind = EnumProp('Why it showed', introKinds);
+  static const _introSurface = EnumProp(
+    'Where it showed: a walkthrough, a card or a tip',
+    introSurfaces,
+  );
+
   static const _trigger = EnumProp('What started it', triggers);
   static const _duration = EnumProp(
     'How long it took, in coarse buckets',
@@ -747,6 +781,31 @@ abstract final class AnalyticsSchema {
         'source': EnumProp('Cloud or a file', sources),
         'reason': EnumProp('A general reason', restoreReasons),
       },
+    ),
+    // ---- Feature intros ----
+    EventSpec(
+      'intro_shown',
+      'Feature intros',
+      'A walkthrough, tip or card introducing a feature appears.',
+      props: {'intro': _intro, 'kind': _introKind, 'surface': _introSurface},
+    ),
+    EventSpec(
+      'intro_tapped',
+      'Feature intros',
+      'You tap a feature intro to try the feature.',
+      props: {'intro': _intro, 'kind': _introKind, 'surface': _introSurface},
+    ),
+    EventSpec(
+      'intro_dismissed',
+      'Feature intros',
+      'You close a feature intro without trying the feature.',
+      props: {'intro': _intro, 'kind': _introKind, 'surface': _introSurface},
+    ),
+    EventSpec(
+      'intro_used',
+      'Feature intros',
+      'You start using a feature that has an intro (so it stops showing).',
+      props: {'intro': _intro, 'surface': _introSurface},
     ),
   ];
 
