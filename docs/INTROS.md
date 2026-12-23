@@ -42,6 +42,7 @@ if (pick != null) {
 | `isBlockingSlotAvailable(screen:)` | may a walkthrough start now |
 | `markShown` / `markTapped` / `markDismissed` / `markUsed` / `markOpened` | record what happened (sends `intro_*` analytics with consent) |
 | `release(id)` | give the slot back; free if not shown; a grant unshown for 30 s is released by itself |
+| `resume(id)` | a card shown this session is in front again (Home after another tab): takes the slot back, counting nothing |
 | `holdPrompt(reason)` | an important prompt is up; `release()` the hold |
 | `promptLock` / `ref.watch(introProvider).lock` | check before opening a sheet by itself: `lock.any`, `lock.walkthroughUp` |
 | `resetSeen(ids:)` | Settings > Reset: keeps tapped and used |
