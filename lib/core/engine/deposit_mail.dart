@@ -352,18 +352,38 @@ final _rejectBodyRe = _ci(
   r'\bpolicy (no|number)\b|\bpremium\b',
 );
 
+/// Closed before its maturity, said in so many words: always a closure.
+final _closedEarlyRe = _ci(
+  r'prematur|pre-mature|before (its |the )?(maturity|due date)|liquidat|'
+  r'withdrawn before|(deposit|has been|was) broken|'
+  r'before (it|the deposit) (had |could )?(reached|reach|matured|mature)\b|'
+  r'closed (on|at|as per) your request|closed as requested',
+);
+
+/// "Has been closed", "closure advice": a closure, unless the mail says the
+/// deposit reached maturity ("reached maturity on 07/11/2026 and has been
+/// closed" is a matured deposit).
 final _closedRe = _ci(
-  r'prematur|pre-mature|before (its )?maturity|liquidat|withdrawn before|'
-  r'closed (on|at|as per) your request|closed as requested|'
-  r'(deposit|has been|was) (closed|broken)(?! (on|upon) maturity)|'
+  r'(deposit|has been|was) closed(?! (on|upon) maturity)|'
   r'deposit closure|closure (confirmation|advice)',
+);
+
+/// The deposit ran its full term. "Would have matured" and "was due to
+/// mature" are about a deposit closed early, so they don't count.
+final _reachedMaturityRe = _ci(
+  r'(?<!would )(?<!would have )\b(has|have) matured|'
+  r'(?<!would have )(?<!before )\breached (its |the )?maturity|'
+  r'(?<!would have )(?<!would )\bmatured (on|and)\b|'
+  r'\b(paid|closed|credited|paid out)( out)? (on|upon) maturity|'
+  r'\bmaturity (proceeds|amount) (has|have) been',
 );
 final _renewedRe = _ci(
   r'\brenewed\b|rolled over|roll-?over|renewal (advice|confirmation)|'
   r'renewal of (your|fixed|term|time)|auto renewal of',
 );
 final _maturedRe = _ci(
-  r'has matured|matured (on|and)|reached maturity|paid on maturity|'
+  r'has matured|matured (on|and)|reached (its |the )?maturity|'
+  r'paid on maturity|'
   r'paid out on maturity|closed on maturity|closed upon maturity|'
   r'maturity proceeds|maturity advice|proceeds have been credited|'
   r'(have|has) matured|\bmatured\b|\bhas been paid out\b',
@@ -371,7 +391,8 @@ final _maturedRe = _ci(
 
 /// Words that say the maturity has already happened.
 final _maturedPastRe = _ci(
-  r'has matured|have matured|matured (on|and|today)|reached maturity|'
+  r'has matured|have matured|matured (on|and|today)|'
+  r'reached (its |the )?maturity|'
   r'(has|have) been (credited|paid|transferred|closed|settled)|'
   r'\bwas (paid|credited|closed)|paid (out )?on maturity|'
   r'closed (on|upon) maturity|maturity advice|\b(was|is|got) matured|'
@@ -590,6 +611,9 @@ String? _last4(String s) {
 // ---- labels ---------------------------------------------------------------------
 
 enum _F {
+  /// A label about the term that ended ("Previous rate", "Old maturity
+  /// date"): read as a label so its value is never taken for the new term's.
+  ignored,
   number,
   principal,
   rate,
@@ -603,7 +627,7 @@ enum _F {
 
 final _labels = <_F, RegExp>{
   _F.number: _ci(
-    r'^(fixed |term |time |investment |e-?)?'
+    r'^(fixed |term |time |investment |e-?)?(deposit |fd |td )?'
     r'(deposit|fd|td|tdr|fdr|account|a/?c|reference|ref|receipt|certificate)'
     r'( account| receipt)?( number| no| num| #| id)?$',
   ),
@@ -633,7 +657,8 @@ final _labels = <_F, RegExp>{
     r'matured on|maturity on)$',
   ),
   _F.closedOn: _ci(
-    r'^(closure date|date of closure|closed on|withdrawal date|'
+    r'^((premature )?closure date|date of (premature )?closure|closed on|'
+    r'(premature )?withdrawal date|'
     r'date of withdrawal|closing date)$',
   ),
   _F.tenure: _ci(
@@ -653,6 +678,10 @@ final _labels = <_F, RegExp>{
   ),
 };
 
+final _previousLabelRe = RegExp(
+  r'^(previous|old|earlier|prior|existing|expired|last)\b[a-z /]{0,35}$',
+);
+
 String _normLabel(String label) => label
     .replaceAll(
       RegExp(r'\((AED|INR|USD|Rs\.?|₹|p\.?a\.?|%)\)', caseSensitive: false),
@@ -670,6 +699,9 @@ String _normLabel(String label) => label
 _F? _fieldOf(String label) {
   final l = _normLabel(label).replaceAll(RegExp(r'\bno\.'), 'no');
   if (l.isEmpty || l.length > 45) return null;
+  // "Previous rate", "Old maturity date", "Earlier tenure": the term that
+  // ended. Known as a label, never stored.
+  if (_previousLabelRe.hasMatch(l)) return _F.ignored;
   for (final e in _labels.entries) {
     if (e.value.hasMatch(l)) return e.key;
   }
@@ -712,6 +744,29 @@ _F? _fieldOf(String label) {
   return null;
 }
 
+/// A cell that reads as a column heading: words, no amount, date, rate or
+/// long number.
+bool _labelLike(String cell) {
+  // "Interest Rate (% p.a.)": the bracket is a unit, not a value.
+  final c = cell.replaceAll(RegExp(r'\([^)]*\)'), ' ').trim();
+  return c.length <= 45 &&
+      RegExp(r'[A-Za-z]{2}').hasMatch(c) &&
+      !_moneyRe.hasMatch(c) &&
+      !c.contains('%') &&
+      !RegExp(r'\d{3,}|[Xx*]{3,}').hasMatch(c) &&
+      _date(c) == null;
+}
+
+/// A table's header row: every cell a heading, and at least three of them
+/// (or two, and at least half) headings the reader knows.
+bool _isHeaderRow(List<String> heads) {
+  if (!heads.every(_labelLike)) return false;
+  final known = heads
+      .where((h) => _fieldOf(h) != null || _isInterestLabel(h))
+      .length;
+  return known >= 3 || (known >= 2 && known * 2 >= heads.length);
+}
+
 /// "Interest" or "Profit" alone: a rate when its value is a percentage.
 bool _isInterestLabel(String l) =>
     RegExp(r'^(interest|profit)( p\.?a)?$').hasMatch(_normLabel(l));
@@ -748,6 +803,7 @@ _Pairs _pairs(List<String> lines) {
   bool put(String label, String value) {
     var f = _fieldOf(label);
     if (f == null || value.trim().isEmpty) return false;
+    if (f == _F.ignored) return true;
     // "Deposit: AED 50,000" is the amount, not the deposit's number.
     if (f == _F.number && _moneyRe.hasMatch(value) && _last4(value) == null) {
       f = _F.principal;
@@ -766,14 +822,15 @@ _Pairs _pairs(List<String> lines) {
 
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
-    // A header row of labels with the values in the next row.
+    // A header row of labels with the values in the next row, read by
+    // column. Columns the reader does not know ("Credited to account",
+    // "Customer ID", "Penalty rate") are skipped, so the account the
+    // proceeds went to is never the deposit's number.
     final heads = _cells(line);
-    if (heads.length >= 2 &&
-        i + 1 < lines.length &&
-        heads.every((h) => _fieldOf(h) != null || _isInterestLabel(h))) {
+    if (heads.length >= 2 && i + 1 < lines.length && _isHeaderRow(heads)) {
       final vals = _cells(lines[i + 1]);
       if (vals.length == heads.length &&
-          !vals.every((v) => _fieldOf(v) != null)) {
+          vals.where((v) => !_labelLike(v)).length * 2 >= vals.length) {
         for (var k = 0; k < heads.length; k++) {
           if (!put(heads[k], vals[k]) &&
               _isInterestLabel(heads[k]) &&
@@ -833,12 +890,16 @@ _Pairs _pairs(List<String> lines) {
 // ---- prose ----------------------------------------------------------------------
 
 final _matAmountCtxRe = _ci(
-  r'(maturity (amount|value|proceeds)( of| will be| is)?|proceeds of|'
+  r'(maturity (amount|value|proceeds)( of| will be| is)?|'
+  r'\b(net |closure |maturity )?proceeds( of| amount)?|'
   r'net amount of|total amount of|payable on maturity|on maturity( of)?|'
   r'redemption (amount|proceeds)( of)?)\s*:?\s*$',
 );
+
+/// "... has been credited", "... credited to a/c XXXX4371", "... paid out".
 final _creditedAfterRe = _ci(
-  r'^\s*(has|have) been (credited|paid|transferred)',
+  r'^\s*((has|have) been |is |are |was |were )?'
+  r'(credited|paid|transferred)\b',
 );
 final _notPrincipalRe = _ci(
   r'(previous|old|earlier)\s+(deposit\s+)?(amount|principal)\s*:?\s*$|'
@@ -866,8 +927,12 @@ int? _proseRate(String l) {
     final near = before.length > 30
         ? before.substring(before.length - 30)
         : before;
-    if (RegExp(r'penalty|up to|earn|tds|cashback|instal|reduced by|lower')
-        .hasMatch(near)) {
+    // Never a penalty, a promotion or the rate of the term that ended
+    // ("previous rate of 6.75%", "earlier at 7%").
+    if (RegExp(
+      r'penalty|up to|earn|tds|cashback|instal|reduced by|lower|'
+      r'\b(previous|old|earlier|prior|existing|expired)\b',
+    ).hasMatch(near)) {
       continue;
     }
     final v = _rate('${m[1] ?? m[2]}%');
@@ -896,7 +961,8 @@ DepositAdvice? detectDepositAdvice({
   final uncertain = _openedOrRenewedRe.hasMatch(both);
   final kind = uncertain
       ? DepositAdviceKind.opened
-      : _closedRe.hasMatch(both)
+      : _closedEarlyRe.hasMatch(both) ||
+            (_closedRe.hasMatch(both) && !_reachedMaturityRe.hasMatch(both))
       ? DepositAdviceKind.closed
       : _renewedRe.hasMatch(
           both.replaceAll(_ci(r'will be (auto(matically)? )?renewed'), ''),
