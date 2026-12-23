@@ -250,7 +250,8 @@ import StoreKitTest
 /// sets TEST_RUNNER_PULSE_STOREKIT_TESTS=1), so ios-intents.yml is
 /// unaffected. Product ids must match lib/core/billing/products.dart
 /// (test/billing/products_match_test.dart checks the file).
-@available(iOS 16.0, *)
+// No @available here: Swift Testing refuses it on a suite, and the app's
+// deployment target (iOS 16) already covers every API used.
 @Suite(
   .serialized,
   .enabled(if: ProcessInfo.processInfo.environment["PULSE_STOREKIT_TESTS"] == "1")
