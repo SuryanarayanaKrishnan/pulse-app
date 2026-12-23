@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../capture/kv_store.dart';
+import '../auth/session.dart';
 
 /// The five tabs that each get one first-visit tip.
 enum TipTab {
@@ -67,13 +68,29 @@ class TourProgressController extends Notifier<TourProgress> {
   Future<void> _load() async {
     try {
       final kv = _kv;
-      final seen = await kv.read(tourKey) == '1';
+      var seen = await kv.read(tourKey) == '1';
+      if (!seen && await _onOwnMoney(kv)) {
+        // The first-run tour lives on the onboarding screen, which people
+        // who start from the demo never see: "Start with my money" makes
+        // them onboarded straight away. Without this they never got a
+        // walkthrough or a Home card (#660). Written so it holds next time.
+        seen = true;
+        try {
+          await kv.write(tourKey, '1');
+        } catch (_) {}
+      }
       final tips = <TipTab>{};
       for (final t in TipTab.values) {
         if (await kv.read(tipKey(t)) == '1') tips.add(t);
       }
       if (!ref.mounted) return;
-      state = TourProgress(loaded: true, tourSeen: seen, tips: tips);
+      // Marked seen while this read was under way (leaving the demo):
+      // keep that.
+      state = TourProgress(
+        loaded: true,
+        tourSeen: seen || state.tourSeen,
+        tips: tips,
+      );
     } catch (_) {
       // No storage (tests, blocked site data): stay out of the way.
       if (ref.mounted) {
@@ -81,6 +98,11 @@ class TourProgressController extends Notifier<TourProgress> {
       }
     }
   }
+
+  /// Onboarded and out of the demo, as the session stored it.
+  static Future<bool> _onOwnMoney(KvStore kv) async =>
+      await kv.read(SessionController.onboardedKey) == '1' &&
+      await kv.read(SessionController.demoKey) != '1';
 
   Future<void> markTourSeen() async {
     state = state.copyWith(tourSeen: true);
