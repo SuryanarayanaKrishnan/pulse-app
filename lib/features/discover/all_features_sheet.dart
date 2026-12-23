@@ -15,6 +15,7 @@ import '../budgets/export_action.dart';
 import '../coach/coach.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../home/dashboard/dashboard_controller.dart' show dashboardProvider;
+import '../tour/intro/intro_marks.dart';
 import '../transactions/scan_receipt_sheet.dart';
 import '../transactions/tx_detail_sheet.dart';
 import '../voice/voice_sheet.dart' show showVoiceLog;
@@ -29,11 +30,14 @@ import 'widget_how_to_sheet.dart';
 ///
 /// Opened from a screen that has a walkthrough, it also offers "Show me
 /// around", so the help button does not need its own corner of the header.
-Future<void> showAllFeaturesSheet(BuildContext context) => showPulseSheet<void>(
-  context,
-  full: true,
-  builder: (_) => AllFeaturesSheet(from: context),
-);
+Future<void> showAllFeaturesSheet(BuildContext context) {
+  noteIntroFact(context, IntroFact.openedSearch);
+  return showPulseSheet<void>(
+    context,
+    full: true,
+    builder: (_) => AllFeaturesSheet(from: context),
+  );
+}
 
 class AllFeaturesSheet extends ConsumerStatefulWidget {
   const AllFeaturesSheet({super.key, this.from});

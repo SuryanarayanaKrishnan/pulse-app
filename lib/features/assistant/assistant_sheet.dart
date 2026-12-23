@@ -11,6 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/session.dart' show sessionProvider;
 import '../coach/coach.dart' show coachOpen;
+import '../tour/intro/intro_marks.dart';
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../transactions/scan_receipt_sheet.dart' show ScanReceiptSheet;
 import '../transactions/tx_detail_sheet.dart' show AddManualTxSheet;
@@ -94,6 +95,8 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     _text.clear();
     setState(() => _showHistory = false);
     ref.read(assistantChatProvider.notifier).send(t);
+    // Asked from the sheet: the Ask intro has done its job (#662).
+    ref.read(introMarksProvider.notifier).mark(IntroFact.askedPulse);
   }
 
   void _toEnd() {

@@ -11,6 +11,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/local/attachments.dart' show PhotoSource;
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../tour/intro/intro_marks.dart';
 import 'tx_detail_sheet.dart' show AddManualTxSheet;
 
 /// Scan a paper receipt (#427): photo -> on-device OCR -> review card ->
@@ -84,10 +85,13 @@ class _ScanReceiptSheetState extends ConsumerState<ScanReceiptSheet> {
         : cards.where((c) => c.last4 == r.cardLast4).firstOrNull?.id;
     final merchant = r.merchantName == 'Unknown' ? null : r.merchantName;
     final root = rootNavigatorKey.currentContext ?? context;
+    // Read now: this sheet is gone by the time the payment is saved.
+    final marks = ref.read(introMarksProvider.notifier);
     Navigator.of(context).pop();
     showPulseSheet<void>(
       root,
       builder: (_) => AddManualTxSheet(
+        onSaved: () => marks.mark(IntroFact.scannedReceipt),
         initialAmount: r.totalMinor == null ? null : r.totalMinor! / 100,
         initialMerchant: merchant,
         initialCategory: SpendCategory.byId(guessCategorySlug(merchant)),

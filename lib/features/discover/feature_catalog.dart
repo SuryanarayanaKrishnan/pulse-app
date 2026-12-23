@@ -333,10 +333,21 @@ const pulseFeatures = <PulseFeature>[
     title: 'Card combos',
     subtitle: 'Card pairs that earn more together',
     icon: Icons.layers_outlined,
-    route: Routes.cardsRanked,
+    // The Combos pane of Cards (Compare cards ranks single cards).
+    route: '${Routes.cards}?pane=combos',
     group: 'Cards',
     addedIn: testerBuildRelease,
     keywords: ['best moves', 'stack', 'cashback', 'savings', 'rewards'],
+  ),
+  PulseFeature(
+    id: 'compare-cards',
+    title: 'Compare cards',
+    subtitle: 'Your cards ranked by what each one earns you',
+    icon: Icons.leaderboard_outlined,
+    route: Routes.cardsRanked,
+    group: 'Cards',
+    addedIn: testerBuildRelease,
+    keywords: ['rank', 'ranking', 'versus', 'which is better'],
   ),
   PulseFeature(
     id: 'vault',
