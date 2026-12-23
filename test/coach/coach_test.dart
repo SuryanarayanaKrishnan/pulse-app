@@ -10,6 +10,8 @@ import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 
+import '../support/intro_env.dart';
+
 Future<void> pumpApp(WidgetTester tester, MemoryKvStore kv) async {
   PulseTheme.useGoogleFonts = false;
   tester.view.physicalSize = const Size(390, 844) * 3;
@@ -23,6 +25,9 @@ Future<void> pumpApp(WidgetTester tester, MemoryKvStore kv) async {
           MockPulseRepository(latency: Duration.zero),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        // Walkthroughs and tips are intros on the scheduler, quiet on sample
+        // data (#664): this app runs on the person's own ledger.
+        ownLedgerIntros,
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,

@@ -538,10 +538,10 @@ void main() {
       // tip is the only teaching card left.
       final kv = MemoryKvStore()..data['tour.seen'] = '1';
       for (final s in CoachScreen.values) {
-        kv.data[CoachProgressController.keyOf(s)] = '1';
+        kv.data['coach.seen.${s.key}'] = '1';
       }
       for (final tab in TipTab.values) {
-        kv.data[TourProgressController.tipKey(tab)] = '1';
+        kv.data['tips.seen.${tab.key}'] = '1';
       }
       await t.pumpWidget(
         ProviderScope(

@@ -9,10 +9,12 @@ import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/onboarding/onboarding_screen.dart';
+import 'package:pulse/features/tour/intro/intro_scheduler.dart';
 import 'package:pulse/features/tour/tab_tip.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 import 'package:pulse/features/tour/tour_screen.dart';
 
+import '../support/intro_env.dart';
 import 'tour_flow_test.dart' show RecordingAnalytics;
 
 Widget _app(
@@ -21,13 +23,25 @@ Widget _app(
   Analytics? analytics,
   bool reduced = false,
   ThemeMode mode = ThemeMode.light,
+  bool setUp = false,
 }) {
   PulseTheme.useGoogleFonts = false;
   return ProviderScope(
     overrides: [
       tourKvProvider.overrideWithValue(kv),
       analyticsProvider.overrideWithValue(analytics ?? NoopAnalytics()),
-      sessionProvider.overrideWith((ref) => SessionController()),
+      sessionProvider.overrideWith(
+        (ref) => setUp
+            ? SessionController(
+                onboarded: true,
+                signedIn: true,
+                connected: true,
+              )
+            : SessionController(),
+      ),
+      // Tab tips are intros on the scheduler (#664), which stays quiet on
+      // sample data; these pages run on the person's own ledger.
+      if (setUp) ownLedgerIntros,
     ],
     child: MaterialApp(
       theme: PulseTheme.light,
@@ -217,7 +231,7 @@ void main() {
           body: TipDock(
             current: t,
             delay: const Duration(milliseconds: 50),
-            visibleFor: const Duration(seconds: 3),
+            visibleFor: const Duration(seconds: 6),
             child: Column(
               children: [
                 for (final k in TipTab.values)
@@ -232,6 +246,7 @@ void main() {
       ),
       kv: kv,
       reduced: reduced,
+      setUp: true,
     );
 
     Finder tip(TipTab t) => find.text(tabTipCopy[t]!);
@@ -241,6 +256,11 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 500));
     }
+
+    IntroRecord rec(WidgetTester tester, TipTab t) =>
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold)))
+            .read(introProvider.notifier)
+            .record(t.introId);
 
     testWidgets('one tip at a time, once per tab, queued for later tabs', (
       tester,
@@ -257,27 +277,43 @@ void main() {
         expect(kv.data['tips.seen.${t.key}'], isNull, reason: 'queued');
       }
       expect(find.byKey(const Key('tab_tip')), findsOneWidget);
+      // Not counted as seen until it has been on screen for 3 s.
+      expect(kv.data['tips.seen.home'], isNull);
+      await tester.pump(const Duration(seconds: 3));
+      expect(kv.data['tips.seen.home'], '1');
       // Tapping the tip dismisses it.
       await tester.tap(find.byKey(const Key('tab_tip')));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('tab_tip')), findsNothing);
+      expect(rec(tester, TipTab.home).dismissStreak, 1);
       // Next tab, next tip.
       tab.value = TipTab.cards;
       await tester.pump();
       await settle(tester);
       expect(tip(TipTab.cards), findsOneWidget);
       expect(find.byKey(const Key('tab_tip')), findsOneWidget);
-      // Leaving the tab takes its tip away; coming back does not repeat it.
+      // Leaving the tab within 3 s takes its tip away unseen; Home's does not
+      // come back.
       tab.value = TipTab.home;
       await tester.pump();
       await settle(tester);
       expect(find.byKey(const Key('tab_tip')), findsNothing);
-      expect(kv.data['tips.seen.home'], '1');
+      expect(kv.data['tips.seen.cards'], isNull, reason: 'not seen yet');
+      // So it is still there on the next visit, and counts this time.
+      tab.value = TipTab.cards;
+      await tester.pump();
+      await settle(tester);
+      expect(tip(TipTab.cards), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
       expect(kv.data['tips.seen.cards'], '1');
+      await tester.pump(const Duration(seconds: 4));
 
       // A fresh start: already seen, nothing shows.
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(host(kv, ValueNotifier(TipTab.cards)));
+      await settle(tester);
+      expect(find.byKey(const Key('tab_tip')), findsNothing);
+      await tester.pumpWidget(host(kv, ValueNotifier(TipTab.home)));
       await settle(tester);
       expect(find.byKey(const Key('tab_tip')), findsNothing);
     });
@@ -295,55 +331,94 @@ void main() {
         await tester.tap(find.byIcon(Icons.close_rounded));
         await tester.pump();
         expect(find.byKey(const Key('tab_tip')), findsNothing);
-        // Auto-hide.
+        // Closed at once still counts as read and waved away.
+        expect(kv.data['tips.seen.splits'], '1');
+        // Auto-hide, after its time on screen.
         await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(
-          host(MemoryKvStore(), ValueNotifier(TipTab.wealth)),
-        );
+        final kv2 = MemoryKvStore();
+        await tester.pumpWidget(host(kv2, ValueNotifier(TipTab.wealth)));
         await settle(tester);
         expect(tip(TipTab.wealth), findsOneWidget);
-        await tester.pump(const Duration(seconds: 4));
+        await tester.pump(const Duration(seconds: 7));
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.byKey(const Key('tab_tip')), findsNothing);
+        expect(kv2.data['tips.seen.wealth'], '1');
+        expect(rec(tester, TipTab.wealth).dismissStreak, 0);
       },
     );
+
+    testWidgets('with a screen reader on the tip stays until closed', (
+      tester,
+    ) async {
+      _phone(tester);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final kv = MemoryKvStore();
+      await tester.pumpWidget(host(kv, ValueNotifier(TipTab.budget)));
+      await settle(tester);
+      expect(tip(TipTab.budget), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      expect(tip(TipTab.budget), findsOneWidget, reason: 'not timed out');
+      expect(kv.data['tips.seen.budget'], '1');
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pump();
+      expect(find.byKey(const Key('tab_tip')), findsNothing);
+    });
 
     testWidgets(
       'touching the marked thing dismisses its tip and does not block it',
       (tester) async {
         _phone(tester);
         var taps = 0;
-        await tester.pumpWidget(
-          _app(
-            Scaffold(
-              body: TipDock(
-                current: TipTab.cards,
-                delay: const Duration(milliseconds: 50),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: TabTip(
-                    tab: TipTab.cards,
-                    child: GestureDetector(
-                      onTap: () => taps++,
-                      child: const SizedBox(
-                        width: 100,
-                        height: 40,
-                        child: Text('go'),
-                      ),
+        final kv = MemoryKvStore();
+        Widget page() => _app(
+          Scaffold(
+            body: TipDock(
+              current: TipTab.cards,
+              delay: const Duration(milliseconds: 50),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: TabTip(
+                  tab: TipTab.cards,
+                  child: GestureDetector(
+                    onTap: () => taps++,
+                    child: const SizedBox(
+                      width: 100,
+                      height: 40,
+                      child: Text('go'),
                     ),
                   ),
                 ),
               ),
             ),
-            kv: MemoryKvStore(),
           ),
+          kv: kv,
+          setUp: true,
         );
+        await tester.pumpWidget(page());
         await settle(tester);
         expect(tip(TipTab.cards), findsOneWidget);
+        // Touched before it could be read (a scroll that began on it): it
+        // goes, and comes back on the next visit.
         await tester.tap(find.text('go'));
         await tester.pump(const Duration(milliseconds: 400));
         expect(taps, 1);
         expect(find.byKey(const Key('tab_tip')), findsNothing);
+        expect(rec(tester, TipTab.cards).seen, isFalse);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(page());
+        await settle(tester);
+        expect(tip(TipTab.cards), findsOneWidget);
+        // Touched once read: found it, never again.
+        await tester.pump(const Duration(seconds: 3));
+        await tester.tap(find.text('go'));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(taps, 2);
+        expect(find.byKey(const Key('tab_tip')), findsNothing);
+        expect(rec(tester, TipTab.cards).tapped, isTrue);
       },
     );
 
@@ -356,7 +431,9 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(Scaffold)),
       );
-      await container.read(tourProgressProvider.notifier).resetTips();
+      await container
+          .read(introProvider.notifier)
+          .resetSeen(ids: [TipTab.home.introId]);
       await settle(tester);
       expect(tip(TipTab.home), findsOneWidget);
       await tester.pump(const Duration(seconds: 12));
@@ -384,6 +461,7 @@ void main() {
                 connected: true,
               ),
             ),
+            ownLedgerIntros,
           ],
           child: const PulseApp(),
         ),
@@ -401,6 +479,8 @@ void main() {
         lessThanOrEqualTo(tester.getTopLeft(find.text('Home').last).dy),
       );
       expect(find.text('Safe pace per day'), findsOneWidget);
+      // Counted as seen once it has been on screen for 3 s.
+      await tester.pump(const Duration(seconds: 3));
       expect(kv.data['tips.seen.home'], '1');
       // Move to Budget: its own tip, home's stays seen.
       await tester.tap(find.text('Budget'));

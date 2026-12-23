@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 
 import '../qa/harness.dart';
+import '../support/intro_env.dart';
 
 void main() {
   setUp(() => AppClock.source = () => DateTime(2026, 11, 20, 10));
@@ -16,6 +17,8 @@ void main() {
       final app = await launchApp(
         tester,
         data: QaData.demo,
+        // Tips are intros on the scheduler, quiet on sample data (#664).
+        overrides: [ownLedgerIntros],
         location: '/home',
         size: const Size(320, 568),
         dpr: 1,

@@ -8,8 +8,11 @@ import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/tour/intro/intro_scheduler.dart';
 import 'package:pulse/features/tour/tab_tip.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
+
+import '../support/intro_env.dart';
 
 Future<void> pumpApp(
   WidgetTester tester,
@@ -30,6 +33,8 @@ Future<void> pumpApp(
           MockPulseRepository(latency: Duration.zero),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        // Tips are intros on the scheduler, quiet on sample data (#664).
+        ownLedgerIntros,
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,
@@ -154,8 +159,9 @@ void main() {
         expect(find.byKey(const Key('tab_tip')), findsNothing);
         expect(
           ProviderScope.containerOf(tester.element(find.byType(PulseApp)))
-              .read(tourProgressProvider)
-              .tipSeen(tab),
+              .read(introProvider.notifier)
+              .record(tab.introId)
+              .seen,
           isTrue,
         );
         // And the pill is still there once the tip is gone.
