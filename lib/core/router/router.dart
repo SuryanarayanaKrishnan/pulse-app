@@ -613,9 +613,9 @@ GoRouter buildRouter({
               GoRoute(
                 path: Routes.cards,
                 name: 'cards',
-                builder: (c, s) => const TabBackdrop(
+                builder: (c, s) => TabBackdrop(
                   tab: PulseTab.cards,
-                  child: CardsScreen(),
+                  child: CardsScreen(pane: s.uri.queryParameters['pane']),
                 ),
               ),
             ],

@@ -54,7 +54,12 @@ import '../coach/coach.dart';
 /// Credit). Bank accounts sit under your cards on Wallet; Wealth's "Bank and
 /// cash" tile opens the same list.
 class CardsScreen extends ConsumerWidget {
-  const CardsScreen({super.key});
+  const CardsScreen({super.key, this.pane});
+
+  /// `?pane=` from the route: `combos`, `offers` or `credit` opens on that
+  /// switch position (Search's "Credit", "Welcome offers"). Null keeps the
+  /// one the person is on.
+  final String? pane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,7 +95,7 @@ class CardsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const _CardsView(),
+                _CardsView(pane: pane),
               ],
             ),
           ),
@@ -103,7 +108,8 @@ class CardsScreen extends ConsumerWidget {
 enum _CardsPane { wallet, combos, offers, credit }
 
 class _CardsView extends ConsumerStatefulWidget {
-  const _CardsView();
+  const _CardsView({this.pane});
+  final String? pane;
   @override
   ConsumerState<_CardsView> createState() => _CardsViewState();
 }
@@ -111,7 +117,18 @@ class _CardsView extends ConsumerStatefulWidget {
 /// Cards opens on the wallet. Best combos and the credit picture are one tap
 /// away on the switch under the total, not stacked below it.
 class _CardsViewState extends ConsumerState<_CardsView> {
-  _CardsPane _pane = _CardsPane.wallet;
+  late _CardsPane _pane = _paneNamed(widget.pane) ?? _CardsPane.wallet;
+
+  static _CardsPane? _paneNamed(String? name) =>
+      _CardsPane.values.where((p) => p.name == name).firstOrNull;
+
+  @override
+  void didUpdateWidget(_CardsView old) {
+    super.didUpdateWidget(old);
+    // The tab stays alive: a link to a pane while Cards is open switches it.
+    final asked = _paneNamed(widget.pane);
+    if (widget.pane != old.pane && asked != null) _pane = asked;
+  }
 
   @override
   Widget build(BuildContext context) {
