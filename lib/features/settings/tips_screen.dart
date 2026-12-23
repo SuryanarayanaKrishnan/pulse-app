@@ -280,34 +280,41 @@ class _IntroRow extends StatelessWidget {
             IconWell(_iconOf(intro.surface)),
             const SizedBox(width: Space.md),
             Expanded(
-              child: MergeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(name, style: context.tt.bodyLarge),
-                    const SizedBox(height: Space.xs),
-                    Wrap(
-                      spacing: Space.sm,
-                      runSpacing: Space.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Read as one: "Budget walkthrough, Seen, Walkthrough".
+                  MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        _StatusTag(status),
-                        Text(
-                          kind,
-                          style: context.tt.bodySmall!.copyWith(
-                            color: c.textSecondary,
-                          ),
+                        Text(name, style: context.tt.bodyLarge),
+                        const SizedBox(height: Space.xs),
+                        Wrap(
+                          spacing: Space.sm,
+                          runSpacing: Space.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            _StatusTag(status),
+                            Text(
+                              kind,
+                              style: context.tt.bodySmall!.copyWith(
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    if (stacked && showMe != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: Space.xs),
-                        child: showMe,
-                      ),
-                  ],
-                ),
+                  ),
+                  if (stacked && showMe != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: showMe,
+                    ),
+                ],
               ),
             ),
             if (!stacked && showMe != null) ...[

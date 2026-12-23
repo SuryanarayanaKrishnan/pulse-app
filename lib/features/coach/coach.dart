@@ -151,6 +151,9 @@ class _CoachHostState extends ConsumerState<CoachHost> {
   void _consider() {
     if (_replayIfAsked()) return;
     if (_scheduled || _entry != null || _holding) return;
+    // The person asked to see something else (a tab tip, from Settings):
+    // a first-visit walkthrough does not jump in front of it.
+    if (ref.read(introReplayProvider.notifier).pending != null) return;
     final intro = introById(_id, ref.read(introRegistryProvider));
     // Not a first-visit walkthrough (Capture, Plus): on request only.
     if (intro == null || !intro.firstVisit) return;

@@ -38,11 +38,14 @@ class IntroReplayController extends Notifier<IntroReplay?> {
   /// The person asked to see [id] again. Replaces any earlier request.
   void request(String id) => state = IntroReplay(id, now());
 
-  /// Whether [id] is asked for and still waiting.
-  bool isPending(String id) {
+  /// The intro asked for and still waiting, or null.
+  String? get pending {
     final r = state;
-    return r != null && r.id == id && now().difference(r.at) < introReplayFor;
+    return r != null && now().difference(r.at) < introReplayFor ? r.id : null;
   }
+
+  /// Whether [id] is asked for and still waiting.
+  bool isPending(String id) => pending == id;
 
   /// Takes [id]'s request: true when it was pending, and the caller shows
   /// it now. Nobody else will.
