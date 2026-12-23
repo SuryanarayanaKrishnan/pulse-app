@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../backup/backup_providers.dart';
 import '../../core/analytics/privacy_controller.dart';
+import '../../core/billing/billing_config.dart';
 import '../../core/entitlement/entitlement.dart';
 import '../../core/router/router.dart';
 
@@ -13,6 +14,7 @@ import '../../data/providers.dart';
 import '../../core/privacy/reset_everything.dart';
 import '../auth/session.dart';
 import '../discover/all_features_sheet.dart';
+import '../plus/plus_store_paywall.dart' show plusStatusLine;
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -163,7 +165,9 @@ class SettingsScreen extends ConsumerWidget {
                   color: c.warning,
                 ),
                 title: 'Pulse Plus',
-                subtitle: ref.watch(entitlementProvider).isPlus
+                subtitle: ref.watch(billingModeProvider) == BillingMode.store
+                    ? plusStatusLine(ref.watch(entitlementProvider))
+                    : ref.watch(entitlementProvider).isPlus
                     ? 'On (test billing)'
                     : 'Niche card intel and Ask Pulse',
                 chevron: true,
