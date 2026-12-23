@@ -991,11 +991,7 @@ class ParserRegistry {
         if (own != null) parsed = parsed.copyWith(last4: own);
       } else if (parsed.direction == Direction.debit &&
           _twoEnded.hasMatch(text)) {
-        final own = ownAccountDigits(
-          text,
-          Direction.debit,
-          explicitOnly: true,
-        );
+        final own = ownAccountDigits(text, Direction.debit, explicitOnly: true);
         if (own != null) parsed = parsed.copyWith(last4: own);
       }
     }

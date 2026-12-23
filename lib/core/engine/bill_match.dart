@@ -98,7 +98,10 @@ BillAnswer matchCardBill({
   if (namedCardId != null) {
     final b = open.where((b) => b.accountId == namedCardId).firstOrNull;
     return BillAnswer(
-      match: BillMatch(namedCardId, b == null ? null : billKind(b, amountMinor)),
+      match: BillMatch(
+        namedCardId,
+        b == null ? null : billKind(b, amountMinor),
+      ),
     );
   }
   final exact = [

@@ -206,7 +206,12 @@ Future<void> markBillPayment(
     cardIds: [for (final c in cards) c.id],
     namedCardId: cards.any((c) => c.id == namedCardId) ? namedCardId : null,
   );
-  await _setPays(db, t, a.match?.accountId, a.match == null ? a.choices : const []);
+  await _setPays(
+    db,
+    t,
+    a.match?.accountId,
+    a.match == null ? a.choices : const [],
+  );
 }
 
 Future<void> _setPays(

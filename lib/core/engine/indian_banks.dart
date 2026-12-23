@@ -144,12 +144,43 @@ const indianBanks = <IndianBank>[
     senders: ['IDBIBK'],
     domains: ['idbi.co.in', 'idbi.bank.in'],
   ),
-  IndianBank('dbs', 'DBS Bank', aliases: ['DBS', 'digibank'], senders: ['DBSBNK', 'DBSSMS'], domains: ['dbs.com', 'dbs.bank.in']),
-  IndianBank('indian', 'Indian Bank', senders: ['INDBNK'], domains: ['indianbank.co.in', 'indianbank.bank.in']),
-  IndianBank('iob', 'Indian Overseas Bank', senders: ['IOBCHN'], domains: ['iobnet.co.in', 'iob.bank.in']),
-  IndianBank('boi', 'Bank of India', senders: ['BOIIND'], domains: ['bankofindia.co.in', 'bankofindia.bank.in']),
-  IndianBank('bandhan', 'Bandhan Bank', senders: ['BDNSMS'], domains: ['bandhanbank.com', 'bandhan.bank.in']),
-  IndianBank('karnataka', 'Karnataka Bank', senders: ['KBLBNK'], domains: ['ktkbank.com', 'karnatakabank.bank.in']),
+  IndianBank(
+    'dbs',
+    'DBS Bank',
+    aliases: ['DBS', 'digibank'],
+    senders: ['DBSBNK', 'DBSSMS'],
+    domains: ['dbs.com', 'dbs.bank.in'],
+  ),
+  IndianBank(
+    'indian',
+    'Indian Bank',
+    senders: ['INDBNK'],
+    domains: ['indianbank.co.in', 'indianbank.bank.in'],
+  ),
+  IndianBank(
+    'iob',
+    'Indian Overseas Bank',
+    senders: ['IOBCHN'],
+    domains: ['iobnet.co.in', 'iob.bank.in'],
+  ),
+  IndianBank(
+    'boi',
+    'Bank of India',
+    senders: ['BOIIND'],
+    domains: ['bankofindia.co.in', 'bankofindia.bank.in'],
+  ),
+  IndianBank(
+    'bandhan',
+    'Bandhan Bank',
+    senders: ['BDNSMS'],
+    domains: ['bandhanbank.com', 'bandhan.bank.in'],
+  ),
+  IndianBank(
+    'karnataka',
+    'Karnataka Bank',
+    senders: ['KBLBNK'],
+    domains: ['ktkbank.com', 'karnatakabank.bank.in'],
+  ),
   IndianBank(
     'southindian',
     'South Indian Bank',
@@ -225,7 +256,11 @@ IndianBank? indianBankFromSender(String? sender) {
   if (s.isEmpty) return null;
   final at = s.lastIndexOf('@');
   if (at >= 0) {
-    final host = s.substring(at + 1).toLowerCase().split(RegExp(r'[>\s]')).first;
+    final host = s
+        .substring(at + 1)
+        .toLowerCase()
+        .split(RegExp(r'[>\s]'))
+        .first;
     for (final b in indianBanks) {
       for (final d in b.domains) {
         if (host == d || host.endsWith('.$d')) return b;
@@ -474,7 +509,9 @@ class IndianBankParser implements MessageParser {
       if (then != null) return then;
     }
     final info = _info.firstMatch(t)?.namedGroup('m');
-    final inRef = info == null ? null : clean(
+    final inRef = info == null
+        ? null
+        : clean(
             _nameInRef(
               info.split(RegExp(r'\bnot you\b', caseSensitive: false)).first,
             ),

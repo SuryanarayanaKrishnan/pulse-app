@@ -96,7 +96,8 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
   // "Are these two the same money?" once per pair, asked on the debit (#701).
   final moves = [
     for (final t in txs)
-      if (!t.isIncome && byId[t.maybeLinkedTo] != null) (t, byId[t.maybeLinkedTo]!),
+      if (!t.isIncome && byId[t.maybeLinkedTo] != null)
+        (t, byId[t.maybeLinkedTo]!),
   ];
   final inMove = {
     for (final (a, b) in moves) ...[a.id, b.id],
@@ -128,15 +129,12 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         subtitle: moveQuestion(out, into),
         acceptLabel: 'Same money',
         rejectLabel: 'Not the same',
-        onAccept: () => answered(
-          () => repo.resolveMovePair(out.id, into.id, same: true),
-        ),
-        onReject: () => answered(
-          () => repo.resolveMovePair(out.id, into.id, same: false),
-        ),
-        onUndo: () => answered(
-          () => repo.resolveMovePair(out.id, into.id, same: null),
-        ),
+        onAccept: () =>
+            answered(() => repo.resolveMovePair(out.id, into.id, same: true)),
+        onReject: () =>
+            answered(() => repo.resolveMovePair(out.id, into.id, same: false)),
+        onUndo: () =>
+            answered(() => repo.resolveMovePair(out.id, into.id, same: null)),
       ),
     for (final t in whichCard)
       if (cardNames[t.maybePays[0]] != null &&
@@ -230,7 +228,8 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
 String moveQuestion(Transaction out, Transaction into) {
   final a = Money.fmt(out.shownAmount, out.shownCurrency);
   final b = Money.fmt(into.shownAmount, into.shownCurrency);
-  final said = '$a left ${out.accountLabel}, and $b reached '
+  final said =
+      '$a left ${out.accountLabel}, and $b reached '
       '${into.accountLabel}.';
   if (out.shownCurrency == into.shownCurrency || out.shownAmount == 0) {
     final fee = out.shownAmount - into.shownAmount;

@@ -156,7 +156,9 @@ Set<String> accountDigitsIn(String text) => {
   for (final m in _accountDigits.allMatches(text)) m.group(1)!,
 };
 
-final _refToken = RegExp(r'(?<![A-Za-z0-9])[A-Za-z]{0,6}\d[A-Za-z0-9]{7,24}(?![A-Za-z0-9])');
+final _refToken = RegExp(
+  r'(?<![A-Za-z0-9])[A-Za-z]{0,6}\d[A-Za-z0-9]{7,24}(?![A-Za-z0-9])',
+);
 
 /// Bank references in a text: long tokens with mostly digits. Phone numbers,
 /// amounts and dates are not references.
@@ -238,12 +240,14 @@ Set<String> nameWordsIn(String text, Direction direction) {
   ];
   for (final h in hits) {
     // A name ends where the next field starts.
-    final cut = h.split(
-      RegExp(
-        r'\b(?:on|ref|via|for|has|was|is|a/?c|acc(?:oun)?t|bank|with|using|at|dated?|and|in|of)\b',
-        caseSensitive: false,
-      ),
-    ).first;
+    final cut = h
+        .split(
+          RegExp(
+            r'\b(?:on|ref|via|for|has|was|is|a/?c|acc(?:oun)?t|bank|with|using|at|dated?|and|in|of)\b',
+            caseSensitive: false,
+          ),
+        )
+        .first;
     for (final w in cut.toUpperCase().split(RegExp(r'[^A-Z]+'))) {
       if (w.length >= 3 && !_notNames.contains(w)) out.add(w);
     }
@@ -343,9 +347,7 @@ TransferMatch matchMove(
     final diff = debit.amountMinor - credit.amountMinor;
     if (diff == 0) {
       amountFits = close = true;
-    } else if (diff > 0 &&
-        diff <= 15000 &&
-        diff <= debit.amountMinor * 0.05) {
+    } else if (diff > 0 && diff <= 15000 && diff <= debit.amountMinor * 0.05) {
       fee = diff;
       amountFits = true;
       close = diff <= debit.amountMinor * 0.01;
@@ -407,8 +409,7 @@ TransferMatch matchMove(
     return as(TransferFit.sure, 1, 'You confirmed this route before');
   }
   if (cross) {
-    final abroad =
-        _outAbroad.hasMatch(dt) || _provider.hasMatch(dt) || moveOut;
+    final abroad = _outAbroad.hasMatch(dt) || _provider.hasMatch(dt) || moveOut;
     final arrived = _inAbroad.hasMatch(ct) || moveIn;
     if (close && (abroad || arrived)) {
       return as(TransferFit.ask, 1, 'The amounts fit that day’s rate');
