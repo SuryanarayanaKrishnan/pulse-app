@@ -1,8 +1,18 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pulse/app.dart';
+import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/core/analytics/analytics.dart';
 import 'package:pulse/core/theme/theme.dart';
+import 'package:pulse/core/theme/tokens.dart';
+import 'package:pulse/data/mock_repository.dart';
+import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/assistant/assistant_sheet.dart';
 import 'package:pulse/features/assistant/quick_button.dart';
+import 'package:pulse/features/auth/session.dart';
+import 'package:pulse/features/coach/coach_progress.dart';
+import 'package:pulse/features/tour/tour_progress.dart';
 
 /// Split-pill floating button (#302): 1-tap favourite, 2-tap others,
 /// coach once, long-press customise, suggestion threshold, semantics.
@@ -26,12 +36,17 @@ void main() {
     ValueChanged<QuickShortcut>? onAction,
     Listenable? collapse,
     bool dark = false,
+    bool demo = false,
   }) => MaterialApp(
     theme: dark ? PulseTheme.dark : PulseTheme.light,
     home: Scaffold(
       body: Align(
         alignment: Alignment.bottomRight,
-        child: QuickActionButtons(onAction: onAction, collapse: collapse),
+        child: QuickActionButtons(
+          onAction: onAction,
+          collapse: collapse,
+          demo: demo,
+        ),
       ),
     ),
   );
@@ -135,7 +150,7 @@ void main() {
     quickButtonState.value = const QuickButtonState(loaded: true);
     await t.pumpWidget(host());
     expect(find.byKey(const Key('quick_coach')), findsOneWidget);
-    expect(find.text('Tap Say it to log.'), findsOneWidget);
+    expect(find.text('Tap Say it to log by voice.'), findsOneWidget);
     // Compact: the card floats over the page, so it stays a strip
     // (116 in Ahem test metrics; the old two-sentence copy was ~170).
     expect(
@@ -143,7 +158,10 @@ void main() {
       lessThanOrEqualTo(120),
       reason: 'coach size ${t.getSize(find.byKey(const Key('quick_coach')))}',
     );
-    expect(find.text('Chevron: Scan, Type it, Ask Pulse.'), findsOneWidget);
+    expect(
+      find.text('The arrow has Ask Pulse, Scan and Type it.'),
+      findsOneWidget,
+    );
 
     await t.tap(find.byKey(const Key('quick_coach_dismiss')));
     await t.pump();
@@ -296,5 +314,325 @@ void main() {
     expect(find.byKey(const Key('quick_shortcut')), findsOneWidget);
     expect(find.byKey(const Key('quick_coach')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  group('tip wording follows the shortcut (#666)', () {
+    const expected = {
+      QuickShortcut.say: (
+        'Tap Say it to log by voice.',
+        'The arrow has Ask Pulse, Scan and Type it.',
+      ),
+      QuickShortcut.type: (
+        'Tap Type it to log by hand.',
+        'The arrow has Ask Pulse, Scan and Say it.',
+      ),
+      QuickShortcut.scan: (
+        'Tap Scan to read a receipt.',
+        'The arrow has Ask Pulse, Say it and Type it.',
+      ),
+      QuickShortcut.ask: (
+        'Tap Ask Pulse to ask about money.',
+        'The arrow has Scan, Say it and Type it.',
+      ),
+      QuickShortcut.askEachTime: (
+        'Tap Add to see every choice.',
+        'Ask Pulse, Scan, Say it or Type it.',
+      ),
+    };
+
+    test('every shortcut has its own words', () {
+      expect(expected.keys, unorderedEquals(QuickShortcut.values));
+      for (final e in expected.entries) {
+        expect(quickTipTitle(e.key), e.value.$1, reason: e.key.name);
+        expect(quickTipMore(e.key), e.value.$2, reason: e.key.name);
+      }
+    });
+
+    for (final e in expected.entries) {
+      testWidgets('${e.key.name}: the card says what the pill does', (t) async {
+        quickButtonState.value = QuickButtonState(
+          loaded: true,
+          shortcut: e.key,
+          explicit: true,
+        );
+        await t.pumpWidget(host(onAction: (_) {}));
+        expect(find.byKey(const Key('quick_coach')), findsOneWidget);
+        expect(find.text(e.value.$1), findsOneWidget);
+        expect(find.text(e.value.$2), findsOneWidget);
+        // The caption the tip names is the one on the pill.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('quick_shortcut')),
+            matching: find.text(e.key.caption),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('the arrow line names the real menu, in its order', (t) async {
+      await t.pumpWidget(host(onAction: (_) {}));
+      // Each menu button, top to bottom: tap it and see which action it
+      // counts as, and what it is labelled.
+      const keys = [
+        'assistant_button',
+        'quick_scan',
+        'quick_voice',
+        'quick_add_manual',
+      ];
+      final shown = <(double, String, QuickShortcut)>[];
+      for (final k in keys) {
+        await t.tap(find.byKey(const Key('quick_add')));
+        await t.pumpAndSettle();
+        final f = find.byKey(Key(k));
+        final caption = t
+            .widget<Text>(find.descendant(of: f, matching: find.byType(Text)))
+            .data!;
+        final y = t.getCenter(f).dy;
+        final before = Map.of(quickButtonState.value.counts);
+        await t.tap(f);
+        await t.pump();
+        final action = QuickShortcut.values.firstWhere(
+          (a) => (quickButtonState.value.counts[a] ?? 0) > (before[a] ?? 0),
+        );
+        shown.add((y, caption, action));
+      }
+      shown.sort((a, b) => a.$1.compareTo(b.$1));
+      expect([for (final s in shown) s.$3], quickMenuOrder);
+      for (final s in shown) {
+        expect(s.$2, s.$3.caption, reason: 'menu label matches the tip');
+      }
+    });
+  });
+
+  testWidgets('dark mode: the tip uses the tab tip colours, not white', (
+    t,
+  ) async {
+    quickButtonState.value = const QuickButtonState(loaded: true);
+    await t.pumpWidget(host(dark: true));
+    final card = find.byKey(const Key('quick_coach'));
+    final c = t.element(card).pc;
+    expect(c.isDark, isTrue);
+    final box = t.widget<DecoratedBox>(
+      find.descendant(of: card, matching: find.byType(DecoratedBox)).first,
+    );
+    expect((box.decoration as BoxDecoration).color, c.surfaceElevated);
+    final title = t.widget<Text>(find.text('Tap Say it to log by voice.'));
+    expect(title.style!.color, c.textPrimary);
+    final icon = t.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const Key('quick_coach_dismiss')),
+        matching: find.byType(Icon),
+      ),
+    );
+    expect(icon.color, c.textPrimary);
+
+    // Light mode keeps the dark card with light words.
+    await t.pumpWidget(host());
+    await t.pumpAndSettle();
+    final l = t.element(card).pc;
+    expect(l.isDark, isFalse);
+    final lightBox = t.widget<DecoratedBox>(
+      find.descendant(of: card, matching: find.byType(DecoratedBox)).first,
+    );
+    expect((lightBox.decoration as BoxDecoration).color, l.textPrimary);
+    expect(
+      t.widget<Text>(find.text('Tap Say it to log by voice.')).style!.color,
+      l.bg,
+    );
+  });
+
+  testWidgets('demo: the tip is neither shown nor used up', (t) async {
+    quickButtonState.value = const QuickButtonState(loaded: true);
+    await t.pumpWidget(host(onAction: (_) {}, demo: true));
+    expect(find.byKey(const Key('quick_coach')), findsNothing);
+    // Opening the menu and customising in the demo do not use it up.
+    await t.tap(find.byKey(const Key('quick_add')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('quick_add')));
+    await t.pumpAndSettle();
+    await t.longPress(find.byKey(const Key('quick_shortcut')));
+    await t.pumpAndSettle();
+    expect(find.text('Quick button shortcut'), findsOneWidget);
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
+    expect(quickButtonState.value.coachSeen, isFalse);
+
+    // On the person's own money it shows.
+    await t.pumpWidget(host(onAction: (_) {}));
+    expect(find.byKey(const Key('quick_coach')), findsOneWidget);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('2x text on a ${width.toInt()} phone: a docked one-line tip', (
+      t,
+    ) async {
+      final handle = t.ensureSemantics();
+      t.view.physicalSize = Size(width, 700) * 3;
+      t.view.devicePixelRatio = 3;
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      quickButtonState.value = const QuickButtonState(loaded: true);
+      await t.pumpWidget(host(onAction: (_) {}));
+
+      final card = find.byKey(const Key('quick_coach'));
+      expect(card, findsOneWidget);
+      expect(find.byKey(const Key('quick_coach_docked')), findsOneWidget);
+      final rect = t.getRect(card);
+      expect(rect.height, QuickCoachCard.dockedHeight);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(width));
+      final line = t.widget<Text>(find.byKey(const Key('quick_coach_docked')));
+      expect(line.maxLines, 1);
+      // The X is a full 48 x 48 target.
+      final x = t.getSize(find.byKey(const Key('quick_coach_dismiss')));
+      expect(x.width, greaterThanOrEqualTo(48));
+      expect(x.height, greaterThanOrEqualTo(48));
+      // A screen reader hears both sentences.
+      expect(
+        find.semantics.byLabel(
+          'Tap Say it to log by voice. '
+          'The arrow has Ask Pulse, Scan and Type it.',
+        ),
+        findsOne,
+      );
+      expect(t.takeException(), isNull);
+
+      await t.tap(find.byKey(const Key('quick_coach_dismiss')));
+      await t.pump();
+      expect(card, findsNothing);
+      expect(quickButtonState.value.coachSeen, isTrue);
+      handle.dispose();
+    });
+  }
+
+  testWidgets('dark mode at 2x text: docked tip in the dark colours', (
+    t,
+  ) async {
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    quickButtonState.value = const QuickButtonState(loaded: true);
+    await t.pumpWidget(host(dark: true));
+    final card = find.byKey(const Key('quick_coach'));
+    final c = t.element(card).pc;
+    final box = t.widget<DecoratedBox>(
+      find.descendant(of: card, matching: find.byType(DecoratedBox)).first,
+    );
+    expect((box.decoration as BoxDecoration).color, c.surfaceElevated);
+    expect(
+      t.widget<Text>(find.byKey(const Key('quick_coach_docked'))).style!.color,
+      c.textPrimary,
+    );
+  });
+
+  group('in the app', () {
+    Future<void> pumpApp(
+      WidgetTester t, {
+      double textScale = 1,
+      bool demo = false,
+    }) async {
+      t.view.physicalSize = const Size(390, 844) * 3;
+      t.view.devicePixelRatio = 3;
+      t.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      // Intro tour, walkthroughs and tab tips already seen: the quick-button
+      // tip is the only teaching card left.
+      final kv = MemoryKvStore()..data['tour.seen'] = '1';
+      for (final s in CoachScreen.values) {
+        kv.data[CoachProgressController.keyOf(s)] = '1';
+      }
+      for (final tab in TipTab.values) {
+        kv.data[TourProgressController.tipKey(tab)] = '1';
+      }
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tourKvProvider.overrideWithValue(kv),
+            repositoryProvider.overrideWithValue(
+              MockPulseRepository(latency: Duration.zero),
+            ),
+            analyticsProvider.overrideWithValue(NoopAnalytics()),
+            sessionProvider.overrideWith(
+              (ref) => SessionController(
+                onboarded: true,
+                signedIn: true,
+                connected: true,
+                demo: demo,
+                store: MemoryKvStore(),
+              ),
+            ),
+          ],
+          child: const PulseApp(),
+        ),
+      );
+      for (var i = 0; i < 30; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> settle(WidgetTester t) async {
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('Settings replay brings the tip back at 2x text', (t) async {
+      await pumpApp(t, textScale: 2);
+      expect(find.byKey(const Key('quick_shortcut')), findsOneWidget);
+      expect(find.byKey(const Key('quick_coach')), findsNothing);
+
+      // Settings > Look and notifications > Quick button.
+      await t.tap(find.byKey(const Key('open_settings')));
+      await settle(t);
+      final look = find.text('Look and notifications', skipOffstage: false);
+      await t.ensureVisible(look);
+      await settle(t);
+      await t.tap(look);
+      await settle(t);
+      final replay = find.byKey(
+        const Key('settings_quick_coach_replay'),
+        skipOffstage: false,
+      );
+      expect(replay, findsOneWidget);
+      await t.ensureVisible(replay);
+      await settle(t);
+      await t.tap(replay);
+      await settle(t);
+      expect(quickButtonState.value.coachSeen, isFalse);
+
+      // Back to Home: the tip is there, docked to one line.
+      for (var i = 0; i < 2; i++) {
+        await t.binding.handlePopRoute();
+        await settle(t);
+      }
+      expect(find.byKey(const Key('glass_nav_bar')), findsOneWidget);
+      expect(find.byKey(const Key('quick_coach')), findsOneWidget);
+      expect(find.byKey(const Key('quick_coach_docked')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('demo session: no tip, and it is still due afterwards', (
+      t,
+    ) async {
+      quickButtonState.value = const QuickButtonState(loaded: true);
+      await pumpApp(t, demo: true);
+      expect(find.byKey(const Key('quick_shortcut')), findsOneWidget);
+      expect(find.byKey(const Key('quick_coach')), findsNothing);
+      await t.tap(find.byKey(const Key('quick_add')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('quick_add')));
+      await settle(t);
+      expect(quickButtonState.value.coachSeen, isFalse);
+    });
+
+    testWidgets('own money: the tip shows on Home', (t) async {
+      quickButtonState.value = const QuickButtonState(loaded: true);
+      await pumpApp(t);
+      expect(find.byKey(const Key('quick_coach')), findsOneWidget);
+      expect(find.byKey(const Key('quick_coach_docked')), findsNothing);
+      expect(find.text('Tap Say it to log by voice.'), findsOneWidget);
+    });
   });
 }
