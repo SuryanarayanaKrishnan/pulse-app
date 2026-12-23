@@ -234,3 +234,167 @@ struct CaptureIntentTests {
     print("PROOF app_icon_items=\(items.map { $0.type }) title=\(voice?.localizedTitle ?? "nil")")
   }
 }
+
+// MARK: - Pulse Plus billing on StoreKit, no store account (#698, #655)
+
+#if canImport(StoreKitTest)
+import StoreKit
+import StoreKitTest
+
+/// Pulse Plus bought, renewed, expired and refunded on the simulator with
+/// the local configuration ios/Runner/Pulse.storekit, through Apple's own
+/// StoreKit test session. A scheme's StoreKit file only reaches an app that
+/// Xcode launches, so these tests load the file themselves.
+///
+/// Off unless the test runner has PULSE_STOREKIT_TESTS=1 (ios-billing.yml
+/// sets TEST_RUNNER_PULSE_STOREKIT_TESTS=1), so ios-intents.yml is
+/// unaffected. Product ids must match lib/core/billing/products.dart
+/// (test/billing/products_match_test.dart checks the file).
+@available(iOS 16.0, *)
+@Suite(
+  .serialized,
+  .enabled(if: ProcessInfo.processInfo.environment["PULSE_STOREKIT_TESTS"] == "1")
+)
+struct StoreKitBillingTests {
+  static let yearly = "pulse_plus_yearly"
+  static let monthly = "pulse_plus_monthly"
+
+  /// The configuration, from PULSE_STOREKIT_FILE or next to this source.
+  static func configURL() -> URL {
+    if let p = ProcessInfo.processInfo.environment["PULSE_STOREKIT_FILE"], !p.isEmpty {
+      return URL(fileURLWithPath: p)
+    }
+    return URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .appendingPathComponent("Runner/Pulse.storekit")
+  }
+
+  /// A fresh session: no purchases, no dialogs, default storefront.
+  func freshSession() throws -> SKTestSession {
+    let url = Self.configURL()
+    print("PROOF storekit_config path=\(url.path) exists=\(FileManager.default.fileExists(atPath: url.path))")
+    let session = try SKTestSession(contentsOf: url)
+    session.resetToDefaultState()
+    session.disableDialogs = true
+    session.clearTransactions()
+    return session
+  }
+
+  func product(_ id: String) async throws -> Product {
+    let found = try await Product.products(for: [id])
+    return try #require(found.first, "StoreKit did not return \(id)")
+  }
+
+  /// Buys [p] and returns the verified transaction, finished.
+  func buy(_ p: Product) async throws -> (Transaction, String) {
+    let result = try await p.purchase()
+    guard case .success(let verification) = result else {
+      Issue.record("Purchase of \(p.id) did not succeed: \(result)")
+      throw CancellationError()
+    }
+    guard case .verified(let tx) = verification else {
+      Issue.record("StoreKit could not verify the \(p.id) transaction")
+      throw CancellationError()
+    }
+    await tx.finish()
+    return (tx, verification.jwsRepresentation)
+  }
+
+  func activePlusProducts() async -> Set<String> {
+    var ids = Set<String>()
+    for await e in Transaction.currentEntitlements {
+      if case .verified(let t) = e, t.revocationDate == nil { ids.insert(t.productID) }
+    }
+    return ids
+  }
+
+  @Test func bothProductsLoadAsSubscriptionsWithPrices() async throws {
+    let session = try freshSession()
+    let products = try await Product.products(for: [Self.yearly, Self.monthly])
+    #expect(Set(products.map(\.id)) == [Self.yearly, Self.monthly])
+    for p in products {
+      #expect(p.type == .autoRenewable)
+      #expect(p.subscription != nil)
+      print("PROOF storekit_product id=\(p.id) price=\(p.displayPrice) period=\(String(describing: p.subscription?.subscriptionPeriod.unit))")
+    }
+    let yearly = try #require(products.first { $0.id == Self.yearly })
+    #expect(yearly.subscription?.subscriptionPeriod.unit == .year)
+    #expect(yearly.subscription?.introductoryOffer?.paymentMode == .freeTrial)
+    #expect(await yearly.subscription?.isEligibleForIntroOffer == true)
+    let monthly = try #require(products.first { $0.id == Self.monthly })
+    #expect(monthly.subscription?.subscriptionPeriod.unit == .month)
+    #expect(yearly.subscription?.subscriptionGroupID == monthly.subscription?.subscriptionGroupID)
+    _ = session
+    print("PROOF storekit_products PASS")
+  }
+
+  @Test func buyingYearlyStartsTheFreeWeekAndUnlocks() async throws {
+    let session = try freshSession()
+    let yearly = try await product(Self.yearly)
+    let (tx, jws) = try await buy(yearly)
+    #expect(tx.productID == Self.yearly)
+    #expect(tx.offerType == .introductory)
+    #expect(tx.environment == .xcode)
+    #expect(tx.revocationDate == nil)
+    #expect((tx.expirationDate ?? .distantPast) > Date())
+    #expect(await activePlusProducts() == [Self.yearly])
+    // The trial is used: the next look says not eligible.
+    #expect(await yearly.subscription?.isEligibleForIntroOffer == false)
+    // A real signed transaction for the Dart verifier's fixtures (#698).
+    print("PROOF storekit_jws_yearly \(jws)")
+    _ = session
+    print("PROOF storekit_buy_yearly PASS")
+  }
+
+  @Test func askToBuyStaysPendingWithoutUnlocking() async throws {
+    let session = try freshSession()
+    session.askToBuyEnabled = true
+    let monthly = try await product(Self.monthly)
+    let result = try await monthly.purchase()
+    if case .pending = result {} else { Issue.record("Expected pending, got \(result)") }
+    #expect(await activePlusProducts().isEmpty)
+    print("PROOF storekit_pending PASS")
+  }
+
+  @Test func expiryEndsPlus() async throws {
+    let session = try freshSession()
+    let monthly = try await product(Self.monthly)
+    _ = try await buy(monthly)
+    #expect(await activePlusProducts() == [Self.monthly])
+    try session.expireSubscription(productIdentifier: Self.monthly)
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    #expect(await activePlusProducts().isEmpty)
+    print("PROOF storekit_expiry PASS")
+  }
+
+  @Test func refundRevokesPlus() async throws {
+    let session = try freshSession()
+    let monthly = try await product(Self.monthly)
+    let (tx, _) = try await buy(monthly)
+    try session.refundTransaction(identifier: UInt(tx.id))
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    #expect(await activePlusProducts().isEmpty)
+    if case .verified(let latest)? = await Transaction.latest(for: Self.monthly) {
+      #expect(latest.revocationDate != nil)
+    } else {
+      Issue.record("No verified latest transaction for \(Self.monthly) after the refund")
+    }
+    print("PROOF storekit_refund PASS")
+  }
+
+  @Test func switchingMonthlyToYearlyKeepsOnePlan() async throws {
+    let session = try freshSession()
+    _ = try await buy(try await product(Self.monthly))
+    _ = try await buy(try await product(Self.yearly))
+    // Same subscription group: one active plan, the higher level after the
+    // upgrade. StoreKit may report the old one until the change applies,
+    // so only require that yearly is active and nothing outside Plus is.
+    let active = await activePlusProducts()
+    #expect(active.contains(Self.yearly))
+    #expect(active.isSubset(of: [Self.yearly, Self.monthly]))
+    _ = session
+    print("PROOF storekit_upgrade PASS")
+  }
+}
+#endif

@@ -111,7 +111,7 @@ The tester build (`ios-latest`, `android-latest`) is never moved by any billing 
 |---|---|---|
 | `test/billing/` with the fake store (`test/billing/support/fake_store.dart`) | every pull request, Linux | every purchase, restore, cache, verification and lifecycle case in #650 to #654; the beta never touches the store |
 | `test/billing/products_match_test.dart` | every pull request, Linux | ids in `products.dart`, `Pulse.storekit` and this page match; the StoreKit file is never in the app target; the test scheme is the shipping scheme plus the StoreKit file |
-| `.github/workflows/ios-billing.yml` + `integration_test/billing_storekit_test.dart` | iPhone simulator, on billing pull requests and by hand | see "iOS StoreKit test" below |
+| `.github/workflows/ios-billing.yml` (`StoreKitBillingTests` in `ios/RunnerTests/RunnerTests.swift`) | iPhone simulator, on billing pull requests and by hand | see "iOS StoreKit test" below |
 | `.github/workflows/billing-upgrade.yml` | Android emulator, on billing pull requests and by hand | the branch's release APK installs over the current tester build (`android-latest`), keeps every data file, the same encrypted database (same file and key salt) and the beta Plus flag, and starts without an error screen; then a store build installs over that and starts. It can't read rows inside the encrypted database |
 
 ### iOS StoreKit test
@@ -123,26 +123,23 @@ The tester build (`ios-latest`, `android-latest`) is never moved by any billing 
   and `flutter run` still use `Runner`. In Xcode, pick the RunnerBilling scheme and press Run to try purchases on a
   simulator with no account.
 - Xcode applies a scheme's StoreKit file only when Xcode itself launches the app. `flutter test` and `flutter run`
-  launch through `simctl`, which never applies it. The workflow therefore first runs `xcodebuild test` with the
-  RunnerBilling scheme (Xcode launches the store-mode app as the test host and hands StoreKit the file for the app's
-  bundle id), then runs the Flutter test on the same simulator.
-- The Flutter test first asks StoreKit for the two products and **fails** if StoreKit doesn't know them, saying the
-  configuration was not applied. It never passes by skipping.
-- Apple has a known bug where command-line runs don't hand the file to StoreKit on the iOS 26.5 simulator runtime
-  (Apple feedback FB22237318). The workflow prefers an older runtime when one is installed.
+  launch through `simctl`, which never applies it, even right after an `xcodebuild` run with the RunnerBilling
+  scheme (seen in CI on the iOS 26.2 simulator, #698). So CI tests StoreKit natively: `StoreKitBillingTests` in
+  `ios/RunnerTests/RunnerTests.swift` loads the file itself with `SKTestSession(contentsOf:)`, turns off dialogs so
+  purchases confirm themselves, and runs only when the test runner has `PULSE_STOREKIT_TESTS=1` (the capture-intent
+  tests that share the target are unaffected).
+- Every case prints a `PROOF ... PASS` line and the workflow fails unless all of them are there. It never passes by
+  skipping.
+- `integration_test/billing_storekit_test.dart` drives the Flutter paywall itself; run it from Xcode on a Mac with the
+  RunnerBilling scheme.
 
 | Covered by the iOS workflow | Not covered yet, and why |
 |---|---|
-| Store build; products and placeholder prices come from StoreKit | Confirming the App Store sheet: it is drawn by iOS and a Flutter test can't tap it |
-| Store paywall shows both offers with the store's price, and the free-week sentence | "You have Plus" after a real purchase, restore after reinstall, renewal and expiry: these need `SKTestSession` from a native XCTest |
-| Continue on yearly brings up the App Store sheet; no error shown | iOS app-over-app upgrade (only Android has an upgrade workflow) |
+| Both products load from StoreKit as auto-renewing subscriptions in one group, with the free week on yearly and eligibility before and after it is used | The Flutter paywall tapping through a real App Store sheet: only an Xcode-launched run gets the StoreKit file |
+| Buying yearly starts the free week, gives a verified transaction and an active entitlement | Sandbox purchases on a device: need an Apple Developer account |
+| Ask to Buy stays pending and unlocks nothing | iOS app-over-app upgrade (only Android has an upgrade workflow) |
+| Expiry ends the entitlement; a refund revokes it; monthly to yearly leaves yearly active | |
 | An unsigned store-mode release build compiles, and holds no `.storekit` file | |
-
-To cover the rest, a native test in `ios/RunnerTests/RunnerTests.swift` (already in the test target, so no Xcode
-project change) can open `SKTestSession(contentsOf:)` on `Runner/Pulse.storekit`, turn off its dialogs so purchases
-confirm themselves, wait for the Flutter test to buy, then expire the subscription and check the app sees it. It
-should run only when the RunnerBilling scheme sets an environment variable, so the capture-intent tests that share
-the target are unaffected.
 
 ## 8. What can't be tested until the store accounts exist
 

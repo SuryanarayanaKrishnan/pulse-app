@@ -4,20 +4,14 @@ name: iOS billing (StoreKit, no store account)
 # configuration ios/Runner/Pulse.storekit, with no Apple account (#655).
 # Guide and what is and isn't covered: docs/BILLING.md ("iOS StoreKit test").
 #
-# How the StoreKit file is applied. Xcode hands a scheme's StoreKit file to
-# the simulator only when Xcode itself launches the app; `flutter test` and
-# `flutter run` launch through simctl and never do. So this job:
-#   1. builds the store-mode app (PULSE_BILLING=store) for the simulator,
-#   2. runs `xcodebuild test` with the RunnerBilling scheme (the shipping
-#      Runner scheme plus StoreKitConfigurationFileReference): Xcode launches
-#      the store-mode app as the RunnerTests host and gives StoreKit the file
-#      for the app's bundle id,
-#   3. runs integration_test/billing_storekit_test.dart with `flutter test`
-#      on that same simulator, installed over the primed app (--no-uninstall).
-# The Flutter test's first real step asks StoreKit for both products and
-# FAILS, saying the configuration was not applied, if StoreKit doesn't know
-# them. This job can never pass by skipping: the last step also checks the
-# log for the steps that must have passed.
+# How the StoreKit file is applied. A scheme's StoreKit file only reaches
+# an app that Xcode itself launches, so `flutter test` never gets it (seen
+# on the iOS 26.2 simulator, #698). The job therefore runs Apple's StoreKit
+# test session natively: RunnerTests/StoreKitBillingTests loads the file with
+# SKTestSession and buys, upgrades, expires and refunds Plus. Every case must
+# print its PASS line or the job fails; it can never pass by skipping.
+# integration_test/billing_storekit_test.dart (the Flutter paywall journey)
+# runs from Xcode with the RunnerBilling scheme on a Mac, not here.
 #
 # Never publishes a release, never touches a tag, needs no secrets.
 
@@ -42,7 +36,7 @@ concurrency:
 
 jobs:
   storekit:
-    name: StoreKit purchase journey on an iPhone simulator
+    name: StoreKit purchases on an iPhone simulator
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -115,94 +109,67 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
 
-      # As ios-journeys.yml: answer the notifications alert before the app
-      # runs, because the test can't tap a system alert.
-      - name: Pre-answer the notifications alert
-        run: |
-          brew tap wix/brew >/dev/null
-          brew trust wix/brew >/dev/null 2>&1 || true
-          brew install wix/brew/applesimutils >/dev/null
-          applesimutils --byId "${{ steps.sim.outputs.udid }}" --bundle com.pulse.pulse --setPermissions "notifications=YES" || echo "::warning::could not pre-allow notifications"
-          xcrun simctl bootstatus "${{ steps.sim.outputs.udid }}" -b
+      - name: Build for the simulator (generates config and installs pods)
+        run: flutter build ios --simulator --debug --dart-define-from-file=deploy/app.defines.json
 
-      - name: Build the store-mode app for the simulator
-        run: |
-          flutter build ios --simulator --debug \
-            --dart-define-from-file=deploy/app.defines.json \
-            --dart-define=PULSE_BILLING=store
-
-      # Step 2 above. The RunnerTests results don't matter here (some need
-      # microphone permissions this job doesn't grant); what matters is that
-      # Xcode built and launched the app through the RunnerBilling scheme.
-      - name: Give StoreKit the local configuration (xcodebuild, RunnerBilling scheme)
-        timeout-minutes: 15
+      # Apple's StoreKit test session loads ios/Runner/Pulse.storekit itself
+      # (ios/RunnerTests/RunnerTests.swift, StoreKitBillingTests), because a
+      # scheme's StoreKit file never reaches an app that `flutter test`
+      # launches (#698). xcodebuild passes TEST_RUNNER_* to the test process
+      # without the prefix; the suite is off without PULSE_STOREKIT_TESTS=1.
+      - name: StoreKit purchases, renewals, expiry and refunds (native)
+        timeout-minutes: 25
+        env:
+          TEST_RUNNER_PULSE_STOREKIT_TESTS: '1'
         run: |
           mkdir -p proof
-          set +e
+          set -o pipefail
+          TEST_RUNNER_PULSE_STOREKIT_FILE="$GITHUB_WORKSPACE/ios/Runner/Pulse.storekit" \
           xcodebuild test \
             -workspace ios/Runner.xcworkspace \
-            -scheme RunnerBilling \
+            -scheme Runner \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -only-testing:RunnerTests \
+            -only-testing:RunnerTests/StoreKitBillingTests \
             -parallel-testing-enabled NO \
-            -resultBundlePath proof/prime.xcresult \
-            CODE_SIGNING_ALLOWED=NO > proof/prime.log 2>&1
-          echo "xcodebuild exit code $?"
-          set -e
-          tail -40 proof/prime.log
-          if grep -Eq "BUILD FAILED|because the build failed|does not contain a scheme named|is not currently configured for the test action" proof/prime.log; then
-            echo "::error::xcodebuild could not build or launch the RunnerBilling scheme, so StoreKit never got the file. See proof/prime.log."
-            exit 1
-          fi
-          grep -Eq "Testing started|Test Suite|Test run started|Test session results|\*\* TEST (SUCCEEDED|FAILED) \*\*" proof/prime.log || {
-            echo "::error::xcodebuild never launched the app under the RunnerBilling scheme. See proof/prime.log."; exit 1; }
+            -resultBundlePath proof/storekit.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee proof/storekit.log
+          echo "---- proof lines ----"
+          grep -E "PROOF|Test .*(passed|failed)|✔|✘" proof/storekit.log | grep -v storekit_jws || true
 
-      - name: Run the StoreKit journey (retried once)
-        timeout-minutes: 20
-        run: |
-          UDID=${{ steps.sim.outputs.udid }}
-          tool/qa_watch.sh "$UDID" com.pulse.pulse proof > proof/watch.log 2>&1 &
-          WATCH=$!
-          RC=1
-          for attempt in 1 2; do
-            set +e
-            flutter test integration_test/billing_storekit_test.dart -d "$UDID" \
-              --no-uninstall \
-              --dart-define-from-file=deploy/app.defines.json \
-              --dart-define=PULSE_BILLING=store \
-              --reporter expanded 2>&1 | tee "proof/test-$attempt.log"
-            RC=${PIPESTATUS[0]}
-            set -e
-            cp "proof/test-$attempt.log" proof/test.log
-            [ "$RC" = 0 ] && break
-            echo "::warning::attempt $attempt failed (exit $RC)"
-            xcrun simctl io "$UDID" screenshot "proof/attempt-$attempt-end.png" || true
-          done
-          kill -INT $WATCH || true; sleep 4
-          exit $RC
-
-      # Never green by skipping: the steps this job claims must be in the log.
+      # Never green by skipping: every case must say PASS in the log.
       - name: Check what was proven
         run: |
           set -euo pipefail
-          for s in store_build storekit_products open_paywall paywall_store_offers buy_yearly_starts_purchase; do
-            grep -q "BILLING_RESULT $s PASS" proof/test.log || { echo "::error::step $s did not pass"; exit 1; }
+          for s in storekit_products storekit_buy_yearly storekit_pending storekit_expiry storekit_refund storekit_upgrade; do
+            grep -q "PROOF $s PASS" proof/storekit.log || { echo "::error::$s did not pass"; exit 1; }
           done
+
+      - name: Show what each failing test expected
+        if: failure()
+        run: |
+          xcrun xcresulttool get test-results tests --path proof/storekit.xcresult --format json > proof/tests.json || exit 0
+          python3 - <<'PY2'
+          import json
+          def walk(n, path=''):
+              name = n.get('name', '')
+              if n.get('nodeType') == 'Failure Message':
+                  print('FAIL', path, '->', name)
+              for c in n.get('children', []):
+                  walk(c, path + '/' + name if n.get('nodeType') == 'Test Case' else path or name)
+          for n in json.load(open('proof/tests.json')).get('testNodes', []):
+              walk(n)
+          PY2
 
       - name: Summary
         if: always()
         run: |
-          [ -f proof/test.log ] || { echo "No test log: the build or the StoreKit step failed." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          [ -f proof/storekit.log ] || { echo "No StoreKit log: the build or the test step failed." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           {
-            echo "# StoreKit journey on ${{ steps.sim.outputs.name }}"
+            echo "# StoreKit on ${{ steps.sim.outputs.name }} (local configuration, no Apple account)"
             echo
-            echo "| Step | Result |"
-            echo "|---|---|"
-            grep -E "BILLING_RESULT" proof/test.log | sed -E 's/^.*BILLING_RESULT ([a-z_]+) (.*)$/| \1 | \2 |/' || true
+            grep -E "PROOF storekit_(product|[a-z_]+ PASS)" proof/storekit.log | sed -E 's/^.*PROOF /- /' || true
             echo
-            grep -E "QA_NOTE" proof/test.log | sed -E 's/^.*QA_NOTE [^ ]+ /- /' || true
-            echo
-            echo "Not covered here (docs/BILLING.md): confirming the App Store sheet, restore after reinstall, renewal and expiry."
+            echo "Not covered here (docs/BILLING.md): the Flutter paywall driving a real App Store sheet, sandbox purchases on a device."
           } | tee proof/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Simulator log on failure
