@@ -110,6 +110,36 @@ void main() {
   });
 
   group('planInsuranceMail', () {
+    test(
+      'a grace notice for a policy Pulse does not know keeps the due date',
+      () {
+        InsuranceMailResult grace(CalDate? end) => InsuranceMailResult(
+          kind: InsuranceMailKind.renewalDue,
+          insurer: 'Sample Life',
+          policyKind: PolicyKind.lifeTerm,
+          confidence: 0.9,
+          renewsOn: const CalDate(2026, 12, 1),
+          graceEndsOn: end,
+          premiumMinor: 1200000,
+          currency: 'INR',
+          policyRefLast4: '4321',
+        );
+        const received = CalDate(2026, 12, 10);
+        final open = planInsuranceMail(
+          grace(const CalDate(2026, 12, 31)),
+          const [],
+          received: received,
+        ) as PolicySuggestion;
+        expect(open.prefill.renewsOn, const CalDate(2026, 12, 1));
+        final gone = planInsuranceMail(
+          grace(const CalDate(2026, 12, 5)),
+          const [],
+          received: received,
+        ) as PolicySuggestion;
+        expect(gone.prefill.renewsOn, isNull);
+      },
+    );
+
     test('a later date on the matched policy moves its renewal', () {
       final a = planInsuranceMail(_ins(renewalMail), [
         _policy(),

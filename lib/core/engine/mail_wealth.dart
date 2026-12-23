@@ -189,7 +189,14 @@ InsuranceMailAction planInsuranceMail(
           ? r.premiumMinor
           : null,
       startOn: r.startOn,
-      renewsOn: renews != null && renews > received ? renews : null,
+      // An overdue premium still in its grace period keeps its printed due
+      // date, so the policy shows as missed with time left to pay (#640).
+      renewsOn:
+          renews != null &&
+              (renews > received ||
+                  (r.graceEndsOn != null && r.graceEndsOn! > received))
+          ? renews
+          : null,
       details: {mailRefDetailKey: ref},
     ),
   );
