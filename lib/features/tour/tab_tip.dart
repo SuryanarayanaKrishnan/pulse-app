@@ -1,12 +1,17 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/router/modal_tracker.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/session.dart';
+import '../coach/coach.dart' show CoachHost, coachOpen;
 import '../coach/coach_progress.dart';
+import 'intro/intro_registry.dart' show introById;
+import 'intro/intro_scheduler.dart';
 import 'tour_progress.dart';
 
 /// The one line of copy for each tab's first-visit tip.
@@ -23,9 +28,12 @@ const tabTipCopy = {
 /// Which tips have a target on screen, and which one (at most one) is showing.
 @immutable
 class TipState {
-  const TipState({this.targets = const {}, this.shown});
+  const TipState({this.targets = const {}, this.shown, this.touched});
   final Map<TipTab, int> targets;
   final TipTab? shown;
+
+  /// The tip taken down because the person touched the thing it marks.
+  final TipTab? touched;
   bool hasTarget(TipTab t) => (targets[t] ?? 0) > 0;
 }
 
@@ -51,6 +59,13 @@ class TipController extends Notifier<TipState> {
 
   void show(TipTab t) => state = TipState(targets: state.targets, shown: t);
   void hide() => state = TipState(targets: state.targets);
+
+  /// The person touched the thing [t]'s tip marks: the tip goes, and
+  /// [TipDock] records that they found it.
+  void touch(TipTab t) {
+    if (state.shown != t) return;
+    state = TipState(targets: state.targets, touched: t);
+  }
 }
 
 final tipControllerProvider = NotifierProvider<TipController, TipState>(
@@ -173,20 +188,42 @@ class _TabTipState extends ConsumerState<TabTip> {
     ref.listen(tipControllerProvider, _revealWhenShown);
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) {
-        if (ref.read(tipControllerProvider).shown == _tab) _ctl.hide();
-      },
+      onPointerDown: (_) => _ctl.touch(_tab),
       child: widget.child,
     );
   }
+}
+
+/// How a tip on screen went away, for what the scheduler records.
+enum _TipEnd {
+  /// The person moved on (another tab, a sheet over it) or it timed out:
+  /// the slot goes back; it counts as seen only if it was on screen 3 s.
+  left,
+
+  /// Closed with its close button or a tap on the strip.
+  dismissed,
+
+  /// The person touched the thing it marks, or asked to be shown around:
+  /// they found it, and it never comes back.
+  tapped,
 }
 
 /// Hosts the app body and, when a tip is due, a slim card between the body
 /// and the tab bar. The card takes its own space (the body shrinks to make
 /// room), so it can never cover content, and it points at its tab.
 ///
-/// One tip at a time: only the tab in front can show its tip, and the others
-/// wait until that tab is opened (this session or a later one).
+/// Tips are light intros on the intro scheduler (#664): one intro at a
+/// time, never over a walkthrough, sheet or important prompt, and never in
+/// the demo or before setup. A tab whose first-visit walkthrough is about
+/// to start leaves it to the walkthrough (which covers the tip). Otherwise
+/// the tip shows, with "Show me around" when the tab has a walkthrough:
+/// that is how a walkthrough refused for this session is offered, and how
+/// a seen one is re-introduced.
+///
+/// A tip counts as seen only once it has been on screen for [seenAfter]
+/// (a tip taken down sooner shows again on the next visit), it hides after
+/// [visibleFor] on screen, and while a screen reader is on it stays until
+/// the person closes it or moves on.
 class TipDock extends ConsumerStatefulWidget {
   const TipDock({
     super.key,
@@ -195,6 +232,7 @@ class TipDock extends ConsumerStatefulWidget {
     this.bottomInset = 0,
     this.delay = const Duration(milliseconds: 900),
     this.visibleFor = const Duration(seconds: 10),
+    this.seenAfter = const Duration(seconds: 3),
   });
 
   /// The tab in front (its index is its slot in the tab bar).
@@ -205,69 +243,210 @@ class TipDock extends ConsumerStatefulWidget {
   final double bottomInset;
   final Duration delay;
   final Duration visibleFor;
+  final Duration seenAfter;
 
   @override
   ConsumerState<TipDock> createState() => _TipDockState();
 }
 
 class _TipDockState extends ConsumerState<TipDock> {
-  Timer? _wait;
-  Timer? _hide;
-  TipTab? _waitingFor;
+  static const _tick = Duration(milliseconds: 250);
 
-  bool _eligible(TipTab t) {
-    final p = ref.read(tourProgressProvider);
-    // The demo has its own line per tab (the demo bar); the tips wait for
-    // the person's own money, so they are not used up on sample data.
-    if (ref.read(sessionProvider).demo) return false;
-    // One teaching card at a time (#438): the first-visit walkthrough
-    // replaces this tip, so while it is still due (tour seen, walkthrough
-    // unseen) — or while we do not know yet — the tip waits. Without this
-    // the tip showed first and the walkthrough opened over it on Budget
-    // and Splits whenever coach progress loaded after the tip's delay.
-    final coach = ref.read(coachProgressProvider);
-    if (!coach.loaded) return false;
-    final screen = CoachScreen.values.where((s) => s.key == t.key).firstOrNull;
-    if (p.tourSeen && screen != null && !coach.isSeen(screen)) return false;
-    return p.loaded &&
-        !p.tipSeen(t) &&
-        ref.read(tipControllerProvider).hasTarget(t);
+  Timer? _wait;
+  TipTab? _waitingFor;
+  Timer? _ticker;
+
+  /// The tip this dock put up, the scheduler slot it holds, whether it has
+  /// counted as seen, and how long it has been on screen.
+  TipTab? _up;
+  String? _id;
+  bool _counted = false;
+  Duration _onScreenFor = Duration.zero;
+  bool _offerTour = false;
+
+  /// The tab whose tip went because the person touched the page under it
+  /// before it could be read: it stays away for the rest of this visit
+  /// (it would only get in the way again) and comes back on the next.
+  TipTab? _quietOn;
+
+  late final IntroController _intros = ref.read(introProvider.notifier);
+  ValueListenable<int>? _modals;
+
+  @override
+  void initState() {
+    super.initState();
+    coachOpen.addListener(_kick);
+    final modals = ModalTracker.openCount;
+    modals?.addListener(_kick);
+    _modals = modals;
+  }
+
+  /// Something that may hold a tip back changed (a walkthrough or sheet
+  /// opened or closed): look again once the change has settled.
+  void _kick() => Future.microtask(_sync);
+
+  CoachScreen? _screenOf(TipTab t) => CoachScreen.byKey(t.key);
+
+  bool _mayAsk(TipTab t) =>
+      // The demo has its own line per tab (the demo bar); the tips wait for
+      // the person's own money, so they are not used up on sample data.
+      !ref.read(sessionProvider).demo &&
+      ref.read(tipControllerProvider).hasTarget(t);
+
+  /// The tab's first-visit walkthrough is about to start (or may, once
+  /// what it waits on has loaded): the tip leaves it the screen. Without
+  /// this the tip showed first and the walkthrough opened over it (#438).
+  bool _walkthroughFirst(TipTab t) {
+    final screen = _screenOf(t);
+    if (screen == null) return false;
+    final intro = introById(screen.introId, ref.read(introRegistryProvider));
+    if (intro == null || !intro.firstVisit) return false;
+    final tour = ref.read(tourProgressProvider);
+    if (!tour.loaded) return true;
+    if (!tour.tourSeen) return false;
+    final s = ref.read(sessionProvider);
+    if (s.demo || s.mustSignIn || !s.connected) return false;
+    // Nothing for it to point at (an empty screen): it will not start.
+    if (!CoachHost.canShowAround(screen)) return false;
+    final d = _intros.peek(IntroRequest.forIntro(intro.id, screen: t.path));
+    return d.granted || d.outcome == IntroOutcome.loading;
   }
 
   void _sync() {
     if (!mounted) return;
-    final shown = ref.read(tipControllerProvider).shown;
-    if (shown != null && shown != widget.current) {
-      _clear();
+    final current = widget.current;
+    if (_up != null && _up != current) _takeDown(_TipEnd.left);
+    if (_up != null) {
+      // A replay the person asked for, or a new session, took the slot.
+      if (_intros.lock.introId != _id) _takeDown(_TipEnd.left);
       return;
     }
-    if (shown == null) {
-      _hide?.cancel();
-      if (_waitingFor != null && _waitingFor != widget.current) {
-        _wait?.cancel();
-        _waitingFor = null;
-      }
-      if (_waitingFor == null && _eligible(widget.current)) {
-        final t = widget.current;
-        _waitingFor = t;
-        _wait = Timer(widget.delay, () {
-          _waitingFor = null;
-          if (!mounted || t != widget.current || !_eligible(t)) return;
-          ref.read(tourProgressProvider.notifier).markTipSeen(t);
-          ref.read(tipControllerProvider.notifier).show(t);
-          _hide = Timer(widget.visibleFor, _dismiss);
-        });
-      }
+    if (_waitingFor != null && _waitingFor != current) {
+      _wait?.cancel();
+      _waitingFor = null;
+    }
+    if (_quietOn != null && _quietOn != current) _quietOn = null;
+    if (_quietOn == current) return;
+    if (_waitingFor != null || !_mayAsk(current)) return;
+    _waitingFor = current;
+    _wait = Timer(widget.delay, () {
+      _waitingFor = null;
+      _tryShow(current);
+    });
+  }
+
+  void _tryShow(TipTab t) {
+    if (!mounted || t != widget.current || _up != null || !_mayAsk(t)) return;
+    if (_walkthroughFirst(t)) return;
+    final pick = _intros.requestSlot(
+      IntroRequest.forIntro(
+        t.introId,
+        screen: t.path,
+        covered: introCovered(context),
+      ),
+    );
+    if (pick == null) return;
+    final screen = _screenOf(t);
+    _up = t;
+    _id = pick.id;
+    _counted = false;
+    _onScreenFor = Duration.zero;
+    _offerTour = screen != null && CoachHost.canShowAround(screen);
+    _ticker?.cancel();
+    _ticker = Timer.periodic(_tick, (_) => _onTick());
+    ref.read(tipControllerProvider.notifier).show(t);
+  }
+
+  /// On screen means: its tab in front, nothing over it, no walkthrough.
+  bool get _onScreen =>
+      _up == widget.current &&
+      _intros.lock.introId == _id &&
+      ModalTracker.openNow == 0 &&
+      coachOpen.value == 0 &&
+      !introCovered(context);
+
+  void _onTick() {
+    if (!mounted || _up == null) {
+      _ticker?.cancel();
+      return;
+    }
+    if (!_onScreen) {
+      // Not seen yet: it goes, and shows again when the screen is clear. A
+      // seen tip only waits (its time on screen pauses).
+      if (!_counted) _takeDown(_TipEnd.left);
+      return;
+    }
+    _onScreenFor += _tick;
+    if (!_counted && _onScreenFor >= widget.seenAfter) _count();
+    if (_counted &&
+        _onScreenFor >= widget.visibleFor &&
+        !MediaQuery.accessibleNavigationOf(context)) {
+      _takeDown(_TipEnd.left);
     }
   }
 
-  void _clear() {
-    _hide?.cancel();
-    ref.read(tipControllerProvider.notifier).hide();
+  void _count() {
+    final id = _id;
+    if (id == null || _counted) return;
+    _counted = true;
+    _intros.markShown(id);
   }
 
-  void _dismiss() {
-    if (mounted) _clear();
+  void _takeDown(_TipEnd end) {
+    _ticker?.cancel();
+    _ticker = null;
+    final id = _id;
+    final counted = _counted;
+    _up = null;
+    _id = null;
+    _counted = false;
+    if (ref.read(tipControllerProvider).shown != null) {
+      ref.read(tipControllerProvider.notifier).hide();
+    }
+    if (id == null) return;
+    switch (end) {
+      case _TipEnd.left:
+        _intros.release(id);
+      case _TipEnd.dismissed:
+        // Read and waved away, however quickly.
+        if (!counted) _intros.markShown(id);
+        _intros.markDismissed(id);
+      case _TipEnd.tapped:
+        if (!counted) _intros.markShown(id);
+        _intros.markTapped(id);
+    }
+  }
+
+  /// The tip went away from outside the dock: its target was touched, or a
+  /// walkthrough took its place.
+  void _onTipState(TipState? prev, TipState next) {
+    final up = _up;
+    if (up == null || prev?.shown != up || next.shown == up) return;
+    // Touched once on screen long enough to read: found it. Sooner (a
+    // scroll that started on it): it shows again next time.
+    final found = next.touched == up && _counted;
+    final id = _id;
+    _ticker?.cancel();
+    _up = null; // already hidden: do not hide it twice
+    _id = null;
+    _counted = false;
+    if (id == null) return;
+    if (found) {
+      _intros.markTapped(id);
+    } else {
+      _quietOn = up;
+      _intros.release(id);
+    }
+  }
+
+  void _dismiss() => _takeDown(_TipEnd.dismissed);
+
+  void _showAround() {
+    final t = _up;
+    if (t == null) return;
+    final screen = _screenOf(t);
+    _takeDown(_TipEnd.tapped);
+    if (screen != null) CoachHost.showAround(screen);
   }
 
   @override
@@ -278,17 +457,24 @@ class _TipDockState extends ConsumerState<TipDock> {
 
   @override
   void dispose() {
+    coachOpen.removeListener(_kick);
+    _modals?.removeListener(_kick);
     _wait?.cancel();
-    _hide?.cancel();
+    _ticker?.cancel();
+    final id = _id;
+    if (id != null) _intros.release(id);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(tipControllerProvider);
-    ref.watch(tourProgressProvider);
-    // Re-check eligibility once coach progress lands (#438).
-    ref.watch(coachProgressProvider);
+    ref.listen(tipControllerProvider, _onTipState);
+    // Look again when the scheduler, the tour or the session changes (a
+    // walkthrough closed, records loaded, setup finished).
+    ref.listen(introProvider, (_, _) => _sync());
+    ref.listen(tourProgressProvider, (_, _) => _sync());
+    ref.listen(sessionProvider, (_, _) => _sync());
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
     final reduced = MediaQuery.disableAnimationsOf(context);
     final shown = state.shown;
@@ -304,7 +490,8 @@ class _TipDockState extends ConsumerState<TipDock> {
                   text: tabTipCopy[shown]!,
                   slot: TipTab.values.indexOf(shown),
                   slots: TipTab.values.length,
-                  onDismiss: _clear,
+                  onDismiss: _dismiss,
+                  onShowAround: _offerTour && shown == _up ? _showAround : null,
                 ),
                 // Reserve the floating pill's band (56 tall, Space.lg above
                 // the tab bar, Space.sm of air) under the tip card, so the
@@ -339,16 +526,24 @@ class _TipCard extends StatelessWidget {
     required this.slot,
     required this.slots,
     required this.onDismiss,
+    this.onShowAround,
   });
   final String text;
   final int slot, slots;
   final VoidCallback onDismiss;
+
+  /// Starts the tab's walkthrough; null when it has none to offer.
+  final VoidCallback? onShowAround;
 
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
     final bg = c.isDark ? c.surfaceElevated : c.textPrimary;
     final fg = c.isDark ? c.textPrimary : c.bg;
+    // Capped so at large system text the tip stays a slim strip above the
+    // tabs and the page keeps its room; it is also read aloud in full.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final showAround = onShowAround;
     return Material(
       type: MaterialType.transparency,
       child: Semantics(
@@ -373,38 +568,47 @@ class _TipCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.lg,
-                        vertical: Space.sm,
+                      padding: EdgeInsets.fromLTRB(
+                        Space.lg,
+                        Space.sm,
+                        Space.lg,
+                        showAround == null ? Space.sm : 0,
                       ),
                       decoration: BoxDecoration(
                         color: bg,
                         borderRadius: BorderRadius.circular(Radii.md),
                       ),
-                      child: Row(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            // Capped so at large system text the tip stays
-                            // a slim strip above the tabs and the page keeps
-                            // its room; it is also read aloud in full.
-                            child: Text(
-                              text,
-                              textScaler: MediaQuery.textScalerOf(context)
-                                  .clamp(maxScaleFactor: 1.3),
-                              style: context.tt.bodySmall!.copyWith(
-                                color: fg,
-                                fontSize: 14,
-                                height: 1.3,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  text,
+                                  textScaler: scaler,
+                                  style: context.tt.bodySmall!.copyWith(
+                                    color: fg,
+                                    fontSize: 14,
+                                    height: 1.3,
+                                  ),
+                                ),
                               ),
+                              const SizedBox(width: Space.md),
+                              Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                semanticLabel: 'Dismiss tip',
+                                color: fg.withValues(alpha: .6),
+                              ),
+                            ],
+                          ),
+                          if (showAround != null)
+                            _ShowAroundButton(
+                              onTap: showAround,
+                              scaler: scaler,
                             ),
-                          ),
-                          const SizedBox(width: Space.md),
-                          Icon(
-                            Icons.close_rounded,
-                            size: 16,
-                            semanticLabel: 'Dismiss tip',
-                            color: fg.withValues(alpha: .6),
-                          ),
                         ],
                       ),
                     ),
@@ -417,6 +621,67 @@ class _TipCard extends StatelessWidget {
                   ],
                 );
               },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Show me around": starts the tab's walkthrough. A pill like the
+/// walkthrough's own Next button, 48 tall to tap.
+class _ShowAroundButton extends StatelessWidget {
+  const _ShowAroundButton({required this.onTap, required this.scaler});
+  final VoidCallback onTap;
+  final TextScaler scaler;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Show me around',
+      hint: 'Starts the walkthrough of this screen',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const Key('tab_tip_show_around'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.xs + 2,
+              ),
+              decoration: BoxDecoration(
+                color: c.accent,
+                borderRadius: BorderRadius.circular(Radii.pill),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.tour_outlined, size: 16, color: c.onAccent),
+                  const SizedBox(width: Space.xs),
+                  Flexible(
+                    child: Text(
+                      'Show me around',
+                      textScaler: scaler,
+                      style: context.tt.labelLarge!.copyWith(
+                        color: c.onAccent,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

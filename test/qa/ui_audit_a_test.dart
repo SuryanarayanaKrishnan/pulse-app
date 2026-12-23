@@ -4,6 +4,7 @@ import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/core/widgets/rows.dart';
 
 import 'harness.dart';
+import '../support/intro_env.dart';
 
 /// UI audit thread A (Home/Budget/Activity/Wealth, main 1c2a568): the
 /// first-visit tip lifted the floating pill across amounts, empty Activity
@@ -16,6 +17,8 @@ void main() {
     final app = await launchApp(
       tester,
       data: QaData.demo,
+      // Tips are intros on the scheduler, quiet on sample data (#664).
+      overrides: introTestOverrides(),
       location: '/budget',
       size: const Size(393, 852),
       dpr: 1,

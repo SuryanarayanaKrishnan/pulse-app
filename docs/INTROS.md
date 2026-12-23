@@ -41,6 +41,7 @@ if (pick != null) {
 | `IntroRequest.forIntro(id, screen:)` | may this one intro show now |
 | `isBlockingSlotAvailable(screen:)` | may a walkthrough start now |
 | `markShown` / `markTapped` / `markDismissed` / `markUsed` / `markOpened` | record what happened (sends `intro_*` analytics with consent) |
+| `markCovered(id)` | another intro said the same (a walkthrough covers its tab tip): seen, no budget, no analytics |
 | `release(id)` | give the slot back; free if not shown; a grant unshown for 30 s is released by itself |
 | `holdPrompt(reason)` | an important prompt is up; `release()` the hold |
 | `promptLock` / `ref.watch(introProvider).lock` | check before opening a sheet by itself: `lock.any`, `lock.walkthroughUp` |

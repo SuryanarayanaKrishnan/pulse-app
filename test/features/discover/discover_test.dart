@@ -16,6 +16,8 @@ import 'package:pulse/features/coach/coach_progress.dart';
 import 'package:pulse/features/tour/tab_tip.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 
+import '../../support/intro_env.dart';
+
 Future<void> _pump(
   WidgetTester tester,
   String location, {
@@ -40,6 +42,9 @@ Future<void> _pump(
           MockPulseRepository(latency: Duration.zero),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        // Walkthroughs and tips are intros on the scheduler, quiet on sample
+        // data (#664): this app runs on the person's own ledger.
+        ...introTestOverrides(),
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,
