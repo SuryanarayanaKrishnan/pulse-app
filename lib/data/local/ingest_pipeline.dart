@@ -1508,12 +1508,13 @@ class IngestPipeline {
       db.accounts,
     )..where((a) => a.deletedAt.isNull())).get();
     var found = _resolveAccount(accounts, p);
-    // A debit card spend that names both the card and its account is read as
-    // the account's. Someone who has it here by the card's digits keeps that.
+    // A debit card spend can name the card and the account behind it. It is
+    // read as the card's; someone who only has the account here has the same
+    // money under the account's digits (#699).
     if (found == null) {
-      final card = debitCardDigits(text);
-      if (card != null && card != p.last4) {
-        found = _resolveAccount(accounts, p.copyWith(last4: card));
+      final account = accountBehindDebitCard(text);
+      if (account != null && account != p.last4) {
+        found = _resolveAccount(accounts, p.copyWith(last4: account));
       }
     }
     if (found == null && !_couldBeAnswered(accounts, p)) {

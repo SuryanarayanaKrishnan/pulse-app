@@ -59,14 +59,6 @@ String? ownAccountDigits(
         )
         .firstOrNull;
     if (from != null) return from.namedGroup('d');
-    // A debit card spends from an account; when both are named, the account
-    // is the one with the balance.
-    if (_debitCard.hasMatch(t)) {
-      final acct = accounts
-          .where((a) => a.namedGroup('word') != null && !_isCard(a))
-          .firstOrNull;
-      if (acct != null) return acct.namedGroup('d');
-    }
     if (explicitOnly) return null;
     return (accounts
                 .where((a) => !bare(a, 'to') && !after(a, 'to|beneficiary'))
@@ -91,11 +83,14 @@ final _debitCard = RegExp(r'\bdebit card\b', caseSensitive: false);
 /// A debit card spend that may also name the account behind the card.
 bool namesDebitCardAccount(String text) => _debitCard.hasMatch(text);
 
-/// The digits printed on the debit card a text names, or null.
-String? debitCardDigits(String text) {
+/// The digits of the account behind a debit card, when the text names both
+/// ("Debit Card ending 5178. A/C ending 6092"). Null otherwise.
+String? accountBehindDebitCard(String text) {
   if (!_debitCard.hasMatch(text)) return null;
-  for (final a in _account.allMatches(text.replaceAll(RegExp(r'\s+'), ' '))) {
-    if (_isCard(a)) return a.namedGroup('d');
+  final all = _account.allMatches(text.replaceAll(RegExp(r'\s+'), ' '));
+  if (!all.any(_isCard)) return null;
+  for (final a in all) {
+    if (a.namedGroup('word') != null && !_isCard(a)) return a.namedGroup('d');
   }
   return null;
 }

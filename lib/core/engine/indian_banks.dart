@@ -537,7 +537,10 @@ class IndianBankParser implements MessageParser {
     }
     if (minor == null || minor <= 0) return null;
 
-    final digits = ownAccountDigits(flat, direction);
+    // A debit card with the account beside it is that account.
+    final digits =
+        (direction == Direction.debit ? accountBehindDebitCard(flat) : null) ??
+        ownAccountDigits(flat, direction);
 
     var postedAt = receivedAt;
     var dateOnly = false;

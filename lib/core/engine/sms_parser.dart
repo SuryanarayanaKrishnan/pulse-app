@@ -248,8 +248,16 @@ bool isNonTransactionNotice(String text) {
   final t = withoutOfferSentences(text);
   return t == null ||
       (_noticeWords.hasMatch(t) && !_spentWords.hasMatch(t)) ||
-      _ownTransfer.hasMatch(t);
+      _ownTransfer.hasMatch(t) ||
+      _toOwnPot.hasMatch(t);
 }
+
+/// "You moved AED 2,000.00 from your Wio Personal account to your Saving
+/// Space": a pot inside the same account, with no other account to pair with.
+final _toOwnPot = RegExp(
+  r'\bmoved\b[^!?]{0,120}?\b(?:to|into) your (?:[a-z]+ )?(?:saving(?:s)? )?(?:space|pot|goal|vault)\b',
+  caseSensitive: false,
+);
 
 /// Alerts about money that never moved: a declined or failed payment, a
 /// transfer or standing order set up for later, a cancelled request, a
@@ -996,7 +1004,8 @@ class ParserRegistry {
         final own = ownAccountDigits(text, parsed.direction);
         if (own != null) parsed = parsed.copyWith(last4: own);
       } else if (parsed.direction == Direction.debit &&
-          (_twoEnded.hasMatch(text) || namesDebitCardAccount(text))) {
+          _twoEnded.hasMatch(text) &&
+          !namesDebitCardAccount(text)) {
         final own = ownAccountDigits(text, Direction.debit, explicitOnly: true);
         if (own != null) parsed = parsed.copyWith(last4: own);
       }
