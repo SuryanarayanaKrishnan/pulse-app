@@ -13,6 +13,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/why_number.dart';
+import '../tour/intro/intro_marks.dart';
 import '../transactions/tx_detail_sheet.dart';
 
 IconData evidenceIcon(Evidence e) => switch (e) {
@@ -30,11 +31,14 @@ Future<void> showWhySheet(
   BuildContext context,
   WhyBreakdown Function(List<Transaction> all) build, {
   String? activityCategory,
-}) => showPulseSheet<void>(
-  context,
-  full: true,
-  builder: (_) => WhySheet(figure: build, activityCategory: activityCategory),
-);
+}) {
+  noteIntroFact(context, IntroFact.openedWhy);
+  return showPulseSheet<void>(
+    context,
+    full: true,
+    builder: (_) => WhySheet(figure: build, activityCategory: activityCategory),
+  );
+}
 
 /// "Why this number" for the month's spending, or one category of it.
 void showWhySpent(
@@ -255,11 +259,14 @@ class _Line extends StatelessWidget {
 Future<void> showWhyTreeSheet(
   BuildContext context,
   WhyTree? Function(WidgetRef ref) build,
-) => showPulseSheet<void>(
-  context,
-  full: true,
-  builder: (_) => WhyTreeSheet(figure: build),
-);
+) {
+  noteIntroFact(context, IntroFact.openedWhy);
+  return showPulseSheet<void>(
+    context,
+    full: true,
+    builder: (_) => WhyTreeSheet(figure: build),
+  );
+}
 
 class WhyTreeSheet extends ConsumerWidget {
   const WhyTreeSheet({super.key, required this.figure});

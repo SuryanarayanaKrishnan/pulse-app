@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -48,6 +50,7 @@ import 'benefits_wallet_section.dart';
 import '../tour/tab_tip.dart';
 import '../tour/tour_progress.dart';
 import '../coach/coach.dart';
+import '../tour/intro/intro_marks.dart';
 
 /// Cards as a wallet: what is due first, then the stack. Tap a card to open
 /// it; swipe between cards inside. One menu only (Wallet, Combos, Offers,
@@ -119,15 +122,41 @@ class _CardsView extends ConsumerStatefulWidget {
 class _CardsViewState extends ConsumerState<_CardsView> {
   late _CardsPane _pane = _paneNamed(widget.pane) ?? _CardsPane.wallet;
 
+  /// Opening a pane tells the intros its feature was seen (#662).
+  static const _paneFacts = {
+    _CardsPane.combos: IntroFact.openedCombos,
+    _CardsPane.offers: IntroFact.openedOffers,
+    _CardsPane.credit: IntroFact.openedCredit,
+  };
+
   static _CardsPane? _paneNamed(String? name) =>
       _CardsPane.values.where((p) => p.name == name).firstOrNull;
+
+  /// After the frame: a link opens a pane while the tree builds, and
+  /// providers must not change then.
+  void _noteSeen(_CardsPane p) {
+    final fact = _paneFacts[p];
+    if (fact == null) return;
+    Future.microtask(() {
+      if (mounted) unawaited(ref.read(introMarksProvider.notifier).mark(fact));
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _noteSeen(_pane);
+  }
 
   @override
   void didUpdateWidget(_CardsView old) {
     super.didUpdateWidget(old);
     // The tab stays alive: a link to a pane while Cards is open switches it.
     final asked = _paneNamed(widget.pane);
-    if (widget.pane != old.pane && asked != null) _pane = asked;
+    if (widget.pane != old.pane && asked != null) {
+      _pane = asked;
+      _noteSeen(asked);
+    }
   }
 
   @override
@@ -258,6 +287,7 @@ class _CardsViewState extends ConsumerState<_CardsView> {
                   },
                   onChanged: (v) {
                     setState(() => _pane = v);
+                    _noteSeen(v);
                     // Opening Combos counts as seeing what is new there.
                     if (v == _CardsPane.combos && fresh.isNotEmpty) {
                       ref.read(seenCombosProvider.notifier).markSeen(fresh);
