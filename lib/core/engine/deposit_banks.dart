@@ -211,6 +211,7 @@ const depositBanks = <DepositBank>[
     'southindianbank.com',
     'southindianbank.bank.in',
     'sib.co.in',
+    'sib.bank.in',
   ]),
   DepositBank('Karnataka Bank', 'IN', ['karnatakabank.com', 'ktkbank.com']),
   DepositBank('Karur Vysya Bank', 'IN', ['kvb.co.in', 'kvb.bank.in']),
@@ -257,11 +258,19 @@ const depositBanks = <DepositBank>[
     ['shriramfinance.in', 'shriramfinance.com', 'stfc.in'],
     ['shriram'],
   ),
-  DepositBank('Mahindra Finance', 'IN', ['mahindrafinance.com']),
+  DepositBank(
+    'Mahindra Finance',
+    'IN',
+    ['mahindrafinance.com'],
+    [
+      'mahindra & mahindra financial services',
+      'mahindra and mahindra financial',
+    ],
+  ),
   DepositBank('Sundaram Finance', 'IN', ['sundaramfinance.in']),
   DepositBank('Tata Capital', 'IN', ['tatacapital.com']),
   DepositBank('PNB Housing Finance', 'IN', ['pnbhousing.com']),
-  DepositBank('LIC Housing Finance', 'IN', ['lichousing.com']),
+  DepositBank('LIC Housing Finance', 'IN', ['lichousing.com'], ['lic hfl']),
   DepositBank('ICICI Home Finance', 'IN', ['icicihfc.com']),
 ];
 
@@ -343,6 +352,89 @@ DepositBank? depositBankForName(String text) {
     if (t == b.name.toLowerCase()) return b;
     for (final a in b.aliases ?? const <String>[]) {
       if (t == a) return b;
+    }
+  }
+  return null;
+}
+
+/// Mailbox providers people forward mail from: their domain never names a
+/// bank (a deposit advice forwarded from a Gmail address is still the
+/// bank's).
+bool isMailboxDomain(String domain) {
+  final d = domain.toLowerCase();
+  return RegExp(
+    r'(^|\.)(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|'
+    r'mac|aol|proton|protonmail|pm|rediffmail|zoho|gmx|mail|yandex)'
+    r'\.(com|co\.in|co\.uk|in|ae|me|net|ch)$',
+  ).hasMatch(d);
+}
+
+/// The listed bank or deposit taker a mail's own words name ("South Indian
+/// Bank. Regd. Office ...", "From: LIC Housing Finance Ltd.", "Union Bank
+/// of India"): full names and long aliases, read without case; acronyms
+/// ("ADCB", "HSBC") only in capitals. A longer name wins over one inside it
+/// ("Union Bank of India" over "Bank of India"); among several banks the
+/// one named most often, then first. Null when none is named.
+DepositBank? depositBankInText(String text) {
+  final all = [...depositBanks, ...globalDepositBanks];
+  final names = {for (final b in all) b.name.toLowerCase()};
+  final terms = <(String, DepositBank, bool)>[];
+  for (final b in all) {
+    for (final t in [b.name, ...?b.aliases]) {
+      final lower = t.toLowerCase();
+      // An alias that is another bank's name ("hsbc") is that bank's.
+      if (t != b.name && names.contains(lower)) continue;
+      if (lower.contains(' ') || lower.length >= 5) {
+        terms.add((lower, b, false));
+      } else if (lower.length >= 4 && RegExp(r'^[a-z]+$').hasMatch(lower)) {
+        terms.add((lower.toUpperCase(), b, true));
+      }
+    }
+  }
+  terms.sort((a, b) => b.$1.length.compareTo(a.$1.length));
+  var masked = text;
+  final count = <DepositBank, int>{};
+  final first = <DepositBank, int>{};
+  for (final (term, bank, caps) in terms) {
+    final re = RegExp(
+      '(?<![A-Za-z0-9&])${RegExp.escape(term).replaceAll(' ', r'\s+')}'
+      '(?![A-Za-z0-9])',
+      caseSensitive: caps,
+    );
+    for (final m in re.allMatches(masked).toList()) {
+      count[bank] = (count[bank] ?? 0) + 1;
+      first[bank] = first[bank] == null || m.start < first[bank]!
+          ? m.start
+          : first[bank]!;
+    }
+    masked = masked.replaceAllMapped(re, (m) => ' ' * m[0]!.length);
+  }
+  if (count.isEmpty) return null;
+  final banks = count.keys.toList()
+    ..sort((a, b) {
+      final c = count[b]!.compareTo(count[a]!);
+      return c != 0 ? c : first[a]!.compareTo(first[b]!);
+    });
+  return banks.first;
+}
+
+/// The listed bank whose name a sender domain spells out under a domain the
+/// table does not list ("unionbankofindia.bank", "southindianbank.co"): a
+/// label equal to the bank's name or a long alias with the spaces taken
+/// out. Never a mailbox domain. Null when none.
+DepositBank? depositBankForDomainLabel(String domain) {
+  final d = domain.toLowerCase();
+  if (d.isEmpty || isMailboxDomain(d)) return null;
+  final labels = d.split('.');
+  String squash(String t) => t
+      .toLowerCase()
+      .replaceAll('&', 'and')
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+  for (final b in [...depositBanks, ...globalDepositBanks]) {
+    for (final t in [b.name, ...?b.aliases]) {
+      final k = squash(t);
+      if (k.length < 6) continue;
+      if (labels.any((l) => l == k)) return b;
     }
   }
   return null;
