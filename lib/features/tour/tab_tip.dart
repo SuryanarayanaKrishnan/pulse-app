@@ -265,6 +265,11 @@ class _TipDockState extends ConsumerState<TipDock> {
   Duration _onScreenFor = Duration.zero;
   bool _offerTour = false;
 
+  /// The tab whose tip went because the person touched the page under it
+  /// before it could be read: it stays away for the rest of this visit
+  /// (it would only get in the way again) and comes back on the next.
+  TipTab? _quietOn;
+
   late final IntroController _intros = ref.read(introProvider.notifier);
   ValueListenable<int>? _modals;
 
@@ -326,6 +331,7 @@ class _TipDockState extends ConsumerState<TipDock> {
       _wait?.cancel();
       _waitingFor = null;
     }
+    if (_quietOn != null && _quietOn != current) _quietOn = null;
     // Settings > Tips and walkthroughs asked to see this tab's tip again
     // ("Show me", #667): no wait, and no walkthrough first.
     if (ref.read(introReplayProvider.notifier).isPending(current.introId)) {
@@ -336,6 +342,7 @@ class _TipDockState extends ConsumerState<TipDock> {
       }
       return;
     }
+    if (_quietOn == current) return;
     if (_waitingFor != null || !_mayAsk(current)) return;
     _waitingFor = current;
     _wait = Timer(widget.delay, () {
@@ -443,7 +450,12 @@ class _TipDockState extends ConsumerState<TipDock> {
     _id = null;
     _counted = false;
     if (id == null) return;
-    found ? _intros.markTapped(id) : _intros.release(id);
+    if (found) {
+      _intros.markTapped(id);
+    } else {
+      _quietOn = up;
+      _intros.release(id);
+    }
   }
 
   void _dismiss() => _takeDown(_TipEnd.dismissed);

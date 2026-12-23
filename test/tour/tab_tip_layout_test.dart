@@ -34,7 +34,7 @@ Future<void> pumpApp(
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
         // Tips are intros on the scheduler, quiet on sample data (#664).
-        ownLedgerIntros,
+        ...introTestOverrides(),
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,

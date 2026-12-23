@@ -41,7 +41,7 @@ Widget _app(
       ),
       // Tab tips are intros on the scheduler (#664), which stays quiet on
       // sample data; these pages run on the person's own ledger.
-      if (setUp) ownLedgerIntros,
+      if (setUp) ...introTestOverrides(),
     ],
     child: MaterialApp(
       theme: PulseTheme.light,
@@ -461,7 +461,7 @@ void main() {
                 connected: true,
               ),
             ),
-            ownLedgerIntros,
+            ...introTestOverrides(),
           ],
           child: const PulseApp(),
         ),
