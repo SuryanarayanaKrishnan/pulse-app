@@ -106,6 +106,10 @@ const _aedKeyPrefixes = ['account-row-', 'person-', 'review_missed_'];
 /// agreed in.
 final _personLine = RegExp(r'(^|: )\S.* owes you AED|^Owes you AED|^You owe ');
 
+/// An open claim is paid back in the policy's own currency, like a policy's
+/// premium, so its Upcoming line keeps that currency.
+final _claimLine = RegExp(r'^Claim AED [\d,]+( for .+)?, ');
+
 String _keyOf(Widget w) {
   final k = w.key;
   return k is ValueKey ? '${k.value}' : '';
@@ -119,6 +123,7 @@ List<String> _aedTotals(WidgetTester t) {
     final text = (e.widget as RichText).text.toPlainText();
     if (!text.contains('AED')) continue;
     if (_personLine.hasMatch(text)) continue;
+    if (_claimLine.hasMatch(text)) continue;
     var ok = false;
     final chain = <String>[];
     e.visitAncestorElements((a) {
