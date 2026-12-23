@@ -201,7 +201,8 @@ _Section? _sectionOf(String line) {
     return _Section.equity;
   }
   if (RegExp(
-    r'^(corporate bonds|debentures|bonds|non convertible debentures)\b',
+    r'^(corporate bonds|debentures|bonds|non convertible debentures|'
+    r'debt securities|debt instruments)\b',
   ).hasMatch(l)) {
     return _Section.debtCorporate;
   }
@@ -337,6 +338,25 @@ class _Row {
   _Row(this.isin, this.rest);
   final String isin;
   String rest;
+
+  /// The end of a security name that wrapped onto the line after the row's
+  /// numbers ("2026 TAX FREE" under "... CORPORATION LIMITED SERIES").
+  String tail = '';
+  int tails = 0;
+}
+
+/// A line that can only be the wrapped end of the row above's security
+/// name: short, upper case like the names, no cells and no figures, and not
+/// a page or account header.
+bool _isNameTail(String line) {
+  if (line.contains('|') || line.length > 60) return false;
+  if (!RegExp(r"^[A-Z0-9][A-Z0-9 &%.,()/'\-]*$").hasMatch(line)) return false;
+  if (!RegExp(r'[A-Z]{2,}').hasMatch(line)) return false;
+  if (_numericTail(line.split(' ')) >= 2) return false;
+  return !RegExp(
+    r'DEPOSITORY|STATEMENT|ACCOUNT|\bPAN\b|PAGE|SUMMARY|HOLDINGS?\b|'
+    r'\bISIN\b|CONSOLIDATED|TOTAL|\bDP\b|CLIENT',
+  ).hasMatch(line);
 }
 
 /// Trailing numbers of [toks] (numeric tokens from the end).
@@ -441,8 +461,31 @@ DepositoryCas parseDepositoryCas(String text) {
       ? Depository.cdsl
       : Depository.unknown;
 
-  CalDate? asOn, periodEnd, stated;
+  CalDate? asOn, periodEnd, stated, valuedOn;
   for (final l in lines) {
+    // "For the period 01-Nov-2026 to 30-Nov-2026", "Statement period:
+    // 1 Nov 2026 - 30 Nov 2026": the period's end. Both ends must be dates.
+    final span = RegExp(
+      r'\bperiod\b(?:\s+from)?\s*:?\s*(.+?)\s+(?:to|till|until|-|–)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (span != null && _dateIn(span[1]!) != null) {
+      periodEnd ??= _dateIn(span[2]!);
+    }
+    // "Consolidated Account Statement as on 15-12-2026".
+    final stAsOn = RegExp(
+      r'\b(?:statement|cas)\b.{0,40}?\bas (?:on|of|at)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (stAsOn != null) stated ??= _dateIn(stAsOn[1]!);
+    // "Summary of value of holdings as on 30-Nov-2026": the date the
+    // holdings were valued, used when nothing else dates the statement.
+    final valued = RegExp(
+      r'\b(holdings?|value|valuation|portfolio|balances?)\b.{0,40}?'
+      r'\bas (?:on|of|at)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(l);
+    if (valued != null) valuedOn ??= _dateIn(valued[2]!);
     final sd = RegExp(
       r'^statement date\s*:?\s*(.+)$',
       caseSensitive: false,
@@ -523,6 +566,13 @@ DepositoryCas parseDepositoryCas(String text) {
       open!.rest = '${open!.rest} $line';
       continue;
     }
+    // The name wrapped after the row's figures: it belongs to the row (and
+    // may be what says it is a bond, "TAX FREE").
+    if (open != null && open!.tails < 2 && _isNameTail(line)) {
+      open!.tail = '${open!.tail} $line';
+      open!.tails++;
+      continue;
+    }
     close();
   }
   close();
@@ -540,7 +590,7 @@ DepositoryCas parseDepositoryCas(String text) {
       _Layout.pipe => _parsePipe(row, lay),
       _ => _parseNsdlOther(row.isin, toks),
     };
-    final name = parsed?.name ?? row.rest;
+    final name = '${parsed?.name ?? row.rest}${row.tail}';
     final (kind, isFund) = _classify(row.isin, name, sec);
     if (isFund) {
       funds++;
@@ -608,7 +658,7 @@ DepositoryCas parseDepositoryCas(String text) {
 
   return DepositoryCas(
     depository: depository,
-    statementDate: asOn ?? stated ?? periodEnd,
+    statementDate: asOn ?? stated ?? periodEnd ?? valuedOn,
     holdings: [for (final i in order) byIsin[i]!],
     skippedEquities: equities,
     skippedFunds: funds,
@@ -674,7 +724,10 @@ _Parsed? _parsePipe(_Row row, _Header h) {
   if (units == null || value == null) return null;
   final price = cell(_Col.price) == null ? null : _num(cell(_Col.price)!);
   final face = cell(_Col.face) == null ? null : _num(cell(_Col.face)!);
-  final c = cell(_Col.coupon) == null ? null : _num(cell(_Col.coupon)!);
+  // "7.60%": the sign is part of the cell, not of the number.
+  final c = cell(_Col.coupon) == null
+      ? null
+      : _num(cell(_Col.coupon)!.replaceAll(RegExp(r'\s*%$'), ''));
   final mat = cell(_Col.maturity);
   return _Parsed(
     name: cell(_Col.name) ?? '',

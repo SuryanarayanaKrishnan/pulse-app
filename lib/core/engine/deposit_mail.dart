@@ -63,7 +63,18 @@ class DepositAdvice {
 
   /// ISO code of the deposit ("AED", "INR", "USD").
   final String currency;
+
+  /// The amount placed, in minor units; 0 when the mail shows none (a
+  /// maturity notice with only the payout, or a one-line advice with no
+  /// money in it). Use [principal] or [hasPrincipal] to tell.
   final int principalMinor;
+
+  /// The amount placed, or null when the mail shows none.
+  int? get principal => principalMinor > 0 ? principalMinor : null;
+
+  /// Whether the mail shows the amount placed. Without it the advice can
+  /// update or close a deposit already saved, never add one by itself.
+  bool get hasPrincipal => principalMinor > 0;
 
   /// Yearly rate in basis points (7.25% is 725); for an Islamic deposit, the
   /// expected profit rate.
@@ -115,12 +126,13 @@ CalDate addTenure(CalDate start, int months, int days) {
 }
 
 /// The deposit's details for a holding, or null when the advice lacks the
-/// rate or the dates a holding needs. [fallbackStart] (usually the day the
+/// principal, the rate or the dates a holding needs (a matured notice that
+/// shows only the payout never makes a holding). [fallbackStart] (usually the day the
 /// mail arrived) stands in for a missing start date.
 DepositMeta? depositMetaFromAdvice(DepositAdvice a, {CalDate? fallbackStart}) {
   final rate = a.rateBps;
   final start = a.startOn ?? fallbackStart;
-  if (rate == null || start == null) return null;
+  if (!a.hasPrincipal || rate == null || start == null) return null;
   final mat =
       a.maturesOn ??
       ((a.tenureMonths == null && a.tenureDays == null)
@@ -295,6 +307,26 @@ final _footerRe = _ci(
   r'instalments|\bearn up to|insured by DICGC|password protected',
 );
 
+/// [line] without its marketing, legal or safety sentences; null when
+/// nothing about the deposit is left. A footer phrase drops only its own
+/// sentence, so
+/// "Term Deposit of AED 25,000 opened/renewed. The advice is attached
+/// (password protected)." keeps the advice.
+String? _dropFooter(String line) {
+  if (!_footerRe.hasMatch(line)) return line;
+  final kept = [
+    for (final s in line.split(
+      RegExp(r'(?<=[.!?;])\s+(?=[A-Za-z(])|\s+(?=\()'),
+    ))
+      // Only a sentence about the deposit itself survives: the rest of a
+      // marketing line ("offer valid till 31 Dec") could pass for a date.
+      if (!_footerRe.hasMatch(s) && _depositWordRe.hasMatch(s)) s,
+  ];
+  if (kept.isEmpty) return null;
+  final out = kept.join(' ').trim();
+  return out.isEmpty ? null : out;
+}
+
 final _depositWordRe = _ci(
   r'\b(fixed|term|time|investment|wakala|mudaraba(h)?|cumulative)\s+deposits?\b|'
   r'\bFDs?\b|\bFDR\b|\bdeposit\s+(number|no\b|account|reference|amount|value)|'
@@ -336,6 +368,15 @@ final _maturedRe = _ci(
   r'maturity proceeds|maturity advice|proceeds have been credited|'
   r'(have|has) matured|\bmatured\b|\bhas been paid out\b',
 );
+
+/// Words that say the maturity has already happened.
+final _maturedPastRe = _ci(
+  r'has matured|have matured|matured (on|and|today)|reached maturity|'
+  r'(has|have) been (credited|paid|transferred|closed|settled)|'
+  r'\bwas (paid|credited|closed)|paid (out )?on maturity|'
+  r'closed (on|upon) maturity|maturity advice|\b(was|is|got) matured|'
+  r'\bmatured\b(?! (on|in) (the )?(future|due course))',
+);
 final _openedRe = _ci(
   r'(has been|have been|is|was|been)\s+(successfully\s+)?'
   r'(booked|opened|created|placed|issued)|booked successfully|'
@@ -345,11 +386,18 @@ final _openedRe = _ci(
   r'(deposit|FD|TD) (advice|confirmation)|confirmation: new|'
   r'(is|now) active\b|deposit opening|new (fixed |term |time )?deposit|'
   r'processed successfully|receipt \(?fdr\)? issued|\bFDR issued|'
-  r'deposit receipt|investing in our',
+  r'deposit receipt|investing in our|'
+  // "We are pleased to confirm the placement of your term deposit",
+  // "We confirm the opening of your Fixed Deposit".
+  r'\bconfirm(ing)? the (placement|opening|booking) of\b|'
+  r'\b(placement|opening) (confirmation|advice)\b|'
+  // "the advice for deposit XXXX6397 opened today".
+  r'\bdeposit\b[^\n.]{0,40}(?<!\bbe )\bopened (today|on\b)',
 );
 final _openedOrRenewedRe = _ci(
   r'opened\s*/\s*(rolled over|renewed)|opened or (rolled over|renewed)|'
-  r'opened\s*/\s*rolled|opened/renewed',
+  r'opened\s*/\s*rolled|opened/renewed|'
+  r'(renewed|rolled over)\s*/\s*opened|(renewed|rolled over) or opened',
 );
 
 // ---- money ----------------------------------------------------------------------
@@ -561,9 +609,9 @@ final _labels = <_F, RegExp>{
   ),
   _F.principal: _ci(
     r'^(new |renewed |renewal |revised |original )?'
-    r'(deposit |fd |td |principal |investment |booking )?'
-    r'(amount|principal|value)( deposited| invested)?$|'
-    r'^amount (deposited|invested)$',
+    r'(deposit |fd |td |principal |investment |booking |placement )?'
+    r'(amount|principal|value|sum)( deposited| invested| placed)?$|'
+    r'^(amount|sum) (deposited|invested|placed)$',
   ),
   // Any rate but a penalty, tax or exchange rate: "Anticipated Profit Rate",
   // "Rate of Interest", "Renewal Rate", "ROI".
@@ -576,7 +624,8 @@ final _labels = <_F, RegExp>{
     r'effective date|opening date|date of opening|date of booking|'
     r'renewal date|date of renewal|investment date|date of investment|'
     r'issue date|date of issue|(deposit )?opened on|booked on|renewed on|'
-    r'placed on|deposit opened|date opened)$',
+    r'placed on|deposit opened|date opened|placement date|'
+    r'date of placement|commencement date|start)$',
   ),
   _F.maturity: _ci(
     r'^(new |revised |original |expected |updated )?'
@@ -647,6 +696,16 @@ _F? _fieldOf(String label) {
   }
   final dash = RegExp(r'^[-•*–]\s*(.{2,45}?)\s+[-–:]\s+(.+)$').firstMatch(line);
   if (dash != null) return (dash[1]!, dash[2]!);
+  // "Deposit Amount - 25,000.00 AED": a label and its value split by a
+  // spaced dash, with no bullet. Only a known label counts, so a sentence
+  // with a dash in it is never read as a field.
+  final spaced = RegExp(
+    r"^([A-Za-z][A-Za-z0-9 ./()&'%]{1,44}?)\s+[-–]\s+(\S.*)$",
+  ).firstMatch(line);
+  if (spaced != null &&
+      (_fieldOf(spaced[1]!) != null || _isInterestLabel(spaced[1]!))) {
+    return (spaced[1]!, spaced[2]!);
+  }
   final colon = RegExp(r"^([A-Za-z][A-Za-z0-9 ./()&'%\-]{1,44}?)\s*:\s*(.*)$")
       .firstMatch(line);
   if (colon != null) return (colon[1]!, colon[2]!);
@@ -826,10 +885,7 @@ DepositAdvice? detectDepositAdvice({
   final mail = _unwrap(from, subject, body);
   final subj = mail.subject.replaceAll(_ci(r'^\s*(fwd?|fw|re)\s*:\s*'), '');
   final all = _lines(mail.body);
-  final lines = [
-    for (final l in all)
-      if (!_footerRe.hasMatch(l)) l,
-  ];
+  final lines = [for (final l in all) ?_dropFooter(l)];
   final text = lines.join('\n');
   final both = '$subj\n$text';
 
@@ -852,6 +908,11 @@ DepositAdvice? detectDepositAdvice({
       ? DepositAdviceKind.opened
       : null;
   if (kind == null) return null;
+  // "Maturity proceeds will be credited on ..." is a reminder: a matured
+  // advice says it has happened.
+  if (kind == DepositAdviceKind.matured && !_maturedPastRe.hasMatch(both)) {
+    return null;
+  }
   final paidOut =
       kind == DepositAdviceKind.matured || kind == DepositAdviceKind.closed;
 
@@ -885,7 +946,17 @@ DepositAdvice? detectDepositAdvice({
       }
     }
   }
-  if (principal == null) return null;
+  // No principal: a maturity or closure notice that shows only the payout
+  // ("the maturity proceeds of AED 535,000.00 have been credited"), or a
+  // one-line advice that shows no money at all ("the advice for deposit
+  // XXXX6397 opened today"). Both still need the deposit's number (checked
+  // below), and neither can become a holding by itself
+  // (depositMetaFromAdvice needs a principal).
+  if (principal == null) {
+    final payoutOnly = paidOut && matAmount != null;
+    final noMoney = !paidOut && matAmount == null && _monies(text).isEmpty;
+    if (!payoutOnly && !noMoney) return null;
+  }
 
   // Rate: the labelled one, else in the advice's own sentences.
   var rate = p[_F.rate] == null ? null : _rate(p[_F.rate]!);
@@ -906,6 +977,8 @@ DepositAdvice? detectDepositAdvice({
   final startCue = _ci(
     r'(booked|opened|created|placed|renewed|starting|effective|invested|'
     r'rolled over)\s+(with effect\s+)?(on|from)\s+|\bwith effect from\s+|'
+    // "for 12 months at 4.5% p.a., starting 28-Nov-2026 and maturing on".
+    r'\b(starting|commencing|beginning)\s+|'
     r'\bfrom\s+|\bvalue date\s*(?:is|of|:)?\s*',
   );
   for (final l in prose.isEmpty ? lines : prose) {
@@ -963,6 +1036,7 @@ DepositAdvice? detectDepositAdvice({
   last4 ??= fromText(subj);
 
   final closedOn = p[_F.closedOn] == null ? null : _date(p[_F.closedOn]!);
+  if (principal == null && last4 == null) return null;
   if (last4 == null &&
       start == null &&
       maturity == null &&
@@ -972,7 +1046,7 @@ DepositAdvice? detectDepositAdvice({
   }
 
   final currency =
-      principal.currency ??
+      principal?.currency ??
       matAmount?.currency ??
       (country == 'IN' ? 'INR' : (country == 'AE' ? 'AED' : null));
   if (currency == null) return null;
@@ -1000,7 +1074,7 @@ DepositAdvice? detectDepositAdvice({
     bank: bank,
     country: country,
     currency: currency,
-    principalMinor: principal.minor,
+    principalMinor: principal?.minor ?? 0,
     rateBps: rate,
     startOn: start,
     maturesOn: maturity,
