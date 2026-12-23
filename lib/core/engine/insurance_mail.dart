@@ -33,6 +33,15 @@
 /// strength and consistency (a figure also written in words, the first of
 /// several listed policies); a premium's paid date is the day the mail came
 /// only when no paid date is printed anywhere.
+///
+/// What a mail is (#680) is decided by what it says happened: disclaimers
+/// and conditional sentences ("may", "is subject to", "in case of", "only
+/// after", "quotation only") never decide its kind, and a quote is never a
+/// receipt or a policy. When two values are equally likely for a field
+/// (two premiums under one label, a broker's two prices for the insurer)
+/// the field is left empty rather than guessed. A claims administrator
+/// (TPA) is never taken for the insurer from its own domain, and its member
+/// ID is never a policy number.
 library;
 
 import '../../data/insurance_models.dart'
@@ -204,9 +213,20 @@ InsuranceMailResult? detectInsuranceMail({
   // Lower priority sources (#647): read for a field only when the mail's
   // own lines do not give it.
   final aux = _auxLines(subject, body, prep.footer);
-  final policyRef =
+  final ownRef =
       _groupCoverRef(all) ??
-      _findRef(all, _policyRefRe) ??
+      _findRef(all, _policyNotMemberRefRe, earlier: false);
+  // A member ID, or an earlier policy's number, that the mail's own lines
+  // print yields to the policy number its subject, footer or attachment
+  // gives (#680).
+  final weakRef = ownRef == null ? _findRef(all, _policyRefRe) : null;
+  final auxOwnRef = weakRef == null || aux.isEmpty
+      ? null
+      : _findRef(aux, _policyNotMemberRefRe, earlier: false);
+  final policyRef =
+      ownRef ??
+      auxOwnRef ??
+      weakRef ??
       _findRef(all, _parenRefRe) ??
       _proseRef(all) ??
       (aux.isEmpty ? null : _findRef(aux, _policyRefRe));
@@ -227,16 +247,27 @@ InsuranceMailResult? detectInsuranceMail({
   // Lines that only say "ignore this if you already paid" say nothing
   // about what happened, and rows of a payment history say nothing about
   // today.
+  // Only the "ignore if already paid" sentence goes: a text message run
+  // together on one line keeps its facts (#680).
   final cueLines = <String>[
     for (var i = 0; i < lower.length; i++)
-      if (!_ignoreLineRe.hasMatch(lower[i]) &&
-          !_debitOfferRe.hasMatch(lower[i]) &&
-          !history.contains(i - off))
-        lower[i]
+      if (!_debitOfferRe.hasMatch(lower[i]) && !history.contains(i - off))
+        _withoutSentences(lower[i], _ignoreLineRe)
       else
         '',
   ];
   final cueText = cueLines.where((l) => l.isNotEmpty).join('\n');
+  // What a mail says may happen, or happens only if or after something
+  // else, says nothing about what did happen (#680): disclaimers and
+  // conditional sentences never decide its kind.
+  final kindLines = [for (final l in cueLines) _withoutConditional(l)];
+  final eventText = kindLines.where((l) => l.isNotEmpty).join('\n');
+  // A statement or certificate the mail only points to ("The premium paid
+  // certificate is available on our portal") does not make it one.
+  final statementMail = [
+    for (var i = 0; i < kindLines.length; i++)
+      if (i < off || !_docPointerRe.hasMatch(kindLines[i])) kindLines[i],
+  ].any(_statementRe.hasMatch);
 
   final received = receivedAt == null ? null : toDubaiDate(receivedAt);
   final money = _money(all);
@@ -260,21 +291,29 @@ InsuranceMailResult? detectInsuranceMail({
   ];
 
   final kind = _kindOf(
-    cueText,
+    eventText,
     claimRef != null,
     paidEvidence:
-        _paidEvidence(cueLines, money, dates) == 0 &&
+        _paidEvidence(kindLines, money, dates) == 0 &&
             _receiptSubjectRe.hasMatch(subj.toLowerCase()) &&
             policyRef != null &&
-            _paidLineAt(cueLines)
+            _paidLineAt(kindLines)
         // "Your payment was successful" over "Thank you for your payment.
         // Policy number 44532105.": a receipt with no figures.
         ? 1
-        : _paidEvidence(cueLines, money, dates),
-    premiumAsk: _premiumAskWithFacts(cueLines, money, dates),
-    debitAhead: _debitAhead(cueLines, dates),
-    receiptFirst: _receiptLeads(subj.toLowerCase(), cueLines, money),
+        : _paidEvidence(kindLines, money, dates),
+    premiumAsk: _premiumAskWithFacts(kindLines, money, dates),
+    debitAhead: _debitAhead(kindLines, dates),
+    receiptFirst: _receiptLeads(subj.toLowerCase(), kindLines, money),
+    statement: statementMail,
   );
+  // A quote is never a receipt or a policy (#680): "This is a quotation
+  // only", "Quoted premium", "Quote valid until".
+  if ((kind == InsuranceMailKind.premiumPaid ||
+          kind == InsuranceMailKind.policyIssued) &&
+      _quoteMailRe.hasMatch(text)) {
+    return null;
+  }
   if (kind == null) return null;
 
   final insurer = _insurerOf(sender, subj, [...lines, ...prep.footer]);
@@ -328,12 +367,16 @@ InsuranceMailResult? detectInsuranceMail({
     final p =
         (blockEnd == null
             ? null
-            : _pickPremium([
-                for (final m in pool)
-                  if (m.line < blockEnd) m,
-              ], kind)) ??
-        _pickPremium(pool, kind) ??
-        _pickPremium(auxMoney, kind);
+            : _pickPremium(
+                [
+                  for (final m in pool)
+                    if (m.line < blockEnd) m,
+                ],
+                kind,
+                insurer: insurer,
+              )) ??
+        _pickPremium(pool, kind, insurer: insurer) ??
+        _pickPremium(auxMoney, kind, insurer: insurer);
     premium = p?.minor;
     currency = p?.currency;
   }
@@ -418,7 +461,21 @@ InsuranceMailResult? detectInsuranceMail({
   conf -= 0.05 * promo;
   conf = conf.clamp(0.05, 0.99);
 
-  final ref = policyRef;
+  // A claims administrator's (TPA's) member ID names the person on the
+  // cover, not the policy (#680): its claim letter that prints only a
+  // member ID gives no policy number.
+  final memberOnly =
+      ownRef == null &&
+      auxOwnRef == null &&
+      weakRef != null &&
+      policyRef == weakRef &&
+      _findRef(all, _policyNotMemberRefRe) == null;
+  final ref =
+      kind == InsuranceMailKind.claimUpdate &&
+          memberOnly &&
+          _tpaDomainRe.hasMatch(_domainOf(sender))
+      ? null
+      : policyRef;
   return InsuranceMailResult(
     kind: kind,
     insurer: insurer,
@@ -813,7 +870,33 @@ List<String> _markPipeTables(List<String> raw) {
   int bars(String l) => '|'.allMatches(l.trim()).length;
   for (var i = 0; i + 1 < raw.length; i++) {
     final h = raw[i].trim();
-    if (h.startsWith('|') || bars(h) < 1 || !rule.hasMatch(raw[i + 1])) {
+    if (h.startsWith('|') || bars(h) < 1) continue;
+    // "Policy No. | Product | Sum Insured | Expiry Date" right over
+    // "26136868 | Care Freedom | Rs 15 Lacs | 29/12/2026" (#680): a header
+    // of three or more column names with no rule under it still heads the
+    // rows below it that have as many cells and carry figures.
+    if (!rule.hasMatch(raw[i + 1])) {
+      final cells = h.split('|').map((c) => c.trim()).toList();
+      bool valueRow(String l) {
+        final t = l.trim();
+        if (t.startsWith('|') || bars(t) != cells.length - 1) return false;
+        final v = t.split('|').map((c) => c.trim()).toList();
+        return v.where((c) => c.isNotEmpty).length * 2 > v.length &&
+            v.where(_digitRe.hasMatch).length >= 2;
+      }
+
+      if (cells.length < 3 ||
+          !cells.every(_headerCellish) ||
+          !valueRow(raw[i + 1])) {
+        continue;
+      }
+      out[i] = '|$h|';
+      var j = i + 1;
+      while (j < raw.length && valueRow(raw[j])) {
+        out[j] = '|${raw[j].trim()}|';
+        j++;
+      }
+      i = j - 1;
       continue;
     }
     final n = bars(h);
@@ -1004,19 +1087,25 @@ List<String> _tableRowsToLines(List<List<String>> rows, String heading) {
       // history so their figures are not mixed in.
       final refCol = r.indexWhere(
         (c) => RegExp(
-          r'^(policy|certificate|contract|member(ship)?)\b.*\b(no\.?|number|#|id)$|^policy$',
+          r'^(policy|certificate|contract|member(ship)?)\b.*(\bno\.?|\bnumber|#|\bid)$|^policy$',
           caseSensitive: false,
         ).hasMatch(c.trim()),
       );
+      // "The details of premium(s) falling due under your policies are
+      // given below": premiums still to pay are no history (#680).
+      final pastHeading =
+          _historyHeadingRe.hasMatch(heading) &&
+          !RegExp(
+            r'\b(falling|fall|falls|becoming|coming|now) due\b|\bdue (date|on|for)\b|\bpayable\b|\bupcoming\b|\bto be paid\b',
+            caseSensitive: false,
+          ).hasMatch(heading);
       final perPolicy =
           refCol >= 0 &&
           values.length >= 2 &&
-          !_historyHeadingRe.hasMatch(heading) &&
+          !pastHeading &&
           values.map((v) => v[refCol].trim()).toSet().length == values.length;
       final hist =
-          !perPolicy &&
-          r.length >= 3 &&
-          (values.length >= 2 || _historyHeadingRe.hasMatch(heading));
+          !perPolicy && r.length >= 3 && (values.length >= 2 || pastHeading);
       for (var vi = 0; vi < values.length; vi++) {
         final v = values[vi];
         final mark = hist || (perPolicy && vi > 0) ? _histMark : '';
@@ -1776,22 +1865,38 @@ const _groupDomains = {'adityabirlacapital': 'Aditya Birla Capital'};
 _Insurer? _insurerBySender(String from) {
   final domain = _domainOf(from);
   if (domain.isEmpty || _brokerDomains.any(domain.contains)) return null;
-  // Longest token first, so "bajajallianzlife" beats "bajajallianz".
+  // Longest token first, so "bajajallianzlife" beats "bajajallianz"; a
+  // token that starts a part of the domain beats one inside it, so
+  // "nextcarehealth" is NEXtCARE's, not Care Health's (#680).
   _Insurer? hit;
-  var hitLen = 0;
+  var hitRank = 0;
   for (final i in _insurers) {
     for (final d in i.domains) {
-      final ok = d.contains('.')
-          ? (domain == d || domain.endsWith('.$d'))
-          : domain.split(RegExp(r'[.]')).any((part) => part.contains(d));
-      if (ok && d.length > hitLen) {
+      var rank = 0;
+      if (d.contains('.')) {
+        if (domain == d || domain.endsWith('.$d')) rank = 1000 + d.length;
+      } else {
+        for (final part in domain.split('.')) {
+          final at = part.indexOf(d);
+          if (at < 0) continue;
+          final r = (at == 0 ? 1000 : 0) + d.length;
+          if (r > rank) rank = r;
+        }
+      }
+      if (rank > hitRank) {
         hit = i;
-        hitLen = d.length;
+        hitRank = rank;
       }
     }
   }
   return hit;
 }
+
+/// A claims administrator's (TPA's) own domain: it writes for an insurer
+/// and is never the insurer itself (#680).
+final _tpaDomainRe = RegExp(
+  r'tpa|nextcare|mednet|mediassist|medi-assist|mdindia|fhpl|fmcnetwork|nasadmin|neuron',
+);
 
 /// Claims administrators (TPAs) that write for the insurer: the insurer
 /// the mail names wins over the TPA's own name.
@@ -1850,7 +1955,7 @@ String _insurerOf(String from, String subject, List<String> lines) {
   }
   final g = _genericInsurerRe.firstMatch([subject, ...lines].join('\n'));
   if (g != null) return _tidyName(g.group(1)!);
-  if (domain.isNotEmpty && !isBroker) {
+  if (domain.isNotEmpty && !isBroker && !_tpaDomainRe.hasMatch(domain)) {
     final parts = domain.split('.');
     final core = parts.length >= 2 ? parts[parts.length - 2] : parts.first;
     if (core.isNotEmpty) return core[0].toUpperCase() + core.substring(1);
@@ -1874,9 +1979,19 @@ String _tidyName(String s) => s
 final _policyRefRe = RegExp(
   // "Policy/Contract No.", "Certificate of Insurance No.", "Policy Number:
   // - 4972/782561/01/3878".
-  r'(?<![a-z])(?<!master )(?<!group )(?:policy(?:\s*/\s*(?:contract|certificate))?|pol\.|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)\s*'
+  r'(?<![a-z])(?<!master )(?<!group )(?:policy(?:\s*/\s*(?:contract|certificate))?|pol\.|pol(?![a-z])|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)\s*'
   r'(?:no\.?|number|num\.?|#|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
-  r'(?:(?:is|:-|:|-|–|#|\.|=)\s*){0,2}(\d{4}(?: \d{4}){2,4}(?![A-Z0-9])|[*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
+  // "3043 8815 4340 6495 000" (#680): a short last group that ends the
+  // field is part of the number.
+  r'(?:(?:is|:-|:|-|–|#|\.|=)\s*){0,2}(\d{4}(?: \d{4}){2,4}(?: \d{1,3}(?=\s*$|\s*\|))?(?![A-Z0-9])|[*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
+  caseSensitive: false,
+);
+
+/// [_policyRefRe] without a member or membership number: a policy,
+/// certificate, card or contract number wins over a member ID wherever
+/// the two stand (#680).
+final _policyNotMemberRefRe = RegExp(
+  _policyRefRe.pattern.replaceFirst('|membership|member|', '|'),
   caseSensitive: false,
 );
 
@@ -1945,7 +2060,7 @@ final _refCutRe = RegExp(
 
 /// The first value labelled by [re] that looks like a reference: at least
 /// four visible digits or letters at its end, three digits in all.
-String? _findRef(List<String> lines, RegExp re) {
+String? _findRef(List<String> lines, RegExp re, {bool earlier = true}) {
   // A table puts the label in one cell and the value in the next line.
   // A PDF wraps "... for policy" and "MOT/AUH/26/1915255 was not paid"
   // over two lines, or cuts "P/80/2026/" from "559871".
@@ -1962,6 +2077,9 @@ String? _findRef(List<String> lines, RegExp re) {
       else
         lines[i],
   ];
+  // "Previous Policy No.: 5309/..." over "Policy No.: 7532/..." (#680):
+  // an earlier policy's number is read only when no other is printed.
+  String? earlierRef;
   for (final l in candidates) {
     // Try each place a label starts, so "Health Policy policy 1234/56"
     // still finds the number after the second "policy".
@@ -1988,10 +2106,17 @@ String? _findRef(List<String> lines, RegExp re) {
       if (_last4(v) == null) continue;
       // A date or a phone number is not a reference.
       if (RegExp(r'^\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}$').hasMatch(v)) continue;
+      if (RegExp(
+        r"\b(previous|old|prior|earlier|expired|past|last year\x27?s?)\s*$",
+        caseSensitive: false,
+      ).hasMatch(l.substring(0, at))) {
+        earlierRef ??= v;
+        continue;
+      }
       return v;
     }
   }
-  return null;
+  return earlier ? earlierRef : null;
 }
 
 String? _last4(String ref) {
@@ -2138,6 +2263,64 @@ final _statementRe = RegExp(
   r'(fund|unit) statement',
 );
 
+/// A sentence that only points to a document kept elsewhere ("is available
+/// on our customer portal", "download it from the app").
+final _docPointerRe = RegExp(
+  r'\b(is|are) (now )?available\b|\b(can|may) be (downloaded|viewed|accessed|obtained|generated)\b|\bdownload\b|'
+  r'\bportal\b|\bwebsite\b|\bmobile app\b|\blog ?in\b|\bvisit\b',
+);
+
+/// A quote, not a policy or a payment.
+final _quoteMailRe = RegExp(
+  r'\bquotation only\b|\bthis is (a|an|only a|just a|merely a) (quote|quotation)\b|'
+  r'\bquoted (premium|price|amount)\b|\bquote (ref(erence)?|no\.?|number|id)\b|\bquote (is )?valid\b',
+);
+
+/// Words that make the rest of their sentence a condition, a possibility,
+/// a disclaimer or an illustration.
+final _conditionalRe = RegExp(
+  r'\b(if|in case( of)?|in the event( of| that)?|(is |are )?subject to|might|should you|unless|provided (that )?|only after|'
+  r'quotation only|for illustration|illustrat(ion|ive)\w*)\b|'
+  // "may" the verb, not the month ("15 May 2027", "May 26th").
+  r"(?<!\d(st|nd|rd|th)?\s?)\bmay\b(?!\s*[\d'’])",
+);
+
+/// The end of a sentence: a stop that is no abbreviation's ("Rs.", "No.")
+/// and no decimal point.
+final _sentenceEndRe = RegExp(
+  r'(?<!\b(rs|no|nos|dr|mr|mrs|ms|regn|reg|ltd|pvt|co|inc|st|vs|approx|incl|excl|e\.g|i\.e|etc|a/c|govt))[.!?](?=\s|$)',
+);
+
+/// [l] without its sentences that [re] finds.
+String _withoutSentences(String l, RegExp re) {
+  if (!re.hasMatch(l)) return l;
+  final out = StringBuffer();
+  var at = 0;
+  for (final e in _sentenceEndRe.allMatches(l)) {
+    final sentence = l.substring(at, e.end);
+    if (!re.hasMatch(sentence)) out.write(sentence);
+    at = e.end;
+  }
+  final rest = l.substring(at);
+  if (!re.hasMatch(rest)) out.write(rest);
+  return out.toString().trim();
+}
+
+/// [l] with each conditional clause cut out, from its marker to the end of
+/// its sentence.
+String _withoutConditional(String l) {
+  if (l.isEmpty) return l;
+  var out = l;
+  for (var guard = 0; guard < 8; guard++) {
+    final m = _conditionalRe.firstMatch(out);
+    if (m == null) break;
+    final end = _sentenceEndRe.firstMatch(out.substring(m.end));
+    final stop = end == null ? out.length : m.end + end.end;
+    out = '${out.substring(0, m.start)}${out.substring(stop)}';
+  }
+  return out.trim();
+}
+
 /// A request about how premiums are collected (auto debit, mandate) was
 /// set up, changed or stopped: a service notice, not a payment.
 final _serviceRe = RegExp(
@@ -2170,6 +2353,14 @@ final _endedRe = RegExp(
   r'surrender (request )?(has been |was |is )?(successfully )?(processed|completed|approved|accepted|executed|paid|settled)|'
   r'surrender value (of [^\n]{1,60}? )?(has been |was |is )?(paid|credited|transferred|processed|remitted|released)|'
   r'(processed|completed|approved) (your |the )?(policy )?surrender|'
+  // "We have processed your request to surrender policy number 92588"
+  // (#680), "the policy has therefore terminated".
+  r'(processed|completed|approved|executed) (your |the )?request (to|for) surrender\b|'
+  r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (has |had )?(therefore |thus |now |hence )?(terminated|ceased)\b(?! (on|from|w\.?e\.?f))|'
+  // "We confirm the cancellation of your health insurance policy P/01/2026
+  // from 21 December" (#680).
+  r'\bconfirm (the )?cancel+ation of (your |the )?((?!(for|of|on|under|towards|against) )[a-z\-]+ ){0,4}?(policy|plan|cover|insurance|contract)\b|'
+  r'\b(cover|policy|plan|cards? (issued )?under (this|the|your) policy)\b[^.\n]{0,20}\b(is|are) no longer (valid|in force|active)\b|'
   r'no longer in force|cancel+ation of (your |the )?policy (has been |is |was )?(processed|confirmed|completed|effected)|'
   // "Policy P-1-2 ended on 23/11/2026 (cancelled)".
   r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (ended|terminated|cancel+ed|ceased) (on|from|w\.?e\.?f\.?|with effect)\b|'
@@ -2202,7 +2393,11 @@ final _cancelNotPolicyRe = RegExp(
 final _noRevivalRe = RegExp(
   r'(cannot|can ?not|could not|can\x27t|no longer|will not) (now )?be (revived|reinstated|restored|renewed)|'
   r'(revival|reinstatement|grace) period (has )?(now )?(ended|expired|elapsed|lapsed|is over)|'
-  r'not eligible for (revival|reinstatement)|(all )?(cover|coverage|benefits?) (has|have) (now )?ceased',
+  r'not eligible for (revival|reinstatement)|(all )?(cover|coverage|benefits?) (has|have) (now )?ceased|'
+  // "unpaid beyond the revival period ... terminated without any value"
+  // (#680).
+  r'beyond the (revival|reinstatement) period|terminated without (any )?value|'
+  r'no (further )?benefits? (is |are )?(now )?payable',
 );
 
 /// Words before an ended match that make it about a mandate, a payment or
@@ -2216,7 +2411,12 @@ final _endedNotPolicyRe = RegExp(
 bool _endedHit(String t) {
   for (final m in _endedRe.allMatches(t)) {
     final from = m.start < 60 ? 0 : m.start - 60;
-    if (_endedNotPolicyRe.hasMatch(t.substring(from, m.start))) continue;
+    // Only the clause the match is in: "with the payment of the surrender
+    // value, the policy stands terminated" is about the policy (#680).
+    var before = t.substring(from, m.start);
+    final cut = before.lastIndexOf(RegExp(r'[,;:]\s'));
+    if (cut >= 0) before = before.substring(cut + 1);
+    if (_endedNotPolicyRe.hasMatch(before)) continue;
     return true;
   }
   if (_cancelDoneRe.hasMatch(t) && !_cancelNotPolicyRe.hasMatch(t)) {
@@ -2257,6 +2457,8 @@ final _renewalStrongRe = RegExp(
   r'\blapse|grace period|before it expires|not (yet )?received (your |the )?(renewal )?premium|'
   r'time to renew|upcoming renewal|missed (paying|payment|the premium)|was due on|\b(falls|fell|becomes|became) due\b|'
   r'last (date|day) (to|for) (renew|pay)|(still |remains )unpaid|'
+  // "Prem Rs.6125.75 of Pol 600123784 due 02-JAN-2027" (#680).
+  r'\bprem\b\.?(?:[^.\n]|(?<=\d)\.(?=\d)|(?<=\brs)\.){0,60}?\bdue\b|'
   r'تجديد|ينتهي',
 );
 
@@ -2430,6 +2632,7 @@ InsuranceMailKind? _kindOf(
   required bool premiumAsk,
   bool debitAhead = false,
   bool receiptFirst = false,
+  bool? statement,
 }) {
   final claimish =
       _claimWordRe.hasMatch(t) && (hasClaimRef || _claimCueRe.hasMatch(t));
@@ -2449,7 +2652,7 @@ InsuranceMailKind? _kindOf(
   // per schedule" asks for nothing).
   if (_payoutRe.hasMatch(t) && !premiumAsk) return null;
   final service = _serviceRe.hasMatch(t);
-  final statement = _statementRe.hasMatch(t);
+  final isStatement = statement ?? _statementRe.hasMatch(t);
   // "Your renewed policy document will be sent within 24 hours": a
   // payment for a renewal whose papers are still to come is the receipt.
   final issuedStrong = _issuedStrongRe.hasMatch(t.replaceAll(_docToComeRe, ''));
@@ -2457,7 +2660,7 @@ InsuranceMailKind? _kindOf(
   // A service notice ("your request has been processed") is a payment
   // only when a line of its own states the premium received with its sum.
   final paid =
-      !statement && (paidEvidence == 2 || (paidEvidence == 1 && !service));
+      !isStatement && (paidEvidence == 2 || (paidEvidence == 1 && !service));
   // A receipt that also attaches the renewed policy is the renewal.
   if (issuedStrong &&
       !(paid &&
@@ -2468,7 +2671,7 @@ InsuranceMailKind? _kindOf(
   if (paid) return InsuranceMailKind.premiumPaid;
   if (service && !renewalStrong) return null;
   if (renewalStrong || debitAhead) return InsuranceMailKind.renewalDue;
-  if (_issuedWeakRe.hasMatch(t) && !statement) {
+  if (_issuedWeakRe.hasMatch(t) && !isStatement) {
     return InsuranceMailKind.policyIssued;
   }
   if (_renewalRe.hasMatch(t)) return InsuranceMailKind.renewalDue;
@@ -2755,9 +2958,9 @@ List<_Money> _money(List<String> lines) {
           !RegExp(r'\b(no|number|id|code|year|age|term|days?|months?)\b')
               .hasMatch(label) &&
           !RegExp(
-            r'(policy|receipt|ref\w*|account|a/c|card|mobile|phone|certificate|member)\s*[:#\-]?\s*$|'
-            // "Paid to : account ending 1662".
-            r'(account|a/c|card|mobile|phone)\b[^:]{0,12}\b(ending|ends)( in| with)?\s*[:#\-]?\s*$',
+            r'(policy|receipt|ref\w*|account|a/c|card|mobile|phone|certificate|member|iban)\s*[:#\-]?\s*$|'
+            // "Paid to : account ending 1662", "IBAN ending 5412" (#680).
+            r'(account|a/c|card|mobile|phone|iban)\b[^:]{0,12}\b(ending|ends)( in| with)?\s*[:#\-]?\s*$',
           ).hasMatch(label)) {
         bareNoCur.add(_Money(minor, '', label, i));
       }
@@ -2830,8 +3033,9 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   }
   if (_taxOnlyRe.hasMatch(label) && !_totalishRe.hasMatch(label)) return -1;
   var s = 0;
-  // A takaful plan calls its premium a contribution.
-  if (RegExp(r'premium|contribution').hasMatch(label)) s += 3;
+  // A takaful plan calls its premium a contribution; a text message cuts
+  // it short ("Prem Rs.28256.20 for Pol 430848380", #680).
+  if (RegExp(r'premium|contribution|\bprem\b\.?').hasMatch(label)) s += 3;
   // "Thank you for your payment of AED 450", "a payment of".
   if (RegExp(
     r'payment of\s*$|instal+ment of\s*$|(auto[- ]?)?(debit|deduction|collection) of\s*$|'
@@ -2867,12 +3071,34 @@ int _premiumScore(String label, InsuranceMailKind kind) {
 
 ({int minor, String currency})? _pickPremium(
   List<_Money> money,
-  InsuranceMailKind kind,
-) {
+  InsuranceMailKind kind, {
+  String? insurer,
+}) {
   _Money? best;
   var bestScore = 0;
+  // A broker's renewal that lists other insurers' prices ("Renew with
+  // Emirates Insurance: AED 1,747.04" over "- Union Insurance: AED
+  // 1,529.04", #680): a figure labelled with another insurer's name is
+  // that insurer's price, and one labelled with this mail's insurer is its
+  // premium, when only one such figure is printed.
+  final named = <_Money, String>{};
+  if (insurer != null && _knownInsurer(insurer)) {
+    for (final m in money) {
+      final n = _insurerInText(m.label)?.name;
+      if (n != null) named[m] = n;
+    }
+  }
+  final ownNamed = {
+    for (final e in named.entries)
+      if (e.value == insurer) e.key.minor,
+  };
+  final othersNamed = named.values.any((n) => n != insurer);
+  final scores = <_Money, int>{};
   for (final m in money) {
+    final n = named[m];
+    if (n != null && n != insurer) continue;
     var s = m.option ? 0 : _premiumScore(m.label, kind);
+    if (n != null && s == 0 && othersNamed && ownNamed.length == 1) s = 2;
     // "Rs 2,450 recd against policy 1", "AED 610 is due on 5 Jan": the
     // words after a figure that opens its sentence say what it is.
     if (s == 0 && !m.option) {
@@ -2896,6 +3122,7 @@ int _premiumScore(String label, InsuranceMailKind kind) {
       s = 1;
     }
     if (s <= 0) continue;
+    scores[m] = s;
     if (best == null ||
         s > bestScore ||
         (s == bestScore && m.minor > best.minor)) {
@@ -2904,7 +3131,20 @@ int _premiumScore(String label, InsuranceMailKind kind) {
     }
   }
   if (best == null) return null;
-  return (minor: best.minor, currency: best.currency);
+  // Two different figures under the very same label on separate lines, and
+  // nothing to tell them apart (#680): no guess. An empty premium is asked
+  // for; a wrong one is believed.
+  final b = best;
+  if (scores.entries.any(
+    (e) =>
+        e.value == bestScore &&
+        e.key.minor != b.minor &&
+        e.key.line != b.line &&
+        e.key.label.trim() == b.label.trim(),
+  )) {
+    return null;
+  }
+  return (minor: b.minor, currency: b.currency);
 }
 
 /// [current] without a "Total" that adds up the rows of a table of
@@ -2976,6 +3216,14 @@ List<_Money> _withoutGroupTotal(List<_Money> current, List<_Money> all) {
     if (_sumInsuredRe.hasMatch(m.label) || _taxOnlyRe.hasMatch(m.label)) s = 0;
     if (RegExp(r'deduct|disallow|non-?payable|co-?pay').hasMatch(m.label))
       s = 0;
+    // "Excess payable by you: AED 250" (#680): what the person pays, not
+    // "Approved amount after excess".
+    if (RegExp(r'\b(excess|co-?insurance)\b|\bby you\b').hasMatch(m.label) &&
+        !RegExp(
+          r'\b(after|net of|less|minus|excluding|less of)\s+(the\s+|your\s+)?(excess|co-?insurance)',
+        ).hasMatch(m.label)) {
+      s = 0;
+    }
     if (s > bestScore) {
       best = m;
       bestScore = s;
@@ -3500,7 +3748,11 @@ ClaimStatus _claimStatusOf(String text) {
     // "Claim settlement letter ... Amount paid Rs.47,143": the letter that
     // states what was paid after deductions.
     r'(claim )?(settlement|payment) (letter|advice)\b[^\n]*(\n[^\n]*){0,8}\n\s*(net )?(amount|sum) (paid|settled)\b(?! by you)|'
-    r'\b(amount|sum) paid to you\b',
+    r'\b(amount|sum) paid to you\b|'
+    // "Payment status: Paid by bank transfer to IBAN ending 5412" (#680):
+    // the money has gone out, however long it takes to arrive.
+    r'\b(payment|claim|settlement) status\s*(:-|[:=\-])?\s*(paid|settled|credited|transferred|remitted)\b|'
+    r'\bpaid (by|via|through) (bank |wire |electronic |online )?(transfer|neft|imps|rtgs|cheque|check|eft)\b',
   ).hasMatch(t)) {
     return ClaimStatus.paid;
   }
@@ -3675,7 +3927,9 @@ List<String> _auxLines(String subject, String body, List<String> footer) {
           !_footerLineRe.hasMatch(seg) &&
           _promoScore(low) == 0 &&
           !RegExp(
-            r'offer|starting|\bfrom\b|refer|earn|voucher|reward|discount|cashback|\bt ?& ?c|per (day|month)|/day|/month|valid (till|until|up ?to)|\*',
+            // "Period of insurance: From Dec 7, 2026" is a fact; "plans
+            // from Rs 499" is a banner (#680).
+            r'offer|starting|\bfrom\s*(rs\.?|inr|aed|dhs?\.?|₹|usd|\$|just|only)|refer|earn|voucher|reward|discount|cashback|\bt ?& ?c|per (day|month)|/day|/month|valid (till|until|up ?to)|\*',
           ).hasMatch(low)) {
         add(seg);
       }
