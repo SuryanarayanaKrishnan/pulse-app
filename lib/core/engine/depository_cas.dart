@@ -243,22 +243,42 @@ final _debtNameRe = RegExp(
   caseSensitive: false,
 );
 
-/// A share, whatever its issuer is called: the name says "equity" or
-/// "shares" ("SAMPLE BOND HOLDINGS LTD EQUITY"), or the ISIN's security code
-/// is 01 (equity shares) and nothing in the name says debt.
-bool _isShare(String isin, String name) {
-  if (RegExp(
-        r'\bEQUITY\b|\bEQ\.? ?SH|\bSHARES\b',
-        caseSensitive: false,
-      ).hasMatch(name) &&
-      !RegExp(r'%|\bNCDs?\b|DEBENTURE', caseSensitive: false).hasMatch(name)) {
-    return true;
-  }
-  return isin.startsWith('INE') &&
-      isin.length == 12 &&
-      isin.substring(7, 9) == '01' &&
-      !_debtNameRe.hasMatch(name);
+/// The security type an Indian company ISIN carries in its 8th and 9th
+/// characters ("INE280D01584": 01, equity shares; "INE683B07713": 07,
+/// debentures; "INE369E08B94": 08, bonds). Null for another ISIN.
+String? _isinTypeCode(String isin) {
+  if (!isin.startsWith('INE') || isin.length != 12) return null;
+  final code = isin.substring(7, 9);
+  return RegExp(r'^\d\d$').hasMatch(code) ? code : null;
 }
+
+/// The ISIN says equity shares (code 01): an equity, whatever words its
+/// issuer's name carries ("GILT EDGE BONDS LIMITED", "NATIONAL DEBT
+/// RECOVERY SERVICES LTD").
+bool _isinSaysEquity(String isin) => _isinTypeCode(isin) == '01';
+
+/// The ISIN says a debenture or bond (codes 07 and 08).
+bool _isinSaysDebt(String isin) {
+  final c = _isinTypeCode(isin);
+  return c == '07' || c == '08';
+}
+
+/// A share, whatever its issuer is called: the ISIN's security code is 01
+/// (equity shares), checked before any word of the name, or the name says
+/// "equity" or "shares" ("SAMPLE BOND HOLDINGS LTD EQUITY") and its ISIN
+/// is not a debenture's.
+bool _isShare(String isin, String name) {
+  if (_isinSaysEquity(isin)) return true;
+  if (_isinSaysDebt(isin)) return false;
+  return _nameSaysShare(name);
+}
+
+bool _nameSaysShare(String name) =>
+    RegExp(
+      r'\bEQUITY\b|\bEQ\.? ?SH|\bSHARES\b',
+      caseSensitive: false,
+    ).hasMatch(name) &&
+    !RegExp(r'%|\bNCDs?\b|DEBENTURE', caseSensitive: false).hasMatch(name);
 
 /// What a row is: a debt security this parser keeps, or why it is skipped.
 (DebtSecurity?, bool fund) _classify(String isin, String name, _Section s) {
@@ -269,8 +289,19 @@ bool _isShare(String isin, String name) {
   if (RegExp(r'^IN\d').hasMatch(isin) || s == _Section.government) {
     return (DebtSecurity.government, false);
   }
+  if (s == _Section.debtCorporate) {
+    // Under a debt heading only a row that says it is a share is skipped
+    // (its name, or an equity ISIN with no debt word in the name).
+    final share =
+        !_isinSaysDebt(isin) &&
+        (_nameSaysShare(name) ||
+            (_isinSaysEquity(isin) && !_debtNameRe.hasMatch(name)));
+    return share ? (null, false) : (DebtSecurity.corporateBond, false);
+  }
   if (_isShare(isin, name)) return (null, false);
-  if (s == _Section.debtCorporate) return (DebtSecurity.corporateBond, false);
+  if (_isinSaysDebt(isin) && s != _Section.equity && s != _Section.other) {
+    return (DebtSecurity.corporateBond, false);
+  }
   if (s == _Section.equity || s == _Section.other) return (null, false);
   return _bondWordRe.hasMatch(name)
       ? (DebtSecurity.corporateBond, false)
@@ -533,6 +564,19 @@ int? _yearFromName(String name) {
   return null;
 }
 
+/// The maturity year a corporate bond's name ends on ("7.70% ARAVALLI POWER
+/// CORPORATION LTD 2033 BONDS", "... NCD 2031"): a year right before the
+/// bond word or at the very end, never an issue year ("2023-24") or a
+/// series ("2023 SR-IV").
+int? _bondYearFromName(String name) {
+  final m = RegExp(
+    r'(?<![\d\-/.])(20\d\d)(?![\d\-/])'
+    r'(?=\s+(?:BONDS?|NCDS?|BD|DEB\w*|TAX FREE)\b|\s*$)',
+    caseSensitive: false,
+  ).firstMatch(name.trim());
+  return m == null ? null : int.parse(m[1]!);
+}
+
 /// "FV 1000", "FV RS 1000", "FV 1 CR" (one crore), "FV 10 L" (ten lakh).
 int? _faceFromName(String name) {
   final m = RegExp(
@@ -692,7 +736,19 @@ DepositoryCas parseDepositoryCas(String text) {
     }
     if (isin != null && layout.layout != _Layout.unknown) {
       close();
-      open = _Row(isin[1]!, line.substring(isin.end).trim());
+      open = _Row(
+        isin[1]!,
+        line
+            .substring(isin.end)
+            .replaceAll(
+              RegExp(
+                r'(?<=\d)\s*\((?:grams?|gms?|gm|g)\)',
+                caseSensitive: false,
+              ),
+              '',
+            )
+            .trim(),
+      );
       openSection = section;
       openLayout = layout;
       continue;
@@ -735,7 +791,11 @@ DepositoryCas parseDepositoryCas(String text) {
       _ => _parseNsdlOther(row.isin, toks, lay),
     };
     final name = '${parsed?.name ?? row.rest}${row.tail}';
-    final (kind, isFund) = _classify(row.isin, name, sec);
+    final (kind, isFund) = _classify(
+      row.isin,
+      parsed == null || parsed.extra.isEmpty ? name : '$name ${parsed.extra}',
+      sec,
+    );
     if (isFund) {
       funds++;
       continue;
@@ -771,6 +831,9 @@ DepositoryCas parseDepositoryCas(String text) {
         !perpetual &&
         (kind == DebtSecurity.government || kind == DebtSecurity.goldBond)) {
       year = _yearFromName(name);
+    }
+    if (maturity == null && !perpetual && kind == DebtSecurity.corporateBond) {
+      year = _bondYearFromName(_afterCoupon(name));
     }
     if (maturity == null && year == null && kind == DebtSecurity.goldBond) {
       // A gold bond runs eight years from issue; the series names the
@@ -906,8 +969,14 @@ class _Parsed {
     this.coupon,
     this.maturity,
     this.perpetual = false,
+    this.extra = '',
   });
   final String name;
+
+  /// The text of the row's other cells ("Type": "EQUITY SHARES",
+  /// "DEBENTURES (NCD) FV 1000 MAT 30-06-2031"): what kind of security it
+  /// is, and maybe its face value and maturity.
+  final String extra;
   final double units;
   final int value;
   final int? price, face, coupon;
@@ -915,6 +984,24 @@ class _Parsed {
 
   /// The maturity cell says "Perpetual".
   final bool perpetual;
+}
+
+/// A unit word after a count ("12 (grams)", "12 grams", "5 Nos."): no part
+/// of the number.
+final _unitWordRe = RegExp(
+  r'\s*\(?\b(grams?|gms?|gm|g|nos?\.?|units?|bonds?|qty)\b\)?\.?\s*$',
+  caseSensitive: false,
+);
+
+/// A maturity written with its label inside another cell ("DEBENTURES
+/// (NCD) FV 1000 MAT 30-06-2031", "Maturity: 15/03/2029").
+CalDate? _labelledMaturity(String s) {
+  final m = RegExp(
+    r'\b(?:MAT(?:URITY|URES)?|RED(?:EMPTION)?)\b\.?(?:\s*(?:DATE|ON))?\s*:?\s*'
+    r'(.{6,20})',
+    caseSensitive: false,
+  ).firstMatch(s);
+  return m == null ? null : _maturityFromName(m[1]!);
 }
 
 bool _isPerpetualTok(String t) =>
@@ -928,7 +1015,9 @@ _Parsed? _parsePipe(_Row row, _Header h) {
     return i < 0 || i >= cells.length ? null : cells[i];
   }
 
-  final units = cell(_Col.units) == null ? null : _num(cell(_Col.units)!);
+  final units = cell(_Col.units) == null
+      ? null
+      : _num(cell(_Col.units)!.replaceAll(_unitWordRe, ''));
   final value = cell(_Col.value) == null ? null : _num(cell(_Col.value)!);
   if (units == null || value == null) return null;
   final price = cell(_Col.price) == null ? null : _num(cell(_Col.price)!);
@@ -938,15 +1027,20 @@ _Parsed? _parsePipe(_Row row, _Header h) {
       ? null
       : _num(cell(_Col.coupon)!.replaceAll(RegExp(r'\s*%$'), ''));
   final mat = cell(_Col.maturity);
+  final extra = [
+    for (var i = 0; i < h.cols.length && i < cells.length; i++)
+      if (h.cols[i] == _Col.other) cells[i],
+  ].join(' ');
   return _Parsed(
     name: cell(_Col.name) ?? '',
     units: units,
     value: _paise(value),
     price: price == null ? null : _paise(price),
-    face: face == null ? null : _paise(face),
+    face: face == null ? _faceFromName(extra) : _paise(face),
     coupon: c != null && c >= 0 && c < 30 ? (c * 100).round() : null,
-    maturity: mat == null ? null : _dateIn(mat),
+    maturity: mat == null ? _labelledMaturity(extra) : _dateIn(mat),
     perpetual: mat != null && _isPerpetualTok(mat),
+    extra: extra,
   );
 }
 
