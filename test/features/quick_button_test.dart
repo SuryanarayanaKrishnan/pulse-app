@@ -158,10 +158,7 @@ void main() {
       lessThanOrEqualTo(120),
       reason: 'coach size ${t.getSize(find.byKey(const Key('quick_coach')))}',
     );
-    expect(
-      find.text('The arrow has Ask Pulse, Scan and Type it.'),
-      findsOneWidget,
-    );
+    expect(find.text('Arrow: Ask Pulse, Scan, Type it.'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('quick_coach_dismiss')));
     await t.pump();
@@ -320,19 +317,19 @@ void main() {
     const expected = {
       QuickShortcut.say: (
         'Tap Say it to log by voice.',
-        'The arrow has Ask Pulse, Scan and Type it.',
+        'Arrow: Ask Pulse, Scan, Type it.',
       ),
       QuickShortcut.type: (
         'Tap Type it to log by hand.',
-        'The arrow has Ask Pulse, Scan and Say it.',
+        'Arrow: Ask Pulse, Scan, Say it.',
       ),
       QuickShortcut.scan: (
         'Tap Scan to read a receipt.',
-        'The arrow has Ask Pulse, Say it and Type it.',
+        'Arrow: Ask Pulse, Say it, Type it.',
       ),
       QuickShortcut.ask: (
         'Tap Ask Pulse to ask about money.',
-        'The arrow has Scan, Say it and Type it.',
+        'Arrow: Scan, Say it, Type it.',
       ),
       QuickShortcut.askEachTime: (
         'Tap Add to see every choice.',
@@ -493,7 +490,7 @@ void main() {
       expect(
         find.semantics.byLabel(
           'Tap Say it to log by voice. '
-          'The arrow has Ask Pulse, Scan and Type it.',
+          'Arrow: Ask Pulse, Scan, Type it.',
         ),
         findsOne,
       );

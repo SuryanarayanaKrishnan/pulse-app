@@ -65,10 +65,10 @@ const quickMenuOrder = [
   QuickShortcut.type,
 ];
 
-/// "A, B and C" (or "A, B or C").
-String _spoken(List<String> items, String last) => items.length < 2
+/// "A, B or C".
+String _either(List<String> items) => items.length < 2
     ? items.join()
-    : '${items.sublist(0, items.length - 1).join(', ')} $last ${items.last}';
+    : '${items.sublist(0, items.length - 1).join(', ')} or ${items.last}';
 
 /// The tip's first line, from the shortcut actually on the pill (#666):
 /// "Tap Say it to log by voice."
@@ -78,13 +78,11 @@ String quickTipTitle(QuickShortcut s) => 'Tap ${s.caption} to ${s.tipAction}.';
 /// the main tap opens the same choices, so it names all of them.
 String quickTipMore(QuickShortcut s) {
   if (s == QuickShortcut.askEachTime) {
-    return '${_spoken([for (final o in quickMenuOrder) o.caption], 'or')}.';
+    return '${_either([for (final o in quickMenuOrder) o.caption])}.';
   }
-  final others = [
-    for (final o in quickMenuOrder)
-      if (o != s) o.caption,
-  ];
-  return 'The arrow has ${_spoken(others, 'and')}.';
+  // As short as the old fixed line: the card floats over the page.
+  return 'Arrow: ${[for (final o in quickMenuOrder)
+    if (o != s) o.caption].join(', ')}.';
 }
 
 /// Persisted quick-button state: the 1-tap shortcut, whether the one-time
