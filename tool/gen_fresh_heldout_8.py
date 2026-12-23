@@ -35,7 +35,22 @@ NOTE = ('Eighth fresh held-out batch. Frozen before the first run. Do not tune '
 
 # Label errors found on review after the first run (mail text unchanged).
 # id -> {field: new value or None to drop}.
-LABEL_FIXES = {}
+LABEL_FIXES = {
+    # UAE rollover advices print only the old deposit's maturity date
+    # ("matured on X and has been rolled over"), never a start or renewal
+    # date for the new deposit, so start_on was inferred, not printed. Fixed
+    # on every mail of that template (all four).
+    'dep8-010': {'start_on': None},
+    'dep8-039': {'start_on': None},
+    'dep8-087': {'start_on': None},
+    'dep8-125': {'start_on': None},
+    # Broker payment receipts also say "Your policy has been issued by the
+    # insurer and the policy copy is attached", so policy_issued is accepted
+    # as well (mirror of the renewed schedule rule). Every mail of that
+    # template (both).
+    'ins8-129': {'kind_alt': 'policy_issued'},
+    'ins8-152': {'kind_alt': 'policy_issued'},
+}
 
 D = dt.date
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',

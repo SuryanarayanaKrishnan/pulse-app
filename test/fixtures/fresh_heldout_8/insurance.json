@@ -2601,7 +2601,8 @@
     "paid_on": "2026-12-10",
     "premium_minor": 311076,
     "policy_last4": "7820",
-    "currency": "AED"
+    "currency": "AED",
+    "kind_alt": "policy_issued"
    }
   },
   {
@@ -3075,7 +3076,8 @@
     "paid_on": "2026-12-05",
     "premium_minor": 206422,
     "policy_last4": "5341",
-    "currency": "AED"
+    "currency": "AED",
+    "kind_alt": "policy_issued"
    }
   },
   {
