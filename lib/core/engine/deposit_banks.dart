@@ -15,7 +15,8 @@ class DepositBank {
   /// Everyday name ("Emirates NBD", "HDFC Bank").
   final String name;
 
-  /// 'AE' or 'IN'.
+  /// 'AE' or 'IN'; '' for a global bank whose mail domain serves many
+  /// countries ([globalDepositBanks]).
   final String country;
 
   /// Sender domains; a subdomain of one counts too (mail.hsbc.ae).
@@ -209,6 +210,7 @@ const depositBanks = <DepositBank>[
   DepositBank('South Indian Bank', 'IN', [
     'southindianbank.com',
     'southindianbank.bank.in',
+    'sib.co.in',
   ]),
   DepositBank('Karnataka Bank', 'IN', ['karnatakabank.com', 'ktkbank.com']),
   DepositBank('Karur Vysya Bank', 'IN', ['kvb.co.in', 'kvb.bank.in']),
@@ -263,13 +265,49 @@ const depositBanks = <DepositBank>[
   DepositBank('ICICI Home Finance', 'IN', ['icicihfc.com']),
 ];
 
+/// Global banks that mail customers in many countries from one domain
+/// (Standard Chartered from sc.com): the domain names the bank but not the
+/// country, so [DepositBank.country] is ''. The country comes from the
+/// mail's own words ([countryForText]). A country's own domain (hsbc.ae,
+/// citibank.ae) is listed in [depositBanks] with its country.
+const globalDepositBanks = <DepositBank>[
+  DepositBank(
+    'Standard Chartered',
+    '',
+    ['sc.com', 'standardchartered.com'],
+    ['standard chartered bank', 'stanchart', 'scb'],
+  ),
+  DepositBank('HSBC', '', ['hsbc.com'], ['hsbc bank']),
+  DepositBank('Citibank', '', ['citi.com', 'citibank.com'], ['citi']),
+  DepositBank('Deutsche Bank', '', ['db.com']),
+  DepositBank('Barclays', '', ['barclays.com']),
+  DepositBank('Bank of America', '', ['bankofamerica.com']),
+];
+
+/// The country a global bank's mail names: the UAE when it signs as its UAE
+/// arm ("Standard Chartered Bank Middle East Limited, UAE", "licensed by
+/// the Central Bank of the UAE"), India when it names India's regulator or
+/// deposit insurer. '' when it says neither.
+String countryForText(String text) {
+  final ae = RegExp(
+    r'\bU\.?A\.?E\b|United Arab Emirates|Central Bank of the UAE|'
+    r'\b(Dubai|Abu Dhabi|Sharjah)\b',
+  ).hasMatch(text);
+  final inn = RegExp(
+    r'Reserve Bank of India|\bRBI\b|\bDICGC\b|\b(India|Mumbai|New Delhi)\b',
+  ).hasMatch(text);
+  if (ae && !inn) return 'AE';
+  if (inn && !ae) return 'IN';
+  return '';
+}
+
 /// The listed bank that mails from [domain] (or a subdomain of it).
 DepositBank? depositBankForDomain(String domain) {
   final d = domain.toLowerCase();
   if (d.isEmpty) return null;
   DepositBank? best;
   var bestLen = 0;
-  for (final b in depositBanks) {
+  for (final b in [...depositBanks, ...globalDepositBanks]) {
     for (final k in b.domains) {
       if ((d == k || d.endsWith('.$k')) && k.length > bestLen) {
         best = b;
@@ -301,7 +339,7 @@ DepositBank? depositBankForName(String text) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (t.isEmpty) return null;
-  for (final b in depositBanks) {
+  for (final b in [...depositBanks, ...globalDepositBanks]) {
     if (t == b.name.toLowerCase()) return b;
     for (final a in b.aliases ?? const <String>[]) {
       if (t == a) return b;

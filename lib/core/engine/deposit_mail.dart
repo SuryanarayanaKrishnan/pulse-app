@@ -51,6 +51,7 @@ class DepositAdvice {
     this.payout,
     this.autoRenew,
     this.openedOrRenewed = false,
+    this.renewalNotice = false,
   });
 
   final DepositAdviceKind kind;
@@ -101,6 +102,19 @@ class DepositAdvice {
   /// a deposit the user already has, so the suggestion should ask which.
   /// Such mails often carry no rate or dates; what is known is prefilled.
   final bool openedOrRenewed;
+
+  /// An advance notice that the deposit is about to mature and will renew
+  /// by itself ("maturing soon and will be renewed automatically", "will roll
+  /// over on maturity", "advance intimation"). [kind] is
+  /// [DepositAdviceKind.renewed], but the figures are the current term's
+  /// (its principal, rate, start and maturity date) and nothing has renewed
+  /// yet: such a notice may only update a deposit already saved that it
+  /// matches, never add one ([canAddHolding] is false).
+  final bool renewalNotice;
+
+  /// Whether this advice may add a new deposit by itself: it shows the
+  /// amount placed and is not an advance renewal notice.
+  bool get canAddHolding => hasPrincipal && !renewalNotice;
 
   /// The maturity date, from the mail or worked out from start plus tenure.
   CalDate? get maturityDate {
@@ -209,7 +223,21 @@ _Mail? _quoted(String subject, List<String> raw) {
 _Mail _unwrap(String from, String subject, String body) {
   final raw = body.split(RegExp(r'\r?\n'));
   final q = _quoted(subject, raw);
-  if (q != null) return q;
+  if (q != null) {
+    // The bank's reply on top of the customer's quoted question: the reply
+    // is the advice ("Your fixed deposit has been renewed ... Deposit no.
+    // XX1928, amount US\$ 215,000.00" over "> Please check and revert").
+    final cut = raw.indexWhere((l) => _wroteRe.hasMatch(l));
+    final top = raw.take(cut < 0 ? 0 : cut).join('\n');
+    final quotedHasAdvice =
+        _depositWordRe.hasMatch(q.body) && _moneyRe.hasMatch(q.body);
+    if (!quotedHasAdvice &&
+        _depositWordRe.hasMatch(top) &&
+        _moneyRe.hasMatch(top)) {
+      return _Mail(from, subject, top);
+    }
+    return q;
+  }
   for (var i = 0; i < raw.length && i < 40; i++) {
     final marked = _fwdMarkRe.hasMatch(raw[i]);
     // A pasted header block with no marker: "From:" then "Subject:" soon.
@@ -256,7 +284,15 @@ String _domainOf(String from) =>
 (String, String) _sender(String from, List<String> lines) {
   final domain = _domainOf(from);
   final listed = depositBankForDomain(domain);
-  if (listed != null) return (listed.name, listed.country);
+  if (listed != null) {
+    // A global bank's domain names no country: its mail's own words may.
+    return (
+      listed.name,
+      listed.country.isEmpty
+          ? countryForText(lines.join('\n'))
+          : listed.country,
+    );
+  }
   final country = countryForDomain(domain);
   // The signature ("Regards,\nADCB") names the bank when the sender doesn't.
   for (final l in lines.reversed.take(6)) {
@@ -295,30 +331,77 @@ String _domainOf(String from) =>
   return (name, country);
 }
 
-String _htmlToText(String html) => html
-    .replaceAll(
-      RegExp(
-        r'<(script|style)[^>]*>.*?</\1>',
-        caseSensitive: false,
-        dotAll: true,
-      ),
-      ' ',
-    )
-    .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), ' ')
-    // An empty cell keeps its column.
-    .replaceAll(_ci(r'<(td|th)\b[^>]*>(\s|&nbsp;)*</\1\s*>'), '<td>-</td>')
-    // A table row's cells stay on one line, split by tabs.
-    .replaceAll(_ci(r'<\s*/(td|th)\s*>'), '\t')
-    .replaceAll(_ci(r'<\s*(br|/p|/div|/tr|/li|/h\d|/table)\b[^>]*>'), '\n')
-    .replaceAll(RegExp(r'<[^>]+>'), ' ')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&amp;', '&')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&#8377;', '₹')
-    .replaceAll('&ndash;', '–');
+String _htmlToText(String html) => _decodeEntities(
+  html
+      .replaceAll(
+        RegExp(
+          r'<(script|style)[^>]*>.*?</\1>',
+          caseSensitive: false,
+          dotAll: true,
+        ),
+        ' ',
+      )
+      .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), ' ')
+      // An empty cell keeps its column.
+      .replaceAll(_ci(r'<(td|th)\b[^>]*>(\s|&nbsp;)*</\1\s*>'), '<td>-</td>')
+      // A table row's cells stay on one line, split by tabs.
+      .replaceAll(_ci(r'<\s*/(td|th)\s*>'), '\t')
+      .replaceAll(_ci(r'<\s*(br|/p|/div|/tr|/li|/h\d|/table)\b[^>]*>'), '\n')
+      .replaceAll(RegExp(r'<[^>]+>'), ' '),
+);
+
+const _namedEntities = {
+  'nbsp': ' ',
+  'amp': '&',
+  'lt': '<',
+  'gt': '>',
+  'quot': '"',
+  'apos': "'",
+  'ndash': '–',
+  'mdash': '—',
+  'rsquo': '’',
+  'lsquo': '‘',
+  'rdquo': '”',
+  'ldquo': '“',
+  'bull': '•',
+  'middot': '·',
+  'hellip': '…',
+  'copy': '©',
+  'reg': '®',
+  'trade': '™',
+  'euro': '€',
+  'pound': '£',
+  'dollar': r'$',
+  'percnt': '%',
+  'colon': ':',
+  'sol': '/',
+  'rupee': '₹',
+};
+
+/// HTML character references (`&#8377;`, `&#x20B9;`, `&nbsp;`, `&amp;`) as
+/// the characters they stand for, in HTML and in plain text bodies alike
+/// (a plain text part often keeps them). An unknown name stays as written.
+String _decodeEntities(String s) {
+  if (!s.contains('&')) return s;
+  return s.replaceAllMapped(
+    RegExp(r'&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z]{2,8});'),
+    (m) {
+      final e = m[1]!;
+      if (e.startsWith('#')) {
+        final hex = e.length > 1 && (e[1] == 'x' || e[1] == 'X');
+        final code = int.tryParse(
+          hex ? e.substring(2) : e.substring(1),
+          radix: hex ? 16 : 10,
+        );
+        if (code == null || code <= 0 || code > 0x10FFFF) return m[0]!;
+        // A no-break or other unusual space is a plain space.
+        if (code == 0xA0 || (code >= 0x2000 && code <= 0x200B)) return ' ';
+        return String.fromCharCode(code);
+      }
+      return _namedEntities[e.toLowerCase()] ?? m[0]!;
+    },
+  );
+}
 
 /// A rule under a heading row: dashes, equals signs, pipes and pluses only.
 final _ruleLineRe = RegExp(r'^[\s\-=_|+:~]{3,}$');
@@ -391,12 +474,129 @@ List<String> _columnTables(List<String> raw) {
   return out;
 }
 
+/// A list bullet or a quote mark at the start of a line ("• Amount: ...",
+/// "* TDR No.: ...", "> Principal Amount: ..."): no part of the label.
+final _leadMarkRe = RegExp(r'^\s*(?:[•·▪◦‣●■□➢►]\s*|\*\s+|>\s?|[-–]\s+)+');
+
+/// Lines a PDF-to-text attachment adds: page counters and the attachment
+/// banner.
+final _pdfNoiseRe = _ci(
+  r'^\s*(page \d+( of \d+)?|attachment text follows\.?|'
+  r'\[?attachment[^\]]{0,40}\]?)\s*$',
+);
+
+/// "Label : value", a label and value split by two or more spaces, or by a
+/// tab, with a label of words only: (label, value). Null for anything else.
+(String, String)? _labelValue(String line) {
+  final m = RegExp(
+    r"^\s*([A-Za-z][A-Za-z./()&'%]*(?: [A-Za-z./()&'%]+){0,5}?)"
+    r'(?:\s*:-?\s*|\s*\t\s*:?-?\s*| {2,}:?-?\s*)(\S.*)$',
+  ).firstMatch(line);
+  if (m == null) return null;
+  final label = m[1]!.trim();
+  final value = m[2]!.trim();
+  if (label.length > 45 || value.isEmpty) return null;
+  return (label, value);
+}
+
+/// A short line of label words only ("Type", "No.", "earned in previous
+/// term"): the tail or the head of a label a PDF broke over two lines.
+final _labelWordsRe = RegExp(
+  r"^[A-Za-z][A-Za-z./()&']*(?: [A-Za-z./()&']+){0,4}$",
+);
+
+/// Labels a PDF-to-text conversion broke over two lines, joined again:
+///
+///     Deposit      : Term Deposit        Next         : 05 Dec 2029
+///     Type                                Maturity
+///
+///     Principal                           Matures
+///     Amount     INR 1,59,000.00          on     Nov 10th, 2026
+///
+/// become "Deposit Type: Term Deposit", "Next Maturity: 05 Dec 2029",
+/// "Principal Amount: INR 1,59,000.00", "Matures on: Nov 10th, 2026". A
+/// label and its value split by a wide gap with no colon ("Due Date
+/// February 17, 2028") get a colon. Only a joined label the reader knows,
+/// with a value that fits it, is joined, so prose is never glued together.
+List<String> _rejoinBroken(List<String> raw) {
+  final out = [...raw];
+  bool joinable(String label, String value) {
+    final f = _fieldOf(label);
+    if (f == null) return _isInterestLabel(label) && _rate(value) != null;
+    return _fits(f, value);
+  }
+
+  for (var i = 0; i + 1 < out.length; i++) {
+    final a = out[i].trim();
+    final b = out[i + 1].trim();
+    if (a.isEmpty || b.isEmpty) continue;
+    final av = _labelValue(out[i]);
+    // "Deposit : Term Deposit" over "Type".
+    if (av != null && b.length <= 34 && _labelWordsRe.hasMatch(b)) {
+      final joined = '${av.$1} $b';
+      if (_knownLabel(joined) && joinable(joined, av.$2)) {
+        out[i] = '$joined: ${av.$2}';
+        out[i + 1] = '';
+        i++;
+        continue;
+      }
+    }
+    // "Principal" over "Amount     INR 1,59,000.00".
+    if (av == null && a.length <= 30 && _labelWordsRe.hasMatch(a)) {
+      final bv = _labelValue(out[i + 1]);
+      if (bv != null) {
+        final joined = '$a ${bv.$1}';
+        if (_knownLabel(joined) && joinable(joined, bv.$2)) {
+          out[i] = '';
+          out[i + 1] = '$joined: ${bv.$2}';
+          i++;
+          continue;
+        }
+      }
+    }
+  }
+  // "Due Date   February 17, 2028": a known label and its value split by a
+  // wide gap only (a row of more cells is a column table, read elsewhere).
+  for (var i = 0; i < out.length; i++) {
+    final l = out[i];
+    if (l.contains(':') && !RegExp(r'\d:\d').hasMatch(l)) continue;
+    final cells = _gapCells(l);
+    if (cells.length != 2) continue;
+    if (!_knownLabel(cells[0]) || _knownLabel(cells[1])) continue;
+    if (!joinable(cells[0], cells[1])) continue;
+    out[i] = '${cells[0]}: ${cells[1]}';
+  }
+  return out;
+}
+
 List<String> _lines(String body) {
   final isHtml = _ci(r'<(html|body|div|table|p|br|td)\b').hasMatch(body);
-  final text = isHtml ? _htmlToText(body) : body;
+  final text = isHtml ? _htmlToText(body) : _decodeEntities(body);
   final out = <String>[];
-  final raw = text.split(RegExp(r'\r?\n'));
-  for (final l in isHtml ? raw : _columnTables(raw)) {
+  var raw = [
+    for (final l in text.split(RegExp(r'\r?\n')))
+      if (!_pdfNoiseRe.hasMatch(l)) l,
+  ];
+  // A bullet or quote mark goes, keeping the line's own indent for column
+  // tables.
+  raw = [
+    for (final l in raw)
+      _leadMarkRe.hasMatch(l) && !_ruleLineRe.hasMatch(l)
+          ? l.replaceFirst(_leadMarkRe, '')
+          : l,
+  ];
+  // "FD No. |Principal |Rate" (pipes with no space after them): cells.
+  raw = [
+    for (final l in raw)
+      '|'.allMatches(l).length >= 2 && !_ruleLineRe.hasMatch(l)
+          ? [
+              for (final c in l.split('|'))
+                if (c.trim().isNotEmpty) c.trim(),
+            ].join('\t')
+          : l,
+  ];
+  if (!isHtml) raw = _columnTables(_rejoinBroken(raw));
+  for (final l in raw) {
     if (_ruleLineRe.hasMatch(l)) continue;
     final t = l
         .replaceAll(RegExp(r'[ \u00a0\f\v]+'), ' ')
@@ -414,7 +614,10 @@ final _footerRe = _ci(
   r'never share|system generated|auto-?generated|do not (reply|respond)|'
   r'helpline|call us|\bcall \d|book now|invest now|apply now|click here|'
   r'form 15[gh]|\bTDS\b|for senior citizens|pre-?approved|credit card|'
-  r'instalments|\bearn up to|insured by DICGC|password protected',
+  r'instalments|\bearn up to|insured by DICGC|password protected|'
+  // Company and legal lines: registration numbers, capital, regulator.
+  r'\bCIN\b|©|\(c\) ?\d{4}|paid[- ]up capital|toll[- ]free|licensed by|'
+  r'regulated by|registered office|computer generated|beware of|\bOTP\b',
 );
 
 /// [line] without its marketing, legal or safety sentences; null when
@@ -478,6 +681,64 @@ final _autoRenewNoticeRe = _ci(
   r'maturity (intimation|reminder|notice)',
 );
 
+/// The deposit renews by itself: "will be renewed automatically", "will
+/// roll over on maturity", "auto-renewed as per your standing instruction".
+final _selfRenewRe = _ci(
+  r'\bauto(matic(ally)?)?[ \-]?(renew|roll)|'
+  r'\b(renewed|rolled over) automatically|automatic rollover|'
+  r'\b(will|shall) (be )?(auto(matically)?[ \-]?)?'
+  r'(renewed|rolled over|roll ?over|renew)\b|'
+  r'\broll(ed)? ?over (on|at|upon) maturity|standing instruction',
+);
+
+/// Said before the deposit matures: "maturing soon", "will mature shortly",
+/// "upcoming", "advance intimation".
+final _upcomingRe = _ci(
+  r'maturing soon|matures soon|\bis maturing\b|will mature|mature shortly|'
+  r'(about|due|going) to mature|approaching (its |the )?maturity|'
+  r'\bupcoming\b|\breminder\b|\bintimation\b|'
+  r'maturity (intimation|reminder|notice)|'
+  r'\b(will|shall) (be )?(auto(matically)?[ \-]?)?'
+  r'(renewed|rolled over|roll ?over)\b|no action (is )?(needed|required)',
+);
+
+/// "Advance maturity intimation": the bank's notice that a deposit is about
+/// to mature, renewing by standing instruction.
+final _advanceIntimationRe = _ci(r'\badvance (maturity )?intimation\b');
+
+/// The renewal has happened: a renewal advice, not a notice.
+final _renewedPastRe = _ci(
+  r'\b(has|have) been (auto(matically)? )?(renewed|rolled over)|'
+  r'\b(was|got) (auto(matically)? )?(renewed|rolled over)|'
+  r'renewal (advice|confirmation)|confirm(ing)? the renewal|'
+  r'\b(renewed|rolled over) (on|w\.?e\.?f|with effect)\b|'
+  r'\bmatured and (has been |was |is )?(renewed|rolled over)',
+);
+
+/// A reminder that asks for an instruction and renews only failing one ("If
+/// no instruction is given it will be auto renewed"): a maturity reminder,
+/// not a notice of a standing instruction.
+final _conditionalRenewRe = _ci(
+  r'\bif no (maturity )?instructions? (is |are )?(given|received)|'
+  r'\bunless (you|we|an?) |\bif (you do not|you don.t|we do not|we don.t)\b|'
+  r'\bin (the )?absence of (any |your )?instructions?|'
+  r'\bfailing (any |your )?instructions?',
+);
+
+/// A booking confirmation, even if it says the deposit will renew itself.
+final _bookedRe = _ci(
+  r'\b(has been|have been|was|is) (successfully )?(booked|opened|created|placed)|'
+  r'\b(booked|opened) successfully|thank you for opening|'
+  r'\bconfirm(ing)? the (placement|opening|booking)\b|'
+  r'booking (confirmation|advice)',
+);
+
+/// Reminder words a renewal notice may carry: they don't make it a
+/// promotion.
+final _maturingWordsRe = _ci(
+  r'is maturing|is due for (renewal|maturity)|about to mature',
+);
+
 /// A product name in the subject ("Fixed Deposit (Quarterly Interest
 /// Payout)"): not an interest payout mail.
 final _payoutProductRe = _ci(
@@ -492,7 +753,11 @@ final _rejectBodyRe = _ci(
 
 /// Closed before its maturity, said in so many words: always a closure.
 final _closedEarlyRe = _ci(
-  r'prematur|pre-mature|before (its |the )?(maturity|due date)|liquidat|'
+  // "Closed before maturity", never "contact us before maturity" (a
+  // renewal notice).
+  r'prematur|pre-mature|liquidat|'
+  r'\b(closed|closure|withdrawn|withdrawal|broken|terminated|encashed)\b'
+  r'[^.\n]{0,40}\bbefore (its |the )?(maturity|due date)|'
   r'withdrawn before|(deposit|has been|was) broken|'
   r'before (it|the deposit) (had |could )?(reached|reach|matured|mature)\b|'
   r'closed (on|at|as per) your request|closed as requested',
@@ -561,10 +826,15 @@ final _openedOrRenewedRe = _ci(
 
 // ---- money ----------------------------------------------------------------------
 
+// "INR. 43,061.00", "AED. 5,000", "Rs. 12,345/-": a dot after the code is
+// part of the mark, never a decimal point.
 const _curRe =
-    r'(UAE\s+Dirhams?|Dirhams?|AED|INR|USD|US\$|Rs\.?|₹|Dhs?\.?|د\.إ)';
+    r'(UAE\s+Dirhams?|Dirhams?|AED\.?|INR\.?|USD\.?|US\$|Rs\.?|₹|Dhs?\.?|د\.إ)';
 const _curAfterRe = r'(AED|INR|USD|(?:UAE\s+)?Dirhams?|Rupees)';
-const _numRe = r'(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)';
+// Never the tail of a longer number: "7676985168902415 INR 3,37,099.00" is
+// a deposit number and then the amount.
+const _numRe =
+    r'(?<![\d,])(?<!\d\.)(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d{1,9}(?:\.\d{1,2})?)(?![\d,]*\d)';
 final _moneyRe = RegExp(
   '$_curRe\\s*$_numRe(?:/-)?|$_numRe(?:/-)?\\s*$_curAfterRe\\b',
   caseSensitive: false,
@@ -659,7 +929,7 @@ final _dateFinders = <(RegExp, CalDate? Function(Match))>[
   ),
   (
     RegExp(
-      r'\b(\d{1,2})(?:st|nd|rd|th)?[\-/ .]([A-Za-z]{3,9})\.?[\-/ ,.]*'
+      r"\b(\d{1,2})(?:st|nd|rd|th)?[\-/ .]([A-Za-z]{3,9})\.?[\-/ ,.'’]*"
       r'(\d{4}|\d{2})\b',
     ),
     (m) {
@@ -786,7 +1056,9 @@ final _labels = <_F, RegExp>{
     r'^(new |renewed |renewal |revised |original )?'
     r'(deposit |fd |td |principal |investment |booking |placement )?'
     r'(amount|principal|value|sum)( deposited| invested| placed)?$|'
-    r'^(amount|sum) (deposited|invested|placed)$',
+    r'^(amount|sum) (deposited|invested|placed)$|'
+    // "Original Deposit: AED 531,851.00", "Renewed Deposit".
+    r'^(original|renewed|new|initial) deposit( amount)?$',
   ),
   // Any rate but a penalty, tax or exchange rate: "Anticipated Profit Rate",
   // "Rate of Interest", "Renewal Rate", "ROI".
@@ -798,14 +1070,17 @@ final _labels = <_F, RegExp>{
     r'^(new )?(value date|start date|date of deposit|booking date|deposit date|'
     r'effective date|opening date|date of opening|date of booking|'
     r'renewal date|date of renewal|investment date|date of investment|'
+    r'w\.?e\.?f\.?|with effect from|'
     r'issue date|date of issue|(deposit )?opened on|booked on|renewed on|'
     r'placed on|deposit opened|date opened|placement date|'
     r'date of placement|commencement date|start)$',
   ),
   _F.maturity: _ci(
-    r'^(new |revised |original |expected |updated )?'
+    r'^(new |revised |original |expected |updated |next )?'
     r'(maturity date|date of maturity|due date|matures on|maturing on|'
-    r'matured on|maturity on)$',
+    r'matured on|maturity on|maturity due date)$|'
+    // "Next Maturity: 05 Dec 2029", "Maturity: 12-Dec-2027".
+    r'^(next |new )?maturity$',
   ),
   _F.closedOn: _ci(
     r'^((premature )?closure date|date of (premature )?closure|closed on|'
@@ -820,7 +1095,9 @@ final _labels = <_F, RegExp>{
     r'(maturity (amount|value|proceeds)|amount (at|on|payable on|payable at|'
     r'due on|due at|receivable on|receivable at) maturity|amount payable|'
     r'closure proceeds|closure amount|amount paid|amount credited|'
-    r'payout amount|proceeds|amount paid out|redemption amount)$',
+    r'payout amount|proceeds|amount paid out|redemption amount)'
+    // "Maturity Amount Credited", "Maturity Value Paid".
+    r'( credited| paid| paid out| payable| transferred)?$',
   ),
   _F.payout: _ci(
     r'^(interest payout|interest frequency|maturity instruction|'
@@ -828,6 +1105,29 @@ final _labels = <_F, RegExp>{
     r'auto renewal|profit distribution|interest payout frequency)$',
   ),
 };
+
+/// Labels the reader knows but never stores: what kind of deposit it is, the
+/// account it was funded from or paid into, the interest already earned,
+/// penalties, the nominee. Read as labels so their figures are never taken
+/// for the deposit's own ("Interest earned in previous term: Rs. 766.50" is
+/// not the principal, "Credited to: XXXX2174" is not the deposit number).
+final _otherLabelRe = RegExp(
+  r'^((fixed |term )?(deposit|fd|td|product|account|scheme) )?'
+  r'(type|scheme|product|category|variant|name)$|'
+  r'^(gross |net |total |accrued |cumulative )?(interest|profit)'
+  r'( amount| earned| paid| credited| accrued| payable)?'
+  r'( (in|for) (the )?(previous|last|expired|old) (term|tenure|period))?$|'
+  r'^interest earned in previous term$|'
+  r'^tds( deducted| amount)?$|^(tax )?deducted$|^nominee( name)?$|'
+  r'^(customer|holder|depositor|account holder)( name| id)?$|'
+  r'^(linked|operative|debit|credit|funding|payout|settlement|repayment|'
+  r'savings|source|beneficiary) (account|a/?c)( number| no)?$|'
+  r'^((maturity )?proceeds |amount |interest )?'
+  r'(credited|debited|transferred|paid) (to|from|into)( your)?( a/?c| account)?$|'
+  r'^on maturity$|^penalty( rate| amount| charges?)?$|'
+  r'^branch( name| code)?$|^mode of (payment|operation|holding)$|'
+  r'^(rate|roi) applied after [a-z ]+$',
+);
 
 final _previousLabelRe = RegExp(
   r'^(previous|old|earlier|prior|existing|expired|last)\b[a-z /]{0,35}$',
@@ -847,17 +1147,40 @@ String _normLabel(String label) => label
     .replaceAll(RegExp(r'\bno\.$'), 'no')
     .replaceAll(RegExp(r'\s*\.$'), '');
 
-_F? _fieldOf(String label) {
-  final l = _normLabel(label).replaceAll(RegExp(r'\bno\.'), 'no');
+_F? _fieldOf(String label, {bool notice = false}) {
+  var l = _normLabel(label).replaceAll(RegExp(r'\bno\.'), 'no');
   if (l.isEmpty || l.length > 45) return null;
+  // An advance renewal notice prints the term that is running now:
+  // "Existing ROI", "Current rate" are its own figures.
+  if (notice) {
+    l = l.replaceFirst(RegExp(r'^(existing|current|present|running) '), '');
+  }
   // "Previous rate", "Old maturity date", "Earlier tenure": the term that
   // ended. Known as a label, never stored.
   if (_previousLabelRe.hasMatch(l)) return _F.ignored;
   for (final e in _labels.entries) {
     if (e.value.hasMatch(l)) return e.key;
   }
+  if (!_isInterestLabel(l) && _otherLabelRe.hasMatch(l)) return _F.ignored;
   return null;
 }
+
+/// A label the reader knows (stored or not).
+bool _knownLabel(String label) =>
+    _fieldOf(label) != null || _isInterestLabel(label);
+
+/// Whether [v] can be the value of field [f]: a date for a date, money for
+/// an amount, a percentage for a rate, digits for the number. A value that
+/// can't be is not taken, so it never blocks the right one read later
+/// ("Value : 30-11-2026" broken from "Value Date" is no amount).
+bool _fits(_F f, String v) => switch (f) {
+  _F.number => _last4(v) != null,
+  _F.principal || _F.matAmount => _moneyIn(v) != null,
+  _F.rate => _rate(v) != null,
+  _F.start || _F.maturity || _F.closedOn => _date(v) != null,
+  _F.tenure => _tenure(v) != null,
+  _F.payout || _F.ignored => true,
+};
 
 /// One line split into label and value: "Label: value", "Label - value"
 /// (a dashed list), "| Label | value |" or a label and value split by a
@@ -868,7 +1191,16 @@ _F? _fieldOf(String label) {
       for (final p in line.split('\t'))
         if (p.trim().isNotEmpty) p.trim(),
     ];
-    if (parts.length >= 2) return (parts.first, parts.skip(1).join(' '));
+    // "Deposit Number \t: XX3531": the colon after the tab is no part of
+    // the value.
+    if (parts.length >= 2) {
+      final label = parts.first.replaceFirst(RegExp(r'\s*[:=]-?$'), '');
+      final value = parts
+          .skip(1)
+          .join(' ')
+          .replaceFirst(RegExp(r'^[:=]-?\s*'), '');
+      return (label, value);
+    }
   }
   if (line.startsWith('|') || line.contains(' | ')) {
     final cells = [
@@ -950,10 +1282,10 @@ class _Pairs {
 /// Labelled fields, in any layout: one line each (colon, dash, pipe, tab), a
 /// short label line with its value on the next line, or labels inside a
 /// sentence ("Deposit Number: XXXX1234. Deposit Amount: INR 1,00,000.").
-_Pairs _pairs(List<String> lines) {
+_Pairs _pairs(List<String> lines, {bool notice = false}) {
   final out = _Pairs();
   bool put(String label, String value) {
-    var f = _fieldOf(label);
+    var f = _fieldOf(label, notice: notice);
     if (f == null || value.trim().isEmpty) return false;
     if (f == _F.ignored) return true;
     // An empty cell ("-", "N/A", "Nil") says nothing.
@@ -970,6 +1302,7 @@ _Pairs _pairs(List<String> lines) {
     ).firstMatch(label);
     var v = value.trim();
     if (cur != null && !_moneyRe.hasMatch(v)) v = '${cur[1]} $v';
+    if (!_fits(f, v)) return false;
     // "Interest" with a percentage is the rate.
     out.map.putIfAbsent(f, () => v);
     return true;
@@ -1011,9 +1344,11 @@ _Pairs _pairs(List<String> lines) {
       continue;
     }
     // A label alone on its line, the value on the next.
-    if (line.length <= 45 && i + 1 < lines.length && _fieldOf(line) != null) {
+    if (line.length <= 45 &&
+        i + 1 < lines.length &&
+        _fieldOf(line, notice: notice) != null) {
       final next = lines[i + 1];
-      if (_fieldOf(next) == null && put(line, next)) {
+      if (_fieldOf(next, notice: notice) == null && put(line, next)) {
         out.used
           ..add(i)
           ..add(i + 1);
@@ -1105,21 +1440,56 @@ DepositAdvice? detectDepositAdvice({
   final mail = _unwrap(from, subject, body);
   final subj = mail.subject.replaceAll(_ci(r'^\s*(fwd?|fw|re)\s*:\s*'), '');
   final all = _lines(mail.body);
-  final lines = [for (final l in all) ?_dropFooter(l)];
+  var lines = [for (final l in all) ?_dropFooter(l)];
+  // A subject-only advice ("Deposit closed prematurely. 27805999045110
+  // Rs.554,000.00 maturing 29-May-2027") with a body of greetings: the
+  // subject is read as the advice's one line.
+  final subjectOnly =
+      _monies(lines.join('\n')).isEmpty && _monies(subj).isNotEmpty;
+  if (subjectOnly) lines = [subj, ...lines];
   final text = lines.join('\n');
   final both = '$subj\n$text';
 
-  if (!_depositWordRe.hasMatch(both)) return null;
+  // "Advance maturity intimation. 7676985168902415 INR 3,37,099.00 @ 7.2%":
+  // a listed bank's own notice names no deposit word.
+  final listedSender = depositBankForDomain(_domainOf(mail.from)) != null;
+  if (!_depositWordRe.hasMatch(both) &&
+      !(listedSender && _advanceIntimationRe.hasMatch(both))) {
+    return null;
+  }
   if (_rejectSubjectRe.hasMatch(subj.replaceAll(_payoutProductRe, ''))) {
     return null;
   }
-  if (_rejectBodyRe.hasMatch(both)) return null;
+  // An advance notice that the deposit will renew by itself: it is about
+  // to mature, nothing has renewed yet, and it is no booking, closure or
+  // payout.
+  final notice =
+      ((_selfRenewRe.hasMatch(both) &&
+              (_upcomingRe.hasMatch(both) ||
+                  _autoRenewNoticeRe.hasMatch(both))) ||
+          _advanceIntimationRe.hasMatch(both)) &&
+      !_renewedPastRe.hasMatch(both) &&
+      !_conditionalRenewRe.hasMatch(both) &&
+      !_bookedRe.hasMatch(both) &&
+      !_closedEarlyRe.hasMatch(both) &&
+      !_closedRe.hasMatch(both) &&
+      !_maturedPastRe.hasMatch(both) &&
+      !_openedOrRenewedRe.hasMatch(both);
+  if (_rejectBodyRe.hasMatch(
+    notice ? both.replaceAll(_maturingWordsRe, ' ') : both,
+  )) {
+    return null;
+  }
   final autoRenewNotice =
       _autoRenewRe.hasMatch(text) && _autoRenewNoticeRe.hasMatch(both);
-  if (_reminderSubjectRe.hasMatch(subj) && !autoRenewNotice) return null;
+  if (_reminderSubjectRe.hasMatch(subj) && !autoRenewNotice && !notice) {
+    return null;
+  }
 
-  final uncertain = _openedOrRenewedRe.hasMatch(both);
-  final kind = uncertain
+  final uncertain = !notice && _openedOrRenewedRe.hasMatch(both);
+  final kind = notice
+      ? DepositAdviceKind.renewed
+      : uncertain
       ? DepositAdviceKind.opened
       : _closedEarlyRe.hasMatch(both) ||
             (_closedRe.hasMatch(both) && !_reachedMaturityRe.hasMatch(both))
@@ -1128,7 +1498,10 @@ DepositAdvice? detectDepositAdvice({
           both.replaceAll(_ci(r'will be (auto(matically)? )?renewed'), ''),
         )
       ? DepositAdviceKind.renewed
-      : _maturedRe.hasMatch(both)
+      // "Maturity Proceeds" as a label of a booking advice is the amount due
+      // later: a confirmed booking with nothing paid out is an opening.
+      : _maturedRe.hasMatch(both) &&
+            (_maturedPastRe.hasMatch(both) || !_bookedRe.hasMatch(both))
       ? DepositAdviceKind.matured
       : _openedRe.hasMatch(both)
       ? DepositAdviceKind.opened
@@ -1145,7 +1518,7 @@ DepositAdvice? detectDepositAdvice({
       kind == DepositAdviceKind.matured || kind == DepositAdviceKind.closed;
 
   final (bank, country) = _sender(mail.from, all);
-  final pr = _pairs(lines);
+  final pr = _pairs(lines, notice: notice);
   final p = pr.map;
 
   // Principal and the maturity / payout figure: labels first, then prose.
@@ -1201,12 +1574,13 @@ DepositAdvice? detectDepositAdvice({
   final matCue = _ci(
     r'(mature|matured|maturing|matures)\s+on\s+|\bmatures\s+|'
     r'reached maturity on\s+|'
-    r'maturity date\s*(?:is|of|:)?\s*|\btill\s+|\buntil\s+|\bdue on\s+',
+    r'maturity date\s*(?:is|of|:)?\s*|\btill\s+|\buntil\s+|\bdue on\s+|'
+    r'\bmaturing\s+',
   );
   final startCue = _ci(
     r'(booked|opened|created|placed|renewed|starting|effective|invested|'
     r'rolled over)\s+(successfully\s+)?(with effect\s+)?(on|from)\s+|'
-    r'\bwith effect from\s+|'
+    r'\bwith effect from\s+|\bw\.\s?e\.\s?f\.?\s*|'
     // "for 12 months at 4.5% p.a., starting 28-Nov-2026 and maturing on".
     r'\b(starting|commencing|beginning)\s+|'
     r'\bfrom\s+|\bvalue date\s*(?:is|of|:)?\s*',
@@ -1267,6 +1641,11 @@ DepositAdvice? detectDepositAdvice({
     }
   }
   last4 ??= fromText(subj);
+  // A subject-only advice prints the deposit's bare number.
+  if (last4 == null && subjectOnly) {
+    final n = RegExp(r'(?<![\d.,])\d{9,20}(?![\d.,]*\d)').firstMatch(subj);
+    if (n != null) last4 = n[0]!.substring(n[0]!.length - 4);
+  }
 
   final closedOn = p[_F.closedOn] == null ? null : _date(p[_F.closedOn]!);
   if (principal == null && last4 == null) return null;
@@ -1319,5 +1698,6 @@ DepositAdvice? detectDepositAdvice({
     payout: payout,
     autoRenew: autoRenew,
     openedOrRenewed: uncertain,
+    renewalNotice: notice,
   );
 }
