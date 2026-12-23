@@ -10,6 +10,7 @@ import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
 import '../auth/session.dart';
 import '../tour/intro/intro_registry.dart' show introById;
+import '../tour/intro/intro_replay.dart';
 import '../tour/intro/intro_scheduler.dart';
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../tour/tour_progress.dart';
@@ -108,6 +109,7 @@ class CoachHost extends ConsumerStatefulWidget {
 class _CoachHostState extends ConsumerState<CoachHost> {
   final _keys = <String, GlobalKey>{};
   Timer? _timer;
+  Timer? _replayTimer;
   OverlayEntry? _entry;
   bool _scheduled = false;
 
@@ -147,6 +149,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
   /// closes; one refused for the session stays refused, and the tab tip
   /// offers it instead.
   void _consider() {
+    if (_replayIfAsked()) return;
     if (_scheduled || _entry != null || _holding) return;
     final intro = introById(_id, ref.read(introRegistryProvider));
     // Not a first-visit walkthrough (Capture, Plus): on request only.
@@ -176,6 +179,29 @@ class _CoachHostState extends ConsumerState<CoachHost> {
       _scheduled = false;
       if (!_visible || !_start()) _letGo();
     });
+  }
+
+  /// Settings asked to show this walkthrough again ("Show me", #667): it
+  /// starts once its screen is in front with something to point at, looking
+  /// again shortly while the screen fills in. True when a request for it is
+  /// pending (nothing else should start meanwhile).
+  bool _replayIfAsked() {
+    final replays = ref.read(introReplayProvider.notifier);
+    if (!replays.isPending(_id)) return false;
+    if (_entry != null) {
+      replays.take(_id);
+      return true;
+    }
+    if (!_visible || _steps().isEmpty) {
+      _replayTimer ??= Timer(const Duration(milliseconds: 200), () {
+        _replayTimer = null;
+        if (mounted) _consider();
+      });
+      return true;
+    }
+    replays.take(_id);
+    _start(prompted: true);
+    return true;
   }
 
   /// Gives the slot back without counting anything (not shown).
@@ -271,6 +297,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
   void dispose() {
     _hosts.remove(this);
     _timer?.cancel();
+    _replayTimer?.cancel();
     final e = _entry;
     _entry = null;
     if (e != null) {
@@ -287,6 +314,7 @@ class _CoachHostState extends ConsumerState<CoachHost> {
   Widget build(BuildContext context) {
     ref.listen(introProvider, (_, _) => _consider());
     ref.listen(tourProgressProvider, (_, _) => _consider());
+    ref.listen(introReplayProvider, (_, _) => _consider());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _consider();
     });
