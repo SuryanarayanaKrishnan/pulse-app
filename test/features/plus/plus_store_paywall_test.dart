@@ -111,19 +111,19 @@ void main() {
       expect(plusStatusLine(const Entitlement.free()), 'Free');
       expect(
         plusStatusLine(plusFrom(PlusProducts.yearly)),
-        'Plus · renews 3 Jan',
+        'Pro · renews 3 Jan',
       );
       expect(
         plusStatusLine(plusFrom(PlusProducts.yearly, willRenew: false)),
-        'Plus · ends 3 Jan',
+        'Pro · ends 3 Jan',
       );
       expect(
         plusStatusLine(plusFrom(PlusProducts.yearly, inTrial: true)),
-        'Plus trial · renews 3 Jan',
+        'Pro trial · renews 3 Jan',
       );
       expect(
         plusStatusLine(plusFrom(PlusProducts.yearly, inGracePeriod: true)),
-        'Plus · payment problem',
+        'Pro · payment problem',
       );
     });
 
@@ -216,7 +216,7 @@ void main() {
         service: FakePlusService(current: plusFrom(PlusProducts.yearly)),
         (h) async {
           await tester.scrollUntilVisible(
-            find.text('Pulse Plus'),
+            find.text('Pulse Pro'),
             200,
             scrollable: find.byType(Scrollable).first,
           );
@@ -377,7 +377,7 @@ void main() {
         expect(find.byKey(const Key('store_offers_empty')), findsOneWidget);
         expect(
           find.text(
-            "Plus isn't available from Google Play right now. Try again later.",
+            "Pro isn't available from Google Play right now. Try again later.",
           ),
           findsOneWidget,
         );
@@ -414,7 +414,7 @@ void main() {
         expect(busy.onPressed, isNull);
         gate.complete(plusFrom(PlusProducts.yearly));
         await h.settle();
-        expect(find.text('You have Plus'), findsOneWidget);
+        expect(find.text('You have Pro'), findsOneWidget);
         expect(find.byKey(const Key('store_continue')), findsNothing);
         expect(find.text('Switch Plus off (test)'), findsNothing);
       });
@@ -466,7 +466,7 @@ void main() {
         expect(find.byKey(const Key('store_failed')), findsNothing);
         s.push(plusFrom(PlusProducts.yearly));
         await h.settle();
-        expect(find.text('You have Plus'), findsOneWidget);
+        expect(find.text('You have Pro'), findsOneWidget);
         expect(find.text(PlusStorePaywall.pendingText), findsNothing);
       });
     });
@@ -487,7 +487,7 @@ void main() {
         expect(find.text('Try again'), findsOneWidget);
         await h.tapKey('store_continue');
         expect(s.bought, hasLength(2));
-        expect(find.text('You have Plus'), findsOneWidget);
+        expect(find.text('You have Pro'), findsOneWidget);
       });
     });
 
@@ -534,8 +534,8 @@ void main() {
       await withStore(tester, service: s, (h) async {
         await h.tapKey('store_restore');
         expect(s.restores, 1);
-        expect(find.text('Plus restored'), findsOneWidget);
-        expect(find.text('You have Plus'), findsOneWidget);
+        expect(find.text('Pro restored'), findsOneWidget);
+        expect(find.text('You have Pro'), findsOneWidget);
         expect(find.text('Monthly'), findsOneWidget);
       });
     });
@@ -615,7 +615,7 @@ void main() {
         tester,
         service: FakePlusService(current: plusFrom(PlusProducts.yearly)),
         (h) async {
-          expect(find.text('You have Plus'), findsOneWidget);
+          expect(find.text('You have Pro'), findsOneWidget);
           expect(find.text('Yearly'), findsOneWidget);
           expect(find.text('Renews on'), findsOneWidget);
           expect(find.text('3 Jan 2027'), findsOneWidget);
@@ -693,7 +693,7 @@ void main() {
     ) async {
       final s = FakePlusService(current: plusFrom(PlusProducts.yearly));
       await withStore(tester, service: s, (h) async {
-        expect(find.text('You have Plus'), findsOneWidget);
+        expect(find.text('You have Pro'), findsOneWidget);
         s.push(const Entitlement.free());
         await h.settle();
         expect(find.text('The detail that saves you money'), findsOneWidget);
@@ -706,11 +706,11 @@ void main() {
   group('Settings plan row (store build)', () {
     for (final (name, e, line) in [
       ('free', const Entitlement.free(), 'Free'),
-      ('renews', plusFrom(PlusProducts.yearly), 'Plus · renews 3 Jan'),
+      ('renews', plusFrom(PlusProducts.yearly), 'Pro · renews 3 Jan'),
       (
         'ends',
         plusFrom(PlusProducts.yearly, willRenew: false),
-        'Plus · ends 3 Jan',
+        'Pro · ends 3 Jan',
       ),
     ]) {
       testWidgets('shows $name', (tester) async {
@@ -720,7 +720,7 @@ void main() {
           service: FakePlusService(current: e),
           (h) async {
             await tester.scrollUntilVisible(
-              find.text('Pulse Plus'),
+              find.text('Pulse Pro'),
               200,
               scrollable: find.byType(Scrollable).first,
             );
@@ -734,11 +734,11 @@ void main() {
     testWidgets('opens the store paywall', (tester) async {
       await withStore(tester, location: '/settings', (h) async {
         await tester.scrollUntilVisible(
-          find.text('Pulse Plus'),
+          find.text('Pulse Pro'),
           200,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(find.text('Pulse Plus'));
+        await tester.tap(find.text('Pulse Pro'));
         await h.settle();
         expect(find.byType(PlusStorePaywall), findsOneWidget);
         // Close goes back to Settings.
@@ -746,7 +746,7 @@ void main() {
         await h.settle();
         expect(find.byType(PlusStorePaywall), findsNothing);
         expect(
-          GoRouter.of(tester.element(find.text('Pulse Plus'))).state.uri.path,
+          GoRouter.of(tester.element(find.text('Pulse Pro'))).state.uri.path,
           '/settings',
         );
       });
