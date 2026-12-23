@@ -202,8 +202,6 @@
      "care health"
     ],
     "start_on": "2026-12-10",
-    "premium_minor": 5939903,
-    "currency": "INR",
     "policy_last4": "4248"
    }
   },
@@ -560,8 +558,6 @@
     "insurer_aliases": [
      "hdfc life"
     ],
-    "premium_minor": 11983662,
-    "currency": "INR",
     "policy_last4": "9537"
    }
   },
@@ -2119,8 +2115,6 @@
      "aditya birla health",
      "aditya birla"
     ],
-    "premium_minor": 5184400,
-    "currency": "INR",
     "policy_last4": "1783"
    }
   },

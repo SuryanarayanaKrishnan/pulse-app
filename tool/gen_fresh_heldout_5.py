@@ -22,7 +22,14 @@ D = dt.date
 
 # Label fixes after the first measurement (labels only, mail text unchanged).
 # id -> {field: new value or None to drop}
-LABEL_FIXES = {}
+LABEL_FIXES = {
+    # Subject-only policy issuance mails print a bare amount ("Policy issued |
+    # Policy ... | Rs.59,399.03") without saying whether it is the premium or
+    # the sum insured, so premium and currency must not be labelled.
+    'ins5-008': {'premium_minor': None, 'currency': None},
+    'ins5-022': {'premium_minor': None, 'currency': None},
+    'ins5-083': {'premium_minor': None, 'currency': None},
+}
 
 # --------------------------------------------------------------------------
 # Formatting helpers
