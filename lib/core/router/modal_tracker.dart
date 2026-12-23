@@ -12,6 +12,12 @@ class ModalTracker extends NavigatorObserver {
   @visibleForTesting
   static ModalTracker? last;
 
+  /// How many pop-up routes are open right now on the app's root navigator
+  /// (counted as they open, without waiting for the next frame like [open]).
+  /// 0 before the app has made a tracker. The intro scheduler reads it so
+  /// no intro opens over a sheet.
+  static int get openNow => last?._n ?? 0;
+
   /// How many pop-up routes (sheets, dialogs, menus) are open.
   final open = ValueNotifier<int>(0);
 

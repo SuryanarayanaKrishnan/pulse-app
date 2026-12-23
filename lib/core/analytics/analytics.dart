@@ -40,6 +40,42 @@ class AnalyticsEvent {
   factory AnalyticsEvent.tourSkipped(String step) =>
       AnalyticsEvent._('tour_skipped', {'step': step});
   static const tourCompleted = AnalyticsEvent._('tour_completed');
+  // ---- Feature intros (walkthroughs, tips, Home cards). `intro` is the
+  // intro's fixed id (AnalyticsSchema.introIds), `kind` why it showed,
+  // `surface` where. Never what was on screen or any of the person's data.
+  factory AnalyticsEvent.introShown({
+    required String intro,
+    required String kind,
+    required String surface,
+  }) => AnalyticsEvent._('intro_shown', {
+    'intro': intro,
+    'kind': kind,
+    'surface': surface,
+  });
+  factory AnalyticsEvent.introTapped({
+    required String intro,
+    required String kind,
+    required String surface,
+  }) => AnalyticsEvent._('intro_tapped', {
+    'intro': intro,
+    'kind': kind,
+    'surface': surface,
+  });
+  factory AnalyticsEvent.introDismissed({
+    required String intro,
+    required String kind,
+    required String surface,
+  }) => AnalyticsEvent._('intro_dismissed', {
+    'intro': intro,
+    'kind': kind,
+    'surface': surface,
+  });
+
+  /// The feature an intro is about was used (measured from data).
+  factory AnalyticsEvent.introUsed({
+    required String intro,
+    required String surface,
+  }) => AnalyticsEvent._('intro_used', {'intro': intro, 'surface': surface});
   // ---- Demo household (new installs). `from`: what was tapped to leave it,
   // a DemoAction key. ----
   static const demoStarted = AnalyticsEvent._('demo_started');
