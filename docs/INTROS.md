@@ -47,6 +47,17 @@ if (pick != null) {
 | `promptLock` / `ref.watch(introProvider).lock` | check before opening a sheet by itself: `lock.any`, `lock.walkthroughUp` |
 | `resetSeen(ids:)` | Settings > Reset: keeps tapped and used |
 
+### Settings > Tips and walkthroughs ("Show me")
+
+`/settings/tips` (`tips_screen.dart`) lists every registered intro by tab with
+New / Seen / Using (`introStatus`) and its `label`. "Show me" records the
+id with `introReplayProvider.request(id)` and opens the intro's screen (a
+Home card opens its feature). The surface that draws it there takes the
+request (`take(id)`) once its screen is in front and shows it with
+`IntroRequest.replay`; `CoachHost` and `TipDock` do. A request lapses after
+10 s, and while one is pending no first-visit walkthrough starts. A new
+surface that can replay its intro checks `isPending(id)` the same way.
+
 ## Adding intros
 
 Add entries to the area file under `areas/` (`home`, `walkthroughs`,

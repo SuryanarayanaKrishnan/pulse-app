@@ -11,6 +11,7 @@ import '../auth/session.dart';
 import '../coach/coach.dart' show CoachHost, coachOpen;
 import '../coach/coach_progress.dart';
 import 'intro/intro_registry.dart' show introById;
+import 'intro/intro_replay.dart';
 import 'intro/intro_scheduler.dart';
 import 'tour_progress.dart';
 
@@ -318,7 +319,12 @@ class _TipDockState extends ConsumerState<TipDock> {
     if (_up != null && _up != current) _takeDown(_TipEnd.left);
     if (_up != null) {
       // A replay the person asked for, or a new session, took the slot.
-      if (_intros.lock.introId != _id) _takeDown(_TipEnd.left);
+      if (_intros.lock.introId != _id) {
+        _takeDown(_TipEnd.left);
+      } else {
+        // Asked for again while it is up: it already is.
+        ref.read(introReplayProvider.notifier).take(current.introId);
+      }
       return;
     }
     if (_waitingFor != null && _waitingFor != current) {
@@ -326,6 +332,16 @@ class _TipDockState extends ConsumerState<TipDock> {
       _waitingFor = null;
     }
     if (_quietOn != null && _quietOn != current) _quietOn = null;
+    // Settings > Tips and walkthroughs asked to see this tab's tip again
+    // ("Show me", #667): no wait, and no walkthrough first.
+    if (ref.read(introReplayProvider.notifier).isPending(current.introId)) {
+      if (_mayAsk(current)) {
+        _wait?.cancel();
+        _waitingFor = null;
+        _tryShow(current, prompted: true);
+      }
+      return;
+    }
     if (_quietOn == current) return;
     if (_waitingFor != null || !_mayAsk(current)) return;
     _waitingFor = current;
@@ -335,17 +351,20 @@ class _TipDockState extends ConsumerState<TipDock> {
     });
   }
 
-  void _tryShow(TipTab t) {
+  void _tryShow(TipTab t, {bool prompted = false}) {
     if (!mounted || t != widget.current || _up != null || !_mayAsk(t)) return;
-    if (_walkthroughFirst(t)) return;
+    if (!prompted && _walkthroughFirst(t)) return;
     final pick = _intros.requestSlot(
-      IntroRequest.forIntro(
-        t.introId,
-        screen: t.path,
-        covered: introCovered(context),
-      ),
+      prompted
+          ? IntroRequest.replay(t.introId, screen: t.path)
+          : IntroRequest.forIntro(
+              t.introId,
+              screen: t.path,
+              covered: introCovered(context),
+            ),
     );
     if (pick == null) return;
+    if (prompted) ref.read(introReplayProvider.notifier).take(t.introId);
     final screen = _screenOf(t);
     _up = t;
     _id = pick.id;
@@ -475,6 +494,7 @@ class _TipDockState extends ConsumerState<TipDock> {
     ref.listen(introProvider, (_, _) => _sync());
     ref.listen(tourProgressProvider, (_, _) => _sync());
     ref.listen(sessionProvider, (_, _) => _sync());
+    ref.listen(introReplayProvider, (_, _) => _sync());
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
     final reduced = MediaQuery.disableAnimationsOf(context);
     final shown = state.shown;

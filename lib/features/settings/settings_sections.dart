@@ -1,6 +1,7 @@
 import 'learning_stats_row.dart';
 import 'pay_cycle_sheet.dart' show PayCycleSheet, payCycleSummary;
 import 'salary_sheet.dart' show SalarySheet, salarySummary;
+import 'tips_screen.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,12 +29,8 @@ import '../cards/digit_widgets.dart';
 import '../cards/upsell_widgets.dart';
 import '../../data/card_upsell_providers.dart';
 import '../rewards/reward_moment.dart';
-import '../coach/coach_progress.dart';
-import '../discover/all_features_sheet.dart';
 import '../onboarding/start_choice.dart';
-import '../tour/intro/intro_scheduler.dart' show introProvider;
-import '../tour/nudges.dart';
-import '../tour/tour_progress.dart';
+import '../tour/tour_flow.dart' show tourLengthSummary;
 import '../assistant/quick_button.dart';
 
 /// A settings sub-page: a title and a few grouped rows.
@@ -68,6 +65,7 @@ class SettingsSectionScreen extends StatelessWidget {
     'family' => const FamilySettings(),
     'data' => const DataSettings(),
     'look' => const LookSettings(),
+    'tips' => const TipsScreen(),
     _ => const HelpSettings(),
   };
 }
@@ -450,21 +448,14 @@ class HelpSettings extends ConsumerWidget {
         Env.hasPosthog && ref.watch(privacyControllerProvider).sharing
         ? 'PostHog'
         : 'Off';
+    // Search is one row, at the top of Settings (#667).
     return _Page('Help and about', [
-      const SectionHeader('Explore'),
-      RowGroup(
-        indent: ListRow.leadingInset,
-        children: [
-          ListRow(
-            key: const Key('settings_all_features'),
-            leading: const IconWell(Icons.apps_rounded),
-            title: 'Search',
-            subtitle: 'Find any screen, setting, card or payment',
-            chevron: true,
-            onTap: () => showAllFeaturesSheet(context),
-          ),
-          if (Env.sampleAllowed &&
-              ref.watch(startChoiceProvider) == StartChoice.sample)
+      if (Env.sampleAllowed &&
+          ref.watch(startChoiceProvider) == StartChoice.sample) ...[
+        const SectionHeader('Explore'),
+        RowGroup(
+          indent: ListRow.leadingInset,
+          children: [
             ListRow(
               key: const Key('settings_sample_off'),
               leading: const IconWell(Icons.auto_awesome_rounded),
@@ -488,10 +479,11 @@ class HelpSettings extends ConsumerWidget {
                 );
               },
             ),
-        ],
-      ),
+          ],
+        ),
+      ],
       // Tour and tips are for coming back to, not daily use: one summary
-      // row, every row one tap away (#399). Search and bug reports stay out.
+      // row, every row one tap away (#399). Bug reports stay out.
       const SizedBox(height: Space.lg),
       DisclosureSection(
         key: const Key('settings_tour_disclosure'),
@@ -499,65 +491,25 @@ class HelpSettings extends ConsumerWidget {
         headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
         leading: const IconWell(Icons.play_circle_outline_rounded),
         title: 'Tour and tips',
-        summary: 'Every feature, replay the tour, walkthroughs, tab tips',
+        summary: 'Replay the tour, tips and walkthroughs',
         children: [
           RowGroup(
             indent: ListRow.leadingInset,
             children: [
               ListRow(
-                key: const Key('what_pulse_can_do'),
-                leading: const IconWell(Icons.auto_awesome_outlined),
-                title: 'What Pulse can do',
-                subtitle: 'Every feature in one list, with search',
-                chevron: true,
-                onTap: () => showAllFeaturesSheet(context),
-              ),
-              ListRow(
                 leading: const IconWell(Icons.play_circle_outline_rounded),
                 title: 'Replay the tour',
-                subtitle: 'Four short moments, about 20 seconds',
+                subtitle: tourLengthSummary(),
                 chevron: true,
                 onTap: () => context.push(Routes.tour),
               ),
               ListRow(
-                key: const Key('replay_walkthroughs'),
-                leading: const IconWell(Icons.tour_outlined),
-                title: 'Replay walkthroughs',
-                subtitle: 'Show the guide on every screen again',
-                onTap: () async {
-                  await ref
-                      .read(introProvider.notifier)
-                      .resetSeen(
-                        ids: [for (final s in CoachScreen.values) s.introId],
-                      );
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Walkthroughs will show again on each screen',
-                      ),
-                    ),
-                  );
-                },
-              ),
-              ListRow(
+                key: const Key('settings_tips'),
                 leading: const IconWell(Icons.lightbulb_outline_rounded),
-                title: 'Reset tips',
-                subtitle: 'Show the first-visit tip on each tab again',
-                onTap: () async {
-                  await ref
-                      .read(introProvider.notifier)
-                      .resetSeen(
-                        ids: [for (final t in TipTab.values) t.introId],
-                      );
-                  await ref.read(nudgeProvider.notifier).resetAll();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Tips will show again on each tab'),
-                    ),
-                  );
-                },
+                title: 'Tips and walkthroughs',
+                subtitle: 'See what each screen can show you, again',
+                chevron: true,
+                onTap: () => context.push(Routes.settingsTips),
               ),
             ],
           ),

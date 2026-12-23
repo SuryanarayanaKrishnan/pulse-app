@@ -67,7 +67,7 @@ final _sectionIds = {
 };
 
 /// Section names `/settings/<section>` understands (SettingsSectionScreen).
-const _settingsSections = {'money', 'family', 'data', 'look', 'help'};
+const _settingsSections = {'money', 'family', 'data', 'look', 'help', 'tips'};
 
 /// Every path the router knows, nested routes joined to their parents.
 List<String> _routerPaths() {
