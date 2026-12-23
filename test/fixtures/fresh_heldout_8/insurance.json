@@ -1,0 +1,3606 @@
+{
+ "meta": {
+  "generator": "tool/gen_fresh_heldout_8.py",
+  "seed": 80261223,
+  "note": "Eighth fresh held-out batch. Frozen before the first run. Do not tune the readers against it. Multi-policy mails (tag multi_policy) are labelled with the first policy only."
+ },
+ "cases": [
+  {
+   "id": "ins8-001",
+   "source": "neg_bank_offer",
+   "country": "IN",
+   "tags": [
+    "bank",
+    "marketing"
+   ],
+   "from": "Axis Bank <offers@axisbank.com>",
+   "subject": "Exclusive insurance offer for you",
+   "body": "Dear Customer,\n\nAs a valued Axis Bank customer, you are pre-approved for life cover of Rs. 50 Lakh with no medical tests*.\n\nPremium can be paid from your account automatically. Talk to your relationship manager or apply on NetBanking.\n\n*Subject to underwriting. Axis Bank is a corporate agent/insurance agent and does not underwrite the risk.\n",
+   "received_at": "2026-12-06T08:43:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-002",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "vat_total",
+    "takaful"
+   ],
+   "from": "Methaq Takaful <payments@methaq.ae>",
+   "subject": "Payment received - P/10/2026/986636",
+   "body": "Dear OMAR KHAN,\n\nYour payment was successful. Thank you for renewing your motor takaful with Methaq Takaful.\n\nPayment receipt\nDate: 20-11-2026\nPolicy number: P/10/2026/986636\nDescription: Motor Takaful Renewal - Comprehensive\nContribution: AED 1,465.00\nVAT (5%): AED 73.25\nTotal paid: AED 1,538.25\nPaid by: Visa card ending 9870\nAuthorisation code: 872444\n\nYour policy documents and motor certificate will be emailed separately and will also be available in the app. The policy is now updated with the RTA/MOI system.\n\nSincerely,\nPolicy Servicing Team\nMethaq Takaful\n\nMethaq Takaful Insurance Company PSC is licensed by the Central Bank of the UAE, Registration No. 184. P.O. Box 52475, Abu Dhabi. This is a system generated e-mail; please do not reply.\n",
+   "received_at": "2026-11-20T22:45:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Methaq Takaful Insurance Company PSC",
+    "insurer_aliases": [
+     "methaq"
+    ],
+    "policy_kind": "motor",
+    "paid_on": "2026-11-20",
+    "premium_minor": 153825,
+    "policy_last4": "6636",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-003",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "takaful",
+    "contribution"
+   ],
+   "from": "Watania Takaful <care@watania.ae>",
+   "subject": "Contribution receipt",
+   "body": "Assalamu Alaikum Fatima Haddad,\n\nWe acknowledge with thanks the receipt of your takaful contribution.\n\nReceipt number: RCT-52742105\nCertificate number: P/10/2026/239638\nPlan: Motor Takaful\nContribution received: AED4,212.15\nDate received: 20/11/2026\nPayment method: Bank transfer\n\nYour contribution is managed in line with Shari'a principles under the Wakala model. Any surplus in the participants' fund may be distributed as decided by the Board and approved by the Shari'a Supervisory Board.\n\nJazakum Allahu khairan,\nWatania Takaful\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Watania International Holding PJSC, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 161.\n",
+   "received_at": "2026-11-22T20:45:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Watania International Holding PJSC",
+    "insurer_aliases": [
+     "watania"
+    ],
+    "policy_kind": "motor",
+    "paid_on": "2026-11-20",
+    "premium_minor": 421215,
+    "policy_last4": "9638",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-004",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "health",
+    "psu",
+    "gst_split",
+    "tax_invoice"
+   ],
+   "from": "Oriental Insurance <noreply@orientalinsurance.org.in>",
+   "subject": "Receipt for Policy No 300732314049120067",
+   "body": "PREMIUM RECEIPT CUM TAX INVOICE\n\nThe Oriental Insurance Company Limited\nGSTIN: 27AAACT3178B1Z1\n\nReceipt No.: 85900287692784         Date: 27.11.2026\nPolicy No.: 300732314049120067\nInsured: ARJUN SHETTY\nProduct: Floater Mediclaim Policy\n\nNet Premium              Rs. 13,920.00\nCGST @ 9%                Rs. 1,252.80\nSGST @ 9%                Rs. 1,252.80\nTotal Premium            Rs. 16,425.60\n\nReceived with thanks from ARJUN SHETTY the sum of Rupees as above by UPI towards premium for the above policy.\n\nThis is a computer generated receipt and does not require signature. Subject to realisation of payment.\n",
+   "received_at": "2026-11-27T14:36:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "The Oriental Insurance Company Limited",
+    "insurer_aliases": [
+     "oriental insurance"
+    ],
+    "policy_kind": "health",
+    "paid_on": "2026-11-27",
+    "premium_minor": 1642560,
+    "policy_last4": "0067",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-005",
+   "source": "neg_vehicle_admin",
+   "country": "IN",
+   "tags": [
+    "vehicle",
+    "renewal_word"
+   ],
+   "from": "Parivahan <noreply@parivahan.gov.in>",
+   "subject": "PUC certificate expiry reminder",
+   "body": "Your Pollution Under Control (PUC) certificate for vehicle GJ 36 AE 9776 expires on 10-01-2027. Please renew it at an authorised PUC centre to avoid penalty under the Motor Vehicles Act.\n\nMinistry of Road Transport & Highways\n",
+   "received_at": "2026-11-29T12:35:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-006",
+   "source": "neg_referral",
+   "country": "IN",
+   "tags": [
+    "referral"
+   ],
+   "from": "Tata AIG <rewards@tataaig.com>",
+   "subject": "Refer a friend and earn rewards",
+   "body": "Love Tata AIG? Share it!\n\nRefer a friend and get INR 948 in vouchers when they buy a policy. Your referral code: C72816\n\nT&C apply.\n",
+   "received_at": "2026-12-22T07:48:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-007",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "savings"
+   ],
+   "from": "SBI Life <customercare@sbilife.co.in>",
+   "subject": "Gentle reminder: Renewal premium due",
+   "body": "Dear Mr./Ms. Gupta,\n\nThis is a gentle reminder that the renewal premium for your policy is due. Paying on time keeps your cover in force and your guaranteed benefits intact.\n\nPolicy number : C622048227\nPlan name : SBI Life Smart Platina Assure\nSum assured : INR 14,49,960\nPremium amount : INR 1,20,830.00\nPremium due date : 25/12/2026\nPayment frequency : Half-Yearly\n\nYou can pay through our website, the SBI Life app, UPI, or by setting up auto debit (e-NACH/standing instruction) so you never miss a due date. If you have already paid, please ignore this message.\n\nPremiums paid may be eligible for deduction under Section 80C of the Income Tax Act, 1961, subject to conditions.\n\nBest regards,\nSBI Life\n\nSBI Life Insurance Company Limited. IRDAI Regn. No. 194. CIN: L665521MH2020PLC396735. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-11-28T17:03:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "SBI Life Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi life"
+    ],
+    "renews_on": "2026-12-25",
+    "premium_minor": 12083000,
+    "sum_insured_minor": 144996000,
+    "policy_last4": "8227",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-008",
+   "source": "neg_quote",
+   "country": "IN",
+   "tags": [
+    "quote"
+   ],
+   "from": "ICICI Lombard <sales@icicilombard.com>",
+   "subject": "Your insurance quote",
+   "body": "Dear Policyholder,\n\nThank you for your interest. Here is the quote you requested:\n\nQuote reference: Q-00942593\nPlan: Travel Gold (single trip)\nQuoted premium: Rs 8,003.52\nQuote valid until: 10 January 2027\n\nThis is a quotation only. Cover starts only after the proposal is accepted and the premium is received.\n\nBest regards,\nICICI Lombard\n",
+   "received_at": "2026-11-20T08:34:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-009",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "health",
+    "sum_insured_words",
+    "pipe_table"
+   ],
+   "from": "Care Health Insurance <renewals@careinsurance.com>",
+   "subject": "Care Health Insurance: Renewal due for Policy No. 26136868",
+   "body": "Dear Mr./Ms. Agarwal,\n\nThank you for choosing Care Health Insurance to protect your family's health. Your health insurance policy is due for renewal. Here are your renewal details:\n\nPolicy No. | Product | Sum Insured | Expiry Date | Renewal Premium\n26136868 | Care Freedom | Rs 15 Lacs | 29/12/2026 | Rs.24,750.01\n\nMembers covered: Spouse\nPremium shown includes applicable taxes.\n\nWhy renew on time?\n- Continuity benefits on waiting periods for pre-existing diseases\n- Cumulative bonus earned on claim-free years\n- Tax benefit under Section 80D of the Income Tax Act\n\nYou can renew in a few clicks on our website, our mobile app, or by replying RENEW on WhatsApp. A grace period of 30 days is available after expiry, but claims during the grace period are not payable.\n\nSincerely,\nPolicy Servicing Team\nCare Health Insurance\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nCare Health Insurance Limited, IRDAI Regn. No. 119.\n",
+   "received_at": "2026-11-23T10:31:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Care Health Insurance Limited",
+    "insurer_aliases": [
+     "care health"
+    ],
+    "policy_kind": "health",
+    "renews_on": "2026-12-29",
+    "premium_minor": 2475001,
+    "sum_insured_minor": 150000000,
+    "policy_last4": "6868",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-010",
+   "source": "neg_referral",
+   "country": "AE",
+   "tags": [
+    "referral"
+   ],
+   "from": "Emirates Insurance <rewards@eminsco.com>",
+   "subject": "Refer a friend and earn rewards",
+   "body": "Love Emirates Insurance? Share it!\n\nRefer a friend and get AED 100 in vouchers when they buy a policy. Your referral code: G10262\n\nT&C apply.\n",
+   "received_at": "2026-12-08T08:53:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-011",
+   "source": "neg_renewal_not_held",
+   "country": "IN",
+   "tags": [
+    "marketing",
+    "renewal_word"
+   ],
+   "from": "Policybazaar <offers@policybazaar.com>",
+   "subject": "Don't miss your renewal: save on car insurance",
+   "body": "Is your car insurance expiring soon?\n\nRenew in 2 minutes and save up to 85% on your car insurance premium*. Compare 20+ insurers, zero paperwork, instant policy.\n\n- Claims settled in as little as 20 minutes\n- Free pick-up and drop for repairs\n- Retain your NCB when you switch\n\nEnter your car number to see your renewal price.\n\n*Savings based on third-party premium comparison. T&C apply. Insurance is the subject matter of solicitation.\n",
+   "received_at": "2026-12-17T11:31:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-012",
+   "source": "neg_card_statement",
+   "country": "AE",
+   "tags": [
+    "card_statement",
+    "insurer_merchant"
+   ],
+   "from": "Mashreq <statements@mashreq.com>",
+   "subject": "Mashreq Credit Card Statement - November 2026",
+   "body": "Your Mashreq credit card statement for November 2026 is ready.\n\nCard ending 9869\nStatement date: 28 November 2026\nTotal amount due: AED 10,492.03\nMinimum amount due: AED 524.60\nPayment due date: 18 December 2026\n\nRecent transactions\n08 Nov 2026  AMAZON PAY                   AED 2,161.10\n16 Nov 2026  SWIGGY                       AED 773.47\n07 Nov 2026  ADNIC PREMIUM                AED 645.52\n14 Nov 2026  UBER                         AED 915.55\n17 Nov 2026  NETFLIX                      AED 5,996.39\n\nPay on time to avoid late payment charges and interest.\n",
+   "received_at": "2026-12-20T07:17:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-013",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "health",
+    "welcome_kit"
+   ],
+   "from": "ManipalCigna <welcome@manipalcigna.com>",
+   "subject": "Your policy 9789904358 is issued",
+   "body": "Dear Arjun,\n\nWelcome to the ManipalCigna family! Your health insurance policy has been issued. Your welcome kit, policy schedule and health card are attached to this mail.\n\nYOUR POLICY AT A GLANCE\nPolicy Number      9789904358\nPlan               ProHealth Prime Advantage\nPolicy Start Date  08/12/2026\nPolicy End Date    07/12/2027\nSum Insured        Rs. 50,00,000\nPremium (incl. GST) Rs. 31,971.36\nMembers insured    4\n\nWhat's next?\n1. Download the app and link your policy to access e-cards and cashless claims.\n2. Check our network hospital list for cashless treatment.\n3. Read the waiting periods in your policy wording.\n\nFree look period: You have 30 days from the date of receipt of the policy document to review the terms. If you are not satisfied, you can return the policy for a refund as per the policy terms.\n\nWarm regards,\nTeam ManipalCigna\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nManipalCigna Health Insurance Company Limited, IRDAI Regn. No. 102.\n",
+   "received_at": "2026-12-09T16:20:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "ManipalCigna Health Insurance Company Limited",
+    "insurer_aliases": [
+     "manipalcigna",
+     "manipal cigna"
+    ],
+    "policy_kind": "health",
+    "start_on": "2026-12-08",
+    "premium_minor": 3197136,
+    "sum_insured_minor": 500000000,
+    "policy_last4": "4358",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-014",
+   "source": "neg_marketing",
+   "country": "IN",
+   "tags": [
+    "marketing"
+   ],
+   "from": "ACKO <offers@acko.com>",
+   "subject": "New: insurance for your pets",
+   "body": "Your furry friends deserve cover too.\n\nIntroducing pet insurance from ACKO: vet visits, surgery and third-party liability, from Rs 299 a month.\n\nGet a quote today.\n",
+   "received_at": "2026-12-06T12:29:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-015",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "shuffled_lines"
+   ],
+   "from": "United India Insurance <renewals@uiic.co.in>",
+   "subject": "Policy No. 196937344662534815 - Renewal Notice",
+   "body": "Dear Manoj Pillai,\n\nGreetings from United India Insurance!\n\nYour car insurance policy is due for renewal. Renew before the expiry date to stay protected on the road and to keep your No Claim Bonus.\n\nPolicy Expiry Date - 19-Jan-2027\nRenewal Premium (incl. GST) - Rs.6,905.41\nProduct - Private Car Package Policy\nNo Claim Bonus - 45%\nVehicle - Mahindra XUV700 AX5\nPolicy Number - 196937344662534815\nIDV - Rs.6,80,000.00\nRegistration No. - MH 18 ZK 6988\n\nRenewing takes less than 2 minutes on our website or app. If your policy lapses, a vehicle inspection may be needed and your NCB benefit can be lost.\n\nPlease ignore this mail if you have already renewed.\n\nSincerely,\nPolicy Servicing Team\nUnited India Insurance\n\nUnited India Insurance Company Limited. IRDAI Reg. No. 188. CIN: U669164MH2001PLC395444. Registered office: Thrissur. Toll free: 1800 719 4166. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-21T10:19:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "United India Insurance Company Limited",
+    "insurer_aliases": [
+     "united india"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2027-01-19",
+    "premium_minor": 690541,
+    "policy_last4": "4815",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-016",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "paid",
+    "reimbursement"
+   ],
+   "from": "ICICI Lombard <claims@icicilombard.com>",
+   "subject": "Claim settlement intimation",
+   "body": "Dear Meera Shetty,\n\nWe are pleased to inform you that your reimbursement claim has been settled.\n\nClaim Number: 1142199399\nPolicy Number: 4128/MP/704553122/00/000\nPatient: Meera Shetty\nClaimed Amount: INR 78,276.78\nDisallowed Amount: INR 6,718.74 (non-medical expenses as per policy terms)\nSettled Amount: INR 71,558.04\nPayment Mode: NEFT to account ending 8531\nUTR Number: UTIB953472320412\nPayment Date: 29 November 2026\n\nThe detailed settlement letter with the break-up of deductions is attached.\n\nWe wish you good health.\n\nThank you,\nICICI Lombard Customer Care\n\nThis is an auto-generated mail. Please do not reply to this mail.\nICICI Lombard General Insurance Company Limited | IRDAI Registration No. 173 | CIN U667586DL2016PLC694142\nFor more details on risk factors, terms and conditions, please read the sales brochure carefully before concluding a sale.\n",
+   "received_at": "2026-12-01T08:23:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "ICICI Lombard General Insurance Company Limited",
+    "insurer_aliases": [
+     "icici lombard"
+    ],
+    "claim_status": "paid",
+    "claim_amount_minor": 7155804,
+    "policy_last4": "0000",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-017",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "vat_total"
+   ],
+   "from": "Tokio Marine <payments@tokiomarine.ae>",
+   "subject": "Your receipt from Tokio Marine",
+   "body": "Dear Mr./Ms. Khan,\n\nYour payment was successful. Thank you for renewing your motor insurance with Tokio Marine.\n\nPayment receipt\nDate: 11 December 2026\nPolicy number: MOT/AUH/2026/397411\nDescription: Motor Insurance Renewal - Comprehensive\nPremium: AED 3,047.00\nVAT (5%): AED 152.35\nTotal paid: AED 3,199.35\nPaid by: Visa card ending 3513\nAuthorisation code: 939898\n\nYour policy documents and motor certificate will be emailed separately and will also be available in the app. The policy is now updated with the RTA/MOI system.\n\nYours faithfully,\nFor Tokio Marine & Nichido Fire Insurance Co. Ltd (UAE Branch)\nAuthorised Signatory\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Tokio Marine & Nichido Fire Insurance Co. Ltd (UAE Branch), subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 195.\n",
+   "received_at": "2026-12-11T19:17:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Tokio Marine & Nichido Fire Insurance Co. Ltd (UAE Branch)",
+    "insurer_aliases": [
+     "tokio marine"
+    ],
+    "policy_kind": "motor",
+    "paid_on": "2026-12-11",
+    "premium_minor": 319935,
+    "policy_last4": "7411",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-018",
+   "source": "neg_insurer_dividend",
+   "country": "IN",
+   "tags": [
+    "dividend",
+    "listed_insurer"
+   ],
+   "from": "KFin Technologies <einward.ris@kfintech.com>",
+   "subject": "SBI Life Insurance Company Limited - Intimation of dividend payment",
+   "body": "Dear Shareholder,\n\nThe Board of Directors of SBI Life Insurance Company Limited declared an interim dividend of Rs. 3.00 per equity share of face value Rs. 10 each. The dividend has been credited to your bank account on 19-Nov-2026.\n\nFolio / DP ID-Client ID: IN30850464506374\nNo. of shares: 210\nGross dividend: ₹ 630.00\nTDS: ₹ 0.00\nNet amount: ₹ 630.00\n\nKFin Technologies Limited, Registrar and Share Transfer Agent\n",
+   "received_at": "2026-12-07T17:45:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-019",
+   "source": "neg_quote",
+   "country": "IN",
+   "tags": [
+    "quote"
+   ],
+   "from": "Aditya Birla Health Insurance <sales@adityabirlacapital.com>",
+   "subject": "Quote Q-556906",
+   "body": "Dear Customer,\n\nThank you for your interest. Here is the quote you requested:\n\nQuote reference: Q-42352702\nPlan: Health Plus Family\nQuoted premium: INR 2,28,205.20\nQuote valid until: 20 January 2027\n\nThis is a quotation only. Cover starts only after the proposal is accepted and the premium is received.\n\nBest regards,\nAditya Birla Health Insurance\n",
+   "received_at": "2026-11-25T19:41:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-020",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "schedule",
+    "vat_total",
+    "renewed"
+   ],
+   "from": "ADNIC <motor@adnic.ae>",
+   "subject": "Renewal confirmation and policy schedule",
+   "body": "Dear Mr./Ms. Khan,\n\nYour motor policy has been renewed successfully. Please find your policy schedule below and the documents attached.\n\nMOTOR POLICY SCHEDULE\nRenewed policy number: MOT-45645167\nInsured: Daniel Khan\nPeriod of insurance: From 28-Nov-2026 To 27-Nov-2027 (both days inclusive)\nVehicle: 2019 Mitsubishi Pajero GLS, Chassis No. N8975763719445098\nPlate: Abu Dhabi 13 68003\nCover: Comprehensive (Non-agency)\nSum insured: Dhs. 238,000\nExcess: Dhs. 750\nPremium: AED 1,932.00\nVAT 5%: AED 96.60\nTotal premium: AED 2,028.60\n\nYour policy details have been sent electronically to the traffic authority.\n\nYours faithfully,\nFor Abu Dhabi National Insurance Company PJSC\nAuthorised Signatory\n\nCall us on 800 7160718 | WhatsApp +971 4 716 0718\nAbu Dhabi National Insurance Company PJSC\nP.O. Box 61166, Sharjah, United Arab Emirates.\n",
+   "received_at": "2026-11-25T18:43:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Abu Dhabi National Insurance Company PJSC",
+    "insurer_aliases": [
+     "adnic",
+     "abu dhabi national insurance"
+    ],
+    "kind_alt": "premium_paid",
+    "policy_kind": "motor",
+    "start_on": "2026-11-28",
+    "premium_minor": 202860,
+    "sum_insured_minor": 23800000,
+    "policy_last4": "5167",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-021",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "new"
+   ],
+   "from": "United India Insurance <policy@uiic.co.in>",
+   "subject": "Your car insurance policy is here!",
+   "body": "Hi Anjali,\n\nCongratulations! Your car insurance policy is ready. Please find your policy schedule attached.\n\nPolicy Number: 821010312317369070\nPolicy Type: Comprehensive with Zero Depreciation\nPolicy Period: 10 December 2026 to 9 December 2027\nVehicle: Hyundai i20 Asta (GJ 21 VU 2965)\nInsured Declared Value (IDV): ₹6,40,000\nTotal Premium Paid: ₹22,719.40\nAdd-ons: Engine Protection, Zero Depreciation\n\nKeep a digital copy of this policy in DigiLocker or mParivahan; it is valid proof of insurance under the Motor Vehicles Act.\n\nFor claims, call our 24x7 helpline or raise a claim in the app.\n\nThank you,\nUnited India Insurance Customer Care\n\nUnited India Insurance Company Limited. IRDAI Reg. No. 104. CIN: U664686MH2000PLC334839. Registered office: New Delhi. Toll free: 1800 764 0703. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-07T09:27:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "United India Insurance Company Limited",
+    "insurer_aliases": [
+     "united india"
+    ],
+    "policy_kind": "motor",
+    "start_on": "2026-12-10",
+    "premium_minor": 2271940,
+    "policy_last4": "9070",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-022",
+   "source": "neg_card_statement",
+   "country": "AE",
+   "tags": [
+    "card_statement",
+    "insurer_merchant"
+   ],
+   "from": "Emirates NBD <statements@emiratesnbd.com>",
+   "subject": "Emirates NBD Credit Card Statement - November 2026",
+   "body": "Your Emirates NBD credit card statement for November 2026 is ready.\n\nCard ending 4943\nStatement date: 28 November 2026\nTotal amount due: AED 19,190.35\nMinimum amount due: AED 959.51\nPayment due date: 18 December 2026\n\nRecent transactions\n02 Nov 2026  AMAZON PAY                   AED 3,551.02\n14 Nov 2026  SWIGGY                       AED 2,526.98\n08 Nov 2026  GIG GULF PREMIUM             AED 4,140.05\n27 Nov 2026  UBER                         AED 3,979.96\n01 Nov 2026  NETFLIX                      AED 4,992.34\n\nPay on time to avoid late payment charges and interest.\n",
+   "received_at": "2026-11-27T07:14:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-023",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "takaful",
+    "contribution"
+   ],
+   "from": "Watania Takaful <motor.renewals@watania.ae>",
+   "subject": "Renewal terms for your vehicle MTR/DXB/2026/918622",
+   "body": "Hi Mariam,\n\nYour motor takaful certificate with Watania Takaful will expire on 7 January 2027. We are pleased to offer you the following renewal terms:\n\nPolicy No             : MTR/DXB/2026/918622\nVehicle               : 2022 Nissan Sunny SV\nPlate No              : Sharjah 3 54454\nCover                 : Comprehensive - Garage repair\nVehicle value         : AED141,000.00\nExpiry date           : 7 January 2027\nRenewal contribution (incl. 5% VAT): AED2,042.12\n\nBenefits include roadside assistance, personal accident cover for driver and passengers, and Oman extension (on request).\n\nTo renew, reply to this email, call us, or renew online. A valid insurance policy is required for vehicle registration renewal and driving in the UAE. Renewal terms are valid until the expiry date and are subject to no claims being reported before renewal.\n\nYours faithfully,\nFor Watania International Holding PJSC\nAuthorised Signatory\n\nWatania International Holding PJSC is licensed by the Central Bank of the UAE, Registration No. 147. P.O. Box 85201, Sharjah. This is a system generated e-mail; please do not reply.\n",
+   "received_at": "2026-12-17T07:17:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Watania International Holding PJSC",
+    "insurer_aliases": [
+     "watania"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2027-01-07",
+    "premium_minor": 204212,
+    "policy_last4": "8622",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-024",
+   "source": "neg_payment_link",
+   "country": "IN",
+   "tags": [
+    "abandoned_purchase"
+   ],
+   "from": "ICICI Lombard <sales@icicilombard.com>",
+   "subject": "Your policy is one step away",
+   "body": "Hi,\n\nYou're almost done! Your car insurance purchase is waiting for payment.\n\nAmount: INR 25,811.87\nProposal no: 5277214618\n\nComplete your payment within 48 hours to get your policy issued. After that, the price may change.\n\nPay now\n\nICICI Lombard\n",
+   "received_at": "2026-12-02T19:18:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-025",
+   "source": "neg_group_enrolment",
+   "country": "IN",
+   "tags": [
+    "employer",
+    "group_policy"
+   ],
+   "from": "HR Team <hr@northwind-tech.example>",
+   "subject": "Open enrolment: group medical insurance 2027",
+   "body": "Hi team,\n\nOpen enrolment for our group medical insurance for 2027 is now live until 31 December 2026. You can add your spouse and children, and choose a top-up of Rs 5 lakh at your own cost.\n\nNew health cards will be issued in the first week of January.\n\nThanks,\nPeople Team\n",
+   "received_at": "2026-11-25T09:28:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-026",
+   "source": "neg_regulator",
+   "country": "IN",
+   "tags": [
+    "regulator"
+   ],
+   "from": "Bima Bharosa <noreply@bimabharosa.irdai.gov.in>",
+   "subject": "Beware of spurious calls",
+   "body": "IRDAI does not sell insurance policies or announce bonuses. If you receive a call offering bonus on your policy or a refund of premium, report it. You can register grievances against insurers on the Bima Bharosa portal.\n",
+   "received_at": "2026-12-13T09:36:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-027",
+   "source": "neg_wellness",
+   "country": "AE",
+   "tags": [
+    "wellness"
+   ],
+   "from": "Watania Takaful <wellness@watania.ae>",
+   "subject": "Book your free annual health check-up",
+   "body": "Hi there,\n\nGreat job staying active! You walked an average of 7142 steps a day this month and earned 389 wellness points.\n\nUse your points for discounts on your renewal, pharmacy orders and gym memberships. Your free annual health check-up is also available; book it from the app at any network diagnostic centre.\n\nStay healthy,\nWatania Takaful Wellness\n",
+   "received_at": "2026-12-08T11:08:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-028",
+   "source": "neg_recruit",
+   "country": "IN",
+   "tags": [
+    "careers"
+   ],
+   "from": "SBI Life <careers@sbilife.co.in>",
+   "subject": "Earn with us: part-time advisor opportunity",
+   "body": "Looking for flexible income?\n\nJoin SBI Life as an insurance advisor. Free training, flexible hours and attractive commission on every policy you sell.\n\nApply in 5 minutes. Minimum qualification: Class 12 pass.\n\nSBI Life Insurance Company Limited\n",
+   "received_at": "2026-12-10T10:21:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-029",
+   "source": "neg_airline_claim",
+   "country": "AE",
+   "tags": [
+    "baggage_claim",
+    "claim_word"
+   ],
+   "from": "Etihad Airways Customer Relations <customer.relations@etihad.com>",
+   "subject": "Your delayed baggage claim AUHEY74327",
+   "body": "Dear Hessa Nair,\n\nReference: AUHEY74327\n\nWe have received your claim for delayed baggage on flight EY 993. We have approved interim expenses of AED 590.03 and the amount will be credited to your card within 14 days.\n\nWe apologise for the inconvenience caused.\n\nCustomer Relations\nEtihad Airways\n",
+   "received_at": "2026-12-16T13:57:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-030",
+   "source": "neg_newsletter",
+   "country": "IN",
+   "tags": [
+    "newsletter",
+    "sample_amounts"
+   ],
+   "from": "SBI General <newsletter@sbigeneral.in>",
+   "subject": "Winter is here: 5 ways to protect your family",
+   "body": "In this issue\n1. Five habits that lower your health insurance premium\n2. Why a critical illness rider matters in your 30s\n3. Customer story: how one family claimed Rs. 7,53,532 without paperwork\n\nDid you know? Cover of Rs 50 Lacs can cost as little as Rs. 19 a day.\n\nPlan your renewals early and keep your documents handy in the SBI General app.\n\nYou are receiving this newsletter because you subscribed on our website. Unsubscribe | Manage preferences\nSBI General Insurance Company Limited\n",
+   "received_at": "2026-11-26T18:18:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-031",
+   "source": "claim_update",
+   "country": "AE",
+   "tags": [
+    "rejected"
+   ],
+   "from": "Emirates Insurance <claims@eminsco.com>",
+   "subject": "Claim 17457329 - decision",
+   "body": "Dear Noura Saleh,\n\nClaim reference 17457329, policy 71-14-177879-72\n\nThank you for submitting your claim of AED 8,370.78. After review, we are unable to accept this claim because the driver did not hold a valid UAE driving licence at the time of the accident.\n\nThe claim is therefore declined. If you have additional information, you may ask us to review the decision within 30 days. You can also contact the Insurance Disputes Resolution Committee through the Central Bank of the UAE.\n\nRegards,\nClaims Department\nEmirates Insurance Company PSC\n",
+   "received_at": "2026-12-10T10:48:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Emirates Insurance Company PSC",
+    "insurer_aliases": [
+     "emirates insurance"
+    ],
+    "claim_status": "rejected",
+    "claim_amount_minor": 837078,
+    "policy_last4": "7972",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-032",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "sms_style"
+   ],
+   "from": "LIC <premiumnotice@licindia.com>",
+   "subject": "Premium Due - Policy 105744189",
+   "body": "Dear Customer, Premium of Rs 7471.35 under Policy No. 105744189 is due on 10-JAN-2027. Please pay through LIC website/ LIC Digital app/ authorised collection centres. Ignore if paid. -LIC of India\n",
+   "received_at": "2026-12-16T19:37:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Life Insurance Corporation of India",
+    "insurer_aliases": [
+     "lic",
+     "life insurance corporation"
+    ],
+    "renews_on": "2027-01-10",
+    "premium_minor": 747135,
+    "policy_last4": "4189",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-033",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "term"
+   ],
+   "from": "SBI Life <alerts@sbilife.co.in>",
+   "subject": "SBI Life: Your renewal premium is due on 11th Dec 2026",
+   "body": "Dear AMIT VARGHESE,\n\nThis is a gentle reminder that the renewal premium for your policy is due. Paying on time keeps your cover in force.\n\nPolicy number: C071125949\nPlan name: SBI Life eShield Next\nSum assured: ₹75,00,000\nPremium amount: ₹36,296.24\nPremium due date: 11th Dec 2026\nPayment frequency: Yearly\n\nYou can pay through our website, the SBI Life app, UPI, or by setting up auto debit (e-NACH/standing instruction) so you never miss a due date. If you have already paid, please ignore this message.\n\nPremiums paid may be eligible for deduction under Section 80C of the Income Tax Act, 1961, subject to conditions.\n\nRegards,\nCustomer Service\nSBI Life Insurance Company Limited\n\nSBI Life Insurance Company Limited. IRDAI Regn. No. 123. CIN: L667246MH2001PLC212720. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-12-01T22:21:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "SBI Life Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi life"
+    ],
+    "renews_on": "2026-12-11",
+    "premium_minor": 3629624,
+    "sum_insured_minor": 750000000,
+    "policy_last4": "5949",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-034",
+   "source": "neg_device_protection",
+   "country": "AE",
+   "tags": [
+    "telecom"
+   ],
+   "from": "du <noreply@du.ae>",
+   "subject": "Device protection added to your plan",
+   "body": "Dear Customer,\n\nDevice Protection has been added to your mobile plan for Pixel 9. AED 33 per month will appear on your bill from next month.\n\nCovers accidental damage, liquid damage and theft. Service fees apply per claim.\n\ndu\n",
+   "received_at": "2026-12-04T19:18:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-035",
+   "source": "claim_update",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "approved"
+   ],
+   "from": "Methaq Takaful <motorclaims@methaq.ae>",
+   "subject": "Your claim has been approved",
+   "body": "Dear Mr./Ms. Menon,\n\nWe are pleased to let you know that the repair estimate for your vehicle has been approved.\n\nClaim no: CLM-97-515725\nPolicy no: P/01/2026/056254\nVehicle: Kia Sportage GT Line (Abu Dhabi 9 14180)\nGarage: Al Futtaim Auto Centre\nApproved repair amount: AED 5,856\nExcess payable by you: AED 250\n\nThe garage has been informed and will contact you with the expected delivery date. Please pay the excess directly at the garage when collecting your vehicle.\n\nRegards,\nCustomer Service\nMethaq Takaful Insurance Company PSC\n",
+   "received_at": "2026-11-23T10:51:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Methaq Takaful Insurance Company PSC",
+    "insurer_aliases": [
+     "methaq"
+    ],
+    "claim_status": "approved",
+    "claim_amount_minor": 585600,
+    "policy_last4": "6254",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-036",
+   "source": "neg_tax_ad",
+   "country": "IN",
+   "tags": [
+    "marketing",
+    "tax"
+   ],
+   "from": "Bajaj General <offers@bajajgeneral.in>",
+   "subject": "Save tax under Section 80D before 31st March",
+   "body": "Tax-saving season is here!\n\nBuy a health insurance policy and save tax under Section 80D. Premiums from INR 558 a month.\n\nPlans available instantly online. No medicals up to age 45*.\n\n*T&C apply. Tax benefits are subject to changes in tax laws.\nBajaj General Insurance Limited\n",
+   "received_at": "2026-12-16T20:48:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-037",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "health"
+   ],
+   "from": "HDFC ERGO <renewals@hdfcergo.com>",
+   "subject": "Your health insurance renewal is due on 16.01.2027",
+   "body": "Dear Customer,\n\nThank you for choosing HDFC ERGO to protect your family's health. Your health insurance policy is due for renewal. Here are your renewal details:\n\nPolicy No.\t3043 8815 4340 6495 000\nProduct\tOptima Secure\nSum Insured\t₹ 5,00,000\nPolicy Expiry Date\t16.01.2027\nRenewal Premium (incl. of GST)\t₹ 14,062.57\n\nMembers covered: Mother, Self\nPremium is inclusive of GST @18%.\n\nWhy renew on time?\n- Continuity benefits on waiting periods for pre-existing diseases\n- Cumulative bonus earned on claim-free years\n- Tax benefit under Section 80D of the Income Tax Act\n\nYou can renew in a few clicks on our website, our mobile app, or by replying RENEW on WhatsApp. A grace period of 30 days is available after expiry, but claims during the grace period are not payable.\n\nRegards,\nCustomer Service\nHDFC ERGO General Insurance Company Limited\n\nThis is an auto-generated mail. Please do not reply to this mail.\nHDFC ERGO General Insurance Company Limited | IRDAI Registration No. 182 | CIN U664944DL2015PLC220789\nFor more details on risk factors, terms and conditions, please read the sales brochure carefully before concluding a sale.\n",
+   "received_at": "2026-12-08T17:05:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "HDFC ERGO General Insurance Company Limited",
+    "insurer_aliases": [
+     "hdfc ergo"
+    ],
+    "policy_kind": "health",
+    "renews_on": "2027-01-16",
+    "premium_minor": 1406257,
+    "sum_insured_minor": 50000000,
+    "policy_last4": "5000",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-038",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "travel",
+    "two_currencies"
+   ],
+   "from": "Sukoon <info@sukoon.com>",
+   "subject": "Renew your travel cover - TVL/SHJ/2026/606233",
+   "body": "Hi Fatima,\n\nYour annual multi-trip travel insurance (Worldwide excluding USA & Canada) ends on 18-01-2027.\n\nPolicy number: TVL/SHJ/2026/606233\nMedical expenses limit: USD 100,000\nRenewal premium: AED 659.34 including VAT\n\nRenew now so you are covered on every trip next year, including trip cancellation, lost baggage and emergency medical expenses.\n\nYours faithfully,\nFor Sukoon Insurance PJSC\nAuthorised Signatory\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Sukoon Insurance PJSC, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 172.\n",
+   "received_at": "2026-12-22T16:31:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Sukoon Insurance PJSC",
+    "insurer_aliases": [
+     "sukoon"
+    ],
+    "policy_kind": "travel",
+    "renews_on": "2027-01-18",
+    "premium_minor": 65934,
+    "policy_last4": "6233",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-039",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "health",
+    "welcome_kit"
+   ],
+   "from": "SBI General <welcome@sbigeneral.in>",
+   "subject": "Welcome to SBI General - your policy documents",
+   "body": "Dear ADITYA RAO,\n\nWelcome to the SBI General family! Your health insurance policy has been issued. Your welcome kit, policy schedule and health card are attached to this mail.\n\nYOUR POLICY AT A GLANCE\nPolicy Number      8172962290\nPlan               Arogya Supreme\nPolicy Start Date  06/Dec/2026\nPolicy End Date    05/Dec/2028\nSum Insured        Rs.1,00,00,000\nPremium (incl. GST) Rs.35,242.33\nMembers insured    3\n\nWhat's next?\n1. Download the app and link your policy to access e-cards and cashless claims.\n2. Check our network hospital list for cashless treatment.\n3. Read the waiting periods in your policy wording.\n\nFree look period: You have 30 days from the date of receipt of the policy document to review the terms. If you are not satisfied, you can return the policy for a refund as per the policy terms.\n\nRegards,\nCustomer Service\nSBI General Insurance Company Limited\n\nSBI General Insurance Company Limited. IRDAI Reg. No. 143. CIN: U660161MH2009PLC123062. Registered office: Thrissur. Toll free: 1800 391 6115. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-05T11:32:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "SBI General Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi general"
+    ],
+    "policy_kind": "health",
+    "start_on": "2026-12-06",
+    "premium_minor": 3524233,
+    "sum_insured_minor": 1000000000,
+    "policy_last4": "2290",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-040",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "submitted",
+    "no_policy_number",
+    "short"
+   ],
+   "from": "Star Health <claims@starhealth.in>",
+   "subject": "Claim 3775973051 - under assessment",
+   "body": "Hi Divya,\n\nUpdate on your claim 3775973051: we have received all documents and your claim of INR 17,843.02 is now under assessment by our medical team. We will update you within 7 working days.\n\nTrack your claim status on the app under Claims > Track.\n\nTeam Star Health\n",
+   "received_at": "2026-12-14T14:25:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Star Health and Allied Insurance Co. Ltd.",
+    "insurer_aliases": [
+     "star health"
+    ],
+    "claim_status": "submitted",
+    "claim_amount_minor": 1784302,
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-041",
+   "source": "neg_marketing",
+   "country": "AE",
+   "tags": [
+    "marketing"
+   ],
+   "from": "Sukoon <offers@sukoon.com>",
+   "subject": "New: insurance for your pets",
+   "body": "Your furry friends deserve cover too.\n\nIntroducing pet insurance from Sukoon: vet visits, surgery and third-party liability, from AED 39 a month.\n\nGet a quote today.\n",
+   "received_at": "2026-12-11T16:51:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-042",
+   "source": "neg_newsletter",
+   "country": "IN",
+   "tags": [
+    "newsletter",
+    "sample_amounts"
+   ],
+   "from": "New India Assurance <newsletter@newindia.co.in>",
+   "subject": "Your monthly dose of health and money tips",
+   "body": "In this issue\n1. Five habits that lower your health insurance premium\n2. Why a critical illness rider matters in your 30s\n3. Customer story: how one family claimed Rs.6,80,636 without paperwork\n\nDid you know? Cover of INR 50 lakh can cost as little as Rs.34 a day.\n\nPlan your renewals early and keep your documents handy in the New India Assurance app.\n\nYou are receiving this newsletter because you subscribed on our website. Unsubscribe | Manage preferences\nThe New India Assurance Co. Ltd.\n",
+   "received_at": "2026-11-25T08:16:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-043",
+   "source": "neg_rental",
+   "country": "AE",
+   "tags": [
+    "car_rental",
+    "cdw"
+   ],
+   "from": "ekar <reservations@ekar.ae>",
+   "subject": "Your rental agreement",
+   "body": "Rental agreement: RA27544049\nVehicle: Nissan Patrol LE\nPick-up: 18 Dec 2026  Return: 24 Dec 2026\nRental charges: AED 1207.00\nCollision Damage Waiver (CDW): AED 50.00 per day\nSuper CDW (zero excess): AED 52.00 per day\nSecurity deposit (card hold): AED 1,500.00\n\nThank you for renting with ekar.\n",
+   "received_at": "2026-12-09T21:12:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-044",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "paid",
+    "reimbursement"
+   ],
+   "from": "HDFC ERGO <claims@hdfcergo.com>",
+   "subject": "Claim settled - CLI/2027/197791/4935344",
+   "body": "Dear Arjun Hegde,\n\nWe are pleased to inform you that your reimbursement claim has been settled.\n\nClaim Number: CLI/2027/197791/4935344\nPolicy Number: 23113368721863959135\nPatient: Arjun Hegde\nClaimed Amount: Rs.9,492.70\nDisallowed Amount: Rs.857.63 (non-medical expenses as per policy terms)\nSettled Amount: Rs.8,635.07\nPayment Mode: NEFT to account ending 0999\nUTR Number: ICIC490988919577\nPayment Date: 28th November 2026\n\nThe detailed settlement letter with the break-up of deductions is attached.\n\nWe wish you good health.\n\nWarm regards,\nTeam HDFC ERGO\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nHDFC ERGO General Insurance Company Limited, IRDAI Regn. No. 156.\n",
+   "received_at": "2026-11-28T19:21:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "HDFC ERGO General Insurance Company Limited",
+    "insurer_aliases": [
+     "hdfc ergo"
+    ],
+    "claim_status": "paid",
+    "claim_amount_minor": 863507,
+    "policy_last4": "9135",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-045",
+   "source": "neg_service_request",
+   "country": "AE",
+   "tags": [
+    "service_request",
+    "policy_number"
+   ],
+   "from": "ADNIC <service@adnic.ae>",
+   "subject": "Your details have been updated",
+   "body": "Dear Customer,\n\nWe have updated the mobile number and email address on policy 39-68-820643-58 as requested. If you did not make this request, please contact us immediately.\n\nADNIC Customer Service\n",
+   "received_at": "2026-12-12T08:23:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-046",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "submitted"
+   ],
+   "from": "ACKO <claims@acko.com>",
+   "subject": "Claim registered: OD0038030119",
+   "body": "Dear ASHA HEGDE,\n\nYour motor claim has been registered successfully.\n\nClaim Number: OD0038030119\nPolicy Number: BCP427937A04750\nVehicle: HR 48 MW 4152\nDate of Loss: 6th Dec 2026\nNature of Loss: Accident - front bumper and headlamp damage\nGarage: Concorde Motors\n\nA surveyor will be assigned within 24 hours and will contact you to inspect the vehicle. Please do not start repairs until the survey is complete.\n\nTrack your claim anytime in the app.\n\nSincerely,\nPolicy Servicing Team\nACKO\n",
+   "received_at": "2026-12-09T07:26:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Acko General Insurance Limited",
+    "insurer_aliases": [
+     "acko"
+    ],
+    "policy_kind": "motor",
+    "claim_status": "submitted",
+    "policy_last4": "4750"
+   }
+  },
+  {
+   "id": "ins8-047",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "health",
+    "instalment",
+    "short"
+   ],
+   "from": "Aditya Birla Health Insurance <payments@adityabirlacapital.com>",
+   "subject": "Instalment received",
+   "body": "Dear POOJA AGARWAL,\n\nYour monthly instalment of Rs. 2,998.14 for health insurance policy 3387505381 has been received on 20/Nov/2026. This was instalment 11 of 12.\n\nYour cover continues without any break. The next instalment will be collected automatically through your registered mandate.\n\nStay healthy!\nAditya Birla Health Insurance\n",
+   "received_at": "2026-11-20T14:12:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Aditya Birla Health Insurance Co. Limited",
+    "insurer_aliases": [
+     "aditya birla"
+    ],
+    "policy_kind": "health",
+    "paid_on": "2026-11-20",
+    "premium_minor": 299814,
+    "policy_last4": "5381",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-048",
+   "source": "neg_payment_link",
+   "country": "AE",
+   "tags": [
+    "abandoned_purchase"
+   ],
+   "from": "ADNIC <sales@adnic.ae>",
+   "subject": "Your policy is one step away",
+   "body": "Hi,\n\nYou're almost done! Your car insurance purchase is waiting for payment.\n\nAmount: Dhs. 1,741.22\nProposal no: 2456948407\n\nComplete your payment within 48 hours to get your policy issued. After that, the price may change.\n\nPay now\n\nADNIC\n",
+   "received_at": "2026-12-08T16:39:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-049",
+   "source": "neg_tax_ad",
+   "country": "IN",
+   "tags": [
+    "marketing",
+    "tax"
+   ],
+   "from": "IFFCO-Tokio <offers@iffcotokio.co.in>",
+   "subject": "Save tax under Section 80D before 31st March",
+   "body": "Tax-saving season is here!\n\nBuy a health insurance policy and save tax under Section 80D. Premiums from Rs. 664 a month.\n\nPlans available instantly online. No medicals up to age 45*.\n\n*T&C apply. Tax benefits are subject to changes in tax laws.\nIFFCO TOKIO General Insurance Company Limited\n",
+   "received_at": "2026-12-08T17:42:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-050",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "tpa",
+    "approved"
+   ],
+   "from": "Vidal TPA <claims@vidalhealthtpa.com>",
+   "subject": "Approval letter: CCN 20220920",
+   "body": "Dear Shalini Raghavan,\n\nThis is to inform you that the cashless pre-authorisation request received from the hospital has been approved on behalf of SBI General Insurance Company Limited.\n\nClaim / CCN No.   : 20220920\nPolicy No.        : 7815126472\nPatient Name      : Shalini Raghavan\nHospital          : Manipal Hospital, Gurugram\nDate of Admission : 28th Nov 2026\nAmount Requested  : Rs. 1,49,733.00\nAmount Approved   : Rs. 94,057\n\nDeductions (if any) are for non-payable items, room rent difference and co-payment as per policy terms. Any amount over the approved amount is to be paid by the patient directly to the hospital.\n\nRegards,\nClaims Team\nVidal Health Insurance TPA Pvt. Ltd.\n(TPA for SBI General Insurance Company Limited)\n",
+   "received_at": "2026-12-01T16:08:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "SBI General Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi general"
+    ],
+    "claim_status": "approved",
+    "claim_amount_minor": 9405700,
+    "policy_last4": "6472",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-051",
+   "source": "neg_proposal_pending",
+   "country": "IN",
+   "tags": [
+    "proposal"
+   ],
+   "from": "Axis Max Life <newbusiness@axismaxlife.com>",
+   "subject": "Requirements pending for your proposal",
+   "body": "Dear Manoj Nair,\n\nThank you for your application for a term insurance plan. Your proposal number 255455326 is under review.\n\nTo proceed, we need:\n- Income proof (last 3 months salary slips or ITR)\n- Medical tests at a diagnostic centre (we will schedule a home visit)\n\nYour policy will be issued once underwriting is complete and the premium is confirmed.\n\nAxis Max Life\n",
+   "received_at": "2026-12-17T11:06:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-052",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "term"
+   ],
+   "from": "Axis Max Life <customercare@axismaxlife.com>",
+   "subject": "Premium due reminder for your policy C575209463",
+   "body": "Dear SANJAY PATIL,\n\nThis is a gentle reminder that the renewal premium for your policy is due. Paying on time keeps your cover in force.\n\nPolicy number             : C575209463\nPlan name                 : Axis Max Life Smart Secure Plus\nSum assured               : Rs. 1,00,00,000\nPremium amount            : Rs. 33,274.39\nPremium due date          : 03-Jan-2027\nPayment frequency         : Yearly\n\nYou can pay through our website, the Axis Max Life app, UPI, or by setting up auto debit (e-NACH/standing instruction) so you never miss a due date. If you have already paid, please ignore this message.\n\nPremiums paid may be eligible for deduction under Section 80C of the Income Tax Act, 1961, subject to conditions.\n\nSincerely,\nPolicy Servicing Team\nAxis Max Life\n\nBEWARE OF SPURIOUS PHONE CALLS AND FICTITIOUS/FRAUDULENT OFFERS. IRDAI is not involved in activities like selling insurance policies, announcing bonus or investment of premiums. Public receiving such phone calls are requested to lodge a police complaint.\nAxis Max Life Insurance Limited (IRDAI Regn. No. 152)\n",
+   "received_at": "2026-12-20T14:02:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Axis Max Life Insurance Limited",
+    "insurer_aliases": [
+     "max life",
+     "axis max life"
+    ],
+    "renews_on": "2027-01-03",
+    "premium_minor": 3327439,
+    "sum_insured_minor": 1000000000,
+    "policy_last4": "9463",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-053",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "broker",
+    "alternatives_listed"
+   ],
+   "from": "InsuranceMarket.ae <renewals@insurancemarket.ae>",
+   "subject": "Renewal due: Emirates Insurance policy 92-10-848418-12",
+   "body": "Dear Aisha,\n\nYour Emirates Insurance car insurance policy (92-10-848418-12) bought through InsuranceMarket.ae expires on Dec 13, 2026.\n\nRenew with Emirates Insurance: AED 1,747.04 (incl. VAT)\n\nOr compare other plans for the same cover:\n- Union Insurance: AED 1,529.04\n- Methaq Takaful: AED 1,749.04\n\nRenewing before expiry keeps your benefits and avoids inspection. Our advisors are available 7 days a week if you want help choosing.\n\nTeam InsuranceMarket.ae\nInsuranceMarket.ae is a licensed insurance broker. Insurance is the subject matter of solicitation.\n",
+   "received_at": "2026-11-24T18:43:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Emirates Insurance Company PSC",
+    "insurer_aliases": [
+     "emirates insurance"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2026-12-13",
+    "premium_minor": 174704,
+    "policy_last4": "1812",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-054",
+   "source": "neg_service_request",
+   "country": "IN",
+   "tags": [
+    "service_request",
+    "policy_number"
+   ],
+   "from": "SBI Life <service@sbilife.co.in>",
+   "subject": "Service request 298749551 completed",
+   "body": "Dear Vikram Sharma,\n\nYour request to update the nominee under policy 4489236367 has been completed successfully. The new nominee details will reflect in your policy records within 2 working days.\n\nSBI Life\n",
+   "received_at": "2026-11-28T12:04:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-055",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "health",
+    "receipt"
+   ],
+   "from": "HDFC ERGO <receipts@hdfcergo.com>",
+   "subject": "Payment received - thank you",
+   "body": "Dear Revathi Raghavan,\n\nThank you for your payment. We have received the premium towards your health insurance policy. Your receipt details are below.\n\nPREMIUM RECEIPT\nReceipt No.\tR40214405134\nReceipt Date\t14th Dec 2026\nPolicy No.\t23116748405613055703\nProposer Name\tRevathi Raghavan\nAmount Received\tRs.42,548.54\nPayment Mode\tAuto debit (e-Mandate)\nTransaction Ref.\t023427408908\n\nYour renewed policy document will be sent to you separately, usually within 24 hours. Please keep this receipt for your records and for claiming tax benefit under Section 80D.\n\nRegards,\nCustomer Service\nHDFC ERGO General Insurance Company Limited\n\nThis is an auto-generated mail. Please do not reply to this mail.\nHDFC ERGO General Insurance Company Limited | IRDAI Registration No. 105 | CIN U665278DL2004PLC718252\nFor more details on risk factors, terms and conditions, please read the sales brochure carefully before concluding a sale.\n",
+   "received_at": "2026-12-15T09:02:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "HDFC ERGO General Insurance Company Limited",
+    "insurer_aliases": [
+     "hdfc ergo"
+    ],
+    "policy_kind": "health",
+    "paid_on": "2026-12-14",
+    "premium_minor": 4254854,
+    "policy_last4": "5703",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-056",
+   "source": "neg_claim_guide",
+   "country": "AE",
+   "tags": [
+    "how_to",
+    "claim_word"
+   ],
+   "from": "Watania Takaful <care@watania.ae>",
+   "subject": "How to make a claim in 3 simple steps",
+   "body": "Making a claim with Watania Takaful is easy:\n\n1. Inform us: call our 24x7 helpline or use the app within 48 hours of the event.\n2. Upload documents: bills, reports and the claim form.\n3. Get paid: approved claims are paid directly to your bank account.\n\nKeep your policy number handy when you call.\nWatania Takaful\n",
+   "received_at": "2026-11-28T18:25:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-057",
+   "source": "neg_quote",
+   "country": "IN",
+   "tags": [
+    "quote"
+   ],
+   "from": "HDFC ERGO <sales@hdfcergo.com>",
+   "subject": "Quote Q-505278",
+   "body": "Dear Policyholder,\n\nThank you for your interest. Here is the quote you requested:\n\nQuote reference: Q-58972242\nPlan: Travel Gold (single trip)\nQuoted premium: Rs.6,149.52\nQuote valid until: 8 January 2027\n\nThis is a quotation only. Cover starts only after the proposal is accepted and the premium is received.\n\nSincerely,\nPolicy Servicing Team\nHDFC ERGO\n",
+   "received_at": "2026-12-17T08:05:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-058",
+   "source": "neg_event",
+   "country": "AE",
+   "tags": [
+    "webinar"
+   ],
+   "from": "GIG Gulf <events@gig-gulf.com>",
+   "subject": "You are invited: Financial wellness session",
+   "body": "Join our free webinar on 8 January 2027 at 7 PM.\n\nTopics:\n- How much life cover do you really need?\n- Health insurance for parents: what to check\n- Q&A with our experts\n\nRegister now, seats are limited.\nGIG Gulf\n",
+   "received_at": "2026-12-20T14:44:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-059",
+   "source": "claim_update",
+   "country": "AE",
+   "tags": [
+    "health",
+    "tpa",
+    "paid"
+   ],
+   "from": "NEXtCARE <claims@nextcarehealth.com>",
+   "subject": "Reimbursement claim update",
+   "body": "Dear Vivek Saleh,\n\nYour reimbursement claim has been processed.\n\nClaim reference: 179458120\nMember ID: 161-457-960046109-98\nPolicy number: IHP-32006845\nInsurer: Salama Islamic Arab Insurance Company\nProvider: Burjeel Hospital\nDate of treatment: 19-Nov-2026\nAmount claimed: AED 4,077.11\nAmount approved: AED 2,623.77\nPayment status: Paid by bank transfer to IBAN ending 5412\n\nThe difference relates to co-insurance (20%) and items not covered under your table of benefits. The payment may take 2 to 3 working days to reach your account.\n\nRegards,\nClaims Team, NEXtCARE\nOn behalf of Salama\n",
+   "received_at": "2026-11-26T18:04:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Salama Islamic Arab Insurance Company",
+    "insurer_aliases": [
+     "salama"
+    ],
+    "claim_status": "paid",
+    "claim_amount_minor": 262377,
+    "policy_last4": "6845",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-060",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "takaful",
+    "contribution"
+   ],
+   "from": "Watania Takaful <motor.renewals@watania.ae>",
+   "subject": "Renewal terms for your vehicle AE688674331",
+   "body": "Hi Sara,\n\nYour motor takaful certificate with Watania Takaful will expire on 18 Dec 2026. We are pleased to offer you the following renewal terms:\n\nPolicy No                 : AE688674331\nVehicle                   : 2022 Kia Sportage GT Line\nPlate No                  : Sharjah 3 66298\nCover                     : Comprehensive - Agency repair\nVehicle value             : AED 128,000.00\nExpiry date               : 18 Dec 2026\nRenewal contribution (incl. 5% VAT): AED 2,721.46\n\nBenefits include roadside assistance, personal accident cover for driver and passengers, and Oman extension (on request).\n\nTo renew, reply to this email, call us, or renew online. A valid insurance policy is required for vehicle registration renewal and driving in the UAE. Renewal terms are valid until the expiry date and are subject to no claims being reported before renewal.\n\nThank you,\nWatania Takaful Customer Care\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Watania International Holding PJSC, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 127.\n",
+   "received_at": "2026-11-25T19:20:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Watania International Holding PJSC",
+    "insurer_aliases": [
+     "watania"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2026-12-18",
+    "premium_minor": 272146,
+    "policy_last4": "4331",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-061",
+   "source": "neg_card_statement",
+   "country": "IN",
+   "tags": [
+    "card_statement",
+    "insurer_merchant"
+   ],
+   "from": "Axis Bank <statements@axisbank.com>",
+   "subject": "Axis Bank Credit Card Statement - November 2026",
+   "body": "Your Axis Bank credit card statement for November 2026 is ready.\n\nCard ending 4739\nStatement date: 28 November 2026\nTotal amount due: ₹7,168.67\nMinimum amount due: ₹358.43\nPayment due date: 18 December 2026\n\nRecent transactions\n12 Nov 2026  AMAZON PAY                   ₹583.00\n23 Nov 2026  SWIGGY                       ₹1,487.33\n26 Nov 2026  SBI GENERAL PREMIUM          ₹1,218.27\n25 Nov 2026  UBER                         ₹1,448.68\n17 Nov 2026  NETFLIX                      ₹2,431.39\n\nPay on time to avoid late payment charges and interest.\n",
+   "received_at": "2026-12-07T09:23:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-062",
+   "source": "neg_hospital_bill",
+   "country": "IN",
+   "tags": [
+    "hospital_invoice",
+    "insurer_named"
+   ],
+   "from": "Narayana Health City <billing@narayana.com>",
+   "subject": "Your invoice from Narayana Health City",
+   "body": "Dear Patient,\n\nThank you for visiting Narayana Health City. Your invoice is attached.\n\nInvoice no: INV/3933387\nVisit date: 06 Dec 2026\nPayer: National Insurance (via MDIndia Health Insurance TPA Pvt. Ltd.)\nTotal bill: INR 34,602.29\nPatient share (co-pay): INR 2,372.81\n\nFor billing queries, contact our billing desk.\n",
+   "received_at": "2026-11-21T10:57:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-063",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "health",
+    "instalment",
+    "short"
+   ],
+   "from": "Niva Bupa <payments@nivabupa.com>",
+   "subject": "Instalment received",
+   "body": "Dear SURESH PATIL,\n\nYour monthly instalment of INR 3,043.34 for health insurance policy 33531877944 has been received on 9th Dec 2026. This was instalment 11 of 12.\n\nYour cover continues without any break. The next instalment will be collected automatically through your registered mandate.\n\nStay healthy!\nNiva Bupa\n",
+   "received_at": "2026-12-09T15:32:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Niva Bupa Health Insurance Company Limited",
+    "insurer_aliases": [
+     "niva bupa"
+    ],
+    "policy_kind": "health",
+    "paid_on": "2026-12-09",
+    "premium_minor": 304334,
+    "policy_last4": "7944",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-064",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "submitted"
+   ],
+   "from": "Bajaj General <claims@bajajgeneral.in>",
+   "subject": "Claim registered: OD1355058280",
+   "body": "Hi Neha,\n\nYour motor claim has been registered successfully.\n\nClaim Number: OD1355058280\nPolicy Number: OG-27-9427-1421-29431781\nVehicle: KL 45 WX 8735\nDate of Loss: 27/Nov/2026\nNature of Loss: Windshield damage\nGarage: Kalyani Motors\n\nA surveyor will be assigned within 24 hours and will contact you to inspect the vehicle. Please do not start repairs until the survey is complete.\n\nTrack your claim anytime in the app.\n\nRegards,\nCustomer Service\nBajaj General Insurance Limited\n",
+   "received_at": "2026-11-29T14:57:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Bajaj General Insurance Limited",
+    "insurer_aliases": [
+     "bajaj general",
+     "bajaj allianz"
+    ],
+    "policy_kind": "motor",
+    "claim_status": "submitted",
+    "policy_last4": "1781"
+   }
+  },
+  {
+   "id": "ins8-065",
+   "source": "policy_ended",
+   "country": "AE",
+   "tags": [
+    "takaful",
+    "cancelled"
+   ],
+   "from": "Methaq Takaful <care@methaq.ae>",
+   "subject": "Certificate cancellation confirmation",
+   "body": "Dear Vivek Pereira,\n\nThis is to confirm that takaful certificate 53-96-583169-54 has been cancelled on 24 November 2026 at your request. Any refund of unused contribution will be processed as per the certificate terms and credited to your account.\n\nThank you for being a participant with Methaq Takaful.\n\nMethaq Takaful Customer Service\n",
+   "received_at": "2026-11-24T17:04:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Methaq Takaful Insurance Company PSC",
+    "insurer_aliases": [
+     "methaq"
+    ],
+    "end_reason": "cancelled",
+    "policy_last4": "6954"
+   }
+  },
+  {
+   "id": "ins8-066",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "rejected",
+    "legal_letter"
+   ],
+   "from": "Star Health <claims@starhealth.in>",
+   "subject": "Decision on your claim",
+   "body": "Dear Deepa Subramanian,\n\nRe: Claim No. 6786393089 | Policy No. P/716509/01/2027/908074\n\nWe have carefully reviewed your claim for Rs 2,92,523 for hospitalisation at KIMS Hospital. We regret to inform you that the claim is not payable because hospitalisation was primarily for evaluation and investigation purposes, which is excluded under Code Excl04.\n\nHence the claim stands repudiated.\n\nIf you are not satisfied with our decision, you may write to our Grievance Redressal Officer within 15 days. You may also approach the Insurance Ombudsman or register a complaint on the Bima Bharosa portal.\n\nYours faithfully,\nClaims Team\nStar Health and Allied Insurance Co. Ltd.\n",
+   "received_at": "2026-12-13T13:48:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Star Health and Allied Insurance Co. Ltd.",
+    "insurer_aliases": [
+     "star health"
+    ],
+    "claim_status": "rejected",
+    "claim_amount_minor": 29252300,
+    "policy_last4": "8074",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-067",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "health",
+    "pipe_table"
+   ],
+   "from": "Digit Insurance <policyservicing@godigit.com>",
+   "subject": "Digit Insurance: Renewal due for Policy No. D426400151",
+   "body": "Dear Customer,\n\nThank you for choosing Digit Insurance to protect your family's health. Your health insurance policy is due for renewal. Here are your renewal details:\n\nPolicy No. | Product | Sum Insured | Expiry Date | Renewal Premium\nD426400151 | Double Wallet Plan | ₹ 50,00,000 | 30/Jan/2027 | ₹ 14,245.39\n\nMembers covered: Daughter\nPremium is inclusive of GST @18%.\n\nWhy renew on time?\n- Continuity benefits on waiting periods for pre-existing diseases\n- Cumulative bonus earned on claim-free years\n- Tax benefit under Section 80D of the Income Tax Act\n\nYou can renew in a few clicks on our website, our mobile app, or by replying RENEW on WhatsApp. A grace period of 30 days is available after expiry, but claims during the grace period are not payable.\n\nBest regards,\nDigit Insurance\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nGo Digit General Insurance Limited, IRDAI Regn. No. 183.\n",
+   "received_at": "2026-12-20T14:31:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Go Digit General Insurance Limited",
+    "insurer_aliases": [
+     "digit",
+     "go digit"
+    ],
+    "policy_kind": "health",
+    "renews_on": "2027-01-30",
+    "premium_minor": 1424539,
+    "sum_insured_minor": 500000000,
+    "policy_last4": "0151",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-068",
+   "source": "claim_update",
+   "country": "AE",
+   "tags": [
+    "health",
+    "info_requested"
+   ],
+   "from": "Watania Takaful <claims@watania.ae>",
+   "subject": "Additional documents required",
+   "body": "Dear Daniel DSouza,\n\nWe are reviewing your claim 160969931 under policy MED/DXB/2026/635955 for AED 4,503.92.\n\nTo complete our assessment, please send us:\n- The detailed invoice with item-wise charges\n- The medical report stating the diagnosis\n- A copy of the prescription for the medicines claimed\n\nYou can upload these in the app under My Claims. If we don't receive them within 30 days, the claim will be closed and can be reopened when the documents are submitted.\n\nRegards,\nWatania Takaful Claims\n",
+   "received_at": "2026-12-13T18:45:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Watania International Holding PJSC",
+    "insurer_aliases": [
+     "watania"
+    ],
+    "claim_status": "info_requested",
+    "claim_amount_minor": 450392,
+    "policy_last4": "5955",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-069",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "life",
+    "auto_debit",
+    "next_due"
+   ],
+   "from": "Tata AIA <policyservicing@tataaia.com>",
+   "subject": "Premium received for policy 38353888",
+   "body": "Hi Neha,\n\nThank you! We have successfully received your renewal premium of Rs.25,391.42 for policy number 38353888 (Tata AIA Fortune Guarantee Plus) on 29-NOV-2026 through e-NACH auto debit.\n\nYour next premium is due on 29-NOV-2027.\nYour savings insurance plan continues to keep your loved ones financially secure.\n\nThe premium paid certificate is available on our customer portal under Policy Services > Download Documents.\n\nWarm regards,\nTeam Tata AIA\n\nBEWARE OF SPURIOUS PHONE CALLS AND FICTITIOUS/FRAUDULENT OFFERS. IRDAI is not involved in activities like selling insurance policies, announcing bonus or investment of premiums. Public receiving such phone calls are requested to lodge a police complaint.\nTata AIA Life Insurance Company Limited (IRDAI Regn. No. 179)\n",
+   "received_at": "2026-11-30T17:58:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Tata AIA Life Insurance Company Limited",
+    "insurer_aliases": [
+     "tata aia"
+    ],
+    "policy_kind": "life_savings",
+    "paid_on": "2026-11-29",
+    "premium_minor": 2539142,
+    "renews_on": "2027-11-29",
+    "policy_last4": "3888",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-070",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "table",
+    "multi_policy"
+   ],
+   "from": "LIC <premiumnotice@licindia.com>",
+   "subject": "Premium Due Intimation",
+   "body": "Dear Policyholder,\nHARISH KAMATH\n\nThe details of premium(s) falling due under your policy(ies) are given below. Kindly arrange to pay the premium on or before the due date to keep the policy in force. You may pay online at www.licindia.in or at any of our branch offices.\n\nPolicy No.   Plan-Term   Mode   Due Date (FUP)   Premium (Rs.)\n723726742   914-21   YLY   29/12/2026   5368.54\n918258854   914-15   HLY   25/02/2027   14764.11\n\nLate fee will be charged if the premium is paid after the days of grace. Please ignore if already paid.\n\nBranch Manager\nBranch Office 831A, Thane\nLife Insurance Corporation of India\n\nThis is a computer generated intimation and does not require signature.\n",
+   "received_at": "2026-12-01T12:16:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Life Insurance Corporation of India",
+    "insurer_aliases": [
+     "lic",
+     "life insurance corporation"
+    ],
+    "renews_on": "2026-12-29",
+    "premium_minor": 536854,
+    "policy_last4": "6742",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-071",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "life",
+    "term",
+    "next_due"
+   ],
+   "from": "Axis Max Life <welcome@axismaxlife.com>",
+   "subject": "Welcome! Your life insurance policy document",
+   "body": "Dear PRIYA MATHEW,\n\nThank you for choosing Axis Max Life. We are happy to inform you that your term insurance plan has been issued. Your policy document is attached and is also available in DigiLocker through your e-Insurance Account.\n\nPolicy Number: 81529334\nPlan: Axis Max Life Smart Secure Plus\nPolicy Commencement Date: 20-NOV-2026\nSum Assured: Rs. 1,00,00,000\nYearly Premium: Rs. 42,027.25\nPremium Paying Term: 26 years\nNext Premium Due Date: 20-NOV-2027\nNominee: Suresh Krishnan\n\nFree look: If you disagree with any of the terms and conditions, you may return the policy within 30 days of receipt, stating the reasons for your objection.\n\nRegards,\nCustomer Service\nAxis Max Life Insurance Limited\n\nBEWARE OF SPURIOUS PHONE CALLS AND FICTITIOUS/FRAUDULENT OFFERS. IRDAI is not involved in activities like selling insurance policies, announcing bonus or investment of premiums. Public receiving such phone calls are requested to lodge a police complaint.\nAxis Max Life Insurance Limited (IRDAI Regn. No. 187)\n",
+   "received_at": "2026-11-26T12:09:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Axis Max Life Insurance Limited",
+    "insurer_aliases": [
+     "max life",
+     "axis max life"
+    ],
+    "policy_kind": "life_term",
+    "start_on": "2026-11-20",
+    "premium_minor": 4202725,
+    "sum_insured_minor": 1000000000,
+    "renews_on": "2027-11-20",
+    "policy_last4": "9334",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-072",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "info_requested"
+   ],
+   "from": "ICICI Lombard <claims@icicilombard.com>",
+   "subject": "Query on your claim",
+   "body": "Dear Pooja Raghavan,\n\nSub: Requirement of documents - Claim No. 598500420\n\nWe acknowledge receipt of your claim for Rs 1,95,530.89 under Policy No. 3001/FPRT/844069630/00/000. To process the claim further, we need the following documents:\n\n1. KYC documents (PAN and Aadhaar)\n2. Cancelled cheque with name printed\n3. Final hospital bill with break-up\n\nPlease upload the documents on our portal or send them to the address below within 15 days. If the documents are not received, we will send reminders, and the claim may be closed as per the policy terms.\n\nRegards,\nClaims Department\nICICI Lombard General Insurance Company Limited\n",
+   "received_at": "2026-12-22T20:17:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "ICICI Lombard General Insurance Company Limited",
+    "insurer_aliases": [
+     "icici lombard"
+    ],
+    "claim_status": "info_requested",
+    "claim_amount_minor": 19553089,
+    "policy_last4": "0000",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-073",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "yearless_date",
+    "very_short"
+   ],
+   "from": "IFFCO-Tokio <alerts@iffcotokio.co.in>",
+   "subject": "Renewal reminder",
+   "body": "Dear customer, your car insurance policy 9301/60265280/00/499 (KA 01 BR 2379) expires on 15 Jan. Renewal premium Rs. 13,365.81. Renew today on the IFFCO-Tokio app to stay covered.\n- IFFCO-Tokio\n",
+   "received_at": "2026-12-13T13:46:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "IFFCO TOKIO General Insurance Company Limited",
+    "insurer_aliases": [
+     "iffco tokio",
+     "iffco-tokio"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2027-01-15",
+    "premium_minor": 1336581,
+    "policy_last4": "0499",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-074",
+   "source": "neg_agm",
+   "country": "IN",
+   "tags": [
+    "shareholder"
+   ],
+   "from": "NSDL e-Voting <evoting@nsdl.com>",
+   "subject": "General Insurance Corporation of India: Notice of Annual General Meeting",
+   "body": "Dear Shareholder,\n\nNotice is hereby given that the Annual General Meeting of General Insurance Corporation of India will be held through video conferencing on 20 January 2027. Remote e-voting begins on the date mentioned in the notice. Cut-off date for e-voting: 3 January 2027.\n\nCompany Secretary\n",
+   "received_at": "2026-12-03T15:47:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-075",
+   "source": "neg_insurer_dividend",
+   "country": "IN",
+   "tags": [
+    "dividend",
+    "listed_insurer"
+   ],
+   "from": "KFin Technologies <einward.ris@kfintech.com>",
+   "subject": "Star Health and Allied Insurance Co. Ltd. - Intimation of dividend payment",
+   "body": "Dear Shareholder,\n\nThe Board of Directors of Star Health and Allied Insurance Co. Ltd. declared an interim dividend of Rs. 11.00 per equity share of face value Rs. 10 each. The dividend has been credited to your bank account on 07-Nov-2026.\n\nFolio / DP ID-Client ID: IN30732061038038\nNo. of shares: 266\nGross dividend: Rs.2,926\nTDS: Rs.0.00\nNet amount: Rs.2,926\n\nKFin Technologies Limited, Registrar and Share Transfer Agent\n",
+   "received_at": "2026-12-21T09:47:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-076",
+   "source": "neg_card_benefits",
+   "country": "IN",
+   "tags": [
+    "card_benefit",
+    "complimentary_cover"
+   ],
+   "from": "HDFC Bank <cards@hdfcbank.com>",
+   "subject": "Your card benefits at a glance",
+   "body": "Dear Cardholder,\n\nYour Infinite credit card comes with complimentary benefits:\n\n- Travel insurance up to USD 500,000 when you buy tickets with your card\n- Purchase protection up to Rs. 1,00,000\n- Air accident cover\n\nInsurance is provided by a third-party insurer under a group policy. Read the terms on our website.\n\nHDFC Bank\n",
+   "received_at": "2026-12-15T12:30:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-077",
+   "source": "neg_renewal_not_held",
+   "country": "AE",
+   "tags": [
+    "marketing",
+    "renewal_word"
+   ],
+   "from": "Yallacompare <news@yallacompare.com>",
+   "subject": "Car insurance renewal? Compare and save",
+   "body": "Renewing your car insurance this month?\n\nGet quotes from 15+ UAE insurers in under a minute. Agency repair, free Oman cover and roadside assistance included on selected plans.\n\nStart your quote today and we'll remind you before your renewal date.\n\nYou received this email because you signed up for updates. Unsubscribe anytime.\n",
+   "received_at": "2026-11-24T22:11:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-078",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "broker"
+   ],
+   "from": "InsuranceMarket.ae <policies@insurancemarket.ae>",
+   "subject": "Your car insurance policy is issued",
+   "body": "Hi Omar,\n\nGreat news, your car is insured! Union Insurance has issued your policy.\n\nInsurer: Union Insurance\nPolicy number: 56-37-765456-62\nPolicy start date: 25-Nov-2026\nCover: Comprehensive with agency repair\nPremium paid: AED 3,394.16\n\nYour policy documents are attached. Need to make a claim or add a driver? Just reply to this email.\n\nCheers,\nThe InsuranceMarket.ae team\nInsuranceMarket.ae is a licensed insurance broker in the UAE.\n",
+   "received_at": "2026-11-22T09:29:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Union Insurance Company PJSC",
+    "insurer_aliases": [
+     "union insurance"
+    ],
+    "policy_kind": "motor",
+    "start_on": "2026-11-25",
+    "premium_minor": 339416,
+    "policy_last4": "5662",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-079",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "schedule",
+    "vat_total"
+   ],
+   "from": "Liva <motor@livainsurance.ae>",
+   "subject": "Policy schedule - P/01/2026/360047",
+   "body": "Dear ARJUN DSOUZA,\n\nThank you for insuring your vehicle with Liva. Please find your policy schedule below and the documents attached.\n\nMOTOR POLICY SCHEDULE\nPolicy number: P/01/2026/360047\nInsured: Arjun DSouza\nPeriod of insurance: From Dec 7, 2026 To Dec 6, 2027 (both days inclusive)\nVehicle: 2025 Mitsubishi Pajero GLS, Chassis No. N6376648664406545\nPlate: Sharjah 1 91461\nCover: Comprehensive\nSum insured: Dhs. 208,000.00\nExcess: Dhs. 250\nPremium: AED 1,874.00\nVAT 5%: AED 93.70\nTotal premium: AED 1,967.70\n\nYour policy details have been sent electronically to the traffic authority.\n\nThank you,\nLiva Customer Care\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Liva Insurance, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 144.\n",
+   "received_at": "2026-12-03T07:09:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Liva Insurance",
+    "insurer_aliases": [
+     "liva"
+    ],
+    "policy_kind": "motor",
+    "start_on": "2026-12-07",
+    "premium_minor": 196770,
+    "sum_insured_minor": 20800000,
+    "policy_last4": "0047",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-080",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "life",
+    "surrendered",
+    "sms_style"
+   ],
+   "from": "ICICI Prudential Life <alerts@iciciprulife.com>",
+   "subject": "Surrender value credited",
+   "body": "Your policy 28927133 has been surrendered and the surrender value of Rs.4,77,147.96 has been credited to your bank account on 23-11-2026. - ICICI Prudential Life\n",
+   "received_at": "2026-11-23T22:19:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "ICICI Prudential Life Insurance Company Limited",
+    "insurer_aliases": [
+     "icici prudential",
+     "icici pru"
+    ],
+    "end_reason": "surrendered",
+    "policy_last4": "7133"
+   }
+  },
+  {
+   "id": "ins8-081",
+   "source": "neg_recruit",
+   "country": "IN",
+   "tags": [
+    "careers"
+   ],
+   "from": "IFFCO-Tokio <careers@iffcotokio.co.in>",
+   "subject": "Earn with us: part-time advisor opportunity",
+   "body": "Looking for flexible income?\n\nJoin IFFCO-Tokio as an insurance advisor. Free training, flexible hours and attractive commission on every policy you sell.\n\nApply in 5 minutes. Minimum qualification: Class 12 pass.\n\nIFFCO TOKIO General Insurance Company Limited\n",
+   "received_at": "2026-11-28T13:04:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-082",
+   "source": "neg_regulator",
+   "country": "AE",
+   "tags": [
+    "regulator"
+   ],
+   "from": "Central Bank of the UAE <consumer.protection@cbuae.gov.ae>",
+   "subject": "Know your rights as an insurance customer",
+   "body": "Insurers must give you a key facts statement before you buy a policy. If your complaint is not resolved within 30 days, you can escalate it to Sanadak, the UAE financial ombudsman.\n",
+   "received_at": "2026-12-11T15:31:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-083",
+   "source": "neg_warranty",
+   "country": "IN",
+   "tags": [
+    "extended_warranty"
+   ],
+   "from": "Croma <orders@croma.com>",
+   "subject": "Your extended warranty plan is active",
+   "body": "Hi,\n\nYour 2-year extended warranty for MacBook Air M3 is active.\n\nPlan number: EW249411027\nPlan price: ₹ 5,517.84\nCovered until: 24 January 2029\n\nThis plan covers mechanical and electrical breakdown. Accidental damage is not covered.\n\nCroma\n",
+   "received_at": "2026-12-19T14:06:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-084",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "health",
+    "member_breakdown"
+   ],
+   "from": "Daman <care@damanhealth.ae>",
+   "subject": "Your medical insurance is due for renewal",
+   "body": "Dear HESSA PEREIRA,\n\nYour individual health insurance policy (Essential Plus) is due to expire on 03-01-2027. Please find your renewal quotation below.\n\nPolicy number: IHP-85704033\nMember premium breakdown:\nPrincipal  Hessa                  AED 9,678.05\nChild      Rashid Pereira         AED 9,586.41\nChild      Hessa Pereira          AED 3,862.76\nTotal renewal premium (incl. VAT): AED 23,127.22\n\nPlease renew before expiry to avoid a gap in cover. In line with the health insurance law, a lapse in cover may lead to fines and new waiting periods for pre-existing conditions.\n\nWarm regards,\nTeam Daman\n\nNational Health Insurance Company - Daman PJSC is licensed by the Central Bank of the UAE, Registration No. 149. P.O. Box 88174, Dubai. This is a system generated e-mail; please do not reply.\n",
+   "received_at": "2026-12-13T20:47:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "National Health Insurance Company - Daman PJSC",
+    "insurer_aliases": [
+     "daman",
+     "national health insurance"
+    ],
+    "policy_kind": "health",
+    "renews_on": "2027-01-03",
+    "premium_minor": 2312722,
+    "policy_last4": "4033",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-085",
+   "source": "neg_renewal_not_held",
+   "country": "IN",
+   "tags": [
+    "marketing",
+    "renewal_word"
+   ],
+   "from": "ACKO <hello@acko.com>",
+   "subject": "Your car insurance renewal is coming up?",
+   "body": "Is your car insurance expiring soon?\n\nRenew in 2 minutes and save up to 85% on your car insurance premium*. Compare 20+ insurers, zero paperwork, instant policy.\n\n- Claims settled in as little as 20 minutes\n- Free pick-up and drop for repairs\n- Retain your NCB when you switch\n\nEnter your car number to see your renewal price.\n\n*Savings based on third-party premium comparison. T&C apply. Insurance is the subject matter of solicitation.\n",
+   "received_at": "2026-12-14T08:24:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-086",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "motor"
+   ],
+   "from": "Royal Sundaram <renewals@royalsundaram.in>",
+   "subject": "Policy No. HLT3422503276 - Renewal Notice",
+   "body": "Dear Aditya,\n\nGreetings from Royal Sundaram!\n\nYour car insurance policy is due for renewal. Renew before the expiry date to stay protected on the road and to keep your No Claim Bonus.\n\nPolicy Number : HLT3422503276\nProduct : Motor Insurance - Private Car\nVehicle : Kia Seltos HTX\nRegistration No. : TN 13 BJ 5567\nPolicy Expiry Date : 30-DEC-2026\nSum Insured (IDV) : Rs.8,30,000.00\nNo Claim Bonus : 25%\nRenewal Premium (incl. GST) : Rs.22,519.34\n\nRenewing takes less than 2 minutes on our website or app. If your policy lapses, a vehicle inspection may be needed and your NCB benefit can be lost.\n\nPlease ignore this mail if you have already renewed.\n\nBest regards,\nRoyal Sundaram\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nRoyal Sundaram General Insurance Co. Limited, IRDAI Regn. No. 151.\n",
+   "received_at": "2026-12-15T08:21:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Royal Sundaram General Insurance Co. Limited",
+    "insurer_aliases": [
+     "royal sundaram"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2026-12-30",
+    "premium_minor": 2251934,
+    "sum_insured_minor": 83000000,
+    "policy_last4": "3276",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-087",
+   "source": "neg_newsletter",
+   "country": "AE",
+   "tags": [
+    "newsletter",
+    "sample_amounts"
+   ],
+   "from": "Liva <newsletter@livainsurance.ae>",
+   "subject": "Winter is here: 5 ways to protect your family",
+   "body": "In this issue\n1. Five habits that lower your health insurance premium\n2. Why a term plan matters in your 30s\n3. Customer story: how one family claimed AED 308,553 without paperwork\n\nDid you know? Cover of AED 1,000,000 can cost as little as AED 7 a day.\n\nPlan your renewals early and keep your documents handy in the Liva app.\n\nYou are receiving this newsletter because you subscribed on our website. Unsubscribe | Manage preferences\nLiva Insurance\n",
+   "received_at": "2026-11-29T15:35:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-088",
+   "source": "neg_ulip_statement",
+   "country": "IN",
+   "tags": [
+    "unit_statement"
+   ],
+   "from": "SBI Life <statements@sbilife.co.in>",
+   "subject": "Unit statement for policy U412926368",
+   "body": "Dear Amit Nair,\n\nYour unit statement as on 30 November 2026 is attached.\n\nFund              Units        NAV        Value\nEquity Growth II  934.0318  37.8601  Rs.35,362.53\nBond Fund         1951.3772  40.2576  Rs.78,557.76\n\nTotal fund value: Rs.1,13,920.29\n\nUnit linked insurance products do not offer liquidity during the first five years. Past performance is not indicative of future returns.\nSBI Life Insurance Company Limited\n",
+   "received_at": "2026-12-15T07:16:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-089",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "rejected",
+    "legal_letter"
+   ],
+   "from": "Star Health <claims@starhealth.in>",
+   "subject": "Claim repudiation - 4773426980",
+   "body": "Dear Revathi Verma,\n\nRe: Claim No. 4773426980 | Policy No. P/170450/01/2027/204035\n\nWe have carefully reviewed your claim for Rs.1,10,771.66 for hospitalisation at Aster Medcity. We regret to inform you that the claim is not payable because the treatment is related to a pre-existing condition not disclosed at the time of proposal.\n\nHence the claim stands repudiated.\n\nIf you are not satisfied with our decision, you may write to our Grievance Redressal Officer within 15 days. You may also approach the Insurance Ombudsman or register a complaint on the Bima Bharosa portal.\n\nYours faithfully,\nClaims Team\nStar Health and Allied Insurance Co. Ltd.\n",
+   "received_at": "2026-12-19T14:12:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Star Health and Allied Insurance Co. Ltd.",
+    "insurer_aliases": [
+     "star health"
+    ],
+    "claim_status": "rejected",
+    "claim_amount_minor": 11077166,
+    "policy_last4": "4035",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-090",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "cancelled",
+    "refund"
+   ],
+   "from": "Royal Sundaram <endorsements@royalsundaram.in>",
+   "subject": "Policy cancellation confirmation",
+   "body": "Dear Policyholder,\n\nAs requested, your car insurance policy VPC7812758481 has been cancelled with effect from 11 December 2026 as the vehicle has been sold and transferred to the new owner.\n\nRefund of premium for the unexpired period: Rs.1,504.34, calculated on short period scale as per policy terms. The refund will be credited to your bank account within 7 working days.\n\nThe No Claim Bonus certificate for this vehicle is attached; you may use it when you insure your next vehicle.\n\nRegards,\nCustomer Service\nRoyal Sundaram General Insurance Co. Limited\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nRoyal Sundaram General Insurance Co. Limited, IRDAI Regn. No. 169.\n",
+   "received_at": "2026-12-15T18:44:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Royal Sundaram General Insurance Co. Limited",
+    "insurer_aliases": [
+     "royal sundaram"
+    ],
+    "policy_kind": "motor",
+    "end_reason": "cancelled",
+    "policy_last4": "8481"
+   }
+  },
+  {
+   "id": "ins8-091",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "health",
+    "welcome_kit"
+   ],
+   "from": "ICICI Lombard <welcome@icicilombard.com>",
+   "subject": "Your policy 4128/MP/988883771/00/000 is issued",
+   "body": "Dear KAVYA DESAI,\n\nWelcome to the ICICI Lombard family! Your health insurance policy has been issued. Your welcome kit, policy schedule and health card are attached to this mail.\n\nYOUR POLICY AT A GLANCE\nPolicy Number      4128/MP/988883771/00/000\nPlan               Elevate\nPolicy Start Date  04-DEC-2026\nPolicy End Date    03-DEC-2027\nSum Insured        ₹ 25,00,000\nPremium (incl. GST) ₹ 32,085.09\nMembers insured    1\n\nWhat's next?\n1. Download the app and link your policy to access e-cards and cashless claims.\n2. Check our network hospital list for cashless treatment.\n3. Read the waiting periods in your policy wording.\n\nFree look period: You have 30 days from the date of receipt of the policy document to review the terms. If you are not satisfied, you can return the policy for a refund as per the policy terms.\n\nYours faithfully,\nFor ICICI Lombard General Insurance Company Limited\nAuthorised Signatory\n\nThis is an auto-generated mail. Please do not reply to this mail.\nICICI Lombard General Insurance Company Limited | IRDAI Registration No. 180 | CIN U664526DL2011PLC996638\nFor more details on risk factors, terms and conditions, please read the sales brochure carefully before concluding a sale.\n",
+   "received_at": "2026-12-05T20:30:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "ICICI Lombard General Insurance Company Limited",
+    "insurer_aliases": [
+     "icici lombard"
+    ],
+    "policy_kind": "health",
+    "start_on": "2026-12-04",
+    "premium_minor": 3208509,
+    "sum_insured_minor": 250000000,
+    "policy_last4": "0000",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-092",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "life",
+    "cancelled",
+    "free_look"
+   ],
+   "from": "Kotak Life <service@kotaklife.com>",
+   "subject": "Policy 3282126852 - free look cancellation",
+   "body": "Dear Customer,\n\nWe have received your request to cancel policy number 3282126852 within the free look period.\n\nAs per the free look provision, the policy has been cancelled and a refund of Rs. 71,956.75 (premium paid less proportionate risk premium, stamp duty and medical examination charges) will be credited to your bank account within 7 working days.\n\nThank you for considering Kotak Life.\n\nWarm regards,\nTeam Kotak Life\n\nBEWARE OF SPURIOUS PHONE CALLS AND FICTITIOUS/FRAUDULENT OFFERS. IRDAI is not involved in activities like selling insurance policies, announcing bonus or investment of premiums. Public receiving such phone calls are requested to lodge a police complaint.\nKotak Mahindra Life Insurance Company Limited (IRDAI Regn. No. 112)\n",
+   "received_at": "2026-12-20T07:03:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Kotak Mahindra Life Insurance Company Limited",
+    "insurer_aliases": [
+     "kotak life",
+     "kotak mahindra life"
+    ],
+    "end_reason": "cancelled",
+    "policy_last4": "6852"
+   }
+  },
+  {
+   "id": "ins8-093",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "travel",
+    "certificate",
+    "two_currencies"
+   ],
+   "from": "GIG Gulf <travel@gig-gulf.com>",
+   "subject": "Travel policy 72-84-619094-19 confirmed",
+   "body": "Dear Arjun,\n\nThank you for buying travel insurance with GIG Gulf. Have a safe trip!\n\nCertificate of insurance\nPolicy number: 72-84-619094-19\nPlan: Single trip - Gold\nDestination: Schengen countries\nTravel dates: Dec 7, 2026 to Dec 28, 2026\nTravellers: 3\nEmergency medical expenses: up to EUR 50,000\nPremium: AED 382.87 (VAT included)\n\nIn a medical emergency abroad, call our 24/7 assistance line before visiting a hospital. Keep this certificate with your travel documents; embassies may ask for it with your visa application.\n\nWarm regards,\nTeam GIG Gulf\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. GIG Gulf, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 155.\n",
+   "received_at": "2026-12-04T13:19:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "GIG Gulf",
+    "insurer_aliases": [
+     "gig gulf",
+     "gig"
+    ],
+    "policy_kind": "travel",
+    "start_on": "2026-12-07",
+    "premium_minor": 38287,
+    "policy_last4": "9419",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-094",
+   "source": "neg_airline_claim",
+   "country": "AE",
+   "tags": [
+    "baggage_claim",
+    "claim_word"
+   ],
+   "from": "IndiGo Customer Relations <customer.relations@goindigo.in>",
+   "subject": "Your delayed baggage claim COK6E73681",
+   "body": "Dear Priya Haddad,\n\nReference: COK6E73681\n\nWe have received your claim for delayed baggage on flight 6E 108. We have approved interim expenses of AED 238.66 and the amount will be credited to your card within 14 days.\n\nWe apologise for the inconvenience caused.\n\nCustomer Relations\nIndiGo\n",
+   "received_at": "2026-12-14T06:55:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-095",
+   "source": "neg_kyc",
+   "country": "IN",
+   "tags": [
+    "kyc"
+   ],
+   "from": "SBI General <compliance@sbigeneral.in>",
+   "subject": "Update your KYC details",
+   "body": "Dear Customer,\n\nAs per IRDAI guidelines, all policyholders must complete KYC. Please update your CKYC number, PAN and address proof by logging into the customer portal.\n\nPolicies without updated KYC may face delays in claim settlement and payouts.\n\nSBI General\n",
+   "received_at": "2026-12-11T14:17:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-096",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "sms_style",
+    "very_short"
+   ],
+   "from": "HDFC ERGO <alerts@hdfcergo.com>",
+   "subject": "Thank you",
+   "body": "Thank you for the payment of Rs.7316.12 towards policy 23111943878561695595 on 22-12-2026. Policy copy will be sent to your registered email. -HDFC ERGO\n",
+   "received_at": "2026-12-22T09:31:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "HDFC ERGO General Insurance Company Limited",
+    "insurer_aliases": [
+     "hdfc ergo"
+    ],
+    "paid_on": "2026-12-22",
+    "premium_minor": 731612,
+    "policy_last4": "5595",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-097",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "life",
+    "term",
+    "next_due"
+   ],
+   "from": "SBI Life <welcome@sbilife.co.in>",
+   "subject": "Your policy 8615112817 has been issued",
+   "body": "Dear Kavya,\n\nThank you for choosing SBI Life. We are happy to inform you that your term insurance plan has been issued. Your policy document is attached and is also available in DigiLocker through your e-Insurance Account.\n\nPolicy Number: 8615112817\nPlan: SBI Life eShield Next\nPolicy Commencement Date: 08/12/2026\nSum Assured: Rs.1,50,00,000\nAnnual Premium: Rs.30,349.24\nPremium Paying Term: 28 years\nNext Premium Due Date: 08/12/2027\nNominee: Amit Patil\n\nFree look: If you disagree with any of the terms and conditions, you may return the policy within 30 days of receipt, stating the reasons for your objection.\n\nYours faithfully,\nFor SBI Life Insurance Company Limited\nAuthorised Signatory\n\nSBI Life Insurance Company Limited. IRDAI Regn. No. 180. CIN: L662495MH2019PLC753377. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-12-13T20:48:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "SBI Life Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi life"
+    ],
+    "policy_kind": "life_term",
+    "start_on": "2026-12-08",
+    "premium_minor": 3034924,
+    "sum_insured_minor": 1500000000,
+    "renews_on": "2027-12-08",
+    "policy_last4": "2817",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-098",
+   "source": "neg_otp",
+   "country": "AE",
+   "tags": [
+    "otp",
+    "very_short"
+   ],
+   "from": "Zurich International Life <otp@zurich.ae>",
+   "subject": "One Time Password for login",
+   "body": "835207 is your OTP to log in to your Zurich International Life account. Valid for 10 minutes. Do not share this OTP with anyone. Zurich International Life never asks for your OTP.\n",
+   "received_at": "2026-11-30T11:34:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-099",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "travel",
+    "certificate",
+    "two_currencies"
+   ],
+   "from": "GIG Gulf <travel@gig-gulf.com>",
+   "subject": "Your travel insurance certificate",
+   "body": "Dear AISHA AL KETBI,\n\nThank you for buying travel insurance with GIG Gulf. Have a safe trip!\n\nCertificate of insurance\nPolicy number: TVL-96318445\nPlan: Single trip - Platinum\nDestination: United Kingdom\nTravel dates: 10 Dec 2026 to 16 Dec 2026\nTravellers: 3\nEmergency medical expenses: up to $500,000\nPremium: AED 399.40 (VAT included)\n\nIn a medical emergency abroad, call our 24/7 assistance line before visiting a hospital. Keep this certificate with your travel documents; embassies may ask for it with your visa application.\n\nThank you,\nGIG Gulf Customer Care\n\nGIG Gulf is licensed by the Central Bank of the UAE, Registration No. 155. P.O. Box 52086, Dubai. This is a system generated e-mail; please do not reply.\n",
+   "received_at": "2026-12-02T08:34:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "GIG Gulf",
+    "insurer_aliases": [
+     "gig gulf",
+     "gig"
+    ],
+    "policy_kind": "travel",
+    "start_on": "2026-12-10",
+    "premium_minor": 39940,
+    "policy_last4": "8445",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-100",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "health"
+   ],
+   "from": "Aditya Birla Health Insurance <customercare@adityabirlacapital.com>",
+   "subject": "Renew your health insurance policy today",
+   "body": "Dear Aditya,\n\nThank you for choosing Aditya Birla Health Insurance to protect your family's health. Your health insurance policy is due for renewal. Here are your renewal details:\n\nPolicy No.\t5079194882\nProduct\tActiv Fit\nSum Insured\tRs.5,00,000\nPolicy Expiry Date\t10/Jan/2027\nRenewal Premium (incl. of GST)\tRs.46,583.01\n\nMembers covered: Father, Spouse, Son, Mother\nGST at 18% is included in the premium above.\n\nWhy renew on time?\n- Continuity benefits on waiting periods for pre-existing diseases\n- Cumulative bonus earned on claim-free years\n- Tax benefit under Section 80D of the Income Tax Act\n\nYou can renew in a few clicks on our website, our mobile app, or by replying RENEW on WhatsApp. A grace period of 30 days is available after expiry, but claims during the grace period are not payable.\n\nRegards,\nCustomer Service\nAditya Birla Health Insurance Co. Limited\n\nAditya Birla Health Insurance Co. Limited. IRDAI Reg. No. 169. CIN: U669384MH2001PLC685862. Registered office: Thane. Toll free: 1800 616 2872. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-05T18:15:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Aditya Birla Health Insurance Co. Limited",
+    "insurer_aliases": [
+     "aditya birla"
+    ],
+    "policy_kind": "health",
+    "renews_on": "2027-01-10",
+    "premium_minor": 4658301,
+    "sum_insured_minor": 50000000,
+    "policy_last4": "4882",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-101",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "tpa",
+    "approved"
+   ],
+   "from": "Paramount TPA <claims@paramounttpa.com>",
+   "subject": "Cashless pre-auth approval - Claim 12254640",
+   "body": "Dear Aditya Verma,\n\nThis is to inform you that the cashless pre-authorisation request received from the hospital has been approved on behalf of Tata AIG General Insurance Company Limited.\n\nClaim / CCN No.   : 12254640\nPolicy No.        : VPC1079314819\nPatient Name      : Aditya Verma\nHospital          : Ruby Hall Clinic, New Delhi\nDate of Admission : 07-12-2026\nAmount Requested  : Rs.61,725.00\nAmount Approved   : Rs.50,903\n\nDeductions (if any) are for non-payable items, room rent difference and co-payment as per policy terms. Any amount over the approved amount is to be paid by the patient directly to the hospital.\n\nRegards,\nClaims Team\nParamount Health Services & Insurance TPA Pvt. Ltd.\n(TPA for Tata AIG General Insurance Company Limited)\n",
+   "received_at": "2026-12-08T09:00:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Tata AIG General Insurance Company Limited",
+    "insurer_aliases": [
+     "tata aig"
+    ],
+    "claim_status": "approved",
+    "claim_amount_minor": 5090300,
+    "policy_last4": "4819",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-102",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "life",
+    "usd"
+   ],
+   "from": "MetLife <customerservice@metlife.ae>",
+   "subject": "Premium received",
+   "body": "Dear VIVEK NAIR,\n\nThank you for your regular premium. We confirm that we have received the following payment:\n\nPolicy number: VP3515052\nPlan: International Wealth Builder\nPremium amount: USD 750.00\nPayment frequency: Monthly\nDate received: November 21, 2026\n\nYour premium has been allocated to your chosen funds at the next available prices. You can view your plan value at any time on the online portal.\n\nRegards,\nCustomer Service\nMetLife Alico (UAE)\n\nMetLife Alico (UAE) is registered in the UAE with the Insurance Authority. Past performance is not a guide to future returns.\n",
+   "received_at": "2026-11-25T07:26:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "MetLife Alico (UAE)",
+    "insurer_aliases": [
+     "metlife"
+    ],
+    "paid_on": "2026-11-21",
+    "premium_minor": 75000,
+    "policy_last4": "5052",
+    "currency": "USD"
+   }
+  },
+  {
+   "id": "ins8-103",
+   "source": "neg_claim_guide",
+   "country": "IN",
+   "tags": [
+    "how_to",
+    "claim_word"
+   ],
+   "from": "LIC <care@licindia.com>",
+   "subject": "How to make a claim in 3 simple steps",
+   "body": "Making a claim with LIC is easy:\n\n1. Inform us: call our 24x7 helpline or use the app within 48 hours of the event.\n2. Upload documents: bills, reports and the claim form.\n3. Get paid: approved claims are paid directly to your bank account.\n\nKeep your policy number handy when you call.\nLIC\n",
+   "received_at": "2026-11-22T07:16:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-104",
+   "source": "neg_proposal_pending",
+   "country": "IN",
+   "tags": [
+    "proposal"
+   ],
+   "from": "SBI Life <newbusiness@sbilife.co.in>",
+   "subject": "Requirements pending for your proposal",
+   "body": "Dear Kavya Verma,\n\nThank you for your application for a savings plan. Your proposal number 501878795 is under review.\n\nTo proceed, we need:\n- Income proof (last 3 months salary slips or ITR)\n- Medical tests at a diagnostic centre (we will schedule a home visit)\n\nYour policy will be issued once underwriting is complete and the premium is confirmed.\n\nSBI Life\n",
+   "received_at": "2026-11-20T18:34:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-105",
+   "source": "neg_wellness",
+   "country": "IN",
+   "tags": [
+    "wellness"
+   ],
+   "from": "Bajaj General <wellness@bajajgeneral.in>",
+   "subject": "You earned 250 wellness points!",
+   "body": "Hi there,\n\nGreat job staying active! You walked an average of 10874 steps a day this month and earned 216 wellness points.\n\nUse your points for discounts on your renewal, pharmacy orders and gym memberships. Your free annual health check-up is also available; book it from the app at any network diagnostic centre.\n\nStay healthy,\nBajaj General Wellness\n",
+   "received_at": "2026-12-05T08:29:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-106",
+   "source": "claim_update",
+   "country": "AE",
+   "tags": [
+    "travel",
+    "paid",
+    "two_currencies"
+   ],
+   "from": "Orient Insurance <travelclaims@insuranceuae.com>",
+   "subject": "Your travel claim payment",
+   "body": "Dear Policyholder,\n\nYour travel insurance claim has been settled.\n\nClaim number: TR2240060\nPolicy number: 92-17-657933-36\nIncident: Emergency outpatient treatment in Italy\nExpenses submitted: EUR 1,345.84\nAmount paid to you: AED 5,353.05 (converted at the exchange rate on the date of treatment)\nPaid on: 2026-11-28\n\nWe hope you are feeling better. Thank you for travelling with Orient Insurance cover.\n\nThank you,\nOrient Insurance Customer Care\n",
+   "received_at": "2026-11-28T18:01:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Orient Insurance PJSC",
+    "insurer_aliases": [
+     "orient"
+    ],
+    "policy_kind": "travel",
+    "claim_status": "paid",
+    "claim_amount_minor": 535305,
+    "policy_last4": "3336",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-107",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "life",
+    "gst_split"
+   ],
+   "from": "LIC of India <ebiz@licindia.com>",
+   "subject": "LIC: Premium received for policy 853981901",
+   "body": "Dear Meera Kulkarni,\n\nThank you for making the payment of premium online. The details are given below:\n\nPolicy Number: 853981901\nName of the Policyholder: MEERA KULKARNI\nTransaction Date: 15/12/2026\nInstalment Premium: Rs. 36285.27\nGST: Rs. 816.42\nTotal Amount Paid: Rs. 37101.69\nLate Fee: Rs. 0.00\nNext Due Date (FUP): 15/06/2027\n\nThe premium receipt can be downloaded from the customer portal. This is an electronically generated acknowledgement and does not need signature.\n\nLife Insurance Corporation of India\n",
+   "received_at": "2026-12-17T06:43:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Life Insurance Corporation of India",
+    "insurer_aliases": [
+     "lic",
+     "life insurance corporation"
+    ],
+    "paid_on": "2026-12-15",
+    "premium_minor": 3710169,
+    "renews_on": "2027-06-15",
+    "policy_last4": "1901",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-108",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "paid",
+    "reimbursement"
+   ],
+   "from": "HDFC ERGO <claims@hdfcergo.com>",
+   "subject": "Claim settlement intimation",
+   "body": "Hi Harish,\n\nWe are pleased to inform you that your reimbursement claim has been settled.\n\nClaim Number: 4138451392\nPolicy Number: 23112065864454938753\nPatient: Harish Agarwal\nClaimed Amount: ₹94,511.20\nDisallowed Amount: ₹3,439.74 (non-medical expenses as per policy terms)\nSettled Amount: ₹91,071.46\nPayment Mode: NEFT to account ending 9910\nUTR Number: UTIB773670284387\nPayment Date: 1st Dec 2026\n\nThe detailed settlement letter with the break-up of deductions is attached.\n\nWe wish you good health.\n\nBest regards,\nHDFC ERGO\n\nHDFC ERGO General Insurance Company Limited. IRDAI Reg. No. 152. CIN: U664316MH2018PLC584806. Registered office: Coimbatore. Toll free: 1800 080 5681. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-03T17:40:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "HDFC ERGO General Insurance Company Limited",
+    "insurer_aliases": [
+     "hdfc ergo"
+    ],
+    "claim_status": "paid",
+    "claim_amount_minor": 9107146,
+    "policy_last4": "8753",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-109",
+   "source": "neg_device_protection",
+   "country": "AE",
+   "tags": [
+    "telecom"
+   ],
+   "from": "e& <noreply@etisalat.ae>",
+   "subject": "Device protection added to your plan",
+   "body": "Dear Customer,\n\nDevice Protection has been added to your mobile plan for Samsung Galaxy S25. AED 41 per month will appear on your bill from next month.\n\nCovers accidental damage, liquid damage and theft. Service fees apply per claim.\n\ne&\n",
+   "received_at": "2026-12-13T16:49:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-110",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "life",
+    "auto_debit",
+    "next_due"
+   ],
+   "from": "SBI Life <policyservicing@sbilife.co.in>",
+   "subject": "Auto debit successful",
+   "body": "Hi Gautam,\n\nThank you! We have successfully received your renewal premium of ₹ 5,899.64 for policy number C940358730 (SBI Life eShield Next) on 11th Dec 2026 through e-NACH auto debit.\n\nYour next premium is due on 11th Jun 2027.\nYour term insurance plan continues to keep your loved ones financially secure.\n\nThe premium paid certificate is available on our customer portal under Policy Services > Download Documents.\n\nThank you,\nSBI Life Customer Care\n\nBEWARE OF SPURIOUS PHONE CALLS AND FICTITIOUS/FRAUDULENT OFFERS. IRDAI is not involved in activities like selling insurance policies, announcing bonus or investment of premiums. Public receiving such phone calls are requested to lodge a police complaint.\nSBI Life Insurance Company Limited (IRDAI Regn. No. 109)\n",
+   "received_at": "2026-12-11T08:17:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "SBI Life Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi life"
+    ],
+    "policy_kind": "life_term",
+    "paid_on": "2026-12-11",
+    "premium_minor": 589964,
+    "renews_on": "2027-06-11",
+    "policy_last4": "8730",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-111",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "home",
+    "bank_agent"
+   ],
+   "from": "ADCB <bancassurance@adcb.ae>",
+   "subject": "ADCB Home Insurance - renewal reminder",
+   "body": "Dear Layla,\n\nYour home contents insurance, arranged through ADCB and underwritten by Liva Insurance, is due for renewal on 09-Jan-2027.\n\nPolicy number: HHC-14571190\nProperty: Villa, Al Reem Island, Abu Dhabi\nContents sum insured: Dhs. 350,000.00\nAnnual premium: Dhs. 816.17 (VAT inclusive)\n\nIf you pay by ADCB credit card or account, the renewal premium will be collected automatically on the renewal date. If your details have changed, please contact us before the renewal date.\n\nADCB acts as an insurance agent for Liva Insurance. Insurance products are not bank deposits and are not guaranteed by ADCB.\n\nRegards,\nADCB Bancassurance\n",
+   "received_at": "2026-12-15T11:28:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Liva Insurance",
+    "insurer_aliases": [
+     "liva"
+    ],
+    "policy_kind": "home",
+    "renews_on": "2027-01-09",
+    "premium_minor": 81617,
+    "sum_insured_minor": 35000000,
+    "policy_last4": "1190",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-112",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "home",
+    "new"
+   ],
+   "from": "Orient Insurance <care@insuranceuae.com>",
+   "subject": "Home insurance certificate HHC/AUH/2026/440876",
+   "body": "Dear Customer,\n\nYour home insurance is now active. Here's a summary of your cover:\n\nPolicy no.            HHC/AUH/2026/440876\nCover type            Home contents\nAddress               Flat 2063, Al Barsha, Dubai\nCover starts          01/12/2026\nCover ends            30/11/2027\nContents sum insured  AED 130,000\nPersonal belongings   AED 5,000\nPremium paid          AED 1,132.06 (incl. VAT)\n\nYour certificate of insurance is attached. Please keep receipts of valuable items; they help us settle claims faster.\n\nBest regards,\nOrient Insurance\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Orient Insurance PJSC, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 144.\n",
+   "received_at": "2026-11-28T19:25:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Orient Insurance PJSC",
+    "insurer_aliases": [
+     "orient"
+    ],
+    "policy_kind": "home",
+    "start_on": "2026-12-01",
+    "premium_minor": 113206,
+    "sum_insured_minor": 13000000,
+    "policy_last4": "0876",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-113",
+   "source": "neg_bank_offer",
+   "country": "AE",
+   "tags": [
+    "bank",
+    "marketing"
+   ],
+   "from": "FAB <offers@fab.com>",
+   "subject": "Secure your family's future today",
+   "body": "Dear Customer,\n\nAs a valued FAB customer, you are pre-approved for life cover of AED 1,000,000 with no medical tests*.\n\nPremium can be paid from your account automatically. Talk to your relationship manager or apply on NetBanking.\n\n*Subject to underwriting. FAB is a corporate agent/insurance agent and does not underwrite the risk.\n",
+   "received_at": "2026-11-20T21:18:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-114",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "life",
+    "lapsed"
+   ],
+   "from": "ICICI Prudential Life <service@iciciprulife.com>",
+   "subject": "Status update for policy U997523181",
+   "body": "Dear Karthik Pillai,\n\nPolicy No.: U997523181\nStatus: LAPSED - TERMINATED\n\nThe premium under the above term insurance policy has remained unpaid beyond the revival period allowed under the policy. The policy has therefore terminated without any value, and no benefit is payable.\n\nIf you still need life cover, you are welcome to apply for a new policy, subject to underwriting.\n\nWarm regards,\nTeam ICICI Prudential Life\n\nBEWARE OF SPURIOUS PHONE CALLS AND FICTITIOUS/FRAUDULENT OFFERS. IRDAI is not involved in activities like selling insurance policies, announcing bonus or investment of premiums. Public receiving such phone calls are requested to lodge a police complaint.\nICICI Prudential Life Insurance Company Limited (IRDAI Regn. No. 165)\n",
+   "received_at": "2026-11-27T13:32:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "ICICI Prudential Life Insurance Company Limited",
+    "insurer_aliases": [
+     "icici prudential",
+     "icici pru"
+    ],
+    "policy_kind": "life_term",
+    "end_reason": "lapsed",
+    "policy_last4": "3181"
+   }
+  },
+  {
+   "id": "ins8-115",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "life",
+    "cancelled",
+    "free_look"
+   ],
+   "from": "SBI Life <service@sbilife.co.in>",
+   "subject": "Policy 72287811 - free look cancellation",
+   "body": "Dear Mr./Ms. Kamath,\n\nWe have received your request to cancel policy number 72287811 within the free look period.\n\nAs per the free look provision, the policy has been cancelled and a refund of INR 85,602.35 (premium paid less proportionate risk premium, stamp duty and medical examination charges) will be credited to your bank account within 7 working days.\n\nThank you for considering SBI Life.\n\nBest regards,\nSBI Life\n\nSBI Life Insurance Company Limited. IRDAI Regn. No. 105. CIN: L663136MH2014PLC512029. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-12-11T18:04:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "SBI Life Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi life"
+    ],
+    "end_reason": "cancelled",
+    "policy_last4": "7811"
+   }
+  },
+  {
+   "id": "ins8-116",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "submitted",
+    "no_policy_number",
+    "short"
+   ],
+   "from": "Care Health Insurance <claims@careinsurance.com>",
+   "subject": "Claim 1794212053 - under assessment",
+   "body": "Hi Varun,\n\nUpdate on your claim 1794212053: we have received all documents and your claim of Rs. 74,438.67 is now under assessment by our medical team. We will update you within 7 working days.\n\nTrack your claim status on the app under Claims > Track.\n\nTeam Care Health Insurance\n",
+   "received_at": "2026-11-21T07:53:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Care Health Insurance Limited",
+    "insurer_aliases": [
+     "care health"
+    ],
+    "claim_status": "submitted",
+    "claim_amount_minor": 7443867,
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-117",
+   "source": "neg_survey",
+   "country": "AE",
+   "tags": [
+    "survey",
+    "claim_word"
+   ],
+   "from": "Salama <feedback@salama.ae>",
+   "subject": "How was your claim experience?",
+   "body": "Dear Customer,\n\nYour claim 830104952 was closed recently. We'd love to know how we did.\n\nOn a scale of 0 to 10, how likely are you to recommend Salama to friends and family?\n\nIt takes less than a minute. Thank you for helping us improve.\n\nSalama Customer Experience\n",
+   "received_at": "2026-12-16T08:29:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-118",
+   "source": "policy_ended",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "cancelled",
+    "refund"
+   ],
+   "from": "Methaq Takaful <care@methaq.ae>",
+   "subject": "Cancellation confirmation",
+   "body": "Dear Customer,\n\nFurther to your request, we confirm that motor policy 44-94-361555-40 has been cancelled effective 2026-12-01 following the export of the vehicle.\n\nA pro-rata refund of AED 396.98 will be transferred to your account within 10 working days, after deduction of the policy fee.\n\nPlease note that the vehicle is no longer insured from the cancellation date.\n\nYours faithfully,\nFor Methaq Takaful Insurance Company PSC\nAuthorised Signatory\n",
+   "received_at": "2026-12-01T20:56:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Methaq Takaful Insurance Company PSC",
+    "insurer_aliases": [
+     "methaq"
+    ],
+    "policy_kind": "motor",
+    "end_reason": "cancelled",
+    "policy_last4": "5540"
+   }
+  },
+  {
+   "id": "ins8-119",
+   "source": "neg_agm",
+   "country": "IN",
+   "tags": [
+    "shareholder"
+   ],
+   "from": "NSDL e-Voting <evoting@nsdl.com>",
+   "subject": "Life Insurance Corporation of India: Notice of Annual General Meeting",
+   "body": "Dear Shareholder,\n\nNotice is hereby given that the Annual General Meeting of Life Insurance Corporation of India will be held through video conferencing on 13 January 2027. Remote e-voting begins on the date mentioned in the notice. Cut-off date for e-voting: 3 January 2027.\n\nCompany Secretary\n",
+   "received_at": "2026-11-28T20:50:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-120",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "lapse_revival"
+   ],
+   "from": "ICICI Prudential Life <policyservicing@iciciprulife.com>",
+   "subject": "Revive your lapsed policy",
+   "body": "Dear Shalini,\n\nWe regret to inform you that your savings insurance plan ICICI Prudential Life GIFT Pro, policy number U135451863, has lapsed as the premium of Rs 37,015.23 due on 16/Jun/2026 was not received within the grace period.\n\nWhile the policy is lapsed, the life cover is not in force.\n\nGood news: you can revive your policy within five years from the date of the first unpaid premium by paying all outstanding premiums with interest, subject to our underwriting rules. You may need to submit a declaration of good health.\n\nTo revive, visit our website or contact your nearest branch.\n\nBest regards,\nICICI Prudential Life\n\nICICI Prudential Life Insurance Company Limited. IRDAI Regn. No. 165. CIN: L669014MH2017PLC471346. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-12-10T13:36:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "ICICI Prudential Life Insurance Company Limited",
+    "insurer_aliases": [
+     "icici prudential",
+     "icici pru"
+    ],
+    "kind_alt": "policy_ended",
+    "policy_kind": "life_savings",
+    "policy_last4": "1863"
+   }
+  },
+  {
+   "id": "ins8-121",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "tpa",
+    "approved"
+   ],
+   "from": "Family TPA <claims@fhpl.net>",
+   "subject": "Cashless pre-auth approval - Claim 65037383",
+   "body": "Dear Shalini Joshi,\n\nThis is to inform you that the cashless pre-authorisation request received from the hospital has been approved on behalf of United India Insurance Company Limited.\n\nClaim / CCN No.   : 65037383\nPolicy No.        : 878223316036208978\nPatient Name      : Shalini Joshi\nHospital          : Jupiter Hospital, Coimbatore\nDate of Admission : 7 December 2026\nAmount Requested  : ₹4,02,635.00\nAmount Approved   : ₹3,24,710.00\n\nDeductions (if any) are for non-payable items, room rent difference and co-payment as per policy terms. Any amount over the approved amount is to be paid by the patient directly to the hospital.\n\nRegards,\nClaims Team\nFamily Health Plan Insurance TPA Ltd.\n(TPA for United India Insurance Company Limited)\n",
+   "received_at": "2026-12-07T20:58:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "United India Insurance Company Limited",
+    "insurer_aliases": [
+     "united india"
+    ],
+    "claim_status": "approved",
+    "claim_amount_minor": 32471000,
+    "policy_last4": "8978",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-122",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "health",
+    "renewed"
+   ],
+   "from": "ACKO <renewals@acko.com>",
+   "subject": "Policy renewed successfully",
+   "body": "Dear Vikram,\n\nYour health insurance policy has been renewed successfully. Thank you for continuing with us. Your renewed policy schedule is attached.\n\nPolicy No.: BCP273041C49164\nPeriod of Insurance: 30 Nov 2026 to 29 Nov 2027\nSum Insured: ₹10,00,000\nCumulative Bonus: ₹2,50,000\nPremium Paid (incl. GST): ₹27,898.56\n\nYour waiting periods continue from your first policy with us. Your existing health cards remain valid.\n\nRegards,\nCustomer Service\nAcko General Insurance Limited\n\nAcko General Insurance Limited. IRDAI Reg. No. 153. CIN: U665810MH2013PLC353506. Registered office: Pune. Toll free: 1800 649 4855. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-11-26T22:38:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Acko General Insurance Limited",
+    "insurer_aliases": [
+     "acko"
+    ],
+    "kind_alt": "premium_paid",
+    "policy_kind": "health",
+    "start_on": "2026-11-30",
+    "premium_minor": 2789856,
+    "sum_insured_minor": 100000000,
+    "policy_last4": "9164",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-123",
+   "source": "neg_ulip_statement",
+   "country": "IN",
+   "tags": [
+    "unit_statement"
+   ],
+   "from": "ICICI Prudential Life <statements@iciciprulife.com>",
+   "subject": "Unit statement for policy 49945985",
+   "body": "Dear Suresh Menon,\n\nYour unit statement as on 30 November 2026 is attached.\n\nFund              Units        NAV        Value\nEquity Growth II  3172.6850  25.0790  INR 79,567.76\nBond Fund         924.8781  33.9754  INR 31,423.10\n\nTotal fund value: INR 1,10,990.86\n\nUnit linked insurance products do not offer liquidity during the first five years. Past performance is not indicative of future returns.\nICICI Prudential Life Insurance Company Limited\n",
+   "received_at": "2026-11-20T18:00:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-124",
+   "source": "neg_service_request",
+   "country": "AE",
+   "tags": [
+    "service_request",
+    "policy_number"
+   ],
+   "from": "Union Insurance <service@unioninsuranceuae.com>",
+   "subject": "Your details have been updated",
+   "body": "Dear Customer,\n\nWe have updated the mobile number and email address on policy P/10/2026/594916 as requested. If you did not make this request, please contact us immediately.\n\nUnion Insurance Customer Service\n",
+   "received_at": "2026-11-26T10:43:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-125",
+   "source": "neg_card_benefits",
+   "country": "AE",
+   "tags": [
+    "card_benefit",
+    "complimentary_cover"
+   ],
+   "from": "Mashreq <cards@mashreq.com>",
+   "subject": "Your card benefits at a glance",
+   "body": "Dear Cardholder,\n\nYour Infinite credit card comes with complimentary benefits:\n\n- Travel insurance up to USD 250,000 when you buy tickets with your card\n- Purchase protection up to AED 10,000\n- Air accident cover\n\nInsurance is provided by a third-party insurer under a group policy. Read the terms on our website.\n\nMashreq\n",
+   "received_at": "2026-12-16T21:26:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-126",
+   "source": "neg_loan_emi",
+   "country": "IN",
+   "tags": [
+    "loan"
+   ],
+   "from": "Bajaj Finance <alerts@bajajfinance.com>",
+   "subject": "EMI due reminder",
+   "body": "Dear Customer,\n\nYour EMI of Rs. 27,926.71 for Loan Account No. XXXXXXXX7905 is due on 05-Jan-2027. Please maintain sufficient balance in your account to avoid bounce charges of Rs. 590 (incl. GST).\n\nYour loan is covered by a credit protection insurance policy, details of which are available in your loan agreement.\n\nBajaj Finance\n",
+   "received_at": "2026-11-29T13:29:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-127",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "motor"
+   ],
+   "from": "United India Insurance <renewals@uiic.co.in>",
+   "subject": "United India Insurance | Your car policy is expiring soon - renew now",
+   "body": "Dear Customer,\n\nGreetings from United India Insurance!\n\nYour car insurance policy is due for renewal. Renew before the expiry date to stay protected on the road and to keep your No Claim Bonus.\n\nPolicy Number             : 217858484699557157\nProduct                   : Motor Insurance - Private Car\nVehicle                   : Tata Nexon XZ+\nRegistration No.          : TS 15 SF 5517\nPolicy Expiry Date        : 23/12/2026\nSum Insured (IDV)         : Rs. 13,60,000.00\nNo Claim Bonus            : 50%\nRenewal Premium (incl. GST): Rs. 13,491.92\n\nRenewing takes less than 2 minutes on our website or app. If your policy lapses, a vehicle inspection may be needed and your NCB benefit can be lost.\n\nPlease ignore this mail if you have already renewed.\n\nThank you,\nUnited India Insurance Customer Care\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nUnited India Insurance Company Limited, IRDAI Regn. No. 186.\n",
+   "received_at": "2026-12-08T11:20:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "United India Insurance Company Limited",
+    "insurer_aliases": [
+     "united india"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2026-12-23",
+    "premium_minor": 1349192,
+    "sum_insured_minor": 136000000,
+    "policy_last4": "7157",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-128",
+   "source": "policy_ended",
+   "country": "AE",
+   "tags": [
+    "health",
+    "cancelled"
+   ],
+   "from": "ADNIC <memberservices@adnic.ae>",
+   "subject": "Policy cancellation",
+   "body": "Dear Layla Haddad,\n\nWe confirm the cancellation of your health insurance policy P/01/2026/527574 from December 21, 2026 following the cancellation of your UAE residence visa.\n\nHealth cards issued under this policy are no longer valid. Any treatment after the cancellation date will not be covered. Please return or destroy the cards.\n\nWarm regards,\nTeam ADNIC\n",
+   "received_at": "2026-12-21T15:54:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Abu Dhabi National Insurance Company PJSC",
+    "insurer_aliases": [
+     "adnic",
+     "abu dhabi national insurance"
+    ],
+    "policy_kind": "health",
+    "end_reason": "cancelled",
+    "policy_last4": "7574"
+   }
+  },
+  {
+   "id": "ins8-129",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "broker"
+   ],
+   "from": "InsuranceMarket.ae <noreply@insurancemarket.ae>",
+   "subject": "Payment received - booking confirmed",
+   "body": "Dear NOURA AL HASHIMI,\n\nPayment received! Thank you for buying your car insurance through InsuranceMarket.ae.\n\nInsurer: Liva Insurance\nPolicy number: MTR-89047820\nAmount paid: AED 3,110.76\nPayment date: December 10, 2026\nBooking ID: IM357138707\n\nYour policy has been issued by the insurer and the policy copy is attached. For any changes or claims, our relationship manager is happy to help.\n\nTeam InsuranceMarket.ae\n",
+   "received_at": "2026-12-10T18:46:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Liva Insurance",
+    "insurer_aliases": [
+     "liva"
+    ],
+    "policy_kind": "motor",
+    "paid_on": "2026-12-10",
+    "premium_minor": 311076,
+    "policy_last4": "7820",
+    "currency": "AED",
+    "kind_alt": "policy_issued"
+   }
+  },
+  {
+   "id": "ins8-130",
+   "source": "neg_event",
+   "country": "AE",
+   "tags": [
+    "webinar"
+   ],
+   "from": "Orient Insurance <events@insuranceuae.com>",
+   "subject": "Webinar: Planning your retirement",
+   "body": "Join our free webinar on 17 January 2027 at 7 PM.\n\nTopics:\n- How much life cover do you really need?\n- Health insurance for parents: what to check\n- Q&A with our experts\n\nRegister now, seats are limited.\nOrient Insurance\n",
+   "received_at": "2026-12-19T10:53:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-131",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "schedule",
+    "vat_total"
+   ],
+   "from": "Liva <motor@livainsurance.ae>",
+   "subject": "Policy schedule - P/10/2026/081124",
+   "body": "Dear Reem Fernandes,\n\nThank you for insuring your vehicle with Liva. Please find your policy schedule below and the documents attached.\n\nMOTOR POLICY SCHEDULE\nPolicy number: P/10/2026/081124\nInsured: Reem Fernandes\nPeriod of insurance: From 21-12-2026 To 20-12-2027 (both days inclusive)\nVehicle: 2020 Hyundai Tucson, Chassis No. N9971915662263766\nPlate: Sharjah 3 18323\nCover: Comprehensive (Non-agency)\nSum insured: AED81,000\nExcess: AED750\nPremium: AED 3,971.00\nVAT 5%: AED 198.55\nTotal premium: AED 4,169.55\n\nYour policy details have been sent electronically to the traffic authority.\n\nRegards,\nCustomer Service\nLiva Insurance\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Liva Insurance, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 141.\n",
+   "received_at": "2026-12-20T19:38:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Liva Insurance",
+    "insurer_aliases": [
+     "liva"
+    ],
+    "policy_kind": "motor",
+    "start_on": "2026-12-21",
+    "premium_minor": 416955,
+    "sum_insured_minor": 8100000,
+    "policy_last4": "1124",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-132",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "life",
+    "savings",
+    "next_due"
+   ],
+   "from": "ICICI Prudential Life <welcome@iciciprulife.com>",
+   "subject": "Your policy 46936143 has been issued",
+   "body": "Dear Suresh Patil,\n\nThank you for choosing ICICI Prudential Life. We are happy to inform you that your savings plan has been issued. Your policy document is attached and is also available in DigiLocker through your e-Insurance Account.\n\nPolicy Number: 46936143\nPlan: ICICI Prudential Life GIFT Pro\nPolicy Commencement Date: 29-Nov-2026\nSum Assured: Rs.9,23,520\nYearly Premium: Rs.92,352.00\nPremium Paying Term: 15 years\nNext Premium Due Date: 29-Nov-2027\nNominee: Revathi Sharma\n\nFree look: If you disagree with any of the terms and conditions, you may return the policy within 30 days of receipt, stating the reasons for your objection.\n\nSincerely,\nPolicy Servicing Team\nICICI Prudential Life\n\nBEWARE OF SPURIOUS PHONE CALLS AND FICTITIOUS/FRAUDULENT OFFERS. IRDAI is not involved in activities like selling insurance policies, announcing bonus or investment of premiums. Public receiving such phone calls are requested to lodge a police complaint.\nICICI Prudential Life Insurance Company Limited (IRDAI Regn. No. 155)\n",
+   "received_at": "2026-12-01T18:26:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "ICICI Prudential Life Insurance Company Limited",
+    "insurer_aliases": [
+     "icici prudential",
+     "icici pru"
+    ],
+    "policy_kind": "life_savings",
+    "start_on": "2026-11-29",
+    "premium_minor": 9235200,
+    "sum_insured_minor": 92352000,
+    "renews_on": "2027-11-29",
+    "policy_last4": "6143",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-133",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "health",
+    "member_breakdown"
+   ],
+   "from": "Orient Insurance <alerts@insuranceuae.com>",
+   "subject": "Renewal quotation for policy IHP-14042260",
+   "body": "Dear Policyholder,\n\nYour individual health insurance policy (Enhanced Plan) is due to expire on January 14, 2027. Please find your renewal quotation below.\n\nPolicy number: IHP-14042260\nMember premium breakdown:\nPrincipal  Arjun                  AED 6,169.63\nChild      Rashid Ketbi           AED 2,864.68\nChild      Aisha Ketbi            AED 6,823.40\nTotal renewal premium (incl. VAT): AED 15,857.71\n\nPlease renew before expiry to avoid a gap in cover. In line with the health insurance law, a lapse in cover may lead to fines and new waiting periods for pre-existing conditions.\n\nBest regards,\nOrient Insurance\n\nCall us on 800 2002914 | WhatsApp +971 4 200 2914\nOrient Insurance PJSC\nP.O. Box 37934, Abu Dhabi, United Arab Emirates.\n",
+   "received_at": "2026-12-08T18:57:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Orient Insurance PJSC",
+    "insurer_aliases": [
+     "orient"
+    ],
+    "policy_kind": "health",
+    "renews_on": "2027-01-14",
+    "premium_minor": 1585771,
+    "policy_last4": "2260",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-134",
+   "source": "neg_network",
+   "country": "AE",
+   "tags": [
+    "network_update"
+   ],
+   "from": "Dubai Insurance <network@dubins.ae>",
+   "subject": "Changes to our hospital network",
+   "body": "Dear Member,\n\nPlease note the following changes to our network effective 1 January 2027:\n\nAdded: NMC Royal Hospital, Saudi German Hospital\nRemoved from cashless network: Prime Hospital\n\nPlanned treatments at removed hospitals can still be claimed on a reimbursement basis as per your policy terms. Check the full list in the app.\n\nDubai Insurance\n",
+   "received_at": "2026-12-07T22:12:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-135",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "cancelled",
+    "refund"
+   ],
+   "from": "Tata AIG <endorsements@tataaig.com>",
+   "subject": "Cancellation of policy 6804867644",
+   "body": "Dear Rahul,\n\nAs requested, your car insurance policy 6804867644 has been cancelled with effect from 21 Dec 2026 as the vehicle has been sold and transferred to the new owner.\n\nRefund of premium for the unexpired period: Rs.5,962.57, calculated on short period scale as per policy terms. The refund will be credited to your bank account within 7 working days.\n\nThe No Claim Bonus certificate for this vehicle is attached; you may use it when you insure your next vehicle.\n\nYours faithfully,\nFor Tata AIG General Insurance Company Limited\nAuthorised Signatory\n\nTata AIG General Insurance Company Limited. IRDAI Reg. No. 117. CIN: U664211MH2013PLC186607. Registered office: Ahmedabad. Toll free: 1800 605 1923. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-22T15:41:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Tata AIG General Insurance Company Limited",
+    "insurer_aliases": [
+     "tata aig"
+    ],
+    "policy_kind": "motor",
+    "end_reason": "cancelled",
+    "policy_last4": "7644"
+   }
+  },
+  {
+   "id": "ins8-136",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "two_currencies",
+    "nri"
+   ],
+   "from": "New India Assurance <info@newindia.co.in>",
+   "subject": "Premium payment received",
+   "body": "Hi Vivek,\n\nWe have received your premium payment for policy 567280347803991866.\n\nPremium amount: INR 97,160.00\nPayment date: 06-DEC-2026\nPaid using: International credit card ending 3038\nAmount charged by your card issuer: approximately AED 4,054.50 (the final amount depends on your bank's exchange rate and charges)\n\nAs an NRI policyholder, please ensure your overseas address and FATCA details are up to date on the customer portal.\n\nRegards,\nCustomer Service\nThe New India Assurance Co. Ltd.\n\nThe New India Assurance Co. Ltd.. IRDAI Reg. No. 176. CIN: U660757MH2000PLC256148. Registered office: Hyderabad. Toll free: 1800 098 6266. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-06T14:31:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "The New India Assurance Co. Ltd.",
+    "insurer_aliases": [
+     "new india"
+    ],
+    "paid_on": "2026-12-06",
+    "premium_minor": 9716000,
+    "policy_last4": "1866",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-137",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "sms_style"
+   ],
+   "from": "LIC of India <noreply@licindia.com>",
+   "subject": "Premium Due - Policy 430848380",
+   "body": "LIC: Prem Rs.28256.20 for Pol 430848380 due 20-DEC-2026. Pay online at licindia.in. Ignore if already paid.\n",
+   "received_at": "2026-12-10T17:33:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Life Insurance Corporation of India",
+    "insurer_aliases": [
+     "lic",
+     "life insurance corporation"
+    ],
+    "renews_on": "2026-12-20",
+    "premium_minor": 2825620,
+    "policy_last4": "8380",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-138",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "motor"
+   ],
+   "from": "United India Insurance <renewals@uiic.co.in>",
+   "subject": "United India Insurance | Your car policy is expiring soon - renew now",
+   "body": "Dear Policyholder,\n\nGreetings from United India Insurance!\n\nYour private car package policy is due for renewal. Renew before the expiry date to stay protected on the road and to keep your No Claim Bonus.\n\nPolicy Number              - 231359316761065205\nProduct                    - Private Car Package Policy\nVehicle                    - Maruti Suzuki Swift VXi\nRegistration No.           - HR 06 MR 4113\nPolicy Expiry Date         - 9th Jan 2027\nSum Insured (IDV)          - Rs. 13,00,000.00\nNo Claim Bonus             - 25%\nRenewal Premium (incl. GST) - Rs. 23,080.87\n\nRenewing takes less than 2 minutes on our website or app. If your policy lapses, a vehicle inspection may be needed and your NCB benefit can be lost.\n\nPlease ignore this mail if you have already renewed.\n\nRegards,\nCustomer Service\nUnited India Insurance Company Limited\n\nUnited India Insurance Company Limited. IRDAI Reg. No. 105. CIN: U660405MH2011PLC407788. Registered office: Mumbai. Toll free: 1800 823 1158. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-02T14:59:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "United India Insurance Company Limited",
+    "insurer_aliases": [
+     "united india"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2027-01-09",
+    "premium_minor": 2308087,
+    "sum_insured_minor": 130000000,
+    "policy_last4": "5205",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-139",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "life",
+    "surrendered"
+   ],
+   "from": "Tata AIA <service@tataaia.com>",
+   "subject": "Policy 9258844427 surrendered - payment details",
+   "body": "Dear VIKRAM KAMATH,\n\nWe have processed your request to surrender policy number 9258844427.\n\nSurrender value: ₹4,42,520.03\nDate of payment: 28th Nov 2026\nMode: NEFT to your registered bank account ending 9731\n\nWith the payment of the surrender value, the policy stands terminated and no further benefits are payable under it. TDS, if applicable, has been deducted under Section 194DA.\n\nWe are sorry to see you go. If there is anything we could have done better, please let us know.\n\nSincerely,\nPolicy Servicing Team\nTata AIA\n\nTata AIA Life Insurance Company Limited. IRDAI Regn. No. 163. CIN: L665414MH2001PLC161634. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-11-28T14:18:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Tata AIA Life Insurance Company Limited",
+    "insurer_aliases": [
+     "tata aia"
+    ],
+    "end_reason": "surrendered",
+    "policy_last4": "4427"
+   }
+  },
+  {
+   "id": "ins8-140",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "life",
+    "gst_split"
+   ],
+   "from": "LIC of India <ebiz@licindia.com>",
+   "subject": "LIC: Premium received for policy 883271335",
+   "body": "Dear Shalini Hegde,\n\nThank you for making the payment of premium online. The details are given below:\n\nPolicy Number: 883271335\nName of the Policyholder: SHALINI HEGDE\nTransaction Date: 08/12/2026\nInstalment Premium: Rs. 40674.40\nGST: Rs. 915.17\nTotal Amount Paid: Rs. 41589.57\nLate Fee: Rs. 0.00\nNext Due Date (FUP): 08/12/2027\n\nThe premium receipt can be downloaded from the customer portal. This is an electronically generated acknowledgement and does not need signature.\n\nLife Insurance Corporation of India\n",
+   "received_at": "2026-12-11T06:29:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Life Insurance Corporation of India",
+    "insurer_aliases": [
+     "lic",
+     "life insurance corporation"
+    ],
+    "paid_on": "2026-12-08",
+    "premium_minor": 4158957,
+    "renews_on": "2027-12-08",
+    "policy_last4": "1335",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-141",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "broker",
+    "alternatives_listed"
+   ],
+   "from": "InsuranceDekho <renewals@insurancedekho.com>",
+   "subject": "Renewal due: Digit Insurance policy D936855223",
+   "body": "Dear Anjali,\n\nYour Digit Insurance car insurance policy (D936855223) bought through InsuranceDekho expires on 31st Dec 2026.\n\nRenew with Digit Insurance: Rs. 13,933.52 (incl. GST)\n\nOr compare other plans for the same cover:\n- ACKO: Rs. 14,122.52\n- Bajaj General: Rs. 12,582.52\n\nRenewing before expiry keeps your benefits and avoids inspection. Our advisors are available 7 days a week if you want help choosing.\n\nTeam InsuranceDekho\nInsuranceDekho is a licensed insurance broker. Insurance is the subject matter of solicitation.\n",
+   "received_at": "2026-12-07T22:51:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Go Digit General Insurance Limited",
+    "insurer_aliases": [
+     "digit",
+     "go digit"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2026-12-31",
+    "premium_minor": 1393352,
+    "policy_last4": "5223",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-142",
+   "source": "neg_hospital_bill",
+   "country": "IN",
+   "tags": [
+    "hospital_invoice",
+    "insurer_named"
+   ],
+   "from": "Aster Medcity <billing@aster.com>",
+   "subject": "Your invoice from Aster Medcity",
+   "body": "Dear Patient,\n\nThank you for visiting Aster Medcity. Your invoice is attached.\n\nInvoice no: INV/1807461\nVisit date: 19 Dec 2026\nPayer: ACKO (via Family Health Plan Insurance TPA Ltd.)\nTotal bill: Rs.64,419.28\nPatient share (co-pay): Rs.12,883.85\n\nFor billing queries, contact our billing desk.\n",
+   "received_at": "2026-12-18T19:17:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-143",
+   "source": "neg_vehicle_admin",
+   "country": "AE",
+   "tags": [
+    "vehicle",
+    "renewal_word"
+   ],
+   "from": "RTA <noreply@rta.ae>",
+   "subject": "Vehicle registration renewal reminder",
+   "body": "Dear Customer,\n\nThe registration of your vehicle Abu Dhabi 16 62661 expires on 21/01/2027. Renew it through the RTA app after passing the technical inspection. Valid vehicle insurance is required to renew the registration.\n\nRoads and Transport Authority\n",
+   "received_at": "2026-11-21T22:52:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-144",
+   "source": "neg_service_request",
+   "country": "IN",
+   "tags": [
+    "service_request",
+    "policy_number"
+   ],
+   "from": "LIC <service@licindia.com>",
+   "subject": "Service request 804958902 completed",
+   "body": "Dear Rohan Shetty,\n\nYour request to update the nominee under policy 996058965 has been completed successfully. The new nominee details will reflect in your policy records within 2 working days.\n\nLIC\n",
+   "received_at": "2026-12-14T13:35:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-145",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "life",
+    "auto_debit",
+    "next_due"
+   ],
+   "from": "ICICI Prudential Life <info@iciciprulife.com>",
+   "subject": "Premium received for policy C589725887",
+   "body": "Dear Nandini,\n\nThank you! We have successfully received your renewal premium of ₹ 5,097.95 for policy number C589725887 (ICICI Prudential Life GIFT Pro) on 11 Dec 2026 through UPI AutoPay.\n\nYour next premium is due on 11 Jan 2027.\n\n\nThe premium paid certificate is available on our customer portal under Policy Services > Download Documents.\n\nBest regards,\nICICI Prudential Life\n\nICICI Prudential Life Insurance Company Limited. IRDAI Regn. No. 162. CIN: L668455MH2018PLC797510. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-12-11T09:08:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "ICICI Prudential Life Insurance Company Limited",
+    "insurer_aliases": [
+     "icici prudential",
+     "icici pru"
+    ],
+    "paid_on": "2026-12-11",
+    "premium_minor": 509795,
+    "renews_on": "2027-01-11",
+    "policy_last4": "5887",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-146",
+   "source": "neg_warranty",
+   "country": "AE",
+   "tags": [
+    "extended_warranty"
+   ],
+   "from": "Emax <orders@emax.com>",
+   "subject": "Your extended warranty plan is active",
+   "body": "Hi,\n\nYour 2-year extended warranty for MacBook Air M3 is active.\n\nPlan number: EW746426385\nPlan price: AED 568.50\nCovered until: 19 August 2029\n\nThis plan covers mechanical and electrical breakdown. Accidental damage is not covered.\n\nEmax\n",
+   "received_at": "2026-12-11T16:21:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-147",
+   "source": "neg_rental",
+   "country": "AE",
+   "tags": [
+    "car_rental",
+    "cdw"
+   ],
+   "from": "Hertz UAE <reservations@hertz.ae>",
+   "subject": "Your rental agreement",
+   "body": "Rental agreement: RA60375306\nVehicle: Toyota Corolla 1.6 XLI\nPick-up: 02 Dec 2026  Return: 28 Dec 2026\nRental charges: AED 539.00\nCollision Damage Waiver (CDW): AED 22.00 per day\nSuper CDW (zero excess): AED 72.00 per day\nSecurity deposit (card hold): AED 1,500.00\n\nThank you for renting with Hertz UAE.\n",
+   "received_at": "2026-12-19T11:13:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-148",
+   "source": "neg_kyc",
+   "country": "IN",
+   "tags": [
+    "kyc"
+   ],
+   "from": "Oriental Insurance <compliance@orientalinsurance.org.in>",
+   "subject": "Update your KYC details",
+   "body": "Dear Customer,\n\nAs per IRDAI guidelines, all policyholders must complete KYC. Please update your CKYC number, PAN and address proof by logging into the customer portal.\n\nPolicies without updated KYC may face delays in claim settlement and payouts.\n\nOriental Insurance\n",
+   "received_at": "2026-12-04T16:52:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-149",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "sms_style",
+    "very_short"
+   ],
+   "from": "Bajaj General <alerts@bajajgeneral.in>",
+   "subject": "Payment received",
+   "body": "Dear Customer, premium of INR 21,244.37 received for Policy No OG-27-4674-1770-42192248 on 11/12/2026. Thank you. Bajaj General\n",
+   "received_at": "2026-12-11T13:37:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Bajaj General Insurance Limited",
+    "insurer_aliases": [
+     "bajaj general",
+     "bajaj allianz"
+    ],
+    "paid_on": "2026-12-11",
+    "premium_minor": 2124437,
+    "policy_last4": "2248",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-150",
+   "source": "neg_network",
+   "country": "AE",
+   "tags": [
+    "network_update"
+   ],
+   "from": "Sukoon <network@sukoon.com>",
+   "subject": "Changes to our hospital network",
+   "body": "Dear Member,\n\nPlease note the following changes to our network effective 1 January 2027:\n\nAdded: Thumbay Hospital, King's College Hospital Dubai\nRemoved from cashless network: Mediclinic City Hospital\n\nPlanned treatments at removed hospitals can still be claimed on a reimbursement basis as per your policy terms. Check the full list in the app.\n\nSukoon\n",
+   "received_at": "2026-11-22T12:38:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-151",
+   "source": "policy_ended",
+   "country": "IN",
+   "tags": [
+    "life",
+    "surrendered"
+   ],
+   "from": "SBI Life <service@sbilife.co.in>",
+   "subject": "Policy 76539152 surrendered - payment details",
+   "body": "Dear Policyholder,\n\nWe have processed your request to surrender policy number 76539152.\n\nSurrender value: INR 82,462.81\nDate of payment: 01.12.2026\nMode: NEFT to your registered bank account ending 4389\n\nWith the payment of the surrender value, the policy stands terminated and no further benefits are payable under it. TDS, if applicable, has been deducted under Section 194DA.\n\nWe are sorry to see you go. If there is anything we could have done better, please let us know.\n\nThank you,\nSBI Life Customer Care\n\nSBI Life Insurance Company Limited. IRDAI Regn. No. 141. CIN: L668930MH2004PLC917218. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-12-01T19:04:00+05:30",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "SBI Life Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi life"
+    ],
+    "end_reason": "surrendered",
+    "policy_last4": "9152"
+   }
+  },
+  {
+   "id": "ins8-152",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "broker"
+   ],
+   "from": "InsuranceMarket.ae <noreply@insurancemarket.ae>",
+   "subject": "Payment received - booking confirmed",
+   "body": "Dear Fatima,\n\nPayment received! Thank you for buying your car insurance through InsuranceMarket.ae.\n\nInsurer: Liva Insurance\nPolicy number: P/01/2026/955341\nAmount paid: AED 2,064.22\nPayment date: Dec 5, 2026\nBooking ID: IM417609679\n\nYour policy has been issued by the insurer and the policy copy is attached. For any changes or claims, our relationship manager is happy to help.\n\nTeam InsuranceMarket.ae\n",
+   "received_at": "2026-12-05T08:02:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Liva Insurance",
+    "insurer_aliases": [
+     "liva"
+    ],
+    "policy_kind": "motor",
+    "paid_on": "2026-12-05",
+    "premium_minor": 206422,
+    "policy_last4": "5341",
+    "currency": "AED",
+    "kind_alt": "policy_issued"
+   }
+  },
+  {
+   "id": "ins8-153",
+   "source": "renewal_due",
+   "country": "AE",
+   "tags": [
+    "motor"
+   ],
+   "from": "ADNIC <motor.renewals@adnic.ae>",
+   "subject": "Motor Insurance Renewal - Policy DU762001561",
+   "body": "Dear DANIEL NAIR,\n\nYour motor insurance policy with ADNIC will expire on 04/01/2027. We are pleased to offer you the following renewal terms:\n\nPolicy No: DU762001561\nVehicle: 2020 Toyota Land Cruiser GXR\nPlate No: Abu Dhabi 5 93008\nCover: Comprehensive - Non-agency (premium garage) repair\nSum Insured: AED 226,000.00\nExpiry date: 04/01/2027\nRenewal premium (incl. 5% VAT): AED 1,751.84\n\nBenefits include roadside assistance, personal accident cover for driver and passengers, and Oman extension (on request).\n\nTo renew, reply to this email, call us, or renew online. A valid insurance policy is required for vehicle registration renewal and driving in the UAE. Renewal terms are valid until the expiry date and are subject to no claims being reported before renewal.\n\nWarm regards,\nTeam ADNIC\n\nCall us on 800 0074265 | WhatsApp +971 4 007 4265\nAbu Dhabi National Insurance Company PJSC\nP.O. Box 69326, Abu Dhabi, United Arab Emirates.\n",
+   "received_at": "2026-12-09T20:24:00+04:00",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "Abu Dhabi National Insurance Company PJSC",
+    "insurer_aliases": [
+     "adnic",
+     "abu dhabi national insurance"
+    ],
+    "policy_kind": "motor",
+    "renews_on": "2027-01-04",
+    "premium_minor": 175184,
+    "sum_insured_minor": 22600000,
+    "policy_last4": "1561",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-154",
+   "source": "neg_loan_emi",
+   "country": "IN",
+   "tags": [
+    "loan"
+   ],
+   "from": "HDFC Bank <alerts@hdfcbank.com>",
+   "subject": "Loan instalment reminder",
+   "body": "Dear Customer,\n\nYour EMI of ₹ 35,704.81 for Loan Account No. XXXXXXXX3562 is due on 05-Jan-2027. Please maintain sufficient balance in your account to avoid bounce charges of Rs. 590 (incl. GST).\n\nYour loan is covered by a credit protection insurance policy, details of which are available in your loan agreement.\n\nHDFC Bank\n",
+   "received_at": "2026-11-28T12:12:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-155",
+   "source": "policy_ended",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "cancelled",
+    "refund"
+   ],
+   "from": "Dubai Insurance <alerts@dubins.ae>",
+   "subject": "Cancellation confirmation",
+   "body": "Dear Reem,\n\nFurther to your request, we confirm that motor policy 21-58-074627-45 has been cancelled effective November 28, 2026 following the export of the vehicle.\n\nA pro-rata refund of AED 1,036.92 will be transferred to your account within 10 working days, after deduction of the policy fee.\n\nPlease note that the vehicle is no longer insured from the cancellation date.\n\nSincerely,\nPolicy Servicing Team\nDubai Insurance\n",
+   "received_at": "2026-11-28T20:24:00+04:00",
+   "expect": {
+    "kind": "policy_ended",
+    "insurer": "Dubai Insurance Company PSC",
+    "insurer_aliases": [
+     "dubai insurance"
+    ],
+    "policy_kind": "motor",
+    "end_reason": "cancelled",
+    "policy_last4": "2745"
+   }
+  },
+  {
+   "id": "ins8-156",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "new"
+   ],
+   "from": "ICICI Lombard <policy@icicilombard.com>",
+   "subject": "Your car insurance policy is here!",
+   "body": "Dear Mr./Ms. Iyer,\n\nCongratulations! Your car insurance policy is ready. Please find your policy schedule attached.\n\nPolicy Number: 4128/HPP/792407052/00/000\nPolicy Type: Comprehensive\nPolicy Period: 17/Dec/2026 till 16/Dec/2027\nVehicle: Tata Punch Accomplished (TN 14 KS 4869)\nInsured Declared Value (IDV): Rs 12,70,000.00\nTotal Premium Paid: Rs 28,698.43\nAdd-ons: Engine Protection, Return to Invoice\n\nKeep a digital copy of this policy in DigiLocker or mParivahan; it is valid proof of insurance under the Motor Vehicles Act.\n\nFor claims, call our 24x7 helpline or raise a claim in the app.\n\nRegards,\nCustomer Service\nICICI Lombard General Insurance Company Limited\n\nThis is an auto-generated mail. Please do not reply to this mail.\nICICI Lombard General Insurance Company Limited | IRDAI Registration No. 122 | CIN U668753DL2012PLC877135\nFor more details on risk factors, terms and conditions, please read the sales brochure carefully before concluding a sale.\n",
+   "received_at": "2026-12-15T18:42:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "ICICI Lombard General Insurance Company Limited",
+    "insurer_aliases": [
+     "icici lombard"
+    ],
+    "policy_kind": "motor",
+    "start_on": "2026-12-17",
+    "premium_minor": 2869843,
+    "policy_last4": "0000",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-157",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "new"
+   ],
+   "from": "Digit Insurance <policy@godigit.com>",
+   "subject": "Your car insurance policy is here!",
+   "body": "Dear Rahul Gupta,\n\nCongratulations! Your car insurance policy is ready. Please find your policy schedule attached.\n\nPolicy Number: D017729930\nPolicy Type: Own Damage + Third Party\nPolicy Period: 20-Dec-2026 till 19-Dec-2027\nVehicle: Maruti Suzuki Swift VXi (TN 29 UD 4961)\nIDV / Sum Insured: Rs 9,90,000.00\nTotal Premium Paid: Rs 9,790.93\nAdd-ons: Engine Protection, Roadside Assistance\n\nKeep a digital copy of this policy in DigiLocker or mParivahan; it is valid proof of insurance under the Motor Vehicles Act.\n\nFor claims, call our 24x7 helpline or raise a claim in the app.\n\nSincerely,\nPolicy Servicing Team\nDigit Insurance\n\nDisclaimer: This e-mail and any files transmitted with it are confidential and intended solely for the addressee. If you have received this e-mail in error please delete it.\nGo Digit General Insurance Limited, IRDAI Regn. No. 191.\n",
+   "received_at": "2026-12-19T10:57:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Go Digit General Insurance Limited",
+    "insurer_aliases": [
+     "digit",
+     "go digit"
+    ],
+    "policy_kind": "motor",
+    "start_on": "2026-12-20",
+    "premium_minor": 979093,
+    "sum_insured_minor": 99000000,
+    "policy_last4": "9930",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-158",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "motor",
+    "psu",
+    "gst_split",
+    "tax_invoice"
+   ],
+   "from": "New India Assurance <noreply@newindia.co.in>",
+   "subject": "Receipt for Policy No 777023485856846344",
+   "body": "PREMIUM RECEIPT CUM TAX INVOICE\n\nThe New India Assurance Co. Ltd.\nGSTIN: 27AAACT6437B1Z2\n\nReceipt No.: 15064839271655         Date: 27.11.2026\nPolicy No.: 777023485856846344\nInsured: DIVYA HEGDE\nProduct: Private Car Package Policy\n\nNet Premium              Rs. 23,658.00\nCGST @ 9%                Rs. 2,129.22\nSGST @ 9%                Rs. 2,129.22\nTotal Premium            Rs. 27,916.44\n\nReceived with thanks from DIVYA HEGDE the sum of Rupees as above by cheque towards premium for the above policy.\n\nThis is a computer generated receipt and does not require signature. Subject to realisation of payment.\n",
+   "received_at": "2026-11-27T09:06:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "The New India Assurance Co. Ltd.",
+    "insurer_aliases": [
+     "new india"
+    ],
+    "policy_kind": "motor",
+    "paid_on": "2026-11-27",
+    "premium_minor": 2791644,
+    "policy_last4": "6344",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-159",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "health",
+    "receipt"
+   ],
+   "from": "ACKO <receipts@acko.com>",
+   "subject": "Premium Receipt - Policy No. BCP356999H63306",
+   "body": "Dear Customer,\n\nThank you for your payment. We have received the premium towards your health insurance policy. Your receipt details are below.\n\nPREMIUM RECEIPT\nReceipt No. : R92646805071\nReceipt Date : 26-11-2026\nPolicy No. : BCP356999H63306\nProposer Name : Neha Verma\nAmount Received : Rs.17,195.01\nPayment Mode : Net Banking\nTransaction Ref. : 877874381801\n\nYour renewed policy document will be sent to you separately, usually within 24 hours. Please keep this receipt for your records and for claiming tax benefit under Section 80D.\n\nYours faithfully,\nFor Acko General Insurance Limited\nAuthorised Signatory\n\nThis is an auto-generated mail. Please do not reply to this mail.\nAcko General Insurance Limited | IRDAI Registration No. 178 | CIN U663827DL2015PLC407923\nFor more details on risk factors, terms and conditions, please read the sales brochure carefully before concluding a sale.\n",
+   "received_at": "2026-11-26T19:20:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Acko General Insurance Limited",
+    "insurer_aliases": [
+     "acko"
+    ],
+    "policy_kind": "health",
+    "paid_on": "2026-11-26",
+    "premium_minor": 1719501,
+    "policy_last4": "3306",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-160",
+   "source": "neg_shipping_insurance",
+   "country": "AE",
+   "tags": [
+    "courier",
+    "insurance_addon"
+   ],
+   "from": "Aramex <noreply@aramex.com>",
+   "subject": "Shipment 61745746194 booked",
+   "body": "Your shipment has been booked.\n\nWaybill: 61745746194\nDestination: Kochi, India\nShipping charges: AED 112.00\nShipment insurance: AED 6.00\nTotal: AED 118.00\n\nTrack your shipment on our website.\n",
+   "received_at": "2026-12-17T17:00:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-161",
+   "source": "policy_issued",
+   "country": "IN",
+   "tags": [
+    "health",
+    "renewed",
+    "old_new_numbers"
+   ],
+   "from": "Royal Sundaram <renewals@royalsundaram.in>",
+   "subject": "Policy renewed successfully",
+   "body": "Dear LAKSHMI HEGDE,\n\nYour health insurance policy has been renewed successfully. Thank you for continuing with us. Your renewed policy schedule is attached.\n\nPrevious Policy No.: 5309/27345230/00/864\nPolicy No.: 7532/91099667/61/804\nPeriod of Insurance: 18th December 2026 to 17th December 2027\nSum Insured: ₹5,00,000\nCumulative Bonus: ₹1,25,000\nPremium Paid (incl. GST): ₹51,342.85\n\nYour waiting periods continue from your first policy with us. Your existing health cards remain valid.\n\nYours faithfully,\nFor Royal Sundaram General Insurance Co. Limited\nAuthorised Signatory\n\nRoyal Sundaram General Insurance Co. Limited. IRDAI Reg. No. 108. CIN: U664547MH2008PLC490811. Registered office: Ahmedabad. Toll free: 1800 072 4428. Trade logo displayed above belongs to the respective owners and is used by the company under licence.\n",
+   "received_at": "2026-12-13T09:26:00+05:30",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Royal Sundaram General Insurance Co. Limited",
+    "insurer_aliases": [
+     "royal sundaram"
+    ],
+    "kind_alt": "premium_paid",
+    "policy_kind": "health",
+    "start_on": "2026-12-18",
+    "premium_minor": 5134285,
+    "sum_insured_minor": 50000000,
+    "policy_last4": "1804",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-162",
+   "source": "premium_paid",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "takaful",
+    "contribution"
+   ],
+   "from": "Methaq Takaful <customercare@methaq.ae>",
+   "subject": "Thank you for your contribution",
+   "body": "Assalamu Alaikum Rashid Haddad,\n\nWe acknowledge with thanks the receipt of your takaful contribution.\n\nReceipt number: RCT-20472495\nCertificate number: MTR-64381604\nPlan: Motor Takaful\nContribution received: AED 3,794.70\nDate received: 13 December 2026\nPayment method: Bank transfer\n\nYour contribution is managed in line with Shari'a principles under the Wakala model. Any surplus in the participants' fund may be distributed as decided by the Board and approved by the Shari'a Supervisory Board.\n\nJazakum Allahu khairan,\nMethaq Takaful\n\nDisclaimer: The information contained in this email is confidential and may be legally privileged. Methaq Takaful Insurance Company PSC, subject to the provisions of Federal Law No. (48) of 2023 Regulating Insurance Activities. Reg. No. 186.\n",
+   "received_at": "2026-12-15T10:09:00+04:00",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Methaq Takaful Insurance Company PSC",
+    "insurer_aliases": [
+     "methaq"
+    ],
+    "policy_kind": "motor",
+    "paid_on": "2026-12-13",
+    "premium_minor": 379470,
+    "policy_last4": "1604",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-163",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "grace"
+   ],
+   "from": "ICICI Prudential Life <customercare@iciciprulife.com>",
+   "subject": "Action needed: premium overdue",
+   "body": "Dear Revathi Pillai,\n\nWe have not yet received the premium of Rs.40,040.12 that was due on 7 November 2026 for policy number 4972287675.\n\nYour policy is currently in the grace period, which ends on 7 December 2026. Your life cover continues during the grace period. If the premium is not received by then, the policy will lapse and the benefits will stop.\n\nPay now using net banking, UPI, debit or credit card on our website. For help, call our customer service or visit your nearest branch.\n\nRegards,\nCustomer Service\nICICI Prudential Life Insurance Company Limited\n\nICICI Prudential Life Insurance Company Limited. IRDAI Regn. No. 142. CIN: L666272MH2000PLC598081. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-11-20T07:03:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "ICICI Prudential Life Insurance Company Limited",
+    "insurer_aliases": [
+     "icici prudential",
+     "icici pru"
+    ],
+    "renews_on": "2026-11-07",
+    "premium_minor": 4004012,
+    "policy_last4": "7675",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-164",
+   "source": "neg_otp",
+   "country": "IN",
+   "tags": [
+    "otp",
+    "very_short"
+   ],
+   "from": "SBI General <otp@sbigeneral.in>",
+   "subject": "Verification code",
+   "body": "043064 is your OTP to log in to your SBI General account. Valid for 10 minutes. Do not share this OTP with anyone. SBI General never asks for your OTP.\n",
+   "received_at": "2026-11-24T11:36:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-165",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "life",
+    "lapse_revival"
+   ],
+   "from": "SBI Life <no-reply@sbilife.co.in>",
+   "subject": "Important: Policy status changed to Lapsed",
+   "body": "Dear Mr./Ms. Varghese,\n\nWe regret to inform you that your policy SBI Life Smart Platina Assure, policy number C101238191, has lapsed as the premium of ₹ 15,486.84 due on 16.06.2026 was not received within the grace period.\n\nWhile the policy is lapsed, the life cover is not in force.\n\nGood news: you can revive your policy within five years from the date of the first unpaid premium by paying all outstanding premiums with interest, subject to our underwriting rules. You may need to submit a declaration of good health.\n\nTo revive, visit our website or contact your nearest branch.\n\nWarm regards,\nTeam SBI Life\n\nSBI Life Insurance Company Limited. IRDAI Regn. No. 144. CIN: L667867MH2010PLC130438. Insurance is the subject matter of solicitation. For more details on risk factors, terms and conditions please read the sales brochure carefully before concluding the sale. Tax benefits are subject to changes in tax laws.\n",
+   "received_at": "2026-12-10T10:01:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "SBI Life Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi life"
+    ],
+    "kind_alt": "policy_ended",
+    "policy_last4": "8191"
+   }
+  },
+  {
+   "id": "ins8-166",
+   "source": "neg_shipping_insurance",
+   "country": "AE",
+   "tags": [
+    "courier",
+    "insurance_addon"
+   ],
+   "from": "Aramex <noreply@aramex.com>",
+   "subject": "Shipment 95845788696 booked",
+   "body": "Your shipment has been booked.\n\nWaybill: 95845788696\nDestination: Kochi, India\nShipping charges: AED 290.00\nShipment insurance: AED 23.00\nTotal: AED 313.00\n\nTrack your shipment on our website.\n",
+   "received_at": "2026-12-20T16:13:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-167",
+   "source": "claim_update",
+   "country": "AE",
+   "tags": [
+    "health",
+    "submitted",
+    "sms_style"
+   ],
+   "from": "Daman <notifications@damanhealth.ae>",
+   "subject": "Claim received",
+   "body": "Dear Member, your claim no. 903219583 for AED 215.06 under policy AE652569803 has been received and is under process. Daman\n",
+   "received_at": "2026-11-21T20:53:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "National Health Insurance Company - Daman PJSC",
+    "insurer_aliases": [
+     "daman",
+     "national health insurance"
+    ],
+    "claim_status": "submitted",
+    "claim_amount_minor": 21506,
+    "policy_last4": "9803",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-168",
+   "source": "claim_update",
+   "country": "IN",
+   "tags": [
+    "health",
+    "info_requested",
+    "tpa"
+   ],
+   "from": "Claims <claims@paramounttpa.com>",
+   "subject": "Query on your claim",
+   "body": "Dear Sanjay Gupta,\n\nSub: Requirement of documents - Claim No. 773625212\n\nWe acknowledge receipt of your claim for Rs. 97,383.94 under Policy No. VPC8384855192. To process the claim further, we need the following documents:\n\n1. Indoor case papers\n2. Original discharge summary\n3. Investigation reports\n\nPlease upload the documents on our portal or send them to the address below within 15 days. If the documents are not received, we will send reminders, and the claim may be closed as per the policy terms.\n\nRegards,\nClaims Department\nParamount Health Services & Insurance TPA Pvt. Ltd. (on behalf of SBI General Insurance Company Limited)\n",
+   "received_at": "2026-12-09T11:28:00+05:30",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "SBI General Insurance Company Limited",
+    "insurer_aliases": [
+     "sbi general"
+    ],
+    "claim_status": "info_requested",
+    "claim_amount_minor": 9738394,
+    "policy_last4": "5192",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-169",
+   "source": "neg_group_enrolment",
+   "country": "IN",
+   "tags": [
+    "employer",
+    "group_policy"
+   ],
+   "from": "HR Team <hr@northwind-tech.example>",
+   "subject": "Open enrolment: group medical insurance 2027",
+   "body": "Hi team,\n\nOpen enrolment for our group medical insurance for 2027 is now live until 31 December 2026. You can add your spouse and children, and choose a top-up of Rs 5 lakh at your own cost.\n\nNew health cards will be issued in the first week of January.\n\nThanks,\nPeople Team\n",
+   "received_at": "2026-12-18T14:37:00+05:30",
+   "expect": null
+  },
+  {
+   "id": "ins8-170",
+   "source": "renewal_due",
+   "country": "IN",
+   "tags": [
+    "health",
+    "psu",
+    "legal_letter"
+   ],
+   "from": "New India Assurance <do@newindia.co.in>",
+   "subject": "Renewal Notice - Mediclaim Policy No 854902345177204530",
+   "body": "THE NEW INDIA ASSURANCE CO. LTD.\n(A Government of India Undertaking)\nDivisional Office 3, Coimbatore\n\nRENEWAL NOTICE\n\nTo,\nAnjali Pillai\nHyderabad\n\nPolicy No: 854902345177204530\nProduct: Family Medicare Policy\nPeriod of Insurance: 07/01/2026 to 06/01/2027\nSum Insured: Rs. 3,00,000/-\nPremium payable for renewal: Rs. 16,343.51 (inclusive of GST)\n\nDear Sir/Madam,\nYour above health insurance policy expires on 06/01/2027. Please renew on or before the expiry date to enjoy continuity benefits. Renewal can be done online through our customer portal or at the issuing office. Please quote the policy number in all correspondence.\n\nDivisional Manager\n\nNote: This is a computer generated notice. Premium is subject to change if there is any change in age band or sum insured.\n",
+   "received_at": "2026-12-08T09:46:00+05:30",
+   "expect": {
+    "kind": "renewal_due",
+    "insurer": "The New India Assurance Co. Ltd.",
+    "insurer_aliases": [
+     "new india"
+    ],
+    "policy_kind": "health",
+    "renews_on": "2027-01-06",
+    "premium_minor": 1634351,
+    "sum_insured_minor": 30000000,
+    "policy_last4": "4530",
+    "currency": "INR"
+   }
+  },
+  {
+   "id": "ins8-171",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "home",
+    "new"
+   ],
+   "from": "Tokio Marine <customercare@tokiomarine.ae>",
+   "subject": "Home insurance certificate 64-36-418244-61",
+   "body": "Dear Customer,\n\nYour home insurance is now active. Here's a summary of your cover:\n\nPolicy no.            64-36-418244-61\nCover type            Home contents\nAddress               Unit 142, Al Reem Island, Abu Dhabi\nCover starts          Dec 23, 2026\nCover ends            Dec 22, 2027\nContents sum insured  AED 340,000\nPersonal belongings   AED 10,000\nPremium paid          AED 1,514.48 (incl. VAT)\n\nYour certificate of insurance is attached. Please keep receipts of valuable items; they help us settle claims faster.\n\nYours faithfully,\nFor Tokio Marine & Nichido Fire Insurance Co. Ltd (UAE Branch)\nAuthorised Signatory\n\nCall us on 800 2221413 | WhatsApp +971 4 222 1413\nTokio Marine & Nichido Fire Insurance Co. Ltd (UAE Branch)\nP.O. Box 50164, Dubai, United Arab Emirates.\n",
+   "received_at": "2026-12-18T09:31:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Tokio Marine & Nichido Fire Insurance Co. Ltd (UAE Branch)",
+    "insurer_aliases": [
+     "tokio marine"
+    ],
+    "policy_kind": "home",
+    "start_on": "2026-12-23",
+    "premium_minor": 151448,
+    "sum_insured_minor": 34000000,
+    "policy_last4": "4461",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-172",
+   "source": "neg_survey",
+   "country": "AE",
+   "tags": [
+    "survey",
+    "claim_word"
+   ],
+   "from": "Watania Takaful <feedback@watania.ae>",
+   "subject": "How was your claim experience?",
+   "body": "Dear Customer,\n\nYour claim 426079707 was closed recently. We'd love to know how we did.\n\nOn a scale of 0 to 10, how likely are you to recommend Watania Takaful to friends and family?\n\nIt takes less than a minute. Thank you for helping us improve.\n\nWatania Takaful Customer Experience\n",
+   "received_at": "2026-11-29T12:08:00+04:00",
+   "expect": null
+  },
+  {
+   "id": "ins8-173",
+   "source": "policy_issued",
+   "country": "AE",
+   "tags": [
+    "motor",
+    "schedule",
+    "vat_total",
+    "renewed"
+   ],
+   "from": "ADNIC <motor@adnic.ae>",
+   "subject": "Policy schedule - 64-41-461193-93",
+   "body": "Dear Mr./Ms. Hashimi,\n\nYour motor policy has been renewed successfully. Please find your policy schedule below and the documents attached.\n\nMOTOR POLICY SCHEDULE\nRenewed policy number: 64-41-461193-93\nInsured: Priya Al Hashimi\nPeriod of insurance: From 13 Dec 2026 To 12 Dec 2027 (both days inclusive)\nVehicle: 2020 Toyota Corolla 1.6 XLI, Chassis No. N5505376973734462\nPlate: Abu Dhabi 7 19451\nCover: Comprehensive (Non-agency)\nSum insured: AED 95,000.00\nExcess: AED 500\nPremium: AED 4,325.00\nVAT 5%: AED 216.25\nTotal premium: AED 4,541.25\n\nYour policy details have been sent electronically to the traffic authority.\n\nThank you,\nADNIC Customer Care\n\nAbu Dhabi National Insurance Company PJSC is licensed by the Central Bank of the UAE, Registration No. 190. P.O. Box 64975, Dubai. This is a system generated e-mail; please do not reply.\n",
+   "received_at": "2026-12-11T22:44:00+04:00",
+   "expect": {
+    "kind": "policy_issued",
+    "insurer": "Abu Dhabi National Insurance Company PJSC",
+    "insurer_aliases": [
+     "adnic",
+     "abu dhabi national insurance"
+    ],
+    "kind_alt": "premium_paid",
+    "policy_kind": "motor",
+    "start_on": "2026-12-13",
+    "premium_minor": 454125,
+    "sum_insured_minor": 9500000,
+    "policy_last4": "9393",
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-174",
+   "source": "claim_update",
+   "country": "AE",
+   "tags": [
+    "health",
+    "tpa",
+    "paid",
+    "no_policy_number"
+   ],
+   "from": "MedNet UAE <claims@mednet-uae.com>",
+   "subject": "Reimbursement claim update",
+   "body": "Dear Customer,\n\nYour reimbursement claim has been processed.\n\nClaim reference: 584323725\nMember ID: 255-018-824190004-96\nInsurer: Dubai Insurance Company PSC\nProvider: Aster Clinic\nDate of treatment: Nov 14, 2026\nAmount claimed: AED 4,175.01\nAmount approved: AED 3,386.19\nPayment status: Paid by bank transfer to IBAN ending 3330\n\nThe difference relates to co-insurance (20%) and items not covered under your table of benefits. The payment may take 2 to 3 working days to reach your account.\n\nRegards,\nClaims Team, MedNet UAE\nOn behalf of Dubai Insurance\n",
+   "received_at": "2026-12-09T19:46:00+04:00",
+   "expect": {
+    "kind": "claim_update",
+    "insurer": "Dubai Insurance Company PSC",
+    "insurer_aliases": [
+     "dubai insurance"
+    ],
+    "claim_status": "paid",
+    "claim_amount_minor": 338619,
+    "currency": "AED"
+   }
+  },
+  {
+   "id": "ins8-175",
+   "source": "premium_paid",
+   "country": "IN",
+   "tags": [
+    "health",
+    "receipt"
+   ],
+   "from": "Aditya Birla Health Insurance <receipts@adityabirlacapital.com>",
+   "subject": "Payment received - thank you",
+   "body": "Hi Nandini,\n\nThank you for your payment. We have received the premium towards your health insurance policy. Your receipt details are below.\n\nPREMIUM RECEIPT\nReceipt No.            - R74557119277\nReceipt Date           - 27-11-2026\nPolicy No.             - PCP2943897822\nProposer Name          - Nandini Chandran\nAmount Received        - Rs. 39,492.09\nPayment Mode           - Auto debit (e-Mandate)\nTransaction Ref.       - 697910847871\n\nYour renewed policy document will be sent to you separately. Please keep this receipt for your records and for claiming tax benefit under Section 80D.\n\nSincerely,\nPolicy Servicing Team\nAditya Birla Health Insurance\n\nThis is an auto-generated mail. Please do not reply to this mail.\nAditya Birla Health Insurance Co. Limited | IRDAI Registration No. 139 | CIN U669402DL2016PLC533583\nFor more details on risk factors, terms and conditions, please read the sales brochure carefully before concluding a sale.\n",
+   "received_at": "2026-11-29T09:35:00+05:30",
+   "expect": {
+    "kind": "premium_paid",
+    "insurer": "Aditya Birla Health Insurance Co. Limited",
+    "insurer_aliases": [
+     "aditya birla"
+    ],
+    "policy_kind": "health",
+    "paid_on": "2026-11-27",
+    "premium_minor": 3949209,
+    "policy_last4": "7822",
+    "currency": "INR"
+   }
+  }
+ ]
+}
