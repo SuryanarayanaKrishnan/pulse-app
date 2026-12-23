@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
+
+import '../../capture/shortcut_links.dart' show urlOpenerProvider;
 
 /// Links every subscription screen must carry (#652, #656).
 ///
@@ -76,16 +77,19 @@ final appPackageNameProvider = FutureProvider<String?>((ref) async {
   }
 });
 
-/// Opens a link outside the app (the store, the privacy policy). Returns
-/// false when nothing could open it. Tests override this.
+/// Opens a link outside the app (the store, the privacy policy) in the
+/// browser or the store app. Returns false when nothing could open it.
+/// Goes through the app's one link opener, which the privacy screen's
+/// "Links you open" flow already lists. Tests override this.
 typedef BillingLinkOpener = Future<bool> Function(Uri uri);
 
-final billingLinkOpenerProvider = Provider<BillingLinkOpener>(
-  (ref) => (uri) async {
+final billingLinkOpenerProvider = Provider<BillingLinkOpener>((ref) {
+  final open = ref.watch(urlOpenerProvider);
+  return (uri) async {
     try {
-      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+      return await open(uri);
     } catch (_) {
       return false;
     }
-  },
-);
+  };
+});
