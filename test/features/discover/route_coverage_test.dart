@@ -38,7 +38,9 @@ const _exempt = <String, String>{
   Routes.backupSetup: 'a step of Backup',
   Routes.restore: 'from Backup ("restore" finds it)',
   Routes.plusBilling: 'a step of Pulse Plus',
-  Routes.tour: 'Help and about > Replay the tour ("tour" finds it)',
+  Routes.tour: 'old link, plays the intro film',
+  Routes.filmIntro: 'Help and about > Watch the intro ("intro" finds it)',
+  Routes.filmPlus: 'Help and about > What Plus adds, and the paywall',
   Routes.family: 'old link, opens Household',
   '/settings/:section': 'Settings menus; each row on them is its own entry',
   // One item's page: reached from its list.

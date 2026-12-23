@@ -65,7 +65,7 @@ import '../../features/splits/splits_screen.dart';
 import '../../features/wealth/document_screens.dart';
 import '../../features/wealth/fund_screens.dart';
 import '../../features/wealth/jewellery_screens.dart';
-import '../../features/tour/tour_screen.dart';
+import '../../features/film/film_routes.dart';
 import '../../features/transactions/activity_screen.dart';
 import '../analytics/analytics.dart';
 import '../env/env.dart';
@@ -130,8 +130,16 @@ abstract class Routes {
   static const household = '/household';
   static const restore = '/restore';
 
-  /// Replay of the first-launch tour (Settings).
+  /// Replay of the first-launch tour (Settings). Plays the intro film.
   static const tour = '/tour';
+
+  /// The intro film, full screen (#676). `?from=<FilmSource>` says where it
+  /// was opened, for the end button and opt-in analytics.
+  static const filmIntro = '/film/intro';
+
+  /// The Pulse Plus film, full screen (#675, #676). `?from=paywall` ends on
+  /// "Back to Plus".
+  static const filmPlus = '/film/plus';
 
   /// In the demo: the step that makes the app the person's own.
   /// `?for=<DemoAction key>` names the feature that was tapped.
@@ -184,6 +192,9 @@ GoRouter buildRouter({
     redirect: (context, state) {
       // Custom-scheme deep link: pulse://ingest?amount=..&merchant=..&card=..
       if (state.uri.scheme == Env.urlScheme) {
+        // A link opened the app: the Welcome page leaves the film to the
+        // person instead of starting it (#676).
+        session.noteOpenedByLink();
         final u = state.uri;
         if (u.host == 'which-card' || u.path == '/which-card') {
           // pulse://which-card?merchant=Carrefour&amount=120&channel=card
@@ -237,7 +248,10 @@ GoRouter buildRouter({
       if (session.demo) {
         // A new install meets the welcome page first, then the demo.
         if (!session.welcomed) {
-          return loc == Routes.welcome ? null : Routes.welcome;
+          // The films open from the Welcome page and come back to it.
+          return loc == Routes.welcome || isFilmRoute(loc)
+              ? null
+              : Routes.welcome;
         }
         if ({
           Routes.welcome,
@@ -488,7 +502,33 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.tour,
         name: 'tour',
-        builder: (c, s) => TourScreen(onFinished: (_) => c.pop()),
+        // The tour is the intro film now (#676); the old address still works.
+        pageBuilder: (c, s) => fade(
+          s,
+          const FilmRouteScreen(film: FilmKind.intro, source: FilmSource.tour),
+        ),
+      ),
+      GoRoute(
+        path: Routes.filmIntro,
+        name: 'film-intro',
+        pageBuilder: (c, s) => fade(
+          s,
+          FilmRouteScreen(
+            film: FilmKind.intro,
+            source: FilmSource.parse(s.uri.queryParameters['from']),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.filmPlus,
+        name: 'film-plus',
+        pageBuilder: (c, s) => fade(
+          s,
+          FilmRouteScreen(
+            film: FilmKind.plus,
+            source: FilmSource.parse(s.uri.queryParameters['from']),
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.budgetSetup,
