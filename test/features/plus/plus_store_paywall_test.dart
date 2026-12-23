@@ -53,14 +53,14 @@ void main() {
     test('no per-month line without a store number or currency', () {
       expect(
         perMonthLabel(
-          const PlusOffer('pulse_plus_yearly', 'Yearly', 0, 'year'),
+          const PlusOffer('pulse_pro_yearly', 'Yearly', 0, 'year'),
         ),
         isNull,
       );
       expect(
         perMonthLabel(
           const PlusOffer(
-            'pulse_plus_yearly',
+            'pulse_pro_yearly',
             'Yearly',
             0,
             'year',
@@ -140,7 +140,7 @@ void main() {
           packageName: 'com.example.app',
           productId: PlusProducts.yearly,
         ).toString(),
-        'https://play.google.com/store/account/subscriptions?package=com.example.app&sku=pulse_plus_yearly',
+        'https://play.google.com/store/account/subscriptions?package=com.example.app&sku=pulse_pro_yearly',
       );
       expect(
         manageSubscriptionUri(platform: TargetPlatform.android).toString(),
@@ -244,15 +244,15 @@ void main() {
           expect(find.textContaining('AED 149 /'), findsNothing);
           expect(find.textContaining('Friends and family'), findsNothing);
           final y = tester.getTopLeft(
-            find.byKey(const Key('store_offer_pulse_plus_yearly')),
+            find.byKey(const Key('store_offer_pulse_pro_yearly')),
           );
           final m = tester.getTopLeft(
-            find.byKey(const Key('store_offer_pulse_plus_monthly')),
+            find.byKey(const Key('store_offer_pulse_pro_monthly')),
           );
           expect(y.dy, lessThan(m.dy));
           expect(
             tester.getSemantics(
-              find.byKey(const Key('store_offer_pulse_plus_yearly')),
+              find.byKey(const Key('store_offer_pulse_pro_yearly')),
             ),
             matchesSemantics(
               isButton: true,
@@ -278,7 +278,7 @@ void main() {
         expect(find.text('₹129.00'), findsOneWidget);
         expect(find.text('₹83.25 a month'), findsOneWidget);
         expect(find.text('Save 35% on monthly'), findsOneWidget);
-        await h.tapKey('store_offer_pulse_plus_monthly');
+        await h.tapKey('store_offer_pulse_pro_monthly');
         await h.tapKey('store_continue');
         expect(h.service.bought.single.id, PlusProducts.monthly);
       });
@@ -320,7 +320,7 @@ void main() {
       });
       await withStore(tester, (h) async {
         expect(
-          find.byKey(const Key('store_offer_note_pulse_plus_yearly')),
+          find.byKey(const Key('store_offer_note_pulse_pro_yearly')),
           findsNothing,
         );
         expect(find.textContaining('Free for 7'), findsNothing);
@@ -592,8 +592,8 @@ void main() {
           'store_restore',
           'store_privacy',
           'store_terms',
-          'store_offer_pulse_plus_yearly',
-          'store_offer_pulse_plus_monthly',
+          'store_offer_pulse_pro_yearly',
+          'store_offer_pulse_pro_monthly',
         ]) {
           final f = find.byKey(Key(k));
           await tester.ensureVisible(f);
@@ -640,7 +640,7 @@ void main() {
           await h.tapKey('store_manage');
           expect(
             h.opened.single.toString(),
-            'https://play.google.com/store/account/subscriptions?package=com.example.app&sku=pulse_plus_monthly',
+            'https://play.google.com/store/account/subscriptions?package=com.example.app&sku=pulse_pro_monthly',
           );
         },
       );

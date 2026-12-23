@@ -168,7 +168,7 @@ void main() {
   group('docs/BILLING.md', () {
     test('names exactly the product ids in products.dart', () {
       final doc = File(runbookPath).readAsStringSync();
-      final named = RegExp(r'`(pulse_plus_[a-z0-9_]+)`')
+      final named = RegExp(r'`(pulse_pro_[a-z0-9_]+)`')
           .allMatches(doc)
           .map((m) => m.group(1)!)
           .toSet();

@@ -187,7 +187,7 @@ void main() {
       final good = sig(_sig('valid_yearly'));
       final text = _json('valid_yearly');
       for (final tampered in [
-        text.replaceFirst('pulse_plus_yearly', 'pulse_plus_monthly'),
+        text.replaceFirst('pulse_pro_yearly', 'pulse_pro_monthly'),
         text.replaceFirst('"autoRenewing":true', '"autoRenewing":false'),
         '$text ',
         text.replaceFirst('{', '{ '),
@@ -297,7 +297,7 @@ void main() {
         VerifyRejection.badSignature,
       );
       final monthly = _json('valid_yearly')
-          .replaceFirst('pulse_plus_yearly', 'pulse_plus_monthly');
+          .replaceFirst('pulse_pro_yearly', 'pulse_pro_monthly');
       expect(
         _play(monthly, _sig('valid_yearly')).rejection,
         VerifyRejection.badSignature,

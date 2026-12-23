@@ -141,9 +141,9 @@ class StorePurchaseVerifier implements PurchaseVerifier {
         debugPrint(
           _playKeyText.trim().isEmpty
               ? 'Billing: no PLAY_LICENSE_PUBLIC_KEY in this build; '
-                    'Google Play purchases will not unlock Plus.'
+                    'Google Play purchases will not unlock Pro.'
               : 'Billing: PLAY_LICENSE_PUBLIC_KEY is not a valid RSA key; '
-                    'Google Play purchases will not unlock Plus.',
+                    'Google Play purchases will not unlock Pro.',
         );
       }
     }

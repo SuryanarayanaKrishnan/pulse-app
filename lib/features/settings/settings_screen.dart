@@ -164,7 +164,7 @@ class SettingsScreen extends ConsumerWidget {
                   Icons.workspace_premium_outlined,
                   color: c.warning,
                 ),
-                title: 'Pulse Plus',
+                title: 'Pulse Pro',
                 subtitle: ref.watch(billingModeProvider) == BillingMode.store
                     ? plusStatusLine(ref.watch(entitlementProvider))
                     : ref.watch(entitlementProvider).isPlus

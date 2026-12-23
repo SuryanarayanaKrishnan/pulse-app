@@ -147,12 +147,12 @@ const pulseFeatures = <PulseFeature>[
   ),
   PulseFeature(
     id: 'plus',
-    title: 'Pulse Plus',
+    title: 'Pulse Pro',
     subtitle: 'Niche card intel and Ask Pulse',
     icon: Icons.workspace_premium_outlined,
     route: Routes.plus,
     group: 'Settings',
-    keywords: ['premium', 'upgrade', 'subscription', 'paid'],
+    keywords: ['premium', 'upgrade', 'subscription', 'paid', 'pro', 'plus'],
   ),
   PulseFeature(
     id: 'recurring',

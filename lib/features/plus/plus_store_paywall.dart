@@ -81,8 +81,8 @@ List<PlusOffer> orderedStoreOffers(List<PlusOffer> offers) => [
 /// "Plus · ends 3 Jan" or "Free".
 String plusStatusLine(Entitlement e) {
   if (!e.isPlus) return 'Free';
-  if (e.inGracePeriod) return 'Plus · payment problem';
-  final lead = e.inTrial ? 'Plus trial' : 'Plus';
+  if (e.inGracePeriod) return 'Pro · payment problem';
+  final lead = e.inTrial ? 'Pro trial' : 'Pro';
   final d = e.expiresAt;
   if (d == null) return lead;
   final day = DateFormat('d MMM').format(d.toLocal());
@@ -105,10 +105,10 @@ class PlusStorePaywall extends ConsumerStatefulWidget {
   final String? feature;
 
   static const pendingText =
-      'Waiting for approval. Plus turns on as soon as it goes through.';
+      'Waiting for approval. Pro turns on as soon as it goes through.';
   static const graceText =
-      "There's a problem with your payment. Plus stays on while the store retries.";
-  static const restoredText = 'Plus restored';
+      "There's a problem with your payment. Pro stays on while the store retries.";
+  static const restoredText = 'Pro restored';
   static const nothingToRestoreText = 'Nothing to restore on this account';
   static const failedFallback =
       "That didn't go through. Try again in a moment.";
@@ -117,7 +117,7 @@ class PlusStorePaywall extends ConsumerStatefulWidget {
       "Couldn't reach ${p == TargetPlatform.iOS || p == TargetPlatform.macOS ? 'the App Store' : 'Google Play'}. Try again.";
 
   static String offersEmptyText(TargetPlatform p) =>
-      "Plus isn't available from ${p == TargetPlatform.iOS || p == TargetPlatform.macOS ? 'the App Store' : 'Google Play'} right now. Try again later.";
+      "Pro isn't available from ${p == TargetPlatform.iOS || p == TargetPlatform.macOS ? 'the App Store' : 'Google Play'} right now. Try again later.";
 
   static String renewalText(TargetPlatform p) =>
       'Renews automatically at the price shown until you cancel in your '
@@ -287,7 +287,7 @@ class _PlusStorePaywallState extends ConsumerState<PlusStorePaywall> {
               _PlanDetails(e, onUpdatePayment: () => _manage(e)),
             ],
             const SizedBox(height: Space.xl),
-            Text('Plus adds', style: context.tt.titleMedium),
+            Text('Pro adds', style: context.tt.titleMedium),
             const SizedBox(height: Space.sm),
             CoachTarget(
               id: 'perks',
@@ -457,7 +457,7 @@ class _Pitch extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'PULSE PLUS',
+          'PULSE PRO',
           style: context.tt.labelMedium!.copyWith(
             color: c.accent,
             fontWeight: FontWeight.w600,
@@ -468,7 +468,7 @@ class _Pitch extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            isPlus ? 'You have Plus' : 'The detail that saves you money',
+            isPlus ? 'You have Pro' : 'The detail that saves you money',
             style: context.tt.headlineMedium,
           ),
         ),
@@ -476,7 +476,7 @@ class _Pitch extends StatelessWidget {
         Text(
           from == null
               ? 'Budgeting, card tracking and the everyday card advice stay free.'
-              : '${from.label} is part of Plus. Budgeting, card tracking and everyday card advice stay free.',
+              : '${from.label} is part of Pro. Budgeting, card tracking and everyday card advice stay free.',
           style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
         ),
       ],
@@ -548,7 +548,7 @@ class _PlanDetails extends StatelessWidget {
             if (end != null && !e.willRenew && !e.inTrial)
               ListRow(
                 key: const Key('store_cancelled'),
-                title: 'Plus stays on until then',
+                title: 'Pro stays on until then',
                 subtitle:
                     'It won\'t renew. You can turn renewal back on in '
                     'Manage subscription.',

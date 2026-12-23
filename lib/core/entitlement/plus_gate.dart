@@ -39,7 +39,7 @@ class PlusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Text(
-        'PLUS',
+        'PRO',
         style: context.tt.labelSmall!.copyWith(
           color: c.accent,
           fontWeight: FontWeight.w700,

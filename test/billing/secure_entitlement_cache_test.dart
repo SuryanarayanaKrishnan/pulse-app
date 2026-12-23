@@ -87,6 +87,16 @@ void main() {
       expect(back.inGracePeriod, isFalse);
     });
 
+    test('a cache written before the plan was renamed Pro still reads '
+        '(#709)', () async {
+      await cache.write(yearly);
+      final old = stored()..['productId'] = 'pulse_plus_yearly';
+      seed({key: jsonEncode(old)});
+      final back = (await cache.read())!;
+      expect(back.productId, PlusProducts.yearly);
+      expect(usableEntitlement(back, verified)?.isPlus, isTrue);
+    });
+
     test('Play, no expiry and the billing grace flag round trip', () async {
       await cache.write(
         CachedEntitlement(

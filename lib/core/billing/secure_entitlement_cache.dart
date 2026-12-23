@@ -55,7 +55,7 @@ class SecureEntitlementCache implements EntitlementCache {
     try {
       return decode(await _storage.read(key: storageKey));
     } catch (e) {
-      debugPrint('Plus cache not readable: $e');
+      debugPrint('Pro cache not readable: $e');
       return null;
     }
   }
@@ -67,7 +67,7 @@ class SecureEntitlementCache implements EntitlementCache {
     try {
       await _storage.write(key: storageKey, value: encode(value));
     } catch (e) {
-      debugPrint('Plus cache not saved: $e');
+      debugPrint('Pro cache not saved: $e');
     }
   }
 
@@ -76,7 +76,7 @@ class SecureEntitlementCache implements EntitlementCache {
     try {
       await _storage.delete(key: storageKey);
     } catch (e) {
-      debugPrint('Plus cache not cleared: $e');
+      debugPrint('Pro cache not cleared: $e');
     }
   }
 
@@ -102,8 +102,10 @@ class SecureEntitlementCache implements EntitlementCache {
       final j = jsonDecode(raw);
       if (j is! Map<String, dynamic>) return null;
       if (j['v'] != formatVersion) return null;
-      final productId = j['productId'];
-      if (productId is! String || productId.isEmpty) return null;
+      final rawId = j['productId'];
+      if (rawId is! String || rawId.isEmpty) return null;
+      // The plan was called Plus before it became Pro (#709).
+      final productId = legacyProductIds[rawId] ?? rawId;
       final sourceName = j['source'];
       final source = EntitlementSource.values
           .where((s) => s.name == sourceName)
@@ -141,6 +143,13 @@ class SecureEntitlementCache implements EntitlementCache {
     }
   }
 }
+
+/// Store ids from before the plan was renamed Pro (#709), mapped to today's.
+/// No store build sold them, but a cache written by a test build still reads.
+const legacyProductIds = {
+  'pulse_plus_yearly': PlusProducts.yearly,
+  'pulse_plus_monthly': PlusProducts.monthly,
+};
 
 /// How long one paid period of [productId] can be, generously rounded up
 /// (a month is at most 31 days, a year at most 366).

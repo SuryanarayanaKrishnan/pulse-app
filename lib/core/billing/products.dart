@@ -11,15 +11,15 @@
 /// the yearly product; the app shows it only when the store says the person
 /// is eligible.
 abstract final class PlusProducts {
-  static const yearly = 'pulse_plus_yearly';
-  static const monthly = 'pulse_plus_monthly';
+  static const yearly = 'pulse_pro_yearly';
+  static const monthly = 'pulse_pro_monthly';
 
   /// Display order on the paywall: yearly first.
   static const ordered = [yearly, monthly];
   static const all = {yearly, monthly};
 
   /// iOS subscription group reference name (not shown to people).
-  static const appleGroup = 'Pulse Plus';
+  static const appleGroup = 'Pulse Pro';
 
   /// 'month' or 'year'. Throws for an id that isn't a Plus product, so a
   /// typo or a store product we don't sell can never pass as yearly.
@@ -29,7 +29,7 @@ abstract final class PlusProducts {
     _ => throw ArgumentError.value(
       productId,
       'productId',
-      'Not a Plus product',
+      'Not a Pro product',
     ),
   };
 
@@ -40,7 +40,7 @@ abstract final class PlusProducts {
     _ => throw ArgumentError.value(
       productId,
       'productId',
-      'Not a Plus product',
+      'Not a Pro product',
     ),
   };
 }

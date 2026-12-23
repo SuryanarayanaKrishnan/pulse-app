@@ -256,8 +256,8 @@ import StoreKitTest
   .enabled(if: ProcessInfo.processInfo.environment["PULSE_STOREKIT_TESTS"] == "1")
 )
 struct StoreKitBillingTests {
-  static let yearly = "pulse_plus_yearly"
-  static let monthly = "pulse_plus_monthly"
+  static let yearly = "pulse_pro_yearly"
+  static let monthly = "pulse_pro_monthly"
 
   /// The configuration, from PULSE_STOREKIT_FILE or next to this source.
   static func configURL() -> URL {

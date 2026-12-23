@@ -92,7 +92,7 @@
       "localizations" : [
 
       ],
-      "name" : "Pulse Plus",
+      "name" : "Pulse Pro",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -112,14 +112,14 @@
           },
           "localizations" : [
             {
-              "description" : "Pulse Plus for a year. PLACEHOLDER test price, not the real price.",
-              "displayName" : "Pulse Plus Yearly",
+              "description" : "Pulse Pro for a year. PLACEHOLDER test price, not the real price.",
+              "displayName" : "Pulse Pro Yearly",
               "locale" : "en_US"
             }
           ],
-          "productID" : "pulse_plus_yearly",
+          "productID" : "pulse_pro_yearly",
           "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "Pulse Plus Yearly (PLACEHOLDER price)",
+          "referenceName" : "Pulse Pro Yearly (PLACEHOLDER price)",
           "subscriptionGroupID" : "7B3E91A0",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
@@ -140,14 +140,14 @@
           "introductoryOffer" : null,
           "localizations" : [
             {
-              "description" : "Pulse Plus for a month. PLACEHOLDER test price, not the real price.",
-              "displayName" : "Pulse Plus Monthly",
+              "description" : "Pulse Pro for a month. PLACEHOLDER test price, not the real price.",
+              "displayName" : "Pulse Pro Monthly",
               "locale" : "en_US"
             }
           ],
-          "productID" : "pulse_plus_monthly",
+          "productID" : "pulse_pro_monthly",
           "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "Pulse Plus Monthly (PLACEHOLDER price)",
+          "referenceName" : "Pulse Pro Monthly (PLACEHOLDER price)",
           "subscriptionGroupID" : "7B3E91A0",
           "type" : "RecurringSubscription",
           "winbackOffers" : [

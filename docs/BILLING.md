@@ -1,4 +1,6 @@
-# Pulse Plus billing: store runbook and tests (#648, #655, #657)
+# Pulse Pro billing: store runbook and tests (#648, #655, #657)
+
+The paid plan is called **Pro** in everything people see (#709). Code keeps the older internal name `Plus` (`Plan.plus`, `PlusFeature`, the `/plus` route, the beta keys), so saved state reads without a migration.
 
 Real billing is built but **off by default**. A build made without `--dart-define=PULSE_BILLING=store` is the
 friends-and-family beta: test checkout, nothing charged, no store code touched (`docs/ENTITLEMENT.md`).
@@ -35,13 +37,13 @@ or this page holds a price).
 
 | Store field | Yearly | Monthly |
 |---|---|---|
-| Product id (both stores) | `pulse_plus_yearly` | `pulse_plus_monthly` |
-| Apple subscription group (reference name) | `Pulse Plus` | `Pulse Plus` |
+| Product id (both stores) | `pulse_pro_yearly` | `pulse_pro_monthly` |
+| Apple subscription group (reference name) | `Pulse Pro` | `Pulse Pro` |
 | Apple group level | 1 (same level: switching is a crossgrade) | 1 |
 | Google Play | its own subscription, one auto-renewing base plan | its own subscription, one auto-renewing base plan |
 | Renews every | 1 year | 1 month |
 | Introductory offer | 7 days free, new subscribers only (Apple: introductory offer, free trial, 1 week; Play: offer on the base plan, "new customer acquisition", free phase 7 days) | none |
-| Display name | Pulse Plus Yearly | Pulse Plus Monthly |
+| Display name | Pulse Pro Yearly | Pulse Pro Monthly |
 | UAE price (AED) | price to be decided | price to be decided |
 | India price (INR) | price to be decided | price to be decided |
 | Other countries | price to be decided (or not offered) | price to be decided |
@@ -75,7 +77,7 @@ flutter build ipa --release --dart-define-from-file=deploy/app.defines.json --da
 
 Without the define the build is the beta (mock billing). The define can't be turned on at run time.
 
-**Never put a beta (mock) build on the public App Store or Play Store.** Its test checkout unlocks Plus for free,
+**Never put a beta (mock) build on the public App Store or Play Store.** Its test checkout unlocks Pro for free,
 which breaks the stores' rule that digital features are sold only through their billing.
 
 ## 5. Switch-on checklist
@@ -99,9 +101,9 @@ Each line that releases, uploads or changes a store needs the owner's yes at tha
 
 | Situation | What to do |
 |---|---|
-| A bug in the store build | Ship a fixed **store** build. Subscriptions keep working; people keep Plus through the store and the on-phone cache (#651). |
+| A bug in the store build | Ship a fixed **store** build. Subscriptions keep working; people keep Pro through the store and the on-phone cache (#651). |
 | Stop selling for a while | Remove the products from sale in both consoles (Apple: Cleared for Sale off; Play: deactivate the base plans). Existing subscribers keep what they paid for. |
-| Back to the beta (mock) build | Only for sideloaded and TestFlight testers, never the public stores (section 4). A mock build does not read store purchases, so a paying subscriber would see Plus only if the beta flag is set. Pause sales first. |
+| Back to the beta (mock) build | Only for sideloaded and TestFlight testers, never the public stores (section 4). A mock build does not read store purchases, so a paying subscriber would see Pro only if the beta flag is set. Pause sales first. |
 
 The tester build (`ios-latest`, `android-latest`) is never moved by any billing work or workflow.
 
