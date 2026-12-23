@@ -196,6 +196,10 @@ enum _Section { equity, debtCorporate, government, gold, funds, other, none }
 
 _Section? _sectionOf(String line) {
   final l = line.trim().toLowerCase();
+  // A summary row that counts or values a kind of holding ("MUTUAL FUND
+  // FOLIOS : 0", "Mutual Fund Folios 2 Folios 2 1,03,976.49") is not the
+  // heading of its table.
+  if (RegExp(r':\s*\d|\d[\d,]*(?:\.\d+)?\s*$').hasMatch(l)) return null;
   if (RegExp(r'^equities\b|^equity( shares)?\b|^preference shares\b')
       .hasMatch(l)) {
     return _Section.equity;
@@ -335,7 +339,11 @@ class _Header {
 _Col _colOf(String cell) {
   final c = cell.toLowerCase();
   if (c == 'isin') return _Col.isin;
-  if (c.contains('coupon')) return _Col.coupon;
+  if (c.contains('coupon') ||
+      RegExp(r'^(?:interest|profit) rate\b|\brate of interest\b|^roi\b')
+          .hasMatch(c)) {
+    return _Col.coupon;
+  }
   if (c.contains('maturity')) return _Col.maturity;
   if (c.contains('price') || c.contains('nav')) return _Col.price;
   // "Rate" alone is CDSL's market rate of one unit.
@@ -516,8 +524,16 @@ int? _couponFromName(String name) {
       RegExp(r'(\d{1,2}(?:\.\d{1,3})?)\s*%').firstMatch(name) ??
       RegExp(
         r'\b(\d{1,2}\.\d{1,3})\s+(?:NCD|BONDS?|DEB|DEBENTURES?|BD|BASEL|'
-        r'SEC|SECURED|UNSECURED|TAX FREE|PERPETUAL)\b',
+        r'SEC|SECURED|UNSECURED|TAX FREE|PERPETUAL|TIER)\b',
         caseSensitive: false,
+      ).firstMatch(name) ??
+      // CDSL encodes the coupon before the maturity code: "SR B 9.25 LOA
+      // 30SP30", "10.15 TIER II 14FB33" (a figure, up to three words, then
+      // the code).
+      RegExp(
+        r'\b(\d{1,2}\.\d{1,3})(?:\s+[A-Z]{1,6}){1,3}\s+\d{2}(?:'
+        '${_shortMonths.keys.join('|')}'
+        r')\d{2}\b',
       ).firstMatch(name);
   if (m == null) return null;
   return (double.parse(m[1]!) * 100).round();
