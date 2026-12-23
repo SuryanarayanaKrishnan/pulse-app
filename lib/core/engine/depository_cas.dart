@@ -389,7 +389,8 @@ _Col _colOf(String cell) {
   // "Rate" alone is CDSL's market rate of one unit.
   if (RegExp(r'^(market )?rate\b').hasMatch(c)) return _Col.price;
   if (RegExp(r'^(market |current )?value\b').hasMatch(c)) return _Col.value;
-  if (c.contains('face value') || RegExp(r'^fv\b').hasMatch(c)) {
+  // "Face Value", "Face Val", "Face Val." (#696), "FV".
+  if (RegExp(r'\bface val(ue|\.)?(?![a-z])|^fv\b').hasMatch(c)) {
     return _Col.face;
   }
   // CDSL's balance split ("Current | Frozen | Pledged | Free"): the
@@ -423,7 +424,7 @@ _Col _colOf(String cell) {
 List<_Col>? _gapCols(String raw) {
   final cells = [
     for (final c in raw.trim().split(RegExp(r'\t+| {2,}')))
-      if (c.trim().isNotEmpty) c.trim(),
+      if (c.trim().isNotEmpty) ..._splitBalanceHeads(c.trim()),
   ];
   if (cells.length < 4) return null;
   final cols = [for (final c in cells) _colOf(c)];
@@ -436,6 +437,27 @@ List<_Col>? _gapCols(String raw) {
   return cols;
 }
 
+/// Two balance headings printed one space apart ("PLEDGE BAL LOCK IN BAL")
+/// are two columns, not one (#696): split after each "Bal".
+List<String> _splitBalanceHeads(String cell) {
+  final bals = RegExp(
+    r'\bbal(ance)?\b\.?',
+    caseSensitive: false,
+  ).allMatches(cell).toList();
+  if (bals.length < 2) return [cell];
+  final out = <String>[];
+  var from = 0;
+  for (final m in bals) {
+    out.add(cell.substring(from, m.end).trim());
+    from = m.end;
+  }
+  out.add(cell.substring(from).trim());
+  return [
+    for (final c in out)
+      if (c.isNotEmpty) c,
+  ];
+}
+
 /// The columns of a heading row printed with single spaces, read phrase by
 /// phrase; null when any word is not a known heading.
 List<_Col>? _phraseCols(String line) {
@@ -446,7 +468,7 @@ List<_Col>? _phraseCols(String line) {
     (RegExp(r'^maturity(?: date)?\b'), _Col.maturity),
     (RegExp('^(?:market price|price|nav|rate)$unit(?! ?/)'), _Col.price),
     (RegExp('^(?:market |current )?value(?: in ₹)?$unit'), _Col.value),
-    (RegExp('^(?:face value|fv)$unit'), _Col.face),
+    (RegExp('^(?:face value|face val\\.?|fv)$unit'), _Col.face),
     (
       RegExp(
         '^(?:no\\.? of (?:bonds|units|shares|securities)|units|quantity|qty|'
@@ -513,7 +535,7 @@ _Header? _layoutOf(String line, [String? raw]) {
   final maturity = RegExp('maturity', caseSensitive: false).hasMatch(line);
   // "Market Price/ Face Value" is the price column, not a face value one.
   final face = RegExp(
-    r'(?<!Price/ )(?<!Price / )(?<!Price/)Face Value',
+    r'(?<!Price/ )(?<!Price / )(?<!Price/)Face Val(?:ue)?\b',
     caseSensitive: false,
   ).hasMatch(line);
   if (coupon || maturity) {
@@ -643,6 +665,51 @@ bool _isNameTail(String line) {
   ).hasMatch(line);
 }
 
+/// A mutual fund holding printed by its folio, with no ISIN: "91765840/96
+/// ICICI Prudential Gilt Fund - Direct Plan - Growth 503.907 64.69
+/// 32,597.74", "HDFC Corporate Bond Fund - Direct Growth | Folio 580670054
+/// | Units 1204.882 | NAV 68.51 | Value 82,546.47". Never the table's
+/// heading ("Folio No. Scheme Name Units NAV Value"), a total or a note.
+bool _isFolioRow(String line) {
+  final t = line.replaceAll('|', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (RegExp(
+    r'^(total|grand total|sub ?total|note|notes|disclaimer|nav as on)\b',
+    caseSensitive: false,
+  ).hasMatch(t)) {
+    return false;
+  }
+  // A transaction under the funds ("12-01-2027 Sample Liquid Fund
+  // Purchase 10.000 ..."): dated, or a purchase, redemption or switch.
+  if (RegExp(r'^\d{1,2}[\-/ .](\d{1,2}|[A-Za-z]{3,9})[\-/ .]\d{2,4}\b')
+          .hasMatch(t) ||
+      RegExp(
+        r'\b(purchase|redemption|redeemed|switch(ed)?[ \-](in|out)|'
+        r'systematic|sip|stp|swp|opening (balance|units)|'
+        r'closing (balance|units)|transactions?)\b',
+        caseSensitive: false,
+      ).hasMatch(t)) {
+    return false;
+  }
+  final fundName = RegExp(
+    r'\b(fund|scheme|plan|growth|idcw|dividend|direct|regular|etf|fof)\b',
+    caseSensitive: false,
+  ).hasMatch(t);
+  if (!fundName) return false;
+  final toks = t.split(' ');
+  final figures = _numericTail(toks) >= 2;
+  final labelled =
+      RegExp(
+        r'\bunits?\s*:?\s*[\d,]+(?:\.\d+)?\b',
+        caseSensitive: false,
+      ).hasMatch(t) &&
+      RegExp(
+        r'\b(value|nav|amount)\b\s*(?:\((?:rs\.?|inr|₹|`)\))?\s*:?\s*'
+        r'(?:rs\.?|inr|₹|`)?\s*[\d,]+',
+        caseSensitive: false,
+      ).hasMatch(t);
+  return figures || labelled;
+}
+
 /// Trailing numbers of [toks] (numeric tokens from the end).
 int _numericTail(List<String> toks) {
   var i = toks.length;
@@ -683,9 +750,12 @@ int? _couponFromName(String name) {
       // CDSL puts the coupon first, with no percent sign: "9.50 IIFL
       // FINANCE NCD 21NV28 FVRS1000", "9.75 INDIABULLS HOUSING NCD 30SP29".
       // Only a figure that opens the name, before a debt word.
+      // "8.55 MALWA BANK PERP AT1 BD CALL 2029 FVRS1CR" (#696): a word may
+      // carry a digit (AT1), and PERP or AT1 is a debt word too.
       RegExp(
-        r'^\s*(\d{1,2}\.\d{1,3})\s+(?:[A-Z][A-Z&.\-]*\s+){1,6}'
-        r'(?:NCDS?|BONDS?|BD|DEB\w*|SEC(?:URED)?|UNSECURED|TIER)\b',
+        r'^\s*(\d{1,2}\.\d{1,3})\s+(?:[A-Z][A-Z0-9&.\-]*\s+){1,6}'
+        r'(?:NCDS?|BONDS?|BD|DEB\w*|SEC(?:URED)?|UNSECURED|TIER|PERP(?:ETUAL)?|'
+        r'AT-?1)\b',
       ).firstMatch(name);
   if (m == null) return null;
   final g = m[1] ?? m[2] ?? m[3]!;
@@ -798,7 +868,9 @@ DepositoryCas parseDepositoryCas(String text) {
     r'\d{1,3}[.)]?)\s*\|\s*)?(?=(?:IN[A-Z0-9]{10}|ISIN)\b)',
     caseSensitive: false,
   );
-  for (var l in text.split(RegExp(r'\r?\n'))) {
+  // A no-break space from the PDF's text is a space: column gaps are read
+  // from runs of spaces.
+  for (var l in text.replaceAll('\u00a0', ' ').split(RegExp(r'\r?\n'))) {
     l = l
         .replaceFirstMapped(
           serialHead,
@@ -980,6 +1052,14 @@ DepositoryCas parseDepositoryCas(String text) {
         continue;
       }
     }
+    // A fund held by folio, with no ISIN, under a fund heading (NSDL
+    // "Mutual Fund Folios (F)", CDSL "units held in SOA form"): a skipped
+    // fund holding (#696).
+    if (isin == null && section == _Section.funds && _isFolioRow(line)) {
+      close();
+      fundRows++;
+      continue;
+    }
     if (isin != null && layout.layout != _Layout.unknown) {
       close();
       open = _Row(
@@ -1056,7 +1136,16 @@ DepositoryCas parseDepositoryCas(String text) {
             _Layout.cdsl => _parseCdsl(row.isin, toks),
             _Layout.nsdlDebt => _parseNsdlDebt(row.isin, toks, lay),
             _Layout.pipe => _parsePipe(row, lay),
-            _Layout.cols => _parseCols(toks, lay.cols),
+            // A row whose balance cells outnumber the heading's columns:
+            // read as CDSL balances, the first being the current balance.
+            _Layout.cols =>
+              _parseCols(toks, lay.cols) ??
+                  (lay.cols.contains(_Col.units) &&
+                          !lay.cols.contains(_Col.coupon) &&
+                          !lay.cols.contains(_Col.maturity) &&
+                          !lay.cols.contains(_Col.face)
+                      ? _parseCdsl(row.isin, toks)
+                      : null),
             _ => _parseNsdlOther(row.isin, toks, lay),
           };
     final name = '${parsed?.name ?? row.rest}${row.tail}';
@@ -1554,6 +1643,10 @@ _Parsed? _parseCols(List<String> toks, List<_Col> cols) {
     hi--;
   }
   if (hi <= lo) return null;
+  // A balance figure left at the end of the name ("... FVRS1000 60.000"):
+  // the row has more balance cells than the heading has columns, so the
+  // cells were read off by one (#696).
+  if (RegExp(r'^[\d,]+\.\d{3}$').hasMatch(toks[hi - 1])) return null;
   double? numOf(_Col c, {bool pct = false}) {
     final v = cells[c];
     if (v == null) return null;
