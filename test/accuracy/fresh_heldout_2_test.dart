@@ -557,8 +557,14 @@ void main() {
     final out =
         Platform.environment['FRESH_HELDOUT_2_OUT'] ??
         '/home/claude/fresh_heldout_2_results.md';
-    File(out).writeAsStringSync(o.toString());
-    // ignore: avoid_print
-    print('wrote $out');
+    try {
+      File(out).writeAsStringSync(o.toString());
+      // ignore: avoid_print
+      print('wrote $out');
+    } on FileSystemException {
+      // Report only: CI has no such folder, so print it instead.
+      // ignore: avoid_print
+      print(o.toString());
+    }
   });
 }

@@ -829,6 +829,12 @@ Future<void> heroShows(JourneyDriver d, double expected, {String? code}) async {
     of: find.byKey(const Key('wealth_hero')),
     matching: find.byType(SplitAmount),
   );
+  // The Wealth tab tip scrolls its own target into view on a first visit,
+  // which can leave the hero above the screen: bring it back, as a person
+  // scrolling up would.
+  if (f.evaluate().isEmpty) {
+    await d.reveal(find.byKey(const Key('wealth_hero')));
+  }
   SplitAmount? last;
   final ok = await d.until(() {
     if (f.evaluate().isEmpty) return false;

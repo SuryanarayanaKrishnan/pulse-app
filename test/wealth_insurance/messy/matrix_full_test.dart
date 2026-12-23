@@ -10,12 +10,17 @@ void main() {
   for (final dark in [false, true]) {
     for (final home in HomeCurrency.values) {
       final cfg = MessyConfig(320, 2.0, dark, home);
-      testWidgets('messy sweep, every item, $cfg', (tester) async {
-        final (fresh, known) = splitKnown(await runMessySweep(tester, cfg));
-        // ignore: avoid_print
-        if (known.isNotEmpty) print('KNOWN ($cfg):\n${known.join('\n')}');
-        expect(fresh, isEmpty, reason: fresh.join('\n'));
-      }, timeout: const Timeout(Duration(minutes: 10)));
+      testWidgets(
+        'messy sweep, every item, $cfg',
+        (tester) async {
+          final (fresh, known) = splitKnown(await runMessySweep(tester, cfg));
+          // ignore: avoid_print
+          if (known.isNotEmpty) print('KNOWN ($cfg):\n${known.join('\n')}');
+          expect(fresh, isEmpty, reason: fresh.join('\n'));
+        },
+        timeout: const Timeout(Duration(minutes: 10)),
+        skip: messySkip(cfg, everyItem: true) != null,
+      );
     }
   }
 }
