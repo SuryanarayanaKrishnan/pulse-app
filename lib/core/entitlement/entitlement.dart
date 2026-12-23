@@ -59,9 +59,10 @@ class PlusOffer {
   final String id;
   final String title;
 
-  /// The beta's placeholder price. Store offers carry 0 here and show
-  /// [priceLabel], the store's own localised price, instead.
-  final int priceAed;
+  /// The beta's placeholder price. Null for store offers, which show
+  /// [priceLabel], the store's own localised price, so no screen can ever
+  /// print a made-up "AED 0" for one.
+  final int? priceAed;
   final String period;
   final String? note;
 

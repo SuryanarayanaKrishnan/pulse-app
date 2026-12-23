@@ -41,8 +41,13 @@ void main() {
     return s;
   }
 
-  const yearlyOffer = PlusOffer(PlusProducts.yearly, 'Yearly', 0, 'year');
-  const monthlyOffer = PlusOffer(PlusProducts.monthly, 'Monthly', 0, 'month');
+  const yearlyOffer = PlusOffer(PlusProducts.yearly, 'Yearly', null, 'year');
+  const monthlyOffer = PlusOffer(
+    PlusProducts.monthly,
+    'Monthly',
+    null,
+    'month',
+  );
 
   /// The store answers a buy with [status] on the stream.
   void answerBuys(PurchaseStatus status, {IAPError? error}) {

@@ -23,7 +23,7 @@ PlusOffer storeOffer(
 }) => PlusOffer(
   id,
   PlusProducts.title(id),
-  0,
+  null,
   PlusProducts.period(id),
   note: note,
   priceLabel: label,

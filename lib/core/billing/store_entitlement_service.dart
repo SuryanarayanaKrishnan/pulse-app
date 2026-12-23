@@ -303,7 +303,7 @@ class StoreEntitlementService implements EntitlementService {
           PlusOffer(
             id,
             PlusProducts.title(id),
-            0,
+            null,
             PlusProducts.period(id),
             priceLabel: p.price,
             rawPrice: p.rawPrice,

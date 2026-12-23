@@ -213,7 +213,8 @@ class _OfferTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${offer.title}, AED ${offer.priceAed} a ${offer.period}',
+      label:
+          '${offer.title}, ${offer.priceLabel ?? 'AED ${offer.priceAed}'} a ${offer.period}',
       child: Pressable(
         onTap: onTap,
         child: AnimatedContainer(
@@ -251,7 +252,7 @@ class _OfferTile extends StatelessWidget {
                 ),
               ),
               Text(
-                'AED ${offer.priceAed} / ${offer.period}',
+                '${offer.priceLabel ?? 'AED ${offer.priceAed}'} / ${offer.period}',
                 style: context.tt.bodyMedium,
               ),
             ],
@@ -371,7 +372,7 @@ class _MockBillingScreenState extends ConsumerState<MockBillingScreen> {
                       ListRow(
                         title: 'Pulse Plus, ${o.title.toLowerCase()}',
                         trailing: Text(
-                          'AED ${o.priceAed}',
+                          o.priceLabel ?? 'AED ${o.priceAed}',
                           style: context.tt.bodyMedium,
                         ),
                       ),

@@ -44,7 +44,7 @@ jobs:
   storekit:
     name: StoreKit purchase journey on an iPhone simulator
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 

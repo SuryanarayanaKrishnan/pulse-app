@@ -144,8 +144,7 @@ class SecureEntitlementCache implements EntitlementCache {
 
 /// How long one paid period of [productId] can be, generously rounded up
 /// (a month is at most 31 days, a year at most 366).
-Duration planLength(String productId) =>
-    PlusProducts.period(productId) == 'month'
+Duration planLength(String productId) => productId == PlusProducts.monthly
     ? const Duration(days: 31)
     : const Duration(days: 366);
 
