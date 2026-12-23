@@ -11,6 +11,7 @@ import 'package:pulse/data/mock_repository.dart';
 import 'package:pulse/data/providers.dart';
 import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/discover/feature_catalog.dart';
+import 'package:pulse/features/discover/feature_news.dart';
 import 'package:pulse/features/coach/coach_progress.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 
@@ -82,15 +83,16 @@ void main() {
     expect(featureById('benefits').route, Routes.benefits);
   });
 
-  test('ids are unique and every New id is a real entry', () {
+  test('ids are unique and every entry says which release added it', () {
     final ids = [for (final f in pulseFeatures) f.id];
     expect(ids.toSet(), hasLength(ids.length));
-    for (final id in newFeatureIds) {
-      expect(ids, contains(id), reason: id);
+    for (final f in pulseFeatures) {
+      expect(
+        f.addedIn,
+        inInclusiveRange(1, currentFeatureRelease),
+        reason: f.id,
+      );
     }
-    expect(featureById('household').isNew, isFalse);
-    expect(featureById('card-scan').isNew, isTrue);
-    expect(_found('new'), containsAll(newFeatureIds));
   });
 
   testWidgets('Search marks new features and opens them', (tester) async {
@@ -98,10 +100,15 @@ void main() {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+    // Updated from a release before every entry, and Household was already
+    // opened: everything else is New.
+    final kv = _seenAll()
+      ..data[FeatureNewsKeys.newSince] = '0'
+      ..data['${FeatureNewsKeys.usedPrefix}household'] = '1';
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          tourKvProvider.overrideWithValue(_seenAll()),
+          tourKvProvider.overrideWithValue(kv),
           repositoryProvider.overrideWithValue(
             MockPulseRepository(latency: Duration.zero),
           ),
@@ -133,7 +140,7 @@ void main() {
     expect(find.byKey(const Key('new-card-scan')), findsOneWidget);
     expect(find.text('New'), findsWidgets);
 
-    // Household is not new: no marker beside it.
+    // Household was opened already: no marker beside it.
     await tester.enterText(find.byKey(const Key('features-search')), 'wife');
     await settle();
     expect(find.byKey(const Key('feature-household')), findsOneWidget);
@@ -147,6 +154,11 @@ void main() {
     await settle();
     expect(find.byKey(const Key('features-search')), findsNothing);
     expect(find.byKey(const Key('scan_card')), findsOneWidget);
+    expect(
+      kv.data['${FeatureNewsKeys.usedPrefix}card-scan'],
+      '1',
+      reason: 'opened from Search: no longer New',
+    );
     expect(tester.takeException(), isNull);
   });
 }
