@@ -82,6 +82,10 @@ dependencies:
   record: ^7.2.0
   in_app_purchase: ^3.3.2
   in_app_purchase_platform_interface: ^1.4.1
+  # Typed purchase details for on-device verification (#653). Same
+  # versions in_app_purchase already pulls in.
+  in_app_purchase_android: ^0.5.5
+  in_app_purchase_storekit: ^0.4.17+1
 dev_dependencies:
   flutter_test:
     sdk: flutter
