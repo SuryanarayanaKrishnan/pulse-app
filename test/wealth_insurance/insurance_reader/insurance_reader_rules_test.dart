@@ -102,6 +102,7 @@ void main() {
         if (e['kindNot'] != null) expect(r?.kind.wire, isNot(e['kindNot']));
         if (r == null) return;
         if (e['renews'] != null) expect(r.renewsOn?.toIso(), e['renews']);
+        if (e['grace'] != null) expect(r.graceEndsOn?.toIso(), e['grace']);
         if (e['start'] != null) expect(r.startOn?.toIso(), e['start']);
         if (e['paid'] != null) expect(r.paidOn?.toIso(), e['paid']);
         if (e['prem'] != null) expect(r.premiumMinor, e['prem']);

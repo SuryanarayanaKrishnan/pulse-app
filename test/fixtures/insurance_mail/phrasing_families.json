@@ -131,7 +131,8 @@
    "body": "Your premium due on 01/03/2030 is still unpaid. Your policy is in its grace period, which ends on 31/03/2030. Pay INR 18,450 now to avoid lapse.",
    "exp": {
     "kind": "renewal_due",
-    "renews": "2030-03-31",
+    "renews": "2030-03-01",
+    "grace": "2030-03-31",
     "prem": 1845000
    }
   },

@@ -73,6 +73,7 @@ class InsuranceMailResult {
     required this.policyKind,
     required this.confidence,
     this.renewsOn,
+    this.graceEndsOn,
     this.startOn,
     this.paidOn,
     this.premiumMinor,
@@ -97,7 +98,14 @@ class InsuranceMailResult {
   final PolicyKind policyKind;
 
   /// Renewal, expiry or next premium due date (policy end for a schedule).
+  /// For a premium in its grace period this is the printed due date, not
+  /// the end of the grace period.
   final CalDate? renewsOn;
+
+  /// The last day of a grace period, when the mail prints one: the policy
+  /// lapses if the premium is still unpaid after it. Kept apart from
+  /// [renewsOn].
+  final CalDate? graceEndsOn;
 
   /// Start of the period of cover, when a schedule shows one.
   final CalDate? startOn;
@@ -185,7 +193,9 @@ InsuranceMailResult? detectInsuranceMail({
   // today.
   final cueLines = <String>[
     for (var i = 0; i < lower.length; i++)
-      if (!_ignoreLineRe.hasMatch(lower[i]) && !history.contains(i - off))
+      if (!_ignoreLineRe.hasMatch(lower[i]) &&
+          !_debitOfferRe.hasMatch(lower[i]) &&
+          !history.contains(i - off))
         lower[i]
       else
         '',
@@ -206,6 +216,8 @@ InsuranceMailResult? detectInsuranceMail({
     claimRef != null,
     paidEvidence: _paidEvidence(cueLines, money, dates),
     premiumAsk: _premiumAskWithFacts(cueLines, money, dates),
+    debitAhead: _debitAhead(cueLines, dates),
+    receiptFirst: _receiptLeads(subj.toLowerCase(), cueLines, money),
   );
   if (kind == null) return null;
 
@@ -237,6 +249,7 @@ InsuranceMailResult? detectInsuranceMail({
   final sumInsured = _pickSumInsured(money);
 
   CalDate? renewsOn;
+  CalDate? graceEndsOn;
   CalDate? startOn;
   CalDate? paidOn;
   var dateLabelled = false;
@@ -244,6 +257,7 @@ InsuranceMailResult? detectInsuranceMail({
       kind != InsuranceMailKind.policyEnded) {
     final r = _pickRenewal(dates, kind, received);
     renewsOn = r?.date;
+    graceEndsOn = r?.graceEnd;
     dateLabelled = r != null && r.labelled;
     startOn = _pickStart(dates, kind);
   }
@@ -295,6 +309,7 @@ InsuranceMailResult? detectInsuranceMail({
     policyKind: pk,
     confidence: conf,
     renewsOn: renewsOn,
+    graceEndsOn: graceEndsOn,
     startOn: startOn,
     paidOn: paidOn,
     premiumMinor: premium,
@@ -366,7 +381,9 @@ const _histMark = '\uE000';
   ).hasMatch(body);
   final raw = isHtml
       ? htmlToLines(_flattenHtmlTables(body))
-      : _flattenPipeTables(body.split(RegExp(r'\r?\n')));
+      : _flattenPipeTables([
+          for (final l in body.split(RegExp(r'\r?\n'))) _tabPair(l),
+        ]);
   final lines = <String>[];
   final history = <int>{};
   for (final l in raw) {
@@ -380,6 +397,26 @@ const _histMark = '\uE000';
 }
 
 final _digitRe = RegExp(r'\d');
+
+/// "Policy No", a tab, "1234": a label and its value split by tabs, as a plain
+/// text table prints them, become "Policy No: 1234".
+String _tabPair(String l) {
+  final m = RegExp(r'^\s*([^\t:|]{2,40}?)[ ]*\t+\s*(\S.*)$').firstMatch(l);
+  if (m == null) return l;
+  final label = m.group(1)!.trim();
+  if (label.isEmpty ||
+      l.split('\t').where((c) => c.trim().isNotEmpty).length != 2) {
+    return l;
+  }
+  // The label must read as one ("GST @18%" does, "123 456" does not).
+  if (_digitRe.hasMatch(
+        label.replaceAll(RegExp(r'@?\s*\d+(\.\d+)?\s*%'), ''),
+      ) ||
+      !RegExp(r'[A-Za-z\u0600-\u06ff]{2,}').hasMatch(label)) {
+    return l;
+  }
+  return '$label: ${m.group(2)!.trim()}';
+}
 
 /// Words above a table that say its rows are a history, not today's news.
 final _historyHeadingRe = RegExp(
@@ -396,8 +433,12 @@ final _historyHeadingRe = RegExp(
 List<String> _tableRowsToLines(List<List<String>> rows, String heading) {
   final out = <String>[];
   var i = 0;
+  // A rate in a header ("GST @18%") still makes it a label.
   bool labelish(String c) =>
-      c.isNotEmpty && !_digitRe.hasMatch(c) && c.length <= 48;
+      c.isNotEmpty &&
+      !_digitRe.hasMatch(c.replaceAll(RegExp(r'@?\s*\d+(\.\d+)?\s*%'), '')) &&
+      RegExp(r'[A-Za-z\u0600-\u06ff]{2,}').hasMatch(c) &&
+      c.length <= 48;
   while (i < rows.length) {
     final r = rows[i];
     final next = i + 1 < rows.length ? rows[i + 1] : null;
@@ -781,6 +822,30 @@ const _insurers = <_Insurer>[
   ),
   _Insurer('Adamjee Insurance', ['adamjee insurance'], ['adamjee']),
   _Insurer('Al Khazna', ['al khazna insurance'], ['alkhazna']),
+  _Insurer(
+    'Friends Provident International',
+    ['friends provident international', 'friends provident'],
+    ['fpinternational', 'fpiom'],
+  ),
+  _Insurer('Hayah Insurance', ['hayah insurance', 'hayah'], ['hayah']),
+  _Insurer(
+    'Aetna International',
+    ['aetna international', 'aetna'],
+    ['aetnainternational', 'aetna'],
+    PolicyKind.health,
+  ),
+  _Insurer(
+    'Now Health International',
+    ['now health international', 'now health'],
+    ['now-health', 'nowhealth'],
+    PolicyKind.health,
+  ),
+  _Insurer(
+    'William Russell',
+    ['william russell'],
+    ['william-russell', 'williamrussell'],
+    PolicyKind.health,
+  ),
   // India
   _Insurer(
     'LIC',
@@ -907,6 +972,8 @@ const _insurers = <_Insurer>[
   ),
   _Insurer('Ageas Federal Life', ['ageas federal'], ['ageasfederal']),
   _Insurer('Bandhan Life', ['bandhan life'], ['bandhanlife']),
+  _Insurer('Pramerica Life', ['pramerica life'], ['pramericalife']),
+  _Insurer('Navi General', ['navi general'], ['navi.com', 'naviinsurance']),
 ];
 
 /// Brokers and aggregators: they send for an insurer, never are one.
@@ -1053,7 +1120,7 @@ String _tidyName(String s) => s
 final _policyRefRe = RegExp(
   r'(?<![a-z])(?<!master )(?<!group )(?:policy|pol\.|certificate|cert\.|membership|member|e-?card)\s*'
   r'(?:no\.?|number|num\.?|#|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
-  r'(?:is|:|-|#|\.)?\s*([*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
+  r'(?:is|:-|:|-|#|\.|=)?\s*([*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
   caseSensitive: false,
 );
 
@@ -1068,7 +1135,7 @@ final _parenRefRe = RegExp(
 final _claimRefRe = RegExp(
   r'(?<![a-z])(?:claim|intimation|pre-?auth(?:ori[sz]ation)?)\s*'
   r'(?:no\.?|number|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
-  r'(?:is|:|-|#|\.)?\s*([A-Z0-9][A-Z0-9/\-]{4,30})',
+  r'(?:is|:-|:|-|#|\.|=)?\s*([A-Z0-9][A-Z0-9/\-]{4,30})',
   caseSensitive: false,
 );
 
@@ -1129,7 +1196,12 @@ final _claimCueRe = RegExp(
   r'claim (has been |is |was )?(registered|approved|settled|rejected|repudiated|received|intimated|processed|paid|submitted|lodged|declined|under review|on hold|sanctioned|authori[sz]ed)|'
   r'claim (status|update|intimation|settlement|reference|number|no\b|id\b)|'
   r'cashless (request|approval|authori[sz]ation)|pre-?auth(ori[sz]ation)? (approved|request|status)|'
-  r'reimbursement (claim|request)|(additional|pending|missing) documents|documents? (required|pending)|query (has been )?raised|deficiency',
+  r'reimbursement (claim|request)|(additional|pending|missing) documents|documents? (required|pending)|query (has been )?raised|deficiency|'
+  // "We have settled your claim CLM123", "your claim CLM/9 under policy
+  // P-1 for AED 500 has been rejected": the claim's own news, with its
+  // number and figures in between.
+  r'(settled|approved|rejected|repudiated|declined|registered|received|processed|sanctioned|paid) (your |the )?claim\b|'
+  r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been |is |was |stands |been )?(registered|approved|settled|rejected|repudiated|declined|sanctioned)\b',
 );
 
 /// Says the policy (or its card) was issued or renewed: enough alone.
@@ -1157,12 +1229,12 @@ final _issuedWeakRe = RegExp(
 /// received your premium" never counts.
 final _paidCueRe = RegExp(
   r'premium (payment )?receipt|payment receipt|renewal premium receipt|receipt (no|number|#)|'
-  r'(we have |we\x27ve |we )?received (your |the )?(premium|payment|renewal premium|amount)|'
+  r'(we have |we\x27ve |we )?received (your |the )?(premium|contribution|payment|renewal premium|renewal contribution|amount)|'
   r'acknowledge? (the )?receipt of|'
-  r'payment (of [^\n]{1,60}? )?(has been |was |is )?(successfully )?(received|successful|confirmed|realised|realized|acknowledged|processed|completed)|'
+  r'payment (of [^\n]{1,120}? )?(has been |was |is )?(successfully )?(received|successful|confirmed|realised|realized|acknowledged|processed|completed|collected)|'
   r'successfully (paid|received|debited|deducted|charged|collected)|thank you for (your |the )?(premium |renewal )?payment|'
-  r'(premium|instal+ment|amount|payment)( of [^\n]{1,60}?)? (has been|was|is) (successfully )?(paid|received|collected|credited|debited|deducted|charged|realised|realized)|'
-  r'premium paid acknowledg|(paid|collected|received|debited|deducted|charged) successfully|payment confirmation|acknowledg(e)?ment of (premium|payment)|'
+  r'(premium|contribution|instal+ment|amount|payment)( of [^\n]{1,120}?)? (has been|was|is) (successfully )?(paid|received|collected|credited|debited|deducted|charged|realised|realized)|'
+  r'(premium|contribution) paid acknowledg|(paid|collected|received|debited|deducted|charged) successfully|payment confirmation|acknowledg(e)?ment of (premium|payment)|'
   r'تم استلام',
 );
 
@@ -1203,7 +1275,7 @@ final _payoutRe = RegExp(
 
 /// A premium is being asked for: outweighs a payout mention.
 final _premiumAskRe = RegExp(
-  r'premium (amount )?(is |was |will be |falls )?due|renewal premium|premium payable|'
+  r'(premium|contribution) (amount )?(is |was |will be |falls )?due|renewal (premium|contribution)|(premium|contribution) payable|'
   r'please pay|kindly pay|pay (inr|rs|aed|dhs?|₹)',
 );
 
@@ -1217,6 +1289,8 @@ final _endedRe = RegExp(
   r'surrender value (of [^\n]{1,60}? )?(has been |was |is )?(paid|credited|transferred|processed|remitted|released)|'
   r'(processed|completed|approved) (your |the )?(policy )?surrender|'
   r'no longer in force|cancel+ation of (your |the )?policy (has been |is |was )?(processed|confirmed|completed|effected)|'
+  // "Policy P-1-2 ended on 23/11/2026 (cancelled)".
+  r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (ended|terminated|cancel+ed|ceased) (on|from|w\.?e\.?f\.?|with effect)\b|'
   r'policy (has |had )?(now )?lapsed|policy stands lapsed',
 );
 
@@ -1253,6 +1327,15 @@ final _reviveRe = RegExp(
 
 PolicyEndReason _endReasonOf(String t) {
   if (RegExp(r'surrender').hasMatch(t)) return PolicyEndReason.surrendered;
+  // A policy that lapsed and was then terminated ended by lapse: the
+  // termination is what the lapse led to. Cancelled stays only when the
+  // mail says the policy itself was cancelled.
+  final lapsed = RegExp(
+    r'(has |had |have |now |stands |status\s*[:\-]*\s*)lapsed|\(lapsed\)|lapsed (and|policy|status)|policy lapsed|due to (non-?payment|lapse)',
+  ).hasMatch(t);
+  final cancelled = RegExp(r'cancel+(ed|ation)|free[- ]look|at your request')
+      .hasMatch(t);
+  if (lapsed && !cancelled) return PolicyEndReason.lapsed;
   if (RegExp(r'lapse').hasMatch(t) && !RegExp(r'cancel|terminat').hasMatch(t)) {
     return PolicyEndReason.lapsed;
   }
@@ -1263,10 +1346,10 @@ PolicyEndReason _endReasonOf(String t) {
 final _renewalStrongRe = RegExp(
   r'due for renewal|renewal (notice|reminder|due|invitation|intimation|alert|details)|for renewal\b|'
   r'(is|are) (expiring|about to expire|due to expire|set to expire|due)\b|will expire|expiring on|'
-  r'expir(y|ing|es) (soon|reminder|notice|alert)|premium (is |will be |falls )?due|premium due|'
+  r'expir(y|ing|es) (soon|reminder|notice|alert)|(premium|contribution) (is |will be |falls )?due|(premium|contribution) due|'
   r'renew (your |the |it )?(policy |cover |plan |insurance )?(before|by|on or before|now|today|online|for)|'
   r'\blapse|grace period|before it expires|not (yet )?received (your |the )?(renewal )?premium|'
-  r'time to renew|upcoming renewal|missed (paying|payment|the premium)|was due on|'
+  r'time to renew|upcoming renewal|missed (paying|payment|the premium)|was due on|\b(falls|fell|becomes|became) due\b|'
   r'last (date|day) (to|for) (renew|pay)|(still |remains )unpaid|'
   r'تجديد|ينتهي',
 );
@@ -1275,9 +1358,9 @@ final _renewalStrongRe = RegExp(
 final _renewalRe = RegExp(
   r'due for renewal|renewal (notice|reminder|due|invitation|intimation|alert)|'
   r'(is|are) (expiring|about to expire|due to expire|set to expire|due)\b|will expire|expires on|expiring on|'
-  r'expir(y|ing|es) (soon|reminder|notice|alert)|premium (is |will be |falls )?due|premium due|due date|'
+  r'expir(y|ing|es) (soon|reminder|notice|alert)|(premium|contribution) (is |will be |falls )?due|(premium|contribution) due|due date|'
   r'renew (your |the )?(policy |cover |plan |insurance )?(before|by|on or before|now|today|online)|'
-  r'\blapse|grace period|before it expires|policy expir(y|es|ing)|renewal premium|'
+  r'\blapse|grace period|before it expires|policy expir(y|es|ing)|renewal (premium|contribution)|'
   r'has expired|expired on|time to renew|upcoming renewal|ends on|cover ends|renewal date|'
   r'renew your [a-z ]{0,30}(policy|cover|plan|insurance)|up for renewal|'
   r'تجديد|ينتهي',
@@ -1345,18 +1428,90 @@ bool _premiumAskWithFacts(
   return false;
 }
 
+/// A line says the premium will be taken on a set day ("your premium will
+/// be auto debited from your registered card on 11/12/2026"): a premium
+/// due, collected by the insurer. An offer to set up auto debit is not.
+bool _debitAhead(List<String> lines, List<_Date> dates) {
+  final text = lines.join('\n');
+  if (_debitOfferRe.hasMatch(text)) return false;
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    if (l.isEmpty || !_debitAheadRe.hasMatch(l)) continue;
+    if (_paidNegRe.hasMatch(l)) continue;
+    if (dates.any((d) => d.line == i || d.line == i + 1)) return true;
+    if (dates.any(
+      (d) => RegExp(r'debit date|date of debit').hasMatch(d.label),
+    )) {
+      return true;
+    }
+  }
+  return false;
+}
+
+final _debitAheadRe = RegExp(
+  r'(premium|contribution|instal+ment|renewal amount)(?:[^.\n]|(?<=\bno)\.|(?<=\d)\.(?=\d)){0,60}?\bwill be (auto[- ]?)?(debited|deducted|collected|charged)|'
+  r'\b(upcoming|scheduled) (auto[- ]?debit|debit|deduction|collection) (of|for)\b|'
+  r'\bwill (auto[- ]?)?(debit|deduct|collect|charge) (your |the )?(renewal )?(premium|contribution|instal+ment)',
+);
+
+/// An invitation to start paying by auto debit, not a debit coming up.
+final _debitOfferRe = RegExp(
+  r'(set ?up|activate|enable|opt (in )?for|sign up( for)?|switch to|register for|enrol+ for|start using)( an?| the| your)? '
+  r'(auto[- ]?debit|auto[- ]?pay|e-?mandate|standing instruction|nach|recurring payment)|'
+  r'(auto[- ]?debit|auto[- ]?pay|e-?mandate|standing instruction)[^.\n]{0,30}\b(never miss|hassle[- ]free|convenien)',
+);
+
+final _receiptSubjectRe = RegExp(
+  r'receipt|payment (received|confirmation|successful|acknowledg)|(premium|contribution) (paid|received|collected)|paid successfully|thank you for (your )?payment',
+);
+
+/// The mail is first of all a premium receipt: its subject says so and
+/// does not speak of a claim, or its first payment line comes before its
+/// first claim line and names a premium, not a claim.
+bool _receiptLeads(String subject, List<String> lines, List<_Money> money) {
+  final claimSubj = RegExp(r'\bclaim|reimburse').hasMatch(subject);
+  if (claimSubj) return false;
+  if (_receiptSubjectRe.hasMatch(subject)) return true;
+  int? firstPaid;
+  int? firstClaim;
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    if (l.isEmpty) continue;
+    final claimLine = RegExp(r'\bclaim|reimburse').hasMatch(l);
+    if (firstClaim == null && claimLine && _claimCueRe.hasMatch(l)) {
+      firstClaim = i;
+    }
+    if (firstPaid == null &&
+        !claimLine &&
+        _paidCueRe.hasMatch(l) &&
+        !_paidNegRe.hasMatch(l) &&
+        RegExp(r'premium|contribution|instal+ment').hasMatch(l)) {
+      firstPaid = i;
+    }
+  }
+  return firstPaid != null && (firstClaim == null || firstPaid < firstClaim);
+}
+
 InsuranceMailKind? _kindOf(
   String t,
   bool hasClaimRef, {
   required int paidEvidence,
   required bool premiumAsk,
+  bool debitAhead = false,
+  bool receiptFirst = false,
 }) {
   final claimish =
       _claimWordRe.hasMatch(t) && (hasClaimRef || _claimCueRe.hasMatch(t));
   final ended =
       _endedHit(t) && (!_reviveRe.hasMatch(t) || _noRevivalRe.hasMatch(t));
   if (ended && !claimish) return InsuranceMailKind.policyEnded;
-  if (claimish && _claimCueRe.hasMatch(t)) return InsuranceMailKind.claimUpdate;
+  // A premium receipt that only mentions a claim in passing stays a
+  // receipt: its subject or its first news is the payment.
+  if (claimish &&
+      _claimCueRe.hasMatch(t) &&
+      !(receiptFirst && paidEvidence == 2)) {
+    return InsuranceMailKind.claimUpdate;
+  }
   if (ended) return InsuranceMailKind.policyEnded;
   // Money paid to the person is not a premium event, unless the mail also
   // asks for a premium with its own figure or date ("next premium due as
@@ -1379,7 +1534,7 @@ InsuranceMailKind? _kindOf(
   }
   if (paid) return InsuranceMailKind.premiumPaid;
   if (service && !renewalStrong) return null;
-  if (renewalStrong) return InsuranceMailKind.renewalDue;
+  if (renewalStrong || debitAhead) return InsuranceMailKind.renewalDue;
   if (_issuedWeakRe.hasMatch(t) && !statement) {
     return InsuranceMailKind.policyIssued;
   }
@@ -1474,8 +1629,17 @@ class _Money {
     this.line, {
     this.option = false,
     this.indianScale = false,
+    this.clause = '',
+    this.after = '',
   });
   final int minor;
+
+  /// Lower-case words right after the figure, to the end of its sentence
+  /// ("was transferred on 25/11 to your account").
+  final String after;
+
+  /// Lower-case words of the sentence the figure sits in, up to the figure.
+  final String clause;
 
   /// A bare figure written in lakh or crore, with no currency of its own.
   final bool indianScale;
@@ -1514,7 +1678,7 @@ String _labelBefore(List<String> lines, int i, String before) {
 
 /// Labels a bare figure must carry to take the mail's one currency.
 final _bareMoneyLabelRe = RegExp(
-  r'premium|amount|sum (insured|assured)|total|payable|paid|instal+ment|cover(age)?\b|\bidv\b',
+  r'premium|contribution|amount|sum (insured|assured)|total|payable|paid|instal+ment|cover(age)?\b|\bidv\b',
 );
 
 List<_Money> _money(List<String> lines) {
@@ -1541,7 +1705,17 @@ List<_Money> _money(List<String> lines) {
       found = true;
       curs.add(cur);
       prevEnd = m.end;
-      out.add(_Money(minor, cur, label, i, option: option));
+      out.add(
+        _Money(
+          minor,
+          cur,
+          label,
+          i,
+          option: option,
+          clause: _clauseBefore(l, m.start),
+          after: _clauseAfter(l, m.end),
+        ),
+      );
     }
     if (found) continue;
     // "Sum Insured: 25 Lakh".
@@ -1633,14 +1807,16 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   final clause = cut < 0 ? label : label.substring(cut + 1);
   if (_notPremiumRe.hasMatch(clause)) {
     // "Premium for sum insured of" still names the premium first.
-    if (!RegExp(r'premium\s*(amount|payable|due|paid)?\s*[:\-]?\s*$')
-        .hasMatch(label)) {
+    if (!RegExp(
+      r'(premium|contribution)\s*(amount|payable|due|paid)?\s*[:\-]?\s*$',
+    ).hasMatch(label)) {
       return -1;
     }
   }
   if (_taxOnlyRe.hasMatch(label) && !_totalishRe.hasMatch(label)) return -1;
   var s = 0;
-  if (RegExp(r'premium').hasMatch(label)) s += 3;
+  // A takaful plan calls its premium a contribution.
+  if (RegExp(r'premium|contribution').hasMatch(label)) s += 3;
   // "Thank you for your payment of AED 450", "a payment of".
   if (RegExp(r'payment of\s*$|instal+ment of\s*$').hasMatch(label)) s += 3;
   // In prose: "Pay AED 465 before then", "Renew it for Dhs 272".
@@ -1704,11 +1880,17 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   for (final m in money) {
     var s = 0;
     if (RegExp(r'claim(ed)? amount|amount claimed|claim of|claim for')
-        .hasMatch(m.label))
+            .hasMatch(m.label) ||
+        RegExp(
+          r'\bclaim\b(?:[^.]|(?<=\bno)\.|(?<=\d)\.(?=\d)){0,100}?\b(for|of)\s*$',
+        ).hasMatch(m.clause))
       s = 1;
     if (RegExp(
-      r'approved|sanctioned|settled|paid|credited|transferred|payable|reimbursed',
-    ).hasMatch(m.label))
+          r'approved|sanctioned|settled|paid|credited|transferred|payable|reimbursed',
+        ).hasMatch(m.label) ||
+        RegExp(
+          r'^(has been |was |is |will be |have been )?(approved|sanctioned|settled|paid|credited|transferred|reimbursed|released|remitted)\b',
+        ).hasMatch(m.after))
       s = 2;
     // "Total = 500/-AED" under the figures it adds up.
     if (RegExp(r'^\s*(grand )?total( amount)?\s*[=:\-]?\s*$')
@@ -1789,11 +1971,46 @@ class _Date {
     this.line, {
     this.rangeStart = false,
     this.rangeEnd = false,
+    this.clause = '',
   });
   final CalDate date;
   final String label;
   final int line;
   final bool rangeStart, rangeEnd;
+
+  /// Lower-case words of the sentence the date sits in, up to the date,
+  /// however long ([label] keeps only its last words).
+  final String clause;
+}
+
+/// The sentence of [line] that ends at [end]: from the last full stop,
+/// semicolon or other break before it (a decimal point is no break).
+/// A dot that ends a short form ("Policy no.", "Rs.", "Ref."), not a
+/// sentence.
+final _abbrevDotRe = RegExp(
+  r'(?<![a-z])(no|nos|num|ref|pol|cert|rs|dhs?|a/c|acct|approx|mr|mrs|ms|dr|st|co|ltd|pvt|inc)\.$',
+  caseSensitive: false,
+);
+
+String _clauseAfter(String line, int start) {
+  final rest = line.substring(start);
+  var endAt = rest.length;
+  for (final m in RegExp(r'[.;!?](?=\s|$)').allMatches(rest)) {
+    if (_abbrevDotRe.hasMatch(rest.substring(0, m.start + 1))) continue;
+    endAt = m.start;
+    break;
+  }
+  return rest.substring(0, endAt).trim().toLowerCase();
+}
+
+String _clauseBefore(String line, int end) {
+  final before = line.substring(0, end);
+  var cut = -1;
+  for (final m in RegExp(r'[.;!?](?=\s|$)').allMatches(before)) {
+    if (_abbrevDotRe.hasMatch(before.substring(0, m.start + 1))) continue;
+    cut = m.end;
+  }
+  return before.substring(cut < 0 ? 0 : cut).trim().toLowerCase();
 }
 
 final _rangeJoinRe = RegExp(
@@ -1823,7 +2040,16 @@ List<_Date> _dates(List<String> lines) {
           _rangeJoinRe.hasMatch(l.substring(m.end, ms[k + 1].start));
       final label = isEnd ? '$rangeLabel to' : _labelBefore(lines, i, between);
       if (isStart) rangeLabel = label;
-      out.add(_Date(d, label, i, rangeStart: isStart, rangeEnd: isEnd));
+      out.add(
+        _Date(
+          d,
+          label,
+          i,
+          rangeStart: isStart,
+          rangeEnd: isEnd,
+          clause: _clauseBefore(l, m.start),
+        ),
+      );
     }
   }
   return out;
@@ -1863,6 +2089,7 @@ int _renewalScore(_Date d, InsuranceMailKind kind) {
     r'validity|cover(age)? (ends|till|until)|due date|due on|\bdue\b|next (premium )?due|'
     r'next renewal|renews|lapse|maturity|period of (insurance|cover)|to\s*[:\-]?\s*$|till|until|upto|'
     r'last (date|day) (to|for) (renew|pay)|pay (by|before)|'
+    r'debit date|date of debit|(debited|deducted|collected|charged)\b[^.]{0,60}\bon\s*$|'
     r'تاريخ الانتهاء|تاريخ التجديد',
   ).hasMatch(l)) {
     // A maturity date is not a renewal, but it is what a life policy ends on.
@@ -1876,14 +2103,29 @@ int _renewalScore(_Date d, InsuranceMailKind kind) {
   return 0;
 }
 
-({CalDate date, bool labelled})? _pickRenewal(
+/// The label of the last day of a grace period ("grace period ends on",
+/// "Grace End Date", "Last date to pay (grace period)").
+final _graceEndRe = RegExp(
+  r'grace( period)?[^.]{0,20}?\b(ends?|end date|expires?|expiry|till|until|upto|up to|over|closes)\b[^.]{0,12}$|'
+  r'grace (period )?(end|expiry|last) (date|day)|last (date|day) (to|for) (pay|renew)[^.]{0,10}\(?grace|'
+  r'grace period\)?\s*[:\-]?\s*$',
+);
+
+({CalDate date, bool labelled, CalDate? graceEnd})? _pickRenewal(
   List<_Date> dates,
   InsuranceMailKind kind,
   CalDate? received,
 ) {
   _Date? best;
   var bestScore = 0;
+  // The grace end is kept apart: the renewal date is the printed due date,
+  // and only a mail that prints no due date gives the grace end instead.
+  _Date? grace;
   for (final d in dates) {
+    if (!d.rangeStart && _graceEndRe.hasMatch(d.label)) {
+      grace ??= d;
+      continue;
+    }
     final s = _renewalScore(d, kind);
     if (s <= 0) continue;
     // In a receipt only the NEXT due date is a renewal.
@@ -1901,22 +2143,17 @@ int _renewalScore(_Date d, InsuranceMailKind kind) {
       bestScore = sc;
     }
   }
-  // A due date already past with a later deadline (the end of the grace
-  // period) still ahead: the deadline is what is left to act on.
-  if (best != null &&
-      kind == InsuranceMailKind.renewalDue &&
-      received != null &&
-      best.date.daysSince(received) < 0) {
-    for (final d in dates) {
-      if (d.date.daysSince(received) >= 0 &&
-          _renewalScore(d, kind) > 0 &&
-          d.date > best!.date) {
-        best = d;
-        break;
-      }
-    }
+  final graceEnd = kind == InsuranceMailKind.premiumPaid ? null : grace?.date;
+  if (best == null && graceEnd != null) {
+    return (date: graceEnd, labelled: true, graceEnd: graceEnd);
   }
-  if (best != null) return (date: best.date, labelled: true);
+  if (best != null) {
+    return (
+      date: best.date,
+      labelled: true,
+      graceEnd: graceEnd != null && graceEnd > best.date ? graceEnd : null,
+    );
+  }
   if (kind != InsuranceMailKind.renewalDue || received == null) return null;
   // No label: the only date ahead of the mail, within a year and a bit.
   final ahead = <CalDate>{
@@ -1927,7 +2164,9 @@ int _renewalScore(_Date d, InsuranceMailKind kind) {
           d.date.daysSince(received) <= 400)
         d.date,
   };
-  if (ahead.length == 1) return (date: ahead.first, labelled: false);
+  if (ahead.length == 1) {
+    return (date: ahead.first, labelled: false, graceEnd: null);
+  }
   return null;
 }
 
@@ -1936,7 +2175,10 @@ CalDate? _pickStart(List<_Date> dates, InsuranceMailKind kind) {
     if (d.rangeStart) return d.date;
     if (RegExp(
       r'start date|commencement|inception|risk start|effective (from|date)|valid from|cover starts|'
-      r'(cover|coverage|insurance|policy) (starts|begins|commences)( on| from)?\s*[:\-]?\s*$|starts on\s*$',
+      r'(cover|coverage|insurance|policy) (starts|begins|commences)( on| from)?\s*[:\-]?\s*$|starts on\s*$|'
+      // "Policy L1 covers you starting 09 Dec 2026", "with effect from".
+      r'\b(starting|beginning|commencing)( on| from)?\s*$|with effect from\s*$|\bw\.?e\.?f\.?\s*$|'
+      r'(covers?|covered|insured|protected)( you)? (from|effective)\s*$',
     ).hasMatch(d.label)) {
       return d.date;
     }
@@ -1957,9 +2199,22 @@ CalDate? _pickStart(List<_Date> dates, InsuranceMailKind kind) {
 CalDate? _pickPaidOn(List<_Date> dates) {
   for (final d in dates) {
     if (RegExp(
-      r'payment date|paid on|date of (payment|receipt)|receipt date|transaction date|received on|'
+      r'payment date|paid on|date of (payment|receipt|debit)|receipt date|transaction date|received on|debit date|'
       r'realisation date|realization date|(received|paid|collected|debited|deducted|charged|receipt of|towards)\b.*\bon\s*$',
     ).hasMatch(d.label)) {
+      return d.date;
+    }
+  }
+  // "We acknowledge receipt of AED 500 towards premium for your policy L1
+  // on 9 November 2026": the sentence says what was paid, however long.
+  for (final d in dates) {
+    if (RegExp(r'\bon\s*$').hasMatch(d.label) &&
+        RegExp(
+          r'\b(receipt of|received|paid|collected|debited|deducted|charged|realised|realized)\b',
+        ).hasMatch(d.clause) &&
+        !RegExp(
+          r'\b(next|due|will|expir\w*|valid (till|until|up ?to))\b|\brenews? on',
+        ).hasMatch(d.clause)) {
       return d.date;
     }
   }
@@ -1977,10 +2232,11 @@ final _kindWords = <PolicyKind, RegExp>{
   PolicyKind.health: RegExp(
     r'health|medical|mediclaim|hospital|cashless|\bnetwork\b|\btpa\b|family floater|'
     r'in-?patient|out-?patient|e-?card|member id|thiqa|enhanced plan|\barogya|'
-    r'essential benefits? plan|\bebp\b|basic (health|medical) plan|صحي',
+    r'essential benefits? plan|\bebp\b|basic (health|medical) plan|'
+    r'\bpatient\b|\bclinic\b|discharge summary|pharmacy|\bdoctor\b|hospitali[sz]ation|\btreatment\b|صحي',
   ),
   PolicyKind.lifeTerm: RegExp(
-    r'term (plan|insurance|life|cover|policy|assurance)|life cover|pure (risk|protection)|'
+    r'term (plan|insurance|life|cover|policy|assurance|protect\w*|shield)|\be-?term\b|life cover|pure (risk|protection)|'
     r'iprotect|e-?shield|smart shield|click ?2 ?protect|sampoorna raksha|life shield|death benefit|saral jeevan bima',
   ),
   PolicyKind.lifeSavings: RegExp(
@@ -2047,6 +2303,15 @@ PolicyKind _policyKindOf(
     }
     for (final p in named) {
       s += 2 * e.value.allMatches(p).length;
+      // "Your Global Term Protection policy": a product named "Term" is
+      // term life, one named "Savings" or "Pension" a savings plan.
+      if (e.key == PolicyKind.lifeTerm && RegExp(r'\bterm\b').hasMatch(p)) {
+        s += 4;
+      }
+      if (e.key == PolicyKind.lifeSavings &&
+          RegExp(r'\b(savings?|pension|retirement|endowment)\b').hasMatch(p)) {
+        s += 4;
+      }
     }
     if (s > 0) score[e.key] = s;
   }
