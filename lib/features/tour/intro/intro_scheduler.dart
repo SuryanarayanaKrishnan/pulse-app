@@ -39,6 +39,7 @@
 /// | `markDismissed(id)` | closed: may come back, `intro_dismissed` |
 /// | `markUsed(id)` | the feature is in use: stops for good, `intro_used` |
 /// | `markOpened(id)` | its screen opened: a re-intro waits |
+/// | `markCovered(id)` | another intro said the same: counts as seen, quietly |
 /// | `release(id)` | gives the slot back (nothing counted if not shown) |
 /// | `holdPrompt(reason)` | an important prompt is up: no intro until `release()` |
 /// | `promptLock` | `ValueListenable<IntroLock>`: is an intro, walkthrough or prompt up |
@@ -714,6 +715,20 @@ class IntroController extends Notifier<IntroState> {
   /// after this (the person found the feature by themselves).
   void markOpened(String id) {
     final rec = record(id).open(_env.now().millisecondsSinceEpoch);
+    _records = {..._records, id: rec};
+    _publish();
+    unawaited(_persist(id, rec));
+  }
+
+  /// Another intro just said what [id] says (a tab's walkthrough covers its
+  /// tab tip): [id] counts as seen, so it does not show as new, but it may
+  /// still come back as a re-intro. Spends no budget, takes no slot and
+  /// sends no analytics (it was not on screen). Writes its old key too.
+  /// Does nothing when [id] was already seen.
+  void markCovered(String id) {
+    final before = record(id);
+    if (before.seen) return;
+    final rec = before.replayed(_env.now().millisecondsSinceEpoch);
     _records = {..._records, id: rec};
     _publish();
     unawaited(_persist(id, rec));

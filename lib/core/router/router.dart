@@ -95,6 +95,9 @@ abstract class Routes {
   static const connections = '/settings/connections';
   static const ai = '/settings/ai';
   static String settingsSection(String s) => '/settings/$s';
+
+  /// Settings > Tips and walkthroughs (#667).
+  static const settingsTips = '/settings/tips';
   static const applePaySetup = '/apple-pay-setup';
   static const captureGuide = '/capture-guide';
   static const appleIngest = '/apple-ingest';

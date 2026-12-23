@@ -220,6 +220,26 @@ void main() {
       },
     );
 
+    test('a view counts for its own feature only (#662)', () async {
+      final kv = MemoryKvStore()..data[FeatureNewsKeys.newSince] = '0';
+      final c = await _container(kv);
+      final n = c.read(featureNewsProvider.notifier);
+      await n.noteOpened(Routes.activity);
+      await n.noteOpened(Routes.recurring);
+      var news = c.read(featureNewsProvider);
+      expect(news.isNew(featureById('calendar')), isTrue);
+      expect(news.isNew(featureById('subscriptions')), isTrue);
+      await n.noteOpened('${Routes.activity}?view=calendar');
+      await n.noteOpened('${Routes.recurring}?view=subs');
+      // A tab's own pane counts, though the tab itself does not.
+      await n.noteOpened('${Routes.cards}?pane=combos');
+      news = c.read(featureNewsProvider);
+      expect(news.isNew(featureById('calendar')), isFalse);
+      expect(news.isNew(featureById('subscriptions')), isFalse);
+      expect(news.isNew(featureById('combos')), isFalse);
+      expect(news.isNew(featureById('offers')), isTrue);
+    });
+
     test('unreadable storage: nothing is new', () async {
       final c = await _container(_BrokenKv());
       final news = c.read(featureNewsProvider);

@@ -25,6 +25,7 @@ import '../transactions/paid_with.dart'
 import '../transactions/tx_detail_sheet.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
 import '../splits/auto_settle.dart' show autoSettleServiceProvider;
+import '../tour/intro/intro_marks.dart';
 import '../onboarding/setup_steps.dart'
     show markVoiceUsed, setupProgressProvider;
 import 'voice_logger.dart';
@@ -279,6 +280,9 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       invalidateLedger(ref);
       // The voice step of setup is done the first time a payment is saved.
       await markVoiceUsed(ref.read(kvStoreProvider));
+      unawaited(
+        ref.read(introMarksProvider.notifier).mark(IntroFact.savedByVoice),
+      );
       ref.invalidate(setupProgressProvider);
       if (!mounted) return;
       if (_queue.isNotEmpty) {

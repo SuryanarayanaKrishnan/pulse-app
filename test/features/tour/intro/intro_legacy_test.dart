@@ -35,16 +35,18 @@ void main() {
         (IntroLegacy.sources['tour']! as LegacyFlag).key,
         TourProgressController.tourKey,
       );
+      // What build 4c9b43d wrote for each tab tip and walkthrough (the
+      // controllers that wrote them are retired, #664).
       for (final t in TipTab.values) {
         expect(
-          (IntroLegacy.sources['tip_${t.key}']! as LegacyFlag).key,
-          TourProgressController.tipKey(t),
+          (IntroLegacy.sources[t.introId]! as LegacyFlag).key,
+          'tips.seen.${t.key}',
         );
       }
       for (final s in CoachScreen.values) {
         expect(
-          (IntroLegacy.sources['walkthrough_${s.key}']! as LegacyFlag).key,
-          CoachProgressController.keyOf(s),
+          (IntroLegacy.sources[s.introId]! as LegacyFlag).key,
+          'coach.seen.${s.key}',
         );
       }
       for (final n in nudges) {

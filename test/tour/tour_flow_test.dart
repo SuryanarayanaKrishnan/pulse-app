@@ -111,42 +111,16 @@ void main() {
       },
     );
 
-    test(
-      'each tab tip is remembered independently and reset clears them',
-      () async {
-        final kv = MemoryKvStore();
-        var c = _container(kv);
-        final n = c.read(tourProgressProvider.notifier);
-        await n.ready;
-        await n.markTipSeen(TipTab.home);
-        await n.markTipSeen(TipTab.cards);
-        expect(c.read(tourProgressProvider).tipSeen(TipTab.home), isTrue);
-        expect(c.read(tourProgressProvider).tipSeen(TipTab.budget), isFalse);
+    // Tab tips are intros on the scheduler now (#664): what was seen,
+    // reset and upgrades are tested in test/tour/one_walkthrough_test.dart.
 
-        c = _container(kv);
-        await c.read(tourProgressProvider.notifier).ready;
-        final s = c.read(tourProgressProvider);
-        expect(s.tips, {TipTab.home, TipTab.cards});
-
-        await c.read(tourProgressProvider.notifier).resetTips();
-        expect(c.read(tourProgressProvider).tips, isEmpty);
-        c = _container(kv);
-        await c.read(tourProgressProvider.notifier).ready;
-        expect(c.read(tourProgressProvider).tips, isEmpty);
-        // Reset tips never replays the tour.
-        expect(kv.data.keys.where((k) => k.startsWith('tips.')), isEmpty);
-      },
-    );
-
-    test('unreadable storage stays quiet: no tour, no tips', () async {
+    test('unreadable storage stays quiet: no tour', () async {
       final c = _container(ThrowingKv());
       await c.read(tourProgressProvider.notifier).ready;
       final s = c.read(tourProgressProvider);
       expect(s.loaded, isTrue);
+      expect(s.storageFailed, isTrue);
       expect(s.shouldShowTour, isFalse);
-      for (final t in TipTab.values) {
-        expect(s.tipSeen(t), isTrue);
-      }
     });
   });
 }

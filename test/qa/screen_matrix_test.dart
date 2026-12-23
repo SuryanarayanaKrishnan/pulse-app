@@ -22,6 +22,7 @@ const routes = [
   '/settings/data',
   '/settings/look',
   '/settings/help',
+  '/settings/tips',
   '/settings/connections',
   '/apple-pay-setup',
   '/categories',
