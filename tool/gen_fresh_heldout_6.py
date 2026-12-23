@@ -58,7 +58,10 @@ META = {
 
 # Label errors found after the first run are fixed here, by id, without
 # touching mail text. Each entry: id -> {field: new value or None to drop}.
-LABEL_FIXES = {}
+LABEL_FIXES = {
+    # The mail names the insurer's brand "Digit" ("used by Digit under licence"); the alias list missed it.
+    'ins6-037': {'insurer_aliases': ['go digit', 'digit general', 'digit']},
+}
 
 # ---------------------------------------------------------------- basics
 MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
