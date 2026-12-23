@@ -2,13 +2,47 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/billing/billing_config.dart';
 import '../../core/entitlement/entitlement.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart';
+import 'plus_store_paywall.dart';
 
 PlusFeature? _featureFrom(String? name) =>
     PlusFeature.values.where((f) => f.name == name).firstOrNull;
+
+/// What Plus adds, shared by the beta and store paywalls (#576).
+const plusPerks = [
+  (
+    Icons.layers_outlined,
+    'Niche card intel',
+    'Rare stacking combos, time-bound caveats and offer changes, dated and sourced.',
+  ),
+  (
+    Icons.chat_bubble_outline_rounded,
+    'Ask Pulse',
+    'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
+  ),
+  (
+    Icons.mail_outline_rounded,
+    'All of your email',
+    'Your full history, receipts from any shop, statements opened with your saved passwords, a second Gmail, and renewal and policy reminders.',
+  ),
+];
+
+/// What never needs Plus. Said in full, so nobody wonders what gets
+/// locked later. Shared by the beta and store paywalls.
+const plusAlwaysFree = [
+  'Budget and your number for today',
+  'Payments from bank texts, Wallet taps and statements',
+  'Bank and card alerts from Gmail, from the last 30 days on',
+  'Cards, due dates and which card to use',
+  'Everyday card combos and welcome bonuses',
+  'Splits with friends',
+  'Gold, funds, property and net worth',
+  'Encrypted backup to a new phone',
+];
 
 /// Paywall. Opened from any locked row or Settings. Shows what Plus adds and
 /// leads to the (mock) billing screen.
@@ -23,39 +57,17 @@ class PlusPaywallScreen extends ConsumerStatefulWidget {
 class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
   PlusOffer _offer = plusOffers.last;
 
-  static const _perks = [
-    (
-      Icons.layers_outlined,
-      'Niche card intel',
-      'Rare stacking combos, time-bound caveats and offer changes, dated and sourced.',
-    ),
-    (
-      Icons.chat_bubble_outline_rounded,
-      'Ask Pulse',
-      'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
-    ),
-    (
-      Icons.mail_outline_rounded,
-      'All of your email',
-      'Your full history, receipts from any shop, statements opened with your saved passwords, a second Gmail, and renewal and policy reminders.',
-    ),
-  ];
+  static const _perks = plusPerks;
 
-  /// What never needs Plus. Said in full, so nobody wonders what gets
-  /// locked later.
-  static const _alwaysFree = [
-    'Budget and your number for today',
-    'Payments from bank texts, Wallet taps and statements',
-    'Bank and card alerts from Gmail, from the last 30 days on',
-    'Cards, due dates and which card to use',
-    'Everyday card combos and welcome bonuses',
-    'Splits with friends',
-    'Gold, funds, property and net worth',
-    'Encrypted backup to a new phone',
-  ];
+  static const _alwaysFree = plusAlwaysFree;
 
   @override
   Widget build(BuildContext context) {
+    // A store build sells Plus through the App Store or Google Play (#652);
+    // the beta keeps this screen and its test checkout unchanged.
+    if (ref.watch(billingModeProvider) == BillingMode.store) {
+      return PlusStorePaywall(feature: widget.feature);
+    }
     final c = context.pc;
     final e = ref.watch(entitlementProvider);
     final from = _featureFrom(widget.feature);
