@@ -171,10 +171,45 @@ final _fwdMarkRe = _ci(
 );
 final _hdrRe = _ci(r'^\s*(from|date|sent|subject|to|cc)\s*:\s*(.*)$');
 
-/// A forwarded advice: the forwarded part with its own sender and subject.
-/// Without a forward header the mail itself.
+/// `On Mon, 8 Feb 2027 at 17:26, Bank <alerts@bank.ae> wrote:`: the line
+/// that opens a quoted reply.
+final _wroteRe = _ci(r'^\s*On\b(.{4,200}?)\bwrote\s*:\s*$');
+final _quoteMarkRe = RegExp(r'^\s*(?:>\s?)+');
+
+/// A reply that quotes the bank's advice ("> Deposit number: ..."): the
+/// quoted part, with the quoted sender. Null when the mail quotes nothing.
+_Mail? _quoted(String subject, List<String> raw) {
+  for (var i = 0; i < raw.length && i < 60; i++) {
+    final m = _wroteRe.firstMatch(raw[i]);
+    if (m == null) continue;
+    final rest = raw.sublist(i + 1);
+    final quoted = rest.where((l) => _quoteMarkRe.hasMatch(l)).length;
+    if (quoted * 2 < rest.where((l) => l.trim().isNotEmpty).length) continue;
+    final who = m[1]!;
+    final mail = RegExp(r'[^,]*<[^>]*@[^>]*>|[\w.+\-]+@[\w.\-]+')
+        .allMatches(who)
+        .map((x) => x[0]!.trim())
+        .toList();
+    if (mail.isEmpty) continue;
+    return _Mail(
+      mail.last,
+      subject,
+      [
+        for (final l in rest)
+          if (_quoteMarkRe.hasMatch(l)) l.replaceFirst(_quoteMarkRe, ''),
+      ].join('\n'),
+    );
+  }
+  return null;
+}
+
+/// A forwarded advice: the forwarded part with its own sender and subject;
+/// a reply that quotes the advice: the quoted part. Without either the mail
+/// itself.
 _Mail _unwrap(String from, String subject, String body) {
   final raw = body.split(RegExp(r'\r?\n'));
+  final q = _quoted(subject, raw);
+  if (q != null) return q;
   for (var i = 0; i < raw.length && i < 40; i++) {
     final marked = _fwdMarkRe.hasMatch(raw[i]);
     // A pasted header block with no marker: "From:" then "Subject:" soon.
@@ -270,6 +305,8 @@ String _htmlToText(String html) => html
       ' ',
     )
     .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), ' ')
+    // An empty cell keeps its column.
+    .replaceAll(_ci(r'<(td|th)\b[^>]*>(\s|&nbsp;)*</\1\s*>'), '<td>-</td>')
     // A table row's cells stay on one line, split by tabs.
     .replaceAll(_ci(r'<\s*/(td|th)\s*>'), '\t')
     .replaceAll(_ci(r'<\s*(br|/p|/div|/tr|/li|/h\d|/table)\b[^>]*>'), '\n')
@@ -283,11 +320,84 @@ String _htmlToText(String html) => html
     .replaceAll('&#8377;', '₹')
     .replaceAll('&ndash;', '–');
 
+/// A rule under a heading row: dashes, equals signs, pipes and pluses only.
+final _ruleLineRe = RegExp(r'^[\s\-=_|+:~]{3,}$');
+
+/// The cells of a plain-text column row: text split by tabs or by runs of
+/// two or more spaces.
+List<String> _gapCells(String l) => [
+  for (final c in l.trim().split(RegExp(r'\s*\t\s*| {2,}')))
+    if (c.trim().isNotEmpty) c.trim(),
+];
+
+/// Start offsets of the cells of [l] (as split by [_gapCells]).
+List<int> _gapStarts(String l) {
+  final out = <int>[];
+  for (final m in RegExp(r'(?:^|\t| {2,})(?=\S)').allMatches(l)) {
+    out.add(m.end);
+  }
+  return out;
+}
+
+/// [row] cut at the columns that start at [starts] (the heading row's
+/// cells): for a fixed-width row whose cells don't split cleanly on wide
+/// gaps. A cut inside a word moves right to the next space.
+List<String> _sliceRow(String row, List<int> starts) {
+  final cuts = <int>[0];
+  for (final s in starts.skip(1)) {
+    var b = s < row.length ? s : row.length;
+    while (b > 0 && b < row.length && row[b - 1] != ' ' && row[b] != ' ') {
+      b++;
+    }
+    cuts.add(b < cuts.last ? cuts.last : b);
+  }
+  cuts.add(row.length);
+  return [
+    for (var k = 0; k + 1 < cuts.length; k++)
+      row.substring(cuts[k], cuts[k + 1]).trim(),
+  ];
+}
+
+/// Plain-text column tables ("Deposit number   Principal   Maturity date"
+/// over a row of values, maybe with a rule line between) become tab rows,
+/// so they are read by column like an HTML table.
+List<String> _columnTables(List<String> raw) {
+  final out = [...raw];
+  for (var i = 0; i + 1 < out.length; i++) {
+    final heads = _gapCells(out[i]);
+    if (heads.length < 3 || !_isHeaderRow(heads)) continue;
+    var j = i + 1;
+    while (j < out.length &&
+        j <= i + 3 &&
+        (out[j].trim().isEmpty || _ruleLineRe.hasMatch(out[j]))) {
+      j++;
+    }
+    if (j >= out.length) continue;
+    var vals = _gapCells(out[j]);
+    if (vals.length != heads.length) {
+      final starts = _gapStarts(out[i]);
+      if (starts.length != heads.length) continue;
+      vals = _sliceRow(out[j], starts);
+    }
+    if (vals.length != heads.length || vals.any((v) => v.isEmpty)) continue;
+    if (vals.where((v) => !_labelLike(v)).length * 2 < vals.length) continue;
+    out[i] = heads.join('\t');
+    for (var k = i + 1; k < j; k++) {
+      out[k] = '';
+    }
+    out[j] = vals.join('\t');
+    i = j;
+  }
+  return out;
+}
+
 List<String> _lines(String body) {
   final isHtml = _ci(r'<(html|body|div|table|p|br|td)\b').hasMatch(body);
   final text = isHtml ? _htmlToText(body) : body;
   final out = <String>[];
-  for (final l in text.split(RegExp(r'\r?\n'))) {
+  final raw = text.split(RegExp(r'\r?\n'));
+  for (final l in isHtml ? raw : _columnTables(raw)) {
+    if (_ruleLineRe.hasMatch(l)) continue;
     final t = l
         .replaceAll(RegExp(r'[ \u00a0\f\v]+'), ' ')
         .replaceAll(RegExp(r' *\t[\t ]*'), '\t')
@@ -314,6 +424,14 @@ final _footerRe = _ci(
 /// (password protected)." keeps the advice.
 String? _dropFooter(String line) {
   if (!_footerRe.hasMatch(line)) return line;
+  // A table row: only the cell that is a footer phrase goes ("TDS" heading,
+  // "additional 0.50% for senior citizens"); the columns stay in place.
+  if (line.contains('\t')) {
+    final cells = line.split('\t');
+    if (cells.every(_footerRe.hasMatch)) return null;
+    return [for (final c in cells) _footerRe.hasMatch(c) ? 'Note' : c]
+        .join('\t');
+  }
   final kept = [
     for (final s in line.split(
       RegExp(r'(?<=[.!?;])\s+(?=[A-Za-z(])|\s+(?=\()'),
@@ -341,9 +459,29 @@ final _depositWordRe = _ci(
 // Mail that talks about a deposit but is not an advice.
 final _rejectSubjectRe = _ci(
   r'statement|certificate|form 16a|\bTDS\b|\bloan\b|overdraft|borrow|'
-  r'revis|interest credited|interest payout|reminder|maturing soon|'
-  r'due for renewal|offer|\bearn\b|rates? (are )?here|deserves|'
+  r'revis|interest credited|interest payout|'
+  r'offer|\bearn\b|rates? (are )?here|deserves|'
   r'recurring|\bRD\b|\bSIP\b|insurance|policy',
+);
+
+/// A maturity reminder subject: not an advice, unless the mail states the
+/// deposit renews by itself (an auto renewal notice).
+final _reminderSubjectRe = _ci(r'reminder|maturing soon|due for renewal');
+
+/// "Maturity instruction: Auto renewal for the same tenure" with "No action
+/// is needed": the deposit rolls over by itself, so the notice is read as a
+/// renewal of the stated deposit.
+final _autoRenewRe = _ci(r'\bauto(matic(ally)?)?[ \-]?renew');
+final _autoRenewNoticeRe = _ci(
+  r'no action (is )?(needed|required)|approaching (its |the )?maturity|'
+  r'(due|about|going) to mature|will mature|matures soon|'
+  r'maturity (intimation|reminder|notice)',
+);
+
+/// A product name in the subject ("Fixed Deposit (Quarterly Interest
+/// Payout)"): not an interest payout mail.
+final _payoutProductRe = _ci(
+  r'\((monthly|quarterly|half[- ]yearly|yearly|annual)\s+interest payout\)',
 );
 final _rejectBodyRe = _ci(
   r'is maturing|is due for (renewal|maturity)|about to mature|renew now|'
@@ -423,8 +561,9 @@ final _openedOrRenewedRe = _ci(
 
 // ---- money ----------------------------------------------------------------------
 
-const _curRe = r'(AED|INR|USD|US\$|Rs\.?|₹|Dhs?\.?|د\.إ)';
-const _curAfterRe = r'(AED|INR|USD|Dirhams?|Rupees)';
+const _curRe =
+    r'(UAE\s+Dirhams?|Dirhams?|AED|INR|USD|US\$|Rs\.?|₹|Dhs?\.?|د\.إ)';
+const _curAfterRe = r'(AED|INR|USD|(?:UAE\s+)?Dirhams?|Rupees)';
 const _numRe = r'(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)';
 final _moneyRe = RegExp(
   '$_curRe\\s*$_numRe(?:/-)?|$_numRe(?:/-)?\\s*$_curAfterRe\\b',
@@ -435,7 +574,7 @@ String? _iso(String? mark) {
   if (mark == null) return null;
   final m = mark.toUpperCase().replaceAll('.', '');
   if (m == 'AED' || m.startsWith('DH') || mark.contains('د')) return 'AED';
-  if (m.startsWith('DIRHAM')) return 'AED';
+  if (m.startsWith('DIRHAM') || m.startsWith('UAE')) return 'AED';
   if (m == 'INR' || m == 'RS' || mark == '₹' || m == 'RUPEES') return 'INR';
   if (m == 'USD' || m == r'US$') return 'USD';
   return null;
@@ -501,10 +640,22 @@ CalDate? _mk(int y, int m, int d) {
   return CalDate(y, m, d);
 }
 
+const _monthAlt =
+    r'(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|'
+    r'aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+
 final _dateFinders = <(RegExp, CalDate? Function(Match))>[
   (
-    RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b'),
+    RegExp(r'\b(\d{4})[\-/.](\d{1,2})[\-/.](\d{1,2})\b'),
     (m) => _mk(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)),
+  ),
+  // "08MAY2027", "17Nov26": day, month and year run together.
+  (
+    RegExp('\\b(\\d{1,2})($_monthAlt)(\\d{4}|\\d{2})\\b', caseSensitive: false),
+    (m) {
+      final mo = _monthNames[m[2]!.substring(0, 3).toLowerCase()];
+      return mo == null ? null : _mk(int.parse(m[3]!), mo, int.parse(m[1]!));
+    },
   ),
   (
     RegExp(
@@ -738,8 +889,9 @@ _F? _fieldOf(String label) {
       (_fieldOf(spaced[1]!) != null || _isInterestLabel(spaced[1]!))) {
     return (spaced[1]!, spaced[2]!);
   }
-  final colon = RegExp(r"^([A-Za-z][A-Za-z0-9 ./()&'%\-]{1,44}?)\s*:\s*(.*)$")
-      .firstMatch(line);
+  final colon = RegExp(
+    r"^([A-Za-z][A-Za-z0-9 ./()&'%\-]{1,44}?)\s*(?::-?|=)\s*(.*)$",
+  ).firstMatch(line);
   if (colon != null) return (colon[1]!, colon[2]!);
   return null;
 }
@@ -804,6 +956,9 @@ _Pairs _pairs(List<String> lines) {
     var f = _fieldOf(label);
     if (f == null || value.trim().isEmpty) return false;
     if (f == _F.ignored) return true;
+    // An empty cell ("-", "N/A", "Nil") says nothing.
+    if (_ci(r'^([-–—]|n/?a|nil|none|note)$').hasMatch(value.trim()))
+      return true;
     // "Deposit: AED 50,000" is the amount, not the deposit's number.
     if (f == _F.number && _moneyRe.hasMatch(value) && _last4(value) == null) {
       f = _F.principal;
@@ -955,8 +1110,13 @@ DepositAdvice? detectDepositAdvice({
   final both = '$subj\n$text';
 
   if (!_depositWordRe.hasMatch(both)) return null;
-  if (_rejectSubjectRe.hasMatch(subj)) return null;
+  if (_rejectSubjectRe.hasMatch(subj.replaceAll(_payoutProductRe, ''))) {
+    return null;
+  }
   if (_rejectBodyRe.hasMatch(both)) return null;
+  final autoRenewNotice =
+      _autoRenewRe.hasMatch(text) && _autoRenewNoticeRe.hasMatch(both);
+  if (_reminderSubjectRe.hasMatch(subj) && !autoRenewNotice) return null;
 
   final uncertain = _openedOrRenewedRe.hasMatch(both);
   final kind = uncertain
@@ -972,6 +1132,8 @@ DepositAdvice? detectDepositAdvice({
       ? DepositAdviceKind.matured
       : _openedRe.hasMatch(both)
       ? DepositAdviceKind.opened
+      : autoRenewNotice
+      ? DepositAdviceKind.renewed
       : null;
   if (kind == null) return null;
   // "Maturity proceeds will be credited on ..." is a reminder: a matured
@@ -1037,12 +1199,14 @@ DepositAdvice? detectDepositAdvice({
   CalDate? maturity = p[_F.maturity] == null ? null : _date(p[_F.maturity]!);
   // A matured advice: the day it matured is its maturity date.
   final matCue = _ci(
-    r'(mature|matured|maturing|matures)\s+on\s+|reached maturity on\s+|'
+    r'(mature|matured|maturing|matures)\s+on\s+|\bmatures\s+|'
+    r'reached maturity on\s+|'
     r'maturity date\s*(?:is|of|:)?\s*|\btill\s+|\buntil\s+|\bdue on\s+',
   );
   final startCue = _ci(
     r'(booked|opened|created|placed|renewed|starting|effective|invested|'
-    r'rolled over)\s+(with effect\s+)?(on|from)\s+|\bwith effect from\s+|'
+    r'rolled over)\s+(successfully\s+)?(with effect\s+)?(on|from)\s+|'
+    r'\bwith effect from\s+|'
     // "for 12 months at 4.5% p.a., starting 28-Nov-2026 and maturing on".
     r'\b(starting|commencing|beginning)\s+|'
     r'\bfrom\s+|\bvalue date\s*(?:is|of|:)?\s*',
@@ -1080,8 +1244,11 @@ DepositAdvice? detectDepositAdvice({
     final mask = _maskRe.firstMatch(own);
     if (mask != null) return mask[1] ?? mask[2];
     for (final m in numberCue.allMatches(own)) {
-      final rest = own.substring(m.end);
-      final n = RegExp(r'^\(?\s*(\d[\d\- ]{4,24}\d)').firstMatch(rest);
+      // "Fixed Deposit (Quarterly Interest Payout) 5614/01372135".
+      final rest = own
+          .substring(m.end)
+          .replaceFirst(RegExp(r'^\s*\(?[^()\d]{1,40}\)\s*'), '');
+      final n = RegExp(r'^\(?\s*(\d[\d\-/ ]{4,24}\d)').firstMatch(rest);
       if (n != null) {
         final got = _lastFourOfFull(n[1]!);
         if (got != null) return got;
