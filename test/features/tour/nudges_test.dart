@@ -1,83 +1,19 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+// The Home card controller on the intro scheduler (#663).
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/capture/kv_store.dart';
-import 'package:pulse/core/engine/cap_tracker.dart';
-import 'package:pulse/core/engine/dates.dart';
-import 'package:pulse/core/engine/round_ups.dart';
 import 'package:pulse/core/utils/app_clock.dart';
-import 'package:pulse/data/cap_providers.dart';
-import 'package:pulse/data/cap_snapshot.dart';
-import 'package:pulse/data/household_service.dart' show JointData;
-import 'package:pulse/data/providers.dart';
-import 'package:pulse/data/round_ups.dart';
+import 'package:pulse/features/tour/intro/intro_scheduler.dart';
+import 'package:pulse/features/tour/intro/intro_signals.dart';
 import 'package:pulse/features/tour/nudges.dart';
-import 'package:pulse/features/tour/tour_progress.dart';
-import 'package:pulse/household/household_providers.dart';
 
-final _t0 = DateTime.utc(2027, 1, 10, 9);
+import 'home_card_harness.dart';
+
+final _t0 = DateTime(2027, 1, 10, 9);
 const _day = Duration(days: 1);
 
-class _Round extends RoundUpPrefsController {
-  @override
-  Future<RoundUpPrefs> build() async => const RoundUpPrefs();
-}
-
-CardCapStatus _near() => const CardCapStatus(
-  cardId: 'sib',
-  title: 'SIB Cashback',
-  cycleStart: CalDate(2027, 1, 1),
-  cycleEnd: CalDate(2027, 1, 31),
-  basis: CycleBasis.calendar,
-  spendAed: 2700,
-  earnedAed: 270,
-  meters: [
-    CapMeter(
-      id: 'online',
-      label: 'Online',
-      isTotal: false,
-      capAed: 300,
-      earnedAed: 270,
-      rate: 0.1,
-      spentAed: 2700,
-      categories: {'shopping'},
-      approxSpend: false,
-      isCashback: true,
-    ),
-  ],
-);
-
-Future<ProviderContainer> _make(
-  MemoryKvStore kv, {
-  List<CardCapStatus> caps = const [],
-}) async {
-  final c = ProviderContainer(
-    overrides: [
-      tourKvProvider.overrideWithValue(kv),
-      manualSalaryProvider.overrideWith((ref) async => null),
-      myCardsProvider.overrideWith((ref) async => []),
-      statementsProvider.overrideWith((ref) async => []),
-      goalsProvider.overrideWith((ref) async => []),
-      transactionsProvider.overrideWith((ref) async => []),
-      jointDataProvider.overrideWith((ref) async => null as JointData?),
-      roundUpPrefsProvider.overrideWith(_Round.new),
-      capWatchProvider.overrideWith((ref) async => caps),
-      capSnapshotProvider.overrideWith(
-        (ref) async =>
-            CapSnapshot(today: const CalDate(2027, 1, 10), cards: caps),
-      ),
-    ],
-  );
-  addTearDown(c.dispose);
-  c.read(nudgeProvider);
-  c.read(tourProgressProvider);
-  // Keep the inputs alive and loaded, as Home does by watching them.
-  c.listen(nudgeSignalsProvider, (_, _) {});
-  await Future<void>.delayed(const Duration(milliseconds: 50));
-  return c;
-}
-
-/// Lets the "shown" stamp (a microtask) land.
-Future<void> _settle() => Future<void>.delayed(Duration.zero);
+/// Seen the opening tour: cards may come.
+MemoryKvStore _toured() => MemoryKvStore()..data['tour.seen'] = '1';
 
 void main() {
   var now = _t0;
@@ -87,156 +23,390 @@ void main() {
   });
   tearDown(() => AppClock.source = DateTime.now);
 
+  /// Shows the card the controller picks, as Home does, and returns it.
+  NudgePick? showNext(NudgeController n) {
+    final p = n.current();
+    if (p != null) n.shown(p.id);
+    return p;
+  }
+
   test('nothing is offered until the intro tour has been seen', () async {
-    final c = await _make(MemoryKvStore());
+    final c = await openApp(MemoryKvStore());
     expect(c.read(nudgeProvider.notifier).current(), isNull);
+    expect(c.read(nudgeProvider.notifier).peek(), isNull);
   });
 
-  test('one nudge per open, the same one until the app restarts', () async {
-    final kv = MemoryKvStore()..data['tour.seen'] = '1';
-    final c = await _make(kv);
+  test('never on sample data, in the demo or before setup', () async {
+    for (final env in [
+      CardEnv()..sampleData = true,
+      CardEnv()..demo = true,
+      CardEnv()..setUp = false,
+    ]) {
+      final c = await openApp(_toured(), env: env);
+      expect(c.read(nudgeProvider.notifier).current(), isNull);
+    }
+  });
+
+  test('one card a session, the same one until it is answered', () async {
+    final kv = _toured();
+    final sink = EventSink();
+    final c = await openApp(kv, analytics: sink);
     final n = c.read(nudgeProvider.notifier);
-    final first = n.current();
-    // Salary is a setup step now, so the first nudge is statements.
+    // No cards in this ledger: Which card does not apply, so Statements is
+    // first. Salary is a setup step, not a card.
+    final first = showNext(n);
     expect(first?.id, 'statements');
     expect(n.current()?.id, 'statements');
-    await _settle();
+    await settle();
+    expect(kv.data['intro.rec.card_statements'], contains('"n":1'));
+    // Older builds' keys stay in step for one release.
     expect(kv.data['nudge.rec.statements'], contains('"n":1'));
     expect(kv.data['nudge.last'], '${_t0.millisecondsSinceEpoch}');
+    expect(sink.names, ['intro_shown']);
+    expect(sink.events.single.properties['intro'], 'card_statements');
+    expect(sink.events.single.properties['surface'], 'home_card');
+    expect(c.read(nudgeProvider).records['statements']?.shows, 1);
   });
 
-  test('after one is put away the next waits for the gap', () async {
-    final kv = MemoryKvStore()..data['tour.seen'] = '1';
-    var c = await _make(kv);
-    final n = c.read(nudgeProvider.notifier);
-    n.current();
-    await _settle();
+  test('after one is put away the next waits for the next day', () async {
+    final kv = _toured();
+    var c = await openApp(kv);
+    var n = c.read(nudgeProvider.notifier);
+    showNext(n);
+    await settle();
     await n.dismissed('statements');
-    // Same open: nothing new is chosen right away.
+    await settle();
+    // Same session: nothing new.
     expect(n.current(), isNull);
-    // A new open soon after: still resting (rate limit).
+    // A new open later today: today's intro is used.
     now = _t0.add(const Duration(hours: 5));
-    c = await _make(kv);
+    c = await openApp(kv);
     expect(c.read(nudgeProvider.notifier).current(), isNull);
-    // Six hours on: the next one.
-    now = _t0.add(const Duration(hours: 6));
-    c = await _make(kv);
-    expect(c.read(nudgeProvider.notifier).current()?.id, 'review');
+    // Tomorrow: the next one.
+    now = _t0.add(_day);
+    c = await openApp(kv);
+    n = c.read(nudgeProvider.notifier);
+    expect(n.current()?.id, 'review');
   });
 
-  test('a cap nearly used jumps the queue, once per card per cycle', () async {
-    final kv = MemoryKvStore()..data['tour.seen'] = '1';
-    var c = await _make(kv, caps: [_near()]);
-    final n = c.read(nudgeProvider.notifier);
-    expect(n.peek()?.contextual, isTrue);
-    final p = n.current()!;
-    expect(p.id, 'cap_near');
-    expect(p.body, contains('SIB Cashback'));
-    await _settle();
-    await n.tapped('cap_near');
-    // Next open, same cycle: the queue again.
+  test('no Home card on the day a walkthrough ran', () async {
+    final kv = _toured();
+    var c = await openApp(kv);
+    final intros = c.read(introProvider.notifier);
+    // What the Home walkthrough does once it is on screen.
+    expect(intros.isBlockingSlotAvailable(screen: '/home'), isTrue);
+    intros.markShown('walkthrough_home', kind: IntroKind.firstVisit);
+    intros.markDismissed('walkthrough_home');
+    await settle();
+    expect(c.read(nudgeProvider.notifier).peek(), isNull);
+    expect(c.read(nudgeProvider.notifier).current(), isNull);
+    // Later the same day, a new open: still none.
+    now = _t0.add(const Duration(hours: 8));
+    c = await openApp(kv);
+    expect(c.read(nudgeProvider.notifier).current(), isNull);
+    // The next day the queue goes on.
     now = _t0.add(_day);
-    c = await _make(kv, caps: [_near()]);
+    c = await openApp(kv);
     expect(c.read(nudgeProvider.notifier).current()?.id, 'statements');
   });
 
-  test(
-    'a tapped card never returns; a dismissed one once, after 21 days',
-    () async {
-      final kv = MemoryKvStore()..data['tour.seen'] = '1';
-      var c = await _make(kv);
-      var n = c.read(nudgeProvider.notifier);
-      expect(n.current()?.id, 'statements');
-      await _settle();
-      await n.tapped('statements');
-      now = now.add(const Duration(hours: 7));
-      c = await _make(kv);
+  test('nothing while a walkthrough is open', () async {
+    final env = CardEnv()..walkthroughOpen = true;
+    final c = await openApp(_toured(), env: env);
+    expect(c.read(nudgeProvider.notifier).current(), isNull);
+    env.walkthroughOpen = false;
+    expect(c.read(nudgeProvider.notifier).current()?.id, 'statements');
+  });
+
+  test('a cap nearly used jumps the queue, once per card per cycle', () async {
+    final kv = _toured();
+    var c = await openApp(kv, caps: [nearCap()]);
+    final n = c.read(nudgeProvider.notifier);
+    expect(n.peek()?.contextual, isTrue);
+    final p = showNext(n)!;
+    expect(p.id, 'cap_near');
+    expect(p.body, contains('SIB Cashback'));
+    await settle();
+    await n.tapped('cap_near');
+    // Next day, same cycle: the queue again.
+    now = _t0.add(_day);
+    c = await openApp(kv, caps: [nearCap()]);
+    expect(c.read(nudgeProvider.notifier).current()?.id, 'statements');
+  });
+
+  test('a tapped card never returns; an unused one comes back twice, '
+      '21 days apart', () async {
+    final kv = _toured();
+    var c = await openApp(kv);
+    var n = c.read(nudgeProvider.notifier);
+    expect(showNext(n)?.id, 'statements');
+    await settle();
+    await n.tapped('statements');
+    await settle();
+    final shown = <String>[];
+    for (var d = 1; d <= 120; d++) {
+      now = _t0.add(_day * d);
+      c = await openApp(kv);
       n = c.read(nudgeProvider.notifier);
-      expect(n.current()?.id, 'review');
-      await _settle();
-      await n.dismissed('review');
-      // Through the rest of the queue, then one "Did you know".
-      final order = <String>[];
-      for (var i = 0; i < 12; i++) {
-        now = now.add(const Duration(hours: 7));
-        c = await _make(kv);
-        n = c.read(nudgeProvider.notifier);
-        final p = n.current();
-        if (p == null) break;
-        order.add(p.id);
-        await _settle();
-        await n.dismissed(p.id);
+      final p = showNext(n);
+      if (p == null) continue;
+      shown.add(p.id);
+      await settle();
+      await n.dismissed(p.id);
+      await settle();
+    }
+    expect(shown, isNot(contains('statements')));
+    // Two dismissals in a row stop a card, so a dismissed card returns
+    // once; one that is only ignored returns twice (see nudge_picker_test).
+    expect(shown.where((id) => id == 'review').length, 2);
+    for (final id in shown.toSet()) {
+      expect(
+        shown.where((x) => x == id).length,
+        lessThanOrEqualTo(3),
+        reason: id,
+      );
+    }
+    // The spotlight came once the queue had nothing new.
+    expect(shown, contains('vault'));
+    expect(shown.indexOf('vault'), greaterThan(shown.indexOf('backup')));
+  });
+
+  test('the Ask card stops once Ask is used', () async {
+    // Every queue card before Ask is already tapped.
+    MemoryKvStore store() {
+      final kv = _toured();
+      for (final id in [
+        'statements',
+        'review',
+        'recurring',
+        'goals',
+        'reports',
+        'household',
+      ]) {
+        kv.data['nudge.rec.$id'] = '{"n":1,"t":1,"a":0}';
       }
-      expect(order, isNot(contains('statements')));
-      expect(order, isNot(contains('review')));
-      expect(order.last, 'vault');
-      // Three weeks on, review comes back once; statements (tapped) never.
-      now = _t0.add(const Duration(days: 22));
-      final back = <String>[];
-      for (var i = 0; i < 60; i++) {
-        now = now.add(const Duration(hours: 7));
-        c = await _make(kv);
-        n = c.read(nudgeProvider.notifier);
-        final p = n.current();
-        if (p == null) continue;
-        back.add(p.id);
-        await _settle();
-        await n.dismissed(p.id);
+      return kv;
+    }
+
+    var c = await openApp(store());
+    expect(c.read(nudgeProvider.notifier).current()?.id, 'ask_pulse');
+
+    final kv = store();
+    final sink = EventSink();
+    c = await openApp(
+      kv,
+      facts: LiveFacts({IntroFact.askedPulse}),
+      analytics: sink,
+    );
+    final n = c.read(nudgeProvider.notifier);
+    expect(n.current()?.id, 'backup');
+    await settle();
+    expect(c.read(nudgeProvider).records['ask_pulse']?.used, isTrue);
+    expect(
+      IntroRecord.decode(kv.data['intro.rec.card_ask_pulse'])?.used,
+      isTrue,
+    );
+    // Never shown, so no intro_used event.
+    expect(sink.names, isNot(contains('intro_used')));
+  });
+
+  test('the Ask card on screen goes once Ask is used from the sheet', () async {
+    final kv = _toured();
+    for (final id in [
+      'statements',
+      'review',
+      'recurring',
+      'goals',
+      'reports',
+      'household',
+    ]) {
+      kv.data['nudge.rec.$id'] = '{"n":1,"t":1,"a":0}';
+    }
+    final facts = LiveFacts({});
+    final c = await openApp(kv, facts: facts);
+    final n = c.read(nudgeProvider.notifier);
+    expect(showNext(n)?.id, 'ask_pulse');
+    // Asked from the + sheet: the marks store tells the signals.
+    facts.value = {IntroFact.askedPulse};
+    await settle();
+    expect(n.current(), isNull);
+    expect(n.peek(), isNull);
+    await settle();
+    expect(c.read(nudgeProvider).records['ask_pulse']?.used, isTrue);
+  });
+
+  test('an upgrade from build 4c9b43d replays nothing already seen', () async {
+    // What the tester build kept: every card answered or shown in one of
+    // the old ways, the last one three days ago.
+    final threeDaysAgo = _t0.subtract(_day * 3).millisecondsSinceEpoch;
+    final kv = _toured()
+      ..data['nudge.last'] = '$threeDaysAgo'
+      ..data['nudge.spotlight'] = '$threeDaysAgo';
+    var i = 0;
+    for (final n in nudges) {
+      switch (i++ % 3) {
+        case 0:
+          kv.data['nudge.rec.${n.id}'] = '{"n":1,"t":1,"a":$threeDaysAgo}';
+        case 1:
+          kv.data['nudge.rec.${n.id}'] =
+              '{"n":1,"a":$threeDaysAgo,"d":$threeDaysAgo,"s":1}';
+        case _:
+          // Older still: one flag for both buttons, no time.
+          kv.data['nudge.seen.${n.id}'] = '1';
       }
-      expect(back.where((id) => id == 'review').length, 1);
-      expect(back, isNot(contains('statements')));
-      // Two showings each at most.
-      for (final id in back.toSet()) {
-        expect(back.where((x) => x == id).length, 1, reason: id);
+    }
+    final before = Map.of(kv.data);
+    // Re-intros wait 21 days from the last showing: 18 days from now for
+    // the cards with a time, 21 for the flags without one.
+    for (var d = 0; d < 18; d++) {
+      now = _t0.add(_day * d);
+      final c = await openApp(kv);
+      expect(
+        c.read(nudgeProvider.notifier).current(),
+        isNull,
+        reason: 'day $d after the upgrade',
+      );
+    }
+    // The old keys were read, not rewritten into something else.
+    for (final e in before.entries) {
+      if (e.key.startsWith('nudge.seen.')) {
+        expect(kv.data[e.key], e.value, reason: e.key);
       }
-    },
-  );
+    }
+    // Weeks later an unanswered card may come back; a tapped one never.
+    final tapped = {
+      for (final e in before.entries)
+        if (e.value.contains('"t":1')) e.key.substring('nudge.rec.'.length),
+    };
+    final back = <String>[];
+    for (var d = 22; d < 120; d++) {
+      now = _t0.add(_day * d);
+      final c = await openApp(kv);
+      final n = c.read(nudgeProvider.notifier);
+      final p = showNext(n);
+      if (p == null) continue;
+      back.add(p.id);
+      await settle();
+      await n.dismissed(p.id);
+      await settle();
+    }
+    expect(back, isNotEmpty);
+    expect(back.toSet().intersection(tapped), isEmpty);
+  });
 
   test('opening a feature by hand is remembered', () async {
-    final kv = MemoryKvStore()..data['tour.seen'] = '1';
-    final c = await _make(kv);
+    final kv = _toured();
+    final c = await openApp(kv);
     await c.read(nudgeProvider.notifier).noteOpened('/statements');
+    await settle();
     expect(kv.data['nudge.opened.statements'], '${_t0.millisecondsSinceEpoch}');
+    expect(
+      IntroRecord.decode(kv.data['intro.rec.card_statements'])?.openedMs,
+      _t0.millisecondsSinceEpoch,
+    );
     expect(c.read(nudgeProvider).opened['statements'], isNotNull);
   });
 
   test('Goals is not finding round-ups; their own view is (#662)', () async {
-    final kv = MemoryKvStore()..data['tour.seen'] = '1';
-    final c = await _make(kv);
+    final c = await openApp(_toured());
     final n = c.read(nudgeProvider.notifier);
     await n.noteOpened('/goals');
+    await settle();
     expect(c.read(nudgeProvider).opened.keys, ['goals']);
     await n.noteOpened('/goals?view=roundups');
+    await settle();
     expect(c.read(nudgeProvider).opened.keys, containsAll(['roundups']));
   });
 
   test('the Combos pane, not Compare cards, is the combos feature', () async {
-    final kv = MemoryKvStore()..data['tour.seen'] = '1';
-    final c = await _make(kv);
+    final c = await openApp(_toured());
     final n = c.read(nudgeProvider.notifier);
     await n.noteOpened('/cards-ranked');
     await n.noteOpened('/cards');
+    await settle();
     expect(c.read(nudgeProvider).opened, isEmpty);
     await n.noteOpened('/cards?pane=combos');
+    await settle();
     expect(c.read(nudgeProvider).opened.keys, ['combos']);
   });
 
+  group('on screen', () {
+    test('covered: the slot is let go, and taken back in front', () async {
+      final c = await openApp(_toured());
+      final n = c.read(nudgeProvider.notifier);
+      final intros = c.read(introProvider.notifier);
+      expect(showNext(n)?.id, 'statements');
+      expect(n.holds('statements'), isTrue);
+      // Another tab: nobody sees the card; other intros may show there.
+      n.letGo('statements');
+      expect(intros.lock.introUp, isFalse);
+      // Still this session's card, counted once.
+      expect(n.current(covered: true)?.id, 'statements');
+      expect(n.hold('statements'), isTrue);
+      expect(n.holds('statements'), isTrue);
+      n.shown('statements');
+      await settle();
+      expect(c.read(nudgeProvider).records['statements']?.shows, 1);
+    });
+
+    test('another intro up: the card waits', () async {
+      final c = await openApp(_toured());
+      final n = c.read(nudgeProvider.notifier);
+      final intros = c.read(introProvider.notifier);
+      showNext(n);
+      n.letGo('statements');
+      // A card on another screen may not take this session's slot.
+      final grant = intros.requestSlot(
+        const IntroRequest(ids: ['card_review'], screen: '/home'),
+      );
+      expect(grant, isNull, reason: 'one intro a session');
+      // An important prompt holds the screen.
+      final hold = intros.holdPrompt('locked statement');
+      expect(n.hold('statements'), isFalse);
+      hold.release();
+      expect(n.hold('statements'), isTrue);
+    });
+
+    test('a card reserved but never shown is not kept', () async {
+      final c = await openApp(_toured());
+      final n = c.read(nudgeProvider.notifier);
+      expect(n.current()?.id, 'statements');
+      n.letGo('statements');
+      expect(n.chosen, isNull);
+      expect(c.read(nudgeProvider).records['statements'], isNull);
+    });
+
+    test('a new session forgets the card left unanswered', () async {
+      final c = await openApp(_toured());
+      final n = c.read(nudgeProvider.notifier);
+      final intros = c.read(introProvider.notifier);
+      expect(showNext(n)?.id, 'statements');
+      intros.noteLifecycle(AppLifecycleState.paused);
+      now = now.add(const Duration(minutes: 40));
+      intros.noteLifecycle(AppLifecycleState.resumed);
+      expect(n.chosen, isNull);
+      // Today's intro is used: nothing new until tomorrow.
+      expect(n.current(), isNull);
+    });
+  });
+
   test(
-    'an upgrade keeps the old "seen" flags; reset clears everything',
+    'Settings > Reset tips: cards show again, tapped ones stay quiet',
     () async {
-      final kv = MemoryKvStore()
-        ..data['tour.seen'] = '1'
+      final kv = _toured()
         ..data['nudge.seen.statements'] = '1'
-        ..data['nudge.last'] = '0';
-      final c = await _make(kv);
+        ..data['nudge.rec.review'] = '{"n":1,"t":1}';
+      final c = await openApp(kv);
       final n = c.read(nudgeProvider.notifier);
       expect(c.read(nudgeProvider).records['statements']?.shows, 1);
-      // Seen before: fresh cards come first.
-      expect(n.current()?.id, 'review');
-      await _settle();
+      expect(c.read(nudgeProvider).seen, containsAll(['statements', 'review']));
+      // Seen before: fresh cards first.
+      expect(n.peek()?.id, 'recurring');
       await n.resetAll();
-      expect(c.read(nudgeProvider).seen, isEmpty);
-      expect(kv.data.keys.where((k) => k.startsWith('nudge.')), isEmpty);
+      await settle();
+      expect(c.read(nudgeProvider).seen, {'review'});
+      expect(kv.data['nudge.seen.statements'], isNull);
+      expect(n.peek()?.id, 'statements');
     },
   );
 }
