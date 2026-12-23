@@ -1,0 +1,15 @@
+CDSL Consolidated Account Statement
+Statement period: 01-11-2026 to 30-11-2026
+DEMO INVESTOR D
+
+You do not hold a demat account with any depository participant.
+
+Mutual Fund Units Held
+ISIN  Scheme Name  Folio  Closing Units  NAV  Value (Rs.)
+INF215A01411  Northstar Flexi Cap Fund - Direct Growth  Folio 53560153/61  122.724  351.5900  43,148.53
+INF773A01146  Lotus Liquid Fund - Direct Plan Growth  Folio 85983289/96  533.908  217.0400  1,15,879.39
+INF263B01732  Pinecrest Nifty 50 Index Fund - Direct Growth  Folio 61640006/88  629.165  481.8400  3,03,156.86
+INF880B01402  Riverbend Short Duration Fund - Regular Growth  Folio 39719381/99  754.445  697.7100  5,26,383.82
+INF790B01031  Summit ELSS Tax Saver - Direct Growth  Folio 38075467/19  173.612  409.6200  71,114.95
+
+Total mutual fund value as on 30-11-2026 : 10,59,683.55
