@@ -168,6 +168,7 @@ Future<QaApp> launchApp(
   double textScale = 1.0,
   SessionController? session,
   Future<PulseDatabase> Function()? demo,
+  KvStore? tourKv,
 }) async {
   PulseTheme.useGoogleFonts = false;
   await loadRealFonts();
@@ -259,7 +260,7 @@ Future<QaApp> launchApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        tourKvProvider.overrideWithValue(MemoryKvStore()),
+        tourKvProvider.overrideWithValue(tourKv ?? MemoryKvStore()),
         privacyControllerProvider.overrideWithValue(privacy),
         learningControllerProvider.overrideWithValue(learning),
         analyticsProvider.overrideWithValue(NoopAnalytics()),

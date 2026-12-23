@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/haptics.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
+import '../auth/session.dart';
 import '../tour/tab_tip.dart' show tipControllerProvider;
 import '../tour/tour_progress.dart';
 import 'coach_copy.dart';
@@ -94,6 +95,13 @@ class _CoachHostState extends ConsumerState<CoachHost> {
     if (!p.loaded || p.isSeen(widget.screen)) return;
     // The intro tour goes first; never stack the two.
     if (!tour.loaded || !tour.tourSeen) return;
+    // Like the tab tips, walkthroughs wait for the person's own money, set
+    // up (#660). Not in the demo (back from sign-in, the tour is already
+    // marked seen), and not in the moment between "Start with my money" and
+    // sign-in or setup taking over, when Home is still on screen: started
+    // then, the walkthrough was used up behind the setup screen.
+    final session = ref.read(sessionProvider);
+    if (session.demo || session.mustSignIn || !session.connected) return;
     if (!_visible) return;
     _scheduled = true;
     // The walkthrough replaces this tab's one-line tip: mark it seen and
@@ -129,10 +137,11 @@ class _CoachHostState extends ConsumerState<CoachHost> {
       builder: (_) => _CoachOverlay(
         steps: steps,
         onClosed: () {
-          if (_entry == entry) {
-            _entry = null;
-            _coachClosed();
-          }
+          // Already taken down by dispose (the screen went away while the
+          // walkthrough was closing): removing it twice is an error.
+          if (_entry != entry) return;
+          _entry = null;
+          _coachClosed();
           entry.remove();
           entry.dispose();
         },
