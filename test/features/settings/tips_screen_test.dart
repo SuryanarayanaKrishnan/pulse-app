@@ -8,7 +8,6 @@ import 'package:pulse/features/coach/coach_progress.dart';
 import 'package:pulse/features/settings/tips_screen.dart';
 import 'package:pulse/features/tour/intro/intro_registry.dart';
 import 'package:pulse/features/tour/intro/intro_scheduler.dart';
-import 'package:pulse/features/tour/tour_flow.dart';
 import 'package:pulse/features/tour/tab_tip.dart' show tabTipCopy;
 import 'package:pulse/features/tour/tour_progress.dart';
 
@@ -131,13 +130,6 @@ void main() {
       expect(introShowMeRoute(card), Routes.goals);
       const loose = Intro(id: 'nowhere', surface: IntroSurface.homeCard);
       expect(introShowMeRoute(loose), isNull);
-    });
-
-    test('the tour row counts its moments', () {
-      expect(TourStep.values, hasLength(5));
-      expect(tourLengthSummary(), 'Five short moments, about 20 seconds');
-      expect(tourLengthSummary(1), 'One short moment, about 4 seconds');
-      expect(tourLengthSummary(12), '12 short moments, about 48 seconds');
     });
   });
 

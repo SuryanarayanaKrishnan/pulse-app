@@ -40,6 +40,27 @@ class AnalyticsEvent {
   factory AnalyticsEvent.tourSkipped(String step) =>
       AnalyticsEvent._('tour_skipped', {'step': step});
   static const tourCompleted = AnalyticsEvent._('tour_completed');
+  // ---- Films (#676). `film`: intro | plus. `source`: where it was opened
+  // (AnalyticsSchema.filmSources). `chapter`: the chapter's fixed id. ----
+  factory AnalyticsEvent.filmStarted({
+    required String film,
+    required String source,
+  }) => AnalyticsEvent._('film_started', {'film': film, 'source': source});
+  factory AnalyticsEvent.filmChapterViewed({
+    required String film,
+    required String chapter,
+  }) => AnalyticsEvent._('film_chapter_viewed', {
+    'film': film,
+    'chapter': chapter,
+  });
+  factory AnalyticsEvent.filmSkipped({
+    required String film,
+    required String chapter,
+  }) => AnalyticsEvent._('film_skipped', {'film': film, 'chapter': chapter});
+  factory AnalyticsEvent.filmCompleted(String film) =>
+      AnalyticsEvent._('film_completed', {'film': film});
+  factory AnalyticsEvent.filmPlusTapped(String source) =>
+      AnalyticsEvent._('film_plus_tapped', {'source': source});
   // ---- Feature intros (walkthroughs, tips, Home cards). `intro` is the
   // intro's fixed id (AnalyticsSchema.introIds), `kind` why it showed,
   // `surface` where. Never what was on screen or any of the person's data.

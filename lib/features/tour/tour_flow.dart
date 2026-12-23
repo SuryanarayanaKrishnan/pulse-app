@@ -16,22 +16,6 @@ enum TourStep {
 
 enum TourStatus { running, skipped, completed }
 
-/// About how long one tour moment takes to read.
-const tourSecondsPerMoment = 4;
-
-/// The Settings line for the tour, counted from [TourStep] so it never goes
-/// stale: "Five short moments, about 20 seconds" (#667).
-String tourLengthSummary([int? moments]) {
-  final n = moments ?? TourStep.values.length;
-  const words = [
-    'One', 'Two', 'Three', 'Four', 'Five', //
-    'Six', 'Seven', 'Eight', 'Nine', 'Ten',
-  ];
-  final count = n >= 1 && n <= words.length ? words[n - 1] : '$n';
-  final what = n == 1 ? 'short moment' : 'short moments';
-  return '$count $what, about ${n * tourSecondsPerMoment} seconds';
-}
-
 /// The tour's state machine. Pure Dart, no widgets: the screen drives it and
 /// persistence is the caller's job (see `TourProgressController`).
 ///

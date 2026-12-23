@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/entitlement/entitlement.dart';
+import '../../core/entitlement/tier_copy.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../coach/coach.dart';
+import '../film/film_routes.dart';
 
 PlusFeature? _featureFrom(String? name) =>
     PlusFeature.values.where((f) => f.name == name).firstOrNull;
@@ -34,18 +36,6 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
       'Ask Pulse',
       'Ask anything about your money, or have it do the steps for you. It always asks before changing anything.',
     ),
-  ];
-
-  /// What never needs Plus. Said in full, so nobody wonders what gets
-  /// locked later.
-  static const _alwaysFree = [
-    'Budget and your number for today',
-    'Payments from bank texts, Wallet taps and statements',
-    'Cards, due dates and which card to use',
-    'Everyday card combos and welcome bonuses',
-    'Splits with friends',
-    'Gold, funds, property and net worth',
-    'Encrypted backup to a new phone',
   ];
 
   @override
@@ -109,6 +99,27 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: Space.md),
+            RowGroup(
+              indent: ListRow.leadingInset,
+              children: [
+                ListRow(
+                  key: const Key('plus_see_film'),
+                  leading: IconWell(
+                    Icons.play_circle_outline_rounded,
+                    color: c.accent,
+                  ),
+                  title: 'See what $kPaidTierShortName does',
+                  subtitle: filmLengthLabel(
+                    ref.read(plusFilmChaptersProvider)(context),
+                  ),
+                  chevron: true,
+                  onTap: () => context.push(
+                    filmLocation(FilmKind.plus, FilmSource.paywall),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: Space.xl),
             Text(
               'Free for everyone, always',
@@ -116,7 +127,7 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
               style: context.tt.titleMedium,
             ),
             const SizedBox(height: Space.sm),
-            for (final f in _alwaysFree)
+            for (final f in kAlwaysFree)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.xs),
                 child: Row(

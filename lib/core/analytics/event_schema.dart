@@ -147,6 +147,43 @@ abstract final class AnalyticsSchema {
     introSurfaces,
   );
 
+  // ---- Films (#676): the intro film and the Pulse Plus film. ----
+
+  /// Which film.
+  static const films = ['intro', 'plus'];
+
+  /// Where a film was opened (a test keeps this in step with `FilmSource`).
+  static const filmSources = [
+    'welcome',
+    'settings',
+    'paywall',
+    'tour',
+    'intro',
+  ];
+
+  /// Every film chapter's fixed id (a test keeps this in step with the
+  /// films' chapters).
+  static const filmChapterIds = [
+    'auto_capture',
+    'cards',
+    'safe_to_spend',
+    'right_card',
+    'privacy',
+    'more_plus',
+    'plus_mail_history',
+    'plus_any_sender',
+    'plus_statements',
+    'plus_second_mailbox',
+    'plus_reminders',
+    'plus_ask',
+    'plus_card_intel',
+    'plus_stay_free',
+  ];
+
+  static const _film = EnumProp('Which film: the intro or Pulse Plus', films);
+  static const _filmSource = EnumProp('Where it was opened', filmSources);
+  static const _filmChapter = EnumProp('Which chapter', filmChapterIds);
+
   static const _trigger = EnumProp('What started it', triggers);
   static const _duration = EnumProp(
     'How long it took, in coarse buckets',
@@ -236,6 +273,37 @@ abstract final class AnalyticsSchema {
           'account',
         ]),
       },
+    ),
+    // ---- Films ----
+    EventSpec(
+      'film_started',
+      'Getting started',
+      'A short film about Pulse or Pulse Plus starts playing.',
+      props: {'film': _film, 'source': _filmSource},
+    ),
+    EventSpec(
+      'film_chapter_viewed',
+      'Getting started',
+      'A chapter of a film comes up.',
+      props: {'film': _film, 'chapter': _filmChapter},
+    ),
+    EventSpec(
+      'film_skipped',
+      'Getting started',
+      'You skip a film.',
+      props: {'film': _film, 'chapter': _filmChapter},
+    ),
+    EventSpec(
+      'film_completed',
+      'Getting started',
+      'A film plays to its end.',
+      props: {'film': _film},
+    ),
+    EventSpec(
+      'film_plus_tapped',
+      'Getting started',
+      'You tap "See what Plus adds" at the end of the intro film.',
+      props: {'source': _filmSource},
     ),
     EventSpec('signup_completed', 'Getting started', 'You sign in.'),
     EventSpec(
@@ -824,6 +892,8 @@ abstract final class AnalyticsSchema {
     '/sync',
     '/restore',
     '/tour',
+    '/film/intro',
+    '/film/plus',
     '/welcome',
     '/privacy',
     '/privacy/learning',
