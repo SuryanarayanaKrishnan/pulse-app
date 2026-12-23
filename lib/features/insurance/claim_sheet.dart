@@ -409,7 +409,7 @@ class _ClaimSheetState extends ConsumerState<ClaimSheet> {
       leading: IconWell(Icons.south_west_rounded, size: 36, color: c.positive),
       title: t.merchant,
       subtitle:
-          '${policyMoney(t.currency, (t.amount * 100).round())} · ${formatDate(toDubaiDate(t.date))}',
+          '${policyMoney(t.shownCurrency, (t.shownAmount * 100).round())} · ${formatDate(toDubaiDate(t.date))}',
       stackTrailingOnLargeText: true,
       trailing: trailing,
     );

@@ -24,6 +24,7 @@ import '../../data/recurring_providers.dart';
 import '../categories/category_picker.dart';
 import '../recurring/recurring_screen.dart' show cadenceLabel;
 import '../recurring/stop_hint.dart';
+import '../transactions/payment_amount.dart';
 import '../transactions/recategorise_sheet.dart';
 
 /// "Mon 7 Dec".
@@ -195,7 +196,7 @@ class AnswerCard extends ConsumerWidget {
     // Large text: the amount goes under the day, so neither is cut short.
     final stacked = context.largeText;
     final amount = Text(
-      Money.aed(tx.signed, sign: true),
+      paymentAmountText(tx, sign: true),
       style: PulseTheme.amount(tx.isIncome ? c.positive : c.textPrimary),
     );
     return SurfaceCard(

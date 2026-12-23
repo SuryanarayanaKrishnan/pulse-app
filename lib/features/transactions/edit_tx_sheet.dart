@@ -119,7 +119,10 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
   Widget build(BuildContext context) {
     final tx = widget.tx;
     final ok = _parsed != null && _merchant.text.trim().isNotEmpty;
-    final fx = tx.foreign;
+    // What was charged, when the field (in the home currency) cannot say
+    // it: "Charged as USD 20.00" (#635).
+    final home = ref.watch(homeCurrencyProvider).code;
+    final charged = tx.chargedCurrency;
     return SheetScaffold(
       title: 'Edit payment',
       subtitle:
@@ -161,11 +164,11 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _save(),
           ),
-          if (fx != null) ...[
+          if (charged != home) ...[
             const SizedBox(height: Space.xs),
             Text(
-              'Charged as ${fx.currency} ${_typed(fx.amount)}. '
-              'A new amount here is in ${ref.watch(homeCurrencyProvider).code}.',
+              'Charged as ${Money.fmt(tx.chargedAmount, charged)}. '
+              'A new amount here is in $home.',
               key: const Key('tx_edit_fx_note'),
               style: context.tt.bodySmall,
             ),

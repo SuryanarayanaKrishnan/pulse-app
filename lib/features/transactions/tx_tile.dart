@@ -12,7 +12,6 @@ import '../../data/providers.dart';
 import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
@@ -144,7 +143,8 @@ class TxTile extends ConsumerWidget {
         // Split: say plainly what counts as yours; the amount on the right
         // stays what was charged.
         if (tx.othersShare > 0.005)
-          'Your share ${Money.aed(tx.amount - tx.othersShare)}'
+          // In the currency the amount is shown in (#635).
+          'Your share ${paymentMoney(tx, tx.shownAmount - tx.shownOthersShare)}'
         // Provenance only when Pulse captured it automatically; repeating
         // "Manual" on every hand-entered row is noise, not information.
         else if (tx.source.automatic)

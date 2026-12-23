@@ -204,7 +204,7 @@ class _PremiumLinkCardState extends ConsumerState<PremiumLinkCard> {
                   subtitle: _date(toDubaiDate(t.date)),
                   stackTrailingOnLargeText: true,
                   trailing: Text(
-                    policyMoney(t.currency, (t.amount * 100).round()),
+                    policyMoney(t.shownCurrency, (t.shownAmount * 100).round()),
                     style: PulseTheme.amount(c.textPrimary, size: 15),
                   ),
                   onTap: _busy ? null : () => _unlink(t.id),

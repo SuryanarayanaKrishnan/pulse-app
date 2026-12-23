@@ -1,10 +1,11 @@
-/// One payment's amount in its own currency (#583).
+/// One payment's amount in its own currency (#583, #635).
 ///
 /// The ledger loads every payment in AED (card engines read it that way),
-/// with the original kept beside it. A payment made in the person's home
-/// currency is shown as it was made: with home currency INR, a ₹1,000
-/// payment reads "₹1,000.00", not its AED figure. Anything else reads as
-/// before, so for AED home every payment is unchanged.
+/// with the original kept beside it. With a home currency other than AED a
+/// payment is shown as it was charged ([Transaction.shownCurrency]): with
+/// home currency INR, a ₹1,000 payment reads "₹1,000.00", not its AED
+/// figure, and a USD 20 one reads "USD 20.00". With AED home every payment
+/// reads exactly as before.
 library;
 
 import '../../core/utils/money.dart';
@@ -12,17 +13,12 @@ import '../../data/models.dart';
 
 /// [tx]'s amount, signed like [Transaction.signed], in the currency it is
 /// shown in (see [paymentAmountText]).
-(double, String) paymentAmount(Transaction tx) {
-  final f = tx.foreign;
-  if (f != null && tx.homeCurrency != 'AED' && f.currency == tx.homeCurrency) {
-    return (tx.isIncome ? f.amount : -f.amount, f.currency);
-  }
-  return (tx.signed, tx.currency);
-}
+(double, String) paymentAmount(Transaction tx) =>
+    (tx.shownSigned, tx.shownCurrency);
 
 /// [tx]'s amount as text: "-AED 214.50", or "-₹1,000.00" for a payment made
-/// in the home currency INR. Exactly `Money.aed(tx.signed, sign: sign)` for
-/// an AED payment.
+/// in rupees with home currency INR. Exactly `Money.aed(tx.signed, sign:
+/// sign)` for an AED payment.
 String paymentAmountText(Transaction tx, {bool sign = false}) {
   final (v, ccy) = paymentAmount(tx);
   return Money.fmt(v, ccy, sign: sign);
@@ -34,3 +30,6 @@ String paymentAmountPlain(Transaction tx) {
   final (v, ccy) = paymentAmount(tx);
   return Money.fmt(v.abs(), ccy);
 }
+
+/// [v] (unsigned) in [tx]'s shown currency: "AED 12.50", "₹300.00".
+String paymentMoney(Transaction tx, double v) => Money.fmt(v, tx.shownCurrency);

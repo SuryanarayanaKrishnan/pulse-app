@@ -94,11 +94,8 @@ String askProposalWhole(double v, String currency) {
 /// What a payment was charged, in its own currency. The ledger hands rows
 /// over converted to AED for the card engines, with the original amount
 /// kept in [Transaction.foreign]; this reads the original back.
-({String currency, double amount}) askPaid(Transaction t) {
-  final f = t.foreign;
-  if (f != null) return (currency: f.currency.toUpperCase(), amount: f.amount);
-  return (currency: t.currency.toUpperCase(), amount: t.amount);
-}
+({String currency, double amount}) askPaid(Transaction t) =>
+    (currency: t.chargedCurrency.toUpperCase(), amount: t.chargedAmount);
 
 // ---- reading amounts ---------------------------------------------------------
 

@@ -15,6 +15,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
+import 'home_currency_reminders.dart';
 
 /// The currency to start on when nobody has picked one yet: INR on a phone
 /// set to India time (UTC+5:30), AED everywhere else. People in the UAE with
@@ -52,8 +53,11 @@ String homeCurrencyShort(HomeCurrency c) =>
 /// Saves [currency] as the home currency and works every total out again:
 /// the ledger (Home, cash flow, net worth, accounts), the budget, goals and
 /// the wealth lists. Card engines keep their own billing currency, so cards
-/// are left alone.
+/// are left alone. Reminders already set are scheduled again so their text
+/// reads in the new currency (#639); a switch to the one already set changes
+/// nothing.
 Future<void> applyHomeCurrency(WidgetRef ref, HomeCurrency currency) async {
+  final changed = ref.read(homeCurrencyProvider) != currency;
   await ref.read(homeCurrencyProvider.notifier).set(currency);
   ref.invalidate(storedHomeCurrencyProvider);
   invalidateLedger(ref);
@@ -63,6 +67,7 @@ Future<void> applyHomeCurrency(WidgetRef ref, HomeCurrency currency) async {
   ref.invalidate(fundsProvider);
   ref.invalidate(upcomingProvider);
   ref.invalidate(stockViewsProvider);
+  if (changed) await rescheduleRemindersForHomeCurrency(ref.read);
 }
 
 /// Asks once, then switches. Resolves to true when the home currency

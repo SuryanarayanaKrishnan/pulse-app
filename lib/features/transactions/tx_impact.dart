@@ -76,7 +76,8 @@ List<TxImpactLine> txImpactLines(
     lines.add(
       TxImpactLine(
         TxImpactKind.excluded,
-        'In ${tx.currency}, so it is listed but not added into $home totals',
+        'In ${tx.chargedCurrency}, so it is listed but not added into $home '
+        'totals',
       ),
     );
   } else if (tx.isIncome && !tx.refund) {
@@ -91,7 +92,8 @@ List<TxImpactLine> txImpactLines(
     final share = tx.spendAmount;
     final split = tx.othersShare > 0 && !tx.refund
         ? 'Your share ${_in(share, home)} counts; '
-              '${_in(tx.othersShare, tx.currency)} is owed back'
+              // In the currency the payment is shown in (#635).
+              '${_in(tx.shownOthersShare, tx.shownCurrency)} is owed back'
         : null;
     final line = budget?.lines
         .where((l) => l.category.id == category.id)

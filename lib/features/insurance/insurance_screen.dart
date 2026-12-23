@@ -198,15 +198,27 @@ class InsuranceScreen extends ConsumerWidget {
       body: list.isEmpty
           ? (async.isLoading
                 ? const SkeletonList(rows: 3)
-                : EmptyState(
-                    icon: Icons.shield_outlined,
-                    title: 'No policies yet',
-                    message: 'Add one and Pulse reminds you before it renews.',
-                    action: PrimaryButton(
-                      key: const Key('insurance-empty-add'),
-                      label: 'Add a policy',
-                      icon: Icons.add_rounded,
-                      onPressed: () => addPolicy(context),
+                // Scrolls when large text makes it taller than the screen
+                // (#638). The India tax summary stays one tap away for an
+                // NPS or PPF account with no policy yet.
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        EmptyState(
+                          icon: Icons.shield_outlined,
+                          title: 'No policies yet',
+                          message:
+                              'Add one and Pulse reminds you before it renews.',
+                          action: PrimaryButton(
+                            key: const Key('insurance-empty-add'),
+                            label: 'Add a policy',
+                            icon: Icons.add_rounded,
+                            onPressed: () => addPolicy(context),
+                          ),
+                        ),
+                        const IndiaTaxEntry(),
+                      ],
                     ),
                   ))
           : ListView(

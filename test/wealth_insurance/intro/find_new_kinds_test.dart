@@ -284,10 +284,6 @@ void main() {
         expect(find.byType(InsuranceScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
-      // Found by this work (#556), not fixed here (insurance_screen.dart is
-      // another workstream's file): its EmptyState is the Scaffold body
-      // with no scroll view, and overflows by 142 px at 2x on 320 x 640.
-      skip: true,
     );
 
     testWidgets('no insurance in the vault: no link', (tester) async {
