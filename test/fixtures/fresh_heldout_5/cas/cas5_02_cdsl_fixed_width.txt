@@ -1,0 +1,30 @@
+Central Depository Services (India) Limited
+CDSL
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+FOR THE PERIOD 01-10-2026 TO 31-10-2026
+
+Name : SHREYA CHATTERJEE
+PAN  : XXXXX8345X
+Address : 94, AL BARSHA 1, CHENNAI 600002
+
+Dear Investor, the consolidated statement below lists your holdings and transactions across depositories and mutual funds.
+
+HOLDING STATEMENT AS ON 31-10-2026
+BO ID : 1208135660080245     DP : KOTAK SECURITIES LTD
+
+ISIN          SECURITY                                  CURRENT BAL   FREE BAL   PLEDGE BAL   MARKET PRICE / FACE VALUE        VALUE
+----------------------------------------------------------------------------------------------------------------------------------
+INE615J01257  EQ - DECCAN AUTO COMPONENTS LTD                239.000    239.000        0.000                      2,004.00    478,956.00
+INE748A01289  EQ - ARAVALLI CEMENT LIMITED                   208.000    208.000        0.000                      1,001.50    208,312.00
+INE338A07B30  8.75% SHRINIVAS FINANCE LTD NCD SERIES          25.000     25.000        0.000                      1,012.40     25,310.00
+              II 15-MAR-2029
+IN0020183946  7.38% GOI 2027                                 500.000    500.000        0.000                        100.95     50,475.00
+IN0020227339  SGB 2.50% MAR 2030                               8.000      8.000        0.000                      7,702.00     61,616.00
+----------------------------------------------------------------------------------------------------------------------------------
+PORTFOLIO VALUE                                                                                                         824,669.00
+
+TRANSACTION STATEMENT
+07-10-2026  BY CA-SGB INTEREST CREDIT  2.50%   AMOUNT 770.20
+Page 1 of 3
+
+CDSL: Convenient * Dependable * Secure. Call 1800-22-5533.
