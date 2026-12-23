@@ -41,8 +41,8 @@ const messyScales = <double>[1.0, 1.5, 2.0];
 
 /// Whether to run every messy-sweep setting. The plain `flutter test` (and
 /// CI, which has a 35 minute limit) runs the hardest settings: the narrowest
-/// and widest phones at 2x text in both themes and both home currencies, one
-/// setting each for the middle widths, and two of the four every-item runs.
+/// and widest phones at 2x text, dark with ₹ and light with AED, one setting
+/// each for the middle widths, and one of the four every-item runs.
 /// Set PULSE_FULL_SWEEP=1 to run all of them, as before every merge.
 final bool messyFullSweep = Platform.environment['PULSE_FULL_SWEEP'] == '1';
 
@@ -50,11 +50,14 @@ final bool messyFullSweep = Platform.environment['PULSE_FULL_SWEEP'] == '1';
 /// [everyItem] marks matrix_full_test's runs.
 String? messySkip(MessyConfig cfg, {bool everyItem = false}) {
   if (messyFullSweep) return null;
+  // Dark with ₹ and light with AED cover both themes and both currencies.
+  final pair =
+      (cfg.dark && cfg.home == HomeCurrency.inr) ||
+      (!cfg.dark && cfg.home == HomeCurrency.aed);
   final runs = everyItem
-      ? (cfg.dark && cfg.home == HomeCurrency.inr) ||
-            (!cfg.dark && cfg.home == HomeCurrency.aed)
+      ? cfg.dark && cfg.home == HomeCurrency.inr
       : switch (cfg.width) {
-          320 || 430 => cfg.scale == 2.0,
+          320 || 430 => cfg.scale == 2.0 && pair,
           360 => cfg.scale == 1.5 && !cfg.dark && cfg.home == HomeCurrency.inr,
           390 => cfg.scale == 1.0 && cfg.dark && cfg.home == HomeCurrency.aed,
           _ => true,
