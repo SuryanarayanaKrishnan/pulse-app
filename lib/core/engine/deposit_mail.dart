@@ -17,6 +17,7 @@ library;
 import 'dates.dart';
 import 'deposit_banks.dart';
 import 'holdings/holding_meta.dart';
+import 'mail_noise.dart' show isAutoReplyMail, isOneTimeCodeMail;
 
 /// What happened to the deposit.
 enum DepositAdviceKind {
@@ -1002,8 +1003,9 @@ bool _aboutTheDeposit(String s) {
 final _depositWordRe = _ci(
   r'\b(fixed|term|time|investment|wakala|mudaraba(h)?|cumulative)\s+deposits?\b|'
   r'\bFDs?\b|\bFDR\b|\bdeposit\s+(number|no\b|account|reference|amount|value)|'
-  // "e-TDR", "eTDR" and a plain "TDR A/c" (SBI's term deposit receipt).
-  r'\b(e-?)?TDRs?\b|\bTD\s+(account|no)|\bTD\b|'
+  // "e-TDR", "eTDR" and a plain "TDR A/c" (SBI's term deposit receipt);
+  // "STDR" is a special (cumulative) term deposit receipt (#692).
+  r'\b(e-?)?S?TDRs?\b|\bTD\s+(account|no)|\bTD\b|'
   // "your deposit has been rolled over", "premature withdrawal of deposit",
   // "details of your new deposit".
   r'\bdeposit\b[^\n]{0,60}\b(matur|rolled over|roll-?over|renew|prematur|'
@@ -1038,7 +1040,7 @@ final _notFixedDepositRe = _ci(
 /// Words that name a fixed or term deposit itself.
 final _fixedWordRe = _ci(
   r'\b(fixed|term|time|wakala|mudaraba(h)?|tax[ \-]sav(er|ing)) '
-  r'(investment )?deposits?\b|\bFDR?s?\b|\bTDR?\b|\be-?TDR\b|'
+  r'(investment )?deposits?\b|\bFDR?s?\b|\b(S?TDR|TD)\b|\be-?TDR\b|'
   r'\bFCNR\b|'
   '$_fixedSpaceRe',
 );
@@ -1166,7 +1168,7 @@ final _closedEarlyRe = _ci(
   // A redemption, or a closure "on maturity", is the full term: never this.
   r'\b(break|breaking|close|closing|closure of|withdraw|withdrawal of|'
   r'encash|encashment of|liquidate)\b(?:(?!matur)[^.\n]){0,40}'
-  r'\b(deposit|FD|TD|TDR|FDR)\b(?:(?!matur)[^.\n]){0,60}'
+  r'\b(deposit|FD|TD|S?TDR|FDR)\b(?:(?!matur)[^.\n]){0,60}'
   r'\b(has been|have been|was|is now) '
   r'(successfully )?(completed|processed|executed|done|actioned)\b|'
   // "Early withdrawal confirmation", "Premature closure processed".
@@ -1183,7 +1185,7 @@ final _closedEarlyRe = _ci(
   r'^(?:(?:fwd?|fw|re)\s*:\s*)*(early|premature|pre-mature) (withdrawal|'
   r'closure|encashment|redemption) of (your |the )?'
   r'(?:(?!\b(deposits|FDs|rules?|policy|charges?|penalty)\b)[^\n.:]){0,30}'
-  r'\b(deposit|FD|TD|TDR|FDR)\b(?!s)(?![^\n]{0,40}\b(rules?|policy|'
+  r'\b(deposit|FD|TD|S?TDR|FDR)\b(?!s)(?![^\n]{0,40}\b(rules?|policy|'
   r'charges?|penalty|now|allowed|revised|changes?)\b)',
 );
 
@@ -1235,7 +1237,21 @@ final _lockInRe = _ci(
 /// closed" is a matured deposit).
 final _closedRe = _ci(
   r'(deposit|has been|was) closed(?! (on|upon) maturity)|'
-  r'deposit closure|closure (confirmation|advice)',
+  r'deposit closure|closure (confirmation|advice)|'
+  // A public sector bank's one-line alert (#692): "TD A/C XXXX0000
+  // closed. Proceeds paid by banker's cheque", "STDR XX7788 closed on
+  // 03/12/2026", "TDR A/c no 1234567892345 is closed".
+  r'\b(e-?TDR|S?TDR|TD|FDR?|(fixed|term|time) deposit|deposit)\s*'
+  r'(a/?c\.?|account|acct\.?)?\s*(no\.?|number)?\s*[:#.\-]?\s*'
+  r'[Xx*•]*\d{2,}\s+(is\s+|has\s+been\s+|was\s+|stands\s+|got\s+)?(now\s+)?'
+  r'closed\b(?!\s+(on|upon|at) (its |the )?maturity)',
+);
+
+/// "NRI account/deposit", "account or deposit": words a bank uses for a
+/// savings account and a deposit alike, so they name no deposit.
+final _ambiguousDepositRe = _ci(
+  r'\b(account|a/?c)\s*(/|\bor\b)\s*deposit\b|'
+  r'\bdeposit\s*(/|\bor\b)\s*(account|a/?c)\b',
 );
 
 /// The deposit ran its full term. "Would have matured" and "was due to
@@ -2209,6 +2225,17 @@ _Pairs _pairs(List<String> lines, {bool notice = false, bool paidOut = true}) {
     if (f == _F.number && _isAmountNotNumber(value)) {
       f = _F.principal;
     }
+    // A closure or maturity alert's bare "Amount Rs 1,05,000.00 paid
+    // through pay order" (#692): the amount paid out, not the amount
+    // placed.
+    if (f == _F.principal &&
+        paidOut &&
+        RegExp(r'^(amount|sum)$').hasMatch(_normLabel(label))) {
+      final m = _moneyRe.firstMatch(value);
+      if (m != null && _creditedAfterRe.hasMatch(value.substring(m.end))) {
+        f = _F.matAmount;
+      }
+    }
     // "Deposit Amount (AED)": the bracket names the currency, not the field.
     final cur = RegExp(
       r'\((AED|INR|USD|Rs\.?|₹)\)',
@@ -2358,9 +2385,19 @@ _Pairs _pairs(List<String> lines, {bool notice = false, bool paidOut = true}) {
     }
     // Labels glued to their values ("MAT DT 27/04/2028", "Deposit amount
     // AED 150,000.00"): kept apart, below the label lines.
-    for (final (f, v, s, e) in _inlineLabels(line, notice: notice)) {
+    for (final (f0, v, s, e) in _inlineLabels(line, notice: notice)) {
       out.claimed.putIfAbsent(i, () => []).add((s, e));
-      if (f == _F.ignored) continue;
+      if (f0 == _F.ignored) continue;
+      // A closure or maturity alert's bare "Amount Rs 1,05,000.00 paid
+      // through pay order" (#692): the amount paid out, not the amount
+      // placed.
+      final f =
+          f0 == _F.principal &&
+              paidOut &&
+              _bareAmountLabelEndRe.hasMatch(line.substring(0, s)) &&
+              _creditedAfterRe.hasMatch(line.substring(e))
+          ? _F.matAmount
+          : f0;
       if (f == _F.rate) {
         final l = line.substring(0, s).toLowerCase();
         if (RegExp(r'\b(additional|extra|bonus|incremental)\b[^%]{0,20}$')
@@ -2403,6 +2440,14 @@ final _matAmountCtxRe = _ci(
   // "Amount at maturity: Rs 2,70,134.99", "you will receive at maturity".
   r'\b(at|upon) maturity( of| is| will be)?|'
   r'redemption (amount|proceeds)( of)?)\s*:?\s*$',
+);
+
+/// A bare "Amount" or "Sum" label right before a value, never "Deposit
+/// amount" or "Principal amount".
+final _bareAmountLabelEndRe = _ci(
+  r'(?<!\b(deposit|principal|fd|td|investment|booking|placement|original|'
+  r'new|renewed|renewal|revised|initial)\s)\b(amount|sum)\s*[:\-]?\s*'
+  r'(of\s+)?(rs\.?|inr|₹|aed|usd)?\s*$',
 );
 
 /// "... has been credited", "... credited to a/c XXXX4371", "... paid out".
@@ -2472,6 +2517,14 @@ DepositAdvice? detectDepositAdvice({
   final subjectOnly =
       _monies(lines.join('\n')).isEmpty && _monies(subj).isNotEmpty;
   if (subjectOnly) lines = [subj, ...lines];
+  // An out-of-office auto reply that quotes a deposit's number, and a
+  // one-time code mail ("OTP for booking your fixed deposit is 445566"),
+  // are no advice (#692).
+  if (isAutoReplyMail(subj, all) ||
+      isAutoReplyMail(subject, const []) ||
+      isOneTimeCodeMail(subj, all)) {
+    return null;
+  }
   final text = lines.join('\n');
   final both = '$subj\n$text';
   // What decides the kind: the mail without its conditional and disclaimer
@@ -2484,7 +2537,19 @@ DepositAdvice? detectDepositAdvice({
   // A deposit named only in a disclaimer ("Premature withdrawal of the
   // deposit is subject to penalty" under a savings account welcome) makes
   // no deposit advice.
-  if (!_depositWordRe.hasMatch(decide) &&
+  // "We have opened your NRI account/deposit XXXX0000": the bank says the
+  // same of a savings account, so "account/deposit" names no deposit by
+  // itself (#692). The mail is read only when other words name a deposit
+  // kind (TD, TDR, FD, term deposit, an NRE, NRO or FCNR deposit) or say
+  // what only a term deposit does (rolls over, matures).
+  final depositWordText = _ambiguousDepositRe.hasMatch(decide)
+      ? decide.replaceAll(_ambiguousDepositRe, ' account ')
+      : decide;
+  final termOnly =
+      depositWordText != decide &&
+      _ci(r'\broll(ed|s)?[ \-]?over\b|\bmatur').hasMatch(depositWordText);
+  if (!_depositWordRe.hasMatch(depositWordText) &&
+      !termOnly &&
       !(listedSender && _advanceIntimationRe.hasMatch(both))) {
     return null;
   }
@@ -2645,7 +2710,20 @@ DepositAdvice? detectDepositAdvice({
   }
   if (principal == null) {
     final payoutOnly = paidOut && matAmount != null;
-    final noMoney = !paidOut && matAmount == null && _monies(text).isEmpty;
+    // A one-line closure alert names the deposit and nothing paid ("TD A/C
+    // XXXX0000 closed. Proceeds paid by banker's cheque", #692): it can
+    // only close a deposit already saved under that number.
+    // A loan, overdraft or lien against the deposit closed is not the
+    // deposit closed.
+    final noMoney =
+        (!paidOut ||
+            (kind == DepositAdviceKind.closed &&
+                !_ci(
+                  r'\b(loans?|overdraft|OD|lien|credit (facility|limit)|'
+                  r'demand loan)\b',
+                ).hasMatch(both))) &&
+        matAmount == null &&
+        _monies(text).isEmpty;
     // An advance renewal notice that prints only what will be paid at
     // maturity ("will mature on 04-12-2026 with maturity value
     // Rs.4,85,633.00 and will be auto renewed"): read for its dates and

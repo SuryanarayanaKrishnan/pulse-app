@@ -52,6 +52,7 @@ import '../../data/insurance_models.dart'
 export '../../data/insurance_models.dart' show PolicyEndReason;
 import 'dates.dart' show CalDate, toDubaiDate;
 import 'institutions.dart' show institutions;
+import 'mail_noise.dart' show isAutoReplyMail, isOneTimeCodeMail;
 import 'receipts/receipt_parsers.dart' show htmlToLines;
 
 enum InsuranceMailKind {
@@ -206,6 +207,15 @@ InsuranceMailResult? detectInsuranceMail({
   final subj = _clean(_normaliseText(_decodeEntities(subject, html: false)));
   final all = [if (subj.isNotEmpty) subj, ...lines];
   final off = subj.isNotEmpty ? 1 : 0;
+  // An out-of-office auto reply from a claims handler quotes the claim or
+  // policy it answers, and a one-time code mail ("Your OTP for policy
+  // continuation is 482913") may print the policy's table: neither is
+  // news about the policy (#692).
+  if (isAutoReplyMail(subj, lines) ||
+      isAutoReplyMail(subject, const []) ||
+      isOneTimeCodeMail(subj, lines)) {
+    return null;
+  }
   final lower = all.map((l) => l.toLowerCase()).toList();
   final text = lower.join('\n');
   // Footer and disclaimer lines name the insurer and say "insurance", but
@@ -2507,8 +2517,29 @@ final _endedRe = RegExp(
   r'(policy|plan|contract|certificate)( (no\.?|number)\s*[:#\-]?\s*\S+| \S*\d\S*)? (has |had )?(now )?lapsed|'
   r'(all )?(cover|coverage|benefits?) (has|have) (now )?ceased|'
   r'surrender (request )?(has been |was |is )?(successfully )?(processed|completed|approved|accepted|executed|paid|settled)|'
-  r'surrender value (of [^\n]{1,60}? )?(has been |was |is )?(paid|credited|transferred|processed|remitted|released)|'
+  // Never "the surrender value of Rs 41,000.00 will be credited after
+  // processing" (#692): a request still to be processed.
+  r'surrender value (of (?:(?!\b(will|shall|would|may|might|can|could|to be|once|after|upon|when)\b)[^\n]){1,60}? )?(has been |was |is )?(paid|credited|transferred|processed|remitted|released)|'
   r'(processed|completed|approved) (your |the )?(policy )?surrender|'
+  // The surrender's money was paid (#692): "a payout of INR 1,000.00 for
+  // Surrender has been credited to your account", "the surrender payout of
+  // Rs. 52,340.50 ... has been transferred", "Your surrender amount of
+  // ₹ 75,210.00 ... was credited". A decimal point inside an amount is no
+  // sentence end. A partial surrender (a withdrawal from a unit linked
+  // policy) ends nothing.
+  r'(?<!partial )(?<!partial-)\bsurrender (payout|pay-?out|amount|proceeds|value|benefit|claim|payment)\b(?:[^.\n]|\.(?=\d)|(?<=\bno)\.){0,80}?\b(has been|have been|was|were|is now)\s+(successfully\s+)?(credited|paid|transferred|remitted|disbursed|settled|released|processed)\b|'
+  r'\b(payout|pay-?out|amount|proceeds|payment|sum)\b(?:[^.\n]|\.(?=\d)|(?<=\bno)\.){0,40}?\b(for|towards|against|on account of|under) (the |your |full )?(policy )?surrender\b(?:[^.\n]|\.(?=\d)|(?<=\bno)\.){0,80}?\b(has been|have been|was|were)\s+(successfully\s+)?(credited|paid|transferred|remitted|disbursed|settled|released|processed)\b|'
+  // "We have credited Rs. 45,000.00 towards the surrender of your policy",
+  // "Surrender proceeds credited to your account" (a headline with no
+  // verb before it).
+  r'\b(we have|we\x27ve|has been|have been|was|were)\s+(successfully\s+)?(credited|paid|transferred|remitted|disbursed)\b(?:[^.\n]|\.(?=\d)|(?<=\bno)\.){0,60}?\b(towards|for|against|on account of) (the |your )?(full )?(policy )?surrender\b|'
+  r'(?<!partial )(?<!partial-)(?<![\w\-])surrender (payout|pay-?out|amount|proceeds|value|payment)\s+(credited|paid|transferred|remitted|disbursed)\s+(in)?to (your|the|a/?c|account|bank)\b|'
+  // "Surrender of your policy no. 123456789 has been processed", "Your
+  // surrender request for policy 40012233 has been processed". A request
+  // only received, registered or under process ends nothing yet: the
+  // policy stays in force until the insurer processes it.
+  r'(?<!partial )(?<!partial-)\bsurrender (of (your |the |this )?(policy|plan|contract)|request)\b(?:[^.\n]|\.(?=\d)|(?<=\bno)\.){0,60}?\b(has been|was)\s+(successfully\s+)?(processed|completed|approved|executed|effected|paid|settled)\b|'
+  r'\b(processed|completed|effected|executed) (the |your )?(full )?surrender of (your |the |this )?(policy|plan|contract)\b|'
   // "We have processed your request to surrender policy number 92588"
   // (#680), "the policy has therefore terminated".
   r'(processed|completed|approved|executed) (your |the )?request (to|for) surrender\b|'
@@ -2609,6 +2640,9 @@ bool _endedHit(String t) {
     if (cut >= 0) before = before.substring(cut + 1);
     if (_endedNotPolicyRe.hasMatch(before)) continue;
     if (_endedOnOtherRe.hasMatch(before)) continue;
+    // "Your partial surrender request has been processed": a withdrawal
+    // from a unit linked policy, which stays in force (#692).
+    if (RegExp(r'\bpartial(ly)?[\s\-]*$').hasMatch(before)) continue;
     return true;
   }
   if (_cancelDoneRe.hasMatch(t) && !_cancelNotPolicyRe.hasMatch(t)) {
