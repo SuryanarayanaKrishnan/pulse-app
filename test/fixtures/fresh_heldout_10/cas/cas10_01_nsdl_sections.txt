@@ -1,0 +1,39 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+NAVEEN PILLAI
+FLAT 3B, PALM GROVE APARTMENTS, KOCHI 682020
+PAN: XXXXX7273X
+CAS ID: NS58694243
+
+NSDL Demat Account
+DP Name : KESARI SECURITIES PVT LTD     DP ID : IN305786     Client ID : 82459357
+
+Equities (E)
+ISIN          Security                                  Current Bal  Pledged   Market Price (`)   Value (`)
+INE619L01768  KESTREL CABLES LIMITED                         137       0        931.14     1,27,566.18
+INE027K01451  NILGIRI SPECIALITY FOODS LIMITED               278       0      2,856.82     7,94,195.96
+INE914M01902  ARAVALLI HOUSING FINANCE LIMITED                11       0        930.28       10,233.08
+
+Corporate Bonds (B)
+ISIN          Security                                                        Face Value  Current Bal  Market Price  Value (`)
+INE598G07720  9.35% SAHYADRI FINCORP LIMITED SEC NCD 18-MAR-2029                1,000.00      75      991.59       74,369.25
+INE528L07R70  8.80% COROMANDEL HOME LOANS LIMITED SEC NCD 09-JUL-2031           1,000.00      75    1,022.58       76,693.50
+
+Government Securities (G)
+ISIN          Security                                                        Face Value  Current Bal  Market Price  Value (`)
+IN0020375773  7.18% GOVT. STOCK 2037                                              100.00     400      100.56       40,224.00
+IN1520258519  7.42% KARNATAKA SDL 2035 (MAT 08-FEB-2035)                          100.00     250       99.86       24,965.00
+
+Sovereign Gold Bonds
+ISIN          Security                                                        Units    Market Price   Value (`)
+IN0020214154  SGB 2.50% 2021-22 SERIES IX                                           12     12,435.13     1,49,221.56
+
+Mutual Fund Folios (F)
+Folio No.     Scheme Name                                                  Units      NAV        Value (`)
+91765840/96  ICICI Prudential Gilt Fund - Direct Plan - Growth              503.907     64.69       32,597.74
+27533698/15  Axis Banking & PSU Debt Fund - Direct Growth                  1196.579     30.74       36,782.84
+
+Note: Values are based on the closing prices of 30-Nov-2026. Bonds are valued at the last traded price or, where not traded, at the face value.
