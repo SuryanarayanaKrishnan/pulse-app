@@ -149,17 +149,16 @@ void main() {
   });
 
   group('Settings', () {
-    testWidgets('Help: search and bug reports stay out, the rest one tap', (
-      tester,
-    ) async {
+    testWidgets('Help: bug reports stay out, the rest one tap', (tester) async {
       final app = await launchApp(
         tester,
         data: QaData.empty,
         location: '/settings/help',
       );
       await qaGuard(app, () async {
-        // Primary actions on the surface.
-        expect(find.byKey(const Key('settings_all_features')), findsOneWidget);
+        // Primary actions on the surface. Search is one row, at the top of
+        // Settings (#667), not here as well.
+        expect(find.byKey(const Key('settings_all_features')), findsNothing);
         await tester.ensureVisible(
           find.byKey(const Key('settings_report_bug')),
         );
@@ -167,16 +166,22 @@ void main() {
         expect(find.byKey(const Key('settings_shake_switch')), findsOneWidget);
 
         // Tour and tips: a summary, then every row in one tap.
-        expect(find.byKey(const Key('replay_walkthroughs')), findsNothing);
+        expect(find.byKey(const Key('settings_tips')), findsNothing);
         expect(
-          find.text('Every feature, replay the tour, walkthroughs, tab tips'),
+          find.text('Replay the tour, tips and walkthroughs'),
           findsOneWidget,
         );
         await _open(tester, const Key('settings_tour_disclosure'));
-        expect(find.byKey(const Key('what_pulse_can_do')), findsOneWidget);
+        expect(find.byKey(const Key('what_pulse_can_do')), findsNothing);
         expect(find.text('Replay the tour'), findsOneWidget);
-        expect(find.byKey(const Key('replay_walkthroughs')), findsOneWidget);
-        expect(find.text('Reset tips'), findsOneWidget);
+        expect(
+          find.text('Five short moments, about 20 seconds'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('settings_tips')), findsOneWidget);
+        // Replaced by the Tips and walkthroughs page.
+        expect(find.text('Replay walkthroughs'), findsNothing);
+        expect(find.text('Reset tips'), findsNothing);
 
         // About: the summary already names the beta and the analytics.
         await _open(tester, const Key('settings_about_disclosure'));

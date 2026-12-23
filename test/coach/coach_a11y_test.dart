@@ -15,6 +15,8 @@ import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/coach/coach.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 
+import '../support/intro_env.dart';
+
 final _card = find.byKey(const Key('coach_card'));
 final _next = find.byKey(const Key('coach_next'));
 final _skip = find.byKey(const Key('coach_skip'));
@@ -46,6 +48,9 @@ Future<void> _pump(
           MockPulseRepository(latency: Duration.zero),
         ),
         analyticsProvider.overrideWithValue(NoopAnalytics()),
+        // Walkthroughs and tips are intros on the scheduler, quiet on sample
+        // data (#664): this app runs on the person's own ledger.
+        ...introTestOverrides(),
         sessionProvider.overrideWith(
           (ref) => SessionController(
             onboarded: true,

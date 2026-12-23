@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../capture/kv_store.dart';
 import '../auth/session.dart';
 
-/// The five tabs that each get one first-visit tip.
+/// The five tabs that each get one tab tip.
+///
+/// Whether a tip was seen, and whether it may show now, is the intro
+/// scheduler's (#664): each tab's tip is the light intro [TipTab.introId]
+/// (`tip_<key>`), which reads and writes the old `tips.seen.<key>` flag.
 enum TipTab {
   home('home', '/home'),
   budget('budget', '/budget'),
@@ -15,34 +19,33 @@ enum TipTab {
   const TipTab(this.key, this.path);
   final String key;
   final String path;
+
+  /// The scheduler's id for this tab's tip.
+  String get introId => 'tip_$key';
 }
 
-/// What the user has already seen. Lives in the same local settings storage
-/// as backup and capture flags (`shared_preferences` through [KvStore]), not
-/// in the encrypted ledger.
+/// Whether the first-run tour was seen. Lives in the same local settings
+/// storage as backup and capture flags (`shared_preferences` through
+/// [KvStore]), not in the encrypted ledger.
 @immutable
 class TourProgress {
   const TourProgress({
     this.loaded = false,
     this.storageFailed = false,
     this.tourSeen = false,
-    this.tips = const {},
   });
   final bool loaded;
 
   /// Storage could not be read. Fail quiet: show nothing rather than nag.
   final bool storageFailed;
   final bool tourSeen;
-  final Set<TipTab> tips;
 
   bool get shouldShowTour => loaded && !tourSeen && !storageFailed;
-  bool tipSeen(TipTab t) => storageFailed || tips.contains(t);
 
-  TourProgress copyWith({bool? tourSeen, Set<TipTab>? tips}) => TourProgress(
+  TourProgress copyWith({bool? tourSeen}) => TourProgress(
     loaded: loaded,
     storageFailed: storageFailed,
     tourSeen: tourSeen ?? this.tourSeen,
-    tips: tips ?? this.tips,
   );
 }
 
@@ -50,7 +53,6 @@ final tourKvProvider = Provider<KvStore>((ref) => SharedPrefsKvStore());
 
 class TourProgressController extends Notifier<TourProgress> {
   static const tourKey = 'tour.seen';
-  static String tipKey(TipTab t) => 'tips.seen.${t.key}';
 
   @override
   TourProgress build() {
@@ -79,18 +81,10 @@ class TourProgressController extends Notifier<TourProgress> {
           await kv.write(tourKey, '1');
         } catch (_) {}
       }
-      final tips = <TipTab>{};
-      for (final t in TipTab.values) {
-        if (await kv.read(tipKey(t)) == '1') tips.add(t);
-      }
       if (!ref.mounted) return;
       // Marked seen while this read was under way (leaving the demo):
       // keep that.
-      state = TourProgress(
-        loaded: true,
-        tourSeen: seen || state.tourSeen,
-        tips: tips,
-      );
+      state = TourProgress(loaded: true, tourSeen: seen || state.tourSeen);
     } catch (_) {
       // No storage (tests, blocked site data): stay out of the way.
       if (ref.mounted) {
@@ -108,24 +102,6 @@ class TourProgressController extends Notifier<TourProgress> {
     state = state.copyWith(tourSeen: true);
     try {
       await _kv.write(tourKey, '1');
-    } catch (_) {}
-  }
-
-  Future<void> markTipSeen(TipTab t) async {
-    if (state.tips.contains(t)) return;
-    state = state.copyWith(tips: {...state.tips, t});
-    try {
-      await _kv.write(tipKey(t), '1');
-    } catch (_) {}
-  }
-
-  /// Settings > Reset tips: every tab tip shows once more.
-  Future<void> resetTips() async {
-    state = state.copyWith(tips: const {});
-    try {
-      for (final t in TipTab.values) {
-        await _kv.remove(tipKey(t));
-      }
     } catch (_) {}
   }
 }

@@ -58,6 +58,7 @@ Future<ProviderContainer> _controllers(
   final c = ProviderContainer(
     overrides: [
       tourKvProvider.overrideWithValue(kv),
+      introLegacyPrefsProvider.overrideWithValue(MemoryLegacyPrefs()),
       if (session != null) sessionProvider.overrideWithValue(session),
       // The person's own (empty) ledger: Home cards are on the intro
       // scheduler (#663), which shows nothing on sample data.
@@ -65,7 +66,6 @@ Future<ProviderContainer> _controllers(
       introOwnLedgerProvider.overrideWith(
         (ref) => !ref.watch(sessionProvider).demo,
       ),
-      introLegacyPrefsProvider.overrideWithValue(MemoryLegacyPrefs()),
       manualSalaryProvider.overrideWith((ref) async => null),
       myCardsProvider.overrideWith((ref) async => []),
       statementsProvider.overrideWith((ref) async => []),
@@ -237,10 +237,12 @@ void main() {
   test('upgrade over the tester build replays nothing already seen', () async {
     final kv = _leftDemoOnTesterBuild();
     final c = await _controllers(kv);
-    final p = c.read(tourProgressProvider);
-    expect(p.tipSeen(TipTab.home), isTrue);
-    expect(p.tipSeen(TipTab.budget), isTrue);
-    expect(p.tipSeen(TipTab.cards), isFalse);
+    // Tab tips are the scheduler's now (#664); it reads the old flags.
+    final intros = c.read(introProvider.notifier);
+    await intros.ready;
+    expect(intros.record(TipTab.home.introId).seen, isTrue);
+    expect(intros.record(TipTab.budget.introId).seen, isTrue);
+    expect(intros.record(TipTab.cards.introId).seen, isFalse);
     expect(kv.data['tips.seen.home'], '1');
     expect(kv.data['tips.seen.budget'], '1');
   });
@@ -253,16 +255,18 @@ void main() {
     final c = await _controllers(kv);
     final p = c.read(tourProgressProvider);
     expect(p.tourSeen, isTrue);
-    expect(p.tipSeen(TipTab.home), isTrue);
-    // Nothing of the old keys changes on open. The intro scheduler copies
-    // what they say into its own records (intro.rec.*) once.
-    for (final e in before.entries) {
-      expect(kv.data[e.key], e.value, reason: e.key);
-    }
+    final intros = c.read(introProvider.notifier);
+    await intros.ready;
+    expect(intros.record(TipTab.home.introId).seen, isTrue);
+    // The scheduler copies what it read into its own records; the old keys
+    // themselves are left exactly as they were.
     expect(
-      kv.data.keys.where((k) => !before.containsKey(k)),
-      everyElement(startsWith('intro.')),
-      reason: 'nothing else written on open',
+      {
+        for (final e in kv.data.entries)
+          if (!e.key.startsWith('intro.')) e.key: e.value,
+      },
+      before,
+      reason: 'no old key written on open',
     );
   });
 

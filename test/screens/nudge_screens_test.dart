@@ -137,7 +137,7 @@ void main() {
         kv.data['tips.seen.${t.key}'] = '1';
       }
       for (final s in CoachScreen.values) {
-        kv.data[CoachProgressController.keyOf(s)] = '1';
+        kv.data['coach.seen.${s.key}'] = '1';
       }
       if (name == 'ask_plus') {
         // Every card ahead of Ask already found: a free person's Ask card.
