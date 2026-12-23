@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,11 +11,17 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../assistant/assistant_sheet.dart' show showAssistant;
+import '../budgets/export_action.dart';
 import '../coach/coach.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
+import '../home/dashboard/dashboard_controller.dart' show dashboardProvider;
+import '../transactions/scan_receipt_sheet.dart';
 import '../transactions/tx_detail_sheet.dart';
+import '../voice/voice_sheet.dart' show showVoiceLog;
 import '../wallet/add_sheets.dart' show AddCardSheet;
 import 'feature_catalog.dart';
+import 'feature_news.dart';
+import 'widget_how_to_sheet.dart';
 
 /// Search: one field for every screen and setting, plus your cards and your
 /// spending once you type two letters. With nothing typed it lists every
@@ -27,14 +35,6 @@ Future<void> showAllFeaturesSheet(BuildContext context) => showPulseSheet<void>(
   builder: (_) => AllFeaturesSheet(from: context),
 );
 
-const _tabRoutes = {
-  Routes.home,
-  Routes.budget,
-  Routes.cards,
-  Routes.splits,
-  Routes.wealth,
-};
-
 class AllFeaturesSheet extends ConsumerStatefulWidget {
   const AllFeaturesSheet({super.key, this.from});
 
@@ -46,19 +46,38 @@ class AllFeaturesSheet extends ConsumerStatefulWidget {
 
 class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
   String _q = '';
+  bool _exporting = false;
 
-  void _open(PulseFeature f) {
+  Future<void> _open(PulseFeature f) async {
+    // Opened: no longer new.
+    unawaited(ref.read(featureNewsProvider.notifier).noteUsed(f.id));
     // The sheet sits on the root navigator; close it, then go.
     final router = GoRouter.of(context);
     final nav = Navigator.of(context);
-    nav.pop();
     final action = f.action;
+    if (action == FeatureAction.exportExcel ||
+        action == FeatureAction.exportCsv) {
+      // The share sheet opens over Search; Search closes behind it. One
+      // export at a time, however often the row is tapped.
+      if (_exporting) return;
+      _exporting = true;
+      await exportSpreadsheet(
+        context,
+        ref,
+        action == FeatureAction.exportExcel
+            ? ExportFormat.xlsx
+            : ExportFormat.csv,
+      );
+      if (mounted) nav.pop();
+      return;
+    }
+    nav.pop();
     if (action != null) {
-      _run(nav.context, action);
+      _run(nav.context, action, router);
       return;
     }
     // A tab is switched to, not stacked on top of itself.
-    if (_tabRoutes.contains(f.route)) {
+    if (f.isTab) {
       router.go(f.route);
     } else {
       router.push(f.route);
@@ -66,7 +85,7 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
   }
 
   /// A sheet feature opens where the + button would open it.
-  void _run(BuildContext root, FeatureAction action) {
+  void _run(BuildContext root, FeatureAction action, GoRouter router) {
     switch (action) {
       case FeatureAction.askPulse:
         showAssistant(root);
@@ -80,6 +99,24 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
           full: true,
           builder: (_) => const AddCardSheet(),
         );
+      case FeatureAction.voice:
+        // Asks to "Make it yours" in the demo by itself.
+        showVoiceLog(root);
+      case FeatureAction.scanReceipt:
+        if (demoTakesOver(root, DemoAction.addPayment)) return;
+        showPulseSheet<void>(root, builder: (_) => const ScanReceiptSheet());
+      case FeatureAction.customiseHome:
+        router.go(Routes.home);
+        ProviderScope.containerOf(
+          root,
+          listen: false,
+        ).read(dashboardProvider.notifier).setEditing(true);
+      case FeatureAction.homeWidget:
+        showWidgetHowTo(root);
+      case FeatureAction.exportExcel:
+      case FeatureAction.exportCsv:
+        // Run in [_open], before Search closes.
+        break;
     }
   }
 
@@ -109,9 +146,10 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    final news = ref.watch(featureNewsProvider);
     final hits = [
       for (final f in pulseFeatures)
-        if (f.matches(_q)) f,
+        if (f.matches(_q, isNew: news.isNew(f))) f,
     ];
     final q = _q.trim().toLowerCase();
     final cards = q.length < 2
@@ -197,7 +235,9 @@ class _AllFeaturesSheetState extends ConsumerState<AllFeaturesSheet> {
                     leading: IconWell(f.icon, color: c.calm),
                     title: f.title,
                     subtitle: f.subtitle,
-                    trailing: f.isNew ? NewMark(key: Key('new-${f.id}')) : null,
+                    trailing: news.isNew(f)
+                        ? NewMark(key: Key('new-${f.id}'))
+                        : null,
                     chevron: true,
                     onTap: () => _open(f),
                   ),
@@ -261,7 +301,8 @@ Widget _groupLabel(BuildContext context, String text) => Padding(
   ),
 );
 
-/// The small "New" beside a feature added in the last two builds.
+/// The small "New" beside a feature that came in this phone's latest update
+/// and has not been opened yet ([FeatureNews]).
 class NewMark extends StatelessWidget {
   const NewMark({super.key});
   @override
