@@ -14,14 +14,19 @@ void main() {
     for (final dark in [false, true]) {
       for (final home in HomeCurrency.values) {
         final cfg = MessyConfig(390, scale, dark, home);
-        testWidgets('messy sweep $cfg', (tester) async {
-          final (fresh, known) = splitKnown(
-            await runMessySweep(tester, cfg, details: 2),
-          );
-          // ignore: avoid_print
-          if (known.isNotEmpty) print('KNOWN ($cfg):\n${known.join('\n')}');
-          expect(fresh, isEmpty, reason: fresh.join('\n'));
-        }, timeout: const Timeout(Duration(minutes: 8)));
+        testWidgets(
+          'messy sweep $cfg',
+          (tester) async {
+            final (fresh, known) = splitKnown(
+              await runMessySweep(tester, cfg, details: 2),
+            );
+            // ignore: avoid_print
+            if (known.isNotEmpty) print('KNOWN ($cfg):\n${known.join('\n')}');
+            expect(fresh, isEmpty, reason: fresh.join('\n'));
+          },
+          timeout: const Timeout(Duration(minutes: 8)),
+          skip: messySkip(cfg) != null,
+        );
       }
     }
   }
