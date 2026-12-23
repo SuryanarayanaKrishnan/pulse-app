@@ -1,0 +1,56 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01 November 2026 to 30 November 2026
+
+RAHUL BHAT
+PAN XXXXX1981X
+
+Summary of value of holdings as on 30 November 2026
+Account                                         Value in ₹
+NSDL Demat Account (IN301549 / 28146178)       1,09,74,790.00
+CDSL Demat Account (1304140000078953)          2,28,202.50
+Total                                           1,12,02,992.50
+
+--------------------------------------------------------------------------
+NSDL DEMAT ACCOUNT
+DP Name: KOTAK SECURITIES LIMITED   DP ID: IN301549   Client ID: 50332007
+
+Equity Shares
+INE079P016W1   STATE BANK OF INDIA   Shares: 397   Price: 343.50   Value: 1,36,369.50
+INE551O01114   TATA CONSULTANCY SERVICES LIMITED   Shares: 110   Price: 6,726.55   Value: 7,39,920.50
+
+Corporate Bonds
+ISIN: INE497D08KQ4
+Security: SBI 7.55% BASEL III AT1 PERPETUAL BONDS SERIES I
+Coupon: 7.55% p.a.
+Maturity: Perpetual (call option 14-Sep-2031)
+Face value per bond: ₹ 1,00,00,000.00
+No. of bonds: 1
+Market value: ₹ 1,00,98,500.00
+
+--------------------------------------------------------------------------
+CDSL DEMAT ACCOUNT
+DP Name: HDFC SECURITIES LIMITED   BO ID: 1304140000629824
+
+Government Securities
+ISIN: IN0020232974
+Security: 7.26% GS 2033
+Coupon: 7.26%
+Maturity date: 22 August 2033
+Face value: ₹ 100.00
+Quantity: 250
+Value: ₹ 25,602.50
+
+Bonds / Debentures
+ISIN: INE307O07LE8
+Security: CHOLAMANDALAM INVESTMENT 8.40 SEC NCD SR 641
+Coupon: 8.40%
+Maturity date: 30 September 2030
+Face value: ₹ 1,00,000.00
+Quantity: 2
+Value: ₹ 2,02,600.00
+
+--------------------------------------------------------------------------
+Mutual Fund Folios: Not applicable
+
+Please report discrepancies, if any, to your Depository Participant within 30 days.
