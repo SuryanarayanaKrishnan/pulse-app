@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/round_ups.dart' show roundUpPrefsProvider;
 import '../../household/household_providers.dart' show jointDataProvider;
+import '../auth/session.dart';
 import 'nudge_picker.dart';
 import 'tour_progress.dart';
 
@@ -368,6 +369,8 @@ class NudgeController extends Notifier<NudgeStore> {
   NudgePick? peek() {
     if (!state.loaded) return null;
     if (!ref.read(tourProgressProvider).tourSeen) return null;
+    // Not on sample money (back in the demo from sign-in, #660).
+    if (ref.read(sessionProvider).demo) return null;
     if (_chosen != null) return _chosen;
     return pickNudge(
       all: nudges,

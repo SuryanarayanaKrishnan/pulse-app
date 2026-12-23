@@ -72,11 +72,16 @@ class SessionController extends ChangeNotifier {
   /// through them again. Null in tests and previews.
   final KvStore? _store;
 
-  static const _kOnboarded = 'session.onboarded';
+  static const _kOnboarded = onboardedKey;
+
+  /// Stored keys other features read to tell an install that is already on
+  /// its own money ('1' / not '1') from one still in the demo.
+  static const onboardedKey = 'session.onboarded';
+  static const demoKey = 'session.demo';
   static const _kSignedIn = 'session.signed_in';
   static const _kConnected = 'session.connected';
   static const _kSkipped = 'session.sign_in_skipped';
-  static const _kDemo = 'session.demo';
+  static const _kDemo = demoKey;
 
   /// '0' from the first launch until the welcome page is passed, then '1'.
   /// Absent on installs from before the welcome page: those never see it.
