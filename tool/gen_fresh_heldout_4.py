@@ -2330,6 +2330,24 @@ def gen_cas():
 
 # ---------------------------------------------------------------- main
 
+# Label errors found when the first run's misses were reviewed (labels only;
+# the mail text is unchanged). Applied after ids are assigned.
+LABEL_FIXES = {
+    # Standard Chartered runs in both countries; this mail (sender sc.com,
+    # no UAE word) never says which, so country is not labelled.
+    'dep4-013': {'drop': ['country']},
+}
+
+
+def apply_label_fixes(cases):
+    for c in cases:
+        fix = LABEL_FIXES.get(c['id'])
+        if fix and c['expect']:
+            for k in fix.get('drop', []):
+                c['expect'].pop(k, None)
+    return cases
+
+
 def number(cases, prefix):
     for n, c in enumerate(cases, 1):
         c['id'] = '%s-%03d' % (prefix, n)
@@ -2340,7 +2358,7 @@ def main():
     os.makedirs(os.path.join(ROOT, 'cas'), exist_ok=True)
     ins_pos = gen_insurance()
     ins_neg = number(gen_insurance_negatives(), 'insneg4')
-    dep_pos = gen_deposit()
+    dep_pos = apply_label_fixes(gen_deposit())
     dep_neg = number(gen_deposit_negatives(), 'depneg4')
     cas = gen_cas()
     meta = dict(generator='tool/gen_fresh_heldout_4.py', seed=SEED,
