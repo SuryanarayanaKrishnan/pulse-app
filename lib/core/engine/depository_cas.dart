@@ -321,7 +321,7 @@ _Header? _layoutOf(String line) {
       hasFace: face,
     );
   }
-  return const _Header(_Layout.nsdlOther);
+  return _Header(_Layout.nsdlOther, hasFace: face);
 }
 
 List<String> _pipeCells(String line) => [
@@ -583,12 +583,17 @@ DepositoryCas parseDepositoryCas(String text) {
   final warnings = <String>[];
 
   for (final (row, sec, lay) in rows) {
-    final toks = row.rest.split(' ');
+    final trail = lay.layout == _Layout.pipe
+        ? _Trailing._none
+        : _splitTrailing(row.rest);
+    final toks = (lay.layout == _Layout.pipe ? row.rest : trail.core).split(
+      ' ',
+    );
     final parsed = switch (lay.layout) {
       _Layout.cdsl => _parseCdsl(row.isin, toks),
       _Layout.nsdlDebt => _parseNsdlDebt(row.isin, toks, lay),
       _Layout.pipe => _parsePipe(row, lay),
-      _ => _parseNsdlOther(row.isin, toks),
+      _ => _parseNsdlOther(row.isin, toks, lay),
     };
     final name = '${parsed?.name ?? row.rest}${row.tail}';
     final (kind, isFund) = _classify(row.isin, name, sec);
@@ -606,6 +611,7 @@ DepositoryCas parseDepositoryCas(String text) {
     }
     final coupon =
         parsed.coupon ??
+        trail.coupon ??
         _couponFromName(name) ??
         (RegExp(
               r'T-?BILL|ZERO COUPON|\bZCB\b',
@@ -618,7 +624,9 @@ DepositoryCas parseDepositoryCas(String text) {
         RegExp(r'PERPETUAL', caseSensitive: false).hasMatch(name);
     final maturity = perpetual
         ? null
-        : parsed.maturity ?? _maturityFromName(_afterCoupon(name));
+        : parsed.maturity ??
+              trail.maturity ??
+              _maturityFromName(_afterCoupon(name));
     int? year;
     if (maturity == null &&
         !perpetual &&
@@ -633,6 +641,7 @@ DepositoryCas parseDepositoryCas(String text) {
     }
     final face =
         parsed.face ??
+        trail.face ??
         _faceFromName(name) ??
         (kind == DebtSecurity.government && year != null ||
                 kind == DebtSecurity.government && maturity != null
@@ -673,11 +682,68 @@ String _afterCoupon(String name) {
   return m == null ? name : name.substring(m.end);
 }
 
+/// Coupon, maturity and face value printed as labelled cells after a row's
+/// figures ("... 1,001.50 75,112.50 Coupon 9.75% Maturity 20/12/2027 FV
+/// 1000.00", CDSL "Debentures").
+class _Trailing {
+  const _Trailing(this.core, {this.coupon, this.maturity, this.face});
+  static const _none = _Trailing('');
+
+  /// The row without the labelled cells.
+  final String core;
+  final int? coupon, face;
+  final CalDate? maturity;
+}
+
+const _trailKey =
+    r'(?:coupon(?: rate)?|maturity(?: date)?|matures(?: on)?|'
+    r'redemption(?: date)?|fv|face value)';
+final _trailStartRe = RegExp('\\s(?=$_trailKey\\b)', caseSensitive: false);
+final _trailAllRe = RegExp(
+  '^(?:\\s*$_trailKey\\s*:?\\s*(?:rs\\.?|inr|₹)?\\s*'
+  r"[\w./\-,%]+(?:\s(?!\s*(?:coupon|maturity|matures|redemption|fv|face)\b)"
+  r"[A-Za-z]{3}[\w,]*\s\d{2,4})?)+\s*$",
+  caseSensitive: false,
+);
+
+/// Splits labelled cells off the end of [rest], only where they follow the
+/// row's last figure (a name's own "FV RS 1000" stays in the name).
+_Trailing _splitTrailing(String rest) {
+  for (final m in _trailStartRe.allMatches(rest)) {
+    final before = rest.substring(0, m.start).trimRight();
+    final after = rest.substring(m.end);
+    final last = before.split(' ').last;
+    if (_num(last) == null || !_trailAllRe.hasMatch(after)) continue;
+    final c = RegExp(
+      r'coupon(?: rate)?\s*:?\s*(\d{1,2}(?:\.\d{1,4})?)\s*%?',
+      caseSensitive: false,
+    ).firstMatch(after);
+    final f = RegExp(
+      r'\b(?:fv|face value)\s*:?\s*(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d+)?)',
+      caseSensitive: false,
+    ).firstMatch(after);
+    final md = RegExp(
+      r'\b(?:maturity(?: date)?|matures(?: on)?|redemption(?: date)?)\s*:?\s*'
+      r'(.+?)(?=\s+(?:coupon|fv|face value)\b|$)',
+      caseSensitive: false,
+    ).firstMatch(after);
+    final cv = c == null ? null : double.tryParse(c[1]!);
+    final fv = f == null ? null : _num(f[1]!);
+    return _Trailing(
+      before,
+      coupon: cv != null && cv < 30 ? (cv * 100).round() : null,
+      face: fv == null || fv <= 0 ? null : _paise(fv),
+      maturity: md == null ? null : _dateIn(md[1]!),
+    );
+  }
+  return _Trailing(rest);
+}
+
 bool _needsMore(_Row r, _Header lay) {
   if (lay.layout == _Layout.pipe) {
     return _pipeCells('${r.isin} ${r.rest}').length < lay.cols.length;
   }
-  final toks = r.rest.split(' ');
+  final toks = _splitTrailing(r.rest).core.split(' ');
   final tail = _numericTail(toks);
   return switch (lay.layout) {
     // price, value and at least one balance with three decimals
@@ -814,9 +880,11 @@ _Parsed? _parseNsdlDebt(String isin, List<String> toks, _Header h) {
   );
 }
 
-/// NSDL equity / fund tables: only the name matters (the row is skipped),
-/// but a debt row met here is read as name, quantity, price, value.
-_Parsed? _parseNsdlOther(String isin, List<String> toks) {
+/// NSDL equity / fund / government tables: name, [face value], quantity,
+/// price, value. A debt row met here keeps the year that ends its name
+/// ("GOI 7.18% 2033 100.00 300 102.15 30,645.00": the header's face value
+/// column is 100.00, and 2033 is the name's).
+_Parsed? _parseNsdlOther(String isin, List<String> toks, _Header h) {
   if (toks.length < 4) return null;
   final n = toks.length;
   final value = _num(toks[n - 1]);
@@ -824,11 +892,28 @@ _Parsed? _parseNsdlOther(String isin, List<String> toks) {
   final qty = _num(toks[n - 3]);
   if (value == null || price == null || qty == null) return null;
   final tail = _numericTail(toks);
+  double? face;
+  var end = n - 3;
+  final yearTok = RegExp(r'^(19|20)\d\d$');
+  // Four figures where the first is a bare year: the face value cell is
+  // empty and the year is the name's.
+  if (h.hasFace && tail >= 4 && !(tail == 4 && yearTok.hasMatch(toks[n - 4]))) {
+    face = _num(toks[n - 4]);
+    end = n - 4;
+  }
+  // Numbers left between the name and the figures: a name's year stays
+  // ("2033"), any other figure is a column the header did not name.
+  while (end > 0 &&
+      _num(toks[end - 1]) != null &&
+      !yearTok.hasMatch(toks[end - 1])) {
+    end--;
+  }
   return _Parsed(
-    name: toks.sublist(0, n - tail).join(' '),
+    name: toks.sublist(0, end).join(' '),
     units: qty,
     value: _paise(value),
     price: _paise(price),
+    face: face == null || face <= 0 ? null : _paise(face),
   );
 }
 
