@@ -79,7 +79,11 @@ class ProtectedFilesMigration {
   Future<ProtectedFilesReport> run() {
     final busy = _running[db];
     if (busy != null) return busy;
-    final f = _run().whenComplete(() => _running.remove(db));
+    // The callback must not hand back the removed future: whenComplete
+    // would then wait for itself.
+    final f = _run().whenComplete(() {
+      _running.remove(db);
+    });
     _running[db] = f;
     return f;
   }

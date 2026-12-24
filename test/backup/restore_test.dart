@@ -15,6 +15,7 @@ import 'package:pulse/backup/restore_service.dart';
 import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/data/local/database.dart';
 import 'package:pulse/data/local/db_key.dart';
+import 'package:pulse/data/local/encrypted_attachments.dart';
 import 'package:pulse/data/local/open.dart';
 
 import 'support.dart';
@@ -143,10 +144,21 @@ void main() {
         .whereType<File>()
         .toList();
     expect(restoredFiles, hasLength(3));
-    expect(
-      restoredFiles.map((f) => f.lengthSync()).toList()..sort(),
-      originalFiles.map((f) => f.lengthSync()).toList()..sort(),
+    // Sealed under the phone's new key; their content is what was backed up.
+    final files = EncryptedAttachmentStorage(
+      keys: p.keys,
+      root: () async => Directory('${p.dir.path}/attachments'),
     );
+    final contents = [
+      for (final f in restoredFiles) (await files.read(f.path))!.length,
+    ]..sort();
+    expect(contents, originalFiles.map((f) => f.lengthSync()).toList()..sort());
+    for (final f in restoredFiles) {
+      expect(
+        EncryptedAttachmentStorage.isEncrypted(f.readAsBytesSync()),
+        isTrue,
+      );
+    }
     // The file is not readable with the old key.
     await expectLater(
       openAt(

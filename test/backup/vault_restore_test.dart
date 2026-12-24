@@ -199,14 +199,45 @@ void main() {
       },
     );
 
-    test('files of other tables are still written as they are', () async {
+    test(
+      'jewellery photos and document scans are sealed on restore too',
+      () async {
+        final files = await populate(db, tmp, transactions: 10);
+        final stats = await engine().backup(
+          db: db,
+          readFile: storageAt('old', MemoryKeyStore('k')).read,
+        );
+        final m = await engine().readManifest(stats.manifestName);
+        expect(m.attachments.every((a) => a.plain), isTrue);
+        final fresh = memoryDb();
+        addTearDown(fresh.close);
+        final target = storageAt('new', MemoryKeyStore());
+        await engine().restoreInto(
+          target: fresh,
+          manifestName: stats.manifestName,
+          attachmentsDir: Directory('${tmp.path}/plain'),
+          files: RestoreFiles(storage: target),
+        );
+        final jewel = await fresh.select(fresh.jewelleryItems).getSingle();
+        final paths = (jsonDecode(jewel.photoPaths) as List).cast<String>();
+        expect(paths.first, startsWith('${tmp.path}/new'));
+        expect(paths.first, endsWith('.jpg.enc'));
+        final onDisk = File(paths.first).readAsBytesSync();
+        expect(EncryptedAttachmentStorage.isEncrypted(onDisk), isTrue);
+        expect(await target.read(paths.first), files[0].readAsBytesSync());
+        final doc = await fresh.select(fresh.documentAttachments).getSingle();
+        final dp = (jsonDecode(doc.filePaths) as List).cast<String>();
+        expect(await target.read(dp.first), files[2].readAsBytesSync());
+        expect(Directory('${tmp.path}/plain').listSync(), isEmpty);
+      },
+    );
+
+    test('files of tables left out are still written as they are', () async {
       final files = await populate(db, tmp, transactions: 10);
       final stats = await engine().backup(
         db: db,
         readFile: storageAt('old', MemoryKeyStore('k')).read,
       );
-      final m = await engine().readManifest(stats.manifestName);
-      expect(m.attachments.every((a) => a.plain), isTrue);
       final fresh = memoryDb();
       addTearDown(fresh.close);
       final plainDir = Directory('${tmp.path}/plain');
@@ -214,7 +245,10 @@ void main() {
         target: fresh,
         manifestName: stats.manifestName,
         attachmentsDir: plainDir,
-        files: RestoreFiles(storage: storageAt('new', MemoryKeyStore())),
+        files: RestoreFiles(
+          storage: storageAt('new', MemoryKeyStore()),
+          encryptedTables: const {'vault_entries'},
+        ),
       );
       final jewel = await fresh.select(fresh.jewelleryItems).getSingle();
       final paths = (jsonDecode(jewel.photoPaths) as List).cast<String>();
@@ -412,10 +446,13 @@ void main() {
       await expectPaperReadable(p);
       // The old phone's key was never on this phone.
       expect(await p.keys.previousKey(), isNot(await oldKeys.loadOrCreate()));
-      // Jewellery photos and document scans came along unchanged.
+      // Jewellery photos and document scans came along, sealed too.
       final jewel = await p.db.select(p.db.jewelleryItems).getSingle();
       final jp = (jsonDecode(jewel.photoPaths) as List).cast<String>();
-      expect(File(jp.first).readAsBytesSync(), photos[0].readAsBytesSync());
+      expect(
+        await vaultAt(p.dir, p.keys).read(jp.first),
+        photos[0].readAsBytesSync(),
+      );
     });
 
     group('backup made by an earlier version', () {
@@ -461,13 +498,20 @@ void main() {
           expect(n.read<int>('n'), 50);
           final jewel = await p.db.select(p.db.jewelleryItems).getSingle();
           final jp = (jsonDecode(jewel.photoPaths) as List).cast<String>();
-          expect(File(jp.first).readAsBytesSync(), photos[0].readAsBytesSync());
-          // Nothing unreadable was written to the phone.
+          expect(
+            await vaultAt(dir, p.keys).read(jp.first),
+            photos[0].readAsBytesSync(),
+          );
+          // Nothing unreadable was written to the phone: every file there
+          // (the jewellery photos and the deed scan) opens with its key.
           final onDisk = Directory('${dir.path}/attachments')
               .listSync()
               .whereType<File>()
-              .where((f) => f.path.endsWith('.enc'));
-          expect(onDisk, isEmpty);
+              .toList();
+          expect(onDisk, hasLength(3));
+          for (final f in onDisk) {
+            expect(await vaultAt(dir, p.keys).read(f.path), isNotNull);
+          }
 
           // The vault lists it until a paper is added again.
           final storage = vaultAt(dir, p.keys);
