@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/privacy/secure_storage.dart';
+
 /// Keeps the recovery phrase that automatic backup made, so a person never
 /// has to type anything to get their data back on the same phone, and can
 /// read it out in Backup to move to a new one.
@@ -35,13 +37,7 @@ class SecureRecoverySecretStore implements RecoverySecretStore {
     FlutterSecureStorage? storage,
     Future<Directory> Function()? androidFilesDir,
     bool? android,
-  }) : _storage =
-           storage ??
-           const FlutterSecureStorage(
-             iOptions: IOSOptions(
-               accessibility: KeychainAccessibility.first_unlock_this_device,
-             ),
-           ),
+  }) : _storage = storage ?? pulseSecureStorage,
        _filesDir = androidFilesDir ?? getApplicationSupportDirectory,
        _android = android ?? (!kIsWeb && Platform.isAndroid);
 
