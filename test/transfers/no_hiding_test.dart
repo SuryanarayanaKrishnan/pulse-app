@@ -9,6 +9,7 @@ import 'package:pulse/core/engine/sms_parser.dart';
 import 'package:pulse/core/engine/transfer_match.dart';
 import 'package:pulse/core/engine/types.dart';
 import 'package:pulse/data/local/database.dart';
+import 'package:pulse/data/local/ingest_pipeline.dart' show billedAedMinor;
 import 'package:pulse/data/local/own_transfers_store.dart';
 import 'package:pulse/data/local/transfer_links.dart';
 
@@ -16,6 +17,25 @@ import 'package:pulse/data/local/transfer_links.dart';
 /// answer taken back must leave no trace. Each case came from a review of the
 /// linking work (#700 to #705). Everything here is made up.
 void main() {
+  test('a purchase abroad keeps both amounts, and a limit is never one', () {
+    ParsedTransaction read(String text) => defaultParserRegistry.parse(
+      text,
+      sender: 'EmiratesNBD',
+      receivedAt: DateTime.utc(2026, 12, 14, 8),
+    )!;
+    final billed = read(
+      'Purchase of USD 61.00 with Credit Card ending 4416 at CLOUDNEST.COM. '
+      'Billed amount AED 228.91. Avl Cr. Limit is AED 21,047.52',
+    );
+    expect((billed.amountMinor, billed.currency), (6100, 'USD'));
+    expect(billed.billedAedMinor, 22891);
+    const plain =
+        'Purchase of USD 61.00 with Credit Card ending 4416 at '
+        'CLOUDNEST.COM. Avl Cr. Limit is AED 21,047.52';
+    expect(read(plain).billedAedMinor, isNull);
+    expect(billedAedMinor(plain, 6100), isNull);
+  });
+
   group('a guess needs a sentence that says money moved', () {
     ParsedTransaction? read(String text, String sender) => defaultParserRegistry
         .parse(text, sender: sender, receivedAt: DateTime.utc(2026, 12, 14, 8));

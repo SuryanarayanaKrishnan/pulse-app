@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/currency/capture_currency.dart';
+import '../../core/engine/alert_fields.dart';
 import '../../core/engine/card_value.dart';
 import '../../core/engine/dates.dart';
 import '../../core/engine/dedupe.dart';
@@ -259,21 +260,9 @@ class IngestOutcome {
 }
 
 /// The AED amount an alert says was billed for a foreign-currency payment
-/// ("... USD 50.00 ... AED 183.63 ..."): the first AED figure in the text.
-/// Null when it names none. [foreignMinor] guards against reading the foreign
-/// amount itself.
-int? billedAedMinor(String text, int foreignMinor) {
-  final m = RegExp(
-    r'(?:AED|Dhs?\.?)\s?([\d,]+(?:\.\d{1,2})?)',
-    caseSensitive: false,
-  ).allMatches(text);
-  for (final x in m) {
-    final v = double.tryParse(x.group(1)!.replaceAll(',', ''));
-    if (v == null || v <= 0) continue;
-    return (v * 100).round();
-  }
-  return null;
-}
+/// ("... USD 50.00 ... AED 183.63 ..."), never the limit or balance it also
+/// names. Null when it names none.
+int? billedAedMinor(String text, int foreignMinor) => homeAmount(text);
 
 /// The on-device ingest pipeline: parse, de-duplicate, resolve the account,
 /// categorise, store and work out what the card earned. Mirrors the
@@ -1836,7 +1825,7 @@ class IngestPipeline {
     // billed in AED, keep that (exact); otherwise the app converts at the
     // day's rate and marks it approximate until a statement settles it.
     if (p.currency != 'AED') {
-      final billed = billedAedMinor(text, p.amountMinor);
+      final billed = p.billedAedMinor ?? billedAedMinor(text, p.amountMinor);
       if (billed != null) tagList.add('aed_billed:$billed');
     }
     // A super-app (Noon, Careem...) names no sub-service in a bank text: use
@@ -2037,7 +2026,7 @@ class IngestPipeline {
         if (!'$t'.startsWith('aed_billed:')) t,
     ];
     if (p.currency != 'AED') {
-      final billed = billedAedMinor(text, p.amountMinor);
+      final billed = p.billedAedMinor ?? billedAedMinor(text, p.amountMinor);
       if (billed != null) tags = [...tags, 'aed_billed:$billed'];
     }
     await (db.update(db.transactions)..where((t) => t.id.equals(row.id))).write(

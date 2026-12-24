@@ -87,8 +87,8 @@ void _batch(String dir) {
         final own = [p?.last4, accountBehindDebitCard(text)].nonNulls;
         final right =
             p != null &&
-            p.amountMinor == e['amount_minor'] &&
-            p.currency == e['currency'] &&
+            (p.billedAedMinor ?? p.amountMinor) == e['amount_minor'] &&
+            (p.billedAedMinor != null ? 'AED' : p.currency) == e['currency'] &&
             p.direction.name == e['direction'] &&
             toDubaiDate(p.postedAt!).toIso() == e['date'] &&
             (last == null

@@ -30,6 +30,7 @@ class ParsedTransaction {
     this.institution,
     this.confidence = 0.5,
     this.dateOnly = false,
+    this.billedAedMinor,
   });
 
   final int amountMinor;
@@ -45,6 +46,10 @@ class ParsedTransaction {
   /// right to the day (a screenshot or receipt of an earlier order).
   final bool dateOnly;
 
+  /// What the bank billed in dirhams for a card payment in another currency,
+  /// when the alert says so. [amountMinor] stays the amount at the shop.
+  final int? billedAedMinor;
+
   ParsedTransaction copyWith({
     String? institution,
     bool clearInstitution = false,
@@ -56,6 +61,7 @@ class ParsedTransaction {
     DateTime? postedAt,
     bool? dateOnly,
     String? merchantRaw,
+    int? billedAedMinor,
   }) => ParsedTransaction(
     amountMinor: amountMinor ?? this.amountMinor,
     currency: currency ?? this.currency,
@@ -66,6 +72,7 @@ class ParsedTransaction {
     institution: clearInstitution ? null : (institution ?? this.institution),
     confidence: confidence ?? this.confidence,
     dateOnly: dateOnly ?? this.dateOnly,
+    billedAedMinor: billedAedMinor ?? this.billedAedMinor,
   );
 }
 
@@ -1063,7 +1070,7 @@ class ParserRegistry {
     String? sender,
     DateTime? receivedAt,
   }) {
-    final whole = text;
+    final sent = text;
     text = withoutFooter(text);
     if (isOtpMessage(text) ||
         isPaymentReminder(text) ||
@@ -1172,6 +1179,8 @@ class ParserRegistry {
       if (way != null && way != parsed.direction) {
         parsed = parsed.copyWith(direction: way);
       }
+      final shopCurrency = parsed.currency;
+      final shopMinor = parsed.amountMinor;
       final whole = labelledAmount(text, parsed.direction);
       if (whole != null &&
           (whole.minor != parsed.amountMinor ||
@@ -1181,12 +1190,23 @@ class ParserRegistry {
           currency: whole.currency,
         );
       }
-    }
-    // A purchase abroad: what the bank billed in dirhams is what left.
-    if (parsed != null && parsed.currency != 'AED') {
-      final home = homeAmount(text) ?? billedAmount(whole);
-      if (home != null) {
-        parsed = parsed.copyWith(amountMinor: home, currency: 'AED');
+      // A purchase abroad: what the bank billed in dirhams is what left. A
+      // card payment keeps the shop's own amount beside it.
+      if (parsed.currency != 'AED') {
+        final home = homeAmount(text) ?? billedAmount(sent);
+        if (home != null) {
+          parsed = parsed.copyWith(amountMinor: home, currency: 'AED');
+        }
+      }
+      if (parsed.currency == 'AED' &&
+          shopCurrency != 'AED' &&
+          _cardWord.hasMatch(text) &&
+          !_byTransfer.hasMatch(text)) {
+        parsed = parsed.copyWith(
+          billedAedMinor: parsed.amountMinor,
+          amountMinor: shopMinor,
+          currency: shopCurrency,
+        );
       }
     }
     // "Value Date 30/11/2026", "Date: 31/10/2026" on a mail sent a day later.
@@ -1242,6 +1262,11 @@ class ParserRegistry {
 }
 
 final _arabic = RegExp('[\u0600-\u06FF]');
+final _cardWord = RegExp(r'\bcard\b', caseSensitive: false);
+final _byTransfer = RegExp(
+  r'\b(?:transfer|remittance|remit|beneficiary)\b',
+  caseSensitive: false,
+);
 final _longMask = RegExp(r'\b\d{4}[ \-](?:[xX*•]{4}[ \-]){2}(\d{4})\b');
 
 /// Words of a movement that took place, as a bank says it.
