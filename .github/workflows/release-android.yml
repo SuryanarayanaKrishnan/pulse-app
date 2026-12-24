@@ -34,7 +34,7 @@ jobs:
             echo "RUN_ID=${{ github.event.workflow_run.id }}" >> "$GITHUB_ENV"
             echo "SHA=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_ENV"
           else
-            read -r id sha < <(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')
+            read -r id sha < <(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')
             echo "RUN_ID=$id" >> "$GITHUB_ENV"
             echo "SHA=$sha" >> "$GITHUB_ENV"
           fi

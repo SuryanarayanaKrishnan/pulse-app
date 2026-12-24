@@ -4,6 +4,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Beta key for friends-and-family builds, so every tester build installs over the previous one.
+// Never committed: CI writes android/app/pulse-beta.keystore from the ANDROID_KEYSTORE_B64 secret
+// and passes ANDROID_KEYSTORE_PASSWORD, only for pushes to main (the builds android-latest
+// publishes). Pull-request and local builds use the debug key.
+val betaStore = file("pulse-beta.keystore")
+val betaPassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val hasBetaKey = betaStore.exists() && !betaPassword.isNullOrEmpty()
+
 android {
     namespace = "com.pulse.pulse"
     compileSdk = 37
@@ -32,13 +40,7 @@ android {
     }
 
     signingConfigs {
-        // Beta key for friends-and-family builds so every CI build installs over the previous
-        // one. Never committed: CI writes android/app/pulse-beta.keystore from the
-        // ANDROID_KEYSTORE_B64 secret and passes ANDROID_KEYSTORE_PASSWORD. Without them
-        // (local builds, fork pull requests) the debug key is used.
-        val betaStore = file("pulse-beta.keystore")
-        val betaPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-        if (betaStore.exists() && !betaPassword.isNullOrEmpty()) {
+        if (hasBetaKey) {
             create("beta") {
                 storeFile = betaStore
                 storePassword = betaPassword
@@ -50,9 +52,27 @@ android {
 
     buildTypes {
         release {
-            // Beta key when present (CI), else the debug keys so `flutter run --release` works.
+            // Beta key when present (CI on main), else the debug keys so `flutter run --release`
+            // and pull-request builds work.
             signingConfig = signingConfigs.findByName("beta") ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+}
+
+// A tester build from main must carry the beta key, or it cannot update installs in place.
+// On a CI push to main, a release build without the key stops here instead of falling back
+// to the debug key. Local builds, pull requests and debug builds are unaffected.
+val isMainPushOnCi = System.getenv("CI") == "true" &&
+    System.getenv("GITHUB_EVENT_NAME") == "push" &&
+    System.getenv("GITHUB_REF") == "refs/heads/main"
+if (isMainPushOnCi && !hasBetaKey) {
+    gradle.taskGraph.whenReady {
+        if (allTasks.any { it.project == project && it.name.contains("Release") }) {
+            throw GradleException(
+                "A release build on main needs the beta signing key " +
+                    "(android/app/pulse-beta.keystore and ANDROID_KEYSTORE_PASSWORD).",
+            )
         }
     }
 }
