@@ -434,16 +434,12 @@ class _PapersToAddAgain extends ConsumerWidget {
           ),
           const SizedBox(height: Space.xs),
           for (final e in entries)
-            ListTile(
+            ListRow(
               key: Key('vault_add_again_${e.id}'),
-              contentPadding: EdgeInsets.zero,
-              minTileHeight: 48,
-              title: Text(
-                e.title.isEmpty
-                    ? e.institution
-                    : '${e.institution}, ${e.title}',
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              title: e.title.isEmpty
+                  ? e.institution
+                  : '${e.institution}, ${e.title}',
+              chevron: true,
               onTap: () => showPulseSheet<bool>(
                 context,
                 full: true,
