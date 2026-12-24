@@ -132,13 +132,13 @@ final _expenseDomainRe = RegExp(
 /// An employee's expense report or claim on its way through approval:
 /// "Expense report EXP-433332 has been approved", "Your expense claim was
 /// approved by your line manager; reimbursement in the next payroll run".
-/// A health or travel insurer's "medical expenses" claim is not one: an
-/// expense claim counts only beside an approver, a payroll run or a cost
-/// centre.
+/// A health or travel insurer's "medical expense claim", even one
+/// "approved by our medical team", is not one: an expense claim counts only
+/// beside an approver, a line manager, a payroll run or a cost centre.
 final _expenseReportRe = RegExp(
   r'\bexpense (report|sheet|statement)s?\b|'
-  r'\bexpense claims?\b[\s\S]{0,400}?\b(payroll|approver|approved by|line manager|reporting manager|cost cent(er|re)|business purpose)\b|'
-  r'\b(payroll|approver|approved by|line manager|reporting manager|cost cent(er|re))\b[\s\S]{0,400}?\bexpense claims?\b',
+  r'\bexpense claims?\b[\s\S]{0,400}?\b(payroll|approver|line manager|reporting manager|cost cent(er|re)|business purpose)\b|'
+  r'\b(payroll|approver|line manager|reporting manager|cost cent(er|re))\b[\s\S]{0,400}?\bexpense claims?\b',
   caseSensitive: false,
 );
 

@@ -109,6 +109,31 @@ void main() {
       expect(r?.currency, 'AED');
     });
 
+    test('a short code printed as a policy number elsewhere', () {
+      final r = _read(
+        _uae,
+        'Renewal notice',
+        'Dear Customer,\n\nPolicy number: DH39071\nYour policy DH39071 is '
+            'due for renewal on 10/01/2027.\nRenewal premium: USD 640.00\n\n'
+            'Sample Insurance',
+      );
+      expect(r?.premiumMinor, 64000);
+      expect(r?.currency, 'USD');
+    });
+
+    test('guard: a claim total glued to its currency is money', () {
+      final r = _read(
+        _uae,
+        'Claim registered',
+        'Dear Customer,\n\nYour travel claim has been registered.\nClaim '
+            'no.: TC-55124\nTotal claim: AED936\nStatus: Registered\n\n'
+            'Sample '
+            'Insurance',
+      );
+      expect(r?.claimAmountMinor, 93600);
+      expect(r?.currency, 'AED');
+    });
+
     test('guard: Rs. with a stop before a long figure is money', () {
       final r = _read(
         'JM-SMPLIF',
@@ -706,6 +731,18 @@ void main() {
       );
       expect(r?.kind, InsuranceMailKind.claimUpdate);
       expect(r?.claimStatus, ClaimStatus.approved);
+    });
+
+    test('guard: a medical expense claim approved by a medical team', () {
+      final r = _read(
+        _uae,
+        'Claim approved',
+        'Dear Customer,\n\nYour medical expense claim CL-55122 for AED '
+            '1,450.00 has been approved by our medical team and will be '
+            'transferred to your bank account.\n\nClaims Team',
+      );
+      expect(r?.kind, InsuranceMailKind.claimUpdate);
+      expect(r?.claimAmountMinor, 145000);
     });
 
     test('guard: a surveyor note saying we concur stays insurance', () {

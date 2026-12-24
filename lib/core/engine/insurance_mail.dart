@@ -3396,7 +3396,9 @@ final _labelledNumberRe = RegExp(
 /// word ("Policy number: DH3907909", "for policy DH3907909", "Cert. No.
 /// RS4471902"): its letters may spell a currency, but it is never money.
 final _alnumRefRe = RegExp(
-  r'\b(?:polic(?:y|ies)|plan|certificate|cert|contract|ref(?:erence)?|no|number|num|id|account|a/c|member|receipt|invoice|claim|quote|proposal)\b\.?'
+  // Only words that name a reference: "Claim: AED936" and "Quote: AED1200"
+  // are sums.
+  r'\b(?:polic(?:y|ies)|certificate|cert|contract|ref(?:erence)?|no|number|num|id|member)\b\.?'
   r'(?:\s*(?:no|number|num|id)\b\.?)?\s*(?::-|[:#\-=])?\s*([a-z]{1,5}[\-/]?\d[a-z0-9]*)\b',
   caseSensitive: false,
 );
@@ -3443,7 +3445,7 @@ bool _gluedToCode(
       return true;
     }
     if (plain && n.length >= 6) return true;
-    return refTokens.contains(_alnumKey(l.substring(m.start, m.end)));
+    return plain && refTokens.contains(_alnumKey(l.substring(m.start, m.end)));
   }
   // "3907909DH": digits glued to the letters after them.
   final tail = l.substring(m.start, m.end);
