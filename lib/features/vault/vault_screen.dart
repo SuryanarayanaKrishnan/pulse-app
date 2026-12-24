@@ -32,6 +32,8 @@ class VaultScreen extends ConsumerWidget {
     final score = ref.watch(vaultScoreProvider).value;
     final suggestions =
         ref.watch(vaultSuggestionsProvider).value ?? const <VaultSource>[];
+    final toAddAgain =
+        ref.watch(vaultPapersToAddAgainProvider).value ?? const <VaultEntry>[];
     final status = ref.watch(vaultStatusProvider).value;
     final interval = status == null ? defaultCheckInDays : null;
     final c = context.pc;
@@ -77,6 +79,10 @@ class VaultScreen extends ConsumerWidget {
                     style: context.tt.bodyMedium,
                   ),
                   const SizedBox(height: Space.lg),
+                  if (toAddAgain.isNotEmpty) ...[
+                    _PapersToAddAgain(toAddAgain),
+                    const SizedBox(height: Space.md),
+                  ],
                   if (score != null)
                     SurfaceCard(
                       key: const Key('vault_score'),
@@ -390,6 +396,74 @@ class VaultScreen extends ConsumerWidget {
       CheckInPhase.soon => '${s.daysLeft} days left. Opening Pulse restarts it',
       CheckInPhase.overdue => 'Window passed. Opening Pulse restarts it',
     };
+  }
+}
+
+/// After a restore that could not bring some papers across: which entries
+/// need them added again. Each opens the entry; Dismiss hides the note.
+class _PapersToAddAgain extends ConsumerWidget {
+  const _PapersToAddAgain(this.entries);
+  final List<VaultEntry> entries;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final one = entries.length == 1;
+    return SurfaceCard(
+      key: const Key('vault_papers_to_add_again'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const IconWell(Icons.note_add_outlined),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Text(
+                  one ? 'Add 1 paper again' : 'Add papers again',
+                  style: context.tt.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.sm),
+          Text(
+            one
+                ? 'The restore brought this entry back without its paper. Everything else came across. Open it and add the photo or PDF again.'
+                : 'The restore brought these ${entries.length} entries back without their papers. Everything else came across. Open each one and add the photo or PDF again.',
+            style: context.tt.bodySmall,
+          ),
+          const SizedBox(height: Space.xs),
+          for (final e in entries)
+            ListTile(
+              key: Key('vault_add_again_${e.id}'),
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 48,
+              title: Text(
+                e.title.isEmpty
+                    ? e.institution
+                    : '${e.institution}, ${e.title}',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => showPulseSheet<bool>(
+                context,
+                full: true,
+                builder: (_) => EntrySheet(initial: e),
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              key: const Key('vault_add_again_dismiss'),
+              onPressed: () async {
+                await ref.read(vaultServiceProvider).dismissPapersToAddAgain();
+                ref.invalidate(vaultPapersToAddAgainProvider);
+              },
+              child: const Text('Dismiss'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

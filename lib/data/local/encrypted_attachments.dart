@@ -111,10 +111,7 @@ class EncryptedAttachmentStorage implements AttachmentStorage {
     if (await src.length() > maxBytes) {
       throw const FileTooLarge();
     }
-    return store(
-      await src.readAsBytes(),
-      extension: extensionOf(sourcePath),
-    );
+    return store(await src.readAsBytes(), extension: extensionOf(sourcePath));
   }
 
   /// Seals [content] into a new file in this storage and returns its path.

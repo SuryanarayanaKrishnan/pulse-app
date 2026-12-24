@@ -11,6 +11,7 @@ import '../core/vault/release.dart';
 import '../core/vault/suggestions.dart';
 import '../core/vault/vault_models.dart';
 import 'local/attachments.dart';
+import 'local/files_to_add_again.dart';
 import 'local/ids.dart';
 import 'local/reminders.dart';
 import 'local/vault_store.dart';
@@ -235,11 +236,17 @@ class VaultService {
       e.contactPerson,
     ]);
     if (problem != null) throw VaultGuardException(problem);
-    final isNew = !(await store.entries()).any((x) => x.id == e.id);
+    final before = (await store.entries()).where((x) => x.id == e.id);
+    final isNew = before.isEmpty;
     final saved = await store.saveEntry(
       e.copyWith(updatedAt: _clock().toUtc()),
     );
     if (isNew) analytics?.track(AnalyticsEvent.vaultEntryAdded(e.type.key));
+    // A paper added again after a restore takes the entry off that note.
+    final had = isNew ? const <String>{} : before.first.photoPaths.toSet();
+    if (e.photoPaths.any((p) => !had.contains(p))) {
+      await _forgetPapersToAddAgain({e.id});
+    }
     return saved;
   }
 
@@ -275,6 +282,40 @@ class VaultService {
 
   /// A paper's content (decrypted), or null when the file is gone.
   Future<Uint8List?> readFile(String path) => storage.read(path);
+
+  static const _vaultTable = 'vault_entries';
+
+  /// Entries a backup restore brought back without one or more of their
+  /// papers (the backup held them in a form this phone could not open), so
+  /// they need adding again from the originals.
+  Future<List<VaultEntry>> papersToAddAgain() async {
+    final ids = {
+      for (final r in decodeFilesToAddAgain(
+        await store.setting(filesToAddAgainSetting),
+      ))
+        if (r.table == _vaultTable) r.id,
+    };
+    if (ids.isEmpty) return const [];
+    return [
+      for (final e in await store.entries())
+        if (ids.contains(e.id)) e,
+    ];
+  }
+
+  /// Hides the note about papers to add again.
+  Future<void> dismissPapersToAddAgain() async => _forgetPapersToAddAgain(null);
+
+  Future<void> _forgetPapersToAddAgain(Set<String>? ids) async {
+    final raw = await store.setting(filesToAddAgainSetting);
+    final all = decodeFilesToAddAgain(raw);
+    if (all.isEmpty) return;
+    final left = [
+      for (final r in all)
+        if (r.table != _vaultTable || (ids != null && !ids.contains(r.id))) r,
+    ];
+    if (left.length == all.length) return;
+    await store.putSetting(filesToAddAgainSetting, encodeFilesToAddAgain(left));
+  }
 
   // ---- suggestions & score -----------------------------------------------
 
