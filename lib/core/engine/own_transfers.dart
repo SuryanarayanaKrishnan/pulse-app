@@ -300,7 +300,10 @@ OwnTransferVerdict? classifyOwnTransfer({
     // merchant counts: the rest of the text often names the card that PAID
     // ("Apple Pay NOON.COM AED 120 Emirates NBD"), which is a purchase.
     final m = _norm(merchant ?? '');
-    final card = m.isEmpty ? null : _cardNamed(others, m);
+    // Cash from "ENBD ATM" is not a payment to an ENBD card.
+    final card = m.isEmpty || _atATM.hasMatch(body)
+        ? null
+        : _cardNamed(others, m);
     if (card != null && card.isCard) {
       return OwnTransferVerdict(
         OwnTransferKind.cardBill,
@@ -415,6 +418,11 @@ OwnAccountRef? _walletNamed(List<OwnAccountRef> others, String merchant) {
   }
   return null;
 }
+
+final _atATM = RegExp(
+  r'\bATM\b|\bcash (?:withdrawal|withdrawn)\b',
+  caseSensitive: false,
+);
 
 /// The one card [up] names. Two that fit are no answer: which one was paid is
 /// then settled by the bill or by asking.

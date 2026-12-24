@@ -255,6 +255,19 @@ void main() {
       expect(v.counterpartyId, isNull);
     });
 
+    test('cash from a bank\'s ATM is not a payment to its card', () {
+      expect(
+        classifyOwnTransfer(
+          merchant: 'Mashreq ATM',
+          text: 'Cash withdrawal of AED 500 at Mashreq ATM',
+          direction: Direction.debit,
+          source: bank,
+          accounts: [bank, card('one', '1111')],
+        ),
+        isNull,
+      );
+    });
+
     test('a card with digits Pulse does not know is not one of these', () {
       expect(
         paysUnknownCard('Payment to card XX9999', [bank, card('a', '1111')]),

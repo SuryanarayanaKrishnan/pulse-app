@@ -163,7 +163,15 @@ void main() {
     // look instead. #337's 95% bar therefore applies to named-merchant
     // payments; the overall floor is raised to the measured level so a
     // change that sorts worse fails CI. Never lower either floor.
-    final named = spend.where((e) => e.merchant != 'Unknown merchant');
+    //
+    // 2026-12-24 (#703): cash from "ENBD ATM" used to be taken for a payment
+    // to the person's ENBD card and hidden from spending. It is spending now,
+    // filed under Other on purpose (what the cash bought is not known), so it
+    // is checked by itself and is not part of either sorted share.
+    final cash = spend.where((e) => e.merchant == 'ATM Withdrawal').toList();
+    expect(cash, hasLength(9), reason: 'every withdrawal is counted');
+    final shops = spend.where((e) => e.merchant != 'ATM Withdrawal');
+    final named = shops.where((e) => e.merchant != 'Unknown merchant');
     final namedCategorised = named.where((e) => e.categorised).length;
     expect(
       namedCategorised / named.length,
@@ -171,7 +179,7 @@ void main() {
       reason: 'categorised share of named-merchant payments (#337)',
     );
     expect(
-      categorised / spend.length,
+      categorised / shops.length,
       greaterThanOrEqualTo(0.91),
       reason: 'categorised share on the 30-day inbox',
     );

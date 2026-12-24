@@ -59,24 +59,39 @@ String? ownAccountDigits(
               RegExp(r'debited', caseSensitive: false).hasMatch(a[0]!),
         )
         .firstOrNull;
-    if (from != null) return from.namedGroup('d');
+    if (from != null) return _digits(t, from);
     if (explicitOnly) return null;
-    return (accounts
-                .where((a) => !bare(a, 'to') && !after(a, 'to|beneficiary'))
-                .firstOrNull ??
-            accounts.firstOrNull)
-        ?.namedGroup('d');
+    return _digits(
+      t,
+      accounts
+              .where((a) => !bare(a, 'to') && !after(a, 'to|beneficiary'))
+              .firstOrNull ??
+          accounts.firstOrNull,
+    );
   }
   if (explicitOnly) return null;
-  return (accounts
-              .where(
-                (a) =>
-                    !bare(a, 'from') &&
-                    !after(a, 'from|by|sender|remitter|linked to'),
-              )
-              .firstOrNull ??
-          accounts.firstOrNull)
-      ?.namedGroup('d');
+  return _digits(
+    t,
+    accounts
+            .where(
+              (a) =>
+                  !bare(a, 'from') &&
+                  !after(a, 'from|by|sender|remitter|linked to'),
+            )
+            .firstOrNull ??
+        accounts.firstOrNull,
+  );
+}
+
+/// The digits of [a], or the clearer ones right after it: "A/C 024-XXX631-0
+/// ending 6310".
+String? _digits(String t, RegExpMatch? a) {
+  if (a == null) return null;
+  final again = RegExp(
+    r'^[\dxX*•\-]*\s*\(?(?:ending(?: with| in)?\s*|[xX*•]{2,})(\d{4})(?!\d)',
+    caseSensitive: false,
+  ).firstMatch(t.substring(a.end));
+  return again?[1] ?? a.namedGroup('d');
 }
 
 final _debitCard = RegExp(r'\bdebit card\b', caseSensitive: false);
