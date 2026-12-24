@@ -318,7 +318,6 @@ void main() {
       'how is my budget doing',
       'How much did I spend on food this month?',
       'what is my net worth',
-      'who owes me money',
       'can i afford 800 at ikea',
       'how much is left in groceries',
       'how does this month compare to last month',
@@ -345,6 +344,24 @@ void main() {
         if (t.card != null) expect(t.card!.currency, 'INR', reason: q);
       }
     });
+
+    test(
+      'INR home: split balances stay in the group currency (#632)',
+      () async {
+        // The demo groups were made before #632, so they stay AED groups.
+        final t = await ask(
+          'who owes me money',
+          money: _home(HomeCurrency.inr),
+        );
+        expect(t.say, contains('AED'));
+        expect(t.say, isNot(contains('₹')));
+        final a = await ask(
+          'who owes me money',
+          money: _home(HomeCurrency.aed),
+        );
+        expect(t.say, a.say);
+      },
+    );
 
     test('INR home: card balances stay in AED, the cards\' currency', () async {
       final t = await ask(
