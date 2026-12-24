@@ -177,7 +177,7 @@ void main() {
         'Alerts <alerts@hdfcbank.net>',
         'Account debited',
         'Dear Customer, Rs.3,450.00 has been debited from account XX9012 '
-            'on 05-12-2026 towards TATA AIA LIFE INS via standing '
+            'on 05-12-2026 towards TATA AIA LIFE INS premium via standing '
             'instruction.',
       );
       expect(r?.kind, InsuranceMailKind.premiumPaid);
@@ -221,6 +221,16 @@ void main() {
       expect(r?.kind, InsuranceMailKind.premiumPaid);
       expect(r?.insurer, 'SBI Life');
       expect(r?.premiumMinor, 225000);
+    });
+
+    test('guard: a bank alert to an insurer that names no premium', () {
+      final r = _read(
+        'Alerts <alerts@hdfcbank.net>',
+        'Account debited',
+        'Dear Customer, Rs.3,450.00 has been debited from account XX9012 '
+            'on 05-12-2026 towards TATA AIA LIFE INS.',
+      );
+      expect(r, isNull);
     });
 
     test('guard: a failed debit to an insurer is no payment', () {

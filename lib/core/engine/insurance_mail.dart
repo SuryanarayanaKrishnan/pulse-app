@@ -385,7 +385,17 @@ InsuranceMailResult? detectInsuranceMail({
   }
   if (kind == null) return null;
 
-  final paidInsurer = kind == InsuranceMailKind.premiumPaid ? payee : null;
+  // A bank's own debit alert counts only when its note says premium or
+  // policy, or prints the policy's number (#688, #740): "debited ...
+  // towards Sukoon Insurance" alone is a transfer, not policy news.
+  final paidInsurer =
+      kind == InsuranceMailKind.premiumPaid &&
+          payee != null &&
+          (!bankSender ||
+              _payeeNoteRef(all, payee) != null ||
+              _premiumNoteRe.hasMatch(text))
+      ? payee
+      : null;
   final bankSold = bankSender
       ? paidInsurer?.name ??
             _bankSoldInsurer(sender, [
@@ -2122,7 +2132,7 @@ final _payDoneRe = RegExp(
 /// A payment that did not happen, is still to happen, came back, or only
 /// set a mandate up.
 final _payNotDoneRe = RegExp(
-  r'\b(will be|to be|would be|shall be|scheduled|upcoming|due (on|date|by)|failed|unsuccessful|declined|'
+  r'\b(will be|to be|would be|shall be|will have|would have|shall have|scheduled|upcoming|due (on|date|by)|failed|unsuccessful|declined|'
   r'reversed|reversal|refund\w*|bounced|returned|insufficient|not been|could not|cancel\w*|registered|'
   r'created|set up|setup|pending|cashback|credited|quote|offer|'
   // "Dependant premium is ₹10,021 per member per year, deducted from
@@ -2166,6 +2176,9 @@ _Insurer? _insurerByToken(String line) {
   }
   return null;
 }
+
+/// A debit's note that says what it paid: a premium or a policy.
+final _premiumNoteRe = RegExp(r'\bprem(ium)?\b|\bpolicy\b|\bpol\b');
 
 /// The policy number a debit's note prints right after the insurer it
 /// pays (#740): "ECS/NACH (ICICI LOMBARD PREM 4016/4635757344/00/000)",
