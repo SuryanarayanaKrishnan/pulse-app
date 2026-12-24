@@ -649,7 +649,9 @@ void main() {
       expect(r?.insurer, 'Zurich Kotak');
     });
 
-    test('guard: Zurich International stays Zurich', () {
+    // #715 decided that Zurich International Life is its own insurer: its
+    // own name as the sender, on Zurich's shared domain, names it.
+    test('guard: Zurich International Life is named in full', () {
       final r = _read(
         'Zurich International Life <service@zurich.ae>',
         'Premium received',
@@ -657,7 +659,7 @@ void main() {
             '01/12/2026 for policy ZI-5512098.\n\nZurich International Life '
             'Limited',
       );
-      expect(r?.insurer, 'Zurich');
+      expect(r?.insurer, 'Zurich International Life');
     });
   });
 

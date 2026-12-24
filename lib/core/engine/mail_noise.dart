@@ -107,3 +107,58 @@ bool isOneTimeCodeMail(String subject, Iterable<String> lines) {
   if (_codeSubjectRe.hasMatch(subject)) return true;
   return lines.any(_codeStatedRe.hasMatch);
 }
+
+/// A corporate expense tool (#715): SAP Concur, Expensify and the like
+/// send "Your expense claim has been approved" for an employee's travel or
+/// client costs. That claim is paid back by the employer through payroll,
+/// never by an insurer.
+const _expenseTools =
+    // "Concur" alone is an English verb ("we concur with the surveyor").
+    r'sap\s+concur|concursolutions|concur\s+(expense|travel)|expensify|zoho\s*expense|emburse|chrome\s*river|'
+    r'rydoo|navan|tripactions|happay|fyle|pleo|spendesk|coupa|certify\s*expense|'
+    r'expensein|expense\s*point|sap\s+expense|oracle\s+(cloud\s+)?expenses|'
+    r'workday\s+expenses?|darwinbox\s+expense|keka\s+expense';
+
+final _expenseToolRe = RegExp('\\b($_expenseTools)\\b', caseSensitive: false);
+
+/// The sender's domain names an expense tool ("@concursolutions.com",
+/// "@expensify.com").
+final _expenseDomainRe = RegExp(
+  r'@[^>\s]*\b(concur(solutions)?|expensify|emburse|chromeriver|rydoo|navan|'
+  r'tripactions|happay|fyle|pleo|spendesk|coupa|certify)\b',
+  caseSensitive: false,
+);
+
+/// An employee's expense report or claim on its way through approval:
+/// "Expense report EXP-433332 has been approved", "Your expense claim was
+/// approved by your line manager; reimbursement in the next payroll run".
+/// A health or travel insurer's "medical expense claim", even one
+/// "approved by our medical team", is not one: an expense claim counts only
+/// beside an approver, a line manager, a payroll run or a cost centre.
+final _expenseReportRe = RegExp(
+  r'\bexpense (report|sheet|statement)s?\b|'
+  r'\bexpense claims?\b[\s\S]{0,400}?\b(payroll|approver|line manager|reporting manager|cost cent(er|re)|business purpose)\b|'
+  r'\b(payroll|approver|line manager|reporting manager|cost cent(er|re))\b[\s\S]{0,400}?\bexpense claims?\b',
+  caseSensitive: false,
+);
+
+/// True for a corporate expense tool's mail ([lines] are its body lines):
+/// by its sender, the tool it names with an expense, or an expense report
+/// or claim on its way through approval. Never insurance or a deposit.
+bool isCorporateExpenseMail(
+  String from,
+  String subject,
+  Iterable<String> lines,
+) {
+  final text = '$subject\n${lines.join('\n')}';
+  if (_expenseDomainRe.hasMatch(from)) return true;
+  final expense = RegExp(
+    r'\bexpense|\breimburse',
+    caseSensitive: false,
+  ).hasMatch(text);
+  if (expense &&
+      (_expenseToolRe.hasMatch(from) || _expenseToolRe.hasMatch(text))) {
+    return true;
+  }
+  return _expenseReportRe.hasMatch(text);
+}
