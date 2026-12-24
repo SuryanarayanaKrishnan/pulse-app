@@ -221,11 +221,34 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
   return bad;
 }
 
+/// Some sentences have more than one right reading (`also_ok`: whole other
+/// labels). The one nearest to [c] is scored; the main label wins ties.
+Map<String, dynamic> _closest(Map<String, dynamic> label, VoiceCommand c) {
+  final all = [
+    label,
+    for (final o in (label['also_ok'] as List? ?? const []).cast<Map>())
+      {...label, 'clarify': null, ...o.cast<String, dynamic>()},
+  ];
+  int score(Map<String, dynamic> r) =>
+      ((c.ask != null) == (r['clarify'] != null) ? 4 : 0) +
+      (r['intent'] != intentName(c)
+          ? 0
+          : wrongSlots(r, c).isEmpty
+          ? 3
+          : 2);
+  var best = label;
+  for (final r in all) {
+    if (score(r) > score(best)) best = r;
+  }
+  return best;
+}
+
 class VoiceTally {
   final _by = <String, Map<String, int>>{};
   final failures = <String>[];
 
-  void add(Map<String, dynamic> row, VoiceCommand c, List<String> heard) {
+  void add(Map<String, dynamic> label, VoiceCommand c, List<String> heard) {
+    final row = _closest(label, c);
     final want = row['intent'] as String, got = intentName(c);
     final clarify = row['clarify'] as String?;
     final asks = c.ask != null;
