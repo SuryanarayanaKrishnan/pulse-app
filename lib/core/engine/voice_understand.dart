@@ -1818,7 +1818,8 @@ class _Reader {
         _thing(us, weak: merchant == null) ??
         (merchant == null ? null : categoryOf(merchant)) ??
         thing ??
-        (old != null && !old.income ? old.categoryId : null);
+        (old != null && !old.income ? old.categoryId : null) ??
+        (whole ? scores?.likelyCategory(.5) : null);
     final card = cardIn([
       for (final u in us)
         // "The ADCB card, not the noon one".

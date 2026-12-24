@@ -46,14 +46,49 @@ const voiceTopics = [
   'other',
 ];
 
+/// Categories of a payment, by the net's label order.
+const voiceCategoryLabels = [
+  'groceries',
+  'dining',
+  'transport',
+  'shopping',
+  'entertainment',
+  'utilities',
+  'telecom',
+  'health',
+  'travel',
+  'education',
+  'fixed_expenses',
+  'other',
+];
+
 class VoiceSenseScores {
-  VoiceSenseScores(this.sense, this.topic);
+  VoiceSenseScores(
+    this.sense,
+    this.topic, [
+    this.category = const [],
+    this.several = 0,
+  ]);
 
   /// Probability of each [VoiceSense], by index.
   final List<double> sense;
 
   /// Probability of each of [voiceTopics], for a question.
   final List<double> topic;
+
+  /// Probability of each of [voiceCategoryLabels], for a payment; empty
+  /// without the net.
+  final List<double> category;
+
+  /// Probability that a payment is several.
+  final double several;
+
+  /// The category the whole sentence sounds like, when it is at least [sure].
+  String? likelyCategory(double sure) {
+    if (category.isEmpty) return null;
+    final i = _argmax(category);
+    return category[i] >= sure ? voiceCategoryLabels[i] : null;
+  }
 
   double of(VoiceSense s) => sense[s.index];
   List<VoiceSense> get ranked =>
@@ -172,7 +207,8 @@ class VoiceIntentModel {
     final senses = (head['senses'] as List).cast<String>();
     final topics = (head['topics'] as List).cast<String>();
     if (senses.join() != VoiceSense.values.map((s) => s.name).join() ||
-        topics.join() != voiceTopics.join()) {
+        topics.join() != voiceTopics.join() ||
+        (head['cats'] as List?)?.join() != voiceCategoryLabels.join()) {
       throw const FormatException('voice intent model of another version');
     }
     final net = _Net.of((head['intent'] as Map).cast(), bytes, 8 + n);
@@ -190,7 +226,12 @@ class VoiceIntentModel {
 
   VoiceSenseScores score(List<String> tokens, List<VoiceUnit> units) {
     final h = _net.hidden(voiceFeatures(tokens, units, _net.dims));
-    return VoiceSenseScores(_net.head(0, h, _temp), _net.head(1, h));
+    return VoiceSenseScores(
+      _net.head(0, h, _temp),
+      _net.head(1, h),
+      _net.head(2, h),
+      _net.head(3, h).last,
+    );
   }
 
   /// How much each unit looks like part of a shop's name.
