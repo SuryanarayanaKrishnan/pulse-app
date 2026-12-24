@@ -69,16 +69,89 @@ int _argmax(List<double> v) {
   return b;
 }
 
+/// One hashed net: the rows of its features summed, one hidden layer, then a
+/// row of labels for each head.
+class _Net {
+  _Net(this.dims, this._hidden, this._scale, this._w, this._bias, this._heads);
+
+  factory _Net.of(Map<String, dynamic> h, Uint8List bytes, int at) {
+    final dims = h['dims'] as int, hidden = h['hidden'] as int;
+    if (bytes.length < at + dims * hidden) {
+      throw const FormatException('voice intent model cut short');
+    }
+    Float64List row(dynamic l) => Float64List.fromList([
+      for (final x in l as List) (x as num).toDouble(),
+    ]);
+    return _Net(
+      dims,
+      hidden,
+      (h['scale'] as num).toDouble(),
+      Int8List.sublistView(bytes, at, at + dims * hidden),
+      row(h['bias']),
+      [
+        for (final e in h['heads'] as List)
+          (
+            v: [for (final r in (e as Map)['v'] as List) row(r)],
+            c: row(e['c']),
+          ),
+      ],
+    );
+  }
+
+  final int dims, _hidden;
+  final double _scale;
+  final Int8List _w;
+  final Float64List _bias;
+  final List<({List<Float64List> v, Float64List c})> _heads;
+
+  int get size => dims * _hidden;
+
+  Float64List hidden(List<int> ids) {
+    final acc = Int32List(_hidden);
+    for (final id in ids) {
+      final o = id * _hidden;
+      for (var k = 0; k < _hidden; k++) {
+        acc[k] += _w[o + k];
+      }
+    }
+    final s = ids.isEmpty ? 0.0 : _scale / math.sqrt(ids.length);
+    final h = Float64List(_hidden);
+    for (var k = 0; k < _hidden; k++) {
+      h[k] = math.max(0, acc[k] * s + _bias[k]);
+    }
+    return h;
+  }
+
+  /// Probabilities of head [i]'s labels.
+  List<double> head(int i, Float64List h, [double temp = 1]) {
+    final e = _heads[i];
+    final z = Float64List(e.c.length);
+    for (var l = 0; l < z.length; l++) {
+      var x = e.c[l];
+      final v = e.v[l];
+      for (var k = 0; k < _hidden; k++) {
+        x += h[k] * v[k];
+      }
+      z[l] = x / temp;
+    }
+    final m = z.reduce(math.max);
+    var t = 0.0;
+    for (var l = 0; l < z.length; l++) {
+      t += z[l] = math.exp(z[l] - m);
+    }
+    return [for (final x in z) x / t];
+  }
+}
+
+/// What a run of units is: a shop, a thing bought, a person, or a place that
+/// is not a shop.
+enum VoiceSpanKind { shop, thing, person, place }
+
+/// Units from [at] to before [end] are one name, with probability [p].
+typedef VoiceSpan = ({VoiceSpanKind kind, int at, int end, double p});
+
 class VoiceIntentModel {
-  VoiceIntentModel._(
-    this._dims,
-    this._hidden,
-    this._scale,
-    this._w,
-    this._bias,
-    this._heads,
-    this._temp,
-  );
+  VoiceIntentModel._(this._net, this._temp, this._tags, this._words);
 
   static const asset = 'assets/voice_intent/intent.bin';
 
@@ -89,80 +162,149 @@ class VoiceIntentModel {
         bytes[0] != 0x50 ||
         bytes[1] != 0x56 ||
         bytes[2] != 0x49 ||
-        bytes[3] != 0x31) {
+        bytes[3] != 0x32) {
       throw const FormatException('not a voice intent model');
     }
     final n = ByteData.sublistView(bytes).getUint32(4, Endian.little);
     final head = jsonDecode(
       utf8.decode(bytes.sublist(8, 8 + n)),
     ) as Map<String, dynamic>;
-    final dims = head['dims'] as int, hidden = head['hidden'] as int;
     final senses = (head['senses'] as List).cast<String>();
     final topics = (head['topics'] as List).cast<String>();
-    if (bytes.length != 8 + n + dims * hidden ||
-        senses.join() != VoiceSense.values.map((s) => s.name).join() ||
+    if (senses.join() != VoiceSense.values.map((s) => s.name).join() ||
         topics.join() != voiceTopics.join()) {
       throw const FormatException('voice intent model of another version');
     }
-    List<double> row(dynamic l) => [
-      for (final x in l as List) (x as num).toDouble(),
-    ];
-    return VoiceIntentModel._(
-      dims,
-      hidden,
-      (head['scale'] as num).toDouble(),
-      Int8List.sublistView(bytes, 8 + n),
-      row(head['bias']),
-      [
-        for (final h in head['heads'] as List)
-          (
-            v: [for (final r in (h as Map)['v'] as List) row(r)],
-            c: row(h['c']),
-          ),
-      ],
-      (head['temp'] as num).toDouble(),
-    );
+    final net = _Net.of((head['intent'] as Map).cast(), bytes, 8 + n);
+    final tags = _Net.of((head['tags'] as Map).cast(), bytes, 8 + n + net.size);
+    return VoiceIntentModel._(net, (head['temp'] as num).toDouble(), tags, {
+      ...(head['words'] as String).split(' '),
+    });
   }
 
-  final int _dims, _hidden;
-  final double _scale, _temp;
-  final Int8List _w;
-  final List<double> _bias;
-  final List<({List<List<double>> v, List<double> c})> _heads;
+  final _Net _net, _tags;
+  final double _temp;
+
+  /// The words that phrases are made of; any other word may be a name.
+  final Set<String> _words;
 
   VoiceSenseScores score(List<String> tokens, List<VoiceUnit> units) {
-    final ids = voiceFeatures(tokens, units, _dims);
-    final acc = List<int>.filled(_hidden, 0);
-    for (final id in ids) {
-      final o = id * _hidden;
-      for (var k = 0; k < _hidden; k++) {
-        acc[k] += _w[o + k];
-      }
-    }
-    final s = ids.isEmpty ? 0.0 : _scale / math.sqrt(ids.length);
-    final h = [
-      for (var k = 0; k < _hidden; k++) math.max(0.0, acc[k] * s + _bias[k]),
-    ];
-    List<double> head(int i) {
-      final e = _heads[i];
-      final z = [
-        for (var l = 0; l < e.c.length; l++)
-          () {
-            var x = e.c[l];
-            for (var k = 0; k < _hidden; k++) {
-              x += h[k] * e.v[l][k];
-            }
-            return x / _temp;
-          }(),
-      ];
-      final m = z.reduce(math.max);
-      final p = [for (final x in z) math.exp(x - m)];
-      final t = p.fold(0.0, (a, b) => a + b);
-      return [for (final x in p) x / t];
-    }
-
-    return VoiceSenseScores(head(0), head(1));
+    final h = _net.hidden(voiceFeatures(tokens, units, _net.dims));
+    return VoiceSenseScores(_net.head(0, h, _temp), _net.head(1, h));
   }
+
+  /// How much each unit looks like part of a shop's name.
+  static double _shopOf(List<double> p) => p[1] + p[2];
+
+  /// The names in a sentence. Label 0 is "no name"; then a first and a
+  /// further unit for each [VoiceSpanKind].
+  ({List<VoiceSpan> spans, List<double> shop}) names(List<VoiceUnit> units) {
+    if (units.isEmpty) return (spans: const [], shop: const []);
+    const labels = 9;
+    final p = [
+      for (final f in voiceTagFeatures(units, _words, _tags.dims))
+        _tags.head(0, _tags.hidden(f)),
+    ];
+    // The likeliest row of labels in which nothing goes on that never began.
+    var best = [
+      for (var l = 0; l < labels; l++)
+        l > 0 && l.isEven ? -1e9 : math.log(p[0][l] + 1e-9),
+    ];
+    final from = <List<int>>[];
+    for (var i = 1; i < units.length; i++) {
+      var any = 0;
+      for (var l = 1; l < labels; l++) {
+        if (best[l] > best[any]) any = l;
+      }
+      final row = List.filled(labels, any), next = List.filled(labels, 0.0);
+      for (var l = 0; l < labels; l++) {
+        if (l > 0 && l.isEven) row[l] = best[l] > best[l - 1] ? l : l - 1;
+        next[l] = best[row[l]] + math.log(p[i][l] + 1e-9);
+      }
+      from.add(row);
+      best = next;
+    }
+    final tag = List.filled(units.length, _argmax(best));
+    for (var i = units.length - 1; i > 0; i--) {
+      tag[i - 1] = from[i - 1][tag[i]];
+    }
+    final out = <VoiceSpan>[];
+    for (var i = 0; i < tag.length; i++) {
+      if (tag[i] == 0) continue;
+      final k = (tag[i] - 1) ~/ 2;
+      double at(int j) => p[j][2 * k + 1] + p[j][2 * k + 2];
+      var end = i + 1, sum = at(i);
+      while (end < tag.length && tag[end] == 2 * k + 2) {
+        sum += at(end++);
+      }
+      out.add((
+        kind: VoiceSpanKind.values[k],
+        at: i,
+        end: end,
+        p: sum / (end - i),
+      ));
+      i = end - 1;
+    }
+    return (spans: out, shop: [for (final x in p) _shopOf(x)]);
+  }
+}
+
+/// For each unit, what stands in it and around it, as ids below [dims].
+/// [words] are the ones phrases are made of; the rest only show their shape.
+List<List<int>> voiceTagFeatures(
+  List<VoiceUnit> units,
+  Set<String> words,
+  int dims,
+) {
+  final n = units.length;
+  final m = [
+    for (final u in units)
+      u.kind == VoiceUnitKind.word || u.kind == VoiceUnitKind.maybeShop
+          ? (words.contains(u.text) ? u.text : '<?>')
+          : _slotMarks[u.kind] ?? '<${u.kind.name}>',
+  ];
+  String at(int i) => i < 0
+      ? (i == -1 ? '^' : '')
+      : i < n
+      ? m[i]
+      : i == n
+      ? r'$'
+      : '';
+  final all = {
+    for (final u in units)
+      if (u.kind != VoiceUnitKind.word) u.kind.name,
+  };
+  final firstNumber = units.indexWhere((u) => u.number != null);
+  return [
+    for (final (i, u) in units.indexed)
+      () {
+        final f = <String>[
+          for (var j = -4; j <= 4; j++) 'w$j ${at(i + j)}',
+          'a${at(i - 1)} ${at(i)}',
+          'b${at(i)} ${at(i + 1)}',
+          'c${at(i - 2)} ${at(i - 1)}',
+          'd${at(i + 1)} ${at(i + 2)}',
+          'e${at(i - 1)} ${at(i + 1)}',
+          'f${at(i - 1)} ${at(i)} ${at(i + 1)}',
+          'h${at(i - 2)} ${at(i - 1)} ${at(i)}',
+          'i${at(i)} ${at(i + 1)} ${at(i + 2)}',
+          'n${firstNumber < 0 ? 0 : (firstNumber - i).sign}',
+          'l${math.min(6, n ~/ 2)}',
+          for (final k in u.can.keys) 'k${k.name}',
+          for (final k in all) 'o$k ${u.kind == VoiceUnitKind.word}',
+          't${u.text}',
+        ];
+        for (final w in u.text.split(' ')) {
+          final x = '_${w}_';
+          for (final g in const [3, 4, 5]) {
+            for (var j = 0; j + g <= x.length; j++) {
+              f.add('g${x.substring(j, j + g)}');
+            }
+          }
+        }
+        return {for (final x in f) _hash(x) & (dims - 1)}.toList()..sort();
+      }(),
+  ];
 }
 
 const _slotMarks = {

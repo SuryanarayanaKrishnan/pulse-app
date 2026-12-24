@@ -30,7 +30,7 @@ VoiceCommand understandVoice(
   VoiceContext ctx, {
   VoiceIntentModel? model,
 }) {
-  final s = _Sentence(text, ctx);
+  final s = _Sentence(text, ctx, model);
   if (s.units.isEmpty) return _plain(VoiceIntent.none, s);
   final scores = _judge(s, model);
   final ranked = scores.ranked;
@@ -60,7 +60,7 @@ VoiceCommand answerVoiceAsk(
 }) {
   final ask = pending.ask;
   if (ask == null) return pending;
-  final a = _Sentence(answer, ctx);
+  final a = _Sentence(answer, ctx, model);
   if (a.units.isEmpty) return pending;
   if (ask == VoiceAsk.intent) return _answerIntent(pending, a, ctx, model);
   final filled = _fill(pending, ask, a);
@@ -194,8 +194,12 @@ VoiceCommand _withAsk(
 // ---- the sentence -----------------------------------------------------------
 
 class _Sentence {
-  _Sentence(this.text, this.ctx) : tokens = voiceTokens(text) {
+  _Sentence(this.text, this.ctx, [VoiceIntentModel? model])
+    : tokens = voiceTokens(text) {
     units = voiceUnits(tokens, VoiceNames(ctx));
+    final n = model?.names(units);
+    spans = n?.spans ?? const [];
+    shopLike = n?.shop;
     for (final c in voiceCues(tokens)) {
       cues.add(c);
       names.add(c.cue);
@@ -212,6 +216,11 @@ class _Sentence {
   final VoiceContext ctx;
   final List<String> tokens;
   late final List<VoiceUnit> units;
+
+  /// The names the net sees, and how much each unit looks like part of a
+  /// shop's name; null without the net.
+  late final List<VoiceSpan> spans;
+  late final List<double>? shopLike;
   final cues = <({int at, int end, String cue})>[];
   final names = <String>{};
   late final bool arabic, hindi, hinglish;
@@ -362,7 +371,7 @@ VoiceCommand _answerIntent(
   VoiceIntentModel? model,
 ) {
   final said = a.tokens.join(' ');
-  final before = _Sentence(pending.transcript, ctx);
+  final before = _Sentence(pending.transcript, ctx, model);
   final scores = _judge(before, model);
   VoiceSense? pick;
   for (final e in _meanings.entries) {
@@ -1012,9 +1021,35 @@ class _Reader {
       if (!out.contains(n)) out.add(n);
     }
 
+    final shops = _spans(VoiceSpanKind.shop, us).where((x) => x.p >= .5);
     for (final u in us) {
       final p = u.str(VoiceUnitKind.person);
-      if (p != null) add(p);
+      if (p != null &&
+          (answer ||
+              !shops.any(
+                (x) =>
+                    x.end - x.at > 1 &&
+                    u.start >= units[x.at].start &&
+                    u.start < units[x.end - 1].end,
+              ))) {
+        add(p);
+      }
+    }
+    if (!answer) {
+      for (final x in _spans(VoiceSpanKind.person, us)) {
+        final w = units.sublist(x.at, x.end);
+        if (x.p >= .6 &&
+            w.length < 3 &&
+            w.every((u) => u.kind == VoiceUnitKind.word) &&
+            !w.any(
+              (u) =>
+                  _stop.contains(u.text) ||
+                  _pronoun.contains(u.text) ||
+                  _relation.contains(u.text),
+            )) {
+          add(_show(w.map((u) => u.text).join(' ')));
+        }
+      }
     }
     // Somebody not in Splits yet: "with Vikram", "Vikram ke saath".
     for (var i = 0; i < us.length; i++) {
@@ -1095,6 +1130,10 @@ class _Reader {
 
   /// The shop: a known one, else the words where a shop's name goes.
   String? placeIn(List<VoiceUnit> us, {bool answer = false}) {
+    if (!answer) {
+      final seen = _seenShop(us);
+      if (seen != null) return seen;
+    }
     VoiceUnit? shop;
     for (var i = 0; i < us.length; i++) {
       final u = us[i];
@@ -1164,7 +1203,9 @@ class _Reader {
       final r = s.after
           ? (_shopAfter.contains(t) ? run(i - 1, -1) : null)
           : (_shopBefore.contains(t) ? run(i + 1, 1) : null);
-      if (r != null && r.length > 1) return _known(r);
+      if (r != null && r.length > 1 && (answer || _maybeShop(r))) {
+        return _known(r);
+      }
     }
     if (answer) {
       final r = us
@@ -1174,6 +1215,69 @@ class _Reader {
       if (r.isNotEmpty) return _known(r);
     }
     return null;
+  }
+
+  /// The spans of one kind that begin among [us].
+  Iterable<VoiceSpan> _spans(VoiceSpanKind k, List<VoiceUnit> us) => us.isEmpty
+      ? const []
+      : s.spans.where(
+          (x) =>
+              x.kind == k &&
+              units[x.at].start >= us.first.start &&
+              units[x.at].start < us.last.end,
+        );
+
+  /// The shop the net sees among [us].
+  String? _seenShop(List<VoiceUnit> us) {
+    VoiceSpan? best;
+    for (final x in _spans(VoiceSpanKind.shop, us)) {
+      if (x.p >= .5 && (best == null || x.p > best.p)) best = x;
+    }
+    if (best == null) return null;
+    var w = units.sublist(best.at, best.end);
+    // Known places and little words around the name are not the name.
+    bool loose(VoiceUnit u) =>
+        u.number != null ||
+        u.kind == VoiceUnitKind.currency ||
+        _shopBefore.contains(u.text) ||
+        s.after && _shopAfter.contains(u.text);
+    while (w.isNotEmpty && loose(w.first)) {
+      w = w.sublist(1);
+    }
+    while (w.isNotEmpty && loose(w.last)) {
+      w = w.sublist(0, w.length - 1);
+    }
+    if (w.isEmpty) return null;
+    final known = w.where((u) => u.has(VoiceUnitKind.shop)).toList();
+    if (known.length == 1 &&
+        (w.length == 1 ||
+            w.every(
+              (u) =>
+                  u == known.first ||
+                  u.text
+                      .split(' ')
+                      .every((t) => _anyPlace.contains(t) || _stop.contains(t)),
+            ))) {
+      return known.first.str(VoiceUnitKind.shop);
+    }
+    if (w.every((u) => u.text.split(' ').every(_anyPlace.contains)) ||
+        w.every((u) => _stop.contains(u.text)) ||
+        w.length == 1 && w.first.kind != VoiceUnitKind.word) {
+      return null;
+    }
+    return _known(w.map((u) => u.text).join(' '));
+  }
+
+  /// Whether the net leaves room for [name] being a shop's.
+  bool _maybeShop(String name) {
+    final like = s.shopLike;
+    if (like == null) return true;
+    final k = voiceTokens(name).toSet();
+    var top = 0.0;
+    for (final (i, u) in units.indexed) {
+      if (u.text.split(' ').any(k.contains)) top = math.max(top, like[i]);
+    }
+    return top >= .2;
   }
 
   /// Places that are not a shop's name.
@@ -1311,6 +1415,12 @@ class _Reader {
   List<(List<VoiceUnit>, _Money)>? _parts(List<_Money> all) {
     if (all.length < 2) return null;
     bool what(VoiceUnit u) =>
+        s.spans.any(
+          (x) =>
+              (x.kind == VoiceSpanKind.shop || x.kind == VoiceSpanKind.thing) &&
+              x.p >= .5 &&
+              units[x.at].start == u.start,
+        ) ||
         u.has(VoiceUnitKind.shop) ||
         u.has(VoiceUnitKind.thing) ||
         u.has(VoiceUnitKind.categoryName);
@@ -1483,7 +1593,7 @@ class _Reader {
     if (!known && (k.length > 3 || k.any(_stop.contains))) {
       return null;
     }
-    return m;
+    return known || _maybeShop(m) ? m : null;
   }
 
   /// A bank said as the way it was paid, not as the shop.
