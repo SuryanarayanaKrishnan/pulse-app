@@ -87,7 +87,14 @@ class SharedCapSignal {
   final String title;
 }
 
-enum NudgeKind { queue, contextual, spotlight }
+enum NudgeKind {
+  queue,
+  contextual,
+  spotlight,
+
+  /// "What's new" after an update (#670).
+  whatsNew,
+}
 
 /// One feature worth knowing about, shown on Home as a single quiet card.
 /// How often it may show is its intro's (`intro/areas/home.dart`).
@@ -218,4 +225,9 @@ class NudgePick {
   String get title => moment?.title ?? nudge.title;
   String get body => moment?.body ?? nudge.body;
   bool get contextual => kind == NudgeKind.contextual;
+
+  /// Takes the place of Home's cap card for this open, as a contextual card
+  /// does: useful right now (contextual) or once per update (what's new).
+  bool get jumpsQueue =>
+      kind == NudgeKind.contextual || kind == NudgeKind.whatsNew;
 }

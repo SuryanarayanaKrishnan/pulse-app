@@ -9,7 +9,10 @@ import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/session.dart';
+import '../discover/all_features_sheet.dart' show showAllFeaturesSheet;
 import '../discover/feature_catalog.dart' show tabRoutes;
+import '../discover/feature_news.dart' show featureNewsProvider;
+import '../discover/whats_new.dart';
 import 'intro/areas/home.dart' show homeCardScreen;
 import 'intro/intro_scheduler.dart';
 import 'intro/intro_signals.dart';
@@ -68,9 +71,10 @@ class NudgeStore {
 
 /// Which Home card shows, asked of the intro scheduler (#663): one intro a
 /// day and one a session across every kind of intro (so no card on a day a
-/// walkthrough ran), contextual cards first, two re-intros 21 days apart,
-/// and never in the demo, on sample data, before setup or before the
-/// opening tour. A card whose feature is used ([introSignalsProvider])
+/// walkthrough ran), contextual cards first, then "What's new" once after
+/// an update (#670, `discover/whats_new.dart`), two re-intros 21 days
+/// apart, and never in the demo, on sample data, before setup or before
+/// the opening tour. A card whose feature is used ([introSignalsProvider])
 /// stops for good.
 ///
 /// The card chosen this session stays on Home until it is answered or the
@@ -95,19 +99,42 @@ class NudgeController extends Notifier<NudgeStore> {
 
   IntroController get _intros => ref.read(introProvider.notifier);
 
+  /// The intro id of the card [id]: `card_<id>`, or `whats_new` for the
+  /// "What's new" card (whose card id is its intro id).
+  static String _iid(String id) =>
+      id == whatsNewIntroId ? whatsNewIntroId : nudgeIntroId(id);
+
   static const _request = IntroRequest(
     surface: IntroSurface.homeCard,
     screen: homeCardScreen,
   );
 
   /// Cards wait for the opening tour, and never show over sample money.
+  /// They also wait until Search's "New" marks are read, so the first open
+  /// after an update gives its slot to "What's new", not a queue card.
   bool get _allowed {
     if (!ref.read(tourProgressProvider).tourSeen) return false;
+    if (!ref.read(featureNewsProvider).loaded) return false;
     return !ref.read(sessionProvider).demo;
   }
 
   NudgePick? _toPick(IntroPick? p) {
     if (p == null) return null;
+    if (p.id == whatsNewIntroId) {
+      final m = p.moment;
+      if (m == null) return null;
+      return NudgePick(
+        Nudge(
+          id: whatsNewIntroId,
+          icon: whatsNewIcon,
+          title: m.title ?? 'New in this update',
+          body: m.body ?? '',
+          route: homeCardScreen,
+        ),
+        NudgeKind.whatsNew,
+        NudgeMoment(m.key, title: m.title, body: m.body),
+      );
+    }
     final id = nudgeIdOfIntro(p.id);
     final n = id == null ? null : nudgeById(id);
     if (n == null) return null;
@@ -129,11 +156,15 @@ class NudgeController extends Notifier<NudgeStore> {
   NudgePick? get chosen {
     final c = _chosen;
     if (c == null) return null;
-    final id = nudgeIntroId(c.id);
+    final id = _iid(c.id);
     final i = _intros;
+    final rec = i.record(id);
+    // A per-moment card (the cap card, "What's new") tapped in an earlier
+    // moment is still wanted in this one: only its use ends it.
+    final perMoment = c.moment != null && rec.tapped && !rec.used;
     final stale =
         i.session.index != _chosenSession ||
-        i.record(id).finished ||
+        (rec.finished && !perMoment) ||
         ref.read(introSignalsProvider).used.contains(id) ||
         (!_shown && i.lock.introId != id);
     if (stale) {
@@ -156,7 +187,11 @@ class NudgeController extends Notifier<NudgeStore> {
     if (!_allowed) return null;
     final c = chosen;
     if (c != null || covered) return c;
-    final p = _toPick(_intros.requestSlot(_request));
+    final granted = _intros.requestSlot(_request);
+    final p = _toPick(granted);
+    // A grant this card cannot draw is given back at once, not held for
+    // the reservation timeout.
+    if (granted != null && p == null) _intros.release(granted.id);
     if (p != null) {
       _chosen = p;
       _chosenSession = _intros.session.index;
@@ -170,33 +205,33 @@ class NudgeController extends Notifier<NudgeStore> {
     final c = _chosen;
     if (c == null || c.id != id || _shown) return;
     _shown = true;
-    _intros.markShown(nudgeIntroId(id));
+    _intros.markShown(_iid(id));
   }
 
   /// Whether the card [id] holds the Home slot now.
-  bool holds(String id) => _intros.lock.introId == nudgeIntroId(id);
+  bool holds(String id) => _intros.lock.introId == _iid(id);
 
   /// Home is in front again: the card shown earlier takes the slot back.
   /// False when another intro is up or a never-rule holds.
-  bool hold(String id) => _shown && _intros.resume(nudgeIntroId(id));
+  bool hold(String id) => _shown && _intros.resume(_iid(id));
 
   /// The card left the screen unanswered (Home covered, the card replaced):
   /// the slot is free for other intros. A card never shown is forgotten.
   void letGo(String id) {
-    _intros.release(nudgeIntroId(id));
+    _intros.release(_iid(id));
     if (!_shown && _chosen?.id == id) _chosen = null;
   }
 
   /// The card was tapped: it never comes back.
   Future<void> tapped(String id) async {
     if (_chosen?.id == id) _chosen = null;
-    _intros.markTapped(nudgeIntroId(id));
+    _intros.markTapped(_iid(id));
   }
 
   /// The card was closed with its X: it may come back, much later.
   Future<void> dismissed(String id) async {
     if (_chosen?.id == id) _chosen = null;
-    _intros.markDismissed(nudgeIntroId(id));
+    _intros.markDismissed(_iid(id));
   }
 
   /// A screen opened ([location]: its path and query): when it is a card's
@@ -263,6 +298,8 @@ class _NudgeCardState extends ConsumerState<NudgeCard> {
     ref.watch(tourProgressProvider);
     // Relevance and moments: a card waits for the facts it depends on.
     ref.watch(introSignalsProvider);
+    // Home cards wait for Search's New marks ("What's new", #670).
+    ref.watch(featureNewsProvider);
     final plus = ref.watch(canUseProvider(PlusFeature.assistant));
     if (_hidden) return const SizedBox.shrink();
     final ctl = ref.read(nudgeProvider.notifier);
@@ -293,7 +330,8 @@ class _NudgeCardState extends ConsumerState<NudgeCard> {
     final kindLabel = switch (n.kind) {
       NudgeKind.spotlight => 'Did you know',
       NudgeKind.contextual => 'Right now',
-      NudgeKind.queue => null,
+      // Its title says it: "New in this update: ...".
+      NudgeKind.whatsNew || NudgeKind.queue => null,
     };
     // Said before it is tapped: nobody is sold a feature they cannot open.
     final plusNote = needsPlus ? 'Part of Pulse Pro' : null;
@@ -307,6 +345,11 @@ class _NudgeCardState extends ConsumerState<NudgeCard> {
       ctl.tapped(n.id);
       _onScreen = null;
       setState(() => _hidden = true);
+      if (n.kind == NudgeKind.whatsNew) {
+        // Search, showing only what the update added.
+        showAllFeaturesSheet(context, onlyNew: true);
+        return;
+      }
       // A tab is switched to, not stacked on top of itself.
       if (tabRoutes.contains(Uri.parse(route).path)) {
         context.go(route);

@@ -23,6 +23,7 @@ import '../budgets/overrun_section.dart';
 import '../capture/auto_capture_card.dart';
 import '../cards/cap_watch_card.dart';
 import '../cards/card_widgets.dart';
+import '../discover/whats_new.dart' show whatsNewProvider;
 import '../review/review_state.dart';
 import '../tour/nudges.dart';
 import 'dashboard/dashboard_controller.dart';
@@ -362,16 +363,18 @@ class TodaySlot extends ConsumerWidget {
     final setup = ref.watch(setupProgressProvider).value;
     final setupLeft = setup != null && !setup.complete;
     // A nudge that is useful right now (a cap nearly used, a shared card)
-    // takes the cap card's place for this open; put away, the cap card is
-    // back. A due bill and a budget overrun still come first.
+    // or "What's new" after an update takes the cap card's place for this
+    // open; put away, the cap card is back. A due bill and a budget overrun
+    // still come first.
     ref.watch(nudgeProvider);
     ref.watch(nudgeSignalsProvider);
+    ref.watch(whatsNewProvider);
     final insight = bill != null || setupLeft || hasCapture
         ? null
         : topInsightFor(ref, skip: skip);
     final contextual =
         (insight == null || insight is CapWatchCard) &&
-        (ref.read(nudgeProvider.notifier).peek()?.contextual ?? false);
+        (ref.read(nudgeProvider.notifier).peek()?.jumpsQueue ?? false);
     final Widget card = bill != null
         ? BillDueLine(bill)
         : setupLeft

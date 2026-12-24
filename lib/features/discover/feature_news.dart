@@ -92,14 +92,29 @@ Future<bool> _ranBefore(KvStore kv) async {
   return false;
 }
 
+/// The features Search lists and marks New: the catalog. Tests hand in
+/// their own, with features from a later release.
+final featureCatalogProvider = Provider<List<PulseFeature>>(
+  (ref) => pulseFeatures,
+);
+
 @immutable
 class FeatureNews {
-  const FeatureNews({this.loaded = false, this.newSince, this.used = const {}});
+  const FeatureNews({
+    this.loaded = false,
+    this.newSince,
+    this.release,
+    this.used = const {},
+  });
   final bool loaded;
 
   /// Features with a later [PulseFeature.addedIn] are new. Null (not
   /// stamped, or unreadable): nothing is new.
   final int? newSince;
+
+  /// The release this phone runs, as [stampFeatureRelease] last recorded
+  /// it ([FeatureNewsKeys.lastReleaseSeen]). Null when never stamped.
+  final int? release;
 
   /// Ids opened since they became new.
   final Set<String> used;
@@ -109,8 +124,12 @@ class FeatureNews {
     return loaded && since != null && f.addedIn > since && !used.contains(f.id);
   }
 
-  FeatureNews copyWith({Set<String>? used}) =>
-      FeatureNews(loaded: loaded, newSince: newSince, used: used ?? this.used);
+  FeatureNews copyWith({Set<String>? used}) => FeatureNews(
+    loaded: loaded,
+    newSince: newSince,
+    release: release,
+    used: used ?? this.used,
+  );
 }
 
 class FeatureNewsController extends Notifier<FeatureNews> {
@@ -128,14 +147,18 @@ class FeatureNewsController extends Notifier<FeatureNews> {
   Future<void> get ready => _ready;
 
   KvStore get _kv => ref.read(tourKvProvider);
+  List<PulseFeature> get _catalog => ref.read(featureCatalogProvider);
 
   Future<void> _load() async {
     try {
       final kv = _kv;
       final since = int.tryParse(await kv.read(FeatureNewsKeys.newSince) ?? '');
+      final release = int.tryParse(
+        await kv.read(FeatureNewsKeys.lastReleaseSeen) ?? '',
+      );
       final used = <String>{};
       if (since != null) {
-        for (final f in pulseFeatures) {
+        for (final f in _catalog) {
           if (f.addedIn <= since) continue;
           if (await kv.read('${FeatureNewsKeys.usedPrefix}${f.id}') != null) {
             used.add(f.id);
@@ -146,6 +169,7 @@ class FeatureNewsController extends Notifier<FeatureNews> {
       state = FeatureNews(
         loaded: true,
         newSince: since,
+        release: release,
         used: {...used, ...state.used},
       );
     } catch (_) {
@@ -156,7 +180,7 @@ class FeatureNewsController extends Notifier<FeatureNews> {
   /// The feature was opened (from Search, or its screen by any route): it
   /// is no longer marked new. Only a feature that is new now is recorded.
   Future<void> noteUsed(String id) async {
-    final f = pulseFeatures.where((f) => f.id == id).firstOrNull;
+    final f = _catalog.where((f) => f.id == id).firstOrNull;
     if (f == null) return;
     await _ready;
     if (!ref.mounted || !state.isNew(f)) return;
@@ -172,7 +196,7 @@ class FeatureNewsController extends Notifier<FeatureNews> {
   /// are left out (Home is open all the time; Quick add is not the Home
   /// screen); a tab's own view (`/cards?pane=offers`) counts.
   Future<void> noteOpened(String location) async {
-    for (final f in pulseFeatures) {
+    for (final f in _catalog) {
       if (f.action != null) continue;
       if (f.isTab && !_namesView(f.route)) continue;
       if (routeOpens(f.route, location)) await noteUsed(f.id);

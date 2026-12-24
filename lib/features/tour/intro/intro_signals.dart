@@ -20,7 +20,8 @@
 ///
 /// The Home cards add their own rules (#663): which cards apply now and
 /// which moments fire (a cashback cap nearly used), from
-/// `nudge_catalog.dart`.
+/// `nudge_catalog.dart`. "What's new" fires once per update, from
+/// `discover/whats_new.dart` (#670).
 library;
 
 import 'dart:convert';
@@ -51,6 +52,7 @@ import '../../../data/salary_sorter.dart' show salaryPlansProvider;
 import '../../../household/household_providers.dart' show jointDataProvider;
 import '../../assistant/quick_button.dart' show quickButtonState;
 import '../../auth/session.dart' show sessionProvider;
+import '../../discover/whats_new.dart' show whatsNewIntroId, whatsNewProvider;
 import '../../home/dashboard/dashboard_controller.dart' show dashboardProvider;
 import '../../home/dashboard/dashboard_layout.dart' show DashboardLayout;
 import '../nudge_catalog.dart' show homeCardSignals, nudgeSignalsProvider;
@@ -204,9 +206,10 @@ final introSignalsProvider = Provider<IntroSignals>((ref) {
   if (!ref.watch(introOwnLedgerProvider)) return IntroSignals.none;
   final used = introsUsedBy(ref.watch(introFactsProvider));
   final home = homeCardSignals(ref.watch(nudgeSignalsProvider));
+  final news = ref.watch(whatsNewProvider);
   return IntroSignals(
     used: used,
     relevant: home.relevant,
-    moments: home.moments,
+    moments: {...home.moments, whatsNewIntroId: ?news?.moment},
   );
 });
