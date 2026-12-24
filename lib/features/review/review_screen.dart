@@ -21,6 +21,7 @@ import '../categories/category_picker.dart';
 import '../transactions/recategorise_sheet.dart';
 import '../transactions/tx_detail_sheet.dart';
 import 'review_state.dart';
+import '../transactions/payment_amount.dart';
 
 enum _Dir { right, left }
 
@@ -755,7 +756,9 @@ class _DuplicateFace extends ConsumerWidget {
             Text('Same payment twice?', style: context.tt.headlineMedium),
             const SizedBox(height: Space.lg),
             AmountText(
-              a.signed,
+              // In the payment's own currency (#583).
+              paymentAmount(a).$1,
+              currency: paymentAmount(a).$2,
               size: 44,
               weight: FontWeight.w700,
               decimals: true,
@@ -819,6 +822,7 @@ class _OtherFace extends StatelessWidget {
             const SizedBox(height: Space.lg),
             AmountText(
               -item.amount,
+              currency: item.currency,
               size: 44,
               weight: FontWeight.w700,
               decimals: true,
@@ -889,7 +893,9 @@ class _TxFace extends ConsumerWidget {
             ),
             const SizedBox(height: Space.lg),
             AmountText(
-              tx.signed,
+              // In the payment's own currency (#583).
+              paymentAmount(tx).$1,
+              currency: paymentAmount(tx).$2,
               size: 44,
               weight: FontWeight.w700,
               decimals: true,

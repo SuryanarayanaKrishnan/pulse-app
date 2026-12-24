@@ -9,6 +9,8 @@ import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart';
+import 'payment_currency.dart';
 
 /// What saving [EditTxSheet] did: the payment as it is now, and what puts it
 /// back (the Undo).
@@ -28,7 +30,29 @@ class EditTxSheet extends ConsumerStatefulWidget {
 
 class _EditTxSheetState extends ConsumerState<EditTxSheet> {
   late final _merchant = TextEditingController(text: widget.tx.merchant);
-  late final _amount = TextEditingController(text: _typed(widget.tx.amount));
+
+  /// The currency the field starts in (#633): the one the payment is shown
+  /// in on its row (#635), when that is one a payment can be typed in (AED
+  /// or INR); otherwise (a USD payment shown as USD) the home currency, as
+  /// before (#583). With AED at home that is AED, as before.
+  late final String _startCurrency = isTypedCurrency(widget.tx.shownCurrency)
+      ? widget.tx.shownCurrency
+      : widget.tx.homeCurrency;
+
+  /// The amount the field starts from, in [_startCurrency].
+  late final double _start = _startCurrency == widget.tx.shownCurrency
+      ? widget.tx.shownAmount
+      : widget.tx.homeAmount ?? widget.tx.amount;
+  late final _amount = TextEditingController(text: _typed(_start));
+
+  /// The currency on the switch: [_startCurrency] until it is tapped.
+  late String _currency = _startCurrency;
+
+  /// True once the person types in the amount field. Until then a tap on
+  /// the switch shows the payment's own figure in that currency (₹500 for
+  /// a payment of ₹500 shown as its AED figure), so a tap alone never turns
+  /// AED 22.10 into ₹22.10.
+  bool _amountTyped = false;
   late DateTime _date = widget.tx.date.toLocal();
   bool _busy = false;
 
@@ -43,6 +67,47 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
   }
 
   double? get _parsed => Money.parseTyped(_amount.text);
+
+  static int _cents(double v) => (v * 100).round();
+
+  /// The payment's own figure in [ccy]: what was charged, what its row
+  /// shows, its home figure, or else what was charged at today's rate. Null
+  /// with no rate.
+  double? _figureIn(String ccy) {
+    final tx = widget.tx;
+    if (ccy == tx.chargedCurrency) return tx.chargedAmount;
+    if (ccy == tx.shownCurrency) return tx.shownAmount;
+    if (ccy == tx.homeCurrency && tx.homeAmount != null) return tx.homeAmount;
+    return convertPaid(
+      tx.chargedAmount,
+      tx.chargedCurrency,
+      ccy,
+      ref.read(homeMoneyProvider).book,
+    );
+  }
+
+  /// [amount] in [ccy] is what the payment already is: its start figure,
+  /// what was charged, or its home figure. Saving that changes nothing (a
+  /// tap on the switch alone is not an edit).
+  bool _unchanged(String ccy, double amount) {
+    final tx = widget.tx;
+    final c = _cents(amount);
+    return (ccy == _startCurrency && c == _cents(_start)) ||
+        (ccy == tx.chargedCurrency && c == _cents(tx.chargedAmount)) ||
+        (ccy == tx.currency && c == _cents(tx.amount)) ||
+        (ccy == tx.homeCurrency &&
+            tx.homeAmount != null &&
+            c == _cents(tx.homeAmount!));
+  }
+
+  void _switchCurrency(String ccy) {
+    setState(() {
+      _currency = ccy;
+      if (_amountTyped) return;
+      final figure = _figureIn(ccy);
+      if (figure != null) _amount.text = _typed(figure);
+    });
+  }
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -65,7 +130,9 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
     final name = _merchant.text.trim();
     if (amt == null || name.isEmpty || _busy) return;
     final nameChanged = name != tx.merchant;
-    final amountChanged = (amt * 100).round() != (tx.amount * 100).round();
+    // The same number typed in the other currency is a change: "it was AED
+    // 500, not ₹500" (#633). The payment's own figure in either is not.
+    final amountChanged = _amountTyped && !_unchanged(_currency, amt);
     final dateChanged = !_sameDay(_date, tx.date.toLocal());
     if (!nameChanged && !amountChanged && !dateChanged) {
       Navigator.of(context).pop();
@@ -81,15 +148,26 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
             merchant: nameChanged ? name : null,
             amount: amountChanged ? amt : null,
             date: when,
+            currency: amountChanged ? _currency : null,
           );
       Haptics.success();
       if (!mounted) return;
       Navigator.of(context).pop<TxEditResult>((
         tx: tx.copyWith(
           merchant: nameChanged ? name : null,
-          amount: amountChanged ? amt : null,
+          // A new amount in the home currency drops the converted original.
+          // One in the currency the payment is already held in (no original
+          // beside it) keeps it. Any other (₹ typed on a payment held as its
+          // AED figure) leaves the figures to the reloaded ledger, which
+          // converts it.
+          amount:
+              amountChanged &&
+                  (_currency == tx.homeCurrency ||
+                      (_currency == tx.currency && tx.foreign == null))
+              ? amt
+              : null,
           date: when,
-          clearForeign: amountChanged,
+          clearForeign: amountChanged && _currency == tx.homeCurrency,
           edited: true,
           reviewed: true,
         ),
@@ -114,7 +192,19 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
   Widget build(BuildContext context) {
     final tx = widget.tx;
     final ok = _parsed != null && _merchant.text.trim().isNotEmpty;
-    final fx = tx.foreign;
+    // What was charged, when the field cannot say it: "Charged as USD
+    // 20.00" (#635).
+    final home = ref.watch(homeCurrencyProvider).code;
+    final charged = tx.chargedCurrency;
+    final onCard = (ref.watch(myCardsProvider).value ?? const <CreditCard>[])
+        .any((c) => c.id == tx.cardId);
+    final fxLine = paidCurrencyLine(
+      amount: _parsed,
+      currency: _currency,
+      home: home,
+      book: ref.watch(homeMoneyProvider).book,
+      cardBills: onCard && !tx.isIncome ? 'AED' : null,
+    );
     return SheetScaffold(
       title: 'Edit payment',
       subtitle:
@@ -140,25 +230,41 @@ class _EditTxSheetState extends ConsumerState<EditTxSheet> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: Space.md),
-          TextField(
-            key: const Key('tx_edit_amount'),
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              hintText: 'Amount',
-              prefixIcon: CurrencyPrefix('AED'),
-              prefixIconConstraints: kCurrencyPrefixConstraints,
+          AmountWithCurrency(
+            currency: _currency,
+            keyPrefix: 'tx_edit_currency',
+            onCurrency: _switchCurrency,
+            field: TextField(
+              key: const Key('tx_edit_amount'),
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                hintText: 'Amount',
+                // In the currency on the switch beside it (#633).
+                prefixIcon: CurrencyPrefix(Money.symbolFor(_currency)),
+                prefixIconConstraints: kCurrencyPrefixConstraints,
+              ),
+              onChanged: (_) => setState(() => _amountTyped = true),
+              onSubmitted: (_) => _save(),
             ),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _save(),
           ),
-          if (fx != null) ...[
+          if (charged != _currency) ...[
             const SizedBox(height: Space.xs),
             Text(
-              'Charged as ${fx.currency} ${_typed(fx.amount)}. '
-              'A new amount here is in AED.',
+              'Charged as ${Money.fmt(tx.chargedAmount, charged)}. '
+              'A new amount here is in $_currency.',
               key: const Key('tx_edit_fx_note'),
+              style: context.tt.bodySmall,
+            ),
+          ],
+          if (fxLine != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              fxLine,
+              key: const Key('tx_edit_fx_line'),
               style: context.tt.bodySmall,
             ),
           ],

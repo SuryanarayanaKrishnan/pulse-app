@@ -163,17 +163,22 @@ class MemoryRecurringStore implements RecurringStore {
 
 /// Spending as the detector sees it: debits that are not excluded, income or
 /// transfers, keyed by normalised merchant.
+///
+/// Amounts are in the home currency (#583), like every total: a payment in
+/// another currency counts at its converted figure, and one with no rate is
+/// left out. For AED this is the amount as loaded.
 List<Charge> chargesFrom(Iterable<Transaction> txs) => [
   for (final t in txs)
     if (!t.isIncome && !t.excluded && !t.category.isIncome)
       if (merchantKey(t.merchant) case final key?)
-        Charge(
-          toDubaiDate(t.date),
-          (t.amount * 100).round(),
-          t.merchant,
-          key,
-          t.category.id,
-        ),
+        if (t.homeAmount case final home?)
+          Charge(
+            toDubaiDate(t.date),
+            (home * 100).round(),
+            t.merchant,
+            key,
+            t.category.id,
+          ),
 ];
 
 /// Spend rows for the Reports page: expense-category debits that are not
@@ -186,9 +191,9 @@ List<SpendRow> spendRowsFrom(Iterable<Transaction> txs) => [
         !t.category.isTransfer)
       SpendRow(
         date: toDubaiDate(t.date),
-        // Your share only when split, as on the Budget tab.
-        amountMinor: ((t.amount - t.othersShare.clamp(0, t.amount)) * 100)
-            .round(),
+        // Your share only when split, as on the Budget tab, in the home
+        // currency (#583); a payment with no rate is left out (0).
+        amountMinor: (t.refund ? 0 : t.spendAmount * 100).round(),
         categoryId: t.category.id,
         merchant: t.merchant,
       ),

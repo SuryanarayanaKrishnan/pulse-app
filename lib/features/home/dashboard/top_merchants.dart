@@ -30,8 +30,12 @@ class TopMerchantTiles extends StatelessWidget {
     this.selected,
     this.keyPrefix = 'top_merchant_',
     this.sectionKey = const Key('top_merchants'),
+    this.currency = 'AED',
   });
   final List<MerchantTotal> merchants;
+
+  /// The currency the totals are in: the home currency (#583).
+  final String currency;
 
   /// How many tiles at most. Three fit side by side; more scroll sideways.
   final int count;
@@ -89,6 +93,7 @@ class TopMerchantTiles extends StatelessWidget {
                     width: 124 * scale,
                     key: Key('$keyPrefix${top[i].merchant}'),
                     selected: picked(top[i]),
+                    currency: currency,
                     onTap: () => open(top[i]),
                   ),
                 ),
@@ -109,7 +114,7 @@ class TopMerchantTiles extends StatelessWidget {
               subtitle: _payments(m.count),
               stackTrailingOnLargeText: true,
               trailing: Text(
-                Money.aed(m.total, decimals: false),
+                Money.fmt(m.total, currency, decimals: false),
                 style: PulseTheme.amount(context.pc.textPrimary),
               ),
               onTap: () => open(m),
@@ -136,6 +141,7 @@ class TopMerchantTiles extends StatelessWidget {
                               count,
                           key: Key('$keyPrefix${top[i].merchant}'),
                           selected: picked(top[i]),
+                          currency: currency,
                           onTap: () => open(top[i]),
                         )
                       : const SizedBox.shrink(),
@@ -163,8 +169,10 @@ class _Tile extends StatelessWidget {
     required this.onTap,
     required this.width,
     this.selected = false,
+    this.currency = 'AED',
   });
   final MerchantTotal m;
+  final String currency;
 
   /// The tile's outer width (it sits in an IntrinsicHeight row, where a
   /// LayoutBuilder cannot measure it).
@@ -175,7 +183,7 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final amount = Money.aed(m.total, decimals: false);
+    final amount = Money.fmt(m.total, currency, decimals: false);
     return Semantics(
       button: true,
       selected: selected,

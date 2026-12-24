@@ -15,6 +15,7 @@ import '../../data/repository.dart' show cashAccountKey;
 import '../categories/category_picker.dart';
 import '../transactions/paid_with.dart';
 import 'recurring_screen.dart' show cadenceLabel;
+import '../../data/home_currency_providers.dart';
 
 /// The cadences a subscription can be set to by hand, in the order shown.
 const editableCadences = [
@@ -57,16 +58,15 @@ class _SubscriptionEditSheetState extends ConsumerState<SubscriptionEditSheet> {
   late final _every = TextEditingController(
     text: '${_s == null ? 30 : customEveryDays(_s.cadence) ?? 30}',
   );
+
   /// A new one starts today until another date is picked.
-  late CalDate? _next =
-      _s?.nextExpectedOn ?? ref.read(recurringTodayProvider);
+  late CalDate? _next = _s?.nextExpectedOn ?? ref.read(recurringTodayProvider);
   late String? _accountId = _s?.accountId;
   late String? _categoryId = _s?.categorySlug;
   bool _busy = false;
 
-  static String _typed(int minor) => minor % 100 == 0
-      ? '${minor ~/ 100}'
-      : (minor / 100).toStringAsFixed(2);
+  static String _typed(int minor) =>
+      minor % 100 == 0 ? '${minor ~/ 100}' : (minor / 100).toStringAsFixed(2);
 
   @override
   void dispose() {
@@ -195,6 +195,7 @@ class _SubscriptionEditSheetState extends ConsumerState<SubscriptionEditSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final cats = ref.watch(categoriesProvider).value ?? SpendCategory.defaults;
     final cat = _category(cats);
     final next = _next;
@@ -227,9 +228,9 @@ class _SubscriptionEditSheetState extends ConsumerState<SubscriptionEditSheet> {
             controller: _price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Price each time',
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() {}),
@@ -274,9 +275,8 @@ class _SubscriptionEditSheetState extends ConsumerState<SubscriptionEditSheet> {
                 trailing: Text(
                   next == null
                       ? 'Pick a date'
-                      : DateFormat(
-                          'EEE d MMM yyyy',
-                        ).format(DateTime(next.year, next.month, next.day)),
+                      : DateFormat('EEE d MMM yyyy')
+                            .format(DateTime(next.year, next.month, next.day)),
                   style: context.tt.bodyMedium,
                 ),
                 chevron: true,

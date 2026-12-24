@@ -13,6 +13,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/why_number.dart';
+import '../transactions/payment_amount.dart';
 import '../transactions/tx_detail_sheet.dart';
 
 IconData evidenceIcon(Evidence e) => switch (e) {
@@ -97,7 +98,7 @@ class WhySheet extends ConsumerWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      '${w.estimate ? 'About ' : ''}${Money.aed(w.total)}',
+                      '${w.estimate ? 'About ' : ''}${Money.fmt(w.total, w.unit)}',
                       key: const Key('why_total'),
                       style: PulseTheme.amount(c.textPrimary, size: 34),
                     ),
@@ -123,7 +124,7 @@ class WhySheet extends ConsumerWidget {
                     SummaryTile(
                       icon: evidenceIcon(s.evidence),
                       label: s.evidence.label,
-                      value: Money.aed(s.amount, decimals: false),
+                      value: Money.fmt(s.amount, w.unit, decimals: false),
                       caption: '${s.count} payment${s.count == 1 ? '' : 's'}',
                     ),
                 ],
@@ -156,7 +157,7 @@ class WhySheet extends ConsumerWidget {
                   key: const Key('why_gap'),
                   padding: const EdgeInsets.all(Space.md),
                   child: Text(
-                    '${Money.aed(w.gap.abs())} of this is not itemised below '
+                    '${Money.fmt(w.gap.abs(), w.unit)} of this is not itemised below '
                     '(${w.gap < 0 ? 'the figure is lower: ' : 'the figure is higher: '}'
                     'for example your share of a split).',
                     style: context.tt.bodySmall,
@@ -189,7 +190,8 @@ class WhySheet extends ConsumerWidget {
               RowGroup(
                 indent: ListRow.leadingInset,
                 children: [
-                  for (final l in shown) _Line(l, estimate: w.estimate),
+                  for (final l in shown)
+                    _Line(l, estimate: w.estimate, unit: w.unit),
                 ],
               ),
             if (w.lines.length > shown.length)
@@ -213,9 +215,12 @@ class WhySheet extends ConsumerWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.line, {required this.estimate});
+  const _Line(this.line, {required this.estimate, this.unit = 'AED'});
   final WhyLine line;
   final bool estimate;
+
+  /// The currency [line]'s amount is in: the breakdown's (#583).
+  final String unit;
 
   @override
   Widget build(BuildContext context) {
@@ -235,13 +240,13 @@ class _Line extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            Money.aed(line.amount),
+            Money.fmt(line.amount, unit),
             style: PulseTheme.amount(
               line.overCap ? c.textTertiary : c.textPrimary,
             ),
           ),
           if (estimate)
-            Text('of ${Money.aed(t.amount)}', style: context.tt.bodySmall),
+            Text('of ${paymentAmountPlain(t)}', style: context.tt.bodySmall),
         ],
       ),
       onTap: () =>
@@ -287,7 +292,7 @@ class WhyTreeSheet extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '${w.estimate ? 'About ' : ''}${Money.aed(w.total, decimals: false)}',
+                  '${w.estimate ? 'About ' : ''}${Money.fmt(w.total, w.unit, decimals: false)}',
                   key: const Key('why_total'),
                   style: PulseTheme.amount(c.textPrimary, size: 34),
                 ),
@@ -305,7 +310,7 @@ class WhyTreeSheet extends ConsumerWidget {
         for (final s in w.sections) ...[
           SectionHeader(
             '${w.negative.contains(s.title) ? 'Minus: ' : ''}${s.title} · '
-            '${Money.aed(s.subtotal, decimals: false)}',
+            '${Money.fmt(s.subtotal, w.unit, decimals: false)}',
           ),
           RowGroup(
             children: [
@@ -314,7 +319,7 @@ class WhyTreeSheet extends ConsumerWidget {
                   title: r.title,
                   subtitle: [?r.subtitle, ?r.basis?.label].join(' · '),
                   trailing: Text(
-                    Money.aed(r.amount, decimals: false),
+                    Money.fmt(r.amount, w.unit, decimals: false),
                     style: PulseTheme.amount(c.textPrimary),
                   ),
                 ),
@@ -333,7 +338,7 @@ class WhyTreeSheet extends ConsumerWidget {
               key: const Key('why_gap'),
               padding: const EdgeInsets.all(Space.md),
               child: Text(
-                '${Money.aed(w.gap.abs())} of the figure is not itemised above.',
+                '${Money.fmt(w.gap.abs(), w.unit)} of the figure is not itemised above.',
                 style: context.tt.bodySmall,
               ),
             ),

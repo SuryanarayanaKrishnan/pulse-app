@@ -16,6 +16,7 @@ import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
+import 'payment_amount.dart';
 
 /// One transaction row: category glyph, merchant, category and source.
 class TxTile extends ConsumerWidget {
@@ -25,9 +26,15 @@ class TxTile extends ConsumerWidget {
     this.onTap,
     this.onLongPress,
     this.selected,
+    this.inCurrency,
   });
   final Transaction tx;
   final VoidCallback? onTap;
+
+  /// Shows the amount as charged when that is in this currency: an account
+  /// kept in rupees lists its payments in rupees whatever the home currency
+  /// (#632). Null: as every other list shows it.
+  final String? inCurrency;
 
   /// Starts picking several payments (Activity).
   final VoidCallback? onLongPress;
@@ -116,7 +123,15 @@ class TxTile extends ConsumerWidget {
   /// [source] is the paid-with name, by the one resolver (#512).
   Widget _row(BuildContext context, PulseColors c, String? source) {
     final amount = Text(
-      Money.aed(tx.signed, sign: true),
+      // In the payment's own currency (#583); AED payments as before. In an
+      // account's own currency when the list asks for it (#632).
+      inCurrency != null && tx.chargedCurrency == inCurrency
+          ? Money.fmt(
+              tx.isIncome ? tx.chargedAmount : -tx.chargedAmount,
+              inCurrency!,
+              sign: true,
+            )
+          : paymentAmountText(tx, sign: true),
       style: PulseTheme.amount(
         tx.excluded
             ? c.textTertiary
@@ -142,11 +157,14 @@ class TxTile extends ConsumerWidget {
         // Split: say plainly what counts as yours; the amount on the right
         // stays what was charged.
         if (tx.othersShare > 0.005)
-          'Your share ${Money.aed(tx.amount - tx.othersShare)}'
+          // In the currency the amount is shown in (#635).
+          'Your share ${paymentMoney(tx, tx.shownAmount - tx.shownOthersShare)}'
         // Provenance only when Pulse captured it automatically; repeating
         // "Manual" on every hand-entered row is noise, not information.
         else if (tx.source.automatic)
           tx.source.label,
+        // Paid in another currency than the row shows (#633).
+        ?paidAsText(tx),
         ?source,
         if (tx.pendingHold)
           'Hold, waiting for the final charge'

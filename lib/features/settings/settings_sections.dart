@@ -1,6 +1,7 @@
 import 'learning_stats_row.dart';
 import 'pay_cycle_sheet.dart' show PayCycleSheet, payCycleSummary;
 import 'salary_sheet.dart' show SalarySheet, salarySummary;
+import 'home_currency_picker.dart' show HomeCurrencyRow;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,7 @@ import '../../core/theme/theme_mode.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/providers.dart';
+import '../../data/home_currency_providers.dart' show homeCurrencyProvider;
 import '../../data/recurring_providers.dart' show renewalHeadsUpProvider;
 import '../cards/digit_widgets.dart';
 import '../cards/upsell_widgets.dart';
@@ -98,7 +100,10 @@ class MoneySettings extends ConsumerWidget {
             leading: const IconWell(Icons.payments_outlined),
             title: 'Salary',
             subtitle: switch (ref.watch(manualSalaryProvider).value) {
-              final s? => salarySummary(s),
+              final s? => salarySummary(
+                s,
+                currency: ref.watch(homeCurrencyProvider).code,
+              ),
               null => 'Set it by hand, or we find it in your bank alerts',
             },
             chevron: true,
@@ -387,17 +392,13 @@ class LookSettings extends ConsumerWidget {
               key: const Key('settings_more_preferences'),
               title: 'More preferences',
               summary:
-                  'AED · Due dates and budgets · App lock ${lockOn ? 'on' : 'off'}',
+                  '${ref.watch(homeCurrencyProvider).code} · Due dates and budgets · App lock ${lockOn ? 'on' : 'off'}',
               leading: const IconWell(Icons.tune_rounded),
               children: [
                 RowGroup(
                   padding: EdgeInsets.zero,
                   children: [
-                    ListRow(
-                      dense: true,
-                      title: 'Currency',
-                      trailing: Text('AED', style: context.tt.bodyMedium),
-                    ),
+                    const HomeCurrencyRow(),
                     ListRow(
                       dense: true,
                       title: 'Notifications',

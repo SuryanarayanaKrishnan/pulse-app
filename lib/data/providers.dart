@@ -4,6 +4,9 @@ import '../core/engine/dates.dart' show CalDate, toDubaiDate;
 import '../core/engine/pay_cycle.dart';
 import '../core/utils/app_clock.dart';
 import '../capture/kv_store.dart';
+import '../capture/providers.dart' show kvStoreProvider;
+import 'home_currency_providers.dart'
+    show HomeCurrencyController, homeCurrencyProvider;
 import '../core/packs/content_packs.dart';
 import '../core/engine/freshness.dart';
 import '../core/packs/card_news.dart';
@@ -210,6 +213,8 @@ final ingestPipelineProvider = Provider<IngestPipeline?>((ref) {
     clock: AppClock.now,
     globalMap: ref.watch(globalMerchantMapProvider),
     memory: ref.read(merchantMemoryProvider),
+    // What a capture with no currency of its own books in (#580).
+    homeCurrency: () => ref.read(homeCurrencyProvider).code,
     // Only reached when the rules read nothing; a no-op unless the AI is on.
     aiFallback: (input) => ref
         .read(aiSmsFallbackProvider)
@@ -392,13 +397,17 @@ final priceBookProvider = FutureProvider<PriceBook>(
   (ref) => ref.watch(wealthServiceProvider).book(),
 );
 final jewelleryProvider = FutureProvider<List<JewelleryView>>(
-  (ref) => ref.watch(wealthServiceProvider).jewelleryViews(),
+  (ref) => ref
+      .watch(wealthServiceProvider)
+      .jewelleryViews(home: ref.watch(homeCurrencyProvider).code),
 );
 final documentsProvider = FutureProvider<List<WealthDocument>>(
   (ref) => ref.watch(wealthServiceProvider).documents(),
 );
 final fundsProvider = FutureProvider<List<FundView>>(
-  (ref) => ref.watch(wealthServiceProvider).fundViews(),
+  (ref) => ref
+      .watch(wealthServiceProvider)
+      .fundViews(home: ref.watch(homeCurrencyProvider).code),
 );
 final upcomingProvider = FutureProvider<List<UpcomingItem>>(
   (ref) => ref.watch(wealthServiceProvider).upcoming(),
@@ -575,12 +584,25 @@ final repositoryProvider = Provider<PulseRepository>((ref) {
     pipeline: pipeline,
     wealth: wealth,
     statementService: ref.watch(localStatementServiceProvider),
+    // Every total follows the home currency (#579, #582). The live setting
+    // is the one source the repository reads (#599); the stored one is only
+    // its fallback when no live setting is given. A switch does not rebuild
+    // the repository (that redid every card figure too, which never follows
+    // the home currency, #581): the app refreshes the ledger instead, see
+    // refreshLedgerOnHomeSwitch.
+    homeCurrency: _homeCurrencyReader(ref),
+    homeCurrencyNow: () => ref.read(homeCurrencyProvider).code,
     // The demo household never talks to the server.
     shared: Env.useApi && _ownLedger(db)
         ? ApiPulseRepository(ref.watch(dioProvider))
         : null,
   );
 });
+
+Future<String?> Function() _homeCurrencyReader(Ref ref) {
+  final kv = ref.watch(kvStoreProvider);
+  return () => kv.read(HomeCurrencyController.storageKey);
+}
 
 /// Every capture that produced a new transaction, as it happens.
 final captureOutcomesProvider = StreamProvider<IngestOutcome>(
@@ -631,12 +653,15 @@ final myCardsProvider = FutureProvider<List<CreditCard>>(
 final catalogProvider = FutureProvider<List<CreditCard>>(
   (ref) => ref.watch(repositoryProvider).cardCatalog(),
 );
-final netWorthProvider = FutureProvider<NetWorth>(
-  (ref) => ref.watch(repositoryProvider).netWorth(),
-);
-final assetsProvider = FutureProvider<List<Asset>>(
-  (ref) => ref.watch(repositoryProvider).assets(),
-);
+// Both follow the home currency (#582): a switch recomputes them in it.
+final netWorthProvider = FutureProvider<NetWorth>((ref) {
+  ref.watch(homeCurrencyProvider);
+  return ref.watch(repositoryProvider).netWorth();
+});
+final assetsProvider = FutureProvider<List<Asset>>((ref) {
+  ref.watch(homeCurrencyProvider);
+  return ref.watch(repositoryProvider).assets();
+});
 final splitGroupsProvider = FutureProvider<List<SplitGroup>>(
   (ref) => ref.watch(repositoryProvider).splitGroups(),
 );
@@ -816,6 +841,17 @@ void invalidateLedgerIn(ProviderContainer container) {
   _ledgerProviders.forEach(container.invalidate);
 }
 
+/// Refreshes everything derived from transactions when the home currency
+/// changes (a switch in Settings, or the stored choice loading at start), so
+/// budgets, cash flow and the ledger total in it again (#579, #599). Call
+/// from the app's root widget: a provider may not invalidate the providers
+/// that depend on it, and every ledger provider depends on the repository.
+void refreshLedgerOnHomeSwitch(WidgetRef ref) {
+  ref.listen(homeCurrencyProvider, (prev, next) {
+    if (prev != next) invalidateLedger(ref);
+  });
+}
+
 /// The ledger and the cards, from a provider (a background job such as the
 /// Gmail fill, which may also have found cards).
 void invalidateWalletFrom(Ref ref) {
@@ -887,13 +923,23 @@ final heldReceiptsDueProvider = FutureProvider<List<HeldReceipt>>(
 
 final insuranceStoreProvider = Provider<InsuranceStore>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (db == null) return MemoryInsuranceStore();
+  if (db == null) {
+    // The preview/web build with demo data shows the demo policies (#556);
+    // tests (no database, no demo) start empty.
+    return Env.demoData
+        ? demoInsuranceStore(toDubaiDate(AppClock.now()))
+        : MemoryInsuranceStore();
+  }
   return LocalInsuranceStore(db);
 });
 
 final holdingStoreProvider = Provider<HoldingStore>((ref) {
   final db = ref.watch(localDatabaseProvider);
-  if (db == null) return MemoryHoldingStore();
+  if (db == null) {
+    return Env.demoData
+        ? demoHoldingStore(toDubaiDate(AppClock.now()))
+        : MemoryHoldingStore();
+  }
   return LocalHoldingStore(db);
 });
 

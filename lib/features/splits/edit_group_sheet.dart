@@ -6,10 +6,14 @@ import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
-import '../../data/repository.dart' show SplitLedger;
+import '../../core/utils/money.dart';
+import '../../data/home_currency_providers.dart';
+import '../../data/local/splits_store.dart' show GroupAmounts;
+import '../../data/repository.dart' show SplitCurrencyLedger, SplitLedger;
 import '../../data/splits_util.dart';
 import '../../share/split_share_providers.dart';
 import 'create_group_sheet.dart' show groupEmojis;
+import 'split_currency.dart';
 
 /// What [EditGroupSheet] pops with when the group was deleted, so the group's
 /// page closes too.
@@ -47,6 +51,9 @@ class EditGroupSheet extends ConsumerStatefulWidget {
 class _EditGroupSheetState extends ConsumerState<EditGroupSheet> {
   late final _name = TextEditingController(text: widget.group.name);
   late String _emoji = widget.group.emoji;
+
+  /// The currency the group is kept in (#632).
+  late String _currency = widget.group.currency;
   bool _busy = false;
   String? _error;
 
@@ -59,18 +66,56 @@ class _EditGroupSheetState extends ConsumerState<EditGroupSheet> {
   }
 
   Future<void> _save() async {
+    final g = widget.group;
+    // A new currency: an empty group just changes; one with amounts asks
+    // whether to convert them or only fix the label, before anything moves.
+    CurrencyChange? change;
+    if (_currency != g.currency) {
+      final empty = g.expenses.isEmpty && g.settlements.isEmpty;
+      change = empty
+          ? CurrencyChange.label
+          : await showPulseSheet<CurrencyChange>(
+              context,
+              builder: (_) => GroupCurrencySheet(group: g, to: _currency),
+            );
+      if (change == null || !mounted) return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final container = ProviderScope.containerOf(context);
     try {
-      await _ledger.updateSplitGroup(
-        widget.group.id,
-        name: _name.text,
-        emoji: _emoji,
-      );
+      await _ledger.updateSplitGroup(g.id, name: _name.text, emoji: _emoji);
+      final repo = ref.read(repositoryProvider);
+      final ledger = repo is SplitCurrencyLedger
+          ? repo as SplitCurrencyLedger
+          : null;
+      GroupAmounts? before;
+      if (change != null && ledger != null) {
+        before = await ledger.setSplitGroupCurrency(
+          g.id,
+          _currency,
+          convert: change == CurrencyChange.convert,
+        );
+      }
       invalidateLedger(ref);
       if (mounted) Navigator.of(context).pop();
+      if (before != null &&
+          (g.expenses.isNotEmpty || g.settlements.isNotEmpty)) {
+        final undo = before;
+        _undoNote(
+          messenger,
+          change == CurrencyChange.convert
+              ? '${g.name} converted to ${currencyWords(_currency)}'
+              : '${g.name} now reads in ${currencyWords(_currency)}',
+          () async {
+            await ledger!.restoreSplitGroupAmounts(undo);
+            invalidateLedgerIn(container);
+          },
+        );
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = _message(e));
     } finally {
@@ -232,6 +277,13 @@ class _EditGroupSheetState extends ConsumerState<EditGroupSheet> {
                 ),
             ],
           ),
+          if (ref.read(repositoryProvider) is SplitCurrencyLedger) ...[
+            const SizedBox(height: Space.lg),
+            SplitCurrencyPicker(
+              value: _currency,
+              onChanged: (c) => setState(() => _currency = c),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: Space.md),
             Text(
@@ -385,4 +437,83 @@ class _EditMemberSheetState extends ConsumerState<EditMemberSheet> {
       ],
     ),
   );
+}
+
+/// How a group with amounts moves to another currency (#632).
+enum CurrencyChange {
+  /// Every amount converted at today's rate; each expense keeps what it was
+  /// paid in, shown beside it.
+  convert,
+
+  /// The amounts were typed in the new currency all along: only the label
+  /// changes, the numbers stay.
+  label,
+}
+
+/// Asks how to move a group that already has amounts to [to]: convert at
+/// today's rate, or fix the label only. Shows what each does to the total
+/// before anything is changed; pops with the choice (null: keep as it is).
+class GroupCurrencySheet extends ConsumerWidget {
+  const GroupCurrencySheet({super.key, required this.group, required this.to});
+  final SplitGroup group;
+  final String to;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.pc;
+    final from = group.currency;
+    final rate = ref.watch(homeMoneyProvider).book.fxTo(from, to);
+    final total = group.total;
+    final was = Money.fmt(total, from);
+    return SheetScaffold(
+      title: 'Change to ${currencyWords(to)}?',
+      subtitle: '${group.name} has amounts in ${currencyWords(from)}.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RowGroup(
+            padding: EdgeInsets.zero,
+            indent: ListRow.leadingInset,
+            children: [
+              ListRow(
+                key: const Key('group-currency-convert'),
+                leading: IconWell(
+                  Icons.currency_exchange_rounded,
+                  color: c.accent,
+                ),
+                title: 'Convert at today\'s rate',
+                subtitle: rate == null
+                    ? 'No rate yet. Try again once prices have loaded.'
+                    : '$was becomes ${Money.fmt(total * rate, to)} at '
+                          '${rateText(rate, from, to)}. Each expense keeps what '
+                          'it was paid in.',
+                subtitleMaxLines: 4,
+                chevron: rate != null,
+                onTap: rate == null
+                    ? null
+                    : () => Navigator.of(context).pop(CurrencyChange.convert),
+              ),
+              ListRow(
+                key: const Key('group-currency-label'),
+                leading: IconWell(Icons.edit_outlined, color: c.calm),
+                title: 'They were in ${currencyWords(to)} already',
+                subtitle:
+                    'Only the label changes: $was reads '
+                    '${Money.fmt(total, to)}. No amount moves.',
+                subtitleMaxLines: 4,
+                chevron: true,
+                onTap: () => Navigator.of(context).pop(CurrencyChange.label),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+          TextButton(
+            key: const Key('group-currency-keep'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('Keep ${currencyWords(from)}'),
+          ),
+        ],
+      ),
+    );
+  }
 }

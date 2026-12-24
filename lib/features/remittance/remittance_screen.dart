@@ -10,6 +10,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/local/remittance_store.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/remittance_providers.dart';
 
@@ -107,6 +108,11 @@ class _Body extends ConsumerWidget {
         : years.first;
     final summary = summarise(list, year);
     final country = ref.watch(remitCountryProvider);
+    // Each transfer is in AED, as it was sent; the totals read in the home
+    // currency (#583). Exactly the AED figures for AED.
+    final hm = ref.watch(homeMoneyProvider);
+    String total(int minor) =>
+        hm.fmtAed(minor / 100, decimals: minor % 100 != 0);
     final shown = [
       for (final e in list)
         if (e.date.year == year && (country == null || e.currency == country))
@@ -138,7 +144,7 @@ class _Body extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _aed(summary.totalMinor),
+                total(summary.totalMinor),
                 key: const Key('remit_total'),
                 style: context.tt.headlineLarge,
               ),
@@ -151,7 +157,7 @@ class _Body extends ConsumerWidget {
               if (summary.avgCostPct != null) ...[
                 const SizedBox(height: Space.sm),
                 Text(
-                  'Fees and rate margin took about ${_aed(summary.lostMinor)} '
+                  'Fees and rate margin took about ${total(summary.lostMinor)} '
                   '(${_pct(summary.avgCostPct!)}) of the transfers that could be compared.',
                   key: const Key('remit_cost_summary'),
                   style: context.tt.bodyMedium,
@@ -169,7 +175,7 @@ class _Body extends ConsumerWidget {
                 key: Key('remit_country_${g.key}'),
                 icon: Icons.flight_takeoff_rounded,
                 label: g.key == '?' ? 'Not sure where' : countryName(g.key),
-                value: Money.aedCompact(g.aedMinor / 100),
+                value: hm.fmtAed(g.aedMinor / 100, compact: true),
                 caption: country == g.key
                     ? 'Showing these'
                     : '${g.count} ${g.count == 1 ? 'transfer' : 'transfers'}',

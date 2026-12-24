@@ -1,0 +1,156 @@
+[
+ {
+  "class": "I1",
+  "reader": "insurance",
+  "description": "Renewal premium due; policy number sits in a header row of labels with the values in the next row",
+  "from": "Example Life <support@examplelife.example>",
+  "subject": "Your Renewal Premium Is Due!",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<div>Your Renewal Premium Is Due!</div><table><tr><td>Policy No.</td><td>Plan Name</td><td>Unique Identification Number</td></tr><tr><td>90001234</td><td>Example Savings Plan</td><td>999N000V01</td></tr></table><p>Dear Customer,</p><p>We wish to inform you that a premium payment of INR 25,000.00 for your policy is due. Please pay INR 25,000.00 on or before 06/04/2030 to avoid loss or reduction of all the policy benefits.</p><table><tr><td>Premium Due date</td><td>06/04/2030</td></tr><tr><td>Net Premium amount Payable (INR)</td><td>25,000.00</td></tr></table>",
+  "expect": {
+   "kind": "renewal_due",
+   "renewsOn": "2030-04-06",
+   "premiumMinor": 2500000,
+   "currency": "INR",
+   "hasPolicyRef": true
+  }
+ },
+ {
+  "class": "I2",
+  "reader": "insurance",
+  "description": "Missed premium in grace period; boilerplate 'refer to your policy document' must not make it a policy issued mail",
+  "from": "Example Life <no-reply@reminders.examplelife.example>",
+  "subject": "Attention: You have missed paying the Premium for Policy no. 90001234. Pay Now!",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Dear Customer,</p><p>We wish to inform you that premium payment for your policy was due on 06/04/2030. We have further provided you with a grace period of 30 days.</p><p>Please pay INR 25000 on or before 06/05/2030 to avoid loss or reduction of all the policy related benefits.</p><table><tr><td>Policy No.:</td><td>90001234</td></tr><tr><td>Due Date:</td><td>06/04/2030</td></tr><tr><td>Grace End Date:</td><td>06/05/2030</td></tr><tr><td>Sum Assured:</td><td>400000</td></tr><tr><td>Premium amount:</td><td>25000</td></tr></table><p>Your life cover and other policy benefits will cease/reduce immediately. For details specific to your policy, please refer to your policy document.</p>",
+  "expect": {
+   "kind": "renewal_due",
+   "premiumMinor": 2500000,
+   "currency": "INR",
+   "hasPolicyRef": true
+  }
+ },
+ {
+  "class": "I3",
+  "reader": "insurance",
+  "description": "Auto debit deactivation confirmed ('request has been successfully processed'): a service notice, not a premium receipt",
+  "from": "Example Life <no-reply@reminders.examplelife.example>",
+  "subject": "Deactivation of Auto Debit Facility for Policy No. 90001234",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Dear Customer,</p><table><tr><td>Policy No.:</td><td>90001234</td></tr><tr><td>Plan:</td><td>Example Savings Plan</td></tr></table><p>We refer to your request for deactivation of auto debit facility for payment of your policy premiums.</p><p>We hereby confirm that your request has been successfully processed and your premium payment via auto debit facility stands cancelled.</p>",
+  "expect": {
+   "kind": null
+  }
+ },
+ {
+  "class": "I4",
+  "reader": "insurance",
+  "description": "Annual policy status report with a premiums paid history row (Receipt No): not a new premium receipt",
+  "from": "Example Life <support@examplelife.example>",
+  "subject": "Annual Policy Status Report",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Annual Policy Status Report</p><p>Please find the Annual Policy Status Report for your policy as on policy anniversary date 06/04/2030.</p><table><tr><td>Policy No.</td><td>90001234</td></tr><tr><td>Policy Status</td><td>In Force</td></tr><tr><td>Sum Assured (INR)</td><td>400,000.00</td></tr><tr><td>Last Premium paid date</td><td>06/04/2029</td></tr><tr><td>Next Premium due date</td><td>06/04/2030</td></tr></table><p>Details of Premiums Paid</p><table><tr><td>Receipt No</td><td>Date</td><td>Payment Mode</td><td>Premium Paid (INR)</td></tr><tr><td>AB12C345</td><td>06/04/2029</td><td>Direct Debit Payment</td><td>25,500.00</td></tr></table>",
+  "expect": {
+   "kindNot": "premium_paid"
+  }
+ },
+ {
+  "class": "I5",
+  "reader": "insurance",
+  "description": "Survival benefit payout due notice ('Payout Due Date'): money to the person, not a premium due",
+  "from": "Example Life <support@examplelife.example>",
+  "subject": "Survival payout benefit is due for your life policy",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Congratulations! Your policy is due for Survival Benefit payout!</p><table><tr><td>Policy No.:</td><td>90001234</td></tr></table><p>Your Survival Benefit is payable according to the frequency selected by you in the below Bank account number available in our records.</p><table><tr><td>Payout Due Date</td><td>NEFT Account No</td><td>NEFT Bank name</td></tr><tr><td>06/04/2030</td><td>XXXXXXX0000</td><td>Example Bank</td></tr></table>",
+  "expect": {
+   "kind": null
+  }
+ },
+ {
+  "class": "I6",
+  "reader": "insurance",
+  "description": "Motor claim officer asks for a document (bank letter) to pay out: claim needs more info",
+  "from": "Claims Officer <claims.officer@exampleinsure.example>",
+  "subject": "RE: Loss of use compensation - Claim No.: CLM2030000123",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Dear Insured,</p><p>Please provide us the Bank IBAN letter (certificate).</p><p>Note : you can get the IBAN letter from the bank application.</p><p>Best regards,</p><p>Officer - Motor Claims</p><p>Example Insurance Company PJSC</p>",
+  "expect": {
+   "kind": "claim_update",
+   "claimStatus": "infoRequested"
+  }
+ },
+ {
+  "class": "I7",
+  "reader": "insurance",
+  "description": "Claim payout on its way ('the transfer will be reflecting within 7 working days')",
+  "from": "Claims Officer <claims.officer@exampleinsure.example>",
+  "subject": "RE: Loss of use compensation - Claim No.: CLM2030000123",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Dear Insured,</p><p>Document copy well received. Kindly note the transfer will be reflecting within less than 7 working days.</p><p>Officer - Motor Claims</p><p>Example Insurance Company PJSC</p>",
+  "expect": {
+   "kind": "claim_update",
+   "claimStatusIn": [
+    "approved",
+    "paid"
+   ]
+  }
+ },
+ {
+  "class": "I8",
+  "reader": "insurance",
+  "description": "Claim compensation approved with the amount in prose ('Total = 500/-AED')",
+  "from": "Claims Officer <claims.officer@exampleinsure.example>",
+  "subject": "RE: Loss of use compensation - Claim No.: CLM2030000123",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Dear Insured,</p><p>Approved by the liable party Ins. for 100/-AED per day for 5 days based on the job card received.</p><p>Total = 500/-AED</p><p>Example Insurance Company PJSC</p>",
+  "expect": {
+   "kind": "claim_update",
+   "claimStatus": "approved",
+   "claimAmountMinor": 50000
+  }
+ },
+ {
+  "class": "I9",
+  "reader": "insurance",
+  "description": "Motor policy issued with the issue date as DD-MON-YYYY plus time; cover start not read",
+  "from": "Example Insurance EPORTAL <eportal@exampleinsure.example>",
+  "subject": "EXAMPLE ONLINE MOTOR POLICY - MTR2030001",
+  "receivedAt": "2030-03-17T10:00:00Z",
+  "body": "<p>Dear Customer,</p><p>We are glad to inform you that your Motor policy has been issued on 06-JUL-2030 11:06. We have attached the following for your Policy number MTR2030001.</p><p>Motor Policy Certificate &amp; Schedule</p><p>Debit Note</p>",
+  "expect": {
+   "kind": "policy_issued",
+   "policyKind": "motor",
+   "startOn": "2030-07-06"
+  }
+ },
+ {
+  "class": "D1",
+  "reader": "deposit",
+  "description": "One line FD advice (Indian bank, USD deposit): number given in full inline, no dates in the mail, details only in a password protected PDF",
+  "from": "alerts@alerts.examplebank.co.in",
+  "subject": "Fixed Deposit Advice from Example Bank",
+  "body": "Dear Customer,\r\nA fixed deposit is successfully opened /rolled over with Account Number 40000001234 for 1,500.00 USD at EXAMPLE BRANCH, MUMBAI .\r\nFixed Deposit Advice is attached as password protected PDF file for your information and record.\r\nTHIS IS A SYSTEM GENERATED EMAIL. PLEASE DO NOT RESPOND TO THE EMAIL.",
+  "expect": {
+   "kindIn": [
+    "opened",
+    "renewed"
+   ],
+   "currency": "USD",
+   "principalMinor": 150000,
+   "last4": "1234"
+  }
+ },
+ {
+  "class": "D2",
+  "reader": "deposit",
+  "description": "Same advice from an Indian bank on the RBI-only .bank.in domain: country should be IN",
+  "from": "alerts@alerts.examplebank.bank.in",
+  "subject": "Fixed Deposit Advice",
+  "body": "Dear Customer,\r\nYour Fixed Deposit has been successfully opened. Deposit Number: XXXXXXX1234. Deposit Amount: INR 1,00,000.00. Rate of interest: 7.10% p.a. Maturity Date: 06/04/2031.",
+  "expect": {
+   "kind": "opened",
+   "country": "IN",
+   "currency": "INR"
+  }
+ }
+]

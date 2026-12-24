@@ -9,6 +9,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/budget_plan_service.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/overrun_providers.dart';
 import '../../data/providers.dart';
 
@@ -117,6 +118,7 @@ class OverrunCard extends ConsumerWidget {
     final tone = _tone(context, o.kind);
     final names = [for (final x in o.contributors.take(2)) x.merchant];
     final ceiling = o.suggestedCeilingMinor;
+    final ccy = ref.watch(homeCurrencyProvider).code;
     return SurfaceCard(
       key: Key('overrun_${cat.id}'),
       child: Column(
@@ -132,7 +134,7 @@ class OverrunCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      overrunTitle(o, cat.label),
+                      overrunTitle(o, cat.label, currency: ccy),
                       style: context.tt.titleSmall,
                     ),
                     const SizedBox(height: 4),
@@ -159,7 +161,7 @@ class OverrunCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: Space.sm),
-          Text(overrunSentence(o), style: context.tt.bodyMedium),
+          Text(overrunSentence(o, currency: ccy), style: context.tt.bodyMedium),
           if (names.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text('Mostly ${names.join(' and ')}.', style: context.tt.bodySmall),
@@ -167,7 +169,7 @@ class OverrunCard extends ConsumerWidget {
           if (ceiling != null && item.funding != null) ...[
             const SizedBox(height: Space.sm),
             Text(
-              fundingSentence(item.funding!, report.labelOf),
+              fundingSentence(item.funding!, report.labelOf, currency: ccy),
               key: Key('overrun_funding_${cat.id}'),
               style: context.tt.bodySmall,
             ),
@@ -181,7 +183,7 @@ class OverrunCard extends ConsumerWidget {
               if (ceiling != null)
                 PrimaryButton(
                   key: Key('overrun_raise_${cat.id}'),
-                  label: raiseLabel(ceiling),
+                  label: raiseLabel(ceiling, currency: ccy),
                   expand: false,
                   onPressed: () => _raise(context, ref, ceiling),
                 ),
@@ -232,6 +234,7 @@ class OverrunCard extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final label = item.category.label;
+    final ccy = ref.read(homeCurrencyProvider).code;
     Haptics.light();
     await repo.setBudget(item.category, ceilingMinor / 100);
     ref
@@ -243,7 +246,9 @@ class OverrunCard extends ConsumerWidget {
         // An action would keep it up for good (and queue every later
         // note behind it): let it go like any other.
         persist: false,
-        content: Text('$label budget is now ${aedWhole(ceilingMinor)} a month'),
+        content: Text(
+          '$label budget is now ${homeWhole(ceilingMinor, ccy)} a month',
+        ),
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () async {

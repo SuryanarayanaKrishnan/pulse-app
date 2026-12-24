@@ -16,6 +16,7 @@ import '../transactions/paid_with.dart' show knownPaidWithLabel;
 import 'recurring_screen.dart';
 import 'stop_hint.dart';
 import 'subscription_edit_sheet.dart';
+import '../../data/home_currency_providers.dart';
 
 /// Opens the detail for any item: a detected series gets its history and the
 /// confirm / not-recurring choice; a card due or a bill gets a short note.
@@ -34,18 +35,19 @@ Future<void> showHiddenRecurring(BuildContext context) =>
 Future<void> showStoppedRecurring(BuildContext context) =>
     showPulseSheet<void>(context, builder: (_) => const _StoppedSheet());
 
-class _PlainItemSheet extends StatelessWidget {
+class _PlainItemSheet extends ConsumerWidget {
   const _PlainItemSheet(this.item);
   final RecItem item;
 
   @override
-  Widget build(BuildContext context) => SheetScaffold(
+  Widget build(BuildContext context, WidgetRef ref) => SheetScaffold(
     title: item.title,
     subtitle: item.kind == RecKind.cardDue
         ? 'Card payment due ${dayLabel(item.dueOn)}'
         : 'Household bill, your share, due ${dayLabel(item.dueOn)}',
     child: Text(
-      Money.aed(item.amountMinor / 100),
+      // In the home currency, like the month it belongs to (#583).
+      Money.fmt(item.amountMinor / 100, ref.watch(homeCurrencyProvider).code),
       style: PulseTheme.amount(context.pc.textPrimary, size: 28),
     ),
   );
@@ -57,6 +59,7 @@ class RecurringDetailSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     // The live series, so an edit made from here shows at once.
     final s =
@@ -181,7 +184,7 @@ class RecurringDetailSheet extends ConsumerWidget {
           ),
           const SizedBox(height: Space.md),
           Text(
-            '${s.amountKind == 'variable' ? '~' : ''}${Money.aed(s.typicalAmountMinor / 100, decimals: false)}',
+            '${s.amountKind == 'variable' ? '~' : ''}${Money.fmt(s.typicalAmountMinor / 100, ccy, decimals: false)}',
             style: PulseTheme.amount(c.textPrimary, size: 32),
           ),
           const SizedBox(height: Space.xs),
@@ -212,7 +215,7 @@ class RecurringDetailSheet extends ConsumerWidget {
               s.cadence != 'yearly') ...[
             const SizedBox(height: Space.xs),
             Text(
-              'About ${Money.aed(yearlyCostMinor(s) / 100, decimals: false)} a year.',
+              'About ${Money.fmt(yearlyCostMinor(s) / 100, ccy, decimals: false)} a year.',
               key: const Key('rec_yearly'),
               style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
             ),
@@ -349,7 +352,7 @@ class RecurringDetailSheet extends ConsumerWidget {
                   title: dayLabel(h.postedOn),
                   subtitle: '${h.postedOn.year}',
                   trailing: Text(
-                    Money.aed(h.amountMinor / 100, decimals: false),
+                    Money.fmt(h.amountMinor / 100, ccy, decimals: false),
                     style: PulseTheme.amount(c.textPrimary, size: 15),
                   ),
                 ),
@@ -400,14 +403,15 @@ class _OriginRow extends StatelessWidget {
 
 /// "Price history": each price it charged, from when, and the change from
 /// the one before, newest first. Three rows show; the rest fold away.
-class _PriceHistory extends StatelessWidget {
+class _PriceHistory extends ConsumerWidget {
   const _PriceHistory(this.prices);
   final List<PricePoint> prices;
 
   static const _shown = 3;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     if (prices.length == 1) {
       final p = prices.single;
@@ -417,7 +421,7 @@ class _PriceHistory extends StatelessWidget {
           Text('Price history', style: context.tt.titleSmall),
           const SizedBox(height: Space.xs),
           Text(
-            'Same price, ${_money(p.amountMinor)}, since '
+            'Same price, ${_money(p.amountMinor, ccy)}, since '
             '${_day(p.since)}.',
             key: const Key('rec_price_same'),
             style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
@@ -433,7 +437,9 @@ class _PriceHistory extends StatelessWidget {
         const SizedBox(height: Space.xs),
         RowGroup(
           key: const Key('rec_price_history'),
-          children: [for (final p in prices.take(_shown)) _row(context, p)],
+          children: [
+            for (final p in prices.take(_shown)) _row(context, p, ccy),
+          ],
         ),
         if (rest.isNotEmpty)
           DisclosureSection(
@@ -441,14 +447,14 @@ class _PriceHistory extends StatelessWidget {
             title: 'Earlier prices',
             summary: rest.length == 1 ? '1 more' : '${rest.length} more',
             children: [
-              RowGroup(children: [for (final p in rest) _row(context, p)]),
+              RowGroup(children: [for (final p in rest) _row(context, p, ccy)]),
             ],
           ),
       ],
     );
   }
 
-  Widget _row(BuildContext context, PricePoint p) {
+  Widget _row(BuildContext context, PricePoint p, String ccy) {
     final c = context.pc;
     final change = p.changeMinor;
     final pct = p.changePct;
@@ -456,18 +462,18 @@ class _PriceHistory extends StatelessWidget {
       null => ('First seen', c.textSecondary),
       0 => ('No change', c.textSecondary),
       > 0 => (
-        'Up ${_money(change)}${pct == null ? '' : ' · ${_pct(pct)}'}',
+        'Up ${_money(change, ccy)}${pct == null ? '' : ' · ${_pct(pct)}'}',
         c.warning,
       ),
       _ => (
-        'Down ${_money(-change)}${pct == null ? '' : ' · ${_pct(-pct)}'}',
+        'Down ${_money(-change, ccy)}${pct == null ? '' : ' · ${_pct(-pct)}'}',
         c.positive,
       ),
     };
     return ListRow(
       key: Key('rec_price_${p.since.year}_${p.since.month}_${p.since.day}'),
       dense: true,
-      title: _money(p.amountMinor),
+      title: _money(p.amountMinor, ccy),
       subtitle: 'Since ${_day(p.since)}',
       trailing: Text(
         words,
@@ -476,8 +482,8 @@ class _PriceHistory extends StatelessWidget {
     );
   }
 
-  static String _money(int minor) =>
-      Money.aed(minor / 100, decimals: minor % 100 != 0);
+  static String _money(int minor, String ccy) =>
+      Money.fmt(minor / 100, ccy, decimals: minor % 100 != 0);
 
   static String _pct(double v) =>
       '${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1)}%';

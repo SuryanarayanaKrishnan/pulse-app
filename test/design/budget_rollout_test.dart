@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/capture/kv_store.dart';
+import 'package:pulse/capture/providers.dart' show kvStoreProvider;
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/theme/theme.dart';
 import 'package:pulse/core/widgets/category_icon.dart';
@@ -39,13 +41,21 @@ Widget _host(Widget child, {bool dark = false, double textScale = 1}) =>
       ),
     );
 
+// The hero reads the home currency from Riverpod since #579, as it does
+// under the app's own ProviderScope (#599).
+Widget _hero(Widget child, {bool dark = false, double textScale = 1}) =>
+    ProviderScope(
+      overrides: [kvStoreProvider.overrideWithValue(MemoryKvStore())],
+      child: _host(child, dark: dark, textScale: textScale),
+    );
+
 void main() {
   group('Budget rollout hero', () {
     testWidgets('one hero on tinted surface, pace in words and tick', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_host(BudgetSummaryCard(_overview())));
+      await tester.pumpWidget(_hero(BudgetSummaryCard(_overview())));
       expect(find.byKey(const Key('budget_hero_surface')), findsOneWidget);
       expect(find.byKey(const Key('budget_summary')), findsOneWidget);
       expect(find.text('Left to spend'), findsOneWidget);
@@ -67,7 +77,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(BudgetSummaryCard(_overview(spent: 7280)), dark: true),
+        _hero(BudgetSummaryCard(_overview(spent: 7280)), dark: true),
       );
       expect(find.text('Over budget by'), findsOneWidget);
       expect(find.text('104% spent · 45% of the month gone'), findsOneWidget);
@@ -75,7 +85,7 @@ void main() {
 
     testWidgets('no budget keeps build/import, no pace meter', (tester) async {
       await tester.pumpWidget(
-        _host(BudgetSummaryCard(_overview(planned: 0, spent: 1393))),
+        _hero(BudgetSummaryCard(_overview(planned: 0, spent: 1393))),
       );
       expect(find.text('Spent this month'), findsOneWidget);
       expect(find.byKey(const Key('budget_set_one')), findsOneWidget);
@@ -88,7 +98,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        _host(
+        _hero(
           BudgetSummaryCard(
             _overview(planned: 1234567, spent: 765432, daysLeft: 3),
           ),

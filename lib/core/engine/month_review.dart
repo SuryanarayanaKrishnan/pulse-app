@@ -83,8 +83,23 @@ class MonthReview {
     this.missed = const [],
     this.checked = 0,
     this.estimated = false,
+    this.currency = 'AED',
   });
   static const empty = MonthReview();
+
+  /// The billing currency of the cards reviewed: every figure is in it.
+  final String currency;
+
+  /// This review with its figures marked as [code].
+  MonthReview inCurrency(String code) => MonthReview(
+    cards: cards,
+    earnedMinor: earnedMinor,
+    missedMinor: missedMinor,
+    missed: missed,
+    checked: checked,
+    estimated: estimated,
+    currency: code,
+  );
 
   /// Per card, most earned first.
   final List<CardEarned> cards;

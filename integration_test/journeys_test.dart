@@ -23,6 +23,8 @@ import 'package:pulse/features/voice/voice_recognizer.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pulse/main.dart' as app;
 
+import 'journeys/qa_journey_driver.dart';
+import 'journeys/wealth_journeys.dart';
 import 'qa/qa_driver.dart';
 import 'qa/qa_fixtures.g.dart';
 import 'voice_clips.g.dart';
@@ -895,6 +897,15 @@ void main() {
         'budget planned=${plan.plannedMinor / 100} spent=${plan.spentMinor / 100}',
       );
     });
+
+    // ---- 10b. Wealth and insurance (#542 to #582) --------------------------
+    // A car, an FD, a bond, PPF, the gratuity estimate, a health policy with
+    // a paid claim, totals in rupees and back, and deleting it all. Each one
+    // removes what it added (integration_test/journeys/wealth_journeys.dart).
+    final wealth = QaJourneyDriver(qa);
+    for (final w in wealthJourneys) {
+      await journey(w.id, () => w.run(wealth));
+    }
 
     // ---- 11. Ask Pulse with the real model ---------------------------------
     await journey('ask_pulse', () async {

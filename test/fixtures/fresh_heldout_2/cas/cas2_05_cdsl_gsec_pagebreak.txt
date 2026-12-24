@@ -1,0 +1,13 @@
+CDSL
+Consolidated Account Statement (CAS)
+For the period 01-12-2026 to 31-12-2026
+
+HOLDING STATEMENT AS ON 31-12-2026
+ISIN   Security   Current Bal   Frozen Bal   Pledge Bal   Free Bal   Market Price / Face Value   Value (`)
+IN0022170529   GOI 7.26% 2033 GSEC   1,000.000   0.000   0.000   1,000.000   102.35   1,02,350.00
+Page 1 of 2
+
+ISIN   Security   Current Bal   Frozen Bal   Pledge Bal   Free Bal   Market Price / Face Value   Value (`)
+INERKS5089B2   SAMPLE CAPITAL LTD 9.75% NCD 27NV27 FV 1000   75.000   0.000   0.000   75.000   1,011.00   75,825.00
+
+Total   1,78,175.00

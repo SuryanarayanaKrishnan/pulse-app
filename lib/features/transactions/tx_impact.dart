@@ -19,6 +19,11 @@ class TxImpactLine {
 
 String _aed(double v) => Money.aed(v, decimals: v != v.roundToDouble());
 
+/// [v] in [currency], with fils or paise only when there are some; exactly
+/// [_aed] for AED.
+String _in(double v, String currency) =>
+    Money.fmt(v, currency, decimals: v != v.roundToDouble());
+
 bool _sameMonth(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month;
 
@@ -47,7 +52,10 @@ List<TxImpactLine> txImpactLines(
   BudgetOverview? budget,
   CreditCard? card,
   required DateTime now,
+  String home = 'AED',
 }) {
+  // Budget figures and your share are in the home currency [home] (#583);
+  // card figures stay in the card's billing currency (#581).
   final lines = <TxImpactLine>[];
 
   if (tx.excluded) {
@@ -64,11 +72,12 @@ List<TxImpactLine> txImpactLines(
         'Money moving between your own accounts — not spending',
       ),
     );
-  } else if (tx.currency != 'AED') {
+  } else if (!tx.inHome) {
     lines.add(
       TxImpactLine(
         TxImpactKind.excluded,
-        'In ${tx.currency}, so it is listed but not added into AED totals',
+        'In ${tx.chargedCurrency}, so it is listed but not added into $home '
+        'totals',
       ),
     );
   } else if (tx.isIncome && !tx.refund) {
@@ -82,8 +91,9 @@ List<TxImpactLine> txImpactLines(
     // Spending (a refund lowers its category instead of counting as income).
     final share = tx.spendAmount;
     final split = tx.othersShare > 0 && !tx.refund
-        ? 'Your share ${_aed(share)} counts; '
-              '${_aed(tx.othersShare)} is owed back'
+        ? 'Your share ${_in(share, home)} counts; '
+              // In the currency the payment is shown in (#635).
+              '${_in(tx.shownOthersShare, tx.shownCurrency)} is owed back'
         : null;
     final line = budget?.lines
         .where((l) => l.category.id == category.id)
@@ -91,14 +101,14 @@ List<TxImpactLine> txImpactLines(
     if (_sameMonth(tx.date, now) && line != null && line.planned > 0) {
       final left = line.planned - line.spent;
       final state = left >= 0
-          ? '${_aed(left)} left'
-          : '${_aed(-left)} over plan';
+          ? '${_in(left, home)} left'
+          : '${_in(-left, home)} over plan';
       lines.add(
         TxImpactLine(
           TxImpactKind.budget,
           '${tx.refund ? 'Refund lowers ${category.label}. ' : ''}'
-          '${category.label} this month: ${_aed(line.spent)} of '
-          '${_aed(line.planned)} planned · $state'
+          '${category.label} this month: ${_in(line.spent, home)} of '
+          '${_in(line.planned, home)} planned · $state'
           '${split == null ? '' : '\n$split'}',
         ),
       );
@@ -164,7 +174,13 @@ String? addImpactLine({
   BudgetOverview? budget,
   CreditCard? card,
   required DateTime now,
+  String home = 'AED',
+
+  /// [amount] in the card's billing currency, AED, when it differs from the
+  /// home currency figure (#633); [amount] itself when null.
+  double? cardAmount,
 }) {
+  // [amount] is in the home currency [home] (#580), like the budget.
   if (amount == null || amount <= 0) return null;
   if (income) return 'Will count as ${category.label} income';
   final parts = <String>[];
@@ -175,14 +191,14 @@ String? addImpactLine({
     final leftAfter = line.planned - line.spent - amount;
     parts.add(
       leftAfter >= 0
-          ? '${category.label}: ${_aed(leftAfter)} left this month after this'
-          : '${category.label}: ${_aed(-leftAfter)} over plan after this',
+          ? '${category.label}: ${_in(leftAfter, home)} left this month after this'
+          : '${category.label}: ${_in(-leftAfter, home)} over plan after this',
     );
   } else {
     parts.add('Counts toward ${category.label}');
   }
   if (card != null) {
-    final back = rewardFor(card, category, amount);
+    final back = rewardFor(card, category, cardAmount ?? amount);
     if (back >= 0.01) parts.add('about ${_aed(back)} back');
   }
   return parts.join(' · ');

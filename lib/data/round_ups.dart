@@ -66,23 +66,23 @@ final roundUpPrefsProvider =
       RoundUpPrefsController.new,
     );
 
-/// The card payments and refunds round-ups read: AED card payments that
-/// count as spending (not holds, own transfers or excluded lines), and AED
-/// card refunds.
+/// The card payments and refunds round-ups read: card payments that count as
+/// spending (not holds, own transfers or excluded lines), and card refunds,
+/// in the home currency (#579); a payment with no rate to it stays out.
 List<RoundUpLine> roundUpLines(
   Iterable<Transaction> txs,
   Set<String> cardIds,
 ) => [
   for (final t in txs)
     if (cardIds.contains(t.cardId) &&
-        t.currency == 'AED' &&
+        t.inHome &&
         !t.excluded &&
         !t.pendingHold &&
         !t.isOwnTransfer &&
         (!t.isIncome || t.refund))
       RoundUpLine(
         id: t.id,
-        amountMinor: (t.amount * 100).round(),
+        amountMinor: (t.homeAmount! * 100).round(),
         on: toDubaiDate(t.date),
         refund: t.isIncome,
       ),

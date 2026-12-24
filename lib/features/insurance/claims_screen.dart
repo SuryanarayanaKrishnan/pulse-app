@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/health_claims.dart';
 import '../../data/health_cover.dart';
@@ -138,10 +139,12 @@ class ClaimsScreen extends ConsumerWidget {
         ],
       ),
       body: p == null
-          ? const EmptyState(
-              icon: Icons.receipt_long_outlined,
-              title: 'Policy not found',
-              message: 'It may have been deleted.',
+          ? const SingleChildScrollView(
+              child: EmptyState(
+                icon: Icons.receipt_long_outlined,
+                title: 'Policy not found',
+                message: 'It may have been deleted.',
+              ),
             )
           : ListView(
               padding: const EdgeInsets.only(bottom: 60),
@@ -201,17 +204,74 @@ class _ClaimRow extends StatelessWidget {
       if (cl.amountPaidMinor != null)
         'paid back ${policyMoney(cl.currency, cl.amountPaidMinor!)}',
     ].join(', ');
-    return ListRow(
+    final title = cl.member.isEmpty
+        ? formatDate(cl.claimedOn)
+        : '${cl.member} · ${formatDate(cl.claimedOn)}';
+    void open() => openClaimSheet(context, policy, claim: cl);
+    return LayoutBuilder(
       key: Key('claim-row-${cl.id}'),
-      title: cl.member.isEmpty
-          ? formatDate(cl.claimedOn)
-          : '${cl.member} · ${formatDate(cl.claimedOn)}',
-      subtitle: amounts,
-      subtitleMaxLines: 3,
-      stackTrailingOnLargeText: true,
-      trailing: ClaimStatusChip(cl.status),
-      chevron: true,
-      onTap: () => openClaimSheet(context, policy, claim: cl),
+      builder: (context, box) {
+        // Beside the chip the amounts get about 60% of the row. When they
+        // would not fit three lines there (big amounts, a narrow phone),
+        // the chip moves under them instead of cutting them (#618).
+        final tp = TextPainter(
+          text: TextSpan(text: amounts, style: context.tt.bodySmall),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 3,
+        )..layout(maxWidth: box.maxWidth * 0.6);
+        final fits = !tp.didExceedMaxLines;
+        tp.dispose();
+        if (fits || context.largeText) {
+          return ListRow(
+            title: title,
+            subtitle: amounts,
+            subtitleMaxLines: 3,
+            stackTrailingOnLargeText: true,
+            trailing: ClaimStatusChip(cl.status),
+            chevron: true,
+            onTap: open,
+          );
+        }
+        final c = context.pc;
+        return Pressable(
+          onTap: open,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: context.tt.bodyLarge,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(amounts, style: context.tt.bodySmall),
+                        const SizedBox(height: Space.xs),
+                        ClaimStatusChip(cl.status),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: Space.xs),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: c.textTertiary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

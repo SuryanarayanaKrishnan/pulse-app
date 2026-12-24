@@ -39,6 +39,42 @@ enum PremiumFrequency {
       values.where((k) => k.wire == w).firstOrNull ?? yearly;
 }
 
+/// Why a policy ended (#627): from the insurer's mail, or picked by the
+/// person with "Mark as ended".
+enum PolicyEndReason {
+  surrendered,
+  cancelled,
+  lapsed;
+
+  /// The word for "Mark Acme policy as surrendered?".
+  String get word => switch (this) {
+    PolicyEndReason.surrendered => 'surrendered',
+    PolicyEndReason.cancelled => 'cancelled',
+    PolicyEndReason.lapsed => 'lapsed',
+  };
+
+  /// "Surrendered", for a choice or a detail row.
+  String get label => '${word[0].toUpperCase()}${word.substring(1)}';
+
+  static PolicyEndReason? fromWire(Object? w) =>
+      values.where((r) => r.name == w).firstOrNull;
+}
+
+/// Where an ended policy keeps its state, in [InsurancePolicy.details], so
+/// no table changes (#627).
+abstract final class PolicyEndKeys {
+  /// The day it ended, as an ISO date. Present means ended.
+  static const endedOn = 'endedOn';
+
+  /// A [PolicyEndReason] name.
+  static const endReason = 'endReason';
+
+  /// A savings plan's cash value when it ended. It leaves net worth (the
+  /// money was paid out or is gone) and comes back if the policy is marked
+  /// active again.
+  static const cashValueAtEnd = 'cashValueAtEnd';
+}
+
 class InsurancePolicy {
   const InsurancePolicy({
     required this.id,
@@ -105,6 +141,25 @@ class InsurancePolicy {
 
   /// The next date that matters: renewal, else maturity.
   CalDate? get nextDate => renewsOn ?? maturesOn;
+
+  /// True once the policy has ended (surrendered, cancelled or lapsed): no
+  /// reminders, nothing under Upcoming, left out of the totals.
+  bool get isEnded => details.containsKey(PolicyEndKeys.endedOn);
+
+  /// The day it ended, when it has and the day is readable.
+  CalDate? get endedOn {
+    final v = details[PolicyEndKeys.endedOn];
+    if (v is! String) return null;
+    try {
+      return CalDate.parse(v);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Why it ended, when it has and the reason is known.
+  PolicyEndReason? get endReason =>
+      PolicyEndReason.fromWire(details[PolicyEndKeys.endReason]);
 
   InsurancePolicy copyWith({
     PolicyKind? kind,

@@ -189,27 +189,33 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                     ),
                   ),
                 ),
+                // Shrinks rather than overflows at large text sizes (2x text
+                // with a chat open ran 12 px past the edge, #584).
                 Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (chat.lines.isNotEmpty)
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (chat.lines.isNotEmpty)
+                          IconButton(
+                            key: const Key('assistant_clear'),
+                            tooltip: 'New chat',
+                            icon: const Icon(Icons.edit_square),
+                            onPressed: _newChat,
+                          ),
                         IconButton(
-                          key: const Key('assistant_clear'),
-                          tooltip: 'New chat',
-                          icon: const Icon(Icons.edit_square),
-                          onPressed: _newChat,
+                          tooltip: 'Close',
+                          icon: const Icon(Icons.close_rounded),
+                          style: IconButton.styleFrom(
+                            backgroundColor: c.surface,
+                            side: BorderSide(color: c.border, width: 0.5),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
                         ),
-                      IconButton(
-                        tooltip: 'Close',
-                        icon: const Icon(Icons.close_rounded),
-                        style: IconButton.styleFrom(
-                          backgroundColor: c.surface,
-                          side: BorderSide(color: c.border, width: 0.5),
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],

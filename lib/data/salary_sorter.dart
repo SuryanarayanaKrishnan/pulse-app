@@ -13,6 +13,7 @@ import '../core/source/payment_source_provider.dart'
     show instalmentPlansProvider;
 import '../household/household_providers.dart' show jointDataProvider;
 import 'models.dart';
+import 'home_currency_providers.dart';
 import 'providers.dart';
 import 'recurring_providers.dart';
 
@@ -47,13 +48,14 @@ SalaryLanding? latestLanding(
 ) {
   Transaction? best;
   for (final t in txs) {
+    // In the home currency (#579); the floor stays the AED 500 it was.
     if (!t.isIncome ||
         t.refund ||
         t.excluded ||
-        t.currency != 'AED' ||
+        !t.inHome ||
         t.category.id != SpendCategory.salary.id ||
         t.id.startsWith('salary-plan-') ||
-        t.amount < 500) {
+        (t.currency == 'AED' && t.amount < 500)) {
       continue;
     }
     if (best == null || t.date.isAfter(best.date)) best = t;
@@ -70,7 +72,7 @@ SalaryLanding? latestLanding(
   if (!(today < next)) return null;
   return SalaryLanding(
     txId: best.id,
-    amountMinor: (best.amount * 100).round(),
+    amountMinor: (best.homeAmount! * 100).round(),
     on: on,
     nextPayday: next,
     key: period.key,
@@ -87,19 +89,30 @@ CalDate _sameDayNextMonth(CalDate d) {
 
 /// Saved plans by key, and the salary days the person waved away.
 class SalaryPlans {
-  const SalaryPlans({this.plans = const {}, this.dismissed = const {}});
+  const SalaryPlans({
+    this.plans = const {},
+    this.dismissed = const {},
+    this.currency,
+  });
   final Map<String, SalaryPlan> plans;
   final Set<String> dismissed;
+
+  /// The currency the saved amounts are in (the home currency when they were
+  /// saved, #631). Null for plans saved before this was kept: those are in
+  /// the home currency of the day.
+  final String? currency;
 
   Map<String, Object?> toJson() => {
     'plans': {for (final e in plans.entries) e.key: e.value.toJson()},
     'dismissed': dismissed.toList()..sort(),
+    'currency': ?currency,
   };
 
   static SalaryPlans fromJson(Object? raw) {
     if (raw is! Map) return const SalaryPlans();
-    final p = raw['plans'], d = raw['dismissed'];
+    final p = raw['plans'], d = raw['dismissed'], c = raw['currency'];
     return SalaryPlans(
+      currency: c is String && c.isNotEmpty ? c : null,
       plans: {
         if (p is Map)
           for (final e in p.entries) '${e.key}': ?SalaryPlan.fromJson(e.value),
@@ -115,6 +128,9 @@ class SalaryPlans {
 class SalaryPlansController extends AsyncNotifier<SalaryPlans> {
   @override
   Future<SalaryPlans> build() async {
+    // Read again after a home currency switch, which converts the saved
+    // plans in storage (#631).
+    ref.watch(homeCurrencyProvider);
     try {
       final raw = await ref.read(kvStoreProvider).read(salaryPlansKey);
       if (raw == null || raw.isEmpty) return const SalaryPlans();
@@ -144,13 +160,20 @@ class SalaryPlansController extends AsyncNotifier<SalaryPlans> {
     for (final k in keys.take(keys.length > 6 ? keys.length - 6 : 0)) {
       plans.remove(k);
     }
-    return _save(SalaryPlans(plans: plans, dismissed: _cur.dismissed));
+    return _save(
+      SalaryPlans(
+        plans: plans,
+        dismissed: _cur.dismissed,
+        currency: ref.read(homeCurrencyProvider).code,
+      ),
+    );
   }
 
   /// Hides the salary-day prompt for [key] (the plan stays one tap away).
   Future<void> dismiss(String key) => _save(
     SalaryPlans(
       plans: _cur.plans,
+      currency: _cur.currency,
       dismissed: ({
         ..._cur.dismissed,
         key,
@@ -192,6 +215,11 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
       .catchError((_) => null);
   final from = landing.on.addDays(-3);
   bool inWindow(CalDate d) => !(d < from) && d < landing.nextPayday;
+  // The salary and goals are in the home currency; household bill shares,
+  // Tabby instalments and card dues are kept in AED, so they are converted
+  // to match (#639). The same figures for AED.
+  final hm = ref.watch(homeMoneyProvider);
+  int home(int aedMinor) => hm.minorFrom(aedMinor, 'AED') ?? aedMinor;
 
   final bills = <DueInput>[];
   for (
@@ -208,7 +236,12 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
       bills: [
         if (joint != null)
           for (final b in joint.bills)
-            BillInput(b.id, b.name, b.dueDay, billShares(b)[joint.me] ?? 0),
+            BillInput(
+              b.id,
+              b.name,
+              b.dueDay,
+              home(billShares(b)[joint.me] ?? 0),
+            ),
       ],
     );
     for (final i in month.items) {
@@ -228,7 +261,7 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
           'tabby:${p.id}:$n',
           'Tabby · ${p.merchant} (${n + 1} of ${p.items.length})',
           it.dueOn,
-          it.amountMinor,
+          home(it.amountMinor),
         ),
       );
     }
@@ -246,7 +279,7 @@ Future<SalaryPlan> suggestPlan(Ref ref, SalaryLanding landing) async {
             'card:${c.id}',
             cardSourceName(c),
             toDubaiDate(c.dueDate),
-            (c.totalDue * 100).round(),
+            home((c.totalDue * 100).round()),
           ),
     ],
     goals: [

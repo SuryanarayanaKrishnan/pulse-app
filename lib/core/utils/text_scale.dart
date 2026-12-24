@@ -11,3 +11,8 @@ extension TextScale on BuildContext {
   /// is cut off.
   bool get largeText => textScale > 1.3;
 }
+
+/// The most a toolbar's title grows with the system text size: Flutter's
+/// AppBar clamps its title to this, so a text action beside the title
+/// ("Select") clamps to it too and the header stays in step (#695).
+const double kToolbarMaxTextScale = 1.34;

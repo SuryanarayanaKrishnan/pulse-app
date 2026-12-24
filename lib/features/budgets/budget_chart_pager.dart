@@ -11,6 +11,7 @@ import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/why_number.dart' show countsAsSpend;
@@ -91,7 +92,10 @@ class BudgetChartPager extends ConsumerWidget {
       orElse: () => BudgetChart.category,
     );
     final body = switch (current) {
-      BudgetChart.category => _CategoryDonut(o),
+      BudgetChart.category => _CategoryDonut(
+        o,
+        currency: ref.watch(homeCurrencyProvider).code,
+      ),
       BudgetChart.trend => const CategoryTrendSection(showHeader: false),
       BudgetChart.flow => const CashflowSankeySection(showHeader: false),
       BudgetChart.forecast => const CashflowSection(showHeader: false),
@@ -159,8 +163,11 @@ class BudgetChartPager extends ConsumerWidget {
 
 /// Spent by category as a donut, with the biggest ones listed beside it.
 class _CategoryDonut extends StatefulWidget {
-  const _CategoryDonut(this.o);
+  const _CategoryDonut(this.o, {this.currency = 'AED'});
   final BudgetOverview o;
+
+  /// The home currency the figures are in (#579).
+  final String currency;
   @override
   State<_CategoryDonut> createState() => _CategoryDonutState();
 }
@@ -172,6 +179,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
   Widget build(BuildContext context) {
     final c = context.pc;
     final o = widget.o;
+    String money(num v) => Money.fmt(v, widget.currency, decimals: false);
     final lines = [
       for (final l in o.lines)
         if (l.spent > 0) l,
@@ -203,7 +211,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
     final line = (sel != null && sel < top.length) ? top[sel] : null;
     final donut = Semantics(
       label:
-          'Spend by category, ${Money.aed(total, decimals: false)} in total. Tap a slice for its amount.',
+          'Spend by category, ${money(total)} in total. Tap a slice for its amount.',
       child: DonutChart(
         key: const Key('category_donut'),
         slices: slices,
@@ -226,7 +234,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  Money.aed(shown?.value ?? total, decimals: false),
+                  money(shown?.value ?? total),
                   style: PulseTheme.amount(c.textPrimary),
                 ),
               ),
@@ -246,6 +254,7 @@ class _CategoryDonutState extends State<_CategoryDonut> {
       children: [
         for (var i = 0; i < slices.length; i++)
           _LegendRow(
+            currency: widget.currency,
             key: ValueKey('donut_row_$i'),
             slice: slices[i],
             total: total,
@@ -295,7 +304,9 @@ class _LegendRow extends StatelessWidget {
     required this.dim,
     required this.onTap,
     this.planned,
+    this.currency = 'AED',
   });
+  final String currency;
   final ChartSlice slice;
   final double total;
   final bool selected;
@@ -341,7 +352,7 @@ class _LegendRow extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        Money.aed(slice.value, decimals: false),
+                        Money.fmt(slice.value, currency, decimals: false),
                         maxLines: 1,
                         style: PulseTheme.amount(c.textPrimary, size: 14),
                       ),
@@ -380,6 +391,7 @@ class _SpendPace extends ConsumerWidget {
     final c = context.pc;
     final txs = ref.watch(transactionsProvider).value;
     if (txs == null) return const SizedBox(height: 120);
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final today = AppClock.now();
     final pace = spendPace(
       [
@@ -405,8 +417,8 @@ class _SpendPace extends ConsumerWidget {
         : diff.abs() < 1
         ? 'Level with last month by day ${pace.days}.'
         : diff > 0
-        ? '${Money.aed(diff, decimals: false)} more than last month by day ${pace.days}.'
-        : '${Money.aed(-diff, decimals: false)} less than last month by day ${pace.days}.';
+        ? '${Money.fmt(diff, ccy, decimals: false)} more than last month by day ${pace.days}.'
+        : '${Money.fmt(-diff, ccy, decimals: false)} less than last month by day ${pace.days}.';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
       child: Column(
@@ -420,6 +432,7 @@ class _SpendPace extends ConsumerWidget {
           const SizedBox(height: Space.md),
           InspectLineChart(
             key: const Key('pace_chart'),
+            format: (v) => Money.fmt(v, ccy, decimals: false),
             labels: [
               for (var d = 1; d <= pace.days; d++)
                 (d == 1 || d % 5 == 0 || d == pace.days) ? '$d' : '',
@@ -455,6 +468,7 @@ class FlexVsFixedChart extends ConsumerWidget {
     final c = context.pc;
     final plan = ref.watch(budgetPlanProvider).value;
     if (plan == null || plan.rows.isEmpty) return const SizedBox.shrink();
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final colors = {
       BudgetGroup.fixed: c.seriesAt(0),
       BudgetGroup.flexible: c.seriesAt(1),
@@ -504,7 +518,7 @@ class FlexVsFixedChart extends ConsumerWidget {
                     ),
                     Flexible(
                       child: Text(
-                        '${Money.aed(spent(g) / 100, decimals: false)} of ${Money.aed(planned(g) / 100, decimals: false)}',
+                        '${Money.fmt(spent(g) / 100, ccy, decimals: false)} of ${Money.fmt(planned(g) / 100, ccy, decimals: false)}',
                         textAlign: TextAlign.end,
                         style: context.tt.bodySmall!.copyWith(
                           color: c.textSecondary,

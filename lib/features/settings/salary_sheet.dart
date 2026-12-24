@@ -4,14 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/utils/money.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 
 /// One line for Settings: "AED 15,000 on the 25th", "AED 1,200 a week",
-/// with the employer after a dot when there is one.
-String salarySummary(ManualSalary s) {
-  final amount = Money.aed(
+/// with the employer after a dot when there is one. The salary you typed is
+/// in your home currency [currency] (#579, #583).
+String salarySummary(ManualSalary s, {String currency = 'AED'}) {
+  final amount = Money.fmt(
     s.amountMinor / 100,
+    currency,
     decimals: s.amountMinor % 100 != 0,
   );
   final day = s.day;
@@ -100,6 +103,7 @@ class _SalarySheetState extends ConsumerState<SalarySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final ok = _amt != null && _dayNum != null;
     final monthly = _frequency == PayFrequency.monthly;
     final amt = _amt;
@@ -132,7 +136,7 @@ class _SalarySheetState extends ConsumerState<SalarySheet> {
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
               hintText: monthly ? 'Monthly salary' : 'Pay each payday',
-              prefixIcon: const CurrencyPrefix('AED'),
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() {}),
@@ -140,7 +144,7 @@ class _SalarySheetState extends ConsumerState<SalarySheet> {
           if (!monthly && amt != null) ...[
             const SizedBox(height: Space.xs),
             Text(
-              'About ${Money.aed(ManualSalary(amountMinor: (amt * 100).round(), day: 1, frequency: _frequency).monthlyMinor / 100, decimals: false)} a month',
+              'About ${Money.fmt(ManualSalary(amountMinor: (amt * 100).round(), day: 1, frequency: _frequency).monthlyMinor / 100, ccy, decimals: false)} a month',
               key: const Key('salary_monthly_equiv'),
               style: context.tt.bodySmall,
             ),

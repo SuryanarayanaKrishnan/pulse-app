@@ -1,0 +1,6 @@
+{
+ "mood_preference": "calm",
+ "appearance": "dark",
+ "setup.voice_done": "true",
+ "upsell.dismissed": "[\"card_x\"]"
+}

@@ -82,11 +82,12 @@ class _CapRow extends StatelessWidget {
     final m = status.worst!;
     final hit = m.level == CapLevel.hit;
     final spend = m.remainingSpendAed;
+    // In the card's billing currency (rupees for an Indian card).
+    String money(double v) => Money.fmt(v, m.currency, decimals: false);
     final line = hit
-        ? '${Money.aed(m.earnedAed, decimals: false)} of '
-              '${Money.aed(m.capAed, decimals: false)} cashback used. Cap reached.'
-        : '${Money.aed(m.remainingAed, decimals: false)} cashback left'
-              '${spend == null ? '' : ', about ${Money.aed(spend, decimals: false)} more spend'}.';
+        ? '${money(m.earnedAed)} of ${money(m.capAed)} cashback used. Cap reached.'
+        : '${money(m.remainingAed)} cashback left'
+              '${spend == null ? '' : ', about ${money(spend)} more spend'}.';
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.sm),
       child: Pressable(

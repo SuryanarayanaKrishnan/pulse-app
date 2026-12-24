@@ -18,7 +18,9 @@ import 'claims_providers.dart';
 import 'claims_screen.dart';
 import 'health_details.dart';
 import 'insurance_providers.dart';
+import 'policy_end_sheet.dart';
 import 'policy_sheet.dart';
+import 'premium_link_card.dart';
 
 /// Opens a policy's details.
 Future<void> openPolicy(BuildContext context, String policyId) =>
@@ -145,6 +147,11 @@ class PolicyDetailScreen extends ConsumerWidget {
     if (context.mounted) Navigator.of(context).maybePop();
   }
 
+  Future<void> _reopen(WidgetRef ref, InsurancePolicy p) async {
+    await ref.read(insuranceServiceProvider).reopenPolicy(p.id);
+    invalidateInsurance(ref);
+  }
+
   Future<void> _addToVault(
     BuildContext context,
     WidgetRef ref,
@@ -209,10 +216,12 @@ class PolicyDetailScreen extends ConsumerWidget {
       body: p == null
           ? (async.isLoading
                 ? const SkeletonList(rows: 3)
-                : const EmptyState(
-                    icon: Icons.shield_outlined,
-                    title: 'Policy not found',
-                    message: 'It may have been deleted.',
+                : const SingleChildScrollView(
+                    child: EmptyState(
+                      icon: Icons.shield_outlined,
+                      title: 'Policy not found',
+                      message: 'It may have been deleted.',
+                    ),
                   ))
           : ListView(
               padding: const EdgeInsets.only(bottom: 60),
@@ -230,6 +239,9 @@ class PolicyDetailScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
+                // The premium: next due, paid so far, "Is this your
+                // premium?" and saving for it monthly (#552).
+                PremiumLinkCard(policyId: p.id),
                 ..._health(context, p),
                 _Claims(policy: p),
                 if (p.filePaths.isNotEmpty) ...[
@@ -264,6 +276,23 @@ class PolicyDetailScreen extends ConsumerWidget {
                             ? null
                             : () => _addToVault(context, ref, p),
                       ),
+                      const SizedBox(height: Space.md),
+                      if (p.isEnded)
+                        PrimaryButton(
+                          key: const Key('policy-reopen'),
+                          label: 'Mark as active again',
+                          icon: Icons.restart_alt_rounded,
+                          secondary: true,
+                          onPressed: () => _reopen(ref, p),
+                        )
+                      else
+                        PrimaryButton(
+                          key: const Key('policy-end'),
+                          label: 'Mark as ended',
+                          icon: Icons.do_not_disturb_on_outlined,
+                          secondary: true,
+                          onPressed: () => showEndPolicySheet(context, p),
+                        ),
                       const SizedBox(height: Space.md),
                       PrimaryButton(
                         key: const Key('policy-delete'),
@@ -318,7 +347,19 @@ class PolicyDetailScreen extends ConsumerWidget {
       ),
     );
     final money = p.currency;
+    final ended = p.endedOn;
+    final keptValue = p.details[PolicyEndKeys.cashValueAtEnd];
     return [
+      if (p.isEnded)
+        row(
+          'Status',
+          [
+            'Ended',
+            if (p.endReason case final r?) r.word,
+            if (ended != null) formatDate(ended),
+          ].join(', '),
+          key: const Key('policy-status-ended'),
+        ),
       row('Type', p.kind.label),
       row('Insurer', p.insurer),
       if (p.planName.isNotEmpty) row('Plan', p.planName),
@@ -357,6 +398,8 @@ class PolicyDetailScreen extends ConsumerWidget {
       if (p.maturesOn != null) row('Matures', formatDate(p.maturesOn!)),
       if (p.kind.canHoldValue && p.cashValueMinor != null)
         row('Cash value', policyMoney(money, p.cashValueMinor!)),
+      if (p.isEnded && p.kind.canHoldValue && keptValue is num)
+        row('Cash value when it ended', policyMoney(money, keptValue.toInt())),
       if (p.nominee.isNotEmpty) row('Nominee', p.nominee),
     ];
   }
@@ -409,18 +452,30 @@ class _Countdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final due = policyReminderDate(policy);
+    final ended = policy.isEnded;
+    final due = ended ? null : policyReminderDate(policy);
     final maturity = policyDateIsMaturity(policy);
     final status = due == null ? null : dueStatus(due, today);
     final days = due?.daysSince(today);
-    final big = days == null
+    final endedOn = policy.endedOn;
+    final big = ended
+        ? 'Ended'
+        : days == null
         ? 'No date'
         : days < 0
         ? '${-days} ${-days == 1 ? 'day' : 'days'} late'
         : days == 0
         ? 'Today'
         : '$days ${days == 1 ? 'day' : 'days'}';
-    final caption = due == null
+    final caption = ended
+        ? [
+            if (policy.endReason case final r?)
+              '${r.label}${endedOn == null ? '' : ' on ${formatDate(endedOn)}'}'
+            else if (endedOn != null)
+              'On ${formatDate(endedOn)}',
+            'No more reminders',
+          ].join('. ')
+        : due == null
         ? ''
         : days! < 0
         ? '${maturity ? 'Matured' : 'Renewal was due'} on ${formatDate(due)}'
@@ -446,7 +501,9 @@ class _Countdown extends StatelessWidget {
                   big,
                   key: const Key('policy-countdown'),
                   style: context.tt.headlineMedium!.copyWith(
-                    color: status == null || status == DueStatus.upcoming
+                    color: ended
+                        ? c.textTertiary
+                        : status == null || status == DueStatus.upcoming
                         ? null
                         : statusColor(context, status),
                   ),

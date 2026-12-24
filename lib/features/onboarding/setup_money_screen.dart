@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/currency/home_currency.dart';
 import '../../core/engine/dates.dart';
+import '../../core/engine/prices.dart' show bundledPriceBook;
 import '../../core/engine/pay_cycle.dart';
 import '../../core/engine/recurring_plan.dart' show RecChoice;
 import '../../core/engine/subscriptions.dart' show SubItem;
@@ -14,11 +16,13 @@ import '../../core/utils/money.dart';
 import '../../core/utils/app_clock.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart' show recurringChoicesProvider;
 import '../../data/repository.dart';
 import '../../data/setup_prefill.dart';
 import '../recurring/recurring_screen.dart' show cadenceLabel;
+import '../settings/home_currency_picker.dart';
 import '../settings/pay_cycle_sheet.dart' show ordinalDay;
 
 /// Setup's first step: the three answers that make "left to spend" right on
@@ -45,6 +49,11 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
   CalDate? _lastPaid;
   bool _busy = false;
 
+  /// The home currency picked on this screen (#578): what the amounts below
+  /// are typed in and what totals show in. Saved with the rest.
+  late HomeCurrency _currency;
+  bool _currencyTouched = false;
+
   /// True when Pulse already knows a bank balance (an account was added or
   /// filled from Gmail): the balance question is not asked again.
   bool _hasBank = false;
@@ -70,6 +79,15 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
   @override
   void initState() {
     super.initState();
+    _currency = ref.read(homeCurrencyProvider);
+    // A phone that never picked starts on the suggestion (India time: INR);
+    // one that did keeps its pick.
+    ref.read(storedHomeCurrencyProvider.future).then((stored) {
+      if (!mounted || _currencyTouched) return;
+      setState(
+        () => _currency = stored ?? ref.read(homeCurrencySuggestionProvider),
+      );
+    }, onError: (_) {});
     ref.read(manualSalaryProvider.future).then((s) {
       if (!mounted || s == null || _salary.text.isNotEmpty) return;
       // The question is monthly: pay that lands weekly shows as a month.
@@ -122,9 +140,14 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
   void _useFound() {
     final f = _found;
     if (f == null) return;
+    // The salary found is in AED; typed amounts are in the home currency.
+    final book = ref.read(priceBookProvider).value ?? bundledPriceBook();
+    final minor =
+        HomeMoney(_currency, book).minorFrom(f.amountMinor, 'AED') ??
+        f.amountMinor;
     setState(() {
       _foundRight = true;
-      _salary.text = _plain(f.amountMinor);
+      _salary.text = _plain(minor);
       _lastPaid = f.lastPaid;
     });
   }
@@ -143,6 +166,23 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     setState(() => _busy = true);
     final repo = ref.read(repositoryProvider);
     try {
+      // A switch with budgets or goals already made (back on this step after
+      // the budget one) converts them after one confirm, never relabels
+      // them (#631). Cancel keeps the person here with nothing saved.
+      if (_currency != ref.read(homeCurrencyProvider)) {
+        final switched = await confirmHomeCurrencyChange(
+          context,
+          ref,
+          _currency,
+          askWhenNothingToConvert: false,
+        );
+        if (!switched) {
+          if (mounted) setState(() => _busy = false);
+          return;
+        }
+      } else {
+        await applyHomeCurrency(ref, _currency);
+      }
       final salaryMinor = (_amount(_salary)! * 100).round();
       final saved = _saved;
       // The day it last came in is the payday the budget month starts on.
@@ -199,6 +239,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
         'account:${pot.first.id}',
         name: pot.first.name,
         value: aed,
+        currency: _currency.code,
       );
     } else {
       await repo.addBankAccount(
@@ -206,6 +247,8 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
         name: 'Cash',
         kind: BankAccountKind.cash,
         balance: aed,
+        // Typed in the home currency; the pot is kept in it (#632).
+        currency: _currency.code,
       );
     }
   }
@@ -254,15 +297,19 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                     'Your salary and payday',
                     style: context.tt.displayMedium,
                   ),
+                  // Which currency the answers are in, and totals show in
+                  // (#578). It takes the subtitle's place, so the questions
+                  // stay where they were on a small phone.
                   const SizedBox(height: Space.sm),
-                  Text(
-                    'Three answers and ${Env.appName} knows what you can '
-                    'spend from today.',
-                    style: context.tt.bodyLarge!.copyWith(
-                      color: c.textSecondary,
-                    ),
+                  HomeCurrencyChoice(
+                    key: const Key('setup-money-currency'),
+                    value: _currency,
+                    onChanged: (v) => setState(() {
+                      _currencyTouched = true;
+                      _currency = v;
+                    }),
                   ),
-                  const SizedBox(height: Space.xl),
+                  const SizedBox(height: Space.lg),
                   if (asking) ...[
                     _FoundSalaryCard(
                       found: _found!,
@@ -290,9 +337,12 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                         decimal: true,
                       ),
                       textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'After deductions, as it lands',
-                        prefixIcon: CurrencyPrefix('AED'),
+                        // Wraps at large text rather than "After
+                        // deduction..." (#695).
+                        hintMaxLines: 3,
+                        prefixIcon: CurrencyPrefix(_currency.symbol),
                         prefixIconConstraints: kCurrencyPrefixConstraints,
                       ),
                       onChanged: (_) => setState(() {}),
@@ -308,9 +358,10 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                         decimal: true,
                       ),
                       textInputAction: TextInputAction.done,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Roughly is fine',
-                        prefixIcon: CurrencyPrefix('AED'),
+                        hintMaxLines: 3,
+                        prefixIcon: CurrencyPrefix(_currency.symbol),
                         prefixIconConstraints: kCurrencyPrefixConstraints,
                       ),
                       onChanged: (_) => setState(() {}),
@@ -359,6 +410,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                   if (_subs.isNotEmpty) ...[
                     const SizedBox(height: Space.xl),
                     _FoundSubscriptions(
+                      currency: ref.watch(homeCurrencyProvider).code,
                       subs: _subs,
                       keep: _keep,
                       onChanged: (key, v) => setState(() => _keep[key] = v),
@@ -469,8 +521,13 @@ class _FoundSubscriptions extends StatelessWidget {
     required this.subs,
     required this.keep,
     required this.onChanged,
+    this.currency = 'AED',
   });
   final List<SubItem> subs;
+
+  /// The currency the amounts are in: the stored home currency the
+  /// subscriptions were worked out in (#583).
+  final String currency;
   final Map<String, bool> keep;
   final void Function(String key, bool keep) onChanged;
 
@@ -502,7 +559,7 @@ class _FoundSubscriptions extends StatelessWidget {
                       children: [
                         Text(i.merchant, style: context.tt.bodyLarge),
                         Text(
-                          '${Money.aed(i.amountMinor / 100)} '
+                          '${Money.fmt(i.amountMinor / 100, currency)} '
                           '${cadenceLabel(i.cadence).toLowerCase()} · next '
                           '${fmt.format(DateTime(i.nextOn.year, i.nextOn.month, i.nextOn.day))}'
                           '${(keep[i.key] ?? true) ? '' : ' · removed'}',

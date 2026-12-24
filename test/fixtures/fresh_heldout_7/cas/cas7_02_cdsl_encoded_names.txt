@@ -1,0 +1,22 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+STATEMENT PERIOD : 01-11-2026 TO 30-11-2026
+
+NAME : REVATHI VARKEY
+BO ID : 1208439089263455        DP : COASTAL BROKING LTD
+
+HOLDING STATEMENT AS ON 30-11-2026
+
+ISIN          SECURITY                                                   CURR. BAL     FREE BAL   PLEDGE BAL   RATE (RS)       VALUE (RS)
+INE761Y01126  KONKAN AGRO FOODS LIMITED - EQ                                92.000       92.000        0.000     2,547.68      2,34,386.56
+IN002026X263  364 DAY T-BILL 18JUN2027                                     100.000      100.000        0.000        96.62         9,662.00
+IN0020590462  GOI 7.18% 2033 GS                                            300.000      300.000        0.000       100.62        30,186.00
+INF611W01C26  COASTAL NIFTY 50 ETF                                         195.000      195.000        0.000       254.82        49,689.90
+INE816Q07642  VARADA HOUSING 10.10% SEC NCD 2027 FV 1 LAKH                   2.000        2.000        0.000   1,00,315.00      2,00,630.00
+IN0020543859  2.50%GOLDBONDS2031SR-VI                                       20.000       20.000        0.000    12,510.00      2,50,200.00
+INE577Y01969  MALABAR CERAMICS LTD - EQ                                    196.000      196.000        0.000     2,487.22      4,87,495.12
+INE848S01792  NARMADA HOTELS LIMITED - EQ                                  391.000      391.000        0.000       629.10      2,45,978.10
+INE918J07401  SHREE NIDHI FIN SR-B 9.35% NCD MAT 26/08/2028 FV RS 1000     120.000      120.000        0.000     1,005.10      1,20,612.00
+PORTFOLIO VALUE                                                                                                       16,28,839.68
+
+RATE: closing price on the last trading day of the period. Bonds and government securities are valued at the last traded price where available.

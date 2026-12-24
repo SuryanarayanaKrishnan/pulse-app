@@ -69,93 +69,100 @@ class WalletCardFace extends StatelessWidget {
               if (!compact)
                 Padding(
                   padding: EdgeInsets.all(pad),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: context.tt.titleSmall!.copyWith(color: fg),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (contactless)
-                            Icon(
-                              Icons.contactless_outlined,
-                              size: 18,
-                              color: fg.withValues(alpha: 0.6),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: Space.md),
-                      if (chip)
-                        Container(
-                          width: 34,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(5),
-                            color: Colors.white.withValues(alpha: 0.22),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              width: 0.6,
-                            ),
-                          ),
-                        ),
-                      if (figure != null)
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            figure!,
-                            style: PulseTheme.amount(
-                              fg,
-                              size: 24,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      const Spacer(),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (subtitle != null)
-                                  Text(
-                                    subtitle!,
-                                    style: context.tt.bodySmall!.copyWith(
-                                      color: fg.withValues(alpha: 0.72),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                if (number != null) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    number!,
-                                    style: PulseTheme.amount(fg, size: 15),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          if (mark != null)
-                            Text(
-                              mark!,
-                              style: context.tt.labelMedium!.copyWith(
-                                color: fg.withValues(alpha: 0.85),
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5,
+                  // Large text on a small phone: the face keeps the card's
+                  // shape and its contents scale down to fit, rather than
+                  // overflowing the card (#620).
+                  child: _FitFace(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                style: context.tt.titleSmall!.copyWith(
+                                  color: fg,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                        ],
-                      ),
-                    ],
+                            if (contactless)
+                              Icon(
+                                Icons.contactless_outlined,
+                                size: 18,
+                                color: fg.withValues(alpha: 0.6),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: Space.md),
+                        if (chip)
+                          Container(
+                            width: 34,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              color: Colors.white.withValues(alpha: 0.22),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                width: 0.6,
+                              ),
+                            ),
+                          ),
+                        if (figure != null)
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              figure!,
+                              style: PulseTheme.amount(
+                                fg,
+                                size: 24,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        const Spacer(),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (subtitle != null)
+                                    Text(
+                                      subtitle!,
+                                      style: context.tt.bodySmall!.copyWith(
+                                        color: fg.withValues(alpha: 0.72),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  if (number != null) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      number!,
+                                      style: PulseTheme.amount(fg, size: 15),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            if (mark != null)
+                              Text(
+                                mark!,
+                                style: context.tt.labelMedium!.copyWith(
+                                  color: fg.withValues(alpha: 0.85),
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -164,6 +171,30 @@ class WalletCardFace extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lays [child] out at the full size it is given (so a Spacer still pushes
+/// the bottom row down), or at its natural height when that is taller, then
+/// scales it down to fit. Nothing changes when it already fits.
+class _FitFace extends StatelessWidget {
+  const _FitFace({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: box.maxWidth,
+          maxWidth: box.maxWidth,
+          minHeight: box.maxHeight,
+        ),
+        child: IntrinsicHeight(child: child),
+      ),
+    ),
+  );
 }
 
 /// A credit card as it looks in the real world: detailed art from the
@@ -256,7 +287,10 @@ class AccountCardVisual extends StatelessWidget {
         : account.kind.label.toUpperCase(),
     chip: false,
     contactless: false,
-    figure: showBalance ? Money.aed(account.balance, decimals: false) : null,
+    // In the account's own currency (#632).
+    figure: showBalance
+        ? Money.fmt(account.balance, account.currency, decimals: false)
+        : null,
     compact: compact,
     elevated: elevated,
   );

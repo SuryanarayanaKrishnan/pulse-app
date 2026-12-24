@@ -7,7 +7,9 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
-import '../goals/goal_widgets.dart' show aedMinor;
+import '../goals/goal_widgets.dart' show homeMinor;
+import '../../data/home_currency_providers.dart';
+import '../../core/utils/money.dart';
 
 /// A category the money can come from: what it has planned right now.
 class MoveSource {
@@ -28,7 +30,8 @@ class MoveSource {
 
 /// Opens Move money. [scope] says whose budget it is: Mine, or the Joint
 /// limits. [to] pre-selects the receiving category, [suggestMinor] the amount
-/// (the overspend being covered). Shows an Undo bar when done.
+/// (the overspend being covered). [currency] is the one the amounts are
+/// kept in (the home currency unless given). Shows an Undo bar when done.
 Future<void> showMoveMoney(
   BuildContext context,
   WidgetRef ref, {
@@ -39,9 +42,11 @@ Future<void> showMoveMoney(
   String? to,
   int? suggestMinor,
   VoidCallback? onChanged,
+  String? currency,
 }) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final svc = ref.read(budgetPlanServiceProvider);
+  final ccy = currency ?? ref.read(homeCurrencyProvider).code;
   final move = await showPulseSheet<BudgetMove>(
     context,
     builder: (_) => MoveMoneySheet(
@@ -51,6 +56,7 @@ Future<void> showMoveMoney(
       targets: targets,
       to: to,
       suggestMinor: suggestMinor,
+      currency: currency,
     ),
   );
   if (move == null) return;
@@ -61,7 +67,7 @@ Future<void> showMoveMoney(
       // An action would keep it up for good (and queue every later
       // note behind it): let it go like any other.
       persist: false,
-      content: Text('Moved ${aedMinor(move.amountMinor)}'),
+      content: Text('Moved ${homeMinor(move.amountMinor, ccy)}'),
       action: SnackBarAction(
         label: 'Undo',
         onPressed: () async {
@@ -82,7 +88,13 @@ class MoveMoneySheet extends ConsumerStatefulWidget {
     required this.targets,
     this.to,
     this.suggestMinor,
+    this.currency,
   });
+
+  /// The currency the amounts are kept in: the home currency for your own
+  /// budget, AED for the household's joint limits (shared between phones,
+  /// #639).
+  final String? currency;
   final DateTime month;
   final MoveScope scope;
   final List<MoveSource> sources;
@@ -239,6 +251,7 @@ class _MoveState extends ConsumerState<MoveMoneySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final ccy = widget.currency ?? ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final src = _source;
     final ready = _from != null && _to != null && _minor != null;
@@ -259,9 +272,9 @@ class _MoveState extends ConsumerState<MoveMoneySheet> {
             key: const Key('move_amount'),
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Amount',
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: CurrencyPrefix(Money.symbolFor(ccy)),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
             onChanged: (_) => setState(() => _error = null),
@@ -269,7 +282,7 @@ class _MoveState extends ConsumerState<MoveMoneySheet> {
           if (src != null) ...[
             const SizedBox(height: Space.sm),
             Text(
-              '${src.category.label} has ${aedMinor(src.plannedMinor)} planned, ${aedMinor(src.spareMinor < 0 ? 0 : src.spareMinor)} unspent.',
+              '${src.category.label} has ${homeMinor(src.plannedMinor, ccy)} planned, ${homeMinor(src.spareMinor < 0 ? 0 : src.spareMinor, ccy)} unspent.',
               style: context.tt.bodySmall,
             ),
           ],

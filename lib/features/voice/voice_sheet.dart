@@ -14,6 +14,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/card_util.dart' show rankCardsFor;
+import '../../data/home_currency_providers.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart' show cashAccountKey;
@@ -22,6 +23,8 @@ import '../categories/category_picker.dart';
 import '../demo/demo_mode.dart' show DemoAction, demoTakesOver;
 import '../transactions/paid_with.dart'
     show cardLabel, cashbackLine, pickPaidWith;
+import '../transactions/payment_currency.dart'
+    show convertPaid, isTypedCurrency;
 import '../transactions/tx_detail_sheet.dart';
 import '../../capture/providers.dart' show kvStoreProvider;
 import '../splits/auto_settle.dart' show autoSettleServiceProvider;
@@ -164,6 +167,8 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       return;
     }
     final memory = ref.read(merchantMemoryProvider);
+    // An amount said with no currency is in the home currency (#580).
+    final home = ref.read(homeCurrencyProvider).code;
     VoiceDraft read(String t) => parseVoiceEntry(
       t,
       knownPeople: _people,
@@ -178,6 +183,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           ),
       ],
       spoken: true,
+      homeCurrency: home,
       // What they chose for this place, else what it was filed under last.
       rememberedCategory: (m) =>
           memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
@@ -207,6 +213,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
           ),
       ],
       spoken: true,
+      homeCurrency: home,
       rememberedCategory: (m) =>
           memory.lookup(m)?.category ?? _pastCategory[voiceMerchantKey(m)],
     );
@@ -402,14 +409,23 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     final nav = Navigator.of(context);
     final root = rootNavigatorKey.currentContext ?? context;
     nav.maybePop();
+    // AED and INR fill the form as said, on the switch (#633). Another
+    // currency ("20 dollars"), or a split said in the other of the two
+    // (splits are kept in the home currency), is kept in the note for a
+    // look, and the amount is typed in the home currency.
+    final asSaid =
+        d != null &&
+        isTypedCurrency(d.currency) &&
+        !(d.isSplit && d.currency != d.homeCurrency);
     showPulseSheet<void>(
       root,
       builder: (_) => AddManualTxSheet(
-        initialAmount: d?.currency == 'AED' ? d?.amount : null,
+        initialAmount: asSaid ? d.amount : null,
+        initialCurrency: asSaid ? d.currency : null,
         initialMerchant: d?.merchant,
         initialCategory: SpendCategory.byId(d?.categoryId),
         initialNote: [
-          if (d != null && d.currency != 'AED' && d.amount != null)
+          if (d != null && !asSaid && d.amount != null)
             '${d.currency} ${Money.number(d.amount!, decimals: true)}',
           if (d?.note != null) d!.note!,
         ].join(' · '),
@@ -441,6 +457,13 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
       ),
       _Stage.askCard => _AskCard(
         draft: _draft!,
+        // Cards bill in AED: cashback is on the AED charge (#633).
+        aedAmount: convertPaid(
+          _draft!.amount ?? 0,
+          _draft!.currency,
+          'AED',
+          ref.watch(homeMoneyProvider).book,
+        ),
         cards: _orderedCards(_draft!),
         onPick: (id) => unawaited(_save(_draft!, accountId: id)),
       ),
@@ -610,8 +633,12 @@ class _AskCard extends StatelessWidget {
     required this.draft,
     required this.cards,
     required this.onPick,
+    this.aedAmount,
   });
   final VoiceDraft draft;
+
+  /// [VoiceDraft.amount] in AED, for the cashback lines; null with no rate.
+  final double? aedAmount;
   final List<CreditCard> cards;
 
   /// Chosen account id; null is cash.
@@ -635,7 +662,8 @@ class _AskCard extends StatelessWidget {
         ),
         const SizedBox(height: Space.sm),
         Text(
-          '${Money.aed(amt)} · ${draft.merchant ?? cat.label}',
+          // As said: "₹500.00", "AED 50.00" (#633).
+          '${Money.fmt(amt, draft.currency)} · ${draft.merchant ?? cat.label}',
           textAlign: TextAlign.center,
           style: context.tt.titleMedium,
         ),
@@ -654,7 +682,11 @@ class _AskCard extends StatelessWidget {
             key: Key('voice_card_${card.id}'),
             gradient: card.gradient,
             title: cardLabel(card),
-            subtitle: cashbackLine(card, cat, amt) ?? 'No cashback on this',
+            subtitle:
+                (aedAmount == null
+                    ? null
+                    : cashbackLine(card, cat, aedAmount!)) ??
+                'No cashback on this',
             best: i == 0,
             onTap: () => onPick(card.id),
           ),
@@ -965,13 +997,16 @@ class _Check extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
-    final foreign = draft.amount != null && draft.currency != 'AED';
+    final foreign =
+        draft.amount != null && draft.currency != draft.homeCurrency;
     return Column(
       key: const Key('voice_check'),
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          foreign ? 'Check the AED amount' : 'I did not catch the amount',
+          foreign
+              ? 'Check the ${draft.homeCurrency} amount'
+              : 'I did not catch the amount',
           style: context.tt.headlineSmall,
           textAlign: TextAlign.center,
         ),

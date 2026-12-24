@@ -1,0 +1,41 @@
+NSDL
+National Securities Depository Limited
+Consolidated Account Statement
+CAS ID : NX4158213
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+DEMO INVESTOR A
+FLAT 12, SAMPLE TOWERS, PUNE 411001
+PAN : XXXXX0985X
+
+Summary of value of holdings as on 30-Nov-2026
+NSDL Demat Account   13,23,415.23
+Mutual Fund Folios   6,47,740.07
+
+NSDL Demat Account
+DP Name : SAMPLE BROKING LIMITED  DP ID : IN305021  Client ID : 77474448
+
+Equities (E)
+ISIN  Stock Symbol  Company Name  Face Value  No. of Shares  Market Price (Rs.)  Value (Rs.)
+INE776E01001  AURORA  AURORA TEXTILES LIMITED  1.00  293  476.17  1,39,517.81
+INE164G01302  BLUEWA  BLUEWAVE PHARMA LTD  1.00  20  3,355.55  67,111.00
+INE024A01004  CRESTL  CRESTLINE AUTO COMPONENTS LTD  1.00  277  1,296.01  3,58,994.77
+INE126D01712  DELTA   DELTA SOFTWARE LIMITED  1.00  185  3,006.09  5,56,126.65
+
+Corporate Bonds
+ISIN  Bond Name  Coupon Rate (%)  Maturity Date  Face Value (Rs.)  No. of Bonds  Market Price (Rs.)  Value (Rs.)
+INE857J07E70  SHRIRAM ALPHA FINANCE LTD 9.25% NCD 2028  9.25  15-Mar-2028  1,000.00  50  1,012.50  50,625.00
+INE417C07T65  KESTREL HOUSING FINANCE LTD 8.80% NCD 2029  8.80  30-Sep-2029  1,000.00  20  998.75  19,975.00
+INE931J07W37  MERIDIAN CAPITAL LTD 10.10% NCD 2027  10.10  18-Jun-2027  1,000.00  100  1,004.20  1,00,420.00
+
+Government Securities
+ISIN  Security Name  Face Value (Rs.)  Quantity  Market Price (Rs.)  Value (Rs.)
+IN0020230119  GOI 7.18% 2033  100.00  300  102.15  30,645.00
+
+Mutual Fund Folios (F)
+ISIN  Scheme Name  Folio No.  No. of Units  NAV (Rs.)  Value (Rs.)
+INF939C01644  Northstar Flexi Cap Fund - Direct Growth  Folio 48748996/29  869.708  434.2300  3,77,653.30
+INF044A01845  Lotus Liquid Fund - Direct Plan Growth  Folio 34119697/79  474.014  178.8400  84,772.66
+INF380B01387  Pinecrest Nifty 50 Index Fund - Direct Growth  Folio 75992205/67  593.613  312.1800  1,85,314.11
+
+Notes: Market prices are as on the last trading day of the month.

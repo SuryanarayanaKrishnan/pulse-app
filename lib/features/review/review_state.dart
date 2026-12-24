@@ -17,6 +17,7 @@ import '../../data/capture_health_providers.dart';
 import '../../data/models.dart';
 import '../../core/engine/recurring_plan.dart' show RecChoice;
 import '../../core/engine/subscriptions.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/recurring_providers.dart';
 import '../recurring/subscriptions_list.dart' show flagText;
@@ -91,7 +92,9 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         id: 'ai:${c.id}',
         kind: ReviewKind.other,
         txIds: [c.txId],
-        amount: byId[c.txId]!.amount,
+        // In the currency the payment is shown in (#635).
+        amount: byId[c.txId]!.shownAmount,
+        currency: byId[c.txId]!.shownCurrency,
         confidence: 0.5,
         date: byId[c.txId]!.date,
         title: '${c.merchant}: AI moved it to ${c.toLabel}',
@@ -108,7 +111,8 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
         id: 'dup:${pairKey(p[0], p[1])}',
         kind: ReviewKind.duplicate,
         txIds: p,
-        amount: byId[p[0]]!.amount,
+        amount: byId[p[0]]!.shownAmount,
+        currency: byId[p[0]]!.shownCurrency,
         date: byId[p[0]]!.date,
       ),
     for (final i in radar.items)
@@ -117,11 +121,12 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
           id: 'sub:${i.key}',
           kind: ReviewKind.other,
           amount: i.amountMinor / 100,
+          currency: ref.read(homeCurrencyProvider).code,
           confidence: 0.4,
           date: _at(i.candidate?.lastOn ?? i.series!.lastChargeOn),
           title: i.merchant,
           merchant: i.merchant,
-          subtitle: flagText(i),
+          subtitle: flagText(i, ref.read(homeCurrencyProvider).code),
           acceptLabel: 'Keep, remind me',
           rejectLabel: 'Not a subscription',
           onAccept: () => decide(i, RecChoice.confirmed),
@@ -134,7 +139,8 @@ final reviewInboxProvider = FutureProvider<List<ReviewItem>>((ref) async {
           id: 'tx:${t.id}',
           kind: t.isOwnTransfer ? ReviewKind.transfer : ReviewKind.category,
           txIds: [t.id],
-          amount: t.amount,
+          amount: t.shownAmount,
+          currency: t.shownCurrency,
           confidence: t.confidence,
           date: t.date,
         ),
@@ -316,7 +322,8 @@ final statementReviewItemsProvider = FutureProvider<List<ReviewItem>>((
           id: 'stmt:extra:$id',
           kind: ReviewKind.other,
           txIds: [id],
-          amount: tx.amount,
+          amount: tx.shownAmount,
+          currency: tx.shownCurrency,
           confidence: 0.6,
           date: tx.date,
           title: 'Not on your $bank statement',

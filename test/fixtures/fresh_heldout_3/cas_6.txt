@@ -1,0 +1,21 @@
+NSDL
+Consolidated Account Statement
+Statement for the period from 16-Nov-2026 to 15-Dec-2026
+DEMO INVESTOR F
+
+NSDL Demat Account
+DP Name : DEMO CAPITAL LTD  DP ID : IN300524  Client ID : 38603784
+Equities (E)
+ISIN  Stock Symbol  Company Name  Face Value  No. of Shares  Market Price (Rs.)  Value (Rs.)
+INE690B01232  AURORA  AURORA TEXTILES LIMITED  1.00  37  2,826.61  1,04,584.57
+INE329K01857  BLUEWA  BLUEWAVE PHARMA LTD  1.00  77  3,157.65  2,43,139.05
+
+Corporate Bonds
+ISIN  Bond Name  Coupon Rate (%)  Maturity Date  Face Value (Rs.)  No. of Bonds  Market Price (Rs.)  Value (Rs.)
+INE903B07D24  INDIGO RAILWAY FINANCE CORPORATION LTD 7.45% NCD 2031  7.45  12-Nov-2031  1,00,000.00  2  1,02,180.00  2,04,360.00
+INE805J07R60  SAFFRON POWER GRID LTD 7.90% NCD 2030  7.90  28-Feb-2030  1,00,000.00  5  1,00,450.00  5,02,250.00
+
+Mutual Fund Folios (F)
+ISIN  Scheme Name  Folio No.  No. of Units  NAV (Rs.)  Value (Rs.)
+INF278B01748  Northstar Flexi Cap Fund - Direct Growth  Folio 30172161/69  212.378  870.5200  1,84,879.30
+INF066C01968  Lotus Liquid Fund - Direct Plan Growth  Folio 68972044/46  322.507  688.6200  2,22,084.77

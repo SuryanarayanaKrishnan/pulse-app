@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -201,6 +202,21 @@ class VaultScreen extends ConsumerWidget {
                             full: true,
                             builder: (_) => EntrySheet(initial: e),
                           ),
+                        ),
+                      // The vault says where the papers are; the policies
+                      // themselves, with renewals and claims, live in the
+                      // insurance tracker (#556).
+                      if (type == VaultType.insurance)
+                        ListRow(
+                          key: const Key('vault_insurance_tracker'),
+                          leading: IconWell(
+                            Icons.health_and_safety_outlined,
+                            color: c.accent,
+                          ),
+                          title: 'Your policies',
+                          subtitle: 'Renewals and claims',
+                          chevron: true,
+                          onTap: () => context.push(Routes.insurance),
                         ),
                     ],
                   ),

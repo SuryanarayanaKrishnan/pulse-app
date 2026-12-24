@@ -39,6 +39,7 @@ class ReviewItem {
     required this.kind,
     this.txIds = const [],
     this.amount = 0,
+    this.currency = 'AED',
     this.confidence = 1,
     required this.date,
     this.title,
@@ -59,6 +60,10 @@ class ReviewItem {
   /// kept when the pair is merged.
   final List<String> txIds;
   final double amount;
+
+  /// The currency [amount] is in: a payment's own, or the home currency for
+  /// a subscription (#583).
+  final String currency;
   final double confidence;
   final DateTime date;
 

@@ -1,0 +1,36 @@
+NSDL CONSOLIDATED ACCOUNT STATEMENT
+For the period: 01-Oct-2026 to 31-Oct-2026
+CAS ID: NSDL269904198
+
+VARUN MENON
+PAN: XXXXX5307X
+
+Summary of Value of Holdings as on 31-Oct-2026
+| Asset Class | Value (₹) | % |
+| Equities | 44,45,908.45 | 95 |
+| Mutual Funds | 1,93,216.56 | 5 |
+| Corporate Bonds | 0.00 | 0 |
+| Government Securities | 0.00 | 0 |
+| Total | 46,39,125.01 | 100 |
+
+NSDL Demat Account | HDFC BANK LIMITED | DP ID: IN300214 | Client ID: 05240614
+
+Equity Shares
+| ISIN | Symbol | Company Name | Face Value (₹) | Shares | Market Price (₹) | Value (₹) |
+| INE633Y01317 | MARUTI | MARUTI SUZUKI INDIA LIMITED | 5.00 | 56 | 8,458.65 | 4,73,684.40 |
+| INE172P017E3 | RELIANCE | RELIANCE INDUSTRIES LIMITED | 10.00 | 73 | 1,465.75 | 1,06,999.75 |
+| INE831J01565 | TITAN | TITAN COMPANY LIMITED | 1.00 | 279 | 4,387.10 | 12,24,000.90 |
+| INE653M013Q7 | COALINDIA | COAL INDIA LIMITED | 10.00 | 8 | 2,936.65 | 23,493.20 |
+| INE520F01588 | TCS | TATA CONSULTANCY SERVICES LIMITED | 1.00 | 214 | 3,299.60 | 7,06,114.40 |
+| INE897U01027 | SBIN | STATE BANK OF INDIA | 1.00 | 274 | 6,976.70 | 19,11,615.80 |
+| | | Sub Total | | | | 44,45,908.45 |
+
+Mutual Fund Folios
+| ISIN | Scheme Name | Units | NAV (₹) | Value (₹) |
+| INF109K01258 | ICICI Prudential Corporate Bond Fund - Direct Plan - Growth | 2104.554 | 30.2100 | 63,578.58 |
+| INF846K01FS7 | Axis Treasury Advantage Fund - Direct Growth | 15.882 | 3154.2000 | 50,095.00 |
+| INF247L01NE0 | Parag Parikh Flexi Cap Fund - Direct Plan - Growth | 845.123 | 94.1200 | 79,542.98 |
+
+You do not hold any corporate bonds, government securities or sovereign gold bonds in your demat accounts.
+
+This is a computer generated statement.

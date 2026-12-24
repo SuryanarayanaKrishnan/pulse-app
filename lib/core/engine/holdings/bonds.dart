@@ -20,9 +20,11 @@ import 'dart:math' as math;
 import '../dates.dart';
 import 'holding_meta.dart';
 
-/// How far back a schedule goes when the bond has neither an issue nor a
-/// purchase date.
-const _maxYearsBack = 40;
+/// Where a schedule starts when the bond has neither an issue nor a purchase
+/// date and no `from` date is given (#609). A fixed date rather than a
+/// number of years before maturity, so a bond maturing in 2110 still lists
+/// every coupon from today on.
+const _noStartFloor = CalDate(1970, 1, 1);
 
 int _daysInMonth(int y, int m) => DateTime.utc(y, m + 1, 0).day;
 
@@ -58,9 +60,30 @@ int days30360(CalDate a, CalDate b) {
 
 /// Every coupon date after the start (issue date, else purchase date) up to
 /// and including maturity, oldest first. Empty for a zero-coupon bond.
-List<CalDate> couponDates(BondMeta m) {
+///
+/// With [from], only the dates on or after it, generated forward from the
+/// coupon period [from] falls in, so the work does not depend on how far
+/// away maturity is (#609).
+List<CalDate> couponDates(BondMeta m, {CalDate? from}) {
   if (_stepMonths(m) == 0) return const [];
-  final floor = _start(m) ?? CalDate(m.maturesOn.year - _maxYearsBack, 1, 1);
+  final start = _start(m);
+  if (from != null) {
+    if (from > m.maturesOn) return const [];
+    // Periods back from maturity of the first coupon on or after [from].
+    final (_, next) = _periodOf(m, from)!;
+    var k = 0;
+    while (_periodsBack(m, k) > next) {
+      k++;
+    }
+    final out = <CalDate>[];
+    for (; k >= 0; k--) {
+      final d = _periodsBack(m, k);
+      if (start != null && d <= start) continue;
+      out.add(d);
+    }
+    return out;
+  }
+  final floor = start ?? _noStartFloor;
   final out = <CalDate>[];
   for (var k = 0; ; k++) {
     final d = _periodsBack(m, k);
@@ -121,7 +144,7 @@ double _couponShare(BondMeta m, CalDate date) {
 /// The next coupon on or after [on] (a coupon paid today counts), or null
 /// for a zero-coupon bond or after the last coupon.
 CalDate? nextCoupon(BondMeta m, CalDate on) {
-  for (final d in couponDates(m)) {
+  for (final d in couponDates(m, from: on)) {
     if (d >= on) return d;
   }
   return null;
@@ -152,7 +175,7 @@ int accruedInterestMinor(BondMeta m, CalDate on) =>
 /// value paid back at maturity is not income). 0 for a zero-coupon bond.
 int incomeToMaturityMinor(BondMeta m, CalDate on) {
   var sum = 0;
-  for (final d in couponDates(m)) {
+  for (final d in couponDates(m, from: on)) {
     if (d > on) sum += couponOnMinor(m, d);
   }
   return sum;
@@ -176,11 +199,16 @@ double? yieldToMaturity(BondMeta m, CalDate on) {
   final coupon = m.couponsPerYear > 0
       ? face * m.couponRateBps / 10000 / m.couponsPerYear
       : 0.0;
-  final dirty = price + coupon * _accruedShare(m, settle);
+  // Bought on a coupon date, that coupon goes to the seller and the buyer
+  // pays no accrued interest (the value of a holding on its coupon day
+  // still counts the coupon due that day). Counting it made a bond bought
+  // at par on a coupon date yield less than its coupon.
+  final onCouponDay = _periodOf(m, settle)?.$2 == settle;
+  final dirty = price + (onCouponDay ? 0 : coupon * _accruedShare(m, settle));
   final periodDays = 360 / f;
   final flows = <(double, double)>[]; // (periods from settlement, amount)
   if (coupon > 0) {
-    for (final d in couponDates(m)) {
+    for (final d in couponDates(m, from: settle)) {
       if (d <= settle) continue;
       flows.add((
         days30360(settle, d) / periodDays,

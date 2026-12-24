@@ -22,6 +22,7 @@ import '../statements/statement_actions.dart'
 import '../transactions/tx_detail_sheet.dart';
 import 'found_cards.dart';
 import 'found_missed_tile.dart';
+import '../../data/home_currency_providers.dart';
 
 /// "Everything found": the first look at what Pulse read from the history
 /// the person brought in (Gmail, a statement, a sheet). The last 30 days by
@@ -163,12 +164,13 @@ class _Body extends ConsumerWidget {
 }
 
 /// Count, spend, provenance and the reassurance line.
-class _Summary extends StatelessWidget {
+class _Summary extends ConsumerWidget {
   const _Summary(this.view);
   final FoundView view;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     final m = view.model;
     final pct = (m.categorisedShare * 100).round();
@@ -187,7 +189,7 @@ class _Summary extends StatelessWidget {
           ),
           const SizedBox(height: Space.xs),
           Text(
-            '${Money.aed(m.spendMinor / 100, decimals: false)} spent · '
+            '${Money.fmt(m.spendMinor / 100, ccy, decimals: false)} spent · '
             '$pct% sorted into categories',
             style: context.tt.bodyMedium!.copyWith(color: c.textSecondary),
           ),
@@ -283,12 +285,13 @@ class SourceChip extends StatelessWidget {
 }
 
 /// "Where you spent most": the top three merchants.
-class _TopMerchants extends StatelessWidget {
+class _TopMerchants extends ConsumerWidget {
   const _TopMerchants(this.top);
   final List<TopMerchant> top;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     return Column(
       key: const Key('found-top'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -320,7 +323,11 @@ class _TopMerchants extends StatelessWidget {
                         subtitle: _share(top[i]),
                         stackTrailingOnLargeText: true,
                         trailing: Text(
-                          Money.aed(top[i].totalMinor / 100, decimals: false),
+                          Money.fmt(
+                            top[i].totalMinor / 100,
+                            ccy,
+                            decimals: false,
+                          ),
                           style: PulseTheme.amount(context.pc.textPrimary),
                         ),
                       ),
@@ -358,12 +365,13 @@ String _share(TopMerchant t) {
   return '$n · $pct% of spend';
 }
 
-class _TopTile extends StatelessWidget {
+class _TopTile extends ConsumerWidget {
   const _TopTile(this.t);
   final TopMerchant t;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     return SurfaceCard(
       key: Key('top-${t.merchant}'),
@@ -388,7 +396,7 @@ class _TopTile extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              Money.aed(t.totalMinor / 100, decimals: false),
+              Money.fmt(t.totalMinor / 100, ccy, decimals: false),
               style: PulseTheme.amount(c.textPrimary, size: 16),
             ),
           ),
@@ -406,13 +414,14 @@ class _TopTile extends StatelessWidget {
 }
 
 /// One week: label and total, category counts, then its payments.
-class _WeekSection extends StatelessWidget {
+class _WeekSection extends ConsumerWidget {
   const _WeekSection(this.week, this.view);
   final FoundWeek week;
   final FoundView view;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ccy = ref.watch(homeCurrencyProvider).code;
     final c = context.pc;
     return Column(
       key: Key('week-${week.weekStart.toIso()}'),
@@ -440,7 +449,7 @@ class _WeekSection extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    Money.aed(week.spendMinor / 100, decimals: false),
+                    Money.fmt(week.spendMinor / 100, ccy, decimals: false),
                     key: Key('week-total-${week.weekStart.toIso()}'),
                     style: PulseTheme.amount(c.textPrimary),
                   ),

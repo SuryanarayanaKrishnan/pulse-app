@@ -13,22 +13,28 @@ String _day(DateTime d) {
 double _aed(int minor) => minor / 100;
 
 /// The month's budget, every column the Budget screen shows, one row per
-/// category. Amounts are numbers (AED), so a sheet can total them.
-SheetTable budgetTable(BudgetPlanView plan, List<SpendCategory> cats) {
+/// category. Amounts are numbers in the home [currency] (#579), named in
+/// each heading, so a sheet can total them.
+SheetTable budgetTable(
+  BudgetPlanView plan,
+  List<SpendCategory> cats, {
+  String currency = 'AED',
+}) {
   String name(String id) => cats
       .firstWhere((c) => c.id == id, orElse: () => SpendCategory(id, id))
       .label;
+  final c = currency;
   final rows = <List<Cell>>[
     [
       'Category',
-      'Monthly budget (AED)',
-      'Spent this month (AED)',
-      'Remaining (AED)',
+      'Monthly budget ($c)',
+      'Spent this month ($c)',
+      'Remaining ($c)',
       'Group',
-      'Carried in (AED)',
+      'Carried in ($c)',
       'Rolls over',
-      'Moved in/out (AED)',
-      'Yearly or cycle cost (AED)',
+      'Moved in/out ($c)',
+      'Yearly or cycle cost ($c)',
       'Cycle (months)',
       'Month',
     ],
@@ -52,18 +58,24 @@ SheetTable budgetTable(BudgetPlanView plan, List<SpendCategory> cats) {
 
 /// Every payment, newest first, with every field the app keeps. Amount is
 /// always positive; Type says Expense or Income, as an imported ledger expects.
+/// Amounts are in the home [currency] (#579) where a rate exists.
 ///
 /// Account is named by [sources], the one resolver the screens use (#512);
 /// without it, the label captured with each payment.
-SheetTable transactionsTable(List<Transaction> txs, {SourceBook? sources}) {
+SheetTable transactionsTable(
+  List<Transaction> txs, {
+  SourceBook? sources,
+  String currency = 'AED',
+}) {
   final book = sources ?? SourceBook();
   final sorted = [...txs]..sort((a, b) => b.date.compareTo(a.date));
+  final inAed = currency == 'AED';
   return SheetTable('Transactions', [
     [
       'Date',
       'Description',
       'Category',
-      'Amount (AED)',
+      'Amount ($currency)',
       'Type',
       'Account',
       'Source',
@@ -77,7 +89,7 @@ SheetTable transactionsTable(List<Transaction> txs, {SourceBook? sources}) {
         _day(t.date),
         t.merchant,
         t.category.label,
-        t.amount,
+        inAed ? t.amount : (t.homeAmount ?? t.amount),
         t.isIncome ? 'Income' : 'Expense',
         book.ofTx(t).label,
         t.source.label,
@@ -98,13 +110,22 @@ class SpreadsheetExport {
     List<SpendCategory> cats,
     List<Transaction> txs, {
     SourceBook? sources,
+    String currency = 'AED',
   }) => buildXlsx([
-    if (plan != null) budgetTable(plan, cats),
-    transactionsTable(txs, sources: sources),
+    if (plan != null) budgetTable(plan, cats, currency: currency),
+    transactionsTable(txs, sources: sources, currency: currency),
   ]);
 
-  static String budgetCsv(BudgetPlanView plan, List<SpendCategory> cats) =>
-      buildCsv(budgetTable(plan, cats).rows);
-  static String transactionsCsv(List<Transaction> txs, {SourceBook? sources}) =>
-      buildCsv(transactionsTable(txs, sources: sources).rows);
+  static String budgetCsv(
+    BudgetPlanView plan,
+    List<SpendCategory> cats, {
+    String currency = 'AED',
+  }) => buildCsv(budgetTable(plan, cats, currency: currency).rows);
+  static String transactionsCsv(
+    List<Transaction> txs, {
+    SourceBook? sources,
+    String currency = 'AED',
+  }) => buildCsv(
+    transactionsTable(txs, sources: sources, currency: currency).rows,
+  );
 }

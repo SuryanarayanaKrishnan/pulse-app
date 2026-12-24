@@ -1,6 +1,7 @@
 import '../core/engine/cap_tracker.dart';
 import '../core/engine/dates.dart';
 import '../core/engine/pay_cycle.dart';
+import '../core/utils/money.dart';
 import 'models.dart';
 import 'splits_util.dart';
 
@@ -37,9 +38,10 @@ Evidence evidenceOf(Transaction t) => switch (t.source) {
 
 /// A payment that counts toward Spent (same rule the Budget uses): money out
 /// (or a refund, which takes it back off), not hidden, not a move between
-/// your own accounts, an expense category.
+/// your own accounts, an expense category, and in the home currency or
+/// convertible to it (#579).
 bool countsAsSpend(Transaction t) =>
-    t.currency == 'AED' &&
+    t.inHome &&
     (!t.isIncome || t.refund) &&
     !t.excluded &&
     !t.isOwnTransfer &&
@@ -50,7 +52,7 @@ class WhyLine {
   const WhyLine(this.tx, this.amount, {this.overCap = false});
   final Transaction tx;
 
-  /// What this payment adds to the figure (AED).
+  /// What this payment adds to the figure, in [WhyBreakdown.unit].
   final double amount;
 
   /// A cap working only: the cap was already full when this one came, so it
@@ -155,6 +157,8 @@ WhyBreakdown whySpent(
   return WhyBreakdown(
     title: categoryLabel ?? 'Spent this month',
     total: total,
+    // The home currency (#579): every line's spendAmount is in it.
+    unit: all.isEmpty ? 'AED' : all.first.homeCurrency,
     lines: _newestFirst(lines),
     note:
         'Card and account payments this month, not your own transfers or '
@@ -170,7 +174,10 @@ WhyBreakdown whyCap(List<Transaction> all, CardCapStatus card, CapMeter m) {
   final rate = m.rate;
   final picked = <Transaction>[];
   for (final t in all) {
-    if (!cards.contains(t.cardId) || !countsAsSpend(t)) continue;
+    // Card caps count in the card's own billing currency (AED), whatever the
+    // home currency is (#581).
+    if (!cards.contains(t.cardId) || t.currency != 'AED' || !countsAsSpend(t))
+      continue;
     final d = toDubaiDate(t.date);
     if (d < card.cycleStart || d > card.cycleEnd) continue;
     if (!m.isTotal && !m.categories.contains(_slug(t.category.id))) continue;
@@ -265,10 +272,16 @@ class WhyTree {
     this.prices = const [],
     this.pricesLive = true,
     this.estimate = false,
+    this.unit = 'AED',
   });
   final String title;
   final double total;
   final List<WhySection> sections;
+
+  /// The currency every figure in the tree is in: the home currency for net
+  /// worth and cash flow (#583), the card's or account's own (AED) for card,
+  /// account and split figures.
+  final String unit;
 
   /// Titles of sections that are taken off.
   final Set<String> negative;
@@ -328,6 +341,8 @@ WhyTree whyNetWorth(List<Asset> assets, NetWorth nw) {
         'phone.',
     prices: nw.prices,
     pricesLive: nw.pricesLive,
+    // Holdings and the total are in the home currency (#582, #583).
+    unit: nw.currency,
   );
 }
 
@@ -360,6 +375,7 @@ WhyTree whyCashFlow({
   required double cashNow,
   required double committed,
   required double projectedEnd,
+  String unit = 'AED',
 }) {
   final dueSum = dues.fold(0.0, (a, r) => a + r.amount);
   final bills = committed - dueSum;
@@ -377,6 +393,8 @@ WhyTree whyCashFlow({
     title: 'Expected at month end',
     total: projectedEnd,
     estimate: true,
+    // Every row in the home currency (#583); the caller converts card dues.
+    unit: unit,
     sections: [
       WhySection('Cash today', accounts),
       WhySection('Still to go out', goingOut),
@@ -397,16 +415,30 @@ WhyTree whyCashFlow({
 }
 
 /// Who owes whom, group by group: your balance in each split group.
-WhyTree whySplits(List<SplitGroup> groups) {
+///
+/// Groups keep their own currency (#632). With [toHome] and [unit] (the
+/// home currency) each balance is converted to it, and a group kept in
+/// another currency says what it is there; a group with no rate is left
+/// out. Without them every balance is taken as it is, in AED.
+WhyTree whySplits(
+  List<SplitGroup> groups, {
+  ToHome? toHome,
+  String unit = 'AED',
+}) {
   final owed = <WhyRow>[], owe = <WhyRow>[];
   for (final g in groups) {
-    final v = groupBalances(g)['me'] ?? 0;
-    if (v.abs() < 0.005) continue;
+    final raw = groupBalances(g)['me'] ?? 0;
+    if (raw.abs() < 0.005) continue;
+    final v = toHome == null ? raw : toHome(raw, g.currency);
+    if (v == null) continue;
     final n = g.expenses.length;
+    final own = toHome != null && g.currency != unit
+        ? ' · ${Money.fmt(raw.abs(), g.currency)} in the group'
+        : '';
     final row = WhyRow(
       g.name,
       v.abs(),
-      subtitle: '$n expense${n == 1 ? '' : 's'}',
+      subtitle: '$n expense${n == 1 ? '' : 's'}$own',
     );
     (v > 0 ? owed : owe).add(row);
   }
@@ -423,6 +455,7 @@ WhyTree whySplits(List<SplitGroup> groups) {
       if (owe.isNotEmpty) WhySection('You owe', owe),
     ],
     negative: const {'You owe'},
+    unit: unit,
     note:
         'Your balance in each group: what you paid for others, less your '
         'share, after confirmed settlements.',
@@ -459,13 +492,35 @@ WhyTree whyCardDues(List<CreditCard> cards) {
 }
 
 /// What makes up "Total balance": each bank account.
-WhyTree whyAccountBalance(List<BankAccount> accounts) {
-  final rows = [for (final a in accounts) WhyRow(a.label, a.balance)]
-    ..sort((a, b) => b.amount.compareTo(a.amount));
+///
+/// Accounts keep their own currency (#632). With [toHome] and [unit] (the
+/// home currency) each balance is converted to it, and an account in
+/// another currency says what it holds there; one with no rate is left out.
+WhyTree whyAccountBalance(
+  List<BankAccount> accounts, {
+  ToHome? toHome,
+  String unit = 'AED',
+}) {
+  final rows = <WhyRow>[];
+  for (final a in accounts) {
+    final v = toHome == null ? a.balance : toHome(a.balance, a.currency);
+    if (v == null) continue;
+    rows.add(
+      WhyRow(
+        a.label,
+        v,
+        subtitle: toHome != null && a.currency != unit
+            ? Money.fmt(a.balance, a.currency)
+            : null,
+      ),
+    );
+  }
+  rows.sort((a, b) => b.amount.compareTo(a.amount));
   return WhyTree(
     title: 'Total balance',
-    total: accounts.fold(0.0, (a, k) => a + k.balance),
+    total: rows.fold(0.0, (a, r) => a + r.amount),
     sections: [WhySection('By account', rows)],
+    unit: unit,
     note: 'The latest balance of each account, from bank texts and emails.',
   );
 }

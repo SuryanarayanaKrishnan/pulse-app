@@ -230,6 +230,8 @@ void main() {
     expect(rig.reminders.scheduled.keys.toSet(), ids.toSet());
     expect(rig.reminders.scheduled[ids[0]]!.$3, isNot(before));
     expect(rig.reminders.scheduled[ids[0]]!.$3, DateTime(2027, 1, 16, 9));
+    // The premium card on the page reloads after the save.
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('deletes a policy after a confirm', (tester) async {

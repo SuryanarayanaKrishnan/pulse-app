@@ -1,0 +1,63 @@
+                         NSDL Consolidated Account Statement
+                                CAS ID : NC16469251
+            Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+KAVYA SIDDIQUI
+FLAT 599, LAKE VISTA
+JVC
+DUBAI
+PAN : XXXXX1181E
+
+Mobile: +91 XXXXXX9565   Email: kavya****@gmail.com
+
+YOUR CONSOLIDATED PORTFOLIO VALUE
+` 26,73,840.80
+
+Summary of value of holdings of the investor as on 30-Nov-2026
+
+Account Type          Account Details                                    No. of ISINs / Schemes     Value in `
+NSDL Demat Account    HDFC BANK LIMITED DP ID:IN301549 Client ID:19129885   8                          25,69,864.31
+Mutual Fund Folios    2 Folios                                            2                          1,03,976.49
+
+NSDL Demat Account
+HDFC BANK LIMITED   DP ID:IN301549   Client ID:64032624
+
+Equities (E)
+ISIN          Stock Symbol  Company Name                       Face Value  No. of Shares   Market Price in `      Value in `
+INE120C01HB7  NILGIRITEX    NILGIRI TEXTILES LIMITED                10.00            300            2,071.19     6,21,357.00
+INE495W01FO8  PALARLEATH    PALAR LEATHER LIMITED                   10.00             93              214.37       19,936.41
+INE364E01QY0  SABARMATID    SABARMATI DYES LIMITED                  10.00            380            3,652.42    13,87,919.60
+INE677G01O83  BRAHMAPUTR    BRAHMAPUTRA POWER LIMITED               10.00             30              564.36       16,930.80
+                                                                                                   Sub Total    20,46,143.81
+
+Corporate Bonds (C)
+ISIN          Company Name                                         Coupon Rate  Maturity Date  Face Value per bond in `  No. of Bonds  Market Price per bond in `      Value in `
+INE390P07IQ1  SHRIVARDHAN FINANCE LIMITED SR-IV 9.10% SECURED NCD         9.10    18-Apr-2029                  1,000.00            75                    1,004.20       75,315.00
+INE263A073A1  NORTHGATE HOUSING FINANCE LIMITED 8.35% 2031                8.35    21-Jul-2031               1,00,000.00             3                 1,01,245.50     3,03,736.50
+                                                                                                                                                        Sub Total     3,79,051.50
+
+Government Securities (G)
+ISIN          Security Name                  Coupon Rate  Maturity Date  Face Value  No. of Units  Market Price      Value in `
+IN0020237163  7.18% GOVT. STOCK 2033                7.18    14-Aug-2033      100.00           500        101.85       50,925.00
+
+Sovereign Gold Bonds (SGB)
+ISIN          Security                       Interest Rate  Maturity Date  No. of Units (grams)  Market Price per gram      Value in `
+IN0020211382  SGB 2.50% 2028 SERIES III              2.50%    26-Sep-2028                    12               7,812.00       93,744.00
+
+Mutual Fund Folios (F)
+ISIN          Scheme Name                                                 Folio No.     No. of Units    NAV in `  Current Value in `
+INF819Q01XZ9  NORTHERN STAR CORPORATE BOND FUND - DIRECT PLAN - GROWTH    71393677          1523.421     38.4512           58,577.37
+INF210A01LX5  TRIVENI FLEXI CAP FUND - DIRECT GROWTH                      18139898           402.118    112.9000           45,399.12
+
+Transactions for the period from 01-Nov-2026 to 30-Nov-2026
+
+Date         ISIN          Security                                            Transaction                     Quantity
+07-Nov-2026  INE390P07IQ1  SHRIVARDHAN FINANCE LIMITED SR-IV 9.10% SECURED NCD By Market Purchase                    25
+19-Nov-2026  INE120C01HB7  NILGIRI TEXTILES LIMITED                            To Market Sale                        10
+
+Notes:
+1. The statement is based on information received from NSDL, CDSL and the Mutual Fund RTAs (CAMS, KFintech).
+2. Market value of securities is based on the closing price on the last trading day of the period.
+3. In case of any discrepancy please contact your Depository Participant within 30 days.
+NSDL Database Management Limited | 4th Floor, Trade World, Kamala Mills Compound, Lower Parel, Mumbai 400 013
+Toll free: 1800 1020 990 | CIN U72900MH2007PLC279187

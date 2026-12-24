@@ -17,6 +17,7 @@ import 'insurance_models.dart';
 import 'local/attachments.dart';
 import 'local/ids.dart';
 import 'local/insurance_store.dart';
+import 'local/reminder_ledger.dart';
 import 'local/reminders.dart';
 import 'vault_service.dart';
 
@@ -53,25 +54,46 @@ class PolicyUpcoming {
 class InsuranceSummary {
   const InsuranceSummary({
     required this.count,
+    this.ended = 0,
     this.nextPolicy,
     this.nextDate,
     this.yearlyPremiumAedMinor = 0,
     this.mixedCurrencies = false,
     this.unconverted = 0,
-  });
+    this.currency = 'AED',
+    int? yearlyPremiumMinor,
+    this.otherCurrencies = const [],
+  }) : yearlyPremiumMinor = yearlyPremiumMinor ?? yearlyPremiumAedMinor;
+
+  /// Policies still running. Ended ones are counted in [ended] only.
   final int count;
+
+  /// Policies that have ended (#627): kept for their papers and claims.
+  final int ended;
   final InsurancePolicy? nextPolicy;
   final CalDate? nextDate;
 
   /// Yearly premiums you pay yourself, in AED fils. Employer cover is left out.
   final int yearlyPremiumAedMinor;
 
-  /// True when some premiums were converted from INR.
+  /// The home currency the summary totals in ("AED" or "INR", #621).
+  final String currency;
+
+  /// Yearly premiums you pay yourself, in [currency] minor units.
+  final int yearlyPremiumMinor;
+
+  /// True when some premiums were converted from another currency.
   final bool mixedCurrencies;
+
+  /// The currencies converted into [currency], sorted ("AED", "INR").
+  final List<String> otherCurrencies;
 
   /// Premiums left out because no exchange rate was known.
   final int unconverted;
 }
+
+/// The [ReminderLedger] group policies are kept under.
+const policyLedgerGroup = 'policy';
 
 /// Days before the renewal (or maturity) that a reminder fires.
 const policyReminderDays = [30, 7, 1];
@@ -117,6 +139,7 @@ CalDate? nextPremiumDate(InsurancePolicy p, CalDate today) {
   final start = p.startOn, step = premiumStepMonths(p.premiumFrequency);
   if (start == null || step == null) return null;
   if (p.employerProvided || p.premiumMinor == null) return null;
+  if (p.isEnded) return null;
   CalDate next;
   if (start >= today) {
     next = start;
@@ -167,14 +190,17 @@ class InsuranceService {
     required this.store,
     Reminders? reminders,
     AttachmentStorage? storage,
+    ReminderLedger? ledger,
     DateTime Function()? clock,
   }) : reminders = reminders ?? const NoopReminders(),
        storage = storage ?? MemoryAttachmentStorage(),
+       ledger = ledger ?? MemoryReminderLedger(),
        _clock = clock ?? AppClock.now;
 
   final InsuranceStore store;
   final Reminders reminders;
   final AttachmentStorage storage;
+  final ReminderLedger ledger;
   final DateTime Function() _clock;
 
   CalDate get today => toDubaiDate(_clock());
@@ -238,30 +264,81 @@ class InsuranceService {
 
   /// Deletes the policy, its claims, its reminders and its files. Health
   /// top-ups that sit on it are kept and unlinked, unless [deleteTopUps].
+  ///
+  /// Killed anywhere, nothing is left half done (#601): the delete is marked
+  /// first, the reminders are cancelled before the rows go, the unlinking
+  /// and the delete land in one transaction, and the next app start
+  /// finishes a marked delete ([rescheduleAll]).
   Future<void> deletePolicy(String id, {bool deleteTopUps = false}) async {
     final all = await store.policies();
-    final p = all.where((x) => x.id == id).firstOrNull;
-    for (final t in topUpsOf(id, all)) {
-      if (deleteTopUps) {
-        await deletePolicy(t.id);
-      } else {
-        await store.savePolicy(
-          t.copyWith(details: HealthCover.of(t).unlinked().writeTo(t.details)),
-        );
-      }
+    final gone = _deleteSet(id, all, deleteTopUps);
+    for (final g in gone) {
+      await ledger.mark(policyLedgerGroup, g, LedgerMark.deleting);
     }
-    await store.deletePolicy(id);
-    for (final n in reminderIds(id)) {
-      await reminders.cancel(n);
+    for (final g in gone) {
+      await _cancel(g);
     }
-    if (p != null) await storage.delete(p.filePaths);
+    await _deleteRows(gone);
+    for (final g in gone) {
+      await ledger.drop(policyLedgerGroup, g);
+    }
   }
 
-  Future<void> _schedule(InsurancePolicy p) async {
+  /// [id] and, with [withTopUps], every top-up resting on it (and on those).
+  static List<String> _deleteSet(
+    String id,
+    List<InsurancePolicy> all,
+    bool withTopUps,
+  ) {
+    final out = <String>[id];
+    if (!withTopUps) return out;
+    for (var i = 0; i < out.length; i++) {
+      for (final t in topUpsOf(out[i], all)) {
+        if (!out.contains(t.id)) out.add(t.id);
+      }
+    }
+    return out;
+  }
+
+  /// Unlinks the top-ups left behind and deletes [ids] with their claims in
+  /// one transaction, then deletes their files.
+  Future<void> _deleteRows(List<String> ids) async {
+    final files = <String>[];
+    await store.transaction(() async {
+      final all = await store.policies();
+      final byId = {for (final p in all) p.id: p};
+      for (final id in ids) {
+        for (final t in topUpsOf(id, all)) {
+          if (ids.contains(t.id)) continue;
+          await store.savePolicy(
+            t.copyWith(
+              details: HealthCover.of(t).unlinked().writeTo(t.details),
+            ),
+          );
+        }
+      }
+      for (final id in ids) {
+        files.addAll(byId[id]?.filePaths ?? const []);
+        await store.deletePolicy(id);
+      }
+    });
+    if (files.isNotEmpty) await storage.delete(files);
+  }
+
+  Future<void> _cancel(String policyId) async {
+    for (final n in reminderIds(policyId)) {
+      await reminders.cancel(n);
+    }
+  }
+
+  Future<void> _schedule(InsurancePolicy p, {bool mark = true}) async {
+    if (mark) await ledger.mark(policyLedgerGroup, p.id, LedgerMark.scheduled);
     final ids = reminderIds(p.id);
     for (final n in ids) {
       await reminders.cancel(n);
     }
+    // An ended policy has nothing left to remind about (#627).
+    if (p.isEnded) return;
     final due = policyReminderDate(p);
     if (due == null) return;
     final verb = policyDateIsMaturity(p) ? 'matures' : 'renews';
@@ -283,11 +360,103 @@ class InsuranceService {
 
   /// Re-registers every policy's reminders; safe on each app open (after a
   /// reboot, a restore or a clock change).
+  ///
+  /// First clears the reminders of policies that are gone and finishes a
+  /// delete that was cut off ([sweepReminderLedger]).
   Future<void> rescheduleAll() async {
-    for (final p in await store.policies()) {
-      await _schedule(p);
+    final rows = await store.policies();
+    final live = await sweepReminderLedger(
+      ledger: ledger,
+      group: policyLedgerGroup,
+      live: {for (final p in rows) p.id},
+      cancel: _cancel,
+      finishDelete: (id) => _deleteRows([id]),
+    );
+    for (final p in rows) {
+      if (live.contains(p.id)) await _schedule(p, mark: false);
     }
   }
+
+  /// Marks [id] as ended on [on] (today when null) for [reason] (#627): its
+  /// reminders are cancelled, it leaves Upcoming and the totals, and a
+  /// savings plan's cash value leaves net worth. Its papers and claims stay.
+  /// Null when there is no such policy.
+  Future<InsurancePolicy?> endPolicy(
+    String id, {
+    required PolicyEndReason reason,
+    CalDate? on,
+  }) async {
+    final p = await policy(id);
+    if (p == null) return null;
+    final cash = p.cashValueMinor;
+    final details = {
+      ...p.details,
+      PolicyEndKeys.endedOn: (on ?? today).toIso(),
+      PolicyEndKeys.endReason: reason.name,
+      if (p.kind.canHoldValue && cash != null)
+        PolicyEndKeys.cashValueAtEnd: cash,
+    };
+    final saved = await store.savePolicy(
+      _withValue(p, details: details, cashValueMinor: null),
+    );
+    await _schedule(saved);
+    return saved;
+  }
+
+  /// Undoes [endPolicy]: the policy runs again, with its reminders and, for
+  /// a savings plan, the cash value it had when it ended.
+  Future<InsurancePolicy?> reopenPolicy(String id) async {
+    final p = await policy(id);
+    if (p == null) return null;
+    final kept = p.details[PolicyEndKeys.cashValueAtEnd];
+    final details = {...p.details}
+      ..remove(PolicyEndKeys.endedOn)
+      ..remove(PolicyEndKeys.endReason)
+      ..remove(PolicyEndKeys.cashValueAtEnd);
+    final saved = await store.savePolicy(
+      _withValue(
+        p,
+        details: details,
+        cashValueMinor:
+            p.cashValueMinor ??
+            (p.kind.canHoldValue && kept is num ? kept.toInt() : null),
+      ),
+    );
+    await _schedule(saved);
+    return saved;
+  }
+
+  /// [p] with new [details] and a cash value that may be null (copyWith
+  /// cannot clear one).
+  static InsurancePolicy _withValue(
+    InsurancePolicy p, {
+    required Map<String, Object?> details,
+    required int? cashValueMinor,
+  }) => InsurancePolicy(
+    id: p.id,
+    kind: p.kind,
+    insurer: p.insurer,
+    planName: p.planName,
+    policyNumber: p.policyNumber,
+    holder: p.holder,
+    members: p.members,
+    currency: p.currency,
+    sumInsuredMinor: p.sumInsuredMinor,
+    premiumMinor: p.premiumMinor,
+    premiumFrequency: p.premiumFrequency,
+    startOn: p.startOn,
+    renewsOn: p.renewsOn,
+    maturesOn: p.maturesOn,
+    cashValueMinor: cashValueMinor,
+    employerProvided: p.employerProvided,
+    nominee: p.nominee,
+    details: details,
+    filePaths: p.filePaths,
+    notes: p.notes,
+    notificationId: p.notificationId,
+    owner: p.owner,
+    isPrivate: p.isPrivate,
+  );
 
   /// A policy's claims, newest first.
   Future<List<InsuranceClaim>> claims({String? policyId}) =>
@@ -348,6 +517,9 @@ class InsuranceService {
       );
     }
     for (final p in policies) {
+      // An ended policy has no renewal or premium coming (#627). Its open
+      // claims above still show: the insurer still owes the answer.
+      if (p.isEnded) continue;
       final title = policyTitle(p);
       final due = policyReminderDate(p);
       if (due != null) {
@@ -391,16 +563,28 @@ class InsuranceService {
     return out;
   }
 
-  /// The compact numbers for the Wealth card. Premiums in another currency
-  /// are converted to AED with [book]; ones with no rate are counted in
-  /// [InsuranceSummary.unconverted] rather than guessed.
-  InsuranceSummary summarise(List<InsurancePolicy> list, PriceBook? book) {
+  /// The compact numbers for the Wealth card, totalled in [home] (the home
+  /// currency, #621). Premiums in another currency are converted with
+  /// [book]; ones with no rate are counted in [InsuranceSummary.unconverted]
+  /// rather than guessed. The AED total is kept alongside.
+  InsuranceSummary summarise(
+    List<InsurancePolicy> list,
+    PriceBook? book, {
+    String home = 'AED',
+  }) {
     final t = today;
+    final homeCode = home.toUpperCase();
     InsurancePolicy? nextP;
     CalDate? nextD;
-    var total = 0.0;
-    var mixed = false, missing = 0;
+    var totalAed = 0.0, totalHome = 0.0;
+    var missing = 0;
+    final others = <String>{};
+    var ended = 0;
     for (final p in list) {
+      if (p.isEnded) {
+        ended++;
+        continue;
+      }
       final due = policyReminderDate(p);
       if (due != null && due >= t && (nextD == null || due < nextD)) {
         nextD = due;
@@ -408,24 +592,27 @@ class InsuranceService {
       }
       final y = p.employerProvided ? null : p.yearlyPremiumMinor;
       if (y == null) continue;
-      if (p.currency.toUpperCase() == 'AED') {
-        total += y;
-        continue;
-      }
-      mixed = true;
-      final rate = book?.fx(p.currency);
-      if (rate == null) {
+      final cur = p.currency.toUpperCase();
+      final toAed = cur == 'AED' ? 1.0 : book?.fx(cur);
+      final toHome = cur == homeCode ? 1.0 : book?.fxTo(cur, homeCode);
+      if (cur != homeCode) others.add(cur);
+      if (toHome == null) {
         missing++;
       } else {
-        total += y * rate;
+        totalHome += y * toHome;
       }
+      if (toAed != null) totalAed += y * toAed;
     }
     return InsuranceSummary(
-      count: list.length,
+      count: list.length - ended,
+      ended: ended,
       nextPolicy: nextP,
       nextDate: nextD,
-      yearlyPremiumAedMinor: total.round(),
-      mixedCurrencies: mixed,
+      yearlyPremiumAedMinor: totalAed.round(),
+      currency: homeCode,
+      yearlyPremiumMinor: totalHome.round(),
+      mixedCurrencies: others.isNotEmpty,
+      otherCurrencies: others.toList()..sort(),
       unconverted: missing,
     );
   }

@@ -1,3 +1,4 @@
+import '../core/currency/home_currency.dart' show HomeMoney;
 import 'models.dart';
 
 /// A single "from pays to" settlement.
@@ -85,11 +86,28 @@ SettlementRecord? pendingSettlement(SplitGroup g, String from, String to) {
   return null;
 }
 
-/// Your net position across groups: (owed to you, you owe).
-(double owed, double owe) myTotals(List<SplitGroup> groups) {
+/// Converts [amount] (major units) in [currency] to the currency totals are
+/// shown in (the home currency); null when there is no rate.
+typedef ToHome = double? Function(double amount, String currency);
+
+/// Converts a split amount in its group's currency to [hm]'s home currency,
+/// at the phone's cached rate; null when there is no rate. Exact for the
+/// home currency itself.
+ToHome toHomeWith(HomeMoney hm) => (amount, currency) {
+  final m = hm.minorFrom((amount * 100).round(), currency);
+  return m == null ? null : m / 100;
+};
+
+/// Your net position across groups: (owed to you, you owe). Each group is
+/// in its own currency (#632): with [toHome] every balance is converted to
+/// the home currency first (one with no rate is left out); without it they
+/// are added as they are, which is right only when all are in one currency.
+(double owed, double owe) myTotals(List<SplitGroup> groups, {ToHome? toHome}) {
   var owed = 0.0, owe = 0.0;
   for (final g in groups) {
-    final v = groupBalances(g)['me'] ?? 0;
+    final raw = groupBalances(g)['me'] ?? 0;
+    final v = toHome == null ? raw : toHome(raw, g.currency);
+    if (v == null) continue;
     if (v > 0) {
       owed += v;
     } else {
@@ -150,7 +168,22 @@ class PersonBalance {
     required this.member,
     required this.total,
     required this.byGroup,
+    this.byCurrency = const {},
   });
+
+  /// What they owe you (negative: you owe them) in each currency their
+  /// groups are kept in (#632), settled currencies left out. One entry when
+  /// all their groups share a currency.
+  final Map<String, double> byCurrency;
+
+  /// Their groups are in more than one currency with something owed.
+  bool get mixed => byCurrency.length > 1;
+
+  /// The one currency [total] is in when nothing is converted: the only
+  /// currency owed, or the first group's.
+  String get currency => byCurrency.length == 1
+      ? byCurrency.keys.single
+      : (byGroup.isEmpty ? 'AED' : byGroup.first.$1.currency);
 
   /// [personKeyOf] of every member row that is this person.
   final String key;
@@ -158,21 +191,43 @@ class PersonBalance {
   /// How to draw them (name, colour), from their most recent group.
   final Member member;
 
-  /// What they owe you in all (negative: you owe them).
+  /// What they owe you in all (negative: you owe them): in [currency] when
+  /// their groups share one, else in the home currency (converted with the
+  /// `toHome` given to [peopleSummary]).
   final double total;
 
   /// Each group (or direct split) they are in, with what they owe you there.
   final List<(SplitGroup group, Member member, double balance)> byGroup;
 
-  bool get settled => total.abs() < 0.01;
+  bool get settled => byCurrency.isEmpty
+      ? total.abs() < 0.01
+      : byCurrency.values.every((v) => v.abs() < 0.01);
+}
+
+/// [byCurrency] as words, biggest first: "AED 50.00 and ₹2,000.00", each
+/// unsigned. [fmt] formats one amount.
+String amountsText(
+  Map<String, double> byCurrency,
+  String Function(double amount, String currency) fmt,
+) {
+  final parts = byCurrency.entries.toList()
+    ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
+  final words = [for (final e in parts) fmt(e.value.abs(), e.key)];
+  if (words.length <= 1) return words.join();
+  return '${words.sublist(0, words.length - 1).join(', ')} and ${words.last}';
 }
 
 /// Everyone you split with, one row per person however many groups they are
 /// in. [friends] (People on this phone) adds the ones with no split yet.
 /// Owing people first, biggest balance first, then the settled by name.
+///
+/// Each group is in its own currency (#632): [PersonBalance.byCurrency]
+/// keeps them apart, and with [toHome] a person owed in more than one
+/// currency gets a [PersonBalance.total] in the home currency (for order).
 List<PersonBalance> peopleSummary(
   List<SplitGroup> groups, {
   List<Friend> friends = const [],
+  ToHome? toHome,
 }) {
   final rows = <String, (Member, List<(SplitGroup, Member, double)>)>{};
   for (final g in groups) {
@@ -189,31 +244,58 @@ List<PersonBalance> peopleSummary(
     final prev = rows[f.id];
     rows[f.id] = (f.asMember, prev?.$2 ?? const []);
   }
+  double round2(double v) => (v * 100).round() / 100;
+  PersonBalance person(
+    String key,
+    Member m,
+    List<(SplitGroup, Member, double)> by,
+  ) {
+    final byCcy = <String, double>{};
+    for (final (g, _, v) in by) {
+      byCcy[g.currency] = (byCcy[g.currency] ?? 0) + v;
+    }
+    byCcy.updateAll((_, v) => round2(v));
+    byCcy.removeWhere((_, v) => v.abs() < 0.01);
+    double total;
+    if (byCcy.length > 1 && toHome != null) {
+      total = 0;
+      for (final e in byCcy.entries) {
+        total += toHome(e.value, e.key) ?? 0;
+      }
+    } else if (byCcy.length == 1) {
+      total = byCcy.values.single;
+    } else {
+      total = round2(by.fold(0.0, (a, x) => a + x.$3));
+    }
+    return PersonBalance(
+      key: key,
+      member: m,
+      total: round2(total),
+      byGroup: by,
+      byCurrency: byCcy,
+    );
+  }
+
   final out =
-      [
-        for (final e in rows.entries)
-          PersonBalance(
-            key: e.key,
-            member: e.value.$1,
-            total:
-                (e.value.$2.fold(0.0, (a, x) => a + x.$3) * 100).round() / 100,
-            byGroup: e.value.$2,
-          ),
-      ]..sort((a, b) {
-        if (a.settled != b.settled) return a.settled ? 1 : -1;
-        if (!a.settled) return b.total.abs().compareTo(a.total.abs());
-        return a.member.name.toLowerCase().compareTo(
-          b.member.name.toLowerCase(),
-        );
-      });
+      [for (final e in rows.entries) person(e.key, e.value.$1, e.value.$2)]
+        ..sort((a, b) {
+          if (a.settled != b.settled) return a.settled ? 1 : -1;
+          if (!a.settled) return b.total.abs().compareTo(a.total.abs());
+          return a.member.name.toLowerCase().compareTo(
+            b.member.name.toLowerCase(),
+          );
+        });
   return out;
 }
 
 /// What each person owes you (positive) or you owe them (negative) across all
 /// groups, biggest first. One row per person however many groups they are
 /// in. Settled people are left out.
-List<(Member, double)> peopleBalances(List<SplitGroup> groups) => [
-  for (final p in peopleSummary(groups))
+List<(Member, double)> peopleBalances(
+  List<SplitGroup> groups, {
+  ToHome? toHome,
+}) => [
+  for (final p in peopleSummary(groups, toHome: toHome))
     if (!p.settled) (p.member, p.total),
 ];
 
@@ -330,3 +412,108 @@ List<(String groupId, Settlement)> settleUpWith(
   }
   return out;
 }
+
+// ---- currencies (#632) --------------------------------------------------------
+
+/// [e], typed in [from], as it is kept in a group in [to]: at [rate] (units
+/// of [to] per unit of [from]) its amount and any exact shares are
+/// converted, the shares still adding up to the amount to the fils or
+/// paisa, and what was typed is kept as its original so both can be shown.
+/// In the group's own currency it comes back with no original.
+SplitExpense inGroupCurrency(
+  SplitExpense e, {
+  required String from,
+  required String to,
+  required double rate,
+}) {
+  if (from.toUpperCase() == to.toUpperCase()) {
+    return _withAmounts(e, e.amount, e.shares, null, null);
+  }
+  final total = (e.amount * rate * 100).round();
+  final shares = e.shares == null
+      ? null
+      : scaleMinorShares({
+          for (final s in e.shares!.entries) s.key: (s.value * 100).round(),
+        }, total);
+  return _withAmounts(
+    e,
+    total / 100,
+    shares == null
+        ? null
+        : {for (final s in shares.entries) s.key: s.value / 100},
+    e.amount,
+    from.toUpperCase(),
+  );
+}
+
+SplitExpense _withAmounts(
+  SplitExpense e,
+  double amount,
+  Map<String, double>? shares,
+  double? originalAmount,
+  String? originalCurrency,
+) => SplitExpense(
+  id: e.id,
+  title: e.title,
+  paidBy: e.paidBy,
+  amount: amount,
+  participants: e.participants,
+  date: e.date,
+  shares: shares,
+  transactionId: e.transactionId,
+  originalAmount: originalAmount,
+  originalCurrency: originalCurrency,
+);
+
+/// [shares] (minor units) scaled to add up to exactly [total], the last one
+/// taking the rounding.
+Map<String, int> scaleMinorShares(Map<String, int> shares, int total) {
+  final sum = shares.values.fold<int>(0, (a, v) => a + v);
+  if (shares.isEmpty || sum == 0) return {for (final k in shares.keys) k: 0};
+  final out = <String, int>{};
+  var given = 0;
+  final keys = shares.keys.toList();
+  for (var i = 0; i < keys.length; i++) {
+    final v = i == keys.length - 1
+        ? total - given
+        : (shares[keys[i]]! * total / sum).round();
+    out[keys[i]] = v;
+    given += v;
+  }
+  return out;
+}
+
+/// Units of [to] per unit of [from] for a split of [tx]: the payment's own
+/// rate when it carries both figures (what was charged and what the card
+/// billed), so a split of it adds exactly what was paid; else [bookRate]
+/// (today's cached rate). 1 for the same currency; null when there is none.
+double? paymentRate(
+  Transaction? tx,
+  String from,
+  String to,
+  double? Function(String from, String to) bookRate,
+) {
+  final f = from.toUpperCase(), t = to.toUpperCase();
+  if (f == t) return 1;
+  if (tx != null) {
+    final known = <String, double>{
+      tx.currency.toUpperCase(): tx.amount,
+      tx.chargedCurrency.toUpperCase(): tx.chargedAmount,
+    };
+    final a = known[f], b = known[t];
+    if (a != null && b != null && a > 0) return b / a;
+  }
+  return bookRate(f, t);
+}
+
+extension SplitExpenseOriginal on SplitExpense {
+  /// This expense with [amount] kept, and [originalAmount] and
+  /// [originalCurrency] set (both null: in its group's currency).
+  SplitExpense withOriginal(double? originalAmount, String? originalCurrency) =>
+      _withAmounts(this, amount, shares, originalAmount, originalCurrency);
+}
+
+/// The rate an expense was converted at: its amount over what was paid.
+/// Null for an expense in its group's currency.
+double? expenseRate(SplitExpense e) =>
+    e.converted && e.originalAmount! > 0 ? e.amount / e.originalAmount! : null;

@@ -123,7 +123,12 @@ class _AnswerListCardState extends State<AnswerListCard> {
               ),
             ),
           for (final (i, r) in rows.indexed) ...[
-            _Row(row: r, decimals: dec, dateColumn: hasDates),
+            _Row(
+              row: r,
+              decimals: dec,
+              dateColumn: hasDates,
+              currency: card.currency,
+            ),
             if (i < rows.length - 1 || card.showTotal)
               Divider(height: 1, thickness: 0.5, color: c.border),
           ],
@@ -150,6 +155,7 @@ class _AnswerListCardState extends State<AnswerListCard> {
                     child: AmountText(
                       card.totalMinorFor(f) / 100,
                       key: const Key('answer_total'),
+                      currency: card.currency,
                       size: 18,
                       decimals: dec,
                       animate: false,
@@ -187,10 +193,12 @@ class _Row extends StatelessWidget {
     required this.row,
     required this.decimals,
     required this.dateColumn,
+    this.currency = 'AED',
   });
   final AnswerRow row;
   final bool decimals;
   final bool dateColumn;
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
@@ -292,6 +300,7 @@ class _Row extends StatelessWidget {
             AnswerAmountBox(
               child: AmountText(
                 r.amountMinor / 100,
+                currency: currency,
                 size: 16,
                 decimals: decimals,
                 animate: false,

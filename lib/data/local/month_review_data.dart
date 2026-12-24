@@ -25,8 +25,16 @@ Future<MonthReview> buildMonthReviewData(
   int payday = 1,
   PriceBook? fx,
 }) async {
-  final cards = await loadOwnedCards(db);
-  if (cards.isEmpty) return MonthReview.empty;
+  final owned = await loadOwnedCards(db);
+  if (owned.isEmpty) return MonthReview.empty;
+  // Cards are compared with each other and their earnings added up, so the
+  // review covers the cards billed in one currency (the one most cards use),
+  // each counted in that billing currency, never in the home currency.
+  final currency = dominantCardCurrency(owned);
+  final cards = [
+    for (final c in owned)
+      if (c.currency == currency) c,
+  ];
   final period = payCycleStartingIn(anyDay.year, anyDay.month, payday);
   final ref = period.end < today ? period.end : today;
   final windows = {
@@ -60,7 +68,7 @@ Future<MonthReview> buildMonthReviewData(
                 (t) => OrderingTerm.asc(t.id),
               ]))
             .get();
-    final rows = rowsInAed(rawRows, fx, onlyAed: true);
+    final rows = rowsInCurrency(rawRows, currency, fx, onlyTarget: true);
     for (final t in rows) {
       final d = toDubaiDate(t.postedAt);
       if (d < start || d > end) continue;
@@ -79,7 +87,7 @@ Future<MonthReview> buildMonthReviewData(
       );
     }
   }
-  return reviewMonth(
+  final review = reviewMonth(
     cards: [
       for (final c in cards)
         ReviewCard(
@@ -94,4 +102,5 @@ Future<MonthReview> buildMonthReviewData(
     ],
     spends: spends,
   );
+  return currency == 'AED' ? review : review.inCurrency(currency);
 }
