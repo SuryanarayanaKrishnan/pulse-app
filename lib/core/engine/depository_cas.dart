@@ -310,9 +310,44 @@ bool _nameSaysShare(String name) =>
     ).hasMatch(name) &&
     !RegExp(r'%|\bNCDs?\b|DEBENTURE', caseSensitive: false).hasMatch(name);
 
+/// "BOND" as a word of an issuer's own name ("BOND STREET TEXTILES LTD",
+/// "GOLD BOND FINANCE & INVESTMENTS LTD"): the bond word comes before more
+/// name words that end on a company suffix, with no figure after it.
+final _issuerBondRe = RegExp(
+  r'\bBONDS?\b(?=(?:\s+[A-Z&.,\-]+)*?\s+(?:LTD|LIMITED|CORPORATION|CORP|INC|'
+  r'PLC|COMPANY|CO|INDUSTRIES|ENTERPRISES)\.?\s*$)',
+  caseSensitive: false,
+);
+
+/// [name] without a bond word that is only part of the issuer's name.
+String _withoutIssuerBond(String name) =>
+    name.replaceAll(_issuerBondRe, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// The row's other cells ("Type": "EQ", "Equity", "Equity shares") say it
+/// is a share, and nothing in them says debt.
+bool _typeSaysShare(String type) =>
+    RegExp(
+      r'(?:^|\s)(?:EQ|EQUITY|EQUITIES|SHARES?|EQ\.?SH)(?=\s|$)',
+      caseSensitive: false,
+    ).hasMatch(type) &&
+    !_debtNameRe.hasMatch(type) &&
+    !RegExp(
+      r'\b(DEBT|G-?SECS?|GOVT|GOVERNMENT|SGB|GOLD|T-?BILLS?|SDL|NCDS?)\b',
+      caseSensitive: false,
+    ).hasMatch(type);
+
 /// What a row is: a debt security this parser keeps, or why it is skipped.
-(DebtSecurity?, bool fund) _classify(String isin, String name, _Section s) {
+/// [type] is the row's own type cell, where its table has one.
+(DebtSecurity?, bool fund) _classify(
+  String isin,
+  String name,
+  _Section s, {
+  String type = '',
+}) {
   if (isin.startsWith('INF') || s == _Section.funds) return (null, true);
+  // The row's own type column says it is a share ("ISIN | Description |
+  // Type | ... EQ"), whatever its issuer is called.
+  if (_typeSaysShare(type)) return (null, false);
   // An equity ISIN outside a gold bond table is a share, whatever gold
   // words its issuer's name carries ("GOLD BONDS TRADING LIMITED").
   if (_goldRe.hasMatch(name) &&
@@ -1163,10 +1198,13 @@ DepositoryCas parseDepositoryCas(String text) {
             _ => _parseNsdlOther(row.isin, toks, lay),
           };
     final name = '${parsed?.name ?? row.rest}${row.tail}';
+    // A bond word that is only part of the issuer's name is no debt word.
+    final own = _withoutIssuerBond(name);
     final (kind, isFund) = _classify(
       row.isin,
-      parsed == null || parsed.extra.isEmpty ? name : '$name ${parsed.extra}',
+      parsed == null || parsed.extra.isEmpty ? own : '$own ${parsed.extra}',
       sec,
+      type: parsed?.extra ?? '',
     );
     if (isFund) {
       funds++;
@@ -1220,6 +1258,24 @@ DepositoryCas parseDepositoryCas(String text) {
       // financial year it was issued in ("SR IV 2019-20").
       final fy = RegExp(r'\b(20\d\d)-(\d\d)\b').firstMatch(name);
       if (fy != null) year = int.parse(fy[1]!) + 8;
+    }
+    // Nothing about the row is a debt security's but its ISIN's code or a
+    // bond word inside its issuer's name ("BHARAT ELECTRONICS LTD",
+    // "BOND STREET TEXTILES LTD"): no coupon, maturity, face value, debt
+    // word or debt table. Empty over wrong: it is not kept.
+    if (kind == DebtSecurity.corporateBond &&
+        sec != _Section.debtCorporate &&
+        lay.layout != _Layout.nsdlDebt &&
+        coupon == null &&
+        maturity == null &&
+        year == null &&
+        !perpetual &&
+        parsed.face == null &&
+        trail.face == null &&
+        det?.face == null &&
+        !_debtNameRe.hasMatch(_withoutIssuerBond(name))) {
+      equities++;
+      continue;
     }
     final face =
         parsed.face ??
