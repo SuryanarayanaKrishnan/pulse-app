@@ -223,6 +223,40 @@ void main() {
       expect(r?.premiumMinor, 225000);
     });
 
+    test('a transaction alert table with the insurer in its note', () {
+      final r = _read(
+        'Alerts <alerts@hdfcbank.net>',
+        'Transaction alert',
+        'Account: XX7781\nAmount: INR 2,250.00\nType: Debit\nDescription: '
+            'NACH/SBILIFE PREM/77120933\nDate: 03/12/2026',
+      );
+      expect(r?.kind, InsuranceMailKind.premiumPaid);
+      expect(r?.insurer, 'SBI Life');
+      expect(r?.premiumMinor, 225000);
+    });
+
+    test('a UPI transaction successful to an insurer', () {
+      final r = _read(
+        'GPay <noreply@gpay-example.com>',
+        'Transaction successful',
+        'Transaction of ₹4,410.00 to ICICI Lombard General Insurance was '
+            'successful on 02 Dec 2026.',
+      );
+      expect(r?.kind, InsuranceMailKind.premiumPaid);
+      expect(r?.insurer, 'ICICI Lombard');
+    });
+
+    test('guard: a failed transaction alert table stays out', () {
+      final r = _read(
+        'Alerts <alerts@hdfcbank.net>',
+        'Transaction alert',
+        'Account: XX7781\nAmount: INR 2,250.00\nType: Debit\nDescription: '
+            'NACH/SBILIFE PREM/77120933\nStatus: Failed - insufficient '
+            'funds',
+      );
+      expect(r?.kind, isNot(InsuranceMailKind.premiumPaid));
+    });
+
     test('guard: a bank alert to an insurer that names no premium', () {
       final r = _read(
         'Alerts <alerts@hdfcbank.net>',
@@ -617,6 +651,19 @@ void main() {
       );
       expect(r?.kind, InsuranceMailKind.renewalDue);
       expect(r?.premiumMinor, 1230000);
+    });
+  });
+
+  group('selling points', () {
+    test('"Get your policy issued instantly" in a renewal reminder', () {
+      final r = _read(
+        _generalIn,
+        'Renew your policy',
+        'Your health policy 55-12-0099121-00 expires on 15/01/2027. Renewal '
+            'premium: Rs. 9,900.00.\nRenew online:\n- Get your policy issued '
+            'instantly\n- No medical tests',
+      );
+      expect(r?.kind, InsuranceMailKind.renewalDue);
     });
   });
 

@@ -2123,7 +2123,9 @@ String? _bankSoldInsurer(String sender, List<String> lines, String? ownRef) {
 /// a gateway's "payment ... successful" (#740).
 final _payDoneRe = RegExp(
   r'\b(debited|deducted|charged|spent|paid|sent)\b|'
-  r'\bpayment\b(?:[^.\n]|(?<=\d)\.(?=\d)){0,120}?\b(was |is |has been )?(successful|successfully|completed|done|received)\b|'
+  r'\b(payment|transaction|txn|transfer|remittance)\b(?:[^.\n]|(?<=\d)\.(?=\d)){0,120}?\b(was |is |has been )?(successful|successfully|completed|done|received)\b|'
+  // A transaction alert's table: "Type: Debit" (#740).
+  r'(?<![^\n])\s*(transaction |txn )?type\s*(:-|[:=\-])\s*(debit|dr)\b|'
   r'\bautopay\b[^\n]{0,120}?\b(executed|successful|processed|completed)\b|'
   r'\bmandate\b[^\n]{0,120}?\bexecuted\b',
   caseSensitive: false,
@@ -2158,8 +2160,30 @@ _Insurer? _insurerPayee(List<String> lines) {
     final ins = _insurerInText(l) ?? _insurerByToken(l);
     if (ins != null) return ins;
   }
+  // A transaction alert laid out as a table (#740): "Amount: INR 2,250.00"
+  // / "Type: Debit" / "Description: NACH/SBILIFE PREM/77120933". The
+  // insurer stands in the payee or note field, the debit and the sum on
+  // lines of their own; nothing in the mail says it failed, is still to
+  // come or came back.
+  if (lines.any((l) => _payDoneRe.hasMatch(l) && !_payNotDoneRe.hasMatch(l)) &&
+      lines.any(_moneyRe.hasMatch) &&
+      !lines.any(_payNotDoneRe.hasMatch)) {
+    for (final l in lines) {
+      final m = _payNoteFieldRe.firstMatch(l);
+      if (m == null) continue;
+      final v = m.group(1)!;
+      final ins = _insurerInText(v) ?? _insurerByToken(v);
+      if (ins != null) return ins;
+    }
+  }
   return null;
 }
+
+/// A transaction's payee or note field.
+final _payNoteFieldRe = RegExp(
+  r'^[\-•*►▪·\s]*(?:description|narration|remarks?|particulars|details|info|merchant(?: name)?|payee(?: name)?|paid to|beneficiary(?: name)?|biller(?: name)?|transaction (?:details|info|remarks|description))\s*(?::-|[:=\-])\s*(.+)$',
+  caseSensitive: false,
+);
 
 /// A known insurer written as one run-together token in a bank's debit
 /// note ("NACH-HDFCLIFE-22041187", "SI TATAAIA PREM", #740): its domain
@@ -2666,7 +2690,8 @@ final _issuedStrongRe = RegExp(
   // paid or tax certificate, which is a statement.
   r'(policy|plan|cover|(?<!(paid|tax|premium|interest|80d|80c|income|balance|unit) )certificate)( (no\.?|number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*)? (has been|is|was) (successfully )?(issued|renewed|generated)|'
   r'(has|have) been (successfully )?renewed|successfully renewed|renewal (confirmation|confirmed|successful)|'
-  r'policy is (now )?active|\bpolicy (issued|generated|renewed)\b|(is|are) now active|'
+  // "Get your policy issued instantly" is a selling point (#740).
+  r'policy is (now )?active|\bpolicy (issued|generated|renewed)\b(?! (instantly|immediately|in minutes|within minutes|in (a few|\d+) (minutes|mins|seconds)|on the spot))|(is|are) now active|'
   r'cover (is|has) (now )?(active|started|begun)|welcome (to|aboard)|thank you for (buying|purchasing|renewing)|'
   r'new policy (details|is ready|document)|your new policy\b|(?<!(instant|quick|fast|easy|paperless|hassle[- ]free|digital|same[- ]day|immediate) )policy issuance|issued (your|the) policy|'
   // "Your renewal is complete. Please find the renewed policy document
@@ -3963,7 +3988,7 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   if (RegExp(r'premium|contribution|\bprem\b\.?').hasMatch(label)) s += 3;
   // "Thank you for your payment of AED 450", "a payment of".
   if (RegExp(
-    r'payment of\s*$|instal+ment of\s*$|(auto[- ]?)?(debit|deduction|collection) of\s*$|'
+    r'payment of\s*$|instal+ment of\s*$|\b(transaction|txn|transfer|remittance) of\s*$|(auto[- ]?)?(debit|deduction|collection) of\s*$|'
     // "UPI AutoPay of Rs.11,445.22 to <insurer> executed" (#715).
     r'\b(upi[- ]?)?auto[- ]?pay(ment)? of\s*$|\b(e-?mandate|mandate|e-?nach|nach|ecs|si|standing instruction) (debit|payment|transaction) of\s*$|'
     r'(received|recd|collected)\b[^.]{0,60}(?<!insured |assured )\b(a |the )?sum of\s*$',
