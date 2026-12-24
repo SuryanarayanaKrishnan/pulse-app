@@ -29,6 +29,7 @@ import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
 import 'core/privacy/reset_everything.dart';
+import 'core/privacy/screen_privacy.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'backup/kv_mirror.dart';
@@ -73,6 +74,16 @@ Future<void> main() async {
     LocalAuthAuthenticator(),
   );
   await appLock.load();
+
+  // The app switcher cover and what a locked phone may show; on this phone
+  // only, handed to the native side on every start.
+  final privacyPlatform = MethodChannelPrivacyPlatform();
+  final screenPrivacy = ScreenPrivacyController(
+    SharedPrefsKvStore(),
+    appLock,
+    privacyPlatform,
+  );
+  await screenPrivacy.load();
 
   // Sharing is off until the person says yes; everything goes through the gate.
   final privacy = PrivacyController(SharedPrefsKvStore());
@@ -211,6 +222,8 @@ Future<void> main() async {
         contentPacksProvider.overrideWithValue(packs),
         privacyControllerProvider.overrideWithValue(privacy),
         appLockProvider.overrideWithValue(appLock),
+        screenPrivacyProvider.overrideWithValue(screenPrivacy),
+        privacyPlatformProvider.overrideWithValue(privacyPlatform),
         learningControllerProvider.overrideWithValue(learning),
         globalMerchantMapProvider.overrideWithValue(merchantMap),
         merchantMemoryProvider.overrideWithValue(merchantMemory),

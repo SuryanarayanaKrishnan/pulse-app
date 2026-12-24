@@ -70,6 +70,7 @@ import '../../features/transactions/activity_screen.dart';
 import '../analytics/analytics.dart';
 import '../env/env.dart';
 import 'app_shell.dart';
+import '../privacy/secure_screen.dart';
 
 abstract class Routes {
   static const onboarding = '/onboarding';
@@ -300,10 +301,12 @@ GoRouter buildRouter({
         path: Routes.restore,
         pageBuilder: (c, s) => fade(
           s,
-          RestoreScreen(
-            startAt: s.uri.queryParameters['step'] == 'secret'
-                ? 'secret'
-                : null,
+          SecureScreen(
+            child: RestoreScreen(
+              startAt: s.uri.queryParameters['step'] == 'secret'
+                  ? 'secret'
+                  : null,
+            ),
           ),
         ),
       ),
@@ -331,7 +334,11 @@ GoRouter buildRouter({
         path: Routes.backupSetup,
         pageBuilder: (c, s) => fade(
           s,
-          BackupSetupScreen(change: s.uri.queryParameters['change'] == '1'),
+          SecureScreen(
+            child: BackupSetupScreen(
+              change: s.uri.queryParameters['change'] == '1',
+            ),
+          ),
         ),
       ),
       GoRoute(
@@ -545,7 +552,7 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.legacy,
         name: 'legacy',
-        builder: (c, s) => const VaultScreen(),
+        builder: (c, s) => const SecureScreen(child: VaultScreen()),
       ),
       GoRoute(
         path: Routes.statements,
@@ -566,7 +573,9 @@ GoRouter buildRouter({
       GoRoute(
         path: '${Routes.document}/:id',
         name: 'document',
-        builder: (c, s) => DocumentDetailScreen(docId: s.pathParameters['id']!),
+        builder: (c, s) => SecureScreen(
+          child: DocumentDetailScreen(docId: s.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: '${Routes.fund}/:id',
