@@ -22,6 +22,7 @@ import 'package:pulse/features/coach/coach_copy.dart';
 import 'package:pulse/features/coach/coach_progress.dart';
 import 'package:pulse/features/tour/intro/intro_legacy.dart';
 import 'package:pulse/features/tour/intro/intro_scheduler.dart';
+import 'package:pulse/features/tour/intro/intro_signals.dart';
 import 'package:pulse/features/tour/nudges.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 import 'package:pulse/household/household_providers.dart';
@@ -59,6 +60,12 @@ Future<ProviderContainer> _controllers(
       tourKvProvider.overrideWithValue(kv),
       introLegacyPrefsProvider.overrideWithValue(MemoryLegacyPrefs()),
       if (session != null) sessionProvider.overrideWithValue(session),
+      // The person's own (empty) ledger: Home cards are on the intro
+      // scheduler (#663), which shows nothing on sample data.
+      introEnvironmentProvider.overrideWith(_OwnLedger.new),
+      introOwnLedgerProvider.overrideWith(
+        (ref) => !ref.watch(sessionProvider).demo,
+      ),
       manualSalaryProvider.overrideWith((ref) async => null),
       myCardsProvider.overrideWith((ref) async => []),
       statementsProvider.overrideWith((ref) async => []),
@@ -78,8 +85,25 @@ Future<ProviderContainer> _controllers(
   c.read(tourProgressProvider);
   c.listen(nudgeSignalsProvider, (_, _) {});
   await c.read(tourProgressProvider.notifier).ready;
+  await c.read(introProvider.notifier).ready;
   await Future<void>.delayed(const Duration(milliseconds: 50));
   return c;
+}
+
+/// The app's own intro environment (demo and setup from the session), on
+/// the person's ledger rather than the sample data a test without a
+/// database reads as. No screen here: the app-wide sheet count an earlier
+/// widget test left behind (its consent sheet was open) is not this one's.
+class _OwnLedger extends LiveIntroEnvironment {
+  _OwnLedger(super.ref);
+  @override
+  bool get sampleData => false;
+  @override
+  bool get sheetOpen => false;
+  @override
+  bool get keyboardOpen => false;
+  @override
+  bool get walkthroughOpen => false;
 }
 
 /// What an install that left the demo on the tester build (4c9b43d) has
@@ -177,9 +201,12 @@ void main() {
         final c = ProviderScope.containerOf(
           tester.element(find.byType(PulseApp)),
         );
+        // Home cards wait for this mark. When one is due is the intro
+        // scheduler's (#663; not on the day a walkthrough ran), covered
+        // with the person's own ledger in the test below and nudges_test.
         expect(
-          c.read(nudgeProvider.notifier).peek(),
-          isNotNull,
+          c.read(tourProgressProvider).tourSeen,
+          isTrue,
           reason: 'Home cards are no longer held back',
         );
         expect(app.errors.drain(), isEmpty);
@@ -191,7 +218,16 @@ void main() {
   test('an install that left the demo before this fix gets the tour mark '
       'on next open, and a Home card can become due', () async {
     final kv = _leftDemoOnTesterBuild();
-    final c = await _controllers(kv);
+    // What that install's session reads from its store: onboarded, out of
+    // the demo.
+    final c = await _controllers(
+      kv,
+      session: SessionController(
+        onboarded: true,
+        requireSignIn: false,
+        store: kv,
+      ),
+    );
     expect(c.read(tourProgressProvider).tourSeen, isTrue);
     expect(c.read(tourProgressProvider).shouldShowTour, isFalse);
     expect(kv.data['tour.seen'], '1', reason: 'written so it holds');

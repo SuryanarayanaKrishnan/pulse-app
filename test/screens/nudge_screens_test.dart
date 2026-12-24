@@ -1,7 +1,7 @@
 // Renders Home with each kind of discovery card to PNG at 390x844: a cap
-// nearly used (light and dark), the Household nudge, and a "Did you know"
-// spotlight. Skipped unless SCREENS_DIR is set, so it never touches the
-// normal test run:
+// nearly used (light and dark), the Household nudge, a "Did you know"
+// spotlight and a free person's Ask card ("Part of Pulse Plus"). Skipped
+// unless SCREENS_DIR is set, so it never touches the normal test run:
 //
 //   SCREENS_DIR=/mnt/project-files/pulse-overnight/screens/discovery \
 //     flutter test test/screens/nudge_screens_test.dart
@@ -33,6 +33,9 @@ import 'package:pulse/features/auth/session.dart';
 import 'package:pulse/features/capture/auto_capture_card.dart';
 import 'package:pulse/features/coach/coach_progress.dart';
 import 'package:pulse/features/onboarding/setup_steps.dart';
+import 'package:pulse/features/tour/intro/areas/home.dart';
+import 'package:pulse/features/tour/intro/intro_scheduler.dart';
+import 'package:pulse/features/tour/intro/intro_signals.dart';
 import 'package:pulse/features/tour/nudges.dart';
 import 'package:pulse/features/tour/tour_progress.dart';
 
@@ -75,6 +78,21 @@ const _household = NudgeSignals(
   inHousehold: false,
   splitPayments60d: 3,
 );
+
+/// The "Did you know" cards (their intros are spotlights).
+final _spotlights = {
+  for (final i in homeIntros)
+    if (i.spotlight) i.id,
+};
+
+/// The real environment, on the person's own ledger (a widget test has no
+/// database, which reads as sample data, where no intro shows).
+class _OwnLedger extends LiveIntroEnvironment {
+  _OwnLedger(super.ref);
+  @override
+  bool get sampleData => false;
+}
+
 const _spotlight = NudgeSignals(
   hasCards: true,
   hasStatements: true,
@@ -94,6 +112,7 @@ void main() {
     ('cap_near', _cap, true),
     ('household', _household, false),
     ('did_you_know', _spotlight, false),
+    ('ask_plus', _spotlight, false),
   ];
   for (final (name, signals, dark) in cases) {
     final mode = dark ? 'dark' : 'light';
@@ -120,10 +139,19 @@ void main() {
       for (final s in CoachScreen.values) {
         kv.data['coach.seen.${s.key}'] = '1';
       }
+      if (name == 'ask_plus') {
+        // Every card ahead of Ask already found: a free person's Ask card.
+        for (final n in nudges.takeWhile((n) => n.id != 'ask_pulse')) {
+          kv.data['nudge.rec.${n.id}'] = const NudgeRecord()
+              .shown(0)
+              .tap()
+              .encode();
+        }
+      }
       if (name == 'did_you_know') {
         // Every queue card already found: only a spotlight is left.
         for (final n in nudges) {
-          if (!n.spotlight) {
+          if (!_spotlights.contains(nudgeIntroId(n.id))) {
             kv.data['nudge.rec.${n.id}'] = const NudgeRecord()
                 .shown(0)
                 .tap()
@@ -161,9 +189,11 @@ void main() {
                 (ref) async => OverrunReport.empty,
               ),
               nudgeSignalsProvider.overrideWithValue(signals),
+              introEnvironmentProvider.overrideWith(_OwnLedger.new),
+              introOwnLedgerProvider.overrideWithValue(true),
               // A spotlight waits behind the cap card; the cap nudge
               // replaces it for one open.
-              if (name == 'did_you_know')
+              if (name == 'did_you_know' || name == 'ask_plus')
                 capWatchProvider.overrideWith((ref) async => []),
             ],
             child: const PulseApp(),

@@ -18,7 +18,9 @@
 /// on sample data, where a sample goal must not stop the Goals card for
 /// good. A fact still loading is not known, so nothing stops on a guess.
 ///
-/// Relevance and moments for the Home cards come with them (#663).
+/// The Home cards add their own rules (#663): which cards apply now and
+/// which moments fire (a cashback cap nearly used), from
+/// `nudge_catalog.dart`.
 library;
 
 import 'dart:convert';
@@ -51,6 +53,7 @@ import '../../assistant/quick_button.dart' show quickButtonState;
 import '../../auth/session.dart' show sessionProvider;
 import '../../home/dashboard/dashboard_controller.dart' show dashboardProvider;
 import '../../home/dashboard/dashboard_layout.dart' show DashboardLayout;
+import '../nudge_catalog.dart' show homeCardSignals, nudgeSignalsProvider;
 import 'intro.dart';
 import 'intro_marks.dart';
 
@@ -194,10 +197,16 @@ final introFactsProvider = Provider<Set<IntroFact>>((ref) {
   return Set.unmodifiable(facts);
 });
 
-/// What the scheduler reads: the intros whose feature is in use. Relevance
-/// and moments are added with the Home cards (#663).
+/// What the scheduler reads: the intros whose feature is in use, and the
+/// Home cards' relevance and moments. Nothing in the demo or on sample
+/// data, where no intro shows anyway.
 final introSignalsProvider = Provider<IntroSignals>((ref) {
+  if (!ref.watch(introOwnLedgerProvider)) return IntroSignals.none;
   final used = introsUsedBy(ref.watch(introFactsProvider));
-  if (used.isEmpty) return IntroSignals.none;
-  return IntroSignals(used: used);
+  final home = homeCardSignals(ref.watch(nudgeSignalsProvider));
+  return IntroSignals(
+    used: used,
+    relevant: home.relevant,
+    moments: home.moments,
+  );
 });

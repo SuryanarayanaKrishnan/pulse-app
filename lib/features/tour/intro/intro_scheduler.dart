@@ -41,6 +41,7 @@
 /// | `markOpened(id)` | its screen opened: a re-intro waits |
 /// | `markCovered(id)` | another intro said the same: counts as seen, quietly |
 /// | `release(id)` | gives the slot back (nothing counted if not shown) |
+/// | `resume(id)` | an intro shown this session is in front again: takes the slot back, counting nothing |
 /// | `holdPrompt(reason)` | an important prompt is up: no intro until `release()` |
 /// | `promptLock` | `ValueListenable<IntroLock>`: is an intro, walkthrough or prompt up |
 /// | `resetSeen(ids:)` | Settings > Reset: forget showings, keep tapped and used |
@@ -600,6 +601,46 @@ class IntroController extends Notifier<IntroState> {
       now: _env.now(),
       blockers: _blockers(),
     ).granted;
+  }
+
+  /// An intro shown earlier this session and not answered is in front
+  /// again (Home after another tab, a screen pushed over it closed): it
+  /// takes the slot back, counting nothing, when the slot is free and no
+  /// never-rule holds. True when it holds the slot now. A surface that let
+  /// its slot go when covered ([release]) calls this before it shows the
+  /// same intro again, so two intros are never up at once.
+  bool resume(String id, {bool covered = false}) {
+    if (!_loaded) return false;
+    _expireReservation(_env.now().millisecondsSinceEpoch);
+    if (_lock.introId == id) return _lock.shown;
+    if (_lock.introUp || covered) return false;
+    final intro = _intro(id);
+    if (intro == null || intro.blocking) return false;
+    final rec = record(id);
+    final started = _session.startedMs ?? 0;
+    if (rec.finished || (rec.lastShownMs ?? -1) < started) return false;
+    if (ref.read(introSignalsProvider).used.contains(id)) return false;
+    final b = _blockers();
+    if (b.storageFailed ||
+        b.introsOff ||
+        b.demo ||
+        b.sampleData ||
+        b.notSetUp ||
+        b.walkthroughOpen ||
+        b.sheetOpen ||
+        b.keyboardOpen ||
+        b.promptOpen) {
+      return false;
+    }
+    _lock = IntroLock(
+      introId: id,
+      kind: _kinds[id] ?? IntroKind.queue,
+      shown: true,
+      reservedMs: _env.now().millisecondsSinceEpoch,
+      holds: _holds.length,
+    );
+    _publish();
+    return true;
   }
 
   // ---- Answers ----

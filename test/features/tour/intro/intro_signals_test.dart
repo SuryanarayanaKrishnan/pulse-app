@@ -454,7 +454,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       final s = c.read(introSignalsProvider);
       expect(s.used, {'card_goals', 'card_backup'});
-      expect(s.isRelevant('card_goals'), isTrue);
+      // The Home cards' own rules come along (#663): someone with a goal
+      // is not offered the Goals card.
+      expect(s.isRelevant('card_goals'), isFalse);
+      expect(s.isRelevant('card_reports'), isTrue);
       expect(s.moments, isEmpty);
     });
   });
