@@ -13,6 +13,7 @@
 library;
 
 import 'account_digits.dart';
+import 'alert_fields.dart';
 import 'dates.dart';
 import 'institutions.dart' show normName;
 import 'sms_parser.dart';
@@ -245,6 +246,12 @@ const indianBanks = <IndianBank>[
     domains: ['jkbmail.com', 'jkb.bank.in'],
   ),
   IndianBank(
+    'hsbcindia',
+    'HSBC India',
+    senders: ['HSBCIN', 'HSBCBK'],
+    domains: ['hsbc.co.in', 'hsbc.bank.in'],
+  ),
+  IndianBank(
     'amexindia',
     'American Express India',
     senders: ['AMEXIN'],
@@ -420,8 +427,13 @@ final _otherFigure = RegExp(
   caseSensitive: false,
 );
 
+final _balanceFigure = RegExp(
+  r'\b(?:bal(?:ance)?|limit|lmt|available|avail|avl|avbl|aval|clr|clear|outstanding|due|rate)\b[^\d₹]{0,24}$',
+  caseSensitive: false,
+);
+
 final _out = RegExp(
-  r'\b(?:debited|money transfer|debit(?= of| for| by| alert|:)|deducted|moved from|sent(?! by you)|spent|paid|cleared|withdrawn|withdrawal|withdrew|transferred|used|using your|charged|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
+  r'\b(?:debited|money transfer|debit(?= of| for| by| alert|:| inr| rs)|recovered|deducted|moved from|sent(?! by you)|spent|paid|cleared|withdrawn|withdrawal|withdrew|transferred|used|using(?: your| [a-z]+ (?:bank )?(?:debit|credit) card)|processed from|carried out|charged|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
   caseSensitive: false,
 );
 final _in = RegExp(
@@ -432,7 +444,7 @@ final _in = RegExp(
 /// A card used, with nothing that says which way: "The transaction on your
 /// Credit Card for INR 7,150.00 is Approved".
 final _cardUsed = RegExp(
-  r'\b(?:transaction|txn|charge)\b.{0,160}?\b(?:approved|successful|done|card)\b|\bfund transfer\b.{0,60}?\b(?:complete|completed|successful)\b',
+  r'\b(?:transaction|txn|charge)\b.{0,160}?\b(?:approved|successful|done|card)\b|\b(?:transfer|remittance)\b.{0,80}?\b(?:complete|completed|successful|done|executed)\b',
   caseSensitive: false,
 );
 
@@ -448,12 +460,28 @@ final _notice = RegExp(
 );
 
 final _pending = RegExp(
-  r'\b(?:will be|would be|to be|is due|due on|due date|scheduled|upcoming|request(?:ed|s)? (?:for|money|you|rs|inr)|has requested|pending|initiated a request|mandate (?:is |has been |was )?(?:created|registered|set|successfully)|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|debited|credited)|could not|insufficient|rejected|cancelled|returned unpaid)\b',
+  r'\b(?:will be|would be|to be|you can get|pre-?approved|pre-?qualified|eligible|is due|due on|due date|scheduled|upcoming|request(?:ed|s)? (?:for|money|you|rs|inr)|has requested|pending|initiated a request|mandate (?:is |has been |was )?(?:created|registered|set|successfully)|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|debited|credited)|could not|insufficient|rejected|cancelled|returned unpaid)\b',
   caseSensitive: false,
 );
 
 final _dates = RegExp(
   r'(?<![\d.])(\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2},?\s+\d{4}|\d{1,2}[\s\-]?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-,]*\d{2,4})(?!\d)',
+  caseSensitive: false,
+);
+
+/// The end of a sentence, not the dot of "Rs. 4,000" or "No. 12".
+final _stop = RegExp(
+  r'(?<!\b(?:rs|no|mr|ms|mrs|dr|ref|acct?|a/c))[.!]\s',
+  caseSensitive: false,
+);
+
+final _typeField = RegExp(
+  r'\b(?:transaction |txn )?type\s*:\s*(?:credit|debit)\b(?! card)',
+  caseSensitive: false,
+);
+
+final _cameHome = RegExp(
+  r'\b(?:returned|reversed|refunded) and credited\b|\bcredited back to your\b',
   caseSensitive: false,
 );
 
@@ -565,9 +593,10 @@ class IndianBankParser implements MessageParser {
     final o = _out.firstMatch(t), i = _in.firstMatch(t);
     if (_notice.hasMatch(t)) return null;
     final used = o == null && i == null ? _cardUsed.firstMatch(t) : null;
-    if (o == null && i == null && used == null) return null;
+    final typed = _typeField.firstMatch(t);
+    if (o == null && i == null && used == null && typed == null) return null;
     Direction direction;
-    if (used != null) {
+    if (used != null || (o == null && i == null)) {
       direction = Direction.debit;
     } else if (o == null) {
       direction = Direction.credit;
@@ -588,10 +617,20 @@ class IndianBankParser implements MessageParser {
     if (direction == Direction.debit && _cardGotPaid.hasMatch(t)) {
       direction = Direction.credit;
     }
-    final verb = used ?? (direction == Direction.credit ? i! : o!);
+    final type = statedDirection(t);
+    if (type != null) direction = type;
+    // "NEFT could not be credited to the beneficiary. The amount has been
+    // returned and credited to your account".
+    final home = _cameHome.firstMatch(t);
+    if (home != null) direction = Direction.credit;
+    final verb =
+        home ??
+        used ??
+        (direction == Direction.credit ? i ?? o : o ?? i) ??
+        typed!;
     // A sentence that says it has yet to happen, or did not, moved nothing.
-    final from = t.lastIndexOf(RegExp(r'[.!]\s'), verb.start);
-    final next = t.indexOf(RegExp(r'[.!]\s'), verb.end);
+    final from = t.lastIndexOf(_stop, verb.start);
+    final next = t.indexOf(_stop, verb.end);
     final sentence = t.substring(
       from < 0 ? 0 : from,
       next < 0 ? t.length : next,
@@ -619,6 +658,20 @@ class IndianBankParser implements MessageParser {
       final c = (m.namedGroup('c1') ?? m.namedGroup('c3') ?? '').toUpperCase();
       if (RegExp('^(?:$_foreign)\$').hasMatch(c)) currency = c;
       break;
+    }
+    // A bank's own charge is the movement when nothing else is.
+    if (minor == null) {
+      for (final m in figures.where(rupees)) {
+        final before = t.substring(m.start < 34 ? 0 : m.start - 34, m.start);
+        if (_balanceFigure.hasMatch(before)) continue;
+        minor = parseMinorUnits(m.namedGroup('a1') ?? m.namedGroup('a2')!);
+        if (minor != null && minor > 0) break;
+      }
+    }
+    final whole = labelledAmount(flat, direction);
+    if (whole != null) {
+      minor = whole.minor;
+      currency = whole.currency;
     }
     if (minor == null) {
       final m = _bareAmount.firstMatch(t);

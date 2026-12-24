@@ -15,8 +15,8 @@ final _account = RegExp(
   r'(?:/(?:card|account))?'
   r'(?:\s*(?:no|number|num|debited|credited)\b\.?)?(?:\s*:)?(?:\s*(?:nre|nro|sb|savings|current)\b)*'
   r'(?:\s*(?:is\s+)?(?:ending|ends)(?:\s+(?:with|in))?)?\s*\(?'
-  r'|\b(?<bare>to|from|in|into)\s*:?\s+(?=(?:\d{2,4}-)?\d{0,6}[xX*•]{2}))'
-  r'(?:(?:\d{4}[ \-]?)?(?:[xX*•]{4}[ \-]?){2,3}|\d{2,4}-(?:[xX*•\d]{2,6}-){0,2}[xX*•]{2,}\d*?|\d{0,6}[xXN*•.#]+(?:\d{1,3}[xX*•]+)?[ \-]?\d*?|)'
+  r'|\b(?<bare>to|from|in|into)\s*:?\s+(?=(?:[\dxX]{2,4}-)?\d{0,6}[xX*•]{2}))'
+  r'(?:(?:[\dxX*•]{4}[ \-]?)?(?:[xX*•]{4}[ \-]?){2,3}|(?:[xX*•\d]{2,6}-){1,3}[xX*•]{2,}\d*?|\d{0,6}[xXN*•.#]+(?:\d{1,3}[xX*•]+)?[ \-]?\d*?|)'
   // An American Express card prints its last five.
   r'(?:\d(?=\d{4}(?!\d)))?'
   r'(?<d>\d{3,4})(?![\dxX*•]|[,.]\d|[/\-]\d)',
@@ -54,7 +54,7 @@ String? ownAccountDigits(
               bare(a, 'from') ||
               // The nearest of "from" and "to" before it decides.
               (after(a, 'from') && !after(a, 'to')) ||
-              (after(a, 'debit') && !_isCard(a)) ||
+              (after(a, 'debit(?:ed)?') && !_isCard(a)) ||
               RegExp(r'debited', caseSensitive: false).hasMatch(a[0]!),
         )
         .firstOrNull;
@@ -80,20 +80,22 @@ String? ownAccountDigits(
 
 final _debitCard = RegExp(r'\bdebit card\b', caseSensitive: false);
 
-/// A debit card spend that may also name the account behind the card.
-bool namesDebitCardAccount(String text) => _debitCard.hasMatch(text);
-
 /// The digits of the account behind a debit card, when the text names both
 /// ("Debit Card ending 5178. A/C ending 6092"). Null otherwise.
 String? accountBehindDebitCard(String text) {
-  if (!_debitCard.hasMatch(text)) return null;
+  if (_creditCard.hasMatch(text)) return null;
   final all = _account.allMatches(text.replaceAll(RegExp(r'\s+'), ' '));
-  if (!all.any(_isCard)) return null;
+  if (!all.any(_isCard) && !_debitCard.hasMatch(text)) return null;
   for (final a in all) {
     if (a.namedGroup('word') != null && !_isCard(a)) return a.namedGroup('d');
   }
   return null;
 }
+
+final _creditCard = RegExp(
+  r'\b(?:credit|covered|charge|cr\.?|cc)\s*card\b|\bcard (?:payment|settlement|bill)\b',
+  caseSensitive: false,
+);
 
 bool _isCard(RegExpMatch a) => a.namedGroup('word')?.toLowerCase() == 'card';
 
@@ -120,7 +122,7 @@ final _amount = RegExp(
   caseSensitive: false,
 );
 final _done = RegExp(
-  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful)|transferred|completed|successful(?:ly)?)\b',
+  r'\b(?:(?:has been|was|is|have been)\s+(?:successfully\s+)?(?:transferred|completed|processed|credited|successful)|moved|transferred|completed|successful(?:ly)?)\b',
   caseSensitive: false,
 );
 final _notDone = RegExp(

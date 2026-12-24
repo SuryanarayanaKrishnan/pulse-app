@@ -174,6 +174,8 @@ final _toCard = RegExp(
   r'\b(?:to|towards|into)\s+(?:your\s+)?(?:(?!using|with|via|from|at|on|by|through|thru)[A-Za-z&]+\s+){0,4}?(?:credit|cr\.?|covered)\s*card\b'
   // "towards CC 000XXXXXXXXX6610 BILLPAY", "towards SBI Card ending 9384 via
   // BillPay", "Thank you for paying your Emirates NBD Credit Card. Paid from".
+  // "to 5213********2571": only a card prints its first six digits.
+  r'|\bto\s+\d{4,6}[*xX]{4,}\d{4}\b|\bto\s+[\w.]*card[\w.]*@|\bfor\s+sbi\s+card\b'
   r'|\btowards\s+(?:cc|(?:[a-z]+\s+){0,3}?card)\b(?=.*\bbill\s?pay)|\bpaying\s+your\s+(?:[a-z&]+\s+){0,4}?(?:credit|covered)\s*card\b',
   caseSensitive: false,
 );

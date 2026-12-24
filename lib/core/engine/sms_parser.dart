@@ -11,6 +11,7 @@
 library;
 
 import 'account_digits.dart';
+import 'alert_fields.dart';
 import 'dates.dart';
 import 'indian_banks.dart';
 import 'institutions.dart';
@@ -49,13 +50,15 @@ class ParsedTransaction {
     bool clearInstitution = false,
     double? confidence,
     String? last4,
+    int? amountMinor,
+    String? currency,
     Direction? direction,
     DateTime? postedAt,
     bool? dateOnly,
     String? merchantRaw,
   }) => ParsedTransaction(
-    amountMinor: amountMinor,
-    currency: currency,
+    amountMinor: amountMinor ?? this.amountMinor,
+    currency: currency ?? this.currency,
     direction: direction ?? this.direction,
     merchantRaw: merchantRaw ?? this.merchantRaw,
     last4: last4 ?? this.last4,
@@ -133,7 +136,7 @@ final _dueReminder = RegExp(
   caseSensitive: false,
 );
 final _spentWords = RegExp(
-  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|(?<!be )(?<!get )credited(?! (?:if|once|when|within|by \d|next))|(?<!be )(?<!get )debited|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|amount sent|you sent|(?:has|have) been transferred|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
+  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|(?<!be )(?<!get )credited(?! (?:if|once|when|within|by \d|next))|(?<!be )(?<!get )debited|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|amount sent|you sent|(?:has been|have been|was|were) transferred|has been paid|we moved|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
   caseSensitive: false,
 );
 
@@ -163,6 +166,8 @@ final _offerOnly = RegExp(
   // in easy instalments".
   r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
   r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
+  // A loan on offer.
+  r'|\bpre-?(?:approved|qualified)\b'
   // Prize draws and raffles.
   r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
   // Money that only arrives if something else happens first.
@@ -268,7 +273,7 @@ final _toOwnPot = RegExp(
 /// payment whose money came back ("Your unsuccessful transaction of AED 210
 /// has been credited") is a credit and still books.
 final _noMoneyMoved = RegExp(
-  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|payment (?:request|link)\b(?:[^.]|\.(?=\d)){0,60}? (?:was|has been|is) (?:opened|viewed|sent|created|shared|ready)|when they pay|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
+  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|payment (?:request|link)\b(?:[^.]|\.(?=\d)){0,60}? (?:was|has been|is) (?:opened|viewed|sent|created|shared|ready)|when they pay|(?:increase|raise|reduce|change|set)\b[^.]{0,40}?\blimit\b|will (?:charge|debit|renew|bill)\b|renew(?:s|ing) soon|(?:you have|you(?:\x27|’)ve) scheduled|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s?\b(?:[^.]|\.(?=\s?\d)){0,110}?(?:has been |was |been )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
   caseSensitive: false,
 );
 final _cameBack = RegExp(
@@ -1026,11 +1031,24 @@ class ParserRegistry {
         parsed = parsed.copyWith(merchantRaw: 'Card payment');
       }
     }
-    // Which way, when the message has a field for it or says it landed on a
-    // card or on the account named under "To Account" with its new balance.
-    if (parsed != null && parsed.direction == Direction.debit) {
-      if (_typeCredit.hasMatch(text) || _landed.hasMatch(text)) {
-        parsed = parsed.copyWith(direction: Direction.credit);
+    // What the message states outright settles a guess: which way, how much
+    // in all, when.
+    if (parsed != null) {
+      final way =
+          statedDirection(text) ??
+          (_landed.hasMatch(text) ? Direction.credit : null) ??
+          (_paidOutOf.hasMatch(text) ? Direction.debit : null);
+      if (way != null && way != parsed.direction) {
+        parsed = parsed.copyWith(direction: way);
+      }
+      final whole = labelledAmount(text, parsed.direction);
+      if (whole != null &&
+          (whole.minor != parsed.amountMinor ||
+              whole.currency != parsed.currency)) {
+        parsed = parsed.copyWith(
+          amountMinor: whole.minor,
+          currency: whole.currency,
+        );
       }
     }
     // "Value Date 30/11/2026", "Date: 31/10/2026" on a mail sent a day later.
@@ -1054,8 +1072,7 @@ class ParserRegistry {
         final own = ownAccountDigits(text, parsed.direction);
         if (own != null) parsed = parsed.copyWith(last4: own);
       } else if (parsed.direction == Direction.debit &&
-          _twoEnded.hasMatch(text) &&
-          !namesDebitCardAccount(text)) {
+          accountBehindDebitCard(text) == null) {
         final own = ownAccountDigits(text, Direction.debit, explicitOnly: true);
         if (own != null) parsed = parsed.copyWith(last4: own);
       }
@@ -1072,14 +1089,9 @@ class ParserRegistry {
   }
 }
 
-/// A message about money going from one account to another.
-final _twoEnded = RegExp(
-  r'\b(?:transfer(?:red)?|remit(?:tance|ted)?|you (?:have )?sent|payment has been made|paid from|account debited)\b|\bfrom\s*:(?=\s*(?:\d{2,4}-)?\d{0,6}[xX*•])',
-  caseSensitive: false,
-);
-
-final _typeCredit = RegExp(
-  r'\b(?:transaction )?type\s*:?\s*credit\b(?! card)',
+/// "Paid from: Current Account ending 2436", whatever came before it.
+final _paidOutOf = RegExp(
+  r'\bpaid from\s*:|\bdebit(?:ed)? account\s*:',
   caseSensitive: false,
 );
 final _landed = RegExp(

@@ -241,6 +241,9 @@ final institutions = InstitutionRegistry(const [
     aliases: ['EIB', 'Emirates Islamic Bank'],
     smsSenders: [
       'EmiratesIslamic',
+      'EmiratesIslm',
+      'EI',
+      'EIBank',
       'EmIslamic',
       'EIB',
       'E-Islamic',

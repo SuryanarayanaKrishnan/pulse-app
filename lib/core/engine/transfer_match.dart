@@ -281,7 +281,7 @@ const _notNames = {
 };
 
 final _outName = RegExp(
-  r"\b(?:to|beneficiary:?|payee:?|benef:?)\s+(?!your\b|a/?c\b|acc)([A-Za-z][A-Za-z.' ]{2,40})",
+  r"\b(?:to|in favou?r of|beneficiary:?|payee:?|benef:?)\s+(?!your\b|a/?c\b|acc)([A-Za-z][A-Za-z.' ]{2,40})",
   caseSensitive: false,
 );
 final _inName = RegExp(

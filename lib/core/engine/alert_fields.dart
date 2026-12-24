@@ -1,0 +1,94 @@
+/// What the fields and the plain statements of a bank alert say, whatever the
+/// bank's template is (#699): "Total Debit Amount: AED 10,026.25", "Debit
+/// account: ...", "has just arrived in your account". A template or a keyword
+/// guess is corrected by these, never the other way round.
+///
+/// Pure Dart, no Flutter and no I/O.
+library;
+
+import 'types.dart';
+
+const _ccy =
+    r'AED|Dhs?|INR|Rs|₹|USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|SGD|CAD|AUD|CHF|JPY';
+final _figure = RegExp(
+  '(?<![A-Za-z])(?<c>$_ccy)\\.?\\s?(?<n>\\d[\\d,]*(?:\\.\\d{1,2})?)',
+  caseSensitive: false,
+);
+
+/// The whole of what left, fee and all.
+final _total = RegExp(
+  r'\btotal (?:amount )?(?:debit(?:ed)?|deducted|charged)(?: amount)?(?: \([^)]{0,20}\))?\s*:?\s*$',
+  caseSensitive: false,
+);
+
+/// The figure the account itself moved by, beside one in another currency.
+final _bookedOut = RegExp(
+  r'\b(?:amount (?:debited|deducted)|(?:debit|debited|settlement) amount)(?: \([^)]{0,20}\))?\s*:?\s*$',
+  caseSensitive: false,
+);
+final _bookedIn = RegExp(
+  r'\b(?:amount credited|(?:credit|credited) amount)(?: \([^)]{0,20}\))?\s*:?\s*$',
+  caseSensitive: false,
+);
+
+String currencyCode(String s) {
+  final u = s.toUpperCase().replaceAll('.', '');
+  return switch (u) {
+    'RS' || '₹' => 'INR',
+    'DH' || 'DHS' => 'AED',
+    _ => u,
+  };
+}
+
+/// The amount a label names as the one that moved, or null when no label
+/// does.
+({int minor, String currency})? labelledAmount(
+  String text,
+  Direction direction,
+) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  final out = direction == Direction.debit;
+  final label = out ? _bookedOut : _bookedIn;
+  ({int minor, String currency})? booked;
+  for (final m in _figure.allMatches(t)) {
+    final before = t.substring(m.start < 48 ? 0 : m.start - 48, m.start);
+    final total = out && _total.hasMatch(before);
+    if (!total && (booked != null || !label.hasMatch(before))) continue;
+    final minor = parseMinorUnits(m.namedGroup('n')!);
+    if (minor == null || minor <= 0) continue;
+    final hit = (minor: minor, currency: currencyCode(m.namedGroup('c')!));
+    if (total) return hit;
+    booked = hit;
+  }
+  return booked;
+}
+
+final _type = RegExp(
+  r'\b(?:transaction |txn )?type\s*:\s*(credit|debit)\b(?! card)',
+  caseSensitive: false,
+);
+final _cameIn = RegExp(
+  r'\b(?:has|have) (?:just |now )?(?:arrived|landed)\b|\bjust (?:arrived|landed)\b'
+  r'|\b(?:has been|have been|was|were|is|just) credited (?:to|in|into|with|by)\b(?! (?:the )?(?:beneficiary|payee))'
+  r'|\bcredited to your\b|\btransferred to your (?:account|a/c)\b'
+  r'|\brefunded\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|on) your\b',
+  caseSensitive: false,
+);
+final _wentOut = RegExp(
+  r'\b(?:debited|deducted|withdrawn|withdrew|spent|charged|purchase|recovered)\b'
+  r'|\b(?:paid|sent|transferred|moved|transfer|payment|processed)\b(?:[^.]|\.(?=\d)){0,90}?\bfrom (?:your|account|a/c)\b'
+  r'|\bpaid from\b|\bfrom your\b|\byou(?:\x27ve|’ve| have)? (?:sent|paid|spent|moved|transferred)\b|\bdebit account\b',
+  caseSensitive: false,
+);
+
+/// Which way the money went when the text says so outright and nothing in it
+/// says the opposite. Null leaves the reader's own answer.
+Direction? statedDirection(String text) {
+  final f = _type.firstMatch(text);
+  if (f != null) {
+    return f[1]!.toLowerCase() == 'credit' ? Direction.credit : Direction.debit;
+  }
+  final i = _cameIn.hasMatch(text), o = _wentOut.hasMatch(text);
+  if (i == o) return null;
+  return i ? Direction.credit : null;
+}

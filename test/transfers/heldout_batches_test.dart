@@ -12,7 +12,7 @@ import 'package:pulse/core/engine/statement_parser.dart';
 /// run results are in #706. Each has been fixed against since, so this only
 /// guards against going back. It is not a measure of accuracy.
 void main() {
-  for (final batch in [1, 2, 3, 4]) {
+  for (final batch in [1, 2, 3, 4, 5]) {
     group(
       'batch $batch',
       () => _batch('test/fixtures/transfers_heldout_$batch'),
@@ -57,6 +57,13 @@ void _batch(String dir) {
         }
         wanted++;
         final last = e['last'] as String?;
+        // One message about both accounts is booked by its own reader (#704).
+        final both = p == null ? parseOwnTransferNotice(text) : null;
+        if (both != null &&
+            both.amountMinor == e['amount_minor'] &&
+            '$last'.endsWith(both.fromDigits)) {
+          continue;
+        }
         // A debit card spend resolves to the account behind it when the
         // message names both.
         final own = [p?.last4, accountBehindDebitCard(text)].nonNulls;
