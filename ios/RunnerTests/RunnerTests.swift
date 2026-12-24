@@ -384,18 +384,27 @@ struct StoreKitBillingTests {
     print("PROOF storekit_refund PASS")
   }
 
-  @Test func switchingMonthlyToYearlyKeepsOnePlan() async throws {
+  /// Monthly and yearly sit at the same level of one group, as Apple
+  /// recommends for the same service at different lengths. Switching is
+  /// then a crossgrade: the paid month runs out first, and the next renewal
+  /// is yearly. Nothing is charged twice and Pro never lapses.
+  @Test func switchingMonthlyToYearlyRenewsIntoYearly() async throws {
     let session = try freshSession()
     _ = try await buy(try await product(Self.monthly))
-    _ = try await buy(try await product(Self.yearly))
-    // Same subscription group: one active plan, the higher level after the
-    // upgrade. StoreKit may report the old one until the change applies,
-    // so only require that yearly is active and nothing outside Plus is.
+    let yearly = try await product(Self.yearly)
+    let result = try await yearly.purchase()
+    if case .success(let v) = result, case .verified(let tx) = v { await tx.finish() }
     let active = await activePlusProducts()
-    #expect(active.contains(Self.yearly))
-    #expect(active.isSubset(of: [Self.yearly, Self.monthly]))
+    var next: String?
+    for status in try await yearly.subscription?.status ?? [] {
+      if case .verified(let info) = status.renewalInfo { next = info.autoRenewPreference }
+    }
+    let ok = active == [Self.monthly] && next == Self.yearly
+    #expect(active == [Self.monthly], "Pro stays on monthly until it renews")
+    #expect(next == Self.yearly, "the next renewal is yearly")
     _ = session
-    print("PROOF storekit_upgrade PASS")
+    if ok { print("PROOF storekit_upgrade PASS") }
   }
+
 }
 #endif

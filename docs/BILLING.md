@@ -140,7 +140,7 @@ The tester build (`ios-latest`, `android-latest`) is never moved by any billing 
 | Both products load from StoreKit as auto-renewing subscriptions in one group, with the free week on yearly and eligibility before and after it is used | The Flutter paywall tapping through a real App Store sheet: only an Xcode-launched run gets the StoreKit file |
 | Buying yearly starts the free week, gives a verified transaction and an active entitlement | Sandbox purchases on a device: need an Apple Developer account |
 | Ask to Buy stays pending and unlocks nothing | iOS app-over-app upgrade (only Android has an upgrade workflow) |
-| Expiry ends the entitlement; a refund revokes it; monthly to yearly leaves yearly active | |
+| Expiry ends the entitlement; a refund revokes it; switching monthly to yearly keeps monthly until it renews into yearly (same level in one group, as Apple recommends) | |
 | An unsigned store-mode release build compiles, and holds no `.storekit` file | |
 
 ## 8. What can't be tested until the store accounts exist
