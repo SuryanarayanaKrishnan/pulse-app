@@ -168,16 +168,15 @@ void main() {
         // Tour and tips: a summary, then every row in one tap.
         expect(find.byKey(const Key('settings_tips')), findsNothing);
         expect(
-          find.text('Replay the tour, tips and walkthroughs'),
+          find.text('The intro films, tips and walkthroughs'),
           findsOneWidget,
         );
         await _open(tester, const Key('settings_tour_disclosure'));
         expect(find.byKey(const Key('what_pulse_can_do')), findsNothing);
-        expect(find.text('Replay the tour'), findsOneWidget);
-        expect(
-          find.text('Five short moments, about 20 seconds'),
-          findsOneWidget,
-        );
+        expect(find.text('Watch the intro'), findsOneWidget);
+        expect(find.text('What Plus adds'), findsOneWidget);
+        // /tour plays the intro film now: one row for both.
+        expect(find.text('Replay the tour'), findsNothing);
         expect(find.byKey(const Key('settings_tips')), findsOneWidget);
         // Replaced by the Tips and walkthroughs page.
         expect(find.text('Replay walkthroughs'), findsNothing);

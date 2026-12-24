@@ -545,7 +545,7 @@ const usageAskDelay = Duration(milliseconds: 1500);
 const _fabReturnDelay = Duration(milliseconds: 450);
 
 /// Screens where the floating assistant button would be in the way: the
-/// first-run flow, sign-in and the tour.
+/// first-run flow, sign-in, the tour and the films.
 const _noAssistantOn = [
   Routes.welcome,
   Routes.onboarding,
@@ -553,6 +553,8 @@ const _noAssistantOn = [
   Routes.connect,
   Routes.setup,
   Routes.tour,
+  Routes.filmIntro,
+  Routes.filmPlus,
   Routes.restore,
   Routes.applePaySetup,
   Routes.captureGuide,

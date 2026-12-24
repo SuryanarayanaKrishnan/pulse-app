@@ -14,6 +14,7 @@ import '../../backup/backup_state.dart';
 import '../../household/household_providers.dart';
 import '../../sync/sync_providers.dart';
 import '../sync/sync_screen.dart';
+import '../../core/entitlement/tier_copy.dart';
 import '../../core/logos/merchant_logos.dart';
 import '../../core/privacy/app_lock.dart';
 import '../../core/analytics/privacy_controller.dart';
@@ -29,8 +30,8 @@ import '../cards/digit_widgets.dart';
 import '../cards/upsell_widgets.dart';
 import '../../data/card_upsell_providers.dart';
 import '../rewards/reward_moment.dart';
+import '../film/film_routes.dart';
 import '../onboarding/start_choice.dart';
-import '../tour/tour_flow.dart' show tourLengthSummary;
 import '../assistant/quick_button.dart';
 
 /// A settings sub-page: a title and a few grouped rows.
@@ -491,17 +492,37 @@ class HelpSettings extends ConsumerWidget {
         headerPadding: const EdgeInsets.symmetric(horizontal: Space.gutter),
         leading: const IconWell(Icons.play_circle_outline_rounded),
         title: 'Tour and tips',
-        summary: 'Replay the tour, tips and walkthroughs',
+        summary: 'The intro films, tips and walkthroughs',
         children: [
           RowGroup(
             indent: ListRow.leadingInset,
             children: [
               ListRow(
+                key: const Key('settings_watch_intro'),
                 leading: const IconWell(Icons.play_circle_outline_rounded),
-                title: 'Replay the tour',
-                subtitle: tourLengthSummary(),
+                title: 'Watch the intro',
+                subtitle: filmLengthLabel(
+                  ref.read(introFilmChaptersProvider)(
+                    context,
+                    FilmSource.settings,
+                  ),
+                ),
                 chevron: true,
-                onTap: () => context.push(Routes.tour),
+                onTap: () => context.push(
+                  filmLocation(FilmKind.intro, FilmSource.settings),
+                ),
+              ),
+              ListRow(
+                key: const Key('settings_what_plus_adds'),
+                leading: const IconWell(Icons.workspace_premium_outlined),
+                title: 'What $kPaidTierShortName adds',
+                subtitle: filmLengthLabel(
+                  ref.read(plusFilmChaptersProvider)(context),
+                ),
+                chevron: true,
+                onTap: () => context.push(
+                  filmLocation(FilmKind.plus, FilmSource.settings),
+                ),
               ),
               ListRow(
                 key: const Key('settings_tips'),

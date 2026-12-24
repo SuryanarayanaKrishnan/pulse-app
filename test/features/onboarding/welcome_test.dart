@@ -104,9 +104,10 @@ void main() {
         lessThan(tester.getRect(_lookAround).top),
         reason: 'my own money is the first choice, the demo the second',
       );
-      expect(find.byKey(const Key('welcome_history_note')), findsOneWidget);
-      expect(find.byKey(const Key('welcome_ai_note')), findsOneWidget);
-      expect(find.textContaining('runs on this phone'), findsOneWidget);
+      // The intro film plays in the hero area (#676), where the two note
+      // cards were.
+      expect(find.byKey(const Key('welcome_film')), findsOneWidget);
+      expect(find.byKey(const Key('welcome_history_note')), findsNothing);
 
       await tester.tap(_start);
       await app.settle(10);
@@ -202,10 +203,12 @@ void main() {
             );
             // The words scroll above the choices and never run under them.
             final scroller = tester.getRect(
-              find.descendant(
-                of: find.byType(WelcomeScreen),
-                matching: find.byType(SingleChildScrollView),
-              ),
+              find
+                  .descendant(
+                    of: find.byType(WelcomeScreen),
+                    matching: find.byType(SingleChildScrollView),
+                  )
+                  .first,
             );
             expect(
               scroller.bottom,
@@ -214,8 +217,7 @@ void main() {
             );
             for (final w in [
               _welcome,
-              find.byKey(const Key('welcome_history_note')),
-              find.byKey(const Key('welcome_ai_note')),
+              find.byKey(const Key('welcome_film')),
               find.byKey(const Key('welcome_demo_note')),
             ]) {
               await tester.ensureVisible(w);

@@ -15,6 +15,7 @@ class SessionController extends ChangeNotifier {
     this.connected = Env.devSkipOnboarding,
     this.demo = false,
     this.welcomed = true,
+    this.introFilmPending = false,
     bool? requireSignIn,
     KvStore? store,
   }) : requireSignIn = requireSignIn ?? Env.hasSupabase,
@@ -36,6 +37,17 @@ class SessionController extends ChangeNotifier {
   /// True for everyone else, including people who were already in the demo
   /// before the welcome page existed.
   bool welcomed;
+
+  /// True on a new install until the intro film (#676) has been watched to
+  /// the end or skipped: the Welcome page plays it by itself only then.
+  /// False for everyone else, including installs from before the film
+  /// existed (no stored key), so it is never forced on an upgrade.
+  bool introFilmPending;
+
+  /// The app was opened by a link (a `pulse://` address). The Welcome page
+  /// then does not start the film by itself: the link's own screen matters
+  /// more. Not stored; it lasts until the app is closed.
+  bool openedByLink = false;
 
   /// Set while the sign-in screen was reached by leaving the demo, so it can
   /// offer a way back before anything of the person's own exists.
@@ -87,6 +99,11 @@ class SessionController extends ChangeNotifier {
   /// Absent on installs from before the welcome page: those never see it.
   static const _kWelcomed = 'session.welcomed';
 
+  /// '0' from a new install's first launch until the intro film is watched
+  /// or skipped, then '1'. Absent on installs from before the film: those
+  /// never have it played for them (the same pattern as [_kWelcomed]).
+  static const introFilmKey = 'film.intro_seen';
+
   /// Reads the remembered steps. A storage failure leaves the defaults.
   static Future<SessionController> load(
     KvStore store, {
@@ -98,6 +115,7 @@ class SessionController extends ChangeNotifier {
     var skipped = false;
     String? demo;
     String? welcomed;
+    String? introFilm;
     var readOk = false;
     try {
       skipped = await store.read(_kSkipped) == '1';
@@ -106,6 +124,7 @@ class SessionController extends ChangeNotifier {
       c = c || await store.read(_kConnected) == '1';
       demo = await store.read(_kDemo);
       welcomed = await store.read(_kWelcomed);
+      introFilm = await store.read(introFilmKey);
       readOk = true;
     } catch (_) {}
     // A brand-new install (nothing remembered at all) opens on the demo. Once
@@ -121,12 +140,18 @@ class SessionController extends ChangeNotifier {
       connected: c,
       demo: inDemo,
       welcomed: !welcome,
+      // Only a new install (or one closed before the film was over) plays
+      // it by itself. A missing key is an install from before the film.
+      introFilmPending: firstRun || introFilm == '0',
       requireSignIn: requireSignIn,
       store: store,
     ).._signInSkipped = skipped;
     if (firstRun && inDemo) {
       session._remember(_kDemo, true);
       store.write(_kWelcomed, '0').catchError((Object _) {});
+    }
+    if (firstRun) {
+      store.write(introFilmKey, '0').catchError((Object _) {});
     }
     return session;
   }
@@ -162,6 +187,17 @@ class SessionController extends ChangeNotifier {
     _remember(_kWelcomed, true);
     notifyListeners();
   }
+
+  /// The intro film was watched to the end or skipped: it is not played
+  /// by itself again.
+  void finishIntroFilm() {
+    if (!introFilmPending) return;
+    introFilmPending = false;
+    _remember(introFilmKey, true);
+  }
+
+  /// The app was opened by a `pulse://` link (see [openedByLink]).
+  void noteOpenedByLink() => openedByLink = true;
 
   /// Back to the demo from the sign-in screen, before anything of the
   /// person's own was set up.
