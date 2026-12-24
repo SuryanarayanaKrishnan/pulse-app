@@ -243,6 +243,8 @@ Map<String, dynamic> _closest(Map<String, dynamic> label, VoiceCommand c) {
   return best;
 }
 
+const _labels = {'merchant', 'category', 'source', 'topic', 'period', 'name'};
+
 class VoiceTally {
   final _by = <String, Map<String, int>>{};
   final failures = <String>[];
@@ -274,6 +276,14 @@ class VoiceTally {
       n('whole', whole);
       n('wrong', wrong);
       n('wrongKind', wrongKind);
+      // The money facts: the kind, amount, currency, day, people, card and
+      // accounts, whatever the shop is called or filed under.
+      n(
+        'money',
+        intentRight &&
+            asks == (clarify != null) &&
+            bad.every((b) => _labels.contains(b.split('=').first)),
+      );
       n('clear', clarify == null);
       n('needless', clarify == null && asks);
       n('unclear', clarify != null);
@@ -303,9 +313,10 @@ class VoiceTally {
     String pc(int a, int b) =>
         b == 0 ? '-' : '${(100 * a / b).toStringAsFixed(1)}% ($a/$b)';
     final b = StringBuffer(
-      '| lang | intent right | whole command right | wrong action | '
+      '| lang | intent right | money facts right | whole command right | '
+      'wrong action | '
       'of these, wrong kind | asked needlessly | asked when needed |\n'
-      '|---|---|---|---|---|---|---|\n',
+      '|---|---|---|---|---|---|---|---|\n',
     );
     for (final e
         in _by.entries
@@ -314,7 +325,8 @@ class VoiceTally {
       final m = e.value;
       final n = m['n']!;
       b.writeln(
-        '| ${e.key} | ${pc(m['intent']!, n)} | ${pc(m['whole']!, n)} | '
+        '| ${e.key} | ${pc(m['intent']!, n)} | '
+        '${pc(m['money']!, n)} | ${pc(m['whole']!, n)} | '
         '${pc(m['wrong']!, n)} | ${pc(m['wrongKind']!, n)} | '
         '${pc(m['needless']!, m['clear']!)} | '
         '${pc(m['asked']!, m['unclear']!)} |',
