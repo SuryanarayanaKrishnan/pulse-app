@@ -144,6 +144,17 @@ class InstitutionRegistry {
     // "MashreqAlerts").
     final bare = n.replaceFirst(_alertSuffix, '');
     if (bare != n && bare.length >= 3) return fromSender(bare);
+    // Sender names stop at eleven letters, so a long bank name arrives cut
+    // short ("EmiratesIsl"). One bank only may start that way: "Emirates"
+    // fits two and is an airline.
+    if (n.length >= 8) {
+      final cut = {
+        for (final i in _items.values)
+          if ([i.name, ...i.aliases].any((x) => normName(x).startsWith(n)))
+            i.key,
+      };
+      if (cut.length == 1) return cut.single;
+    }
     return null;
   }
 

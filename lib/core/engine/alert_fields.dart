@@ -17,7 +17,7 @@ final _figure = RegExp(
 
 /// The whole of what left, fee and all.
 final _total = RegExp(
-  r'\btotal (?:amount )?(?:debit(?:ed)?|deducted|charged)(?: amount)?(?: \([^)]{0,20}\))?\s*:?\s*$',
+  r'\btotal (?:amount(?! due| payable| outstanding)|(?:amount )?(?:debit(?:ed)?|deducted|charged|paid))(?: amount)?(?: \([^)]{0,20}\))?\s*:?\s*$',
   caseSensitive: false,
 );
 

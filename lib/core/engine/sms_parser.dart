@@ -166,6 +166,8 @@ final _offerOnly = RegExp(
   // in easy instalments".
   r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
   r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
+  // A product on offer: a deposit rate, a plan a purchase qualifies for.
+  r'|\b(?:qualif(?:y|ies)|eligible) for\b|\bearn an? (?:expected )?(?:profit|interest)\b|\bopen an? [\w\- ]{0,20}(?:deposit|account)\b'
   // A loan on offer.
   r'|\bpre-?(?:approved|qualified)\b'
   // Prize draws and raffles.
@@ -197,7 +199,11 @@ final _offerOnly = RegExp(
   caseSensitive: false,
 );
 
-final _sentenceEnd = RegExp(r'(?<=[.!?])\s+|\s*\n+\s*');
+/// Not the dot of "Rs. 3,560" or "No. 12".
+final _sentenceEnd = RegExp(
+  r'(?<=[.!?])(?<!\b(?:Rs|Dhs|No|Mr|Ms|Mrs|Dr|Ref|Acct?)\.)\s+|\s*\n+\s*',
+  caseSensitive: false,
+);
 
 /// Money that already moved: a spend, or a credit in the past tense
 /// ("has been credited"), never "will be credited".
@@ -273,7 +279,7 @@ final _toOwnPot = RegExp(
 /// payment whose money came back ("Your unsuccessful transaction of AED 210
 /// has been credited") is a credit and still books.
 final _noMoneyMoved = RegExp(
-  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|(?:is|are) being (?:reviewed|verified|checked)|under review|once it has been completed|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|payment (?:request|link)\b(?:[^.]|\.(?=\d)){0,60}? (?:was|has been|is) (?:opened|viewed|sent|created|shared|ready)|when they pay|(?:increase|raise|reduce|change|set)\b[^.]{0,40}?\blimit\b|will (?:charge|debit|renew|bill)\b|renew(?:s|ing) soon|(?:you have|you(?:\x27|’)ve) scheduled|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s?\b(?:[^.]|\.(?=\s?\d)){0,110}?(?:has been |was |been )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
+  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|(?:is|are) being (?:reviewed|verified|checked)|under review|once it has been completed|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|payment (?:request|link)\b(?:[^.]|\.(?=\d)){0,60}? (?:was|has been|is) (?:opened|viewed|sent|created|shared|ready)|when they pay|(?:increase|raise|reduce|change|set)\b[^.]{0,40}?\blimit\b|will (?:charge|debit|renew|bill)\b|renew(?:s|ing) soon|(?:you have|you(?:\x27|’)ve) (?:scheduled|set up)|to be made on|future (?:payment|transfer)|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s?\b(?:[^.]|\.(?=\s?\d)){0,110}?(?:has been |was |been )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
   caseSensitive: false,
 );
 final _cameBack = RegExp(
@@ -1107,6 +1113,9 @@ final _landed = RegExp(
   // "Your Mashreq Credit Card ending 6488 has been credited with a payment".
   r'\bcard\b[^.]{0,40}?\bhas been credited\b'
   // "Your payment of AED 2,100.00 for card 5XXX9051 has been processed".
+  // "Your payment instructions of AED 1,140.00 to 5268********9273": the card
+  // named is the one paid, and no account is.
+  r'|\bpayment instructions? of\b(?![\s\S]*\bfrom\b)(?:[^.]|\.(?=\d)){0,30}? to \d{4,6}[*xX]{4,}\d{4}[^.]{0,20}?\bprocessed\b'
   r'|\bpayment of\b(?![\s\S]*\b(?:from|using|at)\b)(?:[^.]|\.(?=\d)){0,30}?\b(?:for|to|towards) (?:your )?(?:[a-z]+ ){0,3}?card\b[^.]{0,30}?\bhas been (?:processed|received|posted)\b'
   // FAB: "Online Banking Transfer / To Account: ... / Available Balance: ...".
   r'|^(?![\s\S]*\b(?:from|debit(?:ed)?|beneficiary|sent)\b)[\s\S]*\btransfer\b[\s\S]*\bto account\s*:[\s\S]*\bavailable balance\b',

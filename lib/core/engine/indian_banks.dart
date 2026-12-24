@@ -444,7 +444,8 @@ final _in = RegExp(
 /// A card used, with nothing that says which way: "The transaction on your
 /// Credit Card for INR 7,150.00 is Approved".
 final _cardUsed = RegExp(
-  r'\b(?:transaction|txn|charge)\b.{0,160}?\b(?:approved|successful|done|card)\b|\b(?:transfer|remittance)\b.{0,80}?\b(?:complete|completed|successful|done|executed)\b',
+  r'\b(?:transaction|txn|charge)\b.{0,160}?\b(?:approved|successful|done|card)\b|\b(?:transfer|remittance)\b.{0,80}?\b(?:complete|completed|successful|done|executed)\b'
+  r'|\b(?:standing instructions?|payment)\b.{0,120}?\b(?:executed|successful)\b|\bprocessed your (?:imps|neft|rtgs|upi)\b',
   caseSensitive: false,
 );
 
@@ -462,12 +463,12 @@ final _notice = RegExp(
 /// "Bal in A/c XX0917 as on 24-11-2026 is Rs 8866.20 CR": what is there, not
 /// what moved.
 final _balanceOnly = RegExp(
-  r'^(?![\s\S]*\b(?:credited|debited|spent|paid|sent|received|withdrawn|deposited)\b)[\s\S]{0,60}\bbal(?:ance)?\b[\s\S]{0,80}\bis\b',
+  r'^(?![\s\S]*\b(?:credited|debited|debit|spent|paid|sent|received|withdrawn|deposited)\b)[\s\S]{0,120}\bbal(?:ance)?\b[\s\S]{0,80}\bis\b',
   caseSensitive: false,
 );
 
 final _pending = RegExp(
-  r'\b(?:will be|would be|to be|you can get|pre-?approved|pre-?qualified|eligible|is due|due on|due date|scheduled|upcoming|request(?:ed|s)? (?:for|money|you|rs|inr)|has requested|pending|initiated a request|mandate (?:is |has been |was )?(?:created|registered|set|successfully)|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|debited|credited)|could not|insufficient|rejected|cancelled|returned unpaid)\b',
+  r'\b(?:will be|would be|to be|you can get|pre-?approved|pre-?qualified|eligible|qualif(?:y|ies)|is due|due on|due date|scheduled|upcoming|request(?:ed|s)? (?:for|money|you|rs|inr)|has requested|pending|initiated a request|mandate (?:is |has been |was )?(?:created|registered|set|successfully)|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|debited|credited)|could not|insufficient|rejected|cancelled|returned unpaid)\b',
   caseSensitive: false,
 );
 

@@ -12,7 +12,7 @@ import 'types.dart';
 /// A word for an account and its digits, masked any way a bank does it. The
 /// last three or four digits count.
 final _account = RegExp(
-  r'(?:(?<![A-Za-z])(?<word>a\s?/\s?c|ac|acct?|acc|account|savings|nre|nro|bank|card)(?:\b|(?=[xX*]+\d))\.?'
+  r'(?:(?<![A-Za-z])(?<word>a\s?/\s?c|ac|acct?|acc|account|savings|nre|nro|bank|card|personal|current)(?:\b|(?=[xX*]+\d))\.?'
   r'(?:/(?:card|account))?'
   r'(?:\s*(?:no|number|num|debited|credited)\b\.?)?(?:\s*:)?(?:\s*(?:nre|nro|sb|savings|current)\b)*'
   r'(?:\s*(?:is\s+)?(?:ending|ends)(?:\s+(?:with|in))?)?\s*\(?'
