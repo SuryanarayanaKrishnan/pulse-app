@@ -45,6 +45,18 @@ final _otherDirhams = RegExp(
   caseSensitive: false,
 );
 
+final _billed = RegExp(
+  r'\b(?:this is|that is|equals|equal to|equivalent(?: to)?|billed|charged)\s*:?\s+(?:AED|Dhs?)\.?\s?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
+  caseSensitive: false,
+);
+
+/// The dirhams a line of its own puts on another currency: "This is AED 60.53
+/// on your statement".
+int? billedAmount(String text) {
+  final m = _billed.firstMatch(text.replaceAll(RegExp(r'\s+'), ' '));
+  return m == null ? null : parseMinorUnits(m.namedGroup('n')!);
+}
+
 /// The dirhams an alert in another currency says it came to, leaving out
 /// balances, limits and fees. Null when it names none.
 int? homeAmount(String text) {
