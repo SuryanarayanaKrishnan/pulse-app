@@ -40,7 +40,7 @@ jobs:
     # macos-15 (arm64) jobs were cancelled three times on Dec 23 with "not
     # acquired by Runner of type hosted" (GitHub capacity); Intel has its own pool.
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 130  # flutter build ~40 min + xcodebuild test ~25 min on Intel (Dec 24)
     steps:
       - uses: actions/checkout@v4
 
@@ -119,8 +119,10 @@ jobs:
       # scheme's StoreKit file never reaches an app that `flutter test`
       # launches (#698). xcodebuild passes TEST_RUNNER_* to the test process
       # without the prefix; the suite is off without PULSE_STOREKIT_TESTS=1.
+      # xcodebuild test rebuilds the Runner and its pods for the test bundle;
+      # on the Intel runner that alone took 23 minutes on Dec 24.
       - name: StoreKit purchases, renewals, expiry and refunds (native)
-        timeout-minutes: 25
+        timeout-minutes: 55
         env:
           TEST_RUNNER_PULSE_STOREKIT_TESTS: '1'
         run: |

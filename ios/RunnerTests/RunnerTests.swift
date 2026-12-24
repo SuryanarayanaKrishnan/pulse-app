@@ -294,12 +294,35 @@ struct StoreKitBillingTests {
       Issue.record("Purchase of \(p.id) did not succeed: \(result)")
       throw CancellationError()
     }
-    guard case .verified(let tx) = verification else {
+    let checked = await verifiedCopy(of: verification, for: p.id)
+    guard case .verified(let tx) = checked else {
       Issue.record("StoreKit could not verify the \(p.id) transaction")
       throw CancellationError()
     }
     await tx.finish()
-    return (tx, verification.jwsRepresentation)
+    return (tx, checked.jwsRepresentation)
+  }
+
+  /// On a freshly booted simulator the first signed transaction can arrive
+  /// before Xcode's local "StoreKit Testing in Xcode" certificate is valid
+  /// ("not temporally valid", seen on CI Dec 24). The transaction is real;
+  /// only the local check ran too early. Look the same transaction up again
+  /// (StoreKit checks it afresh each time) for up to six seconds. Anything
+  /// still unverified after that, or unverified for another reason, fails.
+  func verifiedCopy(
+    of first: VerificationResult<Transaction>, for id: String
+  ) async -> VerificationResult<Transaction> {
+    guard case .unverified(let tx, let error) = first,
+          case .invalidCertificateChain = error else { return first }
+    for attempt in 1...3 {
+      print("PROOF storekit_cert_recheck attempt=\(attempt) id=\(id)")
+      try? await Task.sleep(nanoseconds: 2_000_000_000)
+      if let again = await Transaction.latest(for: id),
+         case .verified(let t) = again, t.id == tx.id {
+        return again
+      }
+    }
+    return first
   }
 
   func activePlusProducts() async -> Set<String> {
