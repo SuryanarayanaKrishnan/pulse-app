@@ -4,7 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../core/privacy/screen_privacy.dart';
 import '../data/local/database.dart';
+import 'kv_store.dart';
 
 /// What a screenshot capture just logged.
 @immutable
@@ -25,6 +27,19 @@ class CaptureNotice {
   String get title =>
       'Logged $currency ${(amountMinor / 100).toStringAsFixed(2)}';
   String get body => last4 == null ? merchant : '$merchant · card $last4';
+
+  /// The two lines the notice is posted with. With amounts hidden on the lock
+  /// screen, iOS gets plain words (it has no separate lock-screen version);
+  /// Android keeps the full text on a channel that a locked phone shows
+  /// without its contents.
+  NoticeText postedText({
+    required bool hideOnLockScreen,
+    required TargetPlatform platform,
+  }) => paymentNoticeText(
+    NoticeText(title, body),
+    hide: hideOnLockScreen,
+    platform: platform,
+  );
 }
 
 enum CaptureAction { undo, edit }
@@ -75,10 +90,22 @@ Future<bool> undoCapturedTransaction(PulseDatabase db, String txId) async {
 const _undoId = 'pulse_capture_undo';
 const _editId = 'pulse_capture_edit';
 
+/// Android channel names. The private one is created by `PrivacyChannel.kt`
+/// as hidden on the lock screen; the same names are used here so the plugin
+/// never renames it.
+const captureChannelName = 'Captured payments';
+const privateCaptureChannelName = 'Captured payments, hidden when locked';
+
 class LocalNotificationCaptureConfirmer implements CaptureConfirmer {
-  LocalNotificationCaptureConfirmer([FlutterLocalNotificationsPlugin? plugin])
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  LocalNotificationCaptureConfirmer({
+    FlutterLocalNotificationsPlugin? plugin,
+    Future<bool> Function()? hideOnLockScreen,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _hideOnLockScreen =
+           hideOnLockScreen ??
+           (() => readHideOnLockScreen(SharedPrefsKvStore()));
   final FlutterLocalNotificationsPlugin _plugin;
+  final Future<bool> Function() _hideOnLockScreen;
   final _replies = StreamController<CaptureReply>.broadcast();
   bool _ready = false;
 
@@ -132,16 +159,22 @@ class LocalNotificationCaptureConfirmer implements CaptureConfirmer {
     if (kIsWeb) return;
     try {
       await _init();
+      final hide = await _hideOnLockScreen();
+      final text = n.postedText(
+        hideOnLockScreen: hide,
+        platform: defaultTargetPlatform,
+      );
       await _plugin.show(
         id: n.txId.hashCode & 0x7fffffff,
-        title: n.title,
-        body: n.body,
+        title: text.title,
+        body: text.body,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            'pulse_capture',
-            'Captured payments',
+            hide ? privateCaptureChannelId : 'pulse_capture',
+            hide ? privateCaptureChannelName : captureChannelName,
             channelDescription: 'Confirms a payment Pulse just logged',
             importance: Importance.low,
+            visibility: hide ? NotificationVisibility.private : null,
             timeoutAfter: 15000,
             actions: const [
               AndroidNotificationAction(

@@ -10,6 +10,7 @@ import '../../data/local/wealth_store.dart' show newWealthId;
 import '../../data/providers.dart';
 import '../../data/wealth_models.dart';
 import 'wealth_widgets.dart';
+import '../../core/privacy/secure_screen.dart';
 
 IconData docIcon(DocCategory c) => switch (c) {
   DocCategory.titleDeed => Icons.home_work_outlined,
@@ -123,8 +124,11 @@ class _AddDocumentSheetState extends ConsumerState<AddDocumentSheet> {
     }
   }
 
+  // Photos of papers being added: no screenshots (Android).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SecureScreen(child: _sheet(context));
+
+  Widget _sheet(BuildContext context) {
     final editing = widget.initial != null;
     return SheetScaffold(
       title: editing ? 'Edit document' : 'Add a document',

@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../backup/backup_controller.dart';
 import '../../backup/backup_providers.dart';
 import '../../backup/backup_state.dart';
+import '../../core/privacy/app_lock.dart';
+import '../../core/privacy/secure_screen.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
@@ -328,7 +330,20 @@ class _Enabled extends ConsumerWidget {
                   ? 'Using a recovery phrase'
                   : 'Using your own passphrase',
               chevron: true,
-              onTap: () => context.push('${Routes.backupSetup}?change=1'),
+              onTap: () async {
+                // A new phrase opens the backup as well as the old one did,
+                // so it asks the phone first, like showing the phrase.
+                if (!await _confirmOwner(
+                  context,
+                  ref,
+                  'Change your backup key',
+                )) {
+                  return;
+                }
+                if (context.mounted) {
+                  context.push('${Routes.backupSetup}?change=1');
+                }
+              },
             ),
             ListRow(
               leading: const IconWell(Icons.ios_share_rounded),
@@ -367,7 +382,35 @@ class _Enabled extends ConsumerWidget {
     );
   }
 
+  /// Face ID, fingerprint or the phone passcode, whether or not the app lock
+  /// is on. Says why when it does not go ahead; nothing is shown then.
+  static Future<bool> _confirmOwner(
+    BuildContext context,
+    WidgetRef ref,
+    String reason,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final check = await ref.read(appLockProvider).confirmOwner(reason);
+    if (check == OwnerCheck.passed) return true;
+    messenger?.showSnackBar(
+      SnackBar(
+        key: const Key('owner-check-failed'),
+        content: Text(
+          check == OwnerCheck.unavailable
+              ? 'Set a passcode or Face ID on this phone first. Pulse checks '
+                    'it before showing or changing your recovery phrase.'
+              : 'Your phone did not confirm it is you, so nothing was shown. '
+                    'Try again when you are ready.',
+        ),
+      ),
+    );
+    return false;
+  }
+
   Future<void> _showPhrase(BuildContext context, WidgetRef ref) async {
+    if (!await _confirmOwner(context, ref, 'Show your recovery phrase')) {
+      return;
+    }
     String? phrase;
     try {
       phrase = await ref.read(recoverySecretStoreProvider).load();
@@ -375,20 +418,23 @@ class _Enabled extends ConsumerWidget {
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Your recovery phrase'),
-        content: Text(
-          phrase == null
-              ? 'This phone does not keep your phrase. Use the one you wrote down when you turned backup on.'
-              : '$phrase\n\nOn this phone you never need it: your data comes back by itself after a reinstall. '
-                    'On a new phone, sign in and type these 12 words. Keep them private.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Done'),
+      builder: (ctx) => SecureScreen(
+        child: AlertDialog(
+          key: const Key('recovery-phrase-dialog'),
+          title: const Text('Your recovery phrase'),
+          content: Text(
+            phrase == null
+                ? 'This phone does not keep your phrase. Use the one you wrote down when you turned backup on.'
+                : '$phrase\n\nOn this phone you never need it: your data comes back by itself after a reinstall. '
+                      'On a new phone, sign in and type these 12 words. Keep them private.',
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
       ),
     );
   }

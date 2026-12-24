@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/privacy/app_lock.dart';
+import '../core/privacy/screen_privacy.dart';
 import '../core/utils/app_clock.dart';
 import 'insights.dart' show SafeToSpend;
 import 'models.dart';
@@ -51,6 +52,7 @@ final homeWidgetBridgeProvider = Provider<HomeWidgetBridge>(
 final homeWidgetSyncProvider = Provider<void>((ref) {
   final bridge = ref.watch(homeWidgetBridgeProvider);
   final lock = ref.watch(appLockProvider);
+  final privacy = ref.watch(screenPrivacyProvider);
   SafeToSpend? safe;
   List<CreditCard> cards = const [];
 
@@ -63,6 +65,7 @@ final homeWidgetSyncProvider = Provider<void>((ref) {
           best: const [],
           now: AppClock.now(),
           locked: true,
+          hideOnLockScreen: privacy.hideOnLockScreen,
         ),
       );
       return;
@@ -79,6 +82,7 @@ final homeWidgetSyncProvider = Provider<void>((ref) {
         cards: cards,
         best: best,
         now: AppClock.now(),
+        hideOnLockScreen: privacy.hideOnLockScreen,
       ),
     );
   }
@@ -99,5 +103,9 @@ final homeWidgetSyncProvider = Provider<void>((ref) {
   });
   void onLock() => unawaited(push());
   lock.addListener(onLock);
-  ref.onDispose(() => lock.removeListener(onLock));
+  privacy.addListener(onLock);
+  ref.onDispose(() {
+    lock.removeListener(onLock);
+    privacy.removeListener(onLock);
+  });
 });

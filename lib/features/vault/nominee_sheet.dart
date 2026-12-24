@@ -14,6 +14,7 @@ import '../../data/providers.dart';
 import '../../data/vault_service.dart';
 import '../wealth/wealth_widgets.dart' show FieldLabel;
 import 'vault_widgets.dart';
+import '../../core/privacy/secure_screen.dart';
 
 /// Add or edit a trusted person and choose what they can see.
 class NomineeSheet extends ConsumerStatefulWidget {
@@ -200,8 +201,9 @@ class _NomineeSheetState extends ConsumerState<NomineeSheet> {
                 Navigator.of(context).pop();
                 Navigator.of(context, rootNavigator: true).push(
                   MaterialPageRoute<void>(
-                    builder: (_) =>
-                        PreviewScreen(nomineeId: widget.initial!.id),
+                    builder: (_) => SecureScreen(
+                      child: PreviewScreen(nomineeId: widget.initial!.id),
+                    ),
                   ),
                 );
               },
