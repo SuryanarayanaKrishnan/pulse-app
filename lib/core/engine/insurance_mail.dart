@@ -2108,7 +2108,7 @@ String? _bankSoldInsurer(String sender, List<String> lines, String? ownRef) {
 /// a gateway's "payment ... successful" (#740).
 final _payDoneRe = RegExp(
   r'\b(debited|deducted|charged|spent|paid|sent)\b|'
-  r'\bpayment\b[^.\n]{0,120}?\b(was |is |has been )?(successful|successfully|completed|done|received)\b|'
+  r'\bpayment\b(?:[^.\n]|(?<=\d)\.(?=\d)){0,120}?\b(was |is |has been )?(successful|successfully|completed|done|received)\b|'
   r'\bautopay\b[^\n]{0,120}?\b(executed|successful|processed|completed)\b|'
   r'\bmandate\b[^\n]{0,120}?\bexecuted\b',
   caseSensitive: false,
@@ -2625,7 +2625,9 @@ final _ownClaimNewsRe = RegExp(
 
 /// Says the policy (or its card) was issued or renewed: enough alone.
 final _issuedStrongRe = RegExp(
-  r'(policy|plan|cover)( (no\.?|number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*)? (has been|is|was) (successfully )?(issued|renewed|generated)|'
+  // "Your motor certificate has been issued" (#740); never a premium
+  // paid or tax certificate, which is a statement.
+  r'(policy|plan|cover|(?<!(paid|tax|premium|interest|80d|80c|income|balance|unit) )certificate)( (no\.?|number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*)? (has been|is|was) (successfully )?(issued|renewed|generated)|'
   r'(has|have) been (successfully )?renewed|successfully renewed|renewal (confirmation|confirmed|successful)|'
   r'policy is (now )?active|\bpolicy (issued|generated|renewed)\b|(is|are) now active|'
   r'cover (is|has) (now )?(active|started|begun)|welcome (to|aboard)|thank you for (buying|purchasing|renewing)|'
@@ -3935,7 +3937,8 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   if (RegExp(
     // "renew for another year at INR 9,067.00" (#696).
     r'\b(please |kindly )?pay\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)?( (now|today|online|instantly))?( for (another|one more|a further|the next|one|a) (year|term|period|12 months))? (for|at)( just| only)?\s*$|'
-    r'(debited|deducted|charged|collected)( for)?\s*$|'
+    // "A/c XX4410 debited with INR 6,120.00" (#740).
+    r'(debited|deducted|charged|collected)( for| with| by)?\s*$|'
     // "We will charge Rs. 29,076.78 to your card ending 3192" (#696).
     r'\b(we |it )?will (auto[- ]?)?(charge|debit|deduct|collect)\s*$',
   ).hasMatch(label)) {
