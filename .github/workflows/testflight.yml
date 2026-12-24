@@ -11,6 +11,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: read
+
 concurrency:
   group: testflight
   cancel-in-progress: false
@@ -20,6 +23,8 @@ jobs:
     # Skipped (no macOS minutes used) until TestFlight is set up: a tag push
     # must not burn 10x minutes on a build that cannot sign.
     if: ${{ vars.IOS_BUNDLE_ID != '' }}
+    # The App Store Connect secrets live in the release environment.
+    environment: release
     runs-on: macos-15
     timeout-minutes: 45
     env:
@@ -31,12 +36,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check configuration
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           missing=0
           for v in BUNDLE_ID TEAM_ID ASC_KEY_ID ASC_ISSUER_ID; do
             if [ -z "${!v}" ]; then echo "::error::$v is not set (see docs/TESTFLIGHT.md)"; missing=1; fi
           done
-          if [ -z "${{ secrets.ASC_KEY_P8 }}" ]; then echo "::error::ASC_KEY_P8 is not set"; missing=1; fi
+          if [ -z "$ASC_KEY_P8" ]; then echo "::error::ASC_KEY_P8 is not set"; missing=1; fi
           exit $missing
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -53,9 +60,12 @@ jobs:
           grep -n "PRODUCT_BUNDLE_IDENTIFIER" ios/Runner.xcodeproj/project.pbxproj
 
       - name: Write App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
+          umask 077
           mkdir -p "$RUNNER_TEMP/keys"
-          echo "${{ secrets.ASC_KEY_P8 }}" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
 
       - name: Generate Flutter iOS config
