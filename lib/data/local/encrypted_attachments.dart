@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -12,9 +13,13 @@ import 'ids.dart';
 
 /// Files for the family vault (photos and PDFs of papers), encrypted on the
 /// phone with AES-256-GCM. The key is derived (HKDF-SHA256) from the database
-/// key in the platform keystore, so nothing readable is ever on disk, and a
-/// backup restore, which brings the database key back with it, can read the
-/// files it restores.
+/// key in the platform keystore, so nothing readable is ever on disk.
+///
+/// The key belongs to this phone. A backup therefore carries each file's
+/// content (inside the backup's own end-to-end encryption), and a restore
+/// writes it back through [store] under the key of the restored database.
+/// A file sealed under the key the database had before the last restore is
+/// opened with that key and sealed again under the current one when read.
 ///
 /// File layout: `PAT1` magic, 12-byte nonce, ciphertext, 16-byte tag.
 class EncryptedAttachmentStorage implements AttachmentStorage {
@@ -38,18 +43,67 @@ class EncryptedAttachmentStorage implements AttachmentStorage {
     return Directory(p.join(base.path, 'attachments'));
   }
 
-  Future<SecretKey> _key() async {
-    final dbKey = await keys.loadOrCreate();
-    return Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
-      secretKey: SecretKey(utf8.encode(dbKey)),
-      info: utf8.encode('pulse.attachments.v1'),
-      nonce: const <int>[],
-    );
-  }
+  static Future<SecretKey> _keyFrom(String dbKey) =>
+      Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
+        secretKey: SecretKey(utf8.encode(dbKey)),
+        info: utf8.encode('pulse.attachments.v1'),
+        nonce: const <int>[],
+      );
+
+  Future<SecretKey> _key() async => _keyFrom(await keys.loadOrCreate());
 
   static bool isEncrypted(List<int> b) =>
       b.length > _magic.length + 28 &&
       _magic.indexed.every((e) => b[e.$1] == e.$2);
+
+  /// The extension a stored file's content had (`.pdf`, `.jpg`), from either
+  /// its original name or its stored name (`<id>.pdf.enc`).
+  static String extensionOf(String name) {
+    final base = name.toLowerCase().endsWith('.enc')
+        ? name.substring(0, name.length - 4)
+        : name;
+    return p.extension(base).toLowerCase();
+  }
+
+  static Future<Uint8List> _seal(List<int> plain, SecretKey key) async {
+    final box = await _aes.encrypt(plain, secretKey: key);
+    return (BytesBuilder(copy: false)
+          ..add(_magic)
+          ..add(box.nonce)
+          ..add(box.cipherText)
+          ..add(box.mac.bytes))
+        .toBytes();
+  }
+
+  static Future<Uint8List> _open(Uint8List b, SecretKey key) async {
+    final plain = await _aes.decrypt(
+      SecretBox(
+        b.sublist(16, b.length - 16),
+        nonce: b.sublist(4, 16),
+        mac: Mac(b.sublist(b.length - 16)),
+      ),
+      secretKey: key,
+    );
+    return Uint8List.fromList(plain);
+  }
+
+  /// Opens a sealed file with whichever of [dbKeys] it was sealed under, or
+  /// returns null when none of them opens it. Used by restore for files a
+  /// backup carried in their sealed form.
+  static Future<Uint8List?> openWithAny(
+    Uint8List sealed,
+    Iterable<String> dbKeys,
+  ) async {
+    if (!isEncrypted(sealed)) return null;
+    for (final k in dbKeys) {
+      try {
+        return await _open(sealed, await _keyFrom(k));
+      } on SecretBoxAuthenticationError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   @override
   Future<String> import(String sourcePath) async {
@@ -57,19 +111,28 @@ class EncryptedAttachmentStorage implements AttachmentStorage {
     if (await src.length() > maxBytes) {
       throw const FileTooLarge();
     }
-    final plain = await src.readAsBytes();
-    final box = await _aes.encrypt(plain, secretKey: await _key());
-    final out = BytesBuilder(copy: false)
-      ..add(_magic)
-      ..add(box.nonce)
-      ..add(box.cipherText)
-      ..add(box.mac.bytes);
+    return store(
+      await src.readAsBytes(),
+      extension: extensionOf(sourcePath),
+    );
+  }
+
+  /// Seals [content] into a new file in this storage and returns its path.
+  /// [extension] (such as `.pdf`) is kept in the name so viewers can tell
+  /// photos from PDFs.
+  Future<String> store(List<int> content, {String extension = ''}) async {
+    final sealed = await _seal(content, await _key());
     final dir = await _root();
     await dir.create(recursive: true);
-    final ext = p.extension(sourcePath).toLowerCase();
-    final dest = p.join(dir.path, '${newId()}${ext.isEmpty ? '' : ext}.enc');
-    await File(dest).writeAsBytes(out.toBytes(), flush: true);
+    final dest = p.join(dir.path, '${newId()}$extension.enc');
+    await _writeAtomically(File(dest), sealed);
     return dest;
+  }
+
+  static Future<void> _writeAtomically(File dest, List<int> bytes) async {
+    final tmp = File('${dest.path}.part');
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(dest.path);
   }
 
   @override
@@ -80,14 +143,23 @@ class EncryptedAttachmentStorage implements AttachmentStorage {
     final b = await f.readAsBytes();
     // Photos saved before encryption was added are still readable.
     if (!isEncrypted(b)) return b;
-    final nonce = b.sublist(4, 16);
-    final mac = Mac(b.sublist(b.length - 16));
-    final cipher = b.sublist(16, b.length - 16);
-    final plain = await _aes.decrypt(
-      SecretBox(cipher, nonce: nonce, mac: mac),
-      secretKey: await _key(),
-    );
-    return Uint8List.fromList(plain);
+    final current = await _key();
+    try {
+      return await _open(b, current);
+    } on SecretBoxAuthenticationError {
+      // Sealed under the key the database had before the last restore: open
+      // it with that key and seal it again under the current one, so the
+      // next read (and the next backup) needs nothing special.
+      final previous = await keys.previousKey();
+      if (previous == null || previous.isEmpty) rethrow;
+      final plain = await _open(b, await _keyFrom(previous));
+      try {
+        await _writeAtomically(f, await _seal(plain, current));
+      } catch (e) {
+        debugPrint('Could not reseal a vault file: $e');
+      }
+      return plain;
+    }
   }
 
   @override
