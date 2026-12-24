@@ -208,6 +208,11 @@ InsuranceMailResult? detectInsuranceMail({
   final subj = _clean(_normaliseText(_decodeEntities(subject, html: false)));
   final all = [if (subj.isNotEmpty) subj, ...lines];
   final off = subj.isNotEmpty ? 1 : 0;
+  // A bank's debit alert, a UPI AutoPay run or a payment gateway's receipt
+  // whose payee or note names a known insurer (#740): "debited for
+  // Rs.2,894.00 by ECS/NACH (ICICI LOMBARD PREM 4016/...)", "AutoPay
+  // mandate for Life Insurance Corporation of India executed".
+  final payee = _insurerPayee(all);
   // An out-of-office auto reply from a claims handler quotes the claim or
   // policy it answers, and a one-time code mail ("Your OTP for policy
   // continuation is 482913") may print the policy's table: neither is
@@ -251,14 +256,16 @@ InsuranceMailResult? detectInsuranceMail({
       _findRef(all, _parenRefRe) ??
       _findRef(all, _endingRefRe) ??
       _proseRef(all) ??
-      (aux.isEmpty ? null : _findRef(aux, _policyRefRe));
+      (aux.isEmpty ? null : _findRef(aux, _policyRefRe)) ??
+      (payee == null ? null : _payeeNoteRef(all, payee));
   final claimRef =
       _findRef(all, _claimRefRe) ??
       (aux.isEmpty ? null : _findRef(aux, _claimRefRe));
 
   // Must be about insurance at all: its words, or a policy number.
   if (!_insuranceContextRe.hasMatch('$text\n$footerText') &&
-      policyRef == null) {
+      policyRef == null &&
+      payee == null) {
     return null;
   }
 
@@ -373,20 +380,26 @@ InsuranceMailResult? detectInsuranceMail({
   }
   if (kind == null) return null;
 
+  final paidInsurer = kind == InsuranceMailKind.premiumPaid ? payee : null;
   final bankSold = bankSender
-      ? _bankSoldInsurer(sender, [
-          ...all,
-          ...prep.footer,
-        ], ownRef ?? auxOwnRef ?? _proseRef(all))
+      ? paidInsurer?.name ??
+            _bankSoldInsurer(sender, [
+              ...all,
+              ...prep.footer,
+            ], ownRef ?? auxOwnRef ?? _proseRef(all))
       : null;
   if (bankSender && bankSold == null) return null;
   final insurer =
-      bankSold ?? _insurerOf(sender, subj, [...lines, ...prep.footer]);
+      bankSold ??
+      (paidInsurer != null && _insurerBySender(sender) == null
+          ? paidInsurer.name
+          : _insurerOf(sender, subj, [...lines, ...prep.footer]));
   // Without a policy number, only the insurer's own mail, or a broker's
   // that names a known insurer, can be about a policy.
   final viaBroker = _brokerDomains.any(_domainOf(sender).contains);
   final noRefOk =
       _insurerBySender(sender) != null ||
+      paidInsurer != null ||
       (viaBroker &&
           _insurerInText([...all, ...prep.footer].join('\n')) != null);
   if (kind == InsuranceMailKind.claimUpdate) {
@@ -2082,6 +2095,71 @@ String? _bankSoldInsurer(String sender, List<String> lines, String? ownRef) {
   return named?.name;
 }
 
+/// A payment made: a debit, a card spend, a UPI AutoPay or mandate run, or
+/// a gateway's "payment ... successful" (#740).
+final _payDoneRe = RegExp(
+  r'\b(debited|deducted|charged|spent|paid|sent)\b|'
+  r'\bpayment\b[^.\n]{0,120}?\b(was |is |has been )?(successful|successfully|completed|done|received)\b|'
+  r'\bautopay\b[^\n]{0,120}?\b(executed|successful|processed|completed)\b|'
+  r'\bmandate\b[^\n]{0,120}?\bexecuted\b',
+  caseSensitive: false,
+);
+
+/// A payment that did not happen, is still to happen, came back, or only
+/// set a mandate up.
+final _payNotDoneRe = RegExp(
+  r'\b(will be|to be|would be|shall be|scheduled|upcoming|due (on|date|by)|failed|unsuccessful|declined|'
+  r'reversed|reversal|refund\w*|bounced|returned|insufficient|not been|could not|cancel\w*|registered|'
+  r'created|set up|setup|pending|cashback|credited|quote|offer)\b',
+  caseSensitive: false,
+);
+
+/// The known insurer a completed payment's own line names as its payee or
+/// in its note (#740): a bank's debit alert ("debited for Rs.2,894.00 by
+/// ECS/NACH (ICICI LOMBARD PREM 4016/...)"), a UPI AutoPay run ("AutoPay
+/// mandate for Life Insurance Corporation of India executed
+/// successfully"), or a gateway's receipt ("Your payment of ₹21,925 to
+/// Axis Max Life Insurance Limited was successful"). The line must say the
+/// money went, and say nothing of a failure, a refund, a credit, a due
+/// date or an offer: a card statement's rows and a bank's cross sell
+/// name insurers too.
+_Insurer? _insurerPayee(List<String> lines) {
+  for (final l in lines) {
+    if (!_payDoneRe.hasMatch(l) || _payNotDoneRe.hasMatch(l)) continue;
+    if (!_moneyRe.hasMatch(l)) continue;
+    if (_promoCues.any((r) => r.hasMatch(l.toLowerCase()))) continue;
+    final ins = _insurerInText(l);
+    if (ins != null) return ins;
+  }
+  return null;
+}
+
+/// The policy number a debit's note prints right after the insurer it
+/// pays (#740): "ECS/NACH (ICICI LOMBARD PREM 4016/4635757344/00/000)",
+/// "(ICICI PRUDENTIAL LIFE PREM 99525372)". Only a token with five digits
+/// or more, after nothing but premium or policy words.
+String? _payeeNoteRef(List<String> lines, _Insurer payee) {
+  for (final l in lines) {
+    if (!_payDoneRe.hasMatch(l) || _payNotDoneRe.hasMatch(l)) continue;
+    final low = l.toLowerCase();
+    for (final a in payee.aliases) {
+      final m = RegExp(
+        '(?<![a-z0-9])${RegExp.escape(a)}(?![a-z0-9])'
+        r'(?:\s+(?:life|general|insurance|ins|co|ltd|prem|premium|pol|policy|renewal|no\.?|number|ref|[-:#]))*'
+        r'\s+([a-z0-9][a-z0-9/\-]{4,34})(?![a-z0-9/\-])',
+      ).firstMatch(low);
+      if (m == null) continue;
+      final v = m.group(1)!.replaceAll(RegExp(r'[\-/]+$'), '');
+      if (RegExp(r'\d').allMatches(v).length < 5) continue;
+      // A date or an amount is no policy number.
+      if (RegExp(r'^\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}$').hasMatch(v)) continue;
+      final start = m.end - m.group(1)!.length;
+      return l.substring(start, start + v.length);
+    }
+  }
+  return null;
+}
+
 /// A payment's biller or merchant line ("Biller: ICICI Prudential Life
 /// Insurance", "Merchant: Care Health Insurance Limited") on a bank's
 /// BillPay or a payment gateway's receipt (#696).
@@ -3686,6 +3764,9 @@ List<_Money> _money(List<String> lines) {
           !RegExp(r'\b(no|number|id|code|year|age|term|days?|months?)\b')
               .hasMatch(label) &&
           !RegExp(
+            // "Premium for policy D8863759729 / 51000169" (#740): digits
+            // after a slash or a reference are the reference's own.
+            r'(/|\b(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{5,}|\b\d{6,})\s*[/\-]?\s*$|'
             r'(policy|receipt|ref\w*|account|a/c|card|mobile|phone|certificate|member|iban)\s*[:#\-]?\s*$|'
             // "Paid to : account ending 1662", "IBAN ending 5412" (#680).
             r'(account|a/c|card|mobile|phone|iban)\b[^:]{0,12}\b(ending|ends)( in| with)?\s*[:#\-]?\s*$',
@@ -3749,10 +3830,13 @@ final _sumInsuredRe = RegExp(
 );
 
 final _notPremiumRe = RegExp(
-  r'sum (insured|assured)|insured (value|amount|declared)|\bidv\b|cover(age)?\b|limit|'
+  // "Limited" in an insurer's name ("... Insurance Company Limited
+  // executed successfully. Rs 3,094.00 paid", #740) is no limit.
+  r'sum (insured|assured)|insured (value|amount|declared)|\bidv\b|cover(age)?\b|limit(?!ed)|'
   r'deductible|excess|co-?pay|bonus|\bncb\b|fund value|maturity|surrender|claim|'
   r'discount|save|saving|off\b|starting|\bfrom\b|as low as|cashback|refund|'
-  r'balance|benefit|value of|outstanding loan|loan|vehicle value|death|'
+  // "Avl Bal Rs.3,84,621.00" after a debit (#740).
+  r'balance|\b(avl|avbl|avail|available|a/c|acct|clr|closing|ledger)\.? ?bal\b|benefit|value of|outstanding loan|loan|vehicle value|death|'
   // "Last Year's Premium", "Previous premium", "Expiring policy premium".
   r"\blast year\x27?s?\b|\bprevious\b|\bprior\b|\bexpiring\b",
 );
