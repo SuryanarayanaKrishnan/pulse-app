@@ -59,6 +59,7 @@ final backupControllerProvider = Provider<BackupController>((ref) {
     exportDir: () async =>
         Directory('${(await getTemporaryDirectory()).path}/pulse-export'),
     phraseStore: ref.watch(recoverySecretStoreProvider),
+    readAttachment: ref.watch(vaultAttachmentStorageProvider).read,
   );
   unawaited(svc.load());
   ref.onDispose(svc.dispose);

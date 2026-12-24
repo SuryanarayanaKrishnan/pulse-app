@@ -952,6 +952,14 @@ final vaultServiceProvider = Provider<VaultService>(
 final vaultEntriesProvider = FutureProvider<List<VaultEntry>>(
   (ref) => ref.watch(vaultServiceProvider).entries(),
 );
+
+/// Entries a restore brought back without some of their papers.
+final vaultPapersToAddAgainProvider = FutureProvider<List<VaultEntry>>((
+  ref,
+) async {
+  ref.watch(vaultEntriesProvider);
+  return ref.watch(vaultServiceProvider).papersToAddAgain();
+});
 final vaultNomineesProvider = FutureProvider<List<Nominee>>(
   (ref) => ref.watch(vaultServiceProvider).nominees(),
 );

@@ -13,6 +13,10 @@ abstract class DatabaseKeyStore {
   /// Makes [key] the database key from now on (after a restore swapped in a
   /// database that was created with it).
   Future<void> replace(String key);
+
+  /// The key the database had before the last [replace], if this store
+  /// still holds it.
+  Future<String?> previousKey();
 }
 
 /// 256 random bits, base64url without padding (safe inside a PRAGMA literal).
@@ -62,15 +66,23 @@ class SecureStorageKeyStore implements DatabaseKeyStore {
   }
 
   /// The key the database had before the last restore, if any.
+  @override
   Future<String?> previousKey() => _storage.read(key: '$storageKey.prev');
 }
 
 /// For tests.
 class MemoryKeyStore implements DatabaseKeyStore {
-  MemoryKeyStore([this._key]);
+  MemoryKeyStore([this._key, this._previous]);
   String? _key;
+  String? _previous;
   @override
   Future<String> loadOrCreate() async => _key ??= generateDatabaseKey();
   @override
-  Future<void> replace(String key) async => _key = key;
+  Future<void> replace(String key) async {
+    if (_key != null) _previous = _key;
+    _key = key;
+  }
+
+  @override
+  Future<String?> previousKey() async => _previous;
 }
