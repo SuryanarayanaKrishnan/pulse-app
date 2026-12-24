@@ -455,6 +455,15 @@ void main() {
       );
     });
 
+    test('same phone: restore replaces the key and the paper reads', () async {
+      await oldPhoneBackup(asBefore: false);
+      final before = await oldKeys.loadOrCreate();
+      final p = await restoreOn(oldDir, oldKeys);
+      expect(p.stats.filesToAddAgain, 0);
+      expect(await oldKeys.loadOrCreate(), isNot(before));
+      await expectPaperReadable(p);
+    });
+
     group('backup made by an earlier version', () {
       test('restores on the same phone and reads the paper', () async {
         await oldPhoneBackup(asBefore: true);
