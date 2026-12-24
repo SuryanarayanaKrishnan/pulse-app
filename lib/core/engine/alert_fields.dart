@@ -37,7 +37,7 @@ final _homeBeside = RegExp(
 );
 
 final _dirhams = RegExp(
-  r'\b(?:AED|Dhs?)\.?\s?(?:equivalent\s*:?\s?(?:of )?)?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
+  r'\b(?:AED|Dhs?)[.:]?\s?(?:equivalent\s*:?\s?(?:of )?)?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
   caseSensitive: false,
 );
 final _otherDirhams = RegExp(
