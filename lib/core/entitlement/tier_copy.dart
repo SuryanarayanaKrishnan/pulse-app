@@ -1,15 +1,15 @@
 /// The words the app uses for its plans (#675).
 ///
-/// The paid tier is called Pulse Plus. Its name lives here only, so the
+/// The paid tier is called Pulse Pro. Its name lives here only, so the
 /// films and any copy built on them change with one line if the name ever
-/// does (for example to "Pulse Pro"). Prices never live here: they are not
+/// does (it was renamed from "Pulse Plus" on Dec 23). Prices never live here: they are not
 /// decided, and nothing that explains a plan shows one.
 library;
 
-/// The paid tier's full name, as in "More with Pulse Plus".
-const kPaidTierName = 'Pulse Plus';
+/// The paid tier's full name, as in "More with Pulse Pro".
+const kPaidTierName = 'Pulse Pro';
 
-/// The paid tier's name after it has been said once, as in "See what Plus
+/// The paid tier's name after it has been said once, as in "See what Pro
 /// adds": the last word of [kPaidTierName].
 final String kPaidTierShortName = kPaidTierName.substring(
   kPaidTierName.lastIndexOf(' ') + 1,

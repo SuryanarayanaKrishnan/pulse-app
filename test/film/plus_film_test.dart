@@ -51,8 +51,8 @@ Iterable<String> _shownText(WidgetTester tester) sync* {
 void main() {
   group('tier name', () {
     test('lives in one constant, with its short form derived', () {
-      expect(kPaidTierName, 'Pulse Plus');
-      expect(kPaidTierShortName, 'Plus');
+      expect(kPaidTierName, 'Pulse Pro');
+      expect(kPaidTierShortName, 'Pro');
       expect(kPaidTierName.endsWith(kPaidTierShortName), isTrue);
     });
 
@@ -167,7 +167,7 @@ void main() {
         ),
       );
       expect(more.id, morePlusChapterId);
-      expect(more.title, 'More with Pulse Plus');
+      expect(more.title, 'More with Pulse Pro');
       expect(more.caption, 'Ask Pulse and card intel.');
       expect(more.duration, const Duration(seconds: 6));
       expect(more.action, isNull);
@@ -194,7 +194,7 @@ void main() {
         'Your full email history, receipts from any shop, statements from '
         'email, and Ask Pulse.',
       );
-      expect(more.action!.label, 'See what Plus adds');
+      expect(more.action!.label, 'See what Pro adds');
     });
 
     testWidgets('free and Plus side by side; the link opens, no buy button', (
@@ -213,7 +213,7 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 6));
       expect(find.text('Free'), findsOneWidget);
-      expect(find.text('Plus'), findsOneWidget);
+      expect(find.text('Pro'), findsOneWidget);
       expect(find.text(kAlwaysFreeShort.first), findsOneWidget);
       expect(find.text('Ask Pulse'), findsOneWidget);
       for (final s in _shownText(tester)) {
@@ -246,7 +246,7 @@ void main() {
       expect(
         tester.getSemantics(find.byKey(const Key('film_see_plus'))),
         matchesSemantics(
-          label: 'See what Plus adds',
+          label: 'See what Pro adds',
           isButton: true,
           hasTapAction: true,
         ),

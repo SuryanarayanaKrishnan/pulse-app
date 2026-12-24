@@ -18,7 +18,7 @@ class PlusMailHistoryScene extends StatelessWidget {
 
   static const description =
       'A timeline of a mailbox. A short stretch marked Free covers the last '
-      '30 days, then a longer stretch marked Plus reaches back 12 months, and '
+      '30 days, then a longer stretch marked Pro reaches back 12 months, and '
       'bank alerts from earlier months arrive in a list.';
 
   @override
@@ -102,7 +102,7 @@ class PlusMailHistoryScene extends StatelessWidget {
                     child: Opacity(
                       opacity: pPlus,
                       child: Text(
-                        'Plus · 12 months',
+                        'Pro · 12 months',
                         style: context.tt.labelMedium!.copyWith(
                           color: c.accent,
                         ),

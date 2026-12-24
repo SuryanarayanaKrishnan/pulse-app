@@ -71,18 +71,18 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
             ),
             const SizedBox(height: Space.sm),
             Text(
-              e.isPlus ? 'You have Plus' : 'The detail that saves you money',
+              e.isPlus ? 'You have Pro' : 'The detail that saves you money',
               style: context.tt.headlineMedium,
             ),
             const SizedBox(height: Space.sm),
             Text(
               from == null
                   ? 'Budgeting, card tracking and the everyday card advice stay free.'
-                  : '${from.label} is part of Plus. Budgeting, card tracking and everyday card advice stay free.',
+                  : '${from.label} is part of Pro. Budgeting, card tracking and everyday card advice stay free.',
               style: context.tt.bodyLarge!.copyWith(color: c.textSecondary),
             ),
             const SizedBox(height: Space.xl),
-            Text('Plus adds', style: context.tt.titleMedium),
+            Text('Pro adds', style: context.tt.titleMedium),
             const SizedBox(height: Space.sm),
             CoachTarget(
               id: 'perks',
@@ -173,7 +173,7 @@ class _PlusPaywallScreenState extends ConsumerState<PlusPaywallScreen> {
                   PrimaryButton(label: 'Done', onPressed: () => context.pop()),
                   const SizedBox(height: Space.sm),
                   PrimaryButton(
-                    label: 'Switch Plus off (test)',
+                    label: 'Switch Pro off (test)',
                     secondary: true,
                     onPressed: () =>
                         ref.read(entitlementProvider.notifier).cancel(),
@@ -357,7 +357,7 @@ class _MockBillingScreenState extends ConsumerState<MockBillingScreen> {
                   RowGroup(
                     children: [
                       ListRow(
-                        title: 'Pulse Plus, ${o.title.toLowerCase()}',
+                        title: 'Pulse Pro, ${o.title.toLowerCase()}',
                         trailing: Text(
                           'AED ${o.priceAed}',
                           style: context.tt.bodyMedium,
@@ -442,7 +442,7 @@ class _Done extends StatelessWidget {
             child: Icon(Icons.check_rounded, color: c.accent, size: 36),
           ),
           const SizedBox(height: Space.xl),
-          Text('Plus is on', style: context.tt.headlineMedium),
+          Text('Pro is on', style: context.tt.headlineMedium),
           const SizedBox(height: Space.sm),
           Text(
             'Niche card intel and Ask Pulse are unlocked. This was a test purchase.',

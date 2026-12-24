@@ -195,7 +195,7 @@ void main() {
         for (var i = 0; i < 45; i++) {
           await tester.pump(const Duration(seconds: 1));
         }
-        expect(_title(tester), 'More with Pulse Plus');
+        expect(_title(tester), 'More with Pulse Pro');
         expect(store.data[SessionController.introFilmKey], '1');
         expect(app.errors.drain(), isEmpty);
       });
@@ -366,7 +366,7 @@ void main() {
       await shutDown(tester);
     });
 
-    testWidgets('See what Plus adds opens the Plus film and comes back to '
+    testWidgets('See what Pro adds opens the Plus film and comes back to '
         'Welcome', (tester) async {
       final store = MemoryKvStore();
       final app = await _launch(tester, store);
@@ -374,13 +374,13 @@ void main() {
         for (var i = 0; i < 34; i++) {
           await tester.pump(const Duration(seconds: 1));
         }
-        expect(_title(tester), 'More with Pulse Plus');
+        expect(_title(tester), 'More with Pulse Pro');
         final link = find.byKey(const Key('film_see_plus'));
         await tester.ensureVisible(link);
         await tester.tap(link);
         await app.settle(4);
         expect(_routeFilm, findsOneWidget);
-        expect(_title(tester), isNot('More with Pulse Plus'));
+        expect(_title(tester), isNot('More with Pulse Pro'));
         await tester.tap(find.byKey(const Key('film_skip')).last);
         await app.settle(4);
         expect(_routeFilm, findsNothing);
@@ -447,7 +447,7 @@ void main() {
       await qaGuard(app, () async {
         final row = find.byKey(const Key('plus_see_film'));
         await tester.ensureVisible(row);
-        expect(find.text('See what Plus does'), findsOneWidget);
+        expect(find.text('See what Pro does'), findsOneWidget);
         await tester.tap(row);
         await app.settle(4);
         expect(_routeFilm, findsOneWidget);
@@ -459,7 +459,7 @@ void main() {
         expect(_title(tester), chapters.last.title);
         final done = find.byKey(const Key('film_route_done'));
         expect(done, findsOneWidget);
-        expect(find.text('Back to Plus'), findsWidgets);
+        expect(find.text('Back to Pro'), findsWidgets);
         await tester.tap(done);
         await app.settle(4);
         expect(_routeFilm, findsNothing);
@@ -546,7 +546,7 @@ void main() {
         final plus = find.byKey(const Key('settings_what_plus_adds'));
         await tester.ensureVisible(plus);
         await app.settle(2);
-        expect(find.text('What Plus adds'), findsOneWidget);
+        expect(find.text('What Pro adds'), findsOneWidget);
         await tester.tap(plus);
         await app.settle(4);
         expect(_routeFilm, findsOneWidget);
