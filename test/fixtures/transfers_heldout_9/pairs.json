@@ -1,0 +1,2414 @@
+{
+ "scenarios": [
+  {
+   "id": "b9_own_enbd_hdfc_payout_stated",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "enb",
+     "type": "bank",
+     "institution": "Emirates NBD",
+     "last4": "3391",
+     "currency": "AED"
+    },
+    {
+     "id": "hdn",
+     "type": "bank",
+     "institution": "HDFC Bank NRE",
+     "last4": "8052",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "enb",
+     "direction": "debit",
+     "amount_minor": 502625,
+     "currency": "AED",
+     "at": "2026-12-01T06:12:00Z",
+     "text": "AED 5,026.25 debited from account ending 3391 on 01/12/2026 for DirectRemit to HDFC BANK. Beneficiary gets INR 121,350.00. Fee AED 26.25 included.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "hdn",
+     "direction": "credit",
+     "amount_minor": 12135000,
+     "currency": "INR",
+     "at": "2026-12-01T06:20:00Z",
+     "text": "Update! INR 1,21,350.00 deposited in HDFC Bank A/c XX8052 on 01-DEC-26 for INWARD REMITTANCE DEVANSH PALAKURTHI. Avl bal INR 1,48,002.61",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_wio_icici_rate_only",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "wio",
+     "type": "bank",
+     "institution": "Wio Bank",
+     "last4": "6650",
+     "currency": "AED"
+    },
+    {
+     "id": "ici",
+     "type": "bank",
+     "institution": "ICICI Bank NRO",
+     "last4": "2903",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "wio",
+     "direction": "debit",
+     "amount_minor": 300000,
+     "currency": "AED",
+     "at": "2026-12-03T09:05:00Z",
+     "text": "You sent AED 3,000.00 to Devansh Palakurthi (India) from your account ending 6650 on 03 Dec 2026. Arrives within one working day.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "ici",
+     "direction": "credit",
+     "amount_minor": 7261500,
+     "currency": "INR",
+     "at": "2026-12-04T05:10:00Z",
+     "text": "Dear Customer, Acct XX903 is credited with Rs 72615.00 on 04-Dec-26 from DEVANSH PALAKURTHI. Inward remittance-ICICI Bank.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_adcb_sbi_account_named",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "adb",
+     "type": "bank",
+     "institution": "ADCB",
+     "last4": "8814",
+     "currency": "AED"
+    },
+    {
+     "id": "sbi",
+     "type": "bank",
+     "institution": "State Bank of India",
+     "last4": "6137",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "adb",
+     "direction": "debit",
+     "amount_minor": 250000,
+     "currency": "AED",
+     "at": "2026-12-05T07:30:00Z",
+     "text": "AED2,500.00 transferred from acc. no. XXX8814 on Dec 5 2026 to DEVANSH PALAKURTHI, STATE BANK OF INDIA A/c XXXXXXX6137.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "sbi",
+     "direction": "credit",
+     "amount_minor": 6054000,
+     "currency": "INR",
+     "at": "2026-12-05T11:02:00Z",
+     "text": "Dear Customer, your A/C XXXXX6137 is credited by Rs 60,540.00 on 05-12-26 through foreign inward remittance. -SBI",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_sbi_kotak_upi_same_ref",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "sbi",
+     "type": "bank",
+     "institution": "State Bank of India",
+     "last4": "6137",
+     "currency": "INR"
+    },
+    {
+     "id": "kot",
+     "type": "bank",
+     "institution": "Kotak Mahindra Bank",
+     "last4": "1908",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "sbi",
+     "direction": "debit",
+     "amount_minor": 800000,
+     "currency": "INR",
+     "at": "2026-12-06T13:00:00Z",
+     "text": "Dear UPI user A/C X6137 debited by 8000.0 on date 06Dec26 trf to DEVANSH PALAKURT Refno 634066218835 If not u? call-1800111109 -SBI",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "kot",
+     "direction": "credit",
+     "amount_minor": 800000,
+     "currency": "INR",
+     "at": "2026-12-06T13:00:00Z",
+     "text": "Received Rs.8000.00 in your Kotak Bank AC X1908 from devanshp@oksbi on 06-12-26.UPI Ref:634066218835.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_axis_idfc_neft_account_named",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "axi",
+     "type": "bank",
+     "institution": "Axis Bank",
+     "last4": "5274",
+     "currency": "INR"
+    },
+    {
+     "id": "idf",
+     "type": "bank",
+     "institution": "IDFC FIRST Bank",
+     "last4": "4483",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "axi",
+     "direction": "debit",
+     "amount_minor": 4000000,
+     "currency": "INR",
+     "at": "2026-12-07T05:40:00Z",
+     "text": "INR 40,000.00 debited from A/c no. XX5274 on 07-12-26 towards NEFT to own account IDFC FIRST Bank XX4483. Axis Bank",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "idf",
+     "direction": "credit",
+     "amount_minor": 4000000,
+     "currency": "INR",
+     "at": "2026-12-07T06:35:00Z",
+     "text": "Your A/C XXXXXXX4483 is credited by INR 40,000.00 on 07/12/26 12:05 for NEFT from DEVANSH PALAKURTHI. Team IDFC FIRST Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_hdfc_federal_imps_same_ref",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "hdn",
+     "type": "bank",
+     "institution": "HDFC Bank NRE",
+     "last4": "8052",
+     "currency": "INR"
+    },
+    {
+     "id": "fed",
+     "type": "bank",
+     "institution": "Federal Bank",
+     "last4": "7759",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "hdn",
+     "direction": "debit",
+     "amount_minor": 1550000,
+     "currency": "INR",
+     "at": "2026-12-08T15:22:00Z",
+     "text": "IMPS INR 15,500.00\nsent from HDFC Bank A/c XX8052 on 08-12-26\nTo D PALAKURTHI\nRef-634220917746",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "fed",
+     "direction": "credit",
+     "amount_minor": 1550000,
+     "currency": "INR",
+     "at": "2026-12-08T15:23:00Z",
+     "text": "Hi, Rs 15500.00 credited to your A/c XX7759 on 08DEC2026 20:53:07 via IMPS. Ref no 634220917746 -Federal Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_enbd_liv_account_named",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "enb",
+     "type": "bank",
+     "institution": "Emirates NBD",
+     "last4": "3391",
+     "currency": "AED"
+    },
+    {
+     "id": "liv",
+     "type": "bank",
+     "institution": "Liv",
+     "last4": "1194",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "enb",
+     "direction": "debit",
+     "amount_minor": 120000,
+     "currency": "AED",
+     "at": "2026-12-09T10:15:00Z",
+     "text": "AED 1,200.00 has been transferred from your account ending 3391 to your account ending 1194 on 09/12/2026.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "liv",
+     "direction": "credit",
+     "amount_minor": 120000,
+     "currency": "AED",
+     "at": "2026-12-09T10:15:00Z",
+     "text": "AED 1,200.00 just landed in your Liv account ending 1194 on 09 Dec 2026.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_mashreq_wio_same_ref",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "msb",
+     "type": "bank",
+     "institution": "Mashreq",
+     "last4": "0926",
+     "currency": "AED"
+    },
+    {
+     "id": "wio",
+     "type": "bank",
+     "institution": "Wio Bank",
+     "last4": "6650",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "msb",
+     "direction": "debit",
+     "amount_minor": 400000,
+     "currency": "AED",
+     "at": "2026-12-10T06:44:00Z",
+     "text": "Your account ending 0926 has been debited with AED 4,000.00 on 10-DEC-2026 for a local transfer. Ref 20634410087. Mashreq",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "wio",
+     "direction": "credit",
+     "amount_minor": 400000,
+     "currency": "AED",
+     "at": "2026-12-10T07:31:00Z",
+     "text": "You received AED 4,000.00 from DEVANSH P in your account ending 6650 on 10 Dec 2026. Reference 20634410087",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_fab_adib_name_only",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "fab",
+     "type": "bank",
+     "institution": "First Abu Dhabi Bank",
+     "last4": "4508",
+     "currency": "AED"
+    },
+    {
+     "id": "adi",
+     "type": "bank",
+     "institution": "ADIB",
+     "last4": "6402",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "fab",
+     "direction": "debit",
+     "amount_minor": 235000,
+     "currency": "AED",
+     "at": "2026-12-11T08:02:00Z",
+     "text": "Debit\nAccount XXXX4508\nAED 2350.00\nOutward transfer DEVANSH PALAKURTHI\nValue Date 11/12/2026",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "adi",
+     "direction": "credit",
+     "amount_minor": 235000,
+     "currency": "AED",
+     "at": "2026-12-11T08:09:00Z",
+     "text": "ADIB: AED 2,350.00 received from DEVANSH PALAKURTHI has been credited to your account XXX6402 on 11-12-2026.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_own_chain_adcb_wio_hdfc_icici",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "adb",
+     "type": "bank",
+     "institution": "ADCB",
+     "last4": "8814",
+     "currency": "AED"
+    },
+    {
+     "id": "wio",
+     "type": "bank",
+     "institution": "Wio Bank",
+     "last4": "6650",
+     "currency": "AED"
+    },
+    {
+     "id": "hdn",
+     "type": "bank",
+     "institution": "HDFC Bank NRE",
+     "last4": "8052",
+     "currency": "INR"
+    },
+    {
+     "id": "ici",
+     "type": "bank",
+     "institution": "ICICI Bank NRO",
+     "last4": "2903",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "adb",
+     "direction": "debit",
+     "amount_minor": 600000,
+     "currency": "AED",
+     "at": "2026-12-14T05:00:00Z",
+     "text": "AED6,000.00 transferred via Aani from acc. no. XXX8814 on Dec 14 2026 to WIO BANK account ending 6650.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "wio",
+     "direction": "credit",
+     "amount_minor": 600000,
+     "currency": "AED",
+     "at": "2026-12-14T05:01:00Z",
+     "text": "You received AED 6,000.00 from DEVANSH PALAKURTHI in your account ending 6650 on 14 Dec 2026.",
+     "category": null
+    },
+    {
+     "id": "c",
+     "account": "wio",
+     "direction": "debit",
+     "amount_minor": 600000,
+     "currency": "AED",
+     "at": "2026-12-14T06:10:00Z",
+     "text": "You sent AED 6,000.00 from your account ending 6650 on 14 Dec 2026 to HDFC Bank account ending 8052. They will receive INR 1,45,260.00.",
+     "category": null
+    },
+    {
+     "id": "d",
+     "account": "hdn",
+     "direction": "credit",
+     "amount_minor": 14526000,
+     "currency": "INR",
+     "at": "2026-12-14T08:18:00Z",
+     "text": "Update! INR 1,45,260.00 deposited in HDFC Bank A/c XX8052 on 14-DEC-26 for INWARD REMITTANCE. Avl bal INR 1,71,911.04",
+     "category": null
+    },
+    {
+     "id": "e",
+     "account": "hdn",
+     "direction": "debit",
+     "amount_minor": 14526000,
+     "currency": "INR",
+     "at": "2026-12-15T04:30:00Z",
+     "text": "HDFC Bank: INR 1,45,260.00 debited from A/c XX8052 on 15-12-26 for NEFT to ICICI Bank a/c XX2903. Ref HDFCN26349118205",
+     "category": null
+    },
+    {
+     "id": "f",
+     "account": "ici",
+     "direction": "credit",
+     "amount_minor": 14526000,
+     "currency": "INR",
+     "at": "2026-12-15T05:37:00Z",
+     "text": "Dear Customer, Acct XX903 is credited with Rs 145260.00 on 15-Dec-26 by NEFT HDFCN26349118205-ICICI Bank.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ],
+     [
+      "c",
+      "d"
+     ],
+     [
+      "e",
+      "f"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ],
+     [
+      "c",
+      "d"
+     ],
+     [
+      "e",
+      "f"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_bill_full_adcb",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "adb",
+     "type": "bank",
+     "institution": "ADCB",
+     "last4": "8814",
+     "currency": "AED"
+    },
+    {
+     "id": "adc",
+     "type": "credit_card",
+     "institution": "ADCB",
+     "last4": "2263",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "adb",
+     "direction": "debit",
+     "amount_minor": 288415,
+     "currency": "AED",
+     "at": "2026-12-16T07:20:00Z",
+     "text": "AED2,884.15 paid towards ADCB Credit Card XXX2263 from acc. no. XXX8814 on Dec 16 2026.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "adc",
+     "direction": "credit",
+     "amount_minor": 288415,
+     "currency": "AED",
+     "at": "2026-12-16T07:21:00Z",
+     "text": "We have received your payment of AED2,884.15 towards credit card XXX2263 on Dec 16 2026. Thank you. ADCB",
+     "category": null
+    }
+   ],
+   "bills": [
+    {
+     "account": "adc",
+     "total_minor": 288415,
+     "min_minor": 14421,
+     "statement_on": "2026-12-01",
+     "due_on": "2026-12-26"
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": [
+     {
+      "line": "a",
+      "card": "adc",
+      "kind": "full"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b9_bill_part_mashreq",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "msb",
+     "type": "bank",
+     "institution": "Mashreq",
+     "last4": "0926",
+     "currency": "AED"
+    },
+    {
+     "id": "msc",
+     "type": "credit_card",
+     "institution": "Mashreq",
+     "last4": "6179",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "msb",
+     "direction": "debit",
+     "amount_minor": 150000,
+     "currency": "AED",
+     "at": "2026-12-17T11:00:00Z",
+     "text": "AED 1,500.00 has been moved from your account ending 0926 to pay your Mashreq credit card ending 6179 on 17-DEC-2026.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "msc",
+     "direction": "credit",
+     "amount_minor": 150000,
+     "currency": "AED",
+     "at": "2026-12-17T11:00:00Z",
+     "text": "Payment of AED 1,500.00 received on your Mashreq Card ending 6179 on 17-DEC-2026.",
+     "category": null
+    }
+   ],
+   "bills": [
+    {
+     "account": "msc",
+     "total_minor": 390645,
+     "min_minor": 19532,
+     "statement_on": "2026-12-01",
+     "due_on": "2026-12-24"
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": [
+     {
+      "line": "a",
+      "card": "msc",
+      "kind": "part"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b9_bill_minimum_icici",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "ici",
+     "type": "bank",
+     "institution": "ICICI Bank NRO",
+     "last4": "2903",
+     "currency": "INR"
+    },
+    {
+     "id": "icc",
+     "type": "credit_card",
+     "institution": "ICICI Bank",
+     "last4": "7008",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "ici",
+     "direction": "debit",
+     "amount_minor": 79000,
+     "currency": "INR",
+     "at": "2026-12-18T10:12:00Z",
+     "text": "ICICI Bank Acct XX903 debited for Rs 790.00 on 18-Dec-26 towards ICICI Bank Credit Card XX7008 minimum due.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "icc",
+     "direction": "credit",
+     "amount_minor": 79000,
+     "currency": "INR",
+     "at": "2026-12-18T10:14:00Z",
+     "text": "Payment of Rs 790.00 has been received on your ICICI Bank Credit Card XX7008 on 18-DEC-26. Thank you.",
+     "category": null
+    }
+   ],
+   "bills": [
+    {
+     "account": "icc",
+     "total_minor": 1578000,
+     "min_minor": 79000,
+     "statement_on": "2026-12-02",
+     "due_on": "2026-12-20"
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": [
+     {
+      "line": "a",
+      "card": "icc",
+      "kind": "minimum"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b9_bill_full_axis_card_from_kotak_next_day",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "kot",
+     "type": "bank",
+     "institution": "Kotak Mahindra Bank",
+     "last4": "1908",
+     "currency": "INR"
+    },
+    {
+     "id": "axc",
+     "type": "credit_card",
+     "institution": "Axis Bank",
+     "last4": "3366",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "kot",
+     "direction": "debit",
+     "amount_minor": 521840,
+     "currency": "INR",
+     "at": "2026-12-10T14:50:00Z",
+     "text": "Rs.5218.40 debited from Kotak Bank AC X1908 on 10-12-26 to CRED for Axis Bank Credit Card XX3366. UPI Ref 634418830526.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "axc",
+     "direction": "credit",
+     "amount_minor": 521840,
+     "currency": "INR",
+     "at": "2026-12-11T03:35:00Z",
+     "text": "Payment of INR 5218.40 has been received towards your Axis Bank Credit Card XX3366 on 11-12-26. Thank you.",
+     "category": null
+    }
+   ],
+   "bills": [
+    {
+     "account": "axc",
+     "total_minor": 521840,
+     "min_minor": 10437,
+     "statement_on": "2026-11-23",
+     "due_on": "2026-12-12"
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": [
+     {
+      "line": "a",
+      "card": "axc",
+      "kind": "full"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b9_bill_two_payments_second_clears_rak",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "dib",
+     "type": "bank",
+     "institution": "Dubai Islamic Bank",
+     "last4": "1357",
+     "currency": "AED"
+    },
+    {
+     "id": "rak",
+     "type": "credit_card",
+     "institution": "RAKBANK",
+     "last4": "9935",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "dib",
+     "direction": "debit",
+     "amount_minor": 100000,
+     "currency": "AED",
+     "at": "2026-12-04T06:00:00Z",
+     "text": "AED 1,000.00 debited from A/C no. ending 1357 on 04/12/2026 towards RAKBANK Credit Card ending 9935 payment. DIB",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "rak",
+     "direction": "credit",
+     "amount_minor": 100000,
+     "currency": "AED",
+     "at": "2026-12-04T09:30:00Z",
+     "text": "Thank you! AED 1,000.00 received towards your RAKBANK Credit Card ending 9935 on 04-Dec-2026.",
+     "category": null
+    },
+    {
+     "id": "c",
+     "account": "dib",
+     "direction": "debit",
+     "amount_minor": 141860,
+     "currency": "AED",
+     "at": "2026-12-08T06:00:00Z",
+     "text": "AED 1,418.60 debited from A/C no. ending 1357 on 08/12/2026 towards RAKBANK Credit Card ending 9935 payment. DIB",
+     "category": null
+    },
+    {
+     "id": "d",
+     "account": "rak",
+     "direction": "credit",
+     "amount_minor": 141860,
+     "currency": "AED",
+     "at": "2026-12-08T09:41:00Z",
+     "text": "Thank you! AED 1,418.60 received towards your RAKBANK Credit Card ending 9935 on 08-Dec-2026.",
+     "category": null
+    }
+   ],
+   "bills": [
+    {
+     "account": "rak",
+     "total_minor": 241860,
+     "min_minor": 12093,
+     "statement_on": "2026-11-14",
+     "due_on": "2026-12-09"
+    }
+   ],
+   "expect": {
+    "own_pairs": [
+     [
+      "a",
+      "b"
+     ],
+     [
+      "c",
+      "d"
+     ]
+    ],
+    "certain": [
+     [
+      "a",
+      "b"
+     ],
+     [
+      "c",
+      "d"
+     ]
+    ],
+    "not_pairs": true,
+    "bill_payments": [
+     {
+      "line": "a",
+      "card": "rak",
+      "kind": "part"
+     },
+     {
+      "line": "c",
+      "card": "rak",
+      "kind": "full"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b9_trap_rent_equals_client_credit",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "enb",
+     "type": "bank",
+     "institution": "Emirates NBD",
+     "last4": "3391",
+     "currency": "AED"
+    },
+    {
+     "id": "wio",
+     "type": "bank",
+     "institution": "Wio Bank",
+     "last4": "6650",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "enb",
+     "direction": "debit",
+     "amount_minor": 520000,
+     "currency": "AED",
+     "at": "2026-12-01T08:01:00Z",
+     "text": "AED 5,200.00 transferred from account ending 3391 to AL MANARA REALTY LLC on 01/12/2026. Purpose: rent.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "wio",
+     "direction": "credit",
+     "amount_minor": 520000,
+     "currency": "AED",
+     "at": "2026-12-01T09:10:00Z",
+     "text": "You received AED 5,200.00 from BLUE LANTERN DESIGN FZE in your account ending 6650 on 01 Dec 2026.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_school_fee_equals_client_credit",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "hdn",
+     "type": "bank",
+     "institution": "HDFC Bank NRE",
+     "last4": "8052",
+     "currency": "INR"
+    },
+    {
+     "id": "ici",
+     "type": "bank",
+     "institution": "ICICI Bank NRO",
+     "last4": "2903",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "hdn",
+     "direction": "debit",
+     "amount_minor": 4850000,
+     "currency": "INR",
+     "at": "2026-12-04T04:50:00Z",
+     "text": "HDFC Bank: INR 48,500.00 debited from A/c XX8052 on 04-12-26 for NEFT to SILVER OAKS SCHOOL FEES.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "ici",
+     "direction": "credit",
+     "amount_minor": 4850000,
+     "currency": "INR",
+     "at": "2026-12-04T05:11:00Z",
+     "text": "Dear Customer, Acct XX903 is credited with Rs 48500.00 on 04-Dec-26 from HARBOUR STUDIOS LLP by NEFT-ICICI Bank.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_family_money_equals_client_credit",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "axi",
+     "type": "bank",
+     "institution": "Axis Bank",
+     "last4": "5274",
+     "currency": "INR"
+    },
+    {
+     "id": "fed",
+     "type": "bank",
+     "institution": "Federal Bank",
+     "last4": "7759",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "axi",
+     "direction": "debit",
+     "amount_minor": 2500000,
+     "currency": "INR",
+     "at": "2026-12-05T06:15:00Z",
+     "text": "INR 25,000.00 debited from A/c no. XX5274 on 05-12-26. IMPS to PADMA PALAKURTHI. Axis Bank",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "fed",
+     "direction": "credit",
+     "amount_minor": 2500000,
+     "currency": "INR",
+     "at": "2026-12-05T07:20:00Z",
+     "text": "Hi, Rs 25000.00 credited to your A/c XX7759 on 05DEC2026 via NEFT from COASTAL PRINTS PVT LTD -Federal Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_salary_equals_car_payment",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "fab",
+     "type": "bank",
+     "institution": "First Abu Dhabi Bank",
+     "last4": "4508",
+     "currency": "AED"
+    },
+    {
+     "id": "dib",
+     "type": "bank",
+     "institution": "Dubai Islamic Bank",
+     "last4": "1357",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "fab",
+     "direction": "credit",
+     "amount_minor": 1875000,
+     "currency": "AED",
+     "at": "2026-12-28T04:05:00Z",
+     "text": "Credit\nAccount XXXX4508\nAED 18750.00\nSalary TERRAFORM ENGINEERING LLC\nValue Date 28/12/2026",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "dib",
+     "direction": "debit",
+     "amount_minor": 1875000,
+     "currency": "AED",
+     "at": "2026-12-28T09:30:00Z",
+     "text": "AED 18,750.00 debited from A/C no. ending 1357 on 28/12/2026 towards transfer to JABER AUTO TRADING. DIB",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_inr_salary_equals_cash_withdrawal",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "kot",
+     "type": "bank",
+     "institution": "Kotak Mahindra Bank",
+     "last4": "1908",
+     "currency": "INR"
+    },
+    {
+     "id": "pnb",
+     "type": "bank",
+     "institution": "Punjab National Bank",
+     "last4": "9264",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "kot",
+     "direction": "credit",
+     "amount_minor": 2000000,
+     "currency": "INR",
+     "at": "2026-12-01T04:00:00Z",
+     "text": "Rs.20000.00 credited to Kotak Bank AC X1908 on 01-12-26 by NEFT from ZENVOLT TUTORS PVT LTD SALARY.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "pnb",
+     "direction": "debit",
+     "amount_minor": 2000000,
+     "currency": "INR",
+     "at": "2026-12-01T08:45:00Z",
+     "text": "Ac XXXXXXXX00009264 Debited with Rs.20000.00, 01-12-2026 14:15:22 thru ATM. -PNB",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_friend_repays_same_sum_inr",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "sbi",
+     "type": "bank",
+     "institution": "State Bank of India",
+     "last4": "6137",
+     "currency": "INR"
+    },
+    {
+     "id": "idf",
+     "type": "bank",
+     "institution": "IDFC FIRST Bank",
+     "last4": "4483",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "sbi",
+     "direction": "debit",
+     "amount_minor": 600000,
+     "currency": "INR",
+     "at": "2026-12-06T09:05:00Z",
+     "text": "Dear UPI user A/C X6137 debited by 6000.0 on date 06Dec26 trf to NIKHIL ARORA Refno 634011827390 -SBI",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "idf",
+     "direction": "credit",
+     "amount_minor": 600000,
+     "currency": "INR",
+     "at": "2026-12-08T13:40:00Z",
+     "text": "Your A/C XXXXXXX4483 is credited by INR 6,000.00 on 08/12/26 19:10 from NIKHIL ARORA for UPI. Team IDFC FIRST Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_friend_repays_same_sum_same_day_aed",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "liv",
+     "type": "bank",
+     "institution": "Liv",
+     "last4": "1194",
+     "currency": "AED"
+    },
+    {
+     "id": "cbd",
+     "type": "bank",
+     "institution": "Commercial Bank of Dubai",
+     "last4": "4076",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "liv",
+     "direction": "debit",
+     "amount_minor": 45000,
+     "currency": "AED",
+     "at": "2026-12-07T12:20:00Z",
+     "text": "You sent AED 450.00 to Omar Sheikh from your Liv account ending 1194 on 07 Dec 2026.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "cbd",
+     "direction": "credit",
+     "amount_minor": 45000,
+     "currency": "AED",
+     "at": "2026-12-07T17:02:00Z",
+     "text": "AED 450.00 credited to your CBD account ending 4076 on 07/12/2026 by Aani from OMAR SHEIKH.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_shop_refund_equals_transfer",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "eib",
+     "type": "bank",
+     "institution": "Emirates Islamic",
+     "last4": "7720",
+     "currency": "AED"
+    },
+    {
+     "id": "adb",
+     "type": "bank",
+     "institution": "ADCB",
+     "last4": "8814",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "eib",
+     "direction": "debit",
+     "amount_minor": 87500,
+     "currency": "AED",
+     "at": "2026-12-09T07:00:00Z",
+     "text": "AED 875.00 debited from your account ending 7720 on 09-12-2026 for transfer to FARIS NADEEM. Emirates Islamic",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "adb",
+     "direction": "credit",
+     "amount_minor": 87500,
+     "currency": "AED",
+     "at": "2026-12-09T11:18:00Z",
+     "text": "AED875.00 has been credited to your account XXX8814 on Dec 9 2026. Refund from HOMECENTRE LLC.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_card_refund_equals_bank_transfer",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "msb",
+     "type": "bank",
+     "institution": "Mashreq",
+     "last4": "0926",
+     "currency": "AED"
+    },
+    {
+     "id": "enc",
+     "type": "credit_card",
+     "institution": "Emirates NBD",
+     "last4": "5047",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "msb",
+     "direction": "debit",
+     "amount_minor": 134000,
+     "currency": "AED",
+     "at": "2026-12-10T08:30:00Z",
+     "text": "Your account ending 0926 has been debited with AED 1,340.00 on 10-DEC-2026 for transfer to LINA FAROUK. Mashreq",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "enc",
+     "direction": "credit",
+     "amount_minor": 134000,
+     "currency": "AED",
+     "at": "2026-12-10T10:00:00Z",
+     "text": "A refund of AED 1,340.00 from FLYDUBAI has been credited to your Credit Card ending 5047 on 10/12/2026.",
+     "category": null
+    }
+   ],
+   "bills": [
+    {
+     "account": "enc",
+     "total_minor": 417790,
+     "min_minor": 20890,
+     "statement_on": "2026-11-28",
+     "due_on": "2026-12-22"
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_purchase_equals_credit_inr",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "ici",
+     "type": "bank",
+     "institution": "ICICI Bank NRO",
+     "last4": "2903",
+     "currency": "INR"
+    },
+    {
+     "id": "idf",
+     "type": "bank",
+     "institution": "IDFC FIRST Bank",
+     "last4": "4483",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "ici",
+     "direction": "debit",
+     "amount_minor": 999900,
+     "currency": "INR",
+     "at": "2026-12-09T06:58:00Z",
+     "text": "ICICI Bank Acct XX903 debited for Rs 9999.00 on 09-Dec-26; POORVIKA MOBILES credited. UPI:634300718264.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "idf",
+     "direction": "credit",
+     "amount_minor": 999900,
+     "currency": "INR",
+     "at": "2026-12-09T07:35:00Z",
+     "text": "Your A/C XXXXXXX4483 is credited by INR 9,999.00 on 09/12/26 13:05 from RITU BHATNAGAR for IMPS. Team IDFC FIRST Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_card_purchase_equals_bank_credit",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "hdc",
+     "type": "credit_card",
+     "institution": "HDFC Bank",
+     "last4": "4419",
+     "currency": "INR"
+    },
+    {
+     "id": "can",
+     "type": "bank",
+     "institution": "Canara Bank",
+     "last4": "0847",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "hdc",
+     "direction": "debit",
+     "amount_minor": 425000,
+     "currency": "INR",
+     "at": "2026-12-14T06:20:00Z",
+     "text": "Spent Rs.4250 On HDFC Bank Card 4419 At TITAN EYEPLUS On 2026-12-14:11:49:30. Not You? Call 18002586161",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "can",
+     "direction": "credit",
+     "amount_minor": 425000,
+     "currency": "INR",
+     "at": "2026-12-14T06:49:00Z",
+     "text": "An amount of INR 4,250.00 has been CREDITED to your account XXX0847 on 14/12/2026 by UPI from VASUDHA KINI. - Canara Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_sister_same_bank_as_own_account",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "hdn",
+     "type": "bank",
+     "institution": "HDFC Bank NRE",
+     "last4": "8052",
+     "currency": "INR"
+    },
+    {
+     "id": "fed",
+     "type": "bank",
+     "institution": "Federal Bank",
+     "last4": "7759",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "hdn",
+     "direction": "debit",
+     "amount_minor": 3000000,
+     "currency": "INR",
+     "at": "2026-12-11T05:25:00Z",
+     "text": "HDFC Bank: INR 30,000.00 debited from A/c XX8052 on 11-12-26 for NEFT to SRAVYA PALAKURTHI Federal Bank a/c XX3310.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "fed",
+     "direction": "credit",
+     "amount_minor": 3000000,
+     "currency": "INR",
+     "at": "2026-12-11T06:34:00Z",
+     "text": "Hi, Rs 30000.00 credited to your A/c XX7759 on 11DEC2026 via NEFT from GANGA AGENCIES -Federal Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_cousin_same_bank_aed",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "adb",
+     "type": "bank",
+     "institution": "ADCB",
+     "last4": "8814",
+     "currency": "AED"
+    },
+    {
+     "id": "enb",
+     "type": "bank",
+     "institution": "Emirates NBD",
+     "last4": "3391",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "adb",
+     "direction": "debit",
+     "amount_minor": 200000,
+     "currency": "AED",
+     "at": "2026-12-12T08:12:00Z",
+     "text": "AED2,000.00 transferred from acc. no. XXX8814 on Dec 12 2026 to VARUN PALAKURTHI, EMIRATES NBD account ending 9026.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "enb",
+     "direction": "credit",
+     "amount_minor": 200000,
+     "currency": "AED",
+     "at": "2026-12-12T09:00:00Z",
+     "text": "AED 2,000.00 has been credited to your account ending 3391 on 12/12/2026. Sender: KHALID AUTO SPARES.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_two_people_equal_transfers_same_day",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "sbi",
+     "type": "bank",
+     "institution": "State Bank of India",
+     "last4": "6137",
+     "currency": "INR"
+    },
+    {
+     "id": "axi",
+     "type": "bank",
+     "institution": "Axis Bank",
+     "last4": "5274",
+     "currency": "INR"
+    },
+    {
+     "id": "kot",
+     "type": "bank",
+     "institution": "Kotak Mahindra Bank",
+     "last4": "1908",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "sbi",
+     "direction": "debit",
+     "amount_minor": 1000000,
+     "currency": "INR",
+     "at": "2026-12-13T05:30:00Z",
+     "text": "Dear UPI user A/C X6137 debited by 10000.0 on date 13Dec26 trf to GOPAL NAIDU Refno 634700129948 -SBI",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "axi",
+     "direction": "debit",
+     "amount_minor": 1000000,
+     "currency": "INR",
+     "at": "2026-12-13T05:36:00Z",
+     "text": "INR 10,000.00 debited from A/c no. XX5274 on 13-12-26. UPI/P2A/634700148830/HARINI VEMURI. Axis Bank",
+     "category": null
+    },
+    {
+     "id": "c",
+     "account": "kot",
+     "direction": "credit",
+     "amount_minor": 1000000,
+     "currency": "INR",
+     "at": "2026-12-13T05:52:00Z",
+     "text": "Received Rs.10000.00 in your Kotak Bank AC X1908 from meenakshi.ravi@okicici on 13-12-26.UPI Ref:634700255167.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_two_friends_pay_one_paid_out_aed",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "wio",
+     "type": "bank",
+     "institution": "Wio Bank",
+     "last4": "6650",
+     "currency": "AED"
+    },
+    {
+     "id": "liv",
+     "type": "bank",
+     "institution": "Liv",
+     "last4": "1194",
+     "currency": "AED"
+    },
+    {
+     "id": "enb",
+     "type": "bank",
+     "institution": "Emirates NBD",
+     "last4": "3391",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "wio",
+     "direction": "credit",
+     "amount_minor": 30000,
+     "currency": "AED",
+     "at": "2026-12-13T15:00:00Z",
+     "text": "You received AED 300.00 from Maha Zaki in your account ending 6650 on 13 Dec 2026.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "liv",
+     "direction": "credit",
+     "amount_minor": 30000,
+     "currency": "AED",
+     "at": "2026-12-13T15:06:00Z",
+     "text": "AED 300.00 from Yusuf Karim just landed in your Liv account ending 1194 on 13 Dec 2026.",
+     "category": null
+    },
+    {
+     "id": "c",
+     "account": "enb",
+     "direction": "debit",
+     "amount_minor": 30000,
+     "currency": "AED",
+     "at": "2026-12-13T15:20:00Z",
+     "text": "AED 300.00 transferred from account ending 3391 to PADEL PRO LLC on 13/12/2026.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_remit_to_mother_unrelated_inr_fits_rate",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "enb",
+     "type": "bank",
+     "institution": "Emirates NBD",
+     "last4": "3391",
+     "currency": "AED"
+    },
+    {
+     "id": "ici",
+     "type": "bank",
+     "institution": "ICICI Bank NRO",
+     "last4": "2903",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "enb",
+     "direction": "debit",
+     "amount_minor": 200000,
+     "currency": "AED",
+     "at": "2026-12-15T07:00:00Z",
+     "text": "AED 2,000.00 debited from account ending 3391 on 15/12/2026 for DirectRemit to PADMA PALAKURTHI, STATE BANK OF INDIA A/c XX7742.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "ici",
+     "direction": "credit",
+     "amount_minor": 4840000,
+     "currency": "INR",
+     "at": "2026-12-15T08:10:00Z",
+     "text": "Dear Customer, Acct XX903 is credited with Rs 48400.00 on 15-Dec-26 from ORCHID MEDIA PVT LTD by NEFT-ICICI Bank.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_remit_to_father_same_bank_fits_rate",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "adb",
+     "type": "bank",
+     "institution": "ADCB",
+     "last4": "8814",
+     "currency": "AED"
+    },
+    {
+     "id": "hdn",
+     "type": "bank",
+     "institution": "HDFC Bank NRE",
+     "last4": "8052",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "adb",
+     "direction": "debit",
+     "amount_minor": 150000,
+     "currency": "AED",
+     "at": "2026-12-16T06:05:00Z",
+     "text": "AED1,500.00 transferred from acc. no. XXX8814 on Dec 16 2026 to JAGADISH PALAKURTHI, HDFC BANK A/c XX6120. Purpose: family support.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "hdn",
+     "direction": "credit",
+     "amount_minor": 3635000,
+     "currency": "INR",
+     "at": "2026-12-16T09:15:00Z",
+     "text": "Update! INR 36,350.00 deposited in HDFC Bank A/c XX8052 on 16-DEC-26 for NEFT Cr-SUNRISE PROPERTIES-RENT.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_remit_to_friend_dividend_fits_rate",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "hsb",
+     "type": "bank",
+     "institution": "HSBC UAE",
+     "last4": "5583",
+     "currency": "AED"
+    },
+    {
+     "id": "can",
+     "type": "bank",
+     "institution": "Canara Bank",
+     "last4": "0847",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "hsb",
+     "direction": "debit",
+     "amount_minor": 80000,
+     "currency": "AED",
+     "at": "2026-12-17T05:15:00Z",
+     "text": "From HSBC: 17DEC2026 Transfer from 022-***583-001 AED 800.00- to NIKHIL ARORA INDIA",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "can",
+     "direction": "credit",
+     "amount_minor": 1938000,
+     "currency": "INR",
+     "at": "2026-12-18T04:20:00Z",
+     "text": "An amount of INR 19,380.00 has been CREDITED to your account XXX0847 on 18/12/2026 towards NACH DIVIDEND HINDCOPPER. - Canara Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_landlord_deposit_refund_equals_utility_debit",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "cbd",
+     "type": "bank",
+     "institution": "Commercial Bank of Dubai",
+     "last4": "4076",
+     "currency": "AED"
+    },
+    {
+     "id": "adi",
+     "type": "bank",
+     "institution": "ADIB",
+     "last4": "6402",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "cbd",
+     "direction": "debit",
+     "amount_minor": 200000,
+     "currency": "AED",
+     "at": "2026-12-18T06:30:00Z",
+     "text": "AED 2,000.00 has been debited from your CBD account ending 4076 on 18/12/2026 for DEWA security deposit.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "adi",
+     "direction": "credit",
+     "amount_minor": 200000,
+     "currency": "AED",
+     "at": "2026-12-18T11:40:00Z",
+     "text": "ADIB: AED 2,000.00 from OASIS PROPERTY MGMT has been credited to your account XXX6402 on 18-12-2026. Deposit refund.",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_loan_emi_equals_rent_received",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "bob",
+     "type": "bank",
+     "institution": "Bank of Baroda",
+     "last4": "5531",
+     "currency": "INR"
+    },
+    {
+     "id": "fed",
+     "type": "bank",
+     "institution": "Federal Bank",
+     "last4": "7759",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "bob",
+     "direction": "debit",
+     "amount_minor": 1680000,
+     "currency": "INR",
+     "at": "2026-12-19T03:30:00Z",
+     "text": "Rs.16800.00 Dr. from A/c ...5531 on 19-12-2026 towards HOME LOAN EMI - Bank of Baroda",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "fed",
+     "direction": "credit",
+     "amount_minor": 1680000,
+     "currency": "INR",
+     "at": "2026-12-19T09:12:00Z",
+     "text": "Hi, Rs 16800.00 credited to your A/c XX7759 on 19DEC2026 via NEFT from BIJU CHACKO RENT -Federal Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_cash_deposit_equals_transfer_to_person",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "dib",
+     "type": "bank",
+     "institution": "Dubai Islamic Bank",
+     "last4": "1357",
+     "currency": "AED"
+    },
+    {
+     "id": "eib",
+     "type": "bank",
+     "institution": "Emirates Islamic",
+     "last4": "7720",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "dib",
+     "direction": "debit",
+     "amount_minor": 320000,
+     "currency": "AED",
+     "at": "2026-12-07T07:29:00Z",
+     "text": "AED 3,200.00 debited from A/C no. ending 1357 on 07/12/2026 towards transfer to LINA FAROUK. DIB",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "eib",
+     "direction": "credit",
+     "amount_minor": 320000,
+     "currency": "AED",
+     "at": "2026-12-08T12:00:00Z",
+     "text": "AED 3,200.00 cash deposit credited to your account ending 7720 on 08-12-2026 at CDM Deira. Emirates Islamic",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_different_upi_refs_named_payers",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "kot",
+     "type": "bank",
+     "institution": "Kotak Mahindra Bank",
+     "last4": "1908",
+     "currency": "INR"
+    },
+    {
+     "id": "sbi",
+     "type": "bank",
+     "institution": "State Bank of India",
+     "last4": "6137",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "kot",
+     "direction": "debit",
+     "amount_minor": 150000,
+     "currency": "INR",
+     "at": "2026-12-19T13:11:00Z",
+     "text": "Sent Rs.1500.00 from Kotak Bank AC X1908 to sagar.tiles@ybl on 19-12-26.UPI Ref 635300118274.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "sbi",
+     "direction": "credit",
+     "amount_minor": 150000,
+     "currency": "INR",
+     "at": "2026-12-19T13:12:00Z",
+     "text": "Dear SBI User, your A/c X6137-credited by Rs.1500 on 19Dec26 transfer from TARA IYENGAR Ref No 635300447902 -SBI",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_insurance_claim_equals_hospital_payment",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "axi",
+     "type": "bank",
+     "institution": "Axis Bank",
+     "last4": "5274",
+     "currency": "INR"
+    },
+    {
+     "id": "pnb",
+     "type": "bank",
+     "institution": "Punjab National Bank",
+     "last4": "9264",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "axi",
+     "direction": "debit",
+     "amount_minor": 3200000,
+     "currency": "INR",
+     "at": "2026-12-10T04:45:00Z",
+     "text": "INR 32,000.00 debited from A/c no. XX5274 on 10-12-26. NEFT to SUNSHINE HOSPITALS. Axis Bank",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "pnb",
+     "direction": "credit",
+     "amount_minor": 3200000,
+     "currency": "INR",
+     "at": "2026-12-12T07:05:00Z",
+     "text": "Ac XXXXXXXX00009264 Credited with Rs.32000.00, 12-12-2026 12:35:44 thru NEFT from STAR HEALTH CLAIMS. -PNB",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_card_cashback_equals_transfer_out",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "wio",
+     "type": "bank",
+     "institution": "Wio Bank",
+     "last4": "6650",
+     "currency": "AED"
+    },
+    {
+     "id": "rak",
+     "type": "credit_card",
+     "institution": "RAKBANK",
+     "last4": "9935",
+     "currency": "AED"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "wio",
+     "direction": "debit",
+     "amount_minor": 25000,
+     "currency": "AED",
+     "at": "2026-12-20T10:00:00Z",
+     "text": "You sent AED 250.00 to Bright Steps Tutoring from your account ending 6650 on 20 Dec 2026.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "rak",
+     "direction": "credit",
+     "amount_minor": 25000,
+     "currency": "AED",
+     "at": "2026-12-20T10:25:00Z",
+     "text": "Cashback of AED 250.00 has been credited to your RAKBANK Credit Card ending 9935 on 20-Dec-2026.",
+     "category": null
+    }
+   ],
+   "bills": [
+    {
+     "account": "rak",
+     "total_minor": 196030,
+     "min_minor": 9802,
+     "statement_on": "2026-12-14",
+     "due_on": "2027-01-08"
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  },
+  {
+   "id": "b9_trap_payment_to_friends_card_equals_client_credit",
+   "rates": {
+    "INR_AED": 0.0412
+   },
+   "rate_live": true,
+   "accounts": [
+    {
+     "id": "ici",
+     "type": "bank",
+     "institution": "ICICI Bank NRO",
+     "last4": "2903",
+     "currency": "INR"
+    },
+    {
+     "id": "idf",
+     "type": "bank",
+     "institution": "IDFC FIRST Bank",
+     "last4": "4483",
+     "currency": "INR"
+    }
+   ],
+   "lines": [
+    {
+     "id": "a",
+     "account": "ici",
+     "direction": "debit",
+     "amount_minor": 1240000,
+     "currency": "INR",
+     "at": "2026-12-20T07:07:00Z",
+     "text": "ICICI Bank Acct XX903 debited for Rs 12400.00 on 20-Dec-26; IMPS to NIKHIL ARORA HDFC Bank Credit Card XX5533.",
+     "category": null
+    },
+    {
+     "id": "b",
+     "account": "idf",
+     "direction": "credit",
+     "amount_minor": 1240000,
+     "currency": "INR",
+     "at": "2026-12-20T08:22:00Z",
+     "text": "Your A/C XXXXXXX4483 is credited by INR 12,400.00 on 20/12/26 13:52 from HARBOUR STUDIOS LLP for NEFT. Team IDFC FIRST Bank",
+     "category": null
+    }
+   ],
+   "expect": {
+    "own_pairs": [],
+    "certain": [],
+    "not_pairs": true,
+    "bill_payments": []
+   }
+  }
+ ]
+}
