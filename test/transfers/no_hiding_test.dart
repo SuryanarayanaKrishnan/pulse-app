@@ -16,6 +16,59 @@ import 'package:pulse/data/local/transfer_links.dart';
 /// answer taken back must leave no trace. Each case came from a review of the
 /// linking work (#700 to #705). Everything here is made up.
 void main() {
+  group('a guess needs a sentence that says money moved', () {
+    ParsedTransaction? read(String text, String sender) => defaultParserRegistry
+        .parse(text, sender: sender, receivedAt: DateTime.utc(2026, 12, 14, 8));
+    for (final (sender, text) in const [
+      (
+        'FAB',
+        'From 01/02/2027 the fee for transfers abroad via branch will change '
+            'from AED 40 to AED 60 plus VAT.',
+      ),
+      (
+        'EmiratesNBD',
+        'Your Emirates ID on record expires on 31-12-2026. Update it to keep '
+            'using transfers above AED 3,000 per day.',
+      ),
+      (
+        'RAKBANK',
+        'The daily ATM withdrawal limit on your card linked to account '
+            'XXX6402 is now AED 4,000.',
+      ),
+      (
+        'ADCB',
+        'We have put a transaction of AED 1,640.00 at PEARL JEWEL on card '
+            'ending 8307 on hold for verification.',
+      ),
+      (
+        'ADCB',
+        'You recently spent AED 2,199.00 at SOFA HOUSE with your card '
+            'XXX2263. Pay it back in 6 monthly instalments of AED 366.50.',
+      ),
+      (
+        'DIB',
+        'Direct debit mandate of up to AED 1,200.00 in favour of CITY GYM has '
+            'been registered on your account ending 2946.',
+      ),
+    ]) {
+      test(text, () => expect(read(text, sender), isNull));
+    }
+    for (final (sender, text) in const [
+      (
+        'RAKBANK',
+        'Standing order of AED 3500.00 from acc. XXX992001 in favour of BLUE '
+            'CRANE ESTATE was executed on 14/12/2026.',
+      ),
+      (
+        'ADIB',
+        'Dear Customer, a deposit of AED 700.00 was made to your ADIB A/C '
+            'XXX618 on 14/12/2026. Balance AED 4,608.44',
+      ),
+    ]) {
+      test(text, () => expect(read(text, sender), isNotNull));
+    }
+  });
+
   final at = DateTime.utc(2026, 12, 2, 8);
 
   MoveLine line(

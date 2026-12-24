@@ -165,6 +165,8 @@ final _offerOnly = RegExp(
   // "Split your AED 1,200 purchase into 12 instalments", "Pay your purchase
   // in easy instalments".
   r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
+  r'|\bpay (?:it|this|them) (?:back|off) in\b|\bsplit your\b[^.]{0,40}? purchase\b|\byou recently (?:spent|purchased|bought|paid)\b'
+  r'|\b(?:membership|annual) fee\b(?:[^.!?]|\.(?=\d)){0,60}? will (?:appear|apply|be)\b'
   r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
   r'|\bcan be (?:split|converted|paid) (?:in|into|to)\b'
   // A product on offer: a deposit rate, a plan a purchase qualifies for.
@@ -1030,6 +1032,10 @@ class ParserRegistry {
         }
       }
     }
+    // A guess from keywords alone needs a sentence that says money moved.
+    if (parsed != null && parsed.confidence <= 0.4 && !saysMoneyMoved(text)) {
+      return null;
+    }
     // A card bill paid from an account is a debit on the account, not on the
     // card the text also names ("Payment towards Credit Card / Card: XXXX4521
     // / From Account: 0712XXXXX345"). The card's side arrives as its own
@@ -1080,6 +1086,20 @@ class ParserRegistry {
         }
       }
     }
+    // "on 16/12/2026 23:58", sent a few minutes later on the next day.
+    if (parsed != null && !parsed.dateOnly && parsed.postedAt == receivedAt) {
+      final m = SmsParser._onDate.firstMatch(text);
+      final d = m == null ? null : parseDate(m.group(1)!);
+      if (d != null && receivedAt != null) {
+        final days = toDubaiDate(receivedAt).daysSince(d);
+        if (days > 0 && days <= 5) {
+          parsed = parsed.copyWith(
+            postedAt: atDate(d, receivedAt),
+            dateOnly: true,
+          );
+        }
+      }
+    }
     // The person's own account, when no wording caught it ("XXX052001",
     // "XXX618") or the text names both ends of a transfer and the reader took
     // the other one (#699).
@@ -1103,6 +1123,53 @@ class ParserRegistry {
     }
     return parsed;
   }
+}
+
+/// Words of a movement that took place, as a bank says it.
+final _happened = RegExp(
+  r'\b(?:debited|credited|deducted|withdrawn|withdrew|withdrawal|spent|purchased?|charged|refund(?:ed)?|revers(?:ed|al)|received|deposited|collected|settled|posted|added|loaded|topped up|returned|landed|arrived|recovered|taken|cleared|executed|completed?|is done|reached|has left|paid out|went through|deposit of|(?:cash|cheque) deposit|transfer (?:to|from)|receipt of|payment of|successful(?:ly)?|processed|confirmed|approved|authori[sz]ed|used|swiped|tapped|sent|paid|moved|transferred|remitted|left your|transaction|txn|trxn?|pos|atm|direct debit|salary|cashback|remittance|debit|credit)\b',
+  caseSensitive: false,
+);
+
+/// What a bank says about money that stays where it is: a plan, a question,
+/// a price, a setting, a document. The sentence that says it is no movement,
+/// whatever verb it borrows.
+final _notYet = RegExp(
+  // Later, or only if something else happens.
+  r'\b(?:will|would|could|should|may|might|if|unless|until|before|please|make sure|tomorrow|upcoming|scheduled|goes out|to be|due|matures?|maturing|renews?|renewal|expires?|effective|update (?:it|your|them))\b'
+  // Not done, or held.
+  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?)\b'
+  // A setting, an authority, a document, a price list.
+  r'|\b(?:limit (?:on|for|of|is|has)|limit\b[^.]{0,60}? is now|mandate|authority|standing (?:order|instruction)|set up|registered|schedule of (?:charges|fees)|on record|kyc|emirates id|membership)\b'
+  // Someone is asking, or something is for sale.
+  r'|\b(?:requested|requests|requesting|(?:money|split|payment|transfer|collect) request|wants?|asks?|asked|split (?:your|the|it|this|request)|borrow|loan of|per annum|apply|0%|on its way|has been approved)\b',
+  caseSensitive: false,
+);
+
+/// A field of an alert laid out as a list ("Amount: AED 50 Merchant: X").
+final _alertField = RegExp(
+  r'\b(?:amount|merchant|beneficiary|biller|payee|description|reference|ref(?: no)?|transaction (?:type|date|amount)|debit account|(?:from |to )?account|to|from|value date|date|time|card(?: number| no)?)\s*:',
+  caseSensitive: false,
+);
+
+/// A standing order that ran, a request that was carried out: done, though
+/// the same words also name a plan.
+final _orderDone = RegExp(
+  r'\bstanding (?:order|instruction)s?\b(?=[\s\S]{0,140}?\b(?:executed|debited|paid|processed)\b)|(?<=\b(?:debited|executed)\b[^!?]{0,140})\bstanding (?:order|instruction)s?\b|^\s*standing order(?= executed)|\brequest(?= (?:as follows|of [A-Z]{3} ?[\d,.]+[^.!?]{0,80}? (?:processed|completed)))',
+  caseSensitive: false,
+);
+
+/// Whether anything in the message says that money moved. A reader's keyword
+/// guess needs it: "transfers above AED 5,000 per day" has the words of a
+/// payment and none happened.
+bool saysMoneyMoved(String text) {
+  text = text.replaceAll(_orderDone, 'debited');
+  if (_alertField.allMatches(text).length >= 3 && !_notYet.hasMatch(text)) {
+    return true;
+  }
+  return text
+      .split(_sentenceEnd)
+      .any((s) => _happened.hasMatch(s) && !_notYet.hasMatch(s));
 }
 
 /// "Paid from: Current Account ending 2436", whatever came before it.

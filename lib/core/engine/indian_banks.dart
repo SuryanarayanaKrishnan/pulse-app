@@ -261,7 +261,12 @@ const indianBanks = <IndianBank>[
     'southindian',
     'South Indian Bank',
     senders: ['SIBSMS'],
-    domains: ['sib.co.in', 'southindian.bank.in', 'southindianbank.bank.in'],
+    domains: [
+      'sib.co.in',
+      'southindianbank.com',
+      'southindian.bank.in',
+      'southindianbank.bank.in',
+    ],
   ),
 ];
 
@@ -468,7 +473,7 @@ final _balanceOnly = RegExp(
 );
 
 final _pending = RegExp(
-  r'\b(?:will be|would be|to be|you can get|pre-?approved|pre-?qualified|eligible|qualif(?:y|ies)|is due|due on|due date|scheduled|upcoming|request(?:ed|s)? (?:for|money|you|rs|inr)|has requested|pending|initiated a request|mandate (?:is |has been |was )?(?:created|registered|set|successfully)|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|debited|credited)|could not|insufficient|rejected|cancelled|returned unpaid)\b',
+  r'\b(?:will be|would be|to be|you can get|pre-?approved|pre-?qualified|eligible|qualif(?:y|ies)|is due|due on|due date|scheduled|upcoming|request(?:ed|s)? (?:for|money|you|rs|inr)|has requested|pending|initiated a request|mandate (?:is |has been |was )?(?:created|registered|set|successfully)|failed|declined|unsuccessful|not (?:been )?(?:processed|completed|debited|credited)|could not|insufficient|rejected|cancelled|your dispute|dispute (?:registered|received)|matures?|maturing|will be decided|returned unpaid)\b',
   caseSensitive: false,
 );
 
