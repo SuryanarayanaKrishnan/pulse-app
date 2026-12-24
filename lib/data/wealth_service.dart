@@ -55,6 +55,7 @@ class WealthService {
     Reminders? reminders,
     AttachmentStorage? storage,
     this.investing,
+    this.discardSources,
     DateTime Function()? clock,
   }) : reminders = reminders ?? const NoopReminders(),
        storage = storage ?? MemoryAttachmentStorage(),
@@ -68,6 +69,11 @@ class WealthService {
 
   /// Where stock/ETF positions live, so they count in net worth.
   final InvestingStore? investing;
+
+  /// Deletes the picker's temporary copies once they are in [storage]
+  /// (usually `deleteTemporaryCopies`, which touches nothing outside the
+  /// app's temporary folders).
+  final Future<void> Function(Iterable<String> paths)? discardSources;
   final DateTime Function() _clock;
 
   CalDate get today {
@@ -86,6 +92,16 @@ class WealthService {
     avgCostNav: f.avgCostNav,
     fxToAed: book.fx(f.currency),
   );
+
+  Future<void> _discard(List<String> sources) async {
+    final d = discardSources;
+    if (d == null || sources.isEmpty) return;
+    try {
+      await d(sources);
+    } on Object {
+      // A temporary copy left behind is cleared by the system later.
+    }
+  }
 
   // ---- jewellery -------------------------------------------------------------
 
@@ -113,6 +129,7 @@ class WealthService {
       item.copyWith(photoPaths: [...kept, ...copied]),
     );
     await storage.delete(removedPhotos);
+    await _discard(newPhotoSources);
     final b = await book();
     final v = valueOfJewellery(saved, b);
     await store.recordValuation(
@@ -189,6 +206,7 @@ class WealthService {
     );
     final saved = await store.saveDocument(withFiles);
     await storage.delete(removedFiles);
+    await _discard(newFileSources);
     await _schedule(saved);
     return saved;
   }

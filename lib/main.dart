@@ -34,6 +34,10 @@ import 'backup/background.dart';
 import 'backup/kv_mirror.dart';
 import 'data/local/database.dart';
 import 'data/local/open.dart';
+import 'data/local/db_key.dart';
+import 'data/local/encrypted_attachments.dart';
+import 'data/local/protected_files.dart';
+import 'data/local/protected_files_migration.dart';
 import 'data/providers.dart';
 import 'features/auth/session.dart';
 import 'features/onboarding/start_choice.dart';
@@ -163,6 +167,20 @@ Future<void> main() async {
       unawaited(catalog.checkForUpdate());
       // Registers the daily backup task with the OS (no-op where unsupported).
       await initBackgroundBackup();
+      // Files saved by earlier versions move into encrypted storage, once,
+      // in the background; until then they open from where they are.
+      unawaited(
+        ProtectedFilesMigration(
+          db: db,
+          storage: EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
+          legacyDir: legacyAttachmentsDir,
+        ).run().then<void>(
+          (_) {},
+          onError: (Object e) {
+            debugPrint('Moving files into private storage stopped: $e');
+          },
+        ),
+      );
     } catch (e, s) {
       debugPrint('Local database failed to open: $e\n$s');
       runApp(_StartupError(message: '$e', onRetry: main));

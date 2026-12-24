@@ -193,6 +193,7 @@ class VaultService {
     this.analytics,
     DateTime Function()? clock,
     this.random,
+    this.discardSources,
   }) : _clock = clock ?? AppClock.now;
 
   final VaultStore store;
@@ -206,6 +207,11 @@ class VaultService {
   final Analytics? analytics;
   final DateTime Function() _clock;
   final Random? random;
+
+  /// Deletes the picker's temporary copy once a paper is in [storage]
+  /// (usually `deleteTemporaryCopies`, which touches nothing outside the
+  /// app's temporary folders).
+  final Future<void> Function(Iterable<String> paths)? discardSources;
 
   static const _kInterval = 'vault.interval_days';
   static const _kLastCheckIn = 'vault.last_checkin';
@@ -276,7 +282,20 @@ class VaultService {
     }
   }
 
-  Future<String> addPhoto(String sourcePath) => storage.import(sourcePath);
+  /// Copies a picked paper into encrypted storage and deletes the picker's
+  /// temporary copy.
+  Future<String> addPhoto(String sourcePath) async {
+    final path = await storage.import(sourcePath);
+    final d = discardSources;
+    if (d != null) {
+      try {
+        await d([sourcePath]);
+      } on Object {
+        // A temporary copy left behind is cleared by the system later.
+      }
+    }
+    return path;
+  }
 
   Future<void> removePhotos(Iterable<String> paths) => storage.delete(paths);
 
