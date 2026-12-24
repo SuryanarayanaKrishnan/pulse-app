@@ -584,3 +584,79 @@ DepositBank? depositBankForDomainLabel(String domain) {
   }
   return null;
 }
+
+/// Indian bank SMS headers registered on the DLT platform: a two letter
+/// operator and circle prefix, a dash and a six character header, at times
+/// with a "-S", "-T" or "-P" tail ("JD-PNBSMS", "AX-HDFCBK", "JM-SBIINB-S")
+/// (#715). Only headers known to be the bank's own; any other header names
+/// no bank, and the raw code is never a bank's name.
+const _smsHeaderBanks = <String, String>{
+  'HDFCBK': 'HDFC Bank',
+  'HDFCBN': 'HDFC Bank',
+  'ICICIB': 'ICICI Bank',
+  'ICICIT': 'ICICI Bank',
+  'SBIINB': 'State Bank of India',
+  'SBIPSG': 'State Bank of India',
+  'CBSSBI': 'State Bank of India',
+  'ATMSBI': 'State Bank of India',
+  'AXISBK': 'Axis Bank',
+  'KOTAKB': 'Kotak Mahindra Bank',
+  'INDUSB': 'IndusInd Bank',
+  'YESBNK': 'Yes Bank',
+  'IDFCFB': 'IDFC FIRST Bank',
+  'BOBTXN': 'Bank of Baroda',
+  'PNBSMS': 'Punjab National Bank',
+  'CANBNK': 'Canara Bank',
+  'UNIONB': 'Union Bank of India',
+  'FEDBNK': 'Federal Bank',
+  'AUBANK': 'AU Small Finance Bank',
+  'RBLBNK': 'RBL Bank',
+  'IDBIBK': 'IDBI Bank',
+  'BOIIND': 'Bank of India',
+  'INDBNK': 'Indian Bank',
+  'UCOBNK': 'UCO Bank',
+  'MAHABK': 'Bank of Maharashtra',
+};
+
+final _smsHeaderRe = RegExp(r'^[A-Z]{2}-([A-Z0-9]{6})(?:-[A-Z])?$');
+
+/// Whether [from] is an SMS header rather than a mail address or a name
+/// ("JD-PNBSMS", "VM-HDFCBK-S"). Such a code is never a bank's name.
+bool isSmsHeader(String from) => _smsHeaderRe.hasMatch(from.trim());
+
+/// The listed bank an SMS header belongs to: "JD-PNBSMS" or a bare
+/// "PNBSMS". Null for a header that is not known.
+DepositBank? depositBankForSmsHeader(String from) {
+  final t = from.trim();
+  final code = _smsHeaderRe.firstMatch(t)?.group(1) ?? t;
+  final name = _smsHeaderBanks[code];
+  if (name == null) return null;
+  for (final b in depositBanks) {
+    if (b.name == name) return b;
+  }
+  return null;
+}
+
+/// The listed bank an SMS or a short alert signs with at its very end:
+/// "... maturity 08/12/2029. -PNB", "Call 1800101098 -SBI", "- Team HDFC
+/// Bank", "Regards, Team ICICI Bank" (#715). Only a dash or a sign off
+/// right before a listed bank's own name or alias counts; a dash inside a
+/// number ("1800-11-2211") or a sentence is no signature. A person's name
+/// that is also a short alias ("Thanks, Bob", "Nominee - Bob") is none
+/// either: the name must be in capitals ("-PNB"), say "Bank" ("- Kotak
+/// Bank") or follow "Team" ("- Team Kotak"). Null when none.
+DepositBank? depositBankForSignature(String line) {
+  final m = RegExp(
+    r'(?:^|[\s.,;:!?)])(?:[-–—]+|regards,?|thanks,?|thank you,?|sincerely,?|'
+    r'warm regards,?)\s*(team\s+|from\s+)?'
+    r"([A-Za-z][A-Za-z&' ]{1,40}?)\s*[.!]?\s*$",
+    caseSensitive: false,
+  ).firstMatch(line.trim());
+  if (m == null) return null;
+  final name = m[2]!;
+  final team = (m[1] ?? '').toLowerCase().startsWith('team');
+  final caps = !RegExp('[a-z]').hasMatch(name);
+  final saysBank = RegExp(r'\bbank\b', caseSensitive: false).hasMatch(name);
+  if (!team && !caps && !saysBank) return null;
+  return depositBankForName(name);
+}

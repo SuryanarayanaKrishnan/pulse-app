@@ -297,17 +297,35 @@ String _domainOf(String from) =>
   // A mailbox domain (a forwarded advice) and a generic one ("ubi@
   // unionbankofindia.bank") say nothing of the bank or its country.
   final mailbox = isMailboxDomain(domain);
-  final country = mailbox ? '' : countryForDomain(domain);
+  // An SMS header ("JD-ABCDEF") is India's DLT format: an Indian sender.
+  final country = mailbox
+      ? ''
+      : isSmsHeader(from)
+      ? 'IN'
+      : countryForDomain(domain);
   (String, String) of(DepositBank b) => (
     b.name,
     b.country.isEmpty ? countryForText(lines.join('\n')) : b.country,
   );
-  // The signature ("Regards,\nADCB") names the bank when the sender doesn't.
+  // An Indian bank's registered SMS header ("JD-PNBSMS", #715).
+  final header = depositBankForSmsHeader(from);
+  if (header != null) return of(header);
+  // The signature ("Regards,\nADCB", "... 09/12/2029. -PNB", "- Team HDFC
+  // Bank") names the bank when the sender doesn't.
   for (final l in lines.reversed.take(6)) {
-    final b = depositBankForName(l);
+    // A three letter alias alone on a line is a bank only in capitals
+    // ("Regards,\nBOB"): "Regards,\nBob" is a person (#715).
+    final short =
+        RegExp(r'^[A-Za-z]{1,3}$').hasMatch(l.trim()) &&
+        RegExp('[a-z]').hasMatch(l);
+    final b =
+        (short ? null : depositBankForName(l)) ?? depositBankForSignature(l);
     if (b != null) return of(b);
   }
-  final display = from.split('<').first.replaceAll('"', '').trim();
+  // An SMS header names no bank by itself: never its raw code (#715).
+  final display = isSmsHeader(from)
+      ? ''
+      : from.split('<').first.replaceAll('"', '').trim();
   final byName = depositBankForName(
     display.replaceAll(
       RegExp(
@@ -1476,7 +1494,10 @@ const _numRe =
 final _moneyRe = RegExp(
   // A code after the number shares its cell: "8430\tAED 300,000" is a number
   // and the next cell, never an amount.
-  '$_curRe\\s*$_numRe(?:/-)?|$_numRe(?:/-)?[ \\u00a0]*$_curAfterRe\\b',
+  // Digits inside an alphanumeric reference are never money (#715): "RS"
+  // in "TRS450" or "8430INR2" is no amount (see also [_isReference]).
+  '(?<![A-Za-z0-9])$_curRe\\s*$_numRe(?![A-Za-z])(?:/-)?|'
+  '(?<![A-Za-z])$_numRe(?:/-)?[ \\u00a0]*$_curAfterRe\\b',
   caseSensitive: false,
 );
 
@@ -1505,9 +1526,20 @@ class _Money {
   final int start, end;
 }
 
+/// A reference number that starts like a currency mark: "DH3907909",
+/// "RS4471230", upper case letters glued to six or more plain digits
+/// (#715). "Dh 500", "Rs.5000000", "Rs50000" and "AED1000000" are money.
+bool _isReference(RegExpMatch m) {
+  final mark = m.group(1);
+  final n = m.group(2);
+  if (mark == null || n == null) return false;
+  if (!RegExp(r'^(DH|DHS|RS)$').hasMatch(mark)) return false;
+  return m[0]!.startsWith('$mark$n') && RegExp(r'^\d{6,}$').hasMatch(n);
+}
+
 List<_Money> _monies(String s) => [
   for (final m in _moneyRe.allMatches(s))
-    if (_minor(m.group(2) ?? m.group(3)!) > 0)
+    if (_minor(m.group(2) ?? m.group(3)!) > 0 && !_isReference(m))
       _Money(
         _minor(m.group(2) ?? m.group(3)!),
         _iso(m.group(1) ?? m.group(4)),
@@ -1854,6 +1886,10 @@ final _labels = <_F, RegExp>{
     r'issue date|date of issue|(deposit )?opened on|booked on|renewed on|'
     r'placed on|deposit opened|date opened|placement date|'
     r'date of placement|commencement date|start|'
+    // A rollover's own day: "Rollover date", "Rolled over on", "Effective
+    // from" (#715).
+    r'roll ?over date|rolled over date|date of roll ?over|rolled over on|'
+    r'roll ?over on|effective from|effective on|'
     // "Open Date", "Opened", "Booked", "Started" over a date (a date only,
     // see [_fits]).
     r'open date|date open|opened|booked|placed|started|'
@@ -1937,6 +1973,18 @@ final _previousLabelRe = RegExp(
 );
 
 String _normLabel(String label) => label
+    // "Total amount (investment + actual profit)", "Total (principal +
+    // interest)": what is paid at maturity (#715). Never a bare "Total
+    // amount", which can be the principal.
+    .replaceAll(
+      RegExp(
+        r'^\s*total( amount| value)?\s*\(\s*(principal|investment|deposit|'
+        r'invested amount|deposit amount)\s*(\+|&|and|plus)\s*'
+        r'(actual |expected |anticipated |accrued )?(interest|profit)\s*\)',
+        caseSensitive: false,
+      ),
+      'total amount at maturity',
+    )
     .replaceAll(
       RegExp(r'\((AED|INR|USD|Rs\.?|₹|p\.?a\.?|%)\)', caseSensitive: false),
       '',
@@ -1978,6 +2026,11 @@ _F? _fieldOf(String label, {bool notice = false}) {
   // "Existing ROI", "Current rate" are its own figures.
   if (notice) {
     l = l.replaceFirst(RegExp(r'^(existing|current|present|running) '), '');
+    // A notice's "Rollover date" is the day the next term would start (its
+    // maturity), never the day the running term started (#715).
+    if (RegExp(r'roll ?over|rolled over|^effective (from|on)$').hasMatch(l)) {
+      return _F.ignored;
+    }
   }
   // "Previous rate", "Old maturity date", "Earlier tenure": the term that
   // ended. Known as a label, never stored.
@@ -2054,7 +2107,8 @@ bool _fits(_F f, String v) => switch (f) {
     return (spaced[1]!, spaced[2]!);
   }
   final colon = RegExp(
-    r"^([A-Za-z][A-Za-z0-9 ./()&'%\-]{1,44}?)\s*(?::-?|=)\s*(.*)$",
+    // "Total amount (investment + actual profit): AED 208,538.36" (#715).
+    r"^([A-Za-z][A-Za-z0-9 ./()&'%+\-]{1,44}?)\s*(?::-?|=)\s*(.*)$",
   ).firstMatch(line);
   if (colon != null) return (colon[1]!, colon[2]!);
   return null;
@@ -2882,7 +2936,10 @@ DepositAdvice? detectDepositAdvice({
     // "FD of Rs.1,30,000.00 booked in A/c No. XXXX2483 on 02-12-26": an
     // abbreviation's dot is no end either (#696).
     r'\b(created|opened|booked|placed)\b(?:(?!matur|due|till|until|upto)'
-    r'(?:[^\n.]|\.(?=\d)|(?<=\b(?:no|a/c|acc?t?))\.)){0,40}?\bon\s+|'
+    // "opened for Rs. 3,20,000.00 on 08/12/2026": nor is the dot of a
+    // currency's short form (#715).
+    r'(?:[^\n.]|\.(?=\d)|(?<=\b(?:no|a/c|acc?t?|rs|inr|aed|dhs?))\.)){0,40}?'
+    r'\bon\s+|'
     r'(booked|opened|created|placed|renewed|starting|effective|invested|'
     r'rolled over|accepted|received|issued)\s+(successfully\s+)?'
     r'(with effect\s+)?(on|from)\s+|'
@@ -2916,6 +2973,16 @@ DepositAdvice? detectDepositAdvice({
   for (final l in prose.isEmpty ? lines : prose) {
     start ??= _dateAfter(l, startCue);
     maturity ??= _dateAfter(l, matCue);
+  }
+  // A sentence split over two paragraphs ("... has been opened for Rs.
+  // 3,20,000.00" then "on 08/12/2026 at 7.75% ..."): the second goes on
+  // from the first when it starts with a lower case "on" (#715).
+  if (start == null) {
+    final src = prose.isEmpty ? lines : prose;
+    for (var i = 0; i + 1 < src.length && start == null; i++) {
+      if (!RegExp(r'^on\s+\d').hasMatch(src[i + 1])) continue;
+      start = _dateAfter('${src[i]} ${src[i + 1]}', startCue);
+    }
   }
   // "TDR A/c XXXX2657 credited with INR 5,40,000.00 on 13-12-2026": the
   // day a new deposit was credited is the day it was opened (#696).
