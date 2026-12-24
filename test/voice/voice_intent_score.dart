@@ -58,9 +58,11 @@ bool sameName(String? a, String? b) {
   if (a == null || b == null) return a == b;
   String k(String s) => voiceKey(s).replaceAll(' ', '');
   if (k(a) == k(b)) return true;
+  // "Aster" and "Aster Pharmacy" are one shop.
+  final x = voiceKnownShop(a);
+  if (x != null && x == voiceKnownShop(b)) return true;
   String o(String s) => voiceKey(s).split(' ').map(voiceOutline).join();
-  final same =
-      RegExp('[A-Za-z]').hasMatch(a) == RegExp('[A-Za-z]').hasMatch(b);
+  final same = RegExp('[A-Za-z]').hasMatch(a) == RegExp('[A-Za-z]').hasMatch(b);
   return !same && o(a).length > 2 && o(a) == o(b);
 }
 
@@ -75,7 +77,8 @@ bool _shares(Map<dynamic, dynamic>? want, Map<String, double> got) =>
     want.length == got.length &&
         want.entries.every(
           (e) => got.entries.any(
-            (g) => sameName('${e.key}', g.key) && _near(e.value as num, g.value),
+            (g) =>
+                sameName('${e.key}', g.key) && _near(e.value as num, g.value),
           ),
         );
 
@@ -95,9 +98,17 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
       for (final (i, e) in es.indexed) {
         final d = c.drafts[i];
         check('amount', _near(e['amount'] as num?, d.amount), d.amount);
-        check('currency', (e['currency'] ?? d.currency) == d.currency, d.currency);
+        check(
+          'currency',
+          (e['currency'] ?? d.currency) == d.currency,
+          d.currency,
+        );
         if (e.containsKey('merchant')) {
-          check('merchant', sameName(e['merchant'] as String?, d.merchant), d.merchant);
+          check(
+            'merchant',
+            sameName(e['merchant'] as String?, d.merchant),
+            d.merchant,
+          );
         }
         if (e['category'] != null) {
           check('category', e['category'] == d.categoryId, d.categoryId);
@@ -105,7 +116,11 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
         check('days', (e['days_ago'] ?? 0) == d.daysAgo, d.daysAgo);
         if (e['card'] != null) check('card', e['card'] == d.cardId, d.cardId);
         if (row['clarify'] != 'person') {
-          check('people', _names(e['people'] as List?, d.splitWith), d.splitWith);
+          check(
+            'people',
+            _names(e['people'] as List?, d.splitWith),
+            d.splitWith,
+          );
         }
         check('paid_by', sameName(e['paid_by'] as String?, d.paidBy), d.paidBy);
         check('shares', _shares(e['shares'] as Map?, d.shares), d.shares);
@@ -117,7 +132,11 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
       for (final (i, e) in es.indexed) {
         final d = c.drafts[i];
         check('amount', _near(e['amount'] as num?, d.amount), d.amount);
-        check('currency', (e['currency'] ?? d.currency) == d.currency, d.currency);
+        check(
+          'currency',
+          (e['currency'] ?? d.currency) == d.currency,
+          d.currency,
+        );
         check('days', (e['days_ago'] ?? 0) == d.daysAgo, d.daysAgo);
         final src = e['source'] as String?;
         if (src != null) {
@@ -134,7 +153,11 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
       }
     case 'transfer':
       check('amount', _near(s['amount'] as num?, c.amount), c.amount);
-      check('currency', (s['currency'] ?? c.currency) == c.currency, c.currency);
+      check(
+        'currency',
+        (s['currency'] ?? c.currency) == c.currency,
+        c.currency,
+      );
       check('from', s['from'] == c.fromAccountId, c.fromAccountId);
       check('to', s['to'] == c.toAccountId, c.toAccountId);
     case 'pay_card_bill':
@@ -154,7 +177,11 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
       final w = (s['changes'] as Map? ?? const {}).cast<String, dynamic>();
       final g = c.correction;
       check('amount', _near(w['amount'] as num?, g.amount), g.amount);
-      check('merchant', sameName(w['merchant'] as String?, g.merchant), g.merchant);
+      check(
+        'merchant',
+        sameName(w['merchant'] as String?, g.merchant),
+        g.merchant,
+      );
       check('category', w['category'] == g.categoryId, g.categoryId);
       check('days', w['days_ago'] == g.daysAgo, g.daysAgo);
       check('card', w['card'] == g.cardId, g.cardId);
@@ -164,7 +191,11 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
     case 'ask':
       check('topic', s['topic'] == null || s['topic'] == c.topic, c.topic);
       if (s['merchant'] != null) {
-        check('merchant', sameName(s['merchant'] as String?, c.merchant), c.merchant);
+        check(
+          'merchant',
+          sameName(s['merchant'] as String?, c.merchant),
+          c.merchant,
+        );
       }
       if (s['category'] != null) {
         check('category', s['category'] == c.categoryId, c.categoryId);
@@ -177,7 +208,11 @@ List<String> wrongSlots(Map<String, dynamic> row, VoiceCommand c) {
     case 'app_change':
       check('what', s['what'] == c.changeWhat, c.changeWhat);
       if (s['name'] != null) {
-        check('name', sameName(s['name'] as String?, c.changeName), c.changeName);
+        check(
+          'name',
+          sameName(s['name'] as String?, c.changeName),
+          c.changeName,
+        );
       }
       if (s['amount'] != null) {
         check('amount', _near(s['amount'] as num?, c.amount), c.amount);
@@ -249,9 +284,10 @@ class VoiceTally {
       'of these, wrong kind | asked needlessly | asked when needed |\n'
       '|---|---|---|---|---|---|---|\n',
     );
-    for (final e in _by.entries.where((e) => e.key != 'ALL').followedBy(
-      _by.entries.where((e) => e.key == 'ALL'),
-    )) {
+    for (final e
+        in _by.entries
+            .where((e) => e.key != 'ALL')
+            .followedBy(_by.entries.where((e) => e.key == 'ALL'))) {
       final m = e.value;
       final n = m['n']!;
       b.writeln(

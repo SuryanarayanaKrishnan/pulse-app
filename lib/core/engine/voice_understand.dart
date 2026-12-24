@@ -640,7 +640,8 @@ class _Reader {
         // "2 coffees", "3 shirts for 120": a count, when another number is
         // the price.
         if (v <= 12 &&
-            next.has(VoiceUnitKind.thing) &&
+            (next.has(VoiceUnitKind.thing) ||
+                next.kind == VoiceUnitKind.word && next.text.endsWith('s')) &&
             us.any((u) => u.number != null && u != us[i])) {
           continue;
         }
@@ -668,7 +669,7 @@ class _Reader {
     'kilometres metres minutes hours times persons log logon din '
     'hafte mahine saal baar minute ghante लोग लोगों दिन हफ्ते महीने '
     'साल बार मिनट اشخاص ايام يوم اسابيع اسبوع شهور سنه سنين مرات مره '
-    'دقايق دقيقه ساعات kilo kilos kg litres of',
+    'دقايق دقيقه ساعات kilo kilos kg litres',
   );
   static const _clock = {'am', 'pm', 'oclock', 'baje', 'बजे'};
   static const _beforeCount = {'last', 'past', 'next', 'pichle', 'الساعه'};
@@ -962,6 +963,7 @@ class _Reader {
       } else if (_outBefore.contains(before)) {
         side = -1;
       } else if (_intoBefore.contains(before) ||
+          start < i && us[start].text.startsWith('لحساب') ||
           (s.arabic && us[i].text.startsWith('ل') && before != 'من')) {
         side = 1;
       }
@@ -979,7 +981,7 @@ class _Reader {
             false);
   }
 
-  static const _atm = {'atm', 'الصراف', 'एटीएम', 'صراف'};
+  static const _atm = {'machine', 'atm', 'الصراف', 'एटीएम', 'صراف'};
   static const _outBefore = {'from', 'of', 'من', 'mula', 'galing'};
   static const _intoBefore = {
     'to',
@@ -1073,18 +1075,7 @@ class _Reader {
 
   // ---- places and categories ----
 
-  String _show(String t) => t.codeUnitAt(0) < 128
-      ? t
-            .split(' ')
-            .map(
-              (w) => w.isEmpty
-                  ? w
-                  : w.length <= 3 && !RegExp('[aeiouy]').hasMatch(w)
-                  ? w.toUpperCase()
-                  : '${w[0].toUpperCase()}${w.substring(1)}',
-            )
-            .join(' ')
-      : _asSaid(t);
+  String _show(String t) => t.codeUnitAt(0) < 128 ? voiceTitle(t) : _asSaid(t);
 
   /// Hindi and Arabic letters as they were said, before they were evened out.
   String _asSaid(String t) {
@@ -1135,15 +1126,28 @@ class _Reader {
                       VoiceUnitKind.screen,
                     }.contains(u.kind)) &&
             (!_stop.contains(u.text) ||
-                w.isNotEmpty && const {'and', 'the', 'of'}.contains(u.text)) &&
+                w.isNotEmpty && const {'and', 'the', 'of'}.contains(u.text) ||
+                step < 0 &&
+                    w.isNotEmpty &&
+                    const {
+                      'ki',
+                      'ji',
+                      'की',
+                      'जी',
+                      'wale',
+                      'वाले',
+                    }.contains(u.text)) &&
             !_relation.contains(u.text);
         if (!name) break;
         w.add(u);
       }
-      while (w.isNotEmpty && _stop.contains(w.last.text)) {
+      while (w.isNotEmpty &&
+          _stop.contains(w.last.text) &&
+          !const {'ji', 'जी'}.contains(w.last.text)) {
         w.removeLast();
       }
       if (w.isEmpty ||
+          w.every((u) => u.text.split(' ').every(_anyPlace.contains)) ||
           w.every(
             (u) =>
                 u.has(VoiceUnitKind.thing) ||
@@ -1172,6 +1176,19 @@ class _Reader {
     return null;
   }
 
+  /// Places that are not a shop's name.
+  static final _anyPlace = _words(
+    'mall market shop store shops city town airport station beach park hotel '
+    'court food restaurant cafe supermarket online internet website app web '
+    'place downtown marina jumeirah deira karama barsha jvc jlt dubai sharjah '
+    'ajman abu dhabi uae india mumbai delhi bangalore chennai kerala kochi '
+    'hyderabad pune london paris rome istanbul tbilisi baku bali bangkok '
+    'singapore doha riyadh muscat oman qatar japan tokyo europe georgia '
+    'dukaan dukan bazaar bazar दुकान बाजार मॉल मार्केट होटल रेस्टोरेंट दुबई '
+    'शहर एयरपोर्ट السوق المول المطعم المحل البقاله المطار دبي الشارقه الهند '
+    'المدينه المقهى الكافيه مول محل مطعم سوق العين عجمان',
+  );
+
   static final _shopBefore = {'at', 'from', 'في', 'من', 'عند', 'to', '@', 'sa'};
   static final _shopAfter = {
     'mein', 'me', 'main', 'pe', 'par', 'se', 'ko', 'में', 'पर', 'पे', 'से', //
@@ -1180,7 +1197,9 @@ class _Reader {
 
   /// The marker that makes a word a place stands beside it.
   bool _placed(List<VoiceUnit> us, int i) => s.after
-      ? i + 1 < us.length && _shopAfter.contains(us[i + 1].text)
+      ? i + 1 < us.length &&
+            (_shopAfter.contains(us[i + 1].text) ||
+                const {'ka', 'ki', 'का', 'की'}.contains(us[i + 1].text))
       : i > 0 && _shopBefore.contains(us[i - 1].text) ||
             i > 1 &&
                 us[i - 1].text == 'the' &&
@@ -1213,6 +1232,7 @@ class _Reader {
   String? categoryOf(String shop) =>
       ctx.rememberedCategory?.call(shop) ??
       voiceShopCategory[shop] ??
+      voicePlaceEnds[voiceKey(shop).split(' ').last] ??
       matchEntry(shop.toUpperCase(), Direction.debit)?.category;
 
   String? _thing(List<VoiceUnit> us) {
@@ -1231,7 +1251,8 @@ class _Reader {
     final split =
         s.cue('split') || s.cue('owe') && s.of(VoiceUnitKind.person).isNotEmpty;
     final names = people(units);
-    final parts = split || names.isNotEmpty ? null : _parts(all);
+    final unsure = _eitherAmount(all);
+    final parts = split || unsure || names.isNotEmpty ? null : _parts(all);
     if (parts != null) {
       return VoiceCommand(
         intent: VoiceIntent.log,
@@ -1243,7 +1264,6 @@ class _Reader {
         ],
       );
     }
-    final unsure = _eitherAmount(all);
     final m = unsure ? null : _price(all);
     final d = _payment(units, m, days ?? 0, names, amounts: all, split: split);
     VoiceAsk? ask;
@@ -1310,13 +1330,21 @@ class _Reader {
     }
     cuts.add(units.length);
     final out = <(List<VoiceUnit>, _Money)>[];
+    var some = false;
     for (var i = 0; i < all.length; i++) {
       final us = units.sublist(cuts[i], cuts[i + 1]);
       if (us.isEmpty) return null;
       final place = placeIn(us) != null;
-      if (!place && !us.any(what)) return null;
+      if (place || us.any(what)) {
+        some = true;
+      } else if (!us.any(
+        (u) => u.kind == VoiceUnitKind.word && !_stop.contains(u.text),
+      )) {
+        return null;
+      }
       out.add((us, all[i]));
     }
+    if (!some) return null;
     // One currency said once is meant for all.
     final cur = {for (final m in all) ?m.currency};
     return [
@@ -1380,7 +1408,11 @@ class _Reader {
     return VoiceDraft(
       transcript: s.text,
       amount: m?.value,
-      currency: m?.currency ?? ctx.homeCurrency,
+      currency:
+          m?.currency ??
+          (_indian(merchant, carded ? card.id : null)
+              ? 'INR'
+              : ctx.homeCurrency),
       homeCurrency: ctx.homeCurrency,
       merchant: merchant,
       categoryId: cat,
@@ -1401,12 +1433,35 @@ class _Reader {
     );
   }
 
+  /// A shop or a card that only charges rupees: 1,800 at DMart is not AED.
+  bool _indian(String? shop, String? cardId) =>
+      shop != null && _indianShops.contains(shop) ||
+      ctx.cards.any(
+        (c) =>
+            c.id == cardId &&
+            _indianBanks.any((b) => voiceKey(c.issuer).startsWith(b)),
+      );
+  static const _indianBanks = {'hdfc', 'sbi', 'icici', 'axis', 'kotak'};
+  static const _indianShops = {
+    'DMart', 'BigBasket', 'Blinkit', 'Zepto', 'Reliance Fresh', 'Swiggy', //
+    'Flipkart', 'Myntra', 'Ajio', 'Meesho', 'Nykaa', 'Croma', 'Tanishq',
+    'Pantaloons', 'Westside', 'PVR', 'INOX', 'BookMyShow', 'Hotstar', 'IRCTC',
+    'Ola', 'Rapido', 'Indian Oil', 'HP Petrol', 'FASTag', 'BESCOM',
+    'Adani Electricity', 'Jio', 'Airtel', 'Vi', 'Cafe Coffee Day',
+    'Apollo Pharmacy', 'Cult.fit', 'MakeMyTrip', 'Haldiram\'s',
+  };
+
   String? _oldShop(VoiceDraft? old, List<VoiceUnit> us) {
     final m = old?.merchant;
     if (m == null || old!.income) return null;
     final k = voiceTokens(m);
     // Only a real name: not the thing bought, a verb, a bank or a person.
     if (k.isEmpty || k.every(_stop.contains)) return null;
+    // Said beside a thing with no "at": part of what was bought.
+    final known =
+        matchEntry(m.toUpperCase()) != null || ctx.merchants.contains(m);
+    if (!known && us.any((x) => x.has(VoiceUnitKind.thing))) return null;
+    if (k.every(_anyPlace.contains)) return null;
     final u = {for (final x in us) x.text: x};
     if (k.every((w) {
       final x = u[w];
@@ -1425,9 +1480,7 @@ class _Reader {
       return null;
     }
     // Without "at" or "from" only a name the dictionary knows.
-    if (matchEntry(m.toUpperCase()) == null &&
-        !ctx.merchants.contains(m) &&
-        (k.length > 3 || k.any(_stop.contains))) {
+    if (!known && (k.length > 3 || k.any(_stop.contains))) {
       return null;
     }
     return m;
@@ -1465,7 +1518,7 @@ class _Reader {
       final next2 = i + 2 < us.length ? us[i + 2].text : '';
       if (const {
             'paid', 'covered', 'ne', 'ने', 'دفع', 'دفعت', 'دافع', 'حاسب', //
-            'حاسبت', 'nay', 'treated',
+            'حاسبت', 'nay', 'treated', 'got', 'bought',
           }.contains(next) ||
           next == 'picked' && next2 == 'up' ||
           i > 1 && us[i - 1].text == 'by' && us[i - 2].text == 'paid' ||
@@ -1703,7 +1756,9 @@ class _Reader {
     ask: ctx.hasLast ? null : VoiceAsk.target,
   );
 
-  static final _negate = _words('not مو مش مب موب مهو وليس ليس instead_of بدل');
+  static final _negate = _words(
+    'not wasnt isnt مو مش مب موب مهو وليس ليس instead_of بدل',
+  );
   static const _negateAfter = {'nahi', 'nahin', 'नहीं', 'नही', 'nhi', 'alla'};
 
   /// Of the units that [test] picks, the one that is meant: "58 not 85",
@@ -1787,7 +1842,8 @@ class _Reader {
           u.has(VoiceUnitKind.bank) ||
           u.has(VoiceUnitKind.last4) ||
           u.has(VoiceUnitKind.card) ||
-          u.kind == VoiceUnitKind.cardName,
+          u.kind == VoiceUnitKind.cardName ||
+          _asCard(units, units.indexOf(u)),
     );
     if (card != null) {
       final from = math.max(0, card - 2);

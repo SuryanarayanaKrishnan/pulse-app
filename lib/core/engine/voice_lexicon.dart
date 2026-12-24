@@ -213,31 +213,32 @@ const vxShops = <String>[
 
 /// Things bought, by category.
 const vxThings = <String, String>{
-  "groceries": "grocery|groceries|grossery|vegetables|veggies|fruits|milk|bread|eggs|supermarket|hypermarket|baqala|ration|kirana|sabzi|sabji|doodh|anda|atta|chawal|phal|राशन|सब्जी|सब्ज़ी|दूध|फल|आटा|किराना|ब्रेड|अंडे|ग्रॉसरी|بقاله|خضار|خضروات|فواكه|حليب|خبز|سوبرماركت|بقاله|مقاضي|اغراض البيت|تسوق البيت",
-  "dining": "coffee|cofee|cappuccino|latte|tea|chai|karak|karak chai|lunch|dinner|breakfast|brunch|snacks|snack|food|restaurant|cafe|shawarma|shawarmas|pizza|burger|biryani|ice cream|juice|sushi|meal|eating out|dessert|cake|sandwich|momos|dosa|samosa|khana|khaana|nashta|naashta|takeaway|food delivery|dining|dining out|eating|restaurants|paratha|falafel|manakish|mandi|hot chocolate|donuts|dates and coffee|खाना|चाय|कॉफी|कॉफ़ी|लंच|डिनर|नाश्ता|समोसा|पिज्जा|बिरयानी|शावरमा|खाने|बाहर खाना|قهوه|شاي|كرك|غدا|غداء|عشا|عشاء|فطور|ريوق|مطعم|شاورما|بيتزا|برجر|عصير|ايس كريم|اكل|الاكل|مطاعم|المطاعم|القهوه|حلويات|كيك",
-  "transport": "taxi|cab|petrol|fuel|gas|diesel|parking|metro|bus|toll|ride|auto|rickshaw|car wash|transport|commute|train|tram|car service|puncture|petrol pump|taxi ride|टैक्सी|पेट्रोल|पार्किंग|मेट्रो|ऑटो|बस|تاكسي|بترول|بنزين|موقف|باركنج|مترو|مواصلات|المواصلات|باص|غسيل سياره",
-  "shopping": "clothes|shoes|shirt|shirts|jeans|dress|gift|gifts|perfume|sofa|furniture|phone case|headphones|watch|laptop|shopping|flowers|toys|abaya|kapde|joote|tohfa|charger|phone cover|bag|makeup|earphones|book shelf|lamp|कपड़े|कपडे|जूते|गिफ्ट|तोहफा|शॉपिंग|ملابس|جزمه|حذاء|هديه|عطر|عبايه|ورد|شنطه|تسوق|التسوق|لبس",
-  "entertainment": "movie|movies|cinema|movie tickets|movie ticket|film|concert|bowling|game|games|tickets|theme park|entertainment|fun|netflix subscription|फिल्म|मूवी|सिनेमा|فيلم|سينما|تذاكر|ترفيه|الترفيه|العاب",
-  "utilities": "electricity|electricity bill|water bill|power bill|gas bill|utilities|utility bill|bijli|bijli ka bill|bijlee|chiller|chiller bill|gas cylinder|बिजली|बिजली का बिल|पानी का बिल|كهرباء|فاتورة الكهرباء|ماء|فاتورة الماء|الكهرباء",
-  "telecom": "internet|wifi|wi fi|phone bill|mobile bill|recharge|mobile recharge|sim|data pack|broadband|रिचार्ज|फोन का बिल|मोबाइल रिचार्ज|इंटरनेट|انترنت|النت|فاتورة التلفون|رصيد|فاتورة الجوال|شحن رصيد",
-  "health": "medicine|medicines|pharmacy|doctor|dentist|clinic|hospital|gym|gym membership|vitamins|protein|blood test|checkup|health|physio|dawai|dawa|davai|दवाई|दवा|डॉक्टर|जिम|अस्पताल|دواء|ادويه|صيدليه|دكتور|طبيب|مستشفى|مستشفي|عياده|جيم|النادي",
-  "travel": "flight|flights|flight ticket|flight tickets|hotel|visa|travel|trip|air ticket|plane ticket|hotel booking|holiday|फ्लाइट|होटल|टिकट|طيران|تذكرة طيران|تذكره|فندق|فيزا|السفر|سفر",
-  "education": "school fees|school fee|tuition|course|books|book|class fees|tuition fees|exam fee|education|kitab|किताबें|किताब|स्कूल फीस|स्कूल की फीस|ट्यूशन|رسوم المدرسه|كتب|كتاب|دوره|المدرسه|دروس",
-  "fixed_expenses": "rent|house rent|insurance|maid|car loan|emi|home loan|society maintenance|maintenance|nanny|driver salary|kiraya|car insurance|car emi|किराया|मेड|ईएमआई|इंश्योरेंस|ايجار|الايجار|تامين|خادمه|قسط السياره|القسط|قسط",
+  "groceries": "grocery|groceries|grossery|vegetables|veggies|fruits|milk|bread|eggs|supermarket|hypermarket|baqala|ration|kirana|sabzi|sabji|doodh|anda|atta|chawal|phal|राशन|सब्जी|सब्ज़ी|दूध|फल|आटा|किराना|ब्रेड|अंडे|ग्रॉसरी|بقاله|خضار|خضروات|فواكه|حليب|خبز|سوبرماركت|بقاله|مقاضي|اغراض البيت|تسوق البيت|kirane|kirana saman|rashan|sabziyan|phal sabzi|meat|chicken|fish|rice|water bottles|household items|supermarket shopping|किराने|राशन पानी|सब्जियां|अंडा|दाल|चावल|मछली|चिकन|لحم|دجاج|سمك|رز|ماي|بيض|البقاله|السوبرماركت|مشتريات البيت",
+  "dining": "coffee|cofee|cappuccino|latte|tea|chai|karak|karak chai|lunch|dinner|breakfast|brunch|snacks|snack|food|restaurant|cafe|shawarma|shawarmas|pizza|burger|biryani|ice cream|juice|sushi|meal|eating out|dessert|cake|sandwich|momos|dosa|samosa|khana|khaana|nashta|naashta|takeaway|food delivery|dining|dining out|eating|restaurants|paratha|falafel|manakish|mandi|hot chocolate|donuts|dates and coffee|खाना|चाय|कॉफी|कॉफ़ी|लंच|डिनर|नाश्ता|समोसा|पिज्जा|बिरयानी|शावरमा|खाने|बाहर खाना|قهوه|شاي|كرك|غدا|غداء|عشا|عشاء|فطور|ريوق|مطعم|شاورما|بيتزا|برجر|عصير|ايس كريم|اكل|الاكل|مطاعم|المطاعم|القهوه|حلويات|كيك|khane|khane peene|bahar khana|bahar ka khana|nashte|parotta|porotta|paratha|roti|thali|vada pav|pani puri|chaat|kebab|kebabs|noodles|ramen|tacos|wings|fries|chocolate|smoothie|milkshake|brownie|croissant|drinks|desserts|sweets|mithai|food court|canteen lunch|tiffin|takeout|ate|makan|mac and cheese|pasta|steak|team lunch|coffees|teas|karaks|pizzas|burgers|रेस्टोरेंट|रेस्तरां|रेस्टोरेंट का खाना|मिठाई|पराठा|डोसा|इडली|थाली|नाश्ते|जूस|आइसक्रीम|बर्गर|केक|बाहर खाने|बाहर का खाना|खाने पीने|ढाबे|कैफे|تعشينا|تعشيت|تغدينا|تغديت|تريقنا|تريقت|كباب|مشاوي|كنافه|حلى|وجبه|وجبات|سندويش|كروسان|كافيه|الكافيه|العشا|الغدا|العشاء|الغداء|الفطور|القهاوي",
+  "transport": "taxi|cab|petrol|fuel|gas|diesel|parking|metro|bus|toll|ride|auto|rickshaw|car wash|transport|commute|train|tram|car service|puncture|petrol pump|taxi ride|टैक्सी|पेट्रोल|पार्किंग|मेट्रो|ऑटो|बस|تاكسي|بترول|بنزين|موقف|باركنج|مترو|مواصلات|المواصلات|باص|غسيل سياره|taxis|cabs|tyre|tyres|oil change|tel dalwaya|tel bharwaya|car repair|bike repair|petrol diesel|parking fee|parking ticket|salik recharge|metro card|gaadi ki servicing|तेल|गाड़ी|रिक्शा|डीजल|टोल|गाड़ी की सर्विस|पंचर|تكسي|التاكسي|التكسي|البترول|البنزين|ديزل|المواقف|صيانه السياره|تصليح السياره|تغيير الزيت|تاير",
+  "shopping": "clothes|shoes|shirt|shirts|jeans|dress|gift|gifts|perfume|sofa|furniture|phone case|headphones|watch|laptop|shopping|flowers|toys|abaya|kapde|joote|tohfa|charger|phone cover|bag|makeup|earphones|book shelf|lamp|कपड़े|कपडे|जूते|गिफ्ट|तोहफा|शॉपिंग|ملابس|جزمه|حذاء|هديه|عطر|عبايه|ورد|شنطه|تسوق|التسوق|لبس|book on amazon|new phone|iphone|phone|mobile phone|tv|television|cover|mobile cover|sunglasses|jacket|trousers|pants|kurta|saree|sari|sneakers|socks|towels|bedsheets|curtains|kettle|mixer|microwave|vacuum cleaner|jewellery|necklace|ring|backpack|handbag|cosmetics|electronics|mobile|earbuds|speaker|ghadi|chashma|मोबाइल|फोन|चार्जर|घड़ी|साड़ी|कुर्ता|शर्ट|जींस|बैग|चश्मा|खिलौने|फर्नीचर|सोफा|परफ्यूम|हेडफोन|تلفون|جوال|لابتوب|شاحن|ساعه|نظاره|بنطلون|قميص|اثاث|كنبه|عطور|مكياج|سماعات|العاب اطفال|الملابس|الهدايا|هدايا",
+  "entertainment": "movie|movies|cinema|movie tickets|movie ticket|film|concert|bowling|game|games|tickets|theme park|entertainment|fun|netflix subscription|फिल्म|मूवी|सिनेमा|فيلم|سينما|تذاكر|ترفيه|الترفيه|العاب|museum|zoo|aquarium|arcade|match tickets|concert tickets|cinema tickets|amusement park|karaoke|पिक्चर|फिल्म के टिकट|मूवी के टिकट|मूवी टिकट|गेम|कॉन्सर्ट|متحف|حديقة الحيوان|حفله|تذاكر السينما|تذاكر الفيلم|السينما",
+  "utilities": "electricity|electricity bill|water bill|power bill|gas bill|utilities|utility bill|bijli|bijli ka bill|bijlee|chiller|chiller bill|gas cylinder|बिजली|बिजली का बिल|पानी का बिल|كهرباء|فاتورة الكهرباء|ماء|فاتورة الماء|الكهرباء|electricity and water|water|paani ka bill|pani ka bill|gas bill|ac bill|bill of electricity|गैस|गैस सिलेंडर|बिजली पानी|पानी|الكهربا|الماء والكهرباء|كهربا|الغاز|غاز",
+  "telecom": "internet|wifi|wi fi|phone bill|mobile bill|recharge|mobile recharge|sim|data pack|broadband|रिचार्ज|फोन का बिल|मोबाइल रिचार्ज|इंटरनेट|انترنت|النت|فاتورة التلفون|رصيد|فاتورة الجوال|شحن رصيد|mobile data|phone recharge|internet bill|wifi bill|internet ka bill|phone ka bill|sim card|वाईफाई|मोबाइल का बिल|मोबाइल बिल|इंटरनेट का बिल|سيم|باقة النت|الانترنت|فاتورة النت|فاتورة الموبايل",
+  "health": "medicine|medicines|pharmacy|doctor|dentist|clinic|hospital|gym|gym membership|vitamins|protein|blood test|checkup|health|physio|dawai|dawa|davai|दवाई|दवा|डॉक्टर|जिम|अस्पताल|دواء|ادويه|صيدليه|دكتور|طبيب|مستشفى|مستشفي|عياده|جيم|النادي|dental|dentists|eye test|spectacles|contact lenses|physiotherapy|lab test|vaccination|dawaiyan|gym ki fees|doctor ki fees|दवाइयां|दवाओं|जिम की फीस|डॉक्टर की फीस|डेंटिस्ट|टेस्ट|دوا|الدوا|ادويه|الادويه|دكتور الاسنان|اسنان|تحاليل|علاج|الصيدليه|فيتامينات",
+  "travel": "flight|flights|flight ticket|flight tickets|hotel|visa|travel|trip|air ticket|plane ticket|hotel booking|holiday|फ्लाइट|होटल|टिकट|طيران|تذكرة طيران|تذكره|فندق|فيزا|السفر|سفر|airbnb|visa fees|luggage|air tickets|train ticket|train tickets|bus tickets|tour|resort|staycation|हवाई टिकट|ट्रेन टिकट|वीज़ा|यात्रा|घूमने|تذاكر طيران|تذاكر السفر|الفندق|الطيران|شاليه",
+  "education": "school fees|school fee|tuition|course|books|book|class fees|tuition fees|exam fee|education|kitab|किताबें|किताब|स्कूल फीस|स्कूल की फीस|ट्यूशन|رسوم المدرسه|كتب|كتاب|دوره|المدرسه|دروس|textbooks|notebooks|college fees|coaching fees|stationery for school|kids fees|bachchon ki fees|fees|school|class|classes|swimming class|piano lessons|फीस|बच्चों की फीस|कॉलेज की फीस|कोचिंग|कॉपी|قرطاسيه|رسوم|رسوم الجامعه|اقساط المدرسه|الجامعه|كورس",
+  "fixed_expenses": "rent|house rent|insurance|maid|car loan|emi|home loan|society maintenance|maintenance|nanny|driver salary|kiraya|car insurance|car emi|किराया|मेड|ईएमआई|इंश्योरेंस|ايجار|الايجار|تامين|خادمه|قسط السياره|القسط|قسط|flat rent|apartment rent|villa rent|maid salary|housing loan|loan installment|car installment|ghar ka kiraya|makaan ka kiraya|flat ka kiraya|gaadi ki emi|घर का किराया|मकान का किराया|गाड़ी की ईएमआई|लोन|ایجار البيت|ايجار البيت|ايجار الشقه|راتب الخادمه|راتب السايق|قرض السياره",
   "other": "haircut|laundry|salon|barber|charity|zakat|donation|tip|courier|dry cleaning|stationery|pet food|repair|plumber|नाई|बाल कटवाने|हेयरकट|حلاق|حلاقه|صالون|صدقه|غسيل|مغسله",
 };
 
 /// Words that name a whole category.
 const vxCategoryNames = <String, String>{
-  "groceries": "groceries|grocery",
-  "dining": "food|dining|dining out|eating out|restaurants",
-  "transport": "transport",
-  "shopping": "shopping",
-  "entertainment": "entertainment",
-  "utilities": "utilities",
-  "health": "health",
-  "travel": "travel",
-  "education": "education",
+  "groceries": "groceries|grocery|ग्रॉसरी|ग्रोसरी|البقاله",
+  "dining": "food|dining|dining out|eating out|restaurants|खाने पीने|डाइनिंग|रेस्टोरेंट|المطاعم|الاكل",
+  "transport": "transport|fuel|petrol|ट्रांसपोर्ट|المواصلات|التنقل",
+  "shopping": "shopping|clothing|शॉपिंग|التسوق",
+  "entertainment": "entertainment|fun|एंटरटेनमेंट|मनोरंजन|الترفيه",
+  "utilities": "utilities|bills|यूटिलिटी|यूटिलिटीज|الخدمات|الفواتير",
+  "health": "health|health care|medical|हेल्थ|الصحه",
+  "travel": "travel|holidays|ट्रैवल|ट्रेवल|السفر",
+  "education": "education|एजुकेशन|पढ़ाई|التعليم",
+  "telecom": "telecom|الاتصالات",
 };
 
 /// Currency words.
@@ -256,11 +257,11 @@ const vxDirhamHeard = <String>["a ed", "a d", "aid", "ad", "aad", "aedt", "a edt
 /// Banks.
 const vxBanks = <String, String>{
   "Mashreq": "mashreq|mashrek|mash rek|mash wreck|mushrik|mashriq|mashrik|mush wreck|neo|मशरेक|मशरिक|मश्रेक|المشرق|مشرق",
-  "ADCB": "adcb|a d c b|ad cb|adc b|a dcb|abu dhabi commercial|एडीसीबी|ए डी सी बी|اي دي سي بي|ابوظبي التجاري|اي دي سي بي",
-  "Emirates NBD": "emirates nbd|enbd|e nbd|e n b d|n b d|nbd|emirates n b d|ईएनबीडी|एमिरेट्स एनबीडी|الامارات دبي الوطني|الامارات دبي|اي ان بي دي",
+  "ADCB": "adcb|a d c b|ad cb|adc b|a dcb|abu dhabi commercial|एडीसीबी|एडीसीबीआई|ए डी सी बी|एड सीबी|ادسيبي|اي دي سي بي|ادسب|اي دي سي بي|ابوظبي التجاري|اي دي سي بي",
+  "Emirates NBD": "emirates nbd|enbd|e nbd|e n b d|n b d|nbd|emirates n b d|ईएनबीडी|एनबीडी|ई एन बी डी|एमिरेट्स एनबीडी|الامارات الوطني|اي ان بي دي|ان بي دي|انبيدي|الامارات دبي الوطني|الامارات دبي|اي ان بي دي",
   "HDFC": "hdfc|h d f c|hd fc|hdf c|एचडीएफसी|एच डी एफ सी|اتش دي اف سي",
   "SBI": "sbi|s b i|state bank|एसबीआई|एस बी आई|اس بي اي",
-  "Wio": "wio|we oh|weo|vio|w i o|वियो|وايو|ويو",
+  "Wio": "wio|we oh|weo|vio|w i o|वियो|विओ|वीओ|विवो|वायो|وايو|ويو|wiyo|wee oh",
   "ICICI": "icici|i c i c i|आईसीआईसीआई",
   "Axis": "axis|axis bank",
   "Kotak": "kotak|कोटक",
@@ -341,7 +342,7 @@ const vxScreens = <String, String>{
 const vxCardWords = "card|cards|credit card|debit card|kard|कार्ड|क्रेडिट कार्ड|بطاقه|البطاقه|بطاقة|كرت|الكرت|بطاقتي|كارت|بطاقات|بطاقاتي";
 
 /// "cash"
-const vxCash = "cash|naqad|nakad|कैश|नकद|نقدا|كاش|نقد|نقدي";
+const vxCash = "cash|naqad|nakad|कैश|नकद|कैश में|نقدا|الكاش|كاش|نقد|نقدي";
 
 /// "account"
 const vxAccountWords = "account|accounts|acount|खाता|खाते|अकाउंट|khata|khate|حساب|حسابي|الحساب|bank";
@@ -351,7 +352,7 @@ const vxAmbiguousShops = "ace|and|apollo|app|apple|aster|barakat|barista|bolt|bo
 
 /// Day words, as days ago.
 const vxDays = <String, num>{
-  "today": 0, "tonight": 0, "this morning": 0, "this evening": 0, "this afternoon": 0, "just now": 0, "aaj": 0, "aj": 0, "आज": 0, "اليوم": 0, "الليله": 0, "الصبح": 0, "الحين": 0, "abhi": 0, "अभी": 0, "yesterday": 1, "last night": 1, "yday": 1, "yester day": 1, "kal": 1, "kal raat": 1, "कल": 1, "कल रात": 1, "امس": 1, "البارحه": 1, "مبارح": 1, "امبارح": 1, "day before yesterday": 2, "the day before yesterday": 2, "day before": 2, "parso": 2, "parson": 2, "परसों": 2, "परसो": 2, "اول امس": 2, "قبل امس": 2, "اول امبارح": 2,
+  "today": 0, "todays": 0, "yesterdays": 1, "last nights": 1, "earlier today": 0, "tonight": 0, "this morning": 0, "this evening": 0, "this afternoon": 0, "just now": 0, "aaj": 0, "aj": 0, "आज": 0, "اليوم": 0, "الليله": 0, "الصبح": 0, "الحين": 0, "abhi": 0, "अभी": 0, "yesterday": 1, "last night": 1, "yday": 1, "yester day": 1, "kal": 1, "kal raat": 1, "कल": 1, "कल रात": 1, "امس": 1, "البارحه": 1, "مبارح": 1, "امبارح": 1, "day before yesterday": 2, "the day before yesterday": 2, "day before": 2, "parso": 2, "parson": 2, "परसों": 2, "परसो": 2, "اول امس": 2, "قبل امس": 2, "اول امبارح": 2,
 };
 
 /// Weekdays, 1 = Monday.
@@ -485,7 +486,7 @@ const vxCues = <String, String>{
   "full": "in full|full|fully|entire|whole|complete|completely|pura|poora|puri|पूरा|पूरी|كامل|كامله|بالكامل|كله|كلها",
   "split": "split|splitting|share|shared|sharing|divide|divided|halves|half|half half|fifty fifty|50 50|go dutch|dutch|equally|baant|baanto|baant do|bant do|aadha|aadha aadha|aadhe|barabar|split karo|split kar do|बांट|बाँट|बांटो|बांट दो|आधा|आधा आधा|आधे|बराबर|स्प्लिट|हिस्सा|قسم|اقسم|قسمها|قسمه|اقسمها|نقسم|نقسمها|قسمنا|قسمت|تقاسمنا|تقسيم|مقسوم|بالنص|نص نص|بالتساوي|مناصفه|شير",
   "with": "with|between|among|and me|ke saath|ke sath|saath|sath|aur mere|ke beech|के साथ|साथ|के बीच|और मेरे|مع|بين|وياي|ويا|وبين",
-  "corr": "actually|wrong|incorrect|mistake|not|should be|should have been|was supposed|change|change it|make it|make that|instead|meant|i mean|i said|correct|correction|correct it|fix|fix it|edit|update|sorry|oops|galat|galti|nahi|nahin|nhi|badlo|badal|badal do|badal ke|sahi karo|sahi kar do|theek karo|thik karo|balki|matlab|sudharo|गलत|गलती|नहीं|नही|बदलो|बदल|बदल दो|सही करो|सही कर दो|ठीक करो|ठीक कर दो|बल्कि|मतलब|सुधारो|غلط|مو|مش|موب|مهو|ليس|عدل|عدلها|عدله|غير|غيرها|غيره|صحح|صححها|قصدي|اقصد|بدل|خليها|خليه|سويها|المفروض|تصحيح|اسف",
+  "corr": "actually|wasnt|isnt|wrong|incorrect|mistake|not|should be|should have been|was supposed|change|change it|make it|make that|instead|meant|i mean|i said|correct|correction|correct it|fix|fix it|edit|update|sorry|oops|galat|galti|nahi|nahin|nhi|badlo|badal|badal do|badal ke|sahi karo|sahi kar do|theek karo|thik karo|balki|matlab|sudharo|गलत|गलती|नहीं|नही|बदलो|बदल|बदल दो|सही करो|सही कर दो|ठीक करो|ठीक कर दो|बल्कि|मतलब|सुधारो|غلط|مو|مش|موب|مهو|ليس|عدل|عدلها|عدله|غير|غيرها|غيره|صحح|صححها|قصدي|اقصد|بدل|خليها|خليه|سويها|المفروض|تصحيح|اسف",
   "no": "no|nope|nah|na|nahi|arre nahi|नहीं|नही|ना|لا|لا لا|كلا",
   "del": "delete|remove|undo|erase|scrap|scratch|discard|get rid|take off|take that off|take it out|drop|reverse|wipe|cancel that|cancel it|cancel the last|didnt happen|dont save|hatao|hata do|hata|hatado|mita do|mitao|mita|nikaal|nikal do|nikaalo|delete karo|delete kar do|undo karo|हटाओ|हटा दो|हटा|मिटा|मिटाओ|मिटा दो|निकालो|निकाल दो|डिलीट|डिलीट करो|अनडू|احذف|احذفها|احذفه|حذف|امسح|امسحها|امسحه|مسح|شيل|شيلها|شيله|الغي|الغ|الغيها|الغاء|تراجع|ارجع عن|رجع عن",
   "lastref": "last one|the last|last entry|last payment|last transaction|last expense|previous|previous one|that|this|it|that one|this one|what i just|just added|just logged|just said|just entered|latest|recent one|wo|woh|vo|voh|wahi|usko|use|isko|ise|pichla|pichli|pichhla|pichle wala|aakhri|akhri|last wala|abhi wala|jo abhi|वो|वह|वही|उसको|उसे|इसको|इसे|पिछला|पिछली|आखिरी|अभी वाला|जो अभी|लास्ट वाला|اخر|الاخير|الاخيره|اخر عمليه|اخر وحده|هذي|هذه|هاي|هذا|ذيك|هاذي|السابق|السابقه|اللي قبل|اللي توها|توني",
@@ -500,7 +501,7 @@ const vxCues = <String, String>{
   "cancel": "never mind|nevermind|nvm|stop|cancel|forget it|forget about it|leave it|dont bother|skip it|abort|quit|exit|close|nothing|no thanks|rehne do|rehne de|rahne do|chhodo|chodo|chhod do|chod do|ruko|ruk jao|bas|band karo|kuch nahi|kuch nahin|jaane do|jane do|रहने दो|छोड़ो|छोड़ दो|रुको|रुक जाओ|बस|बंद करो|कुछ नहीं|जाने दो|كنسل|خلاص|انسى|انسي|انساها|وقف|توقف|ما عليه|ما عليك|بطلت|ولا شي|ولا شيء|مب لازم|خله|خليها على|الغ الامر|هونت",
   "future": "will|ill|going to|gonna|have to|need to|needs to|must|should|shall|tomorrow|next week|next month|plan to|planning|want to|wanna|remind|reminder|remind me|dont forget|later|thinking of|supposed to|about to|due|by friday|dunga|doonga|dungi|karunga|karungi|karenge|lunga|lungi|kharidunga|jaunga|dena hai|deni hai|karna hai|karni hai|lena hai|kharidna|kharidna hai|bharna hai|bharni hai|yaad dilana|yaad dila|yaad dilao|chahiye|padega|padegi|aane wala|soch raha|soch rahi|दूंगा|दूंगी|करूंगा|करूंगी|करेंगे|लूंगा|लूंगी|देना है|देनी है|करना है|करनी है|लेना है|खरीदना|खरीदना है|भरना है|भरनी है|याद दिलाना|याद दिला|याद दिलाओ|चाहिए|पड़ेगा|पड़ेगी|सोच रहा|सोच रही|بكره|بكرا|باكر|غدا الجاي|لازم|راح ادفع|بدفع|بشتري|بحول|راح|ذكرني|ذكريني|لا تنسى|لا تنسي|ابغى|ابغي|ابي|ابا|اريد|ناوي|افكر|بعدين|الاسبوع الجاي|الشهر الجاي|سوف|ساشتري|سادفع",
   "cond": "if|maybe|perhaps|might|could|would|probably|suppose|wish|agar|shayad|kash|अगर|शायद|काश|لو|يمكن|اذا|ربما|ياريت",
-  "neg": "didnt|did not|havent|never|dont|do not|wasnt|not yet|nahi kiya|nahi diya|nahi liya|नहीं किया|नहीं दिया|नहीं लिया|ما دفعت|ما صرفت|ما اشتريت|ما شريت|لم|ما وصلني|لسه|لسا|بعدني",
+  "neg": "dont let me|didnt|did not|havent|never|dont|do not|wasnt|not yet|nahi kiya|nahi diya|nahi liya|नहीं किया|नहीं दिया|नहीं लिया|ما دفعت|ما صرفت|ما اشتريت|ما شريت|لم|ما وصلني|لسه|لسا|بعدني",
   "other3": "he|she|they|my brother|my sister|my friend|my boss|my mom|my dad|my wife|my husband|the guy|people|someone|usne|unhone|bhai ne|dost ne|papa ne|mummy ne|उसने|उन्होंने|भाई ने|दोस्त ने|पापा ने|हو|هو|هي|هم|اخوي|اختي|صديقي|رفيجي|ابوي|امي",
   "afford": "afford|can i buy|can i get|can i spend|enough for|enough to|le sakta|le sakti|kharid sakta|kharid sakti|kharch kar sakta|ले सकता|ले सकती|खरीद सकता|खरीद सकती|कर सकता|اقدر|اقدر اشتري|يمديني|فيني اشتري|يكفي|استطيع|ميزانيتي تسمح",
   "left": "left|remaining|remain|left over|how close|over budget|under budget|within|exceed|exceeded|on track|baki|baaki|bacha|bache|bachi|bacha hai|zyada|over|बाकी|बचा|बचे|बची|ज़्यादा|باقي|باقيلي|بقى|بقي|الباقي|المتبقي|تجاوزت|تعديت|زياده",

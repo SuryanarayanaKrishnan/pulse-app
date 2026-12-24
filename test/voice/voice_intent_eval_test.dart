@@ -20,13 +20,10 @@ void main() {
   final env = Platform.environment;
   final set = env['VOICE_SET'];
   test('voice intent score', skip: set == null ? 'set VOICE_SET' : false, () {
-    final world =
-        jsonDecode(
-              File(
-                env['VOICE_WORLD'] ?? 'test/voice/intent/world.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final world = jsonDecode(
+      File(env['VOICE_WORLD'] ?? 'test/voice/intent/world.json')
+          .readAsStringSync(),
+    ) as Map<String, dynamic>;
     AppClock.source = () => DateTime.parse('${world['today']}T08:00:00Z');
     addTearDown(() => AppClock.source = DateTime.now);
     final heard = env['VOICE_HEARD'] == null

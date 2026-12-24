@@ -245,6 +245,11 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
         continue;
       }
       if (t[j + 1] == 'a' && j + 2 < n && t[j + 2] == 'half') {
+        // "two and a half thousand", "a thousand and a half", "63 and a half".
+        final m = j + 3 < n ? _mul[t[j + 3]] : null;
+        if (total == 0 && m != null && m >= 100) {
+          return (j + 4, _round2((cur + .5) * m));
+        }
         return (
           j + 3,
           _round2(total + cur + (total > 0 && cur == 0 ? 500 : .5)),
@@ -654,6 +659,28 @@ final _letters = {
     for (final w in e.value.split('|')) voiceKey(w): e.key,
 };
 
+const _everyday = {
+  'delivery', 'emirate', 'emirates', 'apples', 'spleet', 'choice', 'notion', //
+  'splits', 'claim', 'closed', 'boost', 'starts', 'nation', 'viral',
+};
+
+/// Words that end a shop's name, and what is sold there.
+const voicePlaceEnds = <String, String?>{
+  'restaurant': 'dining', 'cafeteria': 'dining', 'cafe': 'dining', //
+  'bakery': 'dining', 'kitchen': 'dining', 'grill': 'dining',
+  'sweets': 'dining', 'bistro': 'dining', 'dhaba': 'dining',
+  'supermarket': 'groceries', 'hypermarket': 'groceries',
+  'grocery': 'groceries', 'mart': 'groceries', 'textiles': 'shopping',
+  'textile': 'shopping', 'electronics': 'shopping', 'jewellers': 'shopping',
+  'jewellery': 'shopping', 'fashion': 'shopping', 'tailors': null,
+  'tailor': null, 'stores': null, 'store': null, 'trading': null,
+  'pharmacy': 'health', 'clinic': 'health', 'hospital': 'health',
+  'dental': 'health', 'salon': null, 'laundry': null, 'garage': 'transport',
+  'motors': 'transport', 'bookshop': 'education', 'opticals': 'health',
+  'स्टोर': null, 'रेस्टोरेंट': 'dining', 'ढाबा': 'dining',
+  'मेडिकल': 'health', 'मार्ट': 'groceries',
+};
+
 /// The person's own names, ready for [voiceUnits].
 class VoiceNames {
   VoiceNames(VoiceContext ctx) {
@@ -800,25 +827,75 @@ const _prefixable = {
       w,
       if ('وبل'.contains(w[0]) && w.length > 3) w.substring(1),
     ]) {
-      if (c.length < 2 || _common.contains(c)) continue;
-      if (_cueTable.containsKey(c) || _table.containsKey(c)) continue;
+      if (c.length < 2) continue;
+      if (_common.contains(c)) {
+        // "सारा" is Sara when it is somebody: "सारा के साथ", "सारा ने".
+        final next = i + 1 < t.length ? t[i + 1] : '';
+        final next2 = i + 2 < t.length ? t[i + 2] : '';
+        if (!const {'ने', 'को'}.contains(next) &&
+            !(next == 'के' && next2 == 'साथ')) {
+          continue;
+        }
+      } else if (_cueTable.containsKey(c) || _table.containsKey(c)) {
+        continue;
+      }
       final o = voiceOutline(c);
       final p = o.length >= 2 ? names.outlines[o] : null;
-      if (p != null) return (i + 1, p);
+      if (p != null && (o.length > 2 || _sameVowels(c, voiceKey(p)))) {
+        return (i + 1, p);
+      }
     }
   }
   return null;
 }
 
+final _vowelMarks = RegExp('[\u0905-\u0914\u093E-\u094C]');
+final _latinVowels = RegExp('[aeiouy]+');
+
+/// Two consonants are little to go by ("भर" is not "Priya"): the vowels have
+/// to fit too.
+bool _sameVowels(String c, String name) {
+  final first = name.split(' ').first;
+  if (_isArabic(c)) {
+    return 'aeiouy'.contains(first[first.length - 1]) ==
+        'ايوه'.contains(c[c.length - 1]);
+  }
+  return _vowelMarks.allMatches(c).length ==
+      _latinVowels.allMatches(first).length;
+}
+
 /// One letter heard wrong in a long name ("carrefoor", "mashrek").
 String? _nearName(String w, VoiceNames names) {
-  if (w.length < 5 || _nonLatin(w) || _cueWords.contains(w)) return null;
+  if (w.length < 5 ||
+      _nonLatin(w) ||
+      _cueWords.contains(w) ||
+      _everyday.contains(w)) {
+    return null;
+  }
   for (final p in names.long) {
     if (p[0] == w[0] && _edits(p, w) <= 1) return p;
   }
   if (w.length < 6) return null;
   for (final n in _longNames) {
-    if (n[0] == w[0] && _edits(n, w) <= (n.length >= 9 ? 2 : 1)) return n;
+    if (n[0] == w[0] && _edits(n, w) <= 1) return n;
+  }
+  return null;
+}
+
+/// "بخمسين" (for fifty), "الخمسين" (the fifty), "وثلاثين" (and thirty): the
+/// number inside, when the word is nothing else.
+(int, double)? _joinedNumber(List<String> t, int i, bool known) {
+  final w = t[i];
+  if (known || !_isArabic(w) || _common.contains(w)) return null;
+  for (final p in const ['بال', 'وب', 'وال', 'ال', 'ب', 'ل', 'و', 'ف']) {
+    if (!w.startsWith(p) || w.length - p.length < 2) continue;
+    final cut = [w.substring(p.length), ...t.skip(i + 1)];
+    if (_numWord(cut.first)?.and ?? true) continue;
+    // A bare "بست" is six only beside a unit; a price said alone is a price.
+    final x =
+        voiceNumberAt(cut, 0) ??
+        (p.startsWith('ب') || p == 'وب' ? (1, _numWord(cut.first)!.v) : null);
+    if (x != null) return (i + x.$1, x.$2);
   }
   return null;
 }
@@ -834,8 +911,8 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
   }
 
   while (i < n) {
-    final num = voiceNumberAt(t, i);
     final hit = _phraseAt(t, i, names);
+    final num = voiceNumberAt(t, i) ?? _joinedNumber(t, i, hit != null);
     if (num != null &&
         (hit == null ||
             !(hit.$1 > num.$1 ||
@@ -889,6 +966,16 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
       add(per.$1, {VoiceUnitKind.person: per.$2});
       continue;
     }
+    // "Deepak Textiles", "Al Madina Cafeteria": the whole of it is the shop.
+    if (hit != null &&
+        hit.$1 < n &&
+        voicePlaceEnds.containsKey(t[hit.$1]) &&
+        (hit.$2.containsKey(VoiceUnitKind.person) ||
+            hit.$2.containsKey(VoiceUnitKind.shop))) {
+      final name = t.sublist(i, hit.$1 + 1).join(' ');
+      add(hit.$1 + 1, {VoiceUnitKind.shop: voiceTitle(name)});
+      continue;
+    }
     if (hit != null) {
       add(hit.$1, hit.$2);
       continue;
@@ -916,6 +1003,22 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
   }
   return out;
 }
+
+/// "al madina" as "Al Madina", "kfc" as "KFC".
+String voiceTitle(String t) => t
+    .split(' ')
+    .map(
+      (w) => w.isEmpty
+          ? w
+          : w.length <= 3 && !RegExp('[aeiouy]').hasMatch(w)
+          ? w.toUpperCase()
+          : '${w[0].toUpperCase()}${w.substring(1)}',
+    )
+    .join(' ');
+
+/// The well-known shop a name stands for, whatever the spelling or script.
+String? voiceKnownShop(String name) =>
+    _table[voiceKey(name)]?[VoiceUnitKind.shop] as String?;
 
 /// The cues in [t]: where each starts and which ideas it carries, longest
 /// phrase first for each idea.
