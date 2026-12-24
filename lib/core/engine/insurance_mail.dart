@@ -2261,6 +2261,9 @@ final _policyNotMemberRefRe = RegExp(
 /// after the cover's name.
 final _parenRefRe = RegExp(
   r'(?:insurance|policy|plan|cover|takaful|\byour [a-z][a-z ]{2,40}?)\s*\(\s*(?:no\.?\s*)?'
+  // "Your Sample Sedan (HR43RB2432)" (#715): an Indian vehicle
+  // registration in brackets is the car's plate, not a policy number.
+  r'(?![A-Z]{2}[ \-]?\d{1,2}[ \-]?[A-Z]{1,3}[ \-]?\d{4}\s*\))'
   r'([*•xX]{2,}\s?[A-Z0-9]{3,8}|[A-Z0-9][A-Z0-9/\-]{5,30})\s*\)',
   caseSensitive: false,
 );
@@ -2417,8 +2420,8 @@ final _claimCueRe = RegExp(
   r'\bcashless\b[^.\n]{0,40}\b(request|claim|bill)\b[^.\n]{0,60}\b(has been |is |was )?(approved|authori[sz]ed|sanctioned|rejected|denied|settled)\b|'
   r'\b(reviewing|assessing|processing|examining) (your |the )?claim\b|'
   // "We regret that we are unable to accept your claim" (#715).
-  r'\b(unable|not able|not in a position) to (accept|admit|entertain|honou?r|approve|settle|pay|consider) (your |the |this )?claim\b|'
-  r'\b(cannot|can ?not|could not|will not|shall not) (accept|admit|entertain|honou?r|approve|settle|pay) (your |the |this )?claim\b|'
+  r'\b(unable|not able|not in a position) to (accept|admit|entertain|honou?r|approve|settle|pay|consider) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
+  r'\b(cannot|can ?not|could not|will not|shall not) (accept|admit|entertain|honou?r|approve|settle|pay) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
   r'reimbursement (claim|request)|(additional|pending|missing) documents|documents? (required|pending)|query (has been )?raised|deficiency|'
   // "Additional information required for your claim", "please upload
   // cancelled cheque to continue" under a claim's own number (#696).
@@ -2562,7 +2565,8 @@ final _paidCueRe = RegExp(
   r'acknowledge?s? (with thanks )?(the )?receipt of|'
   // An underwriter's reply in a thread: "we confirm receipt of your
   // payment of Dhs 1,318.30" (#715).
-  r'\bconfirm(s|ed)? (with thanks )?(the )?(receipt|realisation|realization) of (your |the )?((?!(of|for|on|under|towards|against)\b)[a-z\-]+ ){0,3}?(premium|payment|contribution|amount|cheque|remittance|transfer)\b|'
+  // Never the customer's own ask: "please confirm receipt of my payment".
+  r'(?<!\b(please|pls|plz|kindly|can you|could you|would you|to|you) )\bconfirm(s|ed)? (with thanks )?(the )?(receipt|realisation|realization) of (your |the )?((?!(of|for|on|under|towards|against|my|our|me|us)\b)[a-z\-]+ ){0,3}?(premium|payment|contribution|amount|cheque|remittance|transfer)\b|'
   r'payment (of [^\n]{1,120}? )?(has been |was |is )?(successfully )?(received|successful|confirmed|realised|realized|acknowledged|processed|completed|collected)|'
   r'successfully (paid|received|debited|deducted|charged|collected)|thank you for (your |the )?(premium |renewal )?payment|'
   // "Thank you for paying your renewal premium" (#688).
@@ -2582,7 +2586,10 @@ final _paidCueRe = RegExp(
   // "UPI AutoPay of Rs.11,445.22 to CANARA HSBC LIFE INSURANCE executed on
   // 05-12-2026" (#715): a mandate's debit that went through. Never "will
   // be executed on", "is scheduled to be processed".
-  r'\b(upi[- ]?autopay|auto[- ]?pay|auto[- ]?debit|e-?mandate|e-?nach|nach|ecs|standing instruction)\b(?:(?!regist|activat|set ?up|cancel|modif|revok|deactiv|fail|declin|bounc|reject)[^.\n]|(?<=\d)\.(?=\d)|(?<=\b(rs|inr|no))\.){0,80}?(?<!\b(will|shall|would|to|be|being|been|not|can|may) )\b(executed|debited|deducted|processed|completed)\b(?! (soon|shortly|later|tomorrow))|'
+  r'\b(upi[- ]?autopay|auto[- ]?pay|auto[- ]?debit|e-?mandate|e-?nach|nach|ecs|standing instruction)\b(?:(?!regist|activat|set ?up|cancel|modif|revok|deactiv|fail|declin|bounc|reject)[^.\n]|(?<=\d)\.(?=\d)|(?<=\b(rs|inr|no))\.){0,80}?(?<!\b(will|shall|would|to|be|being|not|can|may) (have been )?)(?<!\b(will|shall|would|to|be|being|not|can|may) (have been )?(successfully )?)\b(executed|debited|deducted|processed|completed)\b(?! (soon|shortly|later|tomorrow))|'
+  // "Rs.2,500.00 debited from a/c XX1234 on 03-12-2026 via UPI AutoPay to
+  // <insurer>": the same debit with the mandate named after the verb.
+  r'(?<!\b(will|shall|would|to|be|being|not|can|may) (have been )?)\b(debited|deducted)\b(?:(?!fail|declin|bounc|reject|revers)[^.\n]|(?<=\d)\.(?=\d)|(?<=\b(rs|inr|no|a/c|ac))\.){0,80}?\b(via|through|by|using|under) (upi[- ]?autopay|auto[- ]?pay|e-?nach|nach|ecs|standing instruction|e-?mandate)\b|'
   // "Received from A. Kumar the sum of Rs. 12,345.50", "Rs 2,450 recd
   // against policy 1", "Premium acknowledgement".
   r'received (with thanks )?from\b[^\n]{1,80}?\b(a |the )?sum of|\b(recd|rcvd|rec\x27d)\b|'
@@ -2769,7 +2776,10 @@ final _maturedRe = RegExp(
   // "LIC: Maturity claim of Rs.4,62,144.00 for Policy 822467808 paid by
   // NEFT on 07/12/2026 to your bank a/c" (#715): a text message's
   // participle, with how it was paid. Never "will be paid by NEFT".
-  r'\bmaturity (benefit|claim( amount)?|sum assured)\b(?:[^.\n]|\n(?=[a-z0-9])|\.(?=\d)|(?<=\b(no|rs|inr))\.){0,80}?(?<!\b(will|shall|would|to|can|could|may|might|must|be|being|been|not) )\b(paid|credited|transferred|remitted|disbursed|settled) (by|via|through|vide|to|into|in) (neft|imps|rtgs|ecs|nach|upi|cheque|direct credit|bank transfer|your|the)\b|'
+  r'\bmaturity (benefit|claim( amount)?|sum assured)\b(?:[^.\n]|\n(?=[a-z0-9])|\.(?=\d)|(?<=\b(no|rs|inr))\.){0,80}?(?<!\b(will|shall|would|to|can|could|may|might|must|be|being|not) (have been )?)\b(paid|credited|transferred|remitted|disbursed|settled) (by|via|through|vide|to|into|in) (neft|imps|rtgs|ecs|nach|upi|cheque|direct credit|bank transfer|your|the)\b|'
+  // "Maturity amount of Rs.2,10,500.00 for Policy 912345670 credited by
+  // NEFT": a maturity amount counts only under a policy, never an FD's.
+  r'\bmaturity (amount|value|proceeds|pay-?out)\b(?:[^.\n]|\.(?=\d)|(?<=\b(no|rs|inr))\.){0,40}?\b(for|of|under|on) (your |the |this )?(pol(icy)?|plan|contract)\b(?:[^.\n]|\n(?=[a-z0-9])|\.(?=\d)|(?<=\b(no|rs|inr))\.){0,80}?(?<!\b(will|shall|would|to|can|could|may|might|must|be|being|not) (have been )?)\b(paid|credited|transferred|remitted|disbursed|settled) (by|via|through|vide|to|into|in) (neft|imps|rtgs|ecs|nach|upi|cheque|direct credit|bank transfer|your|the)\b|'
   r'\bmaturity (amount|value|proceeds|payout|pay-?out)\b(?:[^.\n]|\.(?=\d)|(?<=\bno)\.){0,40}?\b(of|under|for|on) (your |the |this )?(life )?(insurance )?(policy|contract)\b(?:[^.\n]|\.(?=\d)|(?<=\bno)\.){0,80}?\b(has been|have been|was|were|is now)\s+(successfully\s+)?(credited|paid|transferred|remitted|disbursed|settled|released)\b',
 );
 
@@ -3051,6 +3061,11 @@ final _debitAheadRe = RegExp(
   r'\b(auto[- ]?debit|debit|deduction|collection) (is )?scheduled (for|on)\b|'
   r'\b(upcoming|scheduled) (auto[- ]?debit|debit|deduction|collection) (of|for)\b|'
   r'\bwill (auto[- ]?)?(debit|deduct|collect|charge) (your |the )?(renewal )?(premium|contribution|instal+ment)|'
+  // "Rs 24,000 will be debited via NACH on 05/01/2027", "UPI AutoPay of
+  // Rs.11,445.22 to <insurer> will be executed on 05-01-2027" (#715): a
+  // figure or a mandate's debit that is still to come.
+  r'(rs\.?|inr|₹|aed|dhs?\.?|usd|us\$)\s*\d[\d,]*(\.\d{1,2})?\s*(/-)?\s*will be (auto[- ]?)?(debited|deducted|collected|charged)\b|'
+  r'\b(upi[- ]?autopay|auto[- ]?pay|e-?nach|nach|ecs|e-?mandate)\b(?:[^.\n]|(?<=\d)\.(?=\d)|(?<=\b(rs|inr|no))\.){0,80}?\bwill be (executed|debited|deducted|processed|collected|presented)\b|'
   // "We will charge Rs. 29,076.78 to your card ending 3192 on 26 Dec 2026"
   // (#696).
   r'\bwe will (auto[- ]?)?(debit|deduct|collect|charge) (inr|rs\.?|aed|dhs?\.?|₹|usd|us\$|\$)\s*\d[\d,.]*\s+(to|from) (your|the) (registered )?(credit |debit )?(card|account|a/c|bank account|e-?mandate|mandate|upi|nach|bank)\b',
@@ -3495,6 +3510,16 @@ List<_Money> _money(List<String> lines) {
             caseSensitive: false,
           ).hasMatch(lines[i + 1])) {
         label = 'amount paid';
+      }
+      // "Rs 24,000 will be debited via NACH on 05/01/2027" (#715): a figure
+      // that opens its clause is what the verb after it debits.
+      if (!_hasWords(between) &&
+          !_bareMoneyLabelRe.hasMatch(label) &&
+          RegExp(
+            r'^\s*(/-)?\s*(will be|is to be|shall be|is scheduled to be) (auto[- ]?)?(debited|deducted|collected|charged)\b',
+            caseSensitive: false,
+          ).hasMatch(l.substring(m.end))) {
+        label = '$label to be debited'.trim();
       }
       final option =
           found &&
@@ -4505,8 +4530,8 @@ ClaimStatus _claimStatusOf(String text) {
   if (RegExp(
     r'rejected|repudiated|declined|not admissible|inadmissible|denied|regret to inform|'
     // "We regret that we are unable to accept your claim" (#715).
-    r'\b(unable|not able|not in a position) to (accept|admit|entertain|honou?r|approve|settle|pay|consider) (your |the |this )?claim\b|'
-    r'\b(cannot|can ?not|could not|will not|shall not) (accept|admit|entertain|honou?r|approve|settle|pay) (your |the |this )?claim\b|'
+    r'\b(unable|not able|not in a position) to (accept|admit|entertain|honou?r|approve|settle|pay|consider) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
+    r'\b(cannot|can ?not|could not|will not|shall not) (accept|admit|entertain|honou?r|approve|settle|pay) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
     r'claim[^.\n]{0,40}(cannot|can ?not|could not|is unable to|will not) be (admitted|accepted|considered|entertained|honou?red|approved|settled|paid)|'
     r'claim[^.\n]{0,40}(is |was |has been |stands )?(not payable|not tenable|closed as (not payable|rejected|repudiated))|'
     // "the above claim for Rs. 23,383.00 is not payable" (#688): a sum's
