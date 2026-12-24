@@ -161,7 +161,7 @@ final _noticeWords = RegExp(
 final _offerOnly = RegExp(
   // Turn a purchase into instalments: "Convert your AED 2,000 purchase to
   // 0% EMI", "into 12 instalments", "Reply EMI to convert".
-  r'\bconvert(?:ed)?\b(?:[^.]|\.(?=\d)){0,110}?\b(?:(?:easy ?)?e\.?m\.?is?|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly plan)\b'
+  r'\bconvert(?:ed)?\b(?:[^.]|\.(?=\d)){0,110}?\b(?:(?:easy ?)?e\.?m\.?is?|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly (?:plan|payments?|parts))\b'
   // "Split your AED 1,200 purchase into 12 instalments", "Pay your purchase
   // in easy instalments".
   r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
@@ -247,8 +247,21 @@ bool _isOffer(String s) =>
     _offerOnly.hasMatch(s) ||
     (_planWords.hasMatch(s) && _planCue.hasMatch(s) && !_planPaid.hasMatch(s));
 
+final _cameToYou = RegExp(
+  r'\b(?:you(?:[\x27’]ve| have)? received|(?:has |just )+(?:landed|arrived))\b',
+  caseSensitive: false,
+);
+
+/// An offer that follows the alert's last field with no full stop between.
+final _offerStart = RegExp(
+  r'([\w)])\s+(?=(?:Convert|Enjoy|Win|Earn|Split|Turn)\s[a-z])',
+);
+
 String? withoutOfferSentences(String text) {
-  final parts = text.split(_sentenceEnd).where((s) => s.trim().isNotEmpty);
+  final parts = text
+      .replaceAllMapped(_offerStart, (m) => '${m[1]}. ')
+      .split(_sentenceEnd)
+      .where((s) => s.trim().isNotEmpty);
   bool footer(String s) =>
       _isOffer(s) || (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
   // What opens with an offer is one, whatever purchase it then quotes ("Pay in
@@ -256,7 +269,13 @@ String? withoutOfferSentences(String text) {
   if (parts.isNotEmpty && _isOffer(parts.first)) return null;
   if (!parts.any(footer)) return text;
   final kept = parts.where((s) => !footer(s)).join(' ').trim();
-  if (kept.isNotEmpty && _completedAlert.hasMatch(kept)) return kept;
+  if (kept.isNotEmpty &&
+      (_completedAlert.hasMatch(kept) ||
+          (_genAmount.hasMatch(kept) &&
+              _cameToYou.hasMatch(kept) &&
+              saysMoneyMoved(kept)))) {
+    return kept;
+  }
   return _isOffer(text) ? null : text;
 }
 
@@ -350,26 +369,26 @@ bool isOtpMessage(String text) {
   // "A/c credited for Rs 27,500. Never share OTP/PIN/CVV": a warning under a
   // real alert, with no code in it. Anything that hands out or asks for a
   // code stays a code.
-  if (!_accountMoved.hasMatch(text) || _handsCode.hasMatch(text)) return true;
+  final rest = text.replaceAll(_shareWarning, ' ');
+  if (!_accountMoved.hasMatch(text) || _handsCode.hasMatch(rest)) return true;
   // Any short number standing alone could be the code itself.
   if (_loneNumber.hasMatch(text)) return true;
-  final rest = text.replaceAll(_shareWarning, ' ');
   return rest == text || otp(rest);
 }
 
 final _shareWarning = RegExp(
-  r'\b(?:never|do not|don.?t|pls do not|please do not)\s+(?:ever\s+)?share\b[^.\n]{0,80}',
+  r'\b(?:never|do not|don.?t|pls do not|please do not)\s+(?:ever\s+)?(?:share|disclose|reveal)\b[^.\n]{0,80}',
   caseSensitive: false,
 );
 
 /// Four to eight digits that are no amount, date, account, year or bank
 /// reference: nothing here says what they are.
 final _loneNumber = RegExp(
-  r'(?:^|[.!?\n]\s*)\d{4,8}\b(?![,.]\d)|(?<![\w*•#:.,/\-])\d{4,8} (?:to|is|for|as)\b',
+  r'(?:^|[.!?\n]\s*)\d{4,8}\b(?![,.]\d)|(?<![\w*•#:.,/\-])(?<!\b(?:ending|ending with|ending in|no|number|account|a/c|card) )\d{4,8} (?:to|is|for|as)\b',
   caseSensitive: false,
 );
 final _accountMoved = RegExp(
-  r'\b(?:a\s?/\s?c|acct?|account)\b[^\n]{0,40}?\b(?:credited|debited)\b|\b(?:credited|debited|withdrawal|withdrawn|deposited)\b[^\n]{0,40}?\b(?:a\s?/\s?c|acct?|account)\b',
+  r'\b(?:a\s?/\s?c|acct?|account|card)\b[^\n]{0,40}?\b(?:credited|debited|charged)\b|\b(?:credited|debited|withdrawal|withdrawn|deposited|spent|charged|purchase of)\b[^\n]{0,60}?\b(?:a\s?/\s?c|acct?|account|card|atm)\b',
   caseSensitive: false,
 );
 final _handsCode = RegExp(
@@ -1154,11 +1173,16 @@ final _notYet = RegExp(
   // Later, or only if something else happens.
   r'\b(?:will|would|could|should|may|might|if|unless|until|before|please|make sure|tomorrow|upcoming|scheduled|goes out|to be|due|matures?|maturing|renews?|renewal|expires?|effective|avoid|keep|applies|fell|average balance|beyond|update (?:it|your|them))\b'
   // Not done, or held.
-  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into)\b'
+  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into|must|kindly|new beneficiar(?:y|ies)|capped|(?:received|have) your request|request for)\b|n[\x27’]t\b'
   // A setting, an authority, a document, a price list.
   r'|\b(?:limit (?:on|for|of|is|has)|limit\b[^.]{0,60}? is now|mandate|authority|standing (?:order|instruction)|set up|registered|schedule of (?:charges|fees)|on record|kyc|emirates id|membership)\b'
   // Someone is asking, or something is for sale.
   r'|\b(?:requested|requests|requesting|(?:money|split|payment|transfer|collect) request|wants?|asks?|asked|split (?:your|the|it|this|request)|borrow|loan of|per annum|apply|0%|on its way|has been approved)\b',
+  caseSensitive: false,
+);
+
+final _finished = RegExp(
+  r'\b(?:has been|have been|was|were|is) (?:successfully )?(?:debited|credited|charged|deducted|withdrawn|refunded|deposited)\b',
   caseSensitive: false,
 );
 
@@ -1186,9 +1210,14 @@ bool saysMoneyMoved(String text) {
   if (_alertField.allMatches(text).length >= 3 && !_notYet.hasMatch(text)) {
     return true;
   }
-  return text
-      .split(_sentenceEnd)
-      .any((s) => _happened.hasMatch(s) && !_notYet.hasMatch(s));
+  return text.split(_sentenceEnd).any((s) {
+    if (!_happened.hasMatch(s)) return false;
+    if (!_notYet.hasMatch(s)) return true;
+    // "has been charged to your card, as the minimum was not received": what
+    // follows a finished movement explains it.
+    final done = _finished.firstMatch(s);
+    return done != null && !_notYet.hasMatch(s.substring(0, done.end));
+  });
 }
 
 /// "Paid from: Current Account ending 2436", whatever came before it.
@@ -1199,6 +1228,8 @@ final _paidOutOf = RegExp(
 final _landed = RegExp(
   // "Your Mashreq Credit Card ending 6488 has been credited with a payment".
   r'\bcard\b[^.]{0,40}?\bhas been credited\b'
+  // A cheque paid in that has now cleared.
+  r'|\bcheque\b[^!?]{0,120}?\bdeposited\b[^!?]{0,80}?\bcredited\b'
   // "Your payment of AED 2,100.00 for card 5XXX9051 has been processed".
   // "Your payment instructions of AED 1,140.00 to 5268********9273": the card
   // named is the one paid, and no account is.

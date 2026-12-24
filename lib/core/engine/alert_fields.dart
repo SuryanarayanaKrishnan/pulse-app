@@ -23,7 +23,7 @@ final _total = RegExp(
 
 /// The figure the account itself moved by, beside one in another currency.
 final _bookedOut = RegExp(
-  r'\b(?:amount (?:debited|deducted)|(?:debit|debited|settlement|billed|billing) amount|amount billed(?: including [a-z ]{0,40})?)(?: \([^)]{0,20}\))?\s*:?\s*$',
+  r'\b(?:amount (?:debited|deducted)|(?:debit|debited|settlement|billed|billing) amount|equivalent (?:debited|deducted)|amount billed(?: including [a-z ]{0,40})?)(?: \([^)]{0,20}\))?\s*:?\s*$',
   caseSensitive: false,
 );
 final _bookedIn = RegExp(
@@ -32,7 +32,7 @@ final _bookedIn = RegExp(
 );
 
 final _homeBeside = RegExp(
-  r'\b(?:USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|SGD|CAD|AUD|CHF|JPY)\s?[\d,]+(?:\.\d{1,2})?\s?\((?:equivalent to |approx\.? |= ?)?(?<c>AED|INR|Rs)\.?\s?(?<n>\d[\d,]*(?:\.\d{1,2})?)\)',
+  r'\b(?:USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|SGD|CAD|AUD|CHF|JPY)\s?[\d,]+(?:\.\d{1,2})?\s?\((?:equivalent to |approx\.? |= ?)?(?<c>AED|INR|Rs)\.?\s?(?<n>\d[\d,]*(?:\.\d{1,2})?)(?: [a-z. ]{0,30})?\)',
   caseSensitive: false,
 );
 
