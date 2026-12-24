@@ -2324,7 +2324,7 @@ final _policyRefRe = RegExp(
   // "Policy/Contract No.", "Certificate of Insurance No.", "Policy Number:
   // - 4972/782561/01/3878".
   // "Policy/Proposal No: 25491124" on a payment gateway's receipt (#696).
-  r'(?<![a-z])(?<!master )(?<!group )(?:policy(?:\s*/\s*(?:contract|certificate|proposal))?|pol\.|pol(?![a-z])|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)\s*'
+  r'(?<![a-z])(?<!master )(?<!group )(?:policy(?:\s*/\s*(?:contract|certificate|proposal))?|pol\.|pol(?![a-z])|plan(?=\s*(?:no\b|no\.|number|num\.|#))|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)\s*'
           r'(?:no\.?|number|num\.?|#|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
           // "Consumer No. (Policy No.): 76521645" on a bank's BillPay receipt.
           r'(?:\)\s*)?'
@@ -2393,7 +2393,7 @@ final _claimRefRe = RegExp(
 /// group cover it placed: the employee's policy is the group's.
 final _groupPolicyRefRe = RegExp(
   r'(?<![a-z])group (?:medical |health |mediclaim |life |term )?(?:insurance )?policy\s*'
-  r'(?:no\.?|number|num\.?|#|id)?\s*(?:(?::-|:|-|–|#|\.|=)\s*){0,2}([A-Z0-9][A-Z0-9/\-]{4,34})',
+  r'(?:no\.?|number|num\.?|#|id)?\s*(?:(?::-|:|-|–|#|\.|=)\s*){0,2}(\d{4}(?: \d{4}){2,4}(?: \d{2,3}){0,2}(?![A-Z0-9])|[A-Z0-9][A-Z0-9/\-]{4,34})',
   caseSensitive: false,
 );
 
@@ -2412,7 +2412,9 @@ String? _groupCoverRef(List<String> lines) {
       caseSensitive: false,
     ).hasMatch(l),
   );
-  if (!named) return null;
+  // "has been enrolled with HDFC ERGO General Insurance Company Limited"
+  // (#740): a known insurer the employer's mail names in its prose.
+  if (!named && _insurerInText(t) == null) return null;
   // The member's own policy or certificate number wins when printed.
   final own = _findRef(lines, _ownPolicyRefRe);
   if (own != null) return own;
@@ -2626,6 +2628,14 @@ final _issuedStrongRe = RegExp(
   r'\b(e-?cards?|health cards?|insurance cards?|medical cards?) (is |are )?(attached|enclosed)\b|'
   r'\b(insurance |takaful )?(policy|certificate) is (now )?ready\b(?! (for|to) (renew|renewal|pay|payment|review))|'
   r'\bpolicy [a-z0-9/\-]*\d[a-z0-9/\-]* (has been |is |was )?(issued|generated|renewed)\b|'
+  // "Motor Policy No 2856 1001 8086 2484 000 issued successfully" in a
+  // short text message (#740).
+  r'\b(policy|plan|certificate)( (no\.?|number|#))?\s*[:#]?\s*(?:[a-z0-9/\-]*\d[a-z0-9/\-]*\s){1,6}(has been |is |was )?(successfully )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'
+  // "Your group medical insurance for the 2027 policy year has been
+  // enrolled with <insurer>", "You have been enrolled in the group
+  // health cover" (#740): an employer's cover placed for the person.
+  r'\b(insurance|cover|policy|plan|scheme|takaful)\b[^.\n]{0,80}\b(has|have) been (successfully )?enrolled\b|'
+  r'\byou (have been|are now|are) (successfully )?enrolled (in|into|under|for|with)\b[^.\n]{0,60}\b(insurance|cover|policy|plan|scheme|takaful)\b|'
   r'insurance details (have been|has been|are|were) (updated|uploaded|linked) (with|to|on) (the )?(traffic|rta|police|moi)|'
   // "Your home insurance is live!", "Policy PDF attached" (#688).
   r'\b(insurance|policy|cover|plan|takaful|protection)( cover)? (is|are) (now )?live\b|'
@@ -2686,6 +2696,11 @@ final _paidCueRe = RegExp(
   r'^(total )?(premium|contribution|instal+ment|amount|renewal premium)( amount)? (received|collected|debited|realised|realized)\b|'
   r'(auto[- ]?debit|debit|deduction|transaction|payment|standing instruction|nach|e-?mandate|si)\b(?:(?!regist|activat|set ?up|cancel|modif|revok|deactiv)[^.\n]){0,40}\b(was |is |has been )?(processed |executed )?successful(ly)?\b|'
   r'we have (debited|charged|collected)|'
+  // "Amount paid: AED 541.35 by Apple Pay on 13/12/2026" under a UAE tax
+  // invoice's table (#740): a paid figure on its own label, with how or
+  // when it was paid. A schedule's "Premium paid: AED 6,200.00" field is
+  // no receipt.
+  r'^(total )?(amount|sum)( amount)? paid\s*(:-|[:=\-])?\s*(inr|rs\.?|₹|aed|dhs?\.?|usd|us\$|\$)\s*\d[\d,]*(\.\d{1,2})?\s*(/-)?\s+(by|via|using|through|on|vide|with)\b(?![^.\n]*\b(till|to date|so far|last year|previous|earlier)\b)|'
   // "Premium Rs.24,987.00 received for policy 239584459" (#715): a text
   // message's figure between the premium and its verb.
   r'\b(premium|contribution|instal+ment|renewal premium|prem)\.?\s*(amount\s*)?(of\s*)?(rs\.?|inr\.?|₹|aed|dhs?\.?|usd|us\$)\s*\d[\d,]*(\.\d{1,2})?\s*(/-)?\s*(has been |is |was )?(received|recd|rcvd|collected|realised|realized|credited|debited)\b|'
@@ -3325,7 +3340,8 @@ int _promoScore(String t) => _promoCues.where((r) => r.hasMatch(t)).length;
 
 const _curMark =
     r'(?:\bAED(?![a-z])|\bUAE\s+Dirhams?\b|\bDirhams?\b|\bDhs?(?![a-z])\.?|د\.إ\.?|درهم|\bINR(?![a-z])|\bRs(?![a-z])\.?|₹|\bRupees\b|'
-    r'\bUSD(?![a-z])|\bUS\s?\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£)';
+    // "$1,559.00", "$500,000" (#740): a bare dollar sign is US dollars.
+    r'\bUSD(?![a-z])|\bUS\s?\$|(?<![A-Za-z])\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£)';
 const _num =
     r'(\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)';
 const _scale = r'(?:\s*(lakhs?|lacs?|lac|crores?|cr\b|l(?![a-z0-9])))?';
@@ -3367,7 +3383,7 @@ String? _isoOf(String mark) {
     return 'AED';
   }
   if (m == 'inr' || m == 'rs' || m == '₹' || m == 'rupees') return 'INR';
-  if (m == 'usd' || m.startsWith('us')) return 'USD';
+  if (m == 'usd' || m.startsWith('us') || m == '\$') return 'USD';
   if (m == 'eur' || m == '€') return 'EUR';
   if (m == 'gbp' || m == '£') return 'GBP';
   return null;
