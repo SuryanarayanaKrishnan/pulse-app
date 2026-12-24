@@ -339,6 +339,40 @@ void main() {
       expect(a.bank, '');
       expect(a.principalMinor, 7500000);
     });
+
+    test('guard: a person signing with a short alias is no bank', () {
+      const body =
+          'Dear Sir,\n\nAs requested, your FD XX4410 of Rs. 2,00,000.00 has '
+          'been opened on 05/01/2027 at 7.10% p.a., maturing 05/01/2028.\n\n';
+      for (final sign in [
+        'Thanks, Bob',
+        'Cheers - Bob',
+        'Auto renewal - Yes\nNominee - Bob',
+        'Regards,\nBob',
+        'Regards, Citi',
+      ]) {
+        final a = _read(
+          'Ravi Menon <rm.desk.ravi@gmail.com>',
+          'Your FD',
+          '$body$sign',
+        )!;
+        expect(a.bank, '', reason: sign);
+        expect(a.last4, '4410', reason: sign);
+      }
+      // In capitals, after "Team" or with "Bank" it is the bank's sign.
+      for (final (sign, bank) in [
+        ('Regards,\nBOB', 'Bank of Baroda'),
+        ('- Team Kotak', 'Kotak Mahindra Bank'),
+        ('Thanks, Bank of Baroda', 'Bank of Baroda'),
+      ]) {
+        final a = _read(
+          'Ravi Menon <rm.desk.ravi@gmail.com>',
+          'Your FD',
+          '$body$sign',
+        )!;
+        expect(a.bank, bank, reason: sign);
+      }
+    });
   });
 
   group('digits inside an alphanumeric reference are never money', () {

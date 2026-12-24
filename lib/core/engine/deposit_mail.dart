@@ -313,7 +313,13 @@ String _domainOf(String from) =>
   // The signature ("Regards,\nADCB", "... 09/12/2029. -PNB", "- Team HDFC
   // Bank") names the bank when the sender doesn't.
   for (final l in lines.reversed.take(6)) {
-    final b = depositBankForName(l) ?? depositBankForSignature(l);
+    // A three letter alias alone on a line is a bank only in capitals
+    // ("Regards,\nBOB"): "Regards,\nBob" is a person (#715).
+    final short =
+        RegExp(r'^[A-Za-z]{1,3}$').hasMatch(l.trim()) &&
+        RegExp('[a-z]').hasMatch(l);
+    final b =
+        (short ? null : depositBankForName(l)) ?? depositBankForSignature(l);
     if (b != null) return of(b);
   }
   // An SMS header names no bank by itself: never its raw code (#715).

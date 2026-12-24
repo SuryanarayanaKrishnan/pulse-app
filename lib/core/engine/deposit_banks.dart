@@ -641,14 +641,22 @@ DepositBank? depositBankForSmsHeader(String from) {
 /// "... maturity 08/12/2029. -PNB", "Call 1800101098 -SBI", "- Team HDFC
 /// Bank", "Regards, Team ICICI Bank" (#715). Only a dash or a sign off
 /// right before a listed bank's own name or alias counts; a dash inside a
-/// number ("1800-11-2211") or a sentence is no signature. Null when none.
+/// number ("1800-11-2211") or a sentence is no signature. A person's name
+/// that is also a short alias ("Thanks, Bob", "Nominee - Bob") is none
+/// either: the name must be in capitals ("-PNB"), say "Bank" ("- Kotak
+/// Bank") or follow "Team" ("- Team Kotak"). Null when none.
 DepositBank? depositBankForSignature(String line) {
   final m = RegExp(
     r'(?:^|[\s.,;:!?)])(?:[-–—]+|regards,?|thanks,?|thank you,?|sincerely,?|'
-    r'warm regards,?)\s*(?:team\s+|from\s+)?'
+    r'warm regards,?)\s*(team\s+|from\s+)?'
     r"([A-Za-z][A-Za-z&' ]{1,40}?)\s*[.!]?\s*$",
     caseSensitive: false,
   ).firstMatch(line.trim());
   if (m == null) return null;
-  return depositBankForName(m[1]!);
+  final name = m[2]!;
+  final team = (m[1] ?? '').toLowerCase().startsWith('team');
+  final caps = !RegExp('[a-z]').hasMatch(name);
+  final saysBank = RegExp(r'\bbank\b', caseSensitive: false).hasMatch(name);
+  if (!team && !caps && !saysBank) return null;
+  return depositBankForName(name);
 }
