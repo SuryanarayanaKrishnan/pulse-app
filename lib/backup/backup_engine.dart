@@ -6,7 +6,10 @@ import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 
 import '../data/local/database.dart';
+import '../data/local/encrypted_attachments.dart';
 import '../data/local/ids.dart';
+import '../data/local/protected_files_migration.dart' show fileColumns;
+import 'attachment_files.dart';
 import 'backup_crypto.dart';
 import 'backup_format.dart';
 import 'backup_provider.dart';
@@ -48,10 +51,15 @@ class RestoreStats {
     required this.rows,
     required this.attachments,
     required this.createdAt,
+    this.filesToAddAgain = 0,
   });
   final int rows;
   final int attachments;
   final DateTime createdAt;
+
+  /// Files the snapshot carried in a form this phone cannot open (see
+  /// [filesToAddAgainSetting]); everything else was restored.
+  final int filesToAddAgain;
 }
 
 /// Creates, lists and restores encrypted snapshots on a [BackupProvider].
@@ -96,10 +104,15 @@ class BackupEngine {
 
   // ---- backup -------------------------------------------------------------
 
+  /// Files are stored in the snapshot as the person added them: [readFile]
+  /// opens files the phone keeps encrypted (see [EncryptedAttachmentStorage]),
+  /// so a restore on any phone can seal them again under its own key. The
+  /// snapshot itself is end-to-end encrypted like everything else in it.
   Future<BackupStats> backup({
     required PulseDatabase db,
     int keep = 5,
     bool prune = true,
+    AttachmentReader? readFile,
     void Function(double progress)? onProgress,
   }) async {
     await _init();
@@ -158,16 +171,38 @@ class BackupEngine {
       }
       final ids = <String>[];
       var size = 0;
-      final raf = await f.open();
-      try {
-        while (true) {
-          final part = await raf.read(chunkSize);
-          if (part.isEmpty) break;
-          size += part.length;
-          ids.add(await put(part));
+      // Encrypted files are opened so the snapshot holds their content. One
+      // that cannot be opened here is kept exactly as it is on disk, so a
+      // restore can still try the keys it has.
+      final sealed = EncryptedAttachmentStorage.isEncrypted(await _head(f));
+      Uint8List? content;
+      if (sealed && readFile != null) {
+        try {
+          content = await readFile(path);
+        } on Object {
+          content = null;
         }
-      } finally {
-        await raf.close();
+      }
+      if (content != null) {
+        for (var i = 0; i < content.length; i += chunkSize) {
+          final end = i + chunkSize > content.length
+              ? content.length
+              : i + chunkSize;
+          ids.add(await put(Uint8List.sublistView(content, i, end)));
+        }
+        size = content.length;
+      } else {
+        final raf = await f.open();
+        try {
+          while (true) {
+            final part = await raf.read(chunkSize);
+            if (part.isEmpty) break;
+            size += part.length;
+            ids.add(await put(part));
+          }
+        } finally {
+          await raf.close();
+        }
       }
       final fileId = await BackupCrypto.chunkId(
         _idKey!,
@@ -180,6 +215,7 @@ class BackupEngine {
           size: size,
           fileId: fileId,
           chunks: ids,
+          plain: content != null || !sealed,
         ),
       );
       onProgress?.call(0.2 + 0.7 * (++done / paths.length));
@@ -232,21 +268,35 @@ class BackupEngine {
     );
   }
 
+  /// The first bytes of [f], enough to recognise an encrypted file.
+  static Future<Uint8List> _head(File f) async {
+    final raf = await f.open();
+    try {
+      return await raf.read(64);
+    } finally {
+      await raf.close();
+    }
+  }
+
   Future<String> _treeHash(Set<String> chunkIds) {
     final sorted = chunkIds.toList()..sort();
     return BackupCrypto.chunkId(_idKey!, utf8.encode(sorted.join(',')));
   }
 
+  /// Tables that refer to files, and the column holding the JSON list.
+  /// Tables that refer to files: the same list the move into encrypted
+  /// storage uses, so a new table is added in one place.
+  static const _fileColumns = fileColumns;
+
   /// File paths the ledger refers to (jewellery photos, document scans).
-  static List<String> _attachmentPaths(List<TableDump> dumps) {
-    const sources = {
-      'jewellery_items': 'photo_paths',
-      'document_attachments': 'file_paths',
-      'vault_entries': 'photo_paths',
-    };
-    final out = <String>{};
+  static List<String> _attachmentPaths(Iterable<TableDump> dumps) =>
+      _pathTables(dumps).keys.toList()..sort();
+
+  /// Each file path the ledger refers to, with the table that refers to it.
+  static Map<String, String> _pathTables(Iterable<TableDump> dumps) {
+    final out = <String, String>{};
     for (final d in dumps) {
-      final col = sources[d.name];
+      final col = _fileColumns[d.name];
       if (col == null) continue;
       final i = d.indexOfColumn(col);
       if (i < 0) continue;
@@ -255,12 +305,12 @@ class BackupEngine {
         if (v is! String) continue;
         try {
           for (final path in (jsonDecode(v) as List).whereType<String>()) {
-            if (!path.startsWith('demo:')) out.add(path);
+            if (!path.startsWith('demo:')) out.putIfAbsent(path, () => d.name);
           }
         } catch (_) {}
       }
     }
-    return out.toList()..sort();
+    return out;
   }
 
   // ---- versions, retention ------------------------------------------------
@@ -346,6 +396,13 @@ class BackupEngine {
   /// Reads a snapshot into [target] (a database that has just been created,
   /// never the live one) and copies its files into [attachmentsDir].
   ///
+  /// With [files], files of the tables it encrypts are written through its
+  /// encrypted storage, sealed under the restored database's key. A snapshot
+  /// from an earlier version may carry such a file sealed under the old
+  /// phone's key: it is opened with a key this phone still holds, and when
+  /// none opens it the file is left out, the rest is restored, and the entry
+  /// is listed under [filesToAddAgainSetting].
+  ///
   /// Nothing is written until every piece has been found, decrypted and
   /// verified; files written along the way are removed again if a later step
   /// fails.
@@ -353,6 +410,7 @@ class BackupEngine {
     required PulseDatabase target,
     required String manifestName,
     required Directory attachmentsDir,
+    RestoreFiles? files,
     Map<int, RowUpgrader> upgraders = const {},
     void Function(double progress)? onProgress,
   }) async {
@@ -381,6 +439,15 @@ class BackupEngine {
       return plain;
     }
 
+    Future<Uint8List> fetchFile(AttachmentEntry a) async {
+      final out = BytesBuilder(copy: false);
+      for (final id in a.chunks) {
+        out.add(await fetch(id));
+      }
+      if (out.length != a.size) throw const BackupIntegrityError('file size');
+      return out.takeBytes();
+    }
+
     // 1. Tables, in memory (they are small next to photos).
     final dumps = <String, TableDump>{};
     for (final t in m.tables) {
@@ -401,74 +468,129 @@ class BackupEngine {
     }
 
     // 2. Files.
+    final owners = _pathTables(dumps.values);
     await attachmentsDir.create(recursive: true);
-    final written = <File>[];
+    final written = <String>[];
     final remap = <String, String>{};
+    final unreadable = <String>{};
+
+    Future<void> writeFile(String dest, List<int> bytes) async {
+      written.add(dest);
+      await File(dest).writeAsBytes(bytes, flush: true);
+    }
+
+    String plainDest(String ext) =>
+        p.join(attachmentsDir.path, '${newId()}${ext.isEmpty ? '.jpg' : ext}');
+
     try {
       var done = 0;
       for (final a in m.attachments) {
-        final ext = p.extension(a.name);
-        final dest = File(
-          p.join(
-            attachmentsDir.path,
-            '${newId()}${ext.isEmpty ? '.jpg' : ext}',
-          ),
-        );
-        written.add(dest);
-        final sink = dest.openWrite();
-        try {
-          for (final id in a.chunks) {
-            sink.add(await fetch(id));
+        final encrypts = files != null && files.encrypts(owners[a.origPath]);
+        final ext = EncryptedAttachmentStorage.extensionOf(a.name);
+        if (a.plain && !encrypts) {
+          // Streamed: plain files can be large.
+          final dest = plainDest(ext);
+          written.add(dest);
+          final sink = File(dest).openWrite();
+          try {
+            for (final id in a.chunks) {
+              sink.add(await fetch(id));
+            }
+          } finally {
+            await sink.close();
           }
-        } finally {
-          await sink.close();
+          if (await File(dest).length() != a.size)
+            throw const BackupIntegrityError('file size');
+          remap[a.origPath] = dest;
+        } else {
+          var content = await fetchFile(a);
+          if (!a.plain && EncryptedAttachmentStorage.isEncrypted(content)) {
+            if (files == null) {
+              // No way to open it here: keep it exactly as it was.
+              final dest = plainDest(p.extension(a.name));
+              await writeFile(dest, content);
+              remap[a.origPath] = dest;
+              onProgress?.call(0.3 + 0.6 * (++done / m.attachments.length));
+              continue;
+            }
+            final opened = await files.openSealed(content);
+            if (opened == null) {
+              unreadable.add(a.origPath);
+              onProgress?.call(0.3 + 0.6 * (++done / m.attachments.length));
+              continue;
+            }
+            content = opened;
+          }
+          if (encrypts) {
+            final dest = await files.storage.store(content, extension: ext);
+            written.add(dest);
+            remap[a.origPath] = dest;
+          } else {
+            final dest = plainDest(ext);
+            await writeFile(dest, content);
+            remap[a.origPath] = dest;
+          }
         }
-        if (await dest.length() != a.size)
-          throw const BackupIntegrityError('file size');
-        remap[a.origPath] = dest.path;
         onProgress?.call(0.3 + 0.6 * (++done / m.attachments.length));
       }
 
-      _remapPaths(dumps['jewellery_items'], 'photo_paths', remap);
-      _remapPaths(dumps['document_attachments'], 'file_paths', remap);
-      _remapPaths(dumps['vault_entries'], 'photo_paths', remap);
+      final toAddAgain = <FileToAddAgain>[];
+      for (final e in _fileColumns.entries) {
+        toAddAgain.addAll(
+          _remapPaths(dumps[e.key], e.value, remap, drop: unreadable),
+        );
+      }
 
       // 3. Database.
       await importTables(target, dumps.values);
+      if (toAddAgain.isNotEmpty) await noteFilesToAddAgain(target, toAddAgain);
+      onProgress?.call(1);
+      return RestoreStats(
+        rows: m.rowCount,
+        attachments: m.attachments.length - unreadable.length,
+        createdAt: m.createdAt,
+        filesToAddAgain: toAddAgain.length,
+      );
     } catch (_) {
-      for (final f in written) {
+      for (final path in written) {
         try {
+          final f = File(path);
           if (f.existsSync()) f.deleteSync();
         } catch (_) {}
       }
       rethrow;
     }
-    onProgress?.call(1);
-    return RestoreStats(
-      rows: m.rowCount,
-      attachments: m.attachments.length,
-      createdAt: m.createdAt,
-    );
   }
 
-  static void _remapPaths(
+  /// Points [column] of [d] at the restored files, and leaves out [drop]ped
+  /// ones. Returns the rows that lost a file that way.
+  static List<FileToAddAgain> _remapPaths(
     TableDump? d,
     String column,
-    Map<String, String> remap,
-  ) {
-    if (d == null) return;
+    Map<String, String> remap, {
+    Set<String> drop = const {},
+  }) {
+    if (d == null) return const [];
     final i = d.indexOfColumn(column);
-    if (i < 0) return;
+    if (i < 0) return const [];
+    final idAt = d.indexOfColumn('id');
+    final lost = <FileToAddAgain>[];
     for (final row in d.rows) {
       final v = row[i];
       if (v is! String) continue;
       try {
-        final list = (jsonDecode(v) as List)
-            .whereType<String>()
-            .map((x) => remap[x] ?? x)
-            .toList();
+        final before = (jsonDecode(v) as List).whereType<String>().toList();
+        final list = [
+          for (final x in before)
+            if (!drop.contains(x)) remap[x] ?? x,
+        ];
         row[i] = jsonEncode(list);
+        final id = idAt < 0 ? null : row[idAt];
+        if (list.length != before.length && id is String) {
+          lost.add(FileToAddAgain(table: d.name, id: id));
+        }
       } catch (_) {}
     }
+    return lost;
   }
 }

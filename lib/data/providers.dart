@@ -16,6 +16,8 @@ import '../features/splits/auto_settle.dart';
 import 'digit_suggestion.dart';
 import 'local/receipt_service.dart';
 
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
@@ -40,6 +42,7 @@ import 'local/goal_store.dart';
 import 'local/attachments.dart';
 import 'local/db_key.dart';
 import 'local/encrypted_attachments.dart';
+import 'local/protected_files.dart' show deleteTemporaryCopies;
 import 'local/price_service.dart';
 import 'local/live_prices.dart';
 import 'local/cas_import_service.dart';
@@ -241,10 +244,12 @@ final photoPickerProvider = Provider<PhotoPicker>(
       : ImagePickerPhotoPicker(),
 );
 
+/// Wealth documents and jewellery photos: encrypted on the phone, in the
+/// same private folder as the family vault's papers.
 final attachmentStorageProvider = Provider<AttachmentStorage>(
   (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
       ? MemoryAttachmentStorage()
-      : PrivateAttachmentStorage(),
+      : EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
 );
 
 /// The family vault's papers: photos and PDFs, encrypted on the phone.
@@ -253,6 +258,13 @@ final vaultAttachmentStorageProvider = Provider<AttachmentStorage>(
       ? MemoryAttachmentStorage()
       : EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
 );
+
+/// The content of an attachment as the person added it (decrypted in
+/// memory), or null when the storage keeps nothing or the file is gone.
+final attachmentBytesProvider = FutureProvider.autoDispose
+    .family<Uint8List?, String>(
+      (ref, path) => ref.watch(attachmentStorageProvider).read(path),
+    );
 
 final remindersProvider = Provider<Reminders>(
   (ref) => kIsWeb || !_ownLedger(ref.watch(localDatabaseProvider))
@@ -292,8 +304,14 @@ final wealthServiceProvider = Provider<WealthService>(
     reminders: ref.watch(remindersProvider),
     storage: ref.watch(attachmentStorageProvider),
     investing: ref.watch(investingStoreProvider),
+    discardSources: _discardFor(ref.watch(attachmentStorageProvider)),
   ),
 );
+
+/// Picker copies are deleted only once a storage really copied them (the
+/// demo's storage keeps the picked path itself).
+Future<void> Function(Iterable<String>)? _discardFor(AttachmentStorage s) =>
+    s is EncryptedAttachmentStorage ? deleteTemporaryCopies : null;
 
 // ---- Investing: scans, stock holdings, recurring rules ----------------------
 
@@ -901,6 +919,7 @@ final vaultServiceProvider = Provider<VaultService>(
   (ref) => VaultService(
     store: ref.watch(vaultStoreProvider),
     storage: ref.watch(vaultAttachmentStorageProvider),
+    discardSources: _discardFor(ref.watch(vaultAttachmentStorageProvider)),
     relay: ref.watch(inactivityRelayProvider),
     reminders: ref.watch(remindersProvider),
     analytics: ref.watch(analyticsProvider),
@@ -952,6 +971,14 @@ final vaultServiceProvider = Provider<VaultService>(
 final vaultEntriesProvider = FutureProvider<List<VaultEntry>>(
   (ref) => ref.watch(vaultServiceProvider).entries(),
 );
+
+/// Entries a restore brought back without some of their papers.
+final vaultPapersToAddAgainProvider = FutureProvider<List<VaultEntry>>((
+  ref,
+) async {
+  ref.watch(vaultEntriesProvider);
+  return ref.watch(vaultServiceProvider).papersToAddAgain();
+});
 final vaultNomineesProvider = FutureProvider<List<Nominee>>(
   (ref) => ref.watch(vaultServiceProvider).nominees(),
 );

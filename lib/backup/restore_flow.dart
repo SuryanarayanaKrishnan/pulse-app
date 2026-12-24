@@ -1,12 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/local/db_key.dart';
 import '../data/local/database.dart';
+import '../data/local/protected_files.dart';
 import 'archive_file.dart';
 import 'backup_provider.dart';
 import 'restore_service.dart';
@@ -132,12 +130,13 @@ Future<DeviceRestoreHost> buildDeviceHost({
 }) async {
   if (kIsWeb) throw UnsupportedError('Restore needs the iOS or Android app.');
   final support = await getApplicationSupportDirectory();
-  final docs = await getApplicationDocumentsDirectory();
+  final files = await protectedFilesDir();
   return DeviceRestoreHost(
     supportDir: support,
-    attachmentsDir: Directory(p.join(docs.path, 'attachments')),
+    attachmentsDir: files,
     keys: keys,
     live: live,
+    encryptedFilesDir: protectedFilesDir,
   );
 }
 

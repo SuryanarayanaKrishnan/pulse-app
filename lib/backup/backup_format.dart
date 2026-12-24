@@ -33,6 +33,7 @@ class AttachmentEntry {
     required this.size,
     required this.fileId,
     required this.chunks,
+    this.plain = false,
   });
 
   /// Where the file lived on the old phone; used only to re-point database
@@ -45,12 +46,19 @@ class AttachmentEntry {
   final String fileId;
   final List<String> chunks;
 
+  /// True when the chunks hold the file's content as the person added it.
+  /// Snapshots from earlier versions carried files as they were stored on
+  /// the phone, which for vault papers meant sealed under that phone's key;
+  /// those entries have no flag and are read back accordingly.
+  final bool plain;
+
   Map<String, Object> toJson() => {
     'orig': origPath,
     'name': name,
     'size': size,
     'fileId': fileId,
     'chunks': chunks,
+    if (plain) 'plain': true,
   };
   static AttachmentEntry fromJson(Map<String, dynamic> j) => AttachmentEntry(
     origPath: j['orig'] as String,
@@ -58,6 +66,7 @@ class AttachmentEntry {
     size: j['size'] as int,
     fileId: j['fileId'] as String,
     chunks: (j['chunks'] as List).cast<String>(),
+    plain: j['plain'] == true,
   );
 }
 

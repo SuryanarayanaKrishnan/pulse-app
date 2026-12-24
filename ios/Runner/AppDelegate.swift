@@ -11,6 +11,8 @@ import workmanager_apple
   ) -> Bool {
     // Lets scheduled reminders show while the app is open (flutter_local_notifications).
     UNUserNotificationCenter.current().delegate = self
+    // Blurs the app in the app switcher (SceneDelegate.swift).
+    PrivacyCover.shared.install()
     // Daily encrypted backup (see docs/BACKUP.md; not verified without Xcode).
     WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "pulse.backup.daily", earliestBeginInSeconds: 86400)
     // Reads connected mailboxes while closed, every 6 hours at most (#428;
@@ -35,6 +37,9 @@ import workmanager_apple
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HomeWidgetPlugin") {
       HomeWidgetPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PulsePrivacy") {
+      PrivacyChannel.register(registrar.messenger())
     }
   }
 

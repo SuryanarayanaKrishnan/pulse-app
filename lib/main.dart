@@ -30,11 +30,16 @@ import 'core/privacy/app_lock.dart';
 import 'core/privacy/reset_everything.dart';
 import 'core/privacy/secure_session_storage.dart';
 import 'core/privacy/secure_storage.dart';
+import 'core/privacy/screen_privacy.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'backup/kv_mirror.dart';
 import 'data/local/database.dart';
 import 'data/local/open.dart';
+import 'data/local/db_key.dart';
+import 'data/local/encrypted_attachments.dart';
+import 'data/local/protected_files.dart';
+import 'data/local/protected_files_migration.dart';
 import 'data/providers.dart';
 import 'features/auth/session.dart';
 import 'features/onboarding/start_choice.dart';
@@ -82,6 +87,16 @@ Future<void> main() async {
     LocalAuthAuthenticator(),
   );
   await appLock.load();
+
+  // The app switcher cover and what a locked phone may show; on this phone
+  // only, handed to the native side on every start.
+  final privacyPlatform = MethodChannelPrivacyPlatform();
+  final screenPrivacy = ScreenPrivacyController(
+    SharedPrefsKvStore(),
+    appLock,
+    privacyPlatform,
+  );
+  await screenPrivacy.load();
 
   // Sharing is off until the person says yes; everything goes through the gate.
   final privacy = PrivacyController(SharedPrefsKvStore());
@@ -172,6 +187,20 @@ Future<void> main() async {
       unawaited(catalog.checkForUpdate());
       // Registers the daily backup task with the OS (no-op where unsupported).
       await initBackgroundBackup();
+      // Files saved by earlier versions move into encrypted storage, once,
+      // in the background; until then they open from where they are.
+      unawaited(
+        ProtectedFilesMigration(
+          db: db,
+          storage: EncryptedAttachmentStorage(keys: SecureStorageKeyStore()),
+          legacyDir: legacyAttachmentsDir,
+        ).run().then<void>(
+          (_) {},
+          onError: (Object e) {
+            debugPrint('Moving files into private storage stopped: $e');
+          },
+        ),
+      );
     } catch (e, s) {
       debugPrint('Local database failed to open: $e\n$s');
       runApp(_StartupError(message: '$e', onRetry: main));
@@ -220,6 +249,8 @@ Future<void> main() async {
         contentPacksProvider.overrideWithValue(packs),
         privacyControllerProvider.overrideWithValue(privacy),
         appLockProvider.overrideWithValue(appLock),
+        screenPrivacyProvider.overrideWithValue(screenPrivacy),
+        privacyPlatformProvider.overrideWithValue(privacyPlatform),
         learningControllerProvider.overrideWithValue(learning),
         globalMerchantMapProvider.overrideWithValue(merchantMap),
         merchantMemoryProvider.overrideWithValue(merchantMemory),

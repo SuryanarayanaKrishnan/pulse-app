@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/env/env.dart';
 import '../../core/privacy/app_lock.dart';
+import '../../core/privacy/screen_privacy.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
 
 /// Sits above the whole app. While the lock is on it hides everything behind a
-/// plain screen when the app is locked, and also while it is in the phone's
-/// app switcher, so a balance never shows in a thumbnail.
+/// plain screen when the app is locked. Whenever Pulse is not the active app
+/// (the phone's app switcher, Control Center, the notification shade) it
+/// draws a plain cover, so a balance never shows in a thumbnail: always while
+/// the lock is on, and otherwise unless the person turned the cover off.
 class LockGate extends ConsumerStatefulWidget {
   const LockGate({super.key, required this.child});
   final Widget child;
@@ -98,6 +101,8 @@ class _LockGateState extends ConsumerState<LockGate>
     final lock = ref.watch(appLockProvider);
     final locked = lock.locked;
     final cover = locked || (lock.enabled && _inactive);
+    final plainCover =
+        !cover && _inactive && ref.watch(screenPrivacyProvider).coverInSwitcher;
     return Stack(
       textDirection: TextDirection.ltr,
       children: [
@@ -118,7 +123,33 @@ class _LockGateState extends ConsumerState<LockGate>
               },
             ),
           ),
+        if (plainCover) const Positioned.fill(child: _PrivacyCover()),
       ],
+    );
+  }
+}
+
+/// What the app switcher shows when the lock is off: the app's name on a
+/// plain background, nothing from the screen underneath.
+class _PrivacyCover extends StatelessWidget {
+  const _PrivacyCover();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pc;
+    return Material(
+      key: const Key('privacy-cover'),
+      color: c.bg,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.shield_outlined, size: 40, color: c.textSecondary),
+            const SizedBox(height: Space.md),
+            Text(Env.appName, style: context.tt.titleLarge),
+          ],
+        ),
+      ),
     );
   }
 }

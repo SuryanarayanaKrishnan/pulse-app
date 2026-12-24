@@ -10,6 +10,8 @@ import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
 import '../core/privacy/secure_session_storage.dart';
 import '../core/privacy/secure_storage.dart';
+import '../data/local/db_key.dart';
+import '../data/local/encrypted_attachments.dart';
 import '../data/local/open.dart';
 import '../data/mail_background.dart'
     show mailRefreshTaskId, runBackgroundMailRefresh;
@@ -76,6 +78,8 @@ Future<bool> runBackgroundBackup() async {
       analytics: NoopAnalytics(),
       exportDir: () async =>
           throw UnsupportedError('no export in the background'),
+      readAttachment: EncryptedAttachmentStorage(keys: SecureStorageKeyStore())
+          .read,
     ).load();
     if (!svc.state.cloud || !svc.state.auto) return true;
     await svc.backupNow(trigger: 'daily');

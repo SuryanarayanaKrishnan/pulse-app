@@ -7,7 +7,9 @@ import 'package:path/path.dart' as p;
 import '../core/analytics/analytics.dart';
 import '../data/local/database.dart';
 import '../data/local/db_key.dart';
+import '../data/local/encrypted_attachments.dart';
 import '../data/local/open.dart';
+import 'attachment_files.dart';
 import 'backup_controller.dart';
 import 'backup_crypto.dart';
 import 'backup_engine.dart';
@@ -49,6 +51,11 @@ abstract class RestoreHost {
   Future<PulseDatabase> createFresh();
   Directory get attachmentsDir;
 
+  /// How files go back onto this phone for the database [createFresh] made
+  /// last (encrypted ones are sealed under its key). Null writes every file
+  /// as the snapshot carries it.
+  Future<RestoreFiles?> restoreFiles();
+
   /// Makes [fresh] the live database. The old one is kept as a safety copy.
   Future<void> swapIn(PulseDatabase fresh);
 
@@ -65,6 +72,7 @@ class DeviceRestoreHost implements RestoreHost {
     this.fileName = 'pulse.db',
     this.allowPlaintext = false,
     this.safetyCopyTtl = const Duration(days: 7),
+    this.encryptedFilesDir,
   });
 
   final Directory supportDir;
@@ -77,6 +85,9 @@ class DeviceRestoreHost implements RestoreHost {
   final String fileName;
   final bool allowPlaintext;
   final Duration safetyCopyTtl;
+
+  /// Where encrypted files live; [attachmentsDir] when not given.
+  final Future<Directory> Function()? encryptedFilesDir;
   String? _newKey;
 
   File _f(String n) => File(p.join(supportDir.path, n));
@@ -123,6 +134,25 @@ class DeviceRestoreHost implements RestoreHost {
       fileName: '$fileName.restore',
       background: false,
       allowPlaintext: allowPlaintext,
+    );
+  }
+
+  @override
+  Future<RestoreFiles?> restoreFiles() async {
+    final key = _newKey ?? (throw StateError('createFresh was not called'));
+    // Keys this phone holds today: files an earlier snapshot carried sealed
+    // were sealed under one of them if the snapshot came from this phone.
+    final earlier = <String>[
+      if (live != null) await keys.loadOrCreate(),
+      ?await keys.previousKey(),
+    ].where((k) => k.isNotEmpty).toList();
+    final dir = encryptedFilesDir;
+    return RestoreFiles(
+      storage: EncryptedAttachmentStorage(
+        keys: MemoryKeyStore(key),
+        root: dir ?? () async => attachmentsDir,
+      ),
+      earlierKeys: earlier,
     );
   }
 
@@ -271,6 +301,7 @@ class RestoreService {
             target: fresh,
             manifestName: version.objectName,
             attachmentsDir: host.attachmentsDir,
+            files: await host.restoreFiles(),
             upgraders: upgraders,
             onProgress: onProgress,
           );
