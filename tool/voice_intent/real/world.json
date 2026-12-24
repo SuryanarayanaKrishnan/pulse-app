@@ -1,0 +1,6 @@
+{"today":"2026-12-24","home_currency":"AED",
+"people":["KP","Ali","Sara","Rahul","Omar","Priya","Fatima","Deepak"],
+"cards":[{"id":"mashreq_cashback","issuer":"Mashreq","name":"Cashback","last4":"1234"},{"id":"adcb_365","issuer":"ADCB","name":"365","last4":"7781"},{"id":"enbd_noon","issuer":"Emirates NBD","name":"noon One","last4":"4409"},{"id":"hdfc_regalia","issuer":"HDFC","name":"Regalia","last4":"9921","currency":"INR"}],
+"accounts":[{"id":"adcb_current","name":"ADCB Current","currency":"AED"},{"id":"enbd_savings","name":"ENBD Savings","currency":"AED"},{"id":"wio","name":"Wio","currency":"AED"},{"id":"hdfc_nre","name":"HDFC NRE","currency":"INR"},{"id":"sbi_savings","name":"SBI Savings","currency":"INR"},{"id":"cash","name":"Cash","currency":"AED"}],
+"goals":["Japan trip","Emergency fund"],
+"last_entry":{"amount":85,"currency":"AED","merchant":"Carrefour","category":"groceries","days_ago":0,"card":"mashreq_cashback"}}

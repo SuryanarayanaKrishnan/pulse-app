@@ -52,8 +52,9 @@ void main() {
     final tags = File('$out.tags').openSync(mode: FileMode.write);
     final r0 = Random(3);
     final sw = Stopwatch()..start();
-    for (final l in lines.skip(1)) {
+    for (final (n, l) in lines.skip(1).indexed) {
       final r = jsonDecode(l) as Map;
+      final real = r['set'] != null;
       final text = r['text'] as String;
       final t = voiceTokens(text);
       final units = voiceUnits(t, names[r['w'] as int]);
@@ -69,9 +70,13 @@ void main() {
             label: 1 + 2 * 'STPL'.indexOf(s[2] as String),
           ),
       ];
-      if (r0.nextDouble() > (spans.length > 1 ? .5 : .25)) continue;
+      if (real
+          ? r['tags'] != true
+          : r0.nextDouble() > (spans.length > 1 ? .5 : .25)) {
+        continue;
+      }
       // In some sentences the word lists know no shop and no thing.
-      final hide = r0.nextDouble() < .3;
+      final hide = r0.nextDouble() < .3 && r['first'] != true;
       final us = [
         for (final u in units)
           if (hide &&
@@ -95,7 +100,7 @@ void main() {
           final first = i == 0 || us[i - 1].start < s.at;
           label = first ? s.label : s.label + 1;
         }
-        row.addAll([label, fs[i].length, ...fs[i]]);
+        row.addAll([n, label, fs[i].length, ...fs[i]]);
       }
       tags.writeFromSync(Int32List.fromList(row).buffer.asUint8List());
     }

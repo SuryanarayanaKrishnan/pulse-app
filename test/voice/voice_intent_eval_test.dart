@@ -3,7 +3,8 @@
 // Also: VOICE_HEARD=<json {id: [readings]}> scores what a recogniser heard;
 // VOICE_MODE=baseline scores the old behaviour (every ready payment is
 // saved), VOICE_MODE=rules the step without the net; VOICE_OUT=<file> gets
-// the failures; VOICE_WORLD=<json> replaces test/voice/intent/world.json.
+// the failures; VOICE_WORLD=<json> replaces test/voice/intent/world.json;
+// VOICE_MODEL=<bin> replaces the app's model.
 import 'dart:convert';
 import 'dart:io';
 
@@ -33,7 +34,9 @@ void main() {
     final mode = env['VOICE_MODE'] ?? 'new';
     final model = mode == 'new'
         ? VoiceIntentModel.fromBytes(
-            File(VoiceIntentModel.asset).readAsBytesSync(),
+            File(
+              env['VOICE_MODEL'] ?? VoiceIntentModel.asset,
+            ).readAsBytesSync(),
           )
         : null;
     final rows = [
