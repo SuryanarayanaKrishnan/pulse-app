@@ -89,19 +89,30 @@ CalDate _sameDayNextMonth(CalDate d) {
 
 /// Saved plans by key, and the salary days the person waved away.
 class SalaryPlans {
-  const SalaryPlans({this.plans = const {}, this.dismissed = const {}});
+  const SalaryPlans({
+    this.plans = const {},
+    this.dismissed = const {},
+    this.currency,
+  });
   final Map<String, SalaryPlan> plans;
   final Set<String> dismissed;
+
+  /// The currency the saved amounts are in (the home currency when they were
+  /// saved, #631). Null for plans saved before this was kept: those are in
+  /// the home currency of the day.
+  final String? currency;
 
   Map<String, Object?> toJson() => {
     'plans': {for (final e in plans.entries) e.key: e.value.toJson()},
     'dismissed': dismissed.toList()..sort(),
+    'currency': ?currency,
   };
 
   static SalaryPlans fromJson(Object? raw) {
     if (raw is! Map) return const SalaryPlans();
-    final p = raw['plans'], d = raw['dismissed'];
+    final p = raw['plans'], d = raw['dismissed'], c = raw['currency'];
     return SalaryPlans(
+      currency: c is String && c.isNotEmpty ? c : null,
       plans: {
         if (p is Map)
           for (final e in p.entries) '${e.key}': ?SalaryPlan.fromJson(e.value),
@@ -117,6 +128,9 @@ class SalaryPlans {
 class SalaryPlansController extends AsyncNotifier<SalaryPlans> {
   @override
   Future<SalaryPlans> build() async {
+    // Read again after a home currency switch, which converts the saved
+    // plans in storage (#631).
+    ref.watch(homeCurrencyProvider);
     try {
       final raw = await ref.read(kvStoreProvider).read(salaryPlansKey);
       if (raw == null || raw.isEmpty) return const SalaryPlans();
@@ -146,13 +160,20 @@ class SalaryPlansController extends AsyncNotifier<SalaryPlans> {
     for (final k in keys.take(keys.length > 6 ? keys.length - 6 : 0)) {
       plans.remove(k);
     }
-    return _save(SalaryPlans(plans: plans, dismissed: _cur.dismissed));
+    return _save(
+      SalaryPlans(
+        plans: plans,
+        dismissed: _cur.dismissed,
+        currency: ref.read(homeCurrencyProvider).code,
+      ),
+    );
   }
 
   /// Hides the salary-day prompt for [key] (the plan stays one tap away).
   Future<void> dismiss(String key) => _save(
     SalaryPlans(
       plans: _cur.plans,
+      currency: _cur.currency,
       dismissed: ({
         ..._cur.dismissed,
         key,

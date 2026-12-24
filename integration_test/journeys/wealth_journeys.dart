@@ -758,14 +758,32 @@ Future<void> _pickHome(JourneyDriver d, String code, String shown) async {
   }
   await d.tapKey('settings_currency_row', what: 'Currency');
   await d.tapKey('home-currency-option-$code', what: 'the $code option');
-  await d.see(
-    find.text(
-      'Totals will show in $shown. Your payments keep their own currency.',
-    ),
-    'the switch question',
+  // With nothing to convert it is the plain question; with budgets, goals or
+  // a salary it is the one confirm that lists them old and new (#631).
+  final plain = find.text(
+    'Totals will show in $shown. Your payments keep their own currency.',
   );
-  await d.shot('currency-question-$code');
-  await d.tapKey('home-currency-confirm', what: 'Switch');
+  final sheet = find.byKey(const Key('home-currency-convert-sheet'));
+  await d.until(
+    () => plain.evaluate().isNotEmpty || sheet.evaluate().isNotEmpty,
+    max: const Duration(seconds: 8),
+  );
+  if (sheet.evaluate().isNotEmpty) {
+    await d.see(
+      find.text(code == 'INR' ? 'Switch to rupees?' : 'Switch to dirhams?'),
+      'the convert question',
+    );
+    await d.see(
+      find.byKey(const Key('home-currency-rate')).first,
+      'the rate the plans convert at',
+    );
+    await d.shot('currency-convert-$code');
+    await d.tapKey('home-currency-confirm', what: 'Convert and switch');
+  } else {
+    await d.see(plain, 'the switch question');
+    await d.shot('currency-question-$code');
+    await d.tapKey('home-currency-confirm', what: 'Switch');
+  }
   final value = find.byKey(const Key('settings_currency_value'));
   final want = code == 'INR' ? '₹ INR' : 'AED';
   final ok = await d.until(
