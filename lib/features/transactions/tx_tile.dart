@@ -149,6 +149,8 @@ class TxTile extends ConsumerWidget {
         // "Manual" on every hand-entered row is noise, not information.
         else if (tx.source.automatic)
           tx.source.label,
+        // Paid in another currency than the row shows (#633).
+        ?paidAsText(tx),
         ?source,
         if (tx.pendingHold)
           'Hold, waiting for the final charge'

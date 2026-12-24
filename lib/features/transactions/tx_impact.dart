@@ -175,8 +175,12 @@ String? addImpactLine({
   CreditCard? card,
   required DateTime now,
   String home = 'AED',
+
+  /// [amount] in the card's billing currency, AED, when it differs from the
+  /// home currency figure (#633); [amount] itself when null.
+  double? cardAmount,
 }) {
-  // [amount] is typed in the home currency [home] (#580), like the budget.
+  // [amount] is in the home currency [home] (#580), like the budget.
   if (amount == null || amount <= 0) return null;
   if (income) return 'Will count as ${category.label} income';
   final parts = <String>[];
@@ -194,7 +198,7 @@ String? addImpactLine({
     parts.add('Counts toward ${category.label}');
   }
   if (card != null) {
-    final back = rewardFor(card, category, amount);
+    final back = rewardFor(card, category, cardAmount ?? amount);
     if (back >= 0.01) parts.add('about ${_aed(back)} back');
   }
   return parts.join(' · ');

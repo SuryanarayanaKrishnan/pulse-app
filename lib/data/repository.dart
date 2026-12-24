@@ -59,6 +59,13 @@ abstract class PulseRepository {
     /// The card or account it was paid with; null (or [cashAccountKey]) is
     /// cash. Optional: nothing asks for it.
     String? accountId,
+
+    /// The currency [amount] was paid in (#633): `AED` or `INR`, picked on
+    /// the form or said ("500 rupees"). Null is the home currency. The
+    /// payment is kept in it; totals count it at today's rate, and a card
+    /// that bills in another currency shows its estimated charge until the
+    /// bank's own figure arrives.
+    String? currency,
   });
 
   /// Logs a card bill paid by hand: a payment into card [accountId] of
@@ -95,8 +102,9 @@ abstract class PulseRepository {
   /// Brings back a payment removed by [deleteTransaction] (undo).
   Future<void> restoreTransaction(String txId);
 
-  /// Fixes what Pulse captured: the name, the amount (in AED) and the day.
-  /// Only what is given changes. The payment is then marked as edited by you
+  /// Fixes what Pulse captured: the name, the amount and the day. The amount
+  /// is in [currency] (#633), the home currency when null. Only what is
+  /// given changes. The payment is then marked as edited by you
   /// (and reviewed), so a later alert, email or statement line for the same
   /// purchase keeps your fix instead of writing over it. Returns what puts
   /// it back ([undoTransactionEdit]). Only on-device ledgers edit.
@@ -105,6 +113,7 @@ abstract class PulseRepository {
     String? merchant,
     double? amount,
     DateTime? date,
+    String? currency,
   });
 
   /// Undo of [editTransaction]: the payment exactly as it was before.
@@ -579,6 +588,7 @@ mixin LocalOnlyFeatures implements PulseRepository {
     String? merchant,
     double? amount,
     DateTime? date,
+    String? currency,
   }) => _unsupported('Editing payments');
 
   @override

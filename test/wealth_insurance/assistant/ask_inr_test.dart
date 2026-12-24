@@ -26,6 +26,9 @@ HomeMoney _home(HomeCurrency h) => HomeMoney(h, _book);
 class _Repo extends MockPulseRepository {
   _Repo() : super(latency: Duration.zero);
   final booked = <String>[];
+
+  /// The currency each booked payment was kept in (null: the home one).
+  final bookedIn = <String?>[];
   final budgets = <String>[];
 
   @override
@@ -36,8 +39,10 @@ class _Repo extends MockPulseRepository {
     DateTime? date,
     String? note,
     String? accountId,
+    String? currency,
   }) async {
     booked.add('$merchant $amount ${category.label} ${note ?? ''}'.trim());
+    bookedIn.add(currency);
     return super.addManualTransaction(
       merchant: merchant,
       amount: amount,
@@ -45,6 +50,7 @@ class _Repo extends MockPulseRepository {
       date: date,
       note: note,
       accountId: accountId,
+      currency: currency,
     );
   }
 
@@ -186,35 +192,56 @@ void main() {
       expect(repo.booked.single, startsWith('Example Cafe 450.0 '));
     });
 
-    test('a named other currency is converted, both figures shown', () async {
-      // AED home, rupees said: 1,000 × 0.044 = AED 44.
-      final a = one(
-        await ask(
+    // #633 (owner, Dec 23): AED or INR said is kept as said; the proposal
+    // shows the home-currency figure beside it before anything is added.
+    test(
+      'the other of AED and INR is kept as said, both figures shown',
+      () async {
+        // AED home, rupees said: 1,000 × 0.044 = AED 44.
+        final a = await ask(
           'spent ₹1000 at Example Cafe',
           money: _home(HomeCurrency.aed),
-        ),
+        );
+        expect(one(a), startsWith('Add ₹1,000.00 at "Example Cafe"'));
+        expect(one(a), contains('about 44.00 AED at today\'s rate'));
+        await a.proposals.single.apply();
+        expect(repo.booked.single, startsWith('Example Cafe 1000.0 '));
+        expect(repo.bookedIn.single, 'INR');
+        // INR home, dirhams said: 44 / 0.044 = ₹1,000.
+        final turn = await ask(
+          'spent aed 44 at Example Cafe',
+          money: _home(HomeCurrency.inr),
+        );
+        expect(one(turn), startsWith('Add 44.00 AED at "Example Cafe"'));
+        expect(one(turn), contains('about ₹1,000.00 at today\'s rate'));
+        await turn.proposals.single.apply();
+        expect(repo.booked.last, startsWith('Example Cafe 44.0 '));
+        expect(repo.bookedIn.last, 'AED');
+      },
+    );
+
+    test('any other currency is converted, both figures shown', () async {
+      // AED home, dollars said: 20 × 3.6725 = AED 73.45.
+      final a = await ask(
+        'spent 20 usd at Example Shop',
+        money: _home(HomeCurrency.aed),
       );
-      expect(a, startsWith('Add 44.00 AED at "Example Cafe"'));
-      expect(a, contains('Paid ₹1,000.00, about 44.00 AED at today\'s rate'));
-      // INR home, dirhams said: 44 / 0.044 = ₹1,000.
-      final turn = await ask(
-        'spent aed 44 at Example Cafe',
-        money: _home(HomeCurrency.inr),
-      );
-      expect(one(turn), startsWith('Add ₹1,000.00 at "Example Cafe"'));
-      expect(one(turn), contains('Paid 44.00 AED, about ₹1,000.00'));
-      await turn.proposals.single.apply();
-      expect(repo.booked.single, contains('Example Cafe 1000.0'));
-      expect(repo.booked.single, contains('Paid 44.00 AED'));
+      expect(one(a), startsWith('Add 73.45 AED at "Example Shop"'));
+      expect(one(a), contains('Paid USD 20.00, about 73.45 AED'));
+      await a.proposals.single.apply();
+      expect(repo.bookedIn.single, isNull);
     });
 
-    test('no rate: refused, never booked as the same number', () async {
-      final t = await ask('spent ₹1000 at Example Cafe');
-      expect(t.proposals, isEmpty);
-      expect(t.say, contains('₹1,000'));
-      expect(t.say, contains('no rate for INR'));
-      expect(t.say, contains('AED amount'));
-    });
+    test(
+      'no rate: still kept as said, never as the same home number',
+      () async {
+        final t = await ask('spent ₹1000 at Example Cafe');
+        expect(one(t), startsWith('Add ₹1,000.00 at "Example Cafe"'));
+        expect(one(t), contains('listed but not added into your AED totals'));
+        await t.proposals.single.apply();
+        expect(repo.bookedIn.single, 'INR');
+      },
+    );
   });
 
   group('budgets', () {

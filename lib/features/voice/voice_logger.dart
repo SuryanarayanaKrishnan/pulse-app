@@ -26,7 +26,12 @@ class VoiceSaved {
     this.owed = const {},
     this.note,
     this.newPeople = const [],
+    this.currency = 'AED',
   });
+
+  /// The currency [amount] and [myShare] are in (#633): what was said, else
+  /// the home currency.
+  final String currency;
 
   /// The words kept as the note ("her birthday"), or null.
   final String? note;
@@ -73,28 +78,29 @@ class VoiceSaved {
     owed: owed,
     note: note,
     newPeople: newPeople,
+    currency: currency,
   );
 
-  /// "AED 50 · Carrefour · Groceries".
-  String get headline => '${income ? '+' : ''}${Money.aed(amount)} · $merchant';
+  String _m(double v) => Money.fmt(v, currency);
+
+  /// "AED 50 · Carrefour", "₹500.00 · Chai Point".
+  String get headline => '${income ? '+' : ''}${_m(amount)} · $merchant';
 
   /// "Your share AED 50 · KP owes you AED 50", or null when not split.
   String? get splitLine {
     if (splitWith.isEmpty) return null;
     if (paidBy != null) {
-      return 'Your share ${Money.aed(myShare)} · you owe $paidBy';
+      return 'Your share ${_m(myShare)} · you owe $paidBy';
     }
     final others = amount - myShare;
     if (owed.length > 1 && owed.values.toSet().length > 1) {
-      final parts = [
-        for (final n in splitWith) '$n ${Money.aed(owed[n] ?? 0)}',
-      ];
-      return 'Your share ${Money.aed(myShare)} · owed to you: ${parts.join(', ')}';
+      final parts = [for (final n in splitWith) '$n ${_m(owed[n] ?? 0)}'];
+      return 'Your share ${_m(myShare)} · owed to you: ${parts.join(', ')}';
     }
     if (splitWith.length == 1)
       return shareLine(amount, myShare, splitWith.first);
     final each = others / splitWith.length;
-    return 'Your share ${Money.aed(myShare)} · ${splitWith.join(', ')} owe you ${Money.aed(each)} each';
+    return 'Your share ${_m(myShare)} · ${splitWith.join(', ')} owe you ${_m(each)} each';
   }
 }
 
@@ -122,6 +128,9 @@ Future<VoiceSaved> saveVoiceDraft(
       date: date,
       note: _said(d),
       accountId: d.income ? null : accountId,
+      // As said: "500 rupees" is kept in rupees (#633). Null is the home
+      // currency.
+      currency: d.currency == d.homeCurrency ? null : d.currency,
     );
     return VoiceSaved(
       txId: tx.id,
@@ -133,6 +142,7 @@ Future<VoiceSaved> saveVoiceDraft(
       cardId: d.income ? null : accountId,
       cardLabel: d.income ? null : cardLabel,
       note: d.note,
+      currency: d.currency,
     );
   }
 
@@ -194,6 +204,7 @@ Future<VoiceSaved> saveVoiceDraft(
       cardLabel: cardLabel,
       note: d.note,
       newPeople: newPeople,
+      currency: d.currency,
     );
   }
 
@@ -235,6 +246,7 @@ Future<VoiceSaved> saveVoiceDraft(
     owed: d.shares,
     note: d.note,
     newPeople: newPeople,
+    currency: d.currency,
   );
 }
 

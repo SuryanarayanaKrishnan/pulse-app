@@ -33,3 +33,19 @@ String paymentAmountPlain(Transaction tx) {
 
 /// [v] (unsigned) in [tx]'s shown currency: "AED 12.50", "₹300.00".
 String paymentMoney(Transaction tx, double v) => Money.fmt(v, tx.shownCurrency);
+
+/// What was paid, when the payment is shown in another currency than it was
+/// paid in (#633): with home currency AED, a payment typed as ₹500 shows its
+/// AED figure and reads "Paid ₹500.00" beside it. Null when the shown amount
+/// is already what was paid.
+///
+/// Only for a payment typed or said in AED or INR, where the person picked
+/// the currency: a bank alert's foreign payment reads at its AED figure, as
+/// before (#583, #635).
+String? paidAsText(Transaction tx) {
+  if (tx.chargedCurrency == tx.shownCurrency) return null;
+  if (tx.source != TxSource.manual) return null;
+  if (!const {'AED', 'INR'}.contains(tx.chargedCurrency)) return null;
+  final money = Money.fmt(tx.chargedAmount, tx.chargedCurrency);
+  return tx.isIncome ? 'Received $money' : 'Paid $money';
+}
