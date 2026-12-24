@@ -1187,7 +1187,8 @@ final _conditionalRenewRe = _ci(
 final _bookedRe = _ci(
   r'\b(has been|have been|was|is) (successfully )?(booked|opened|created|placed)|'
   r'\b(booked|opened|created|placed) successfully|'
-  r'thank you for (opening|booking|placing)|'
+  // Never "thank you for placing a fixed deposit request".
+  r'thank you for (opening|booking|placing)(?![^.\n]{0,40}\brequest\b)|'
   r'\bconfirm(ing)? the (placement|opening|booking)\b|'
   r'booking (confirmation|advice)',
 );
@@ -1328,7 +1329,8 @@ final _reachedMaturityRe = _ci(
   // "Your deposit has completed its tenure", "the term is completed".
   r'\b(has|have) completed (its|the|their) (full |entire )?'
   r'(tenure|term|period)\b|'
-  r'\b(tenure|term) (has been|have been|is|was) completed\b|'
+  r'\b(tenure|term)\b(?: of (?:your|the|this) [^.\n]{0,40}?)? '
+  r'(has been|have been|is|was) completed\b|'
   r'(?<!would )(?<!would have )\b(has|have) matured|'
   r'(?<!would have )(?<!before )\breached (its |the )?maturity|'
   r'(?<!would have )(?<!would )\bmatured (on|and)\b|'
@@ -1354,7 +1356,8 @@ final _maturedRe = _ci(
   // "Your deposit has completed its tenure", "the term is completed".
   r'\b(has|have) completed (its|the|their) (full |entire )?'
   r'(tenure|term|period)\b|'
-  r'\b(tenure|term) (has been|have been|is|was) completed\b|'
+  r'\b(tenure|term)\b(?: of (?:your|the|this) [^.\n]{0,40}?)? '
+  r'(has been|have been|is|was) completed\b|'
   r'has matured|matured (on|and)|reached (its |the )?maturity|'
   r'paid on maturity|'
   r'paid out on maturity|closed on maturity|closed upon maturity|'
@@ -1372,7 +1375,8 @@ final _maturedPastRe = _ci(
   // "Your deposit has completed its tenure", "the term is completed".
   r'\b(has|have) completed (its|the|their) (full |entire )?'
   r'(tenure|term|period)\b|'
-  r'\b(tenure|term) (has been|have been|is|was) completed\b|'
+  r'\b(tenure|term)\b(?: of (?:your|the|this) [^.\n]{0,40}?)? '
+  r'(has been|have been|is|was) completed\b|'
   r'has matured|have matured|matured (on|and|today)|'
   r'reached (its |the )?maturity|'
   r'(has|have) been (credited|paid|transferred|closed|settled)|'
@@ -1473,7 +1477,13 @@ final _notDoneRe = _ci(
   r'(renewed|rolled over|paid( out)?|closed|credited|redeemed|claimed|'
   r'withdrawn|encashed|collected|actioned)'
   r'(\s*(,|or|and|nor|/)\s*(renewed|rolled over|paid( out)?|closed|credited|'
-  r'redeemed|claimed|withdrawn|encashed|collected|actioned))*\b',
+  r'redeemed|claimed|withdrawn|encashed|collected|actioned))*\b|'
+  // "has neither been renewed nor withdrawn".
+  r'\b(has|have|was|were|is|are|had)?\s*neither\s+(been\s+)?'
+  r'(renewed|rolled over|paid( out)?|closed|credited|redeemed|claimed|'
+  r'withdrawn|encashed|collected)\s+nor\s+(been\s+)?(renewed|rolled over|'
+  r'paid( out)?|closed|credited|redeemed|claimed|withdrawn|encashed|'
+  r'collected)\b',
 );
 
 /// A request still waiting on funds: "will be booked once the funds from
@@ -2094,6 +2104,18 @@ bool _fits(_F f, String v) => switch (f) {
 /// (a dashed list), "| Label | value |" or a label and value split by a
 /// tab.
 (String, String)? _split(String line) {
+  final sp = _splitRaw(line);
+  if (sp == null) return null;
+  // "Rate of Interest (% p.a.) ..... 7.15": the label carries the per cent
+  // sign of its bare figure.
+  if (RegExp(r'%').hasMatch(sp.$1) &&
+      RegExp(r'^\d{1,2}(?:\.\d{1,3})?$').hasMatch(sp.$2.trim())) {
+    return (sp.$1, '${sp.$2.trim()}%');
+  }
+  return sp;
+}
+
+(String, String)? _splitRaw(String line) {
   if (line.contains('\t')) {
     final parts = [
       for (final p in line.split('\t'))
@@ -2980,8 +3002,9 @@ DepositAdvice? detectDepositAdvice({
     // "We thank you for placing a term deposit of INR 100000.00/- with our
     // Thane branch on 18 November 2026".
     r'\b(placing|booking|opening)\s+(a|an|the|your)\s+(new\s+)?'
-    r'((fixed|term|time)\s+)?(deposit|FD|TD)\b'
-    r'(?:(?!matur|due|till|until|upto)(?:[^\n.]|\.(?=\d))){0,60}?\bon\s+|'
+    r'((fixed|term|time)\s+)?(deposit|FD|TD)\b(?!\s+request)'
+    r'(?:(?!matur|due|till|until|upto)(?:[^\n.]|\.(?=\d)|'
+    r'(?<=\b(?:no|a/c|acc?t?|rs|inr|aed|dhs?))\.)){0,60}?\bon\s+|'
     r'(booked|opened|created|placed|renewed|starting|effective|invested|'
     r'rolled over|accepted|received|issued)\s+(successfully\s+)?'
     r'(with effect\s+)?(on|from)\s+|'
