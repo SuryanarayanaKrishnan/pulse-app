@@ -1,0 +1,100 @@
+# expense
+(i|me|) (go|went|goed) {shop} (spend|spended|pay|paid|buy|buyed) {amt} (ok|only|lah|)
+(i|) (pay|spend|give) {amt} (in|for|at|to) {shop} (only|today only|just now|)
+{shop} (i|) (pay|spend|give) {amt} (only|)
+(i|me) (buy|take|eat|drink) {thing} {amt} (only|today|)
+(for|the) {thing} (i|we) (pay|give|gave) {amt} (only|)
+{amt} (only|) (i|) (gave|put|paid) (for|to|in) {shop} (no|)
+(njan|njaan|) {shop} (il|yil|ൽ|) {amt} (koduthu|chilavaakki|chilavayi|adachu|spend cheythu|pay cheythu)
+(njan|) {thing} (vaangi|vangi|kazhichu|kudichu) {amt} (aayi|koduthu|)
+{thing} (nu|inu|) {amt} (aayi|koduthu|chilavayi)
+(gumastos|gumastos ako|nagbayad|nagbayad ako|nakabayad na ako|binayaran ko|bumili ako) (ng|sa|) {thing} (sa {shop}|) {amt}
+(gumastos ako|nagbayad ako|gastos ko) (ng|) {amt} (sa|para sa) {shop} (kanina|kahapon|ngayon|)
+(bumili ako|bili ako|kumain ako|kumain kami) (ng {thing}|) sa {shop} {amt} (kanina|kahapon|)
+{shop} {amt} (kanina|kahapon|lang|po|)
+(naan|nan|) {shop} (la|le) {amt} (selavu panninen|koduthen|kattinen)
+{amt} (theke|khoroch|khoroch korechi) {shop} (e|te)
+(main ne|mai ne|) {shop} (vich|ton) {amt} (kharch kite|dite|ditte)
+{shop} (nu|ma) {amt} (aapya|kharcha karya|kharch thaya)
+(i|we) (have spent|had spent|was spending|did spend) {amt} (in|at) {shop}
+(sir|madam|) i (paid|have paid) {amt} (amount|) (in|to|for) {shop}
+kindly (add|note|log|do) {amt} (for|against|towards) {shop}
+(gave|given) {amt} (for|towards) {thing}
+{thing} {amt} (no|la|ah|only)
+{amt} (also|only) (went|gone) for {thing}
+# income
+(salary|sweldo|sahod|shambalam) (na|came|kitti|vannu|ko|ko na) {amt} (dumating|natanggap ko|)
+(nakatanggap ako|natanggap ko) (ng|ang) (sweldo|bonus|refund|sahod) (na|) {amt}
+(shambalam|refund|bonus) {amt} (kitti|vannu)
+i (receive|get|got) salary {amt} (today|only|)
+(my|) salary (is|) (come|came|coming) (already|) {amt}
+# settle_in
+{per} (enikku|) {amt} (thirichu|) (thannu|ayachu)
+(binayaran ako ni|nagbayad na si|ibinalik ni) {per} (ng|) {amt} (utang niya|)
+{per} (already|) (give|gave|pay) (me|) back {amt} (only|already|)
+# settle_out
+(njan|) {per} (inu|nu) {amt} (thirichu|) (koduthu|ayachu)
+(binayaran ko|nagbayad ako kay|ibinalik ko kay) (si|) {per} (ng|) {amt}
+(already|) (give|gave|pay) back {per} {amt} (already|)
+# transfer
+{acc} (il ninnu|ninnu) {acc2} (ilekku|lekku) {amt} (maatti|transfer cheythu|ayachu)
+(nagtransfer ako|nilipat ko|ilipat|mag transfer) (ng|ang|) {amt} (mula|galing|from) {acc} (papunta sa|sa|to) {acc2}
+# bill
+{card} (bill|) (adachu|pay cheythu) {amt?}
+(nabayaran ko na|binayaran ko|bayad na) (ang|) {card} (bill|) {amt?}
+# split
+(athu|ithu|ath) {per} (umaayi|umayi) (split cheyyu|pankidu)
+(hatiin|hati|hati kami) (ito|yan|) (kay|ni|sa amin ni|with) {per}
+split (with|to) {per} (la|lah|also|)
+# correct
+(alla|athu|) {amt} (aanu|aayirunnu) {amt} alla
+(hindi|mali) {amt} (dapat|pala|yun) {amt?}
+(mali yung|mali ang) (amount|halaga) {amt} (dapat|)
+not {amt} (la|lah|no|) {amt} 
+# delete
+(athu|ath|ithu) (delete cheyyu|maattu|kalayu)
+(burahin|tanggalin|alisin) (mo|) (yun|yan|yung huli|ang huli|ito)
+(delete|remove|cancel) (last one|that one) (la|lah|ya|po|no|)
+# ask/spend
+(ethra|enthu) (chilavaakki|chilavayi) {shop} (il|) {period?}
+{shop} (il|yil) {period?} (ethra|ethraya) (chilavayi|chilavaakki|spend cheythu)
+(magkano|magkano ang) (nagastos ko|gastos ko|ginastos ko) (sa|para sa) {shop} {period?}
+(magkano|magkano ang) (nagastos ko|gastos ko|ginastos ko) {period}
+{shop} {period} i spend how much
+how much (i|i have|i am) (spend|spended|spent|spending) (in|for|on) {shop} {period?}
+(total|) how much i (spend|spent) {period}
+# ask/bill_due
+(eppozha|enna) {card} (bill|due) (adakkendathu|)
+(kailan|kelan) (due|ang due|bayaran) (ng|ang) {card} (bill|)
+{card} bill when (is|need to pay|due|to pay)
+# ask/budget
+(magkano pa|magkano na lang|may natira pa ba) (sa budget|budget ko|sa budget ko) (sa {cat}|)
+(budget|) (ethra|ini ethra) (baakki|baki) (undu|und|)
+budget left how much (for {cat}|)
+# ask/best_card
+(ethu|eth) card (aanu nallathu|use cheyyanam) {shop} (il|)
+(anong|aling) card (ang|) (maganda|dapat gamitin|gagamitin ko|best) (sa|for) {shop}
+which card (good|better|to use|best) (for|in|at) {shop}
+# ask/owed
+{per} (enikku|) ethra tharanundu
+(magkano|may) utang (ni|sa akin ni|ko kay) {per}
+{per} (owe|need to give|must give) me how much
+# open
+(buksan|buksan mo|ipakita|pakita) (ang|yung|mo|) {screen}
+{screen} (thurakku|kaanikku|open cheyyu)
+open {screen} (la|lah|po|no)
+# change
+{cat} budget {amt} (aakku|aakkanam|set cheyyu)
+(gawin mong|gawing|lagay mo|set mo) {amt} (ang|) budget (ng|sa|for) {cat}
+i want put {cat} budget {amt}
+# cancel
+(venda|vendaa|saramilla|vittekku|onnumilla)
+(huwag na|wag na|hindi na|wala|okay lang|sige wag na|kalimutan mo na)
+(no need|no need la|leave it la|forget it la|never mind lah|its ok no need)
+# none
+(sugam aano|entha vishesham|evideya|sheri|nanni|kumusta|kumusta ka|salamat|sige|oo|hindi|ano yun|nasaan ka|saan ka)
+(nale|naale|bukas|mamaya) (njan|) {amt} (kodukkam|kodukkanam|ko babayaran|magbabayad ako)
+(anong oras|ethra mani|samayam ethra) (na|aayi|)
+(kain na|tara na|uwi na|poda|vaa pokam|choru kazhicho)
+(mahal|ang mahal|vila kooduthal) (ng|ang|) {thing} (ngayon|)
+{thing} {amt} (na|aayi) (ngayon|ippol|per kilo)

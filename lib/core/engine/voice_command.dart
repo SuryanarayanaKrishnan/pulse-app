@@ -118,6 +118,9 @@ class VoiceCommand {
     this.topic,
     this.changeWhat,
     this.changeName,
+    this.merchant,
+    this.categoryId,
+    this.period,
   });
 
   final VoiceIntent intent;
@@ -157,4 +160,9 @@ class VoiceCommand {
   /// App change: budget, goal, category, rule, subscription, other.
   final String? changeWhat;
   final String? changeName;
+
+  /// What a question is about, when it says so: a shop, a category id, and
+  /// this_month, last_week, today, ... or a month name in lower case. Also
+  /// the category of a "always put Kibsons in groceries" rule.
+  final String? merchant, categoryId, period;
 }

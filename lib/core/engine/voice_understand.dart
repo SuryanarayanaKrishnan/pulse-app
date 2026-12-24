@@ -1,0 +1,2054 @@
+/// Works out what a spoken sentence asks for before anything is saved:
+/// English, Hinglish, Hindi and Arabic, typed or as a recogniser wrote it.
+/// Pure Dart, no network. See docs/VOICE_INTENT.md.
+///
+/// words -> units (`voice_words.dart`) -> what is wanted
+/// (`voice_intent_model.dart`, or plain rules without it) -> the details,
+/// read by rules here -> act, or one question when acting could be wrong.
+library;
+
+import 'dart:math' as math;
+
+import '../utils/app_clock.dart';
+import 'dates.dart';
+import 'merchants.dart';
+import 'types.dart' show Direction;
+import 'voice_command.dart';
+import 'voice_entry.dart';
+import 'voice_intent_model.dart';
+import 'voice_lexicon.dart';
+import 'voice_words.dart';
+
+/// Below this the sentence could mean two things: ask which.
+const _sure = .5;
+
+/// What [text] asks for. Never throws and never touches the ledger. Without
+/// [model] only sentences the rules are certain about come back ready to act
+/// on.
+VoiceCommand understandVoice(
+  String text,
+  VoiceContext ctx, {
+  VoiceIntentModel? model,
+}) {
+  final s = _Sentence(text, ctx);
+  if (s.units.isEmpty) return _plain(VoiceIntent.none, s);
+  final scores = _judge(s, model);
+  final ranked = scores.ranked;
+  final top = ranked.first;
+  final p = scores.of(top);
+  final cmd = _Reader(s, scores).read(top, p);
+  if (cmd.ask != null || p >= _sure || !_acts(cmd.intent)) return cmd;
+  // Two meanings are close. The likelier ones, as different commands.
+  final maybe = <VoiceIntent>[];
+  for (final r in ranked) {
+    final i = _intentOf(r);
+    if (scores.of(r) < .08 || maybe.length == 3) break;
+    if (!maybe.contains(i)) maybe.add(i);
+  }
+  if (maybe.length < 2) return cmd;
+  return _withAsk(cmd, VoiceAsk.intent, maybe: maybe);
+}
+
+/// Fills the gap [pending] asks about with [answer]. Nothing said before is
+/// lost. When the answer does not settle it, [VoiceCommand.ask] stays set;
+/// when the answer is a whole new sentence, that sentence is read instead.
+VoiceCommand answerVoiceAsk(
+  VoiceCommand pending,
+  String answer,
+  VoiceContext ctx, {
+  VoiceIntentModel? model,
+}) {
+  final ask = pending.ask;
+  if (ask == null) return pending;
+  final a = _Sentence(answer, ctx);
+  if (a.units.isEmpty) return pending;
+  if (ask == VoiceAsk.intent) return _answerIntent(pending, a, ctx, model);
+  final filled = _fill(pending, ask, a);
+  if (filled != null) return filled;
+  final scores = _judge(a, model);
+  final top = scores.ranked.first;
+  if (scores.of(top) < .6) return pending;
+  if (top == VoiceSense.cancel) return _plain(VoiceIntent.cancel, a);
+  if (a.units.length < 3 || top == VoiceSense.none) return pending;
+  final fresh = _Reader(a, scores).read(top, scores.of(top));
+  return fresh.ask == null ? fresh : pending;
+}
+
+/// The best command among a recogniser's readings of one sentence, its best
+/// guess first. A reading counts for more when others agree with what it
+/// wants, and when nothing in it is missing.
+VoiceCommand bestVoiceReading(
+  List<String> readings,
+  VoiceContext ctx, {
+  VoiceIntentModel? model,
+}) {
+  final all = <VoiceCommand>[
+    for (final r in {for (final t in readings) t.trim()})
+      if (r.isNotEmpty) understandVoice(r, ctx, model: model),
+  ];
+  if (all.isEmpty) {
+    return const VoiceCommand(intent: VoiceIntent.none, transcript: '');
+  }
+  final votes = <VoiceIntent, double>{};
+  for (final (i, c) in all.indexed) {
+    votes[c.intent] = (votes[c.intent] ?? 0) + c.confidence / (1 + i * .5);
+  }
+  final total = votes.values.fold(0.0, (a, b) => a + b);
+  var best = all.first;
+  var top = -1e9;
+  for (final (i, c) in all.indexed) {
+    final score =
+        (total == 0 ? 0 : votes[c.intent]! / total) +
+        .5 * c.confidence +
+        _wholeness(c) -
+        .06 * i;
+    if (score > top) (best, top) = (c, score);
+  }
+  return best;
+}
+
+/// How complete the details are, 0 to about .4.
+double _wholeness(VoiceCommand c) {
+  if (c.ask != null) return 0;
+  var w = .25;
+  final d = c.drafts.firstOrNull;
+  if (d != null) {
+    if (d.merchant != null && matchEntry(d.merchant!.toUpperCase()) != null) {
+      w += .1;
+    }
+    if (d.categoryId != null) w += .05;
+  }
+  return w;
+}
+
+VoiceIntent _intentOf(VoiceSense s) => switch (s) {
+  VoiceSense.expense || VoiceSense.income => VoiceIntent.log,
+  VoiceSense.settleIn || VoiceSense.settleOut => VoiceIntent.settle,
+  VoiceSense.transfer => VoiceIntent.transfer,
+  VoiceSense.bill => VoiceIntent.payCardBill,
+  VoiceSense.split => VoiceIntent.splitLast,
+  VoiceSense.correct => VoiceIntent.correctLast,
+  VoiceSense.delete => VoiceIntent.deleteLast,
+  VoiceSense.ask => VoiceIntent.ask,
+  VoiceSense.open => VoiceIntent.open,
+  VoiceSense.change => VoiceIntent.appChange,
+  VoiceSense.cancel => VoiceIntent.cancel,
+  VoiceSense.none => VoiceIntent.none,
+};
+
+bool _acts(VoiceIntent i) => switch (i) {
+  VoiceIntent.ask ||
+  VoiceIntent.open ||
+  VoiceIntent.cancel ||
+  VoiceIntent.none => false,
+  _ => true,
+};
+
+VoiceCommand _plain(VoiceIntent i, _Sentence s, [double confidence = 1]) =>
+    VoiceCommand(intent: i, transcript: s.text, confidence: confidence);
+
+VoiceCommand _withAsk(
+  VoiceCommand c,
+  VoiceAsk? ask, {
+  List<VoiceIntent>? maybe,
+  List<String>? options,
+  VoiceIntent? intent,
+  List<VoiceDraft>? drafts,
+  double? amount,
+  String? currency,
+  String? person,
+  List<String>? people,
+  String? fromAccountId,
+  String? toAccountId,
+  String? cardId,
+  VoiceCorrection? correction,
+  String? changeName,
+}) => VoiceCommand(
+  intent: intent ?? c.intent,
+  transcript: c.transcript,
+  confidence: c.confidence,
+  ask: ask,
+  maybe: maybe ?? const [],
+  options: options ?? const [],
+  drafts: drafts ?? c.drafts,
+  amount: amount ?? c.amount,
+  currency: currency ?? c.currency,
+  person: person ?? c.person,
+  incoming: c.incoming,
+  fromAccountId: fromAccountId ?? c.fromAccountId,
+  toAccountId: toAccountId ?? c.toAccountId,
+  cardId: cardId ?? c.cardId,
+  fullBill: c.fullBill,
+  people: people ?? c.people,
+  shares: c.shares,
+  correction: correction ?? c.correction,
+  screen: c.screen,
+  topic: c.topic,
+  changeWhat: c.changeWhat,
+  changeName: changeName ?? c.changeName,
+  merchant: c.merchant,
+  categoryId: c.categoryId,
+  period: c.period,
+);
+
+// ---- the sentence -----------------------------------------------------------
+
+class _Sentence {
+  _Sentence(this.text, this.ctx) : tokens = voiceTokens(text) {
+    units = voiceUnits(tokens, VoiceNames(ctx));
+    for (final c in voiceCues(tokens)) {
+      cues.add(c);
+      names.add(c.cue);
+    }
+    arabic = tokens.any(
+      (t) => t.codeUnitAt(0) >= 0x600 && t.codeUnitAt(0) <= 0x6FF,
+    );
+    hindi = tokens.any(
+      (t) => t.codeUnitAt(0) >= 0x900 && t.codeUnitAt(0) <= 0x97F,
+    );
+    hinglish = !arabic && !hindi && tokens.where(_hinglish.contains).isNotEmpty;
+  }
+  final String text;
+  final VoiceContext ctx;
+  final List<String> tokens;
+  late final List<VoiceUnit> units;
+  final cues = <({int at, int end, String cue})>[];
+  final names = <String>{};
+  late final bool arabic, hindi, hinglish;
+
+  /// Hindi word order: the marker comes after the name ("Lulu mein").
+  bool get after => hindi || hinglish;
+  bool get english => !arabic && !after;
+  bool cue(String c) => names.contains(c);
+  bool cueAt(String c, int from, [int? to]) =>
+      cues.any((x) => x.cue == c && x.at >= from && x.at < (to ?? from + 1));
+  bool any(Iterable<String> ws) => ws.any(tokens.contains);
+  Iterable<VoiceUnit> of(VoiceUnitKind k) => units.where((u) => u.has(k));
+}
+
+const _hinglish = {
+  'mein', 'pe', 'ka', 'ki', 'ke', 'ko', 'se', 'ne', 'diye', 'diya', 'kiye', //
+  'kiya', 'liya', 'liye', 'hai', 'hain', 'tha', 'thi', 'nahi', 'nahin', 'karo',
+  'kar', 'kharch', 'kharcha', 'kitna', 'kitne', 'kal', 'aaj', 'wala', 'wale',
+  'lage', 'gaye', 'gaya', 'maine', 'par', 'aur', 'rupaye', 'likh', 'daal',
+  'daalo', 'hua', 'aaya', 'aayi', 'mila', 'mile', 'wapas', 'mera', 'mere',
+  'usko', 'isko', 'karna', 'lo', 'mujhe', 'kya', 'yaar', 'bhai', 'parso',
+};
+
+// ---- what is wanted ---------------------------------------------------------
+
+VoiceSenseScores _judge(_Sentence s, VoiceIntentModel? model) =>
+    model?.score(s.tokens, s.units) ?? _ruleScores(s);
+
+/// Without the net: only what a few unmistakable words say, and never sure
+/// enough to save unless a spending word, an amount and a shop or a thing are
+/// all there with nothing that speaks against it.
+VoiceSenseScores _ruleScores(_Sentence s) {
+  final v = List<double>.filled(VoiceSense.values.length, .01);
+  void put(VoiceSense k, double p) => v[k.index] = p;
+  final amount = s.of(VoiceUnitKind.number).isNotEmpty;
+  final person = s.of(VoiceUnitKind.person).isNotEmpty;
+  final what = s.units.any(
+    (u) =>
+        u.has(VoiceUnitKind.shop) ||
+        u.has(VoiceUnitKind.thing) ||
+        u.has(VoiceUnitKind.categoryName),
+  );
+  final doubt = ['q', 'future', 'cond', 'neg', 'other3'].any(s.cue);
+  final bank = s.of(VoiceUnitKind.bank).isNotEmpty;
+  if (s.cue('howmuch') || s.cue('afford') || s.cue('when') || s.cue('which')) {
+    put(VoiceSense.ask, .9);
+  } else if (doubt) {
+    put(VoiceSense.none, .5);
+    if (s.cue('q')) put(VoiceSense.ask, .4);
+  } else if (s.cue('cancel') && s.units.length <= 4) {
+    put(VoiceSense.cancel, .9);
+  } else if (s.cue('del') && s.cue('lastref')) {
+    put(VoiceSense.delete, .9);
+  } else if (s.cue('budgetw') && s.cue('set') && amount) {
+    put(VoiceSense.change, .8);
+  } else if (s.cue('corr') || s.cue('no')) {
+    put(VoiceSense.correct, .45);
+    if (amount) put(VoiceSense.expense, .3);
+  } else if (s.cue('open') && s.of(VoiceUnitKind.screen).isNotEmpty) {
+    put(VoiceSense.open, .9);
+  } else if (bank && s.cue('bill')) {
+    put(VoiceSense.bill, .7);
+  } else if (bank && s.cue('move')) {
+    put(VoiceSense.transfer, .7);
+  } else if (person && s.cue('back')) {
+    put(VoiceSense.settleIn, .4);
+    put(VoiceSense.settleOut, .35);
+  } else if (s.cue('split') && !amount) {
+    put(VoiceSense.split, .7);
+  } else if (amount && s.cue('incomen')) {
+    put(VoiceSense.income, .7);
+  } else if (amount && what && (s.cue('spent') || s.cue('log'))) {
+    put(VoiceSense.expense, bank && !s.cue('spent') ? .45 : .8);
+  } else if (amount && what) {
+    put(VoiceSense.expense, .45);
+    put(VoiceSense.none, .3);
+  } else {
+    put(VoiceSense.none, .6);
+    if (what && s.cue('spent')) put(VoiceSense.expense, .7);
+  }
+  final t = v.fold(0.0, (a, b) => a + b);
+  final topic = List<double>.filled(voiceTopics.length, 0);
+  final guess = s.cue('afford')
+      ? 'afford'
+      : s.cue('owe')
+      ? 'owed'
+      : s.cue('best') || (s.cue('which') && s.cue('best'))
+      ? 'best_card'
+      : s.cue('budgetw') || s.cue('left')
+      ? 'budget'
+      : s.cue('subw')
+      ? 'subscriptions'
+      : s.cue('bill')
+      ? 'bill_due'
+      : s.cue('worth')
+      ? 'net_worth'
+      : s.cue('incomen')
+      ? 'income'
+      : 'spend';
+  topic[voiceTopics.indexOf(guess)] = 1;
+  return VoiceSenseScores([for (final x in v) x / t], topic);
+}
+
+// ---- answers ----------------------------------------------------------------
+
+/// The choices as the sheet words them, and short spoken forms of each.
+const _meanings = <VoiceSense, List<String>>{
+  VoiceSense.settleIn: ['someone paid me back', 'paid me back', 'they paid me'],
+  VoiceSense.settleOut: ['i paid them back', 'paid them back', 'i paid back'],
+  VoiceSense.transfer: [
+    'move money between my accounts',
+    'a transfer',
+    'transfer',
+    'moved money',
+  ],
+  VoiceSense.bill: ['i paid a card bill', 'card bill', 'a bill payment'],
+  VoiceSense.split: ['split the last one', 'split it', 'split'],
+  VoiceSense.correct: ['change the last one', 'correct it', 'change it', 'fix'],
+  VoiceSense.delete: ['undo the last one', 'delete it', 'undo', 'delete'],
+  VoiceSense.ask: ['it is a question', 'a question', 'question', 'asking'],
+  VoiceSense.open: ['open a screen', 'open it', 'open'],
+  VoiceSense.change: ['change a budget or a goal', 'budget', 'goal'],
+  VoiceSense.cancel: ['never mind', 'nothing', 'cancel', 'no'],
+  VoiceSense.income: ['money in', 'i received it', 'income', 'received'],
+  VoiceSense.expense: [
+    'record a payment',
+    'i spent it',
+    'spent',
+    'a payment',
+    'payment',
+    'expense',
+    'log it',
+    'record it',
+    'yes',
+    'kharcha',
+    'खर्च',
+    'खर्चा',
+    'مصروف',
+    'صرفت',
+    'دفعت',
+  ],
+};
+
+VoiceCommand _answerIntent(
+  VoiceCommand pending,
+  _Sentence a,
+  VoiceContext ctx,
+  VoiceIntentModel? model,
+) {
+  final said = a.tokens.join(' ');
+  final before = _Sentence(pending.transcript, ctx);
+  final scores = _judge(before, model);
+  VoiceSense? pick;
+  for (final e in _meanings.entries) {
+    if (e.value.any((w) => voiceKey(w) == said)) pick = e.key;
+  }
+  if (pick == null) {
+    for (final e in _meanings.entries) {
+      if (e.value.any((w) => ' $said '.contains(' ${voiceKey(w)} '))) {
+        pick = e.key;
+        break;
+      }
+    }
+  }
+  pick ??= () {
+    final r = _judge(a, model);
+    final t = r.ranked.first;
+    return r.of(t) >= .6 && t != VoiceSense.none ? t : null;
+  }();
+  if (pick == null) return pending;
+  // "Payment" and "paid back" can go either way: what was said first decides.
+  VoiceSense closer(VoiceSense x, VoiceSense y) =>
+      scores.of(x) >= scores.of(y) ? x : y;
+  if (pick == VoiceSense.expense && said.contains('payment')) {
+    pick = closer(VoiceSense.expense, VoiceSense.income);
+  } else if (pick == VoiceSense.settleIn && said.startsWith('someone')) {
+    pick = closer(VoiceSense.settleIn, VoiceSense.settleOut);
+  }
+  // The answer may be the whole thing said better.
+  if (a.of(VoiceUnitKind.number).isNotEmpty && a.units.length >= 4) {
+    return _Reader(a, _judge(a, model)).read(pick, 1);
+  }
+  return _Reader(before, scores).read(pick, 1);
+}
+
+VoiceCommand? _fill(VoiceCommand p, VoiceAsk ask, _Sentence a) {
+  final r = _Reader(a, null);
+  switch (ask) {
+    case VoiceAsk.amount:
+      final m = r.moneyIn(a.units, loose: true);
+      if (m.isEmpty) return null;
+      final got = m.last;
+      if (p.intent == VoiceIntent.correctLast) {
+        return _withAsk(
+          p,
+          null,
+          correction: VoiceCorrection(
+            amount: got.value,
+            currency: got.currency ?? p.correction.currency,
+            merchant: p.correction.merchant,
+            categoryId: p.correction.categoryId,
+            daysAgo: p.correction.daysAgo,
+            cardId: p.correction.cardId,
+          ),
+        );
+      }
+      return _withAsk(
+        p,
+        null,
+        amount: got.value,
+        currency: got.currency,
+        drafts: [
+          for (final (i, d) in p.drafts.indexed)
+            i == 0 || d.amount == null
+                ? _draft(d, amount: got.value, currency: got.currency)
+                : d,
+        ],
+      );
+    case VoiceAsk.person:
+      final who = r.people(a.units, answer: true);
+      if (who.isEmpty) return null;
+      return _withAsk(
+        p,
+        null,
+        person: who.first,
+        people: who,
+        drafts: [
+          for (final d in p.drafts)
+            _draft(d, splitWith: who, known: a.ctx.people),
+        ],
+      );
+    case VoiceAsk.card:
+      final c = r.cardIn(a.units, bare: true);
+      final id = c.id ?? (c.fits.length == 1 ? c.fits.single : null);
+      if (id == null) return null;
+      return _withAsk(
+        p,
+        null,
+        cardId: id,
+        drafts: [for (final d in p.drafts) _draft(d, cardId: id)],
+      );
+    case VoiceAsk.account:
+      final l = r.accountsIn(a.units);
+      final id = l.isEmpty ? null : l.first.id;
+      if (id == null) return null;
+      final to = p.toAccountId == null;
+      return _withAsk(
+        p,
+        null,
+        toAccountId: to ? id : null,
+        fromAccountId: to
+            ? (l.length > 1 ? l[1].id : null)
+            : p.fromAccountId ?? id,
+      );
+    case VoiceAsk.merchant:
+      final shop = r.placeIn(a.units, answer: true);
+      if (shop == null) return null;
+      return _withAsk(
+        p,
+        null,
+        drafts: [
+          for (final d in p.drafts)
+            _draft(d, merchant: shop, categoryId: r.categoryOf(shop)),
+        ],
+      );
+    case VoiceAsk.target || VoiceAsk.intent:
+      return null;
+  }
+}
+
+VoiceDraft _draft(
+  VoiceDraft d, {
+  double? amount,
+  String? currency,
+  String? merchant,
+  String? categoryId,
+  List<String>? splitWith,
+  String? cardId,
+  List<String> known = const [],
+}) => VoiceDraft(
+  transcript: d.transcript,
+  amount: amount ?? d.amount,
+  currency: currency ?? d.currency,
+  homeCurrency: d.homeCurrency,
+  merchant: merchant ?? d.merchant,
+  categoryId: d.categoryId ?? categoryId,
+  categoryFromWords: d.categoryFromWords,
+  income: d.income,
+  daysAgo: d.daysAgo,
+  splitWith: splitWith ?? d.splitWith,
+  paidBy: d.paidBy,
+  cardHint: d.cardHint,
+  cardId: cardId ?? d.cardId,
+  cardCandidates: cardId == null ? d.cardCandidates : const [],
+  paidCash: d.paidCash,
+  repaidBy: d.repaidBy,
+  shares: d.shares,
+  note: d.note,
+  newPeople: splitWith == null
+      ? d.newPeople
+      : [
+          for (final n in splitWith)
+            if (!known.contains(n)) n,
+        ],
+);
+
+// ---- the details ------------------------------------------------------------
+
+Set<String> _words(String s) => {
+  for (final w in s.split(' '))
+    if (w.isNotEmpty) voiceKey(w),
+};
+
+typedef _Money = ({double value, String? currency, int at, int end});
+
+/// Little words and verbs: never part of a shop's name.
+final _stop = <String>{
+  for (final k in const [
+    'q', 'howmuch', 'when', 'which', 'tell', 'spent', 'spendn', 'log', 'got', //
+    'back', 'me', 'i', 'gaveto', 'move', 'split', 'with', 'corr', 'no', 'del',
+    'lastref', 'open', 'set', 'budgetw', 'cancel', 'future', 'cond', 'neg',
+    'other3', 'afford', 'left', 'please', 'their', 'owe', 'payoff', 'full',
+    'to', 'from', 'time', 'subw', 'total',
+  ])
+    for (final w in vxCues[k]!.split('|'))
+      if (!w.contains(' ')) voiceKey(w),
+  ..._words(
+    'a an the at in on for from to of and or my our your his her was is '
+    'were are it its this that some about around like just now then so '
+    'ok okay um uh yeah yes well hey pulse only total each also '
+    'worth cash card account money bucks more another new same day '
+    'morning evening night there here by using paid i we you they he '
+    'she had have has been be do did done am up out off over under '
+    'expense payment payments transaction purchase bill entry amount '
+    'equally evenly between among everyone both us them him thanks '
+    'office home work friend friends thing things stuff few lot bit '
+    'today yesterday last week month year ago back went go going gone '
+    'came come took take spend spending again already yet too very '
+    'really think guess maybe sorry wait actually no not lah la ako ng '
+    'sa ang po na ko lang '
+    'mein me main pe par ka ki ke ko se ne aur ya hai hain tha the thi '
+    'hua hue hui gaya gaye gayi raha wala wale wali kuch kiye karo kar '
+    'do lo le de liye liya diya diye tak bhi hi to toh ye yeh wo woh '
+    'mera mere meri maine humne hum main aaj kal abhi paise paisa '
+    'rupaye saman samaan yaar bhai arre accha haan ji na dono sab '
+    'jaldi zara baaki wahan yahan phir baad pehle din raat subah shaam '
+    'ghar ek '
+    'में पर पे का की के को से ने और या है हैं था थी थे हुआ हुए हुई '
+    'गया गए गई रहा वाला वाले वाली कुछ किए किया करो कर दो लो ले दे लिए '
+    'लिया दिया दिए तक भी ही तो ये यह वो वह मेरा मेरे मेरी मैंने हमने '
+    'आज कल अभी पैसे पैसा सामान यार भाई अरे अच्छा हां जी ना दोनों सब '
+    'लिख एक घर बाद पहले दिन रात सुबह शाम फिर '
+    'في من على علا عند عن مع الى ل ب و او هذا هذي هذه كان كانت اليوم امس '
+    'الحين بعد قبل انا احنا فلوس مبلغ حساب بطاقه شي اغراض اشياء يعني '
+    'طيب والله بس كل كلها حق مال عشان تقريبا حوالي يوم اللي رحت رحنا '
+    'مره البيت الدوام ثم بعدين وبعدين',
+  ),
+};
+
+final _joinWords = {
+  'and', 'plus', 'also', 'then', 'aur', 'phir', 'और', 'फिर', 'و', 'ثم', //
+  'بعدين', 'وبعدين', 'at',
+};
+
+DateTime _today() {
+  final d = toDubaiDate(AppClock.now());
+  return DateTime.utc(d.year, d.month, d.day);
+}
+
+class _Reader {
+  _Reader(this.s, this.scores);
+  final _Sentence s;
+  final VoiceSenseScores? scores;
+  VoiceContext get ctx => s.ctx;
+  List<VoiceUnit> get units => s.units;
+
+  VoiceCommand read(VoiceSense sense, double p) => switch (sense) {
+    VoiceSense.expense => _expense(p),
+    VoiceSense.income => _income(p),
+    VoiceSense.settleIn => _settle(p, incoming: true),
+    VoiceSense.settleOut => _settle(p, incoming: false),
+    VoiceSense.transfer => _transfer(p),
+    VoiceSense.bill => _bill(p),
+    VoiceSense.split => _split(p),
+    VoiceSense.correct => _correct(p),
+    VoiceSense.delete => _delete(p),
+    VoiceSense.ask => _ask(p),
+    VoiceSense.open => _open(p),
+    VoiceSense.change => _change(p),
+    VoiceSense.cancel => _plain(VoiceIntent.cancel, s, p),
+    VoiceSense.none => _plain(VoiceIntent.none, s, p),
+  };
+
+  // ---- amounts ----
+
+  /// The numbers that are money: not dates, times, counts, percentages or
+  /// people.
+  List<_Money> moneyIn(List<VoiceUnit> us, {bool loose = false}) {
+    final out = <_Money>[];
+    for (var i = 0; i < us.length; i++) {
+      final v = us[i].number;
+      if (v == null || v <= 0) continue;
+      final next = i + 1 < us.length ? us[i + 1] : null;
+      final prev = i > 0 ? us[i - 1] : null;
+      String? cur;
+      var end = i + 1, at = i;
+      if (next != null && next.kind == VoiceUnitKind.currency) {
+        cur = next.str(VoiceUnitKind.currency);
+        end = i + 2;
+      } else if (prev != null &&
+          prev.kind == VoiceUnitKind.currency &&
+          (i < 2 || us[i - 2].number == null)) {
+        cur = prev.str(VoiceUnitKind.currency);
+        at = i - 1;
+      }
+      var value = v;
+      if (cur == null && next != null && !loose) {
+        final w = next.text;
+        if (next.has(VoiceUnitKind.month) ||
+            (prev?.has(VoiceUnitKind.month) ?? false) ||
+            _countOf.contains(w) ||
+            _clock.contains(w) ||
+            (prev != null && _beforeCount.contains(prev.text))) {
+          continue;
+        }
+        // "2 coffees", "3 shirts for 120": a count, when another number is
+        // the price.
+        if (v <= 12 &&
+            next.has(VoiceUnitKind.thing) &&
+            us.any((u) => u.number != null && u != us[i])) {
+          continue;
+        }
+      }
+      // "45 dirhams 50 fils".
+      if (cur != null && end + 1 < us.length + 0) {
+        var k = end;
+        if (us[k].text == 'and' || us[k].text == 'و') k++;
+        if (k + 1 < us.length &&
+            us[k].number != null &&
+            us[k].number! < 100 &&
+            _fils.contains(us[k + 1].text)) {
+          value += us[k].number! / 100;
+          end = k + 2;
+        }
+      }
+      out.add((value: value, currency: cur, at: at, end: end));
+      i = math.max(i, end - 1);
+    }
+    return out;
+  }
+
+  static final _countOf = _words(
+    'percent people days day weeks week months years km kilometers '
+    'kilometres metres minutes hours times persons log logon din '
+    'hafte mahine saal baar minute ghante लोग लोगों दिन हफ्ते महीने '
+    'साल बार मिनट اشخاص ايام يوم اسابيع اسبوع شهور سنه سنين مرات مره '
+    'دقايق دقيقه ساعات kilo kilos kg litres of',
+  );
+  static const _clock = {'am', 'pm', 'oclock', 'baje', 'बजे'};
+  static const _beforeCount = {'last', 'past', 'next', 'pichle', 'الساعه'};
+  static const _fils = {
+    'fils',
+    'fills',
+    'phils',
+    'fil',
+    'paise',
+    'cents',
+    'فلس',
+    'पैसे',
+    'फिल्स', //
+  };
+
+  /// "50 no wait 60": the last one said is meant.
+  List<_Money> _settled(List<_Money> all) {
+    if (all.length < 2) return all;
+    final out = <_Money>[all.first];
+    for (final m in all.skip(1)) {
+      final from = units[out.last.end - 1].end, to = units[m.at].start;
+      final between = s.tokens.sublist(math.min(from, to), to);
+      final fixed = between.any(_oops.contains);
+      final bare = between.length <= 5;
+      if (fixed && bare) {
+        out.last = m.currency == null && out.last.currency != null
+            ? (
+                value: m.value,
+                currency: out.last.currency,
+                at: m.at,
+                end: m.end,
+              )
+            : m;
+      } else if (m.value == out.last.value && between.length <= 3) {
+        out.last = m.currency == null ? out.last : m;
+      } else {
+        out.add(m);
+      }
+    }
+    return out;
+  }
+
+  static final _oops = _words(
+    'no nope sorry wait actually mean correction rather nahi nahin '
+    'galat matlab balki नहीं नही गलत मतलब बल्कि सॉरी لا قصدي اقصد '
+    'اسف عفوا غلط اقصدي',
+  );
+
+  /// "fifteen or fifty": they do not know either.
+  bool _eitherAmount(List<_Money> m) {
+    if (m.length < 2) return false;
+    final from = units[m[0].end - 1].end, to = units[m[1].at].start;
+    return to - from <= 2 &&
+        s.tokens
+            .sublist(from, to)
+            .any(const {'or', 'ya', 'या', 'او', 'ولا', 'maybe'}.contains);
+  }
+
+  // ---- when ----
+
+  int? daysIn(List<VoiceUnit> us) {
+    final t = _today();
+    for (var i = 0; i < us.length; i++) {
+      final u = us[i];
+      final next = i + 1 < us.length ? us[i + 1] : null;
+      // "2 days ago", "do din pehle", "قبل يومين".
+      final n = u.number;
+      if (n != null && n < 60 && next != null) {
+        final unit = _dayUnits[next.text];
+        final last = i + 2 < us.length ? us[i + 2].text : '';
+        if (unit != null &&
+            (_ago.contains(last) || (i > 0 && us[i - 1].text == 'قبل'))) {
+          return (n * unit).round();
+        }
+      }
+      if ((u.text == 'قبل') && next != null) {
+        if (next.text == 'يومين') return 2;
+        if (next.text == 'اسبوع') return 7;
+        if (next.text == 'اسبوعين') return 14;
+      }
+      if (_dayUnits.containsKey(u.text) &&
+          next != null &&
+          _ago.contains(next.text) &&
+          i > 0 &&
+          const {'a', 'one', 'ek', 'एक'}.contains(us[i - 1].text)) {
+        return _dayUnits[u.text]!;
+      }
+      final d = u.can[VoiceUnitKind.day];
+      if (d is int) return d;
+      final w = u.can[VoiceUnitKind.weekday];
+      if (w is int) {
+        final back = (t.weekday - w) % 7;
+        return back == 0 ? 7 : back;
+      }
+      if (u.has(VoiceUnitKind.month)) {
+        final m = u.can[VoiceUnitKind.month]! as int;
+        num? day;
+        for (final j in [i - 1, i + 1, i - 2, i + 2]) {
+          if (j < 0 || j >= us.length) continue;
+          day = us[j].number ?? us[j].can[VoiceUnitKind.ordinal] as num?;
+          if (day != null) break;
+        }
+        if (day != null && day >= 1 && day <= 31) return _back(day.round(), m);
+      }
+      final o = u.can[VoiceUnitKind.ordinal];
+      if (o is int &&
+          i > 0 &&
+          (us[i - 1].text == 'the' || us[i - 1].text == 'on')) {
+        return _back(o, null);
+      }
+      if (u.str(VoiceUnitKind.period) == 'last_week' &&
+          us.every((x) => !x.has(VoiceUnitKind.weekday))) {
+        return 7;
+      }
+    }
+    return null;
+  }
+
+  int? _back(int day, int? month) {
+    final t = _today();
+    var d = DateTime.utc(t.year, month ?? t.month, day);
+    if (d.isAfter(t)) {
+      d = month == null
+          ? DateTime.utc(t.year, t.month - 1, day)
+          : DateTime.utc(t.year - 1, month, day);
+    }
+    return t.difference(d).inDays;
+  }
+
+  static final _dayUnits = {
+    for (final e in vxDayUnits.entries) voiceKey(e.key): e.value.toInt(),
+  };
+  static const _ago = {'ago', 'back', 'before', 'pehle', 'pahle', 'पहले'};
+
+  // ---- cards and accounts ----
+
+  static String _k(String t) => voiceKey(t);
+
+  bool _sameBank(String bank, String issuer) {
+    final a = _k(bank), b = _k(issuer);
+    if (a == b || a.contains(b) || b.contains(a)) return true;
+    final alias = vxBanks[bank];
+    return alias != null &&
+        alias
+            .split('|')
+            .any((w) => _k(w) == b || ' $b '.contains(' ${_k(w)} '));
+  }
+
+  /// The owned card the words mean, or every one that fits. [bare]: a bank
+  /// alone counts ("the Mashreq one").
+  ({String? id, List<String> fits, String? hint, int at}) cardIn(
+    List<VoiceUnit> us, {
+    bool bare = false,
+  }) {
+    final score = <String, int>{};
+    String? hint;
+    var at = -1;
+    final word = us.any((u) => u.has(VoiceUnitKind.cardWord));
+    for (var i = 0; i < us.length; i++) {
+      final u = us[i];
+      void hit(String id, int v) {
+        score[id] = (score[id] ?? 0) + v;
+        hint ??= u.text;
+        if (at < 0) at = i;
+      }
+
+      final four =
+          u.str(VoiceUnitKind.last4) ??
+          (bare && u.number != null ? '${u.number!.round()}' : null);
+      final bank = u.str(VoiceUnitKind.bank);
+      final name = u.str(VoiceUnitKind.cardName);
+      final own = u.str(VoiceUnitKind.card);
+      final near =
+          bare ||
+          word ||
+          (i > 0 && us[i - 1].has(VoiceUnitKind.bank)) ||
+          !u.has(VoiceUnitKind.shop);
+      for (final c in ctx.cards) {
+        if (four != null && four == c.last4) hit(c.id, 20);
+        if (own == c.id) hit(c.id, 12);
+        if (bank != null && _sameBank(bank, c.issuer)) hit(c.id, 5);
+        if (name != null && near) {
+          final n = _k(c.name);
+          if (n == _k(name) ||
+              (' $n '.contains(' ${_k(name)} ')) ||
+              n.startsWith('${u.text} ')) {
+            hit(c.id, 4);
+          }
+        }
+      }
+      // A bank that is said and not owned rules out the others.
+      if (bank != null &&
+          !ctx.cards.any((c) => _sameBank(bank, c.issuer)) &&
+          score.isEmpty) {
+        hint ??= u.text;
+      }
+    }
+    if (score.isEmpty) {
+      return (id: null, fits: const [], hint: word ? hint : null, at: at);
+    }
+    final top = score.values.reduce(math.max);
+    final fits = [
+      for (final e in score.entries)
+        if (e.value == top) e.key,
+    ];
+    return (
+      id: fits.length == 1 ? fits.first : null,
+      fits: fits,
+      hint: hint,
+      at: at,
+    );
+  }
+
+  /// Accounts said, in order, each with the marker that gives its side:
+  /// -1 out of it, 1 into it, 0 not said.
+  List<({String? id, int side, int at})> accountsIn(List<VoiceUnit> us) {
+    final out = <({String? id, int side, int at})>[];
+    for (var i = 0; i < us.length; i++) {
+      final u = us[i];
+      final bank = u.str(VoiceUnitKind.bank);
+      final kind = u.str(VoiceUnitKind.accountKind);
+      final cash = u.has(VoiceUnitKind.cash) || _atm.contains(u.text);
+      String? id = u.str(VoiceUnitKind.account);
+      var end = i + 1, start = i;
+      if (id == null && (bank != null || kind != null)) {
+        var b = bank, k = kind;
+        while (end < us.length &&
+            end - i < 5 &&
+            (us[end].has(VoiceUnitKind.accountKind) ||
+                us[end].has(VoiceUnitKind.accountWord) ||
+                (b == null && us[end].has(VoiceUnitKind.bank)) ||
+                const {
+                      'my',
+                      'the',
+                      'wale',
+                      'wala',
+                      'ke',
+                      'के',
+                      'वाले',
+                    }.contains(us[end].text) &&
+                    end + 1 < us.length &&
+                    (us[end + 1].has(VoiceUnitKind.accountWord) ||
+                        us[end + 1].has(VoiceUnitKind.accountKind)))) {
+          b ??= us[end].str(VoiceUnitKind.bank);
+          k ??= us[end].str(VoiceUnitKind.accountKind);
+          end++;
+        }
+        final fits = [
+          for (final a in ctx.accounts)
+            if ((b == null || _accountBank(b, a.name)) &&
+                (k == null || _k(a.name).contains(k)))
+              a.id,
+        ];
+        final byBank = b == null
+            ? const <String>[]
+            : [
+                for (final a in ctx.accounts)
+                  if (_accountBank(b, a.name)) a.id,
+              ];
+        id = fits.length == 1
+            ? fits.first
+            : fits.isEmpty && byBank.length == 1
+            ? byBank.first
+            : null;
+        if (id == null && fits.isEmpty && byBank.isEmpty) continue;
+      } else if (id == null && cash) {
+        for (final a in ctx.accounts) {
+          if (_k(a.name) == 'cash') id = a.id;
+        }
+        if (id == null) continue;
+      } else if (id == null) {
+        continue;
+      }
+      while (start > 0 &&
+          (us[start - 1].has(VoiceUnitKind.accountWord) ||
+              const {'my', 'the', 'في', 'a'}.contains(us[start - 1].text))) {
+        // "من حسابي في أبوظبي التجاري": the marker stands before "my account".
+        if (us[start - 1].text == 'في' &&
+            !(start > 1 && us[start - 2].has(VoiceUnitKind.accountWord))) {
+          break;
+        }
+        start--;
+      }
+      final before = start > 0 ? us[start - 1].text : '';
+      final after = end < us.length ? us[end].text : '';
+      var side = 0;
+      if (s.after && _outAfter.contains(after)) {
+        side = -1;
+      } else if (s.after && _intoAfter.contains(after)) {
+        side = 1;
+      } else if (_outBefore.contains(before)) {
+        side = -1;
+      } else if (_intoBefore.contains(before) ||
+          (s.arabic && us[i].text.startsWith('ل') && before != 'من')) {
+        side = 1;
+      }
+      if (cash && _atm.contains(u.text)) side = side == 0 ? -1 : side;
+      out.add((id: id, side: side, at: i));
+      i = end - 1;
+    }
+    return out;
+  }
+
+  bool _accountBank(String bank, String name) {
+    final n = ' ${_k(name)} ';
+    return n.contains(' ${_k(bank)} ') ||
+        (vxBanks[bank]?.split('|').any((w) => n.contains(' ${_k(w)} ')) ??
+            false);
+  }
+
+  static const _atm = {'atm', 'الصراف', 'एटीएम', 'صراف'};
+  static const _outBefore = {'from', 'of', 'من', 'mula', 'galing'};
+  static const _intoBefore = {
+    'to',
+    'into',
+    'in',
+    'towards',
+    'toward',
+    'الى',
+    'الي',
+    'ل',
+    'لحساب',
+    'في', //
+    'علا', 'onto', 'sa',
+  };
+  static const _outAfter = {'se', 'से', 'say', 'ninnu'};
+  static const _intoAfter = {
+    'mein', 'me', 'main', 'ko', 'pe', 'par', 'में', 'को', 'पर', 'पे', //
+    'ilekku',
+  };
+
+  // ---- people ----
+
+  /// Known people, and names after "with". [answer]: the words are only a
+  /// name.
+  List<String> people(List<VoiceUnit> us, {bool answer = false}) {
+    final out = <String>[];
+    void add(String n) {
+      if (!out.contains(n)) out.add(n);
+    }
+
+    for (final u in us) {
+      final p = u.str(VoiceUnitKind.person);
+      if (p != null) add(p);
+    }
+    // Somebody not in Splits yet: "with Vikram", "Vikram ke saath".
+    for (var i = 0; i < us.length; i++) {
+      final marked =
+          !s.after && i > 0 && _withBefore.contains(us[i - 1].text) ||
+          s.after &&
+              i + 2 < us.length &&
+              const {'ke', 'के'}.contains(us[i + 1].text) &&
+              const {'saath', 'sath', 'साथ'}.contains(us[i + 2].text);
+      if (!marked && !answer) continue;
+      final (n, _) = _nameAt(us, i, back: s.after && !answer);
+      if (n != null) add(n);
+    }
+    return out;
+  }
+
+  static const _withBefore = {'with', 'between', 'مع', 'بين'};
+
+  /// A name that nobody told us about, or a relation ("my brother").
+  (String?, int) _nameAt(List<VoiceUnit> us, int i, {bool back = false}) {
+    bool ok(VoiceUnit u) =>
+        u.kind == VoiceUnitKind.word &&
+        !_stop.contains(u.text) &&
+        !_pronoun.contains(u.text) &&
+        u.text.length > 1;
+    final u = us[i];
+    if (_relation.contains(u.text)) {
+      final mine =
+          i > 0 &&
+          const {'my', 'mere', 'mera', 'मेरे', 'मेरी'}.contains(us[i - 1].text);
+      return (
+        mine || !back
+            ? (mine ? '${us[i - 1].text} ${u.text}' : u.text)
+            : u.text,
+        i + 1,
+      );
+    }
+    if (const {'my'}.contains(u.text) &&
+        i + 1 < us.length &&
+        _relation.contains(us[i + 1].text)) {
+      return ('my ${us[i + 1].text}', i + 2);
+    }
+    if (!ok(u)) return (null, i);
+    return (_show(u.text), i + 1);
+  }
+
+  static final _relation = _words(
+    'brother sister mom mum dad mother father wife husband cousin uncle '
+    'aunt roommate flatmate colleague boss neighbour bhai behen '
+    'papa mummy भाई बहन पापा मम्मी पत्नी पति रूममेट اخوي اختي ابوي '
+    'امي زوجتي زوجي',
+  );
+  static final _pronoun = _words(
+    'him her them they he she friend friends guys someone everyone my '
+    'the uske unke uss un usse unko usne dost doston उसके उनके उन '
+    'उस दोस्त दोस्तों وياهم معاه معاها وياه معهم صديقي رفيجي',
+  );
+
+  // ---- places and categories ----
+
+  String _show(String t) => t.codeUnitAt(0) < 128
+      ? t
+            .split(' ')
+            .map(
+              (w) => w.isEmpty
+                  ? w
+                  : w.length <= 3 && !RegExp('[aeiouy]').hasMatch(w)
+                  ? w.toUpperCase()
+                  : '${w[0].toUpperCase()}${w.substring(1)}',
+            )
+            .join(' ')
+      : _asSaid(t);
+
+  /// Hindi and Arabic letters as they were said, before they were evened out.
+  String _asSaid(String t) {
+    final words = t.split(' ');
+    final all = s.text
+        .split(RegExp(r'[\s,.،؟?!؛]+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final keys = [for (final w in all) voiceKey(w)];
+    for (var i = 0; i + words.length <= keys.length; i++) {
+      if (keys.sublist(i, i + words.length).join(' ') == t) {
+        return all.sublist(i, i + words.length).join(' ');
+      }
+    }
+    return t;
+  }
+
+  /// The shop: a known one, else the words where a shop's name goes.
+  String? placeIn(List<VoiceUnit> us, {bool answer = false}) {
+    VoiceUnit? shop;
+    for (var i = 0; i < us.length; i++) {
+      final u = us[i];
+      if (!u.has(VoiceUnitKind.shop)) continue;
+      if (_asCard(us, i)) continue;
+      if (u.kind == VoiceUnitKind.maybeShop && !answer && !_placed(us, i)) {
+        continue;
+      }
+      if (u.has(VoiceUnitKind.person) && !_placed(us, i)) continue;
+      shop ??= u;
+      if (_placed(us, i)) {
+        shop = u;
+        break;
+      }
+    }
+    if (shop != null) return shop.str(VoiceUnitKind.shop);
+    // Unknown names: after "at", before "mein", after "في"; else what is left.
+    String? run(int from, int step) {
+      final w = <VoiceUnit>[];
+      for (var i = from; i >= 0 && i < us.length && w.length < 4; i += step) {
+        final u = us[i];
+        final name =
+            (u.kind == VoiceUnitKind.word ||
+                u.kind == VoiceUnitKind.maybeShop ||
+                (w.isNotEmpty || step > 0) &&
+                    const {
+                      VoiceUnitKind.thing,
+                      VoiceUnitKind.categoryName,
+                      VoiceUnitKind.screen,
+                    }.contains(u.kind)) &&
+            (!_stop.contains(u.text) ||
+                w.isNotEmpty && const {'and', 'the', 'of'}.contains(u.text)) &&
+            !_relation.contains(u.text);
+        if (!name) break;
+        w.add(u);
+      }
+      while (w.isNotEmpty && _stop.contains(w.last.text)) {
+        w.removeLast();
+      }
+      if (w.isEmpty ||
+          w.every(
+            (u) =>
+                u.has(VoiceUnitKind.thing) ||
+                u.has(VoiceUnitKind.categoryName) ||
+                u.has(VoiceUnitKind.screen),
+          )) {
+        return null;
+      }
+      return (step < 0 ? w.reversed : w).map((u) => u.text).join(' ');
+    }
+
+    for (var i = 0; i < us.length; i++) {
+      final t = us[i].text;
+      final r = s.after
+          ? (_shopAfter.contains(t) ? run(i - 1, -1) : null)
+          : (_shopBefore.contains(t) ? run(i + 1, 1) : null);
+      if (r != null && r.length > 1) return _known(r);
+    }
+    if (answer) {
+      final r = us
+          .where((u) => !_stop.contains(u.text) && u.number == null)
+          .map((u) => u.text)
+          .join(' ');
+      if (r.isNotEmpty) return _known(r);
+    }
+    return null;
+  }
+
+  static final _shopBefore = {'at', 'from', 'في', 'من', 'عند', 'to', '@', 'sa'};
+  static final _shopAfter = {
+    'mein', 'me', 'main', 'pe', 'par', 'se', 'ko', 'में', 'पर', 'पे', 'से', //
+    'को',
+  };
+
+  /// The marker that makes a word a place stands beside it.
+  bool _placed(List<VoiceUnit> us, int i) => s.after
+      ? i + 1 < us.length && _shopAfter.contains(us[i + 1].text)
+      : i > 0 && _shopBefore.contains(us[i - 1].text) ||
+            i > 1 &&
+                us[i - 1].text == 'the' &&
+                _shopBefore.contains(us[i - 2].text) ||
+            s.arabic && us[i].text.startsWith('ب');
+
+  /// "noon" in "my noon card" is the card.
+  bool _asCard(List<VoiceUnit> us, int i) {
+    if (!us[i].has(VoiceUnitKind.cardName)) return false;
+    final next = i + 1 < us.length ? us[i + 1] : null;
+    final prev = i > 0 ? us[i - 1] : null;
+    bool card(VoiceUnit? u) =>
+        u != null &&
+        (u.has(VoiceUnitKind.cardWord) || u.has(VoiceUnitKind.bank));
+    return card(next) && !(prev != null && _shopBefore.contains(prev.text)) ||
+        card(prev) ||
+        next != null &&
+            const {'wale', 'wala', 'वाले', 'वाला'}.contains(next.text) &&
+            i + 2 < us.length &&
+            card(us[i + 2]);
+  }
+
+  String _known(String r) {
+    for (final m in ctx.merchants) {
+      if (voiceKey(m) == voiceKey(r)) return m;
+    }
+    return matchEntry(r.toUpperCase(), Direction.debit)?.name ?? _show(r);
+  }
+
+  String? categoryOf(String shop) =>
+      ctx.rememberedCategory?.call(shop) ??
+      voiceShopCategory[shop] ??
+      matchEntry(shop.toUpperCase(), Direction.debit)?.category;
+
+  String? _thing(List<VoiceUnit> us) {
+    for (final u in us) {
+      final c = u.str(VoiceUnitKind.thing) ?? u.str(VoiceUnitKind.categoryName);
+      if (c != null && !u.has(VoiceUnitKind.shop)) return c;
+    }
+    return null;
+  }
+
+  // ---- payments ----
+
+  VoiceCommand _expense(double p) {
+    final all = _settled(moneyIn(units));
+    final days = daysIn(units);
+    final split =
+        s.cue('split') || s.cue('owe') && s.of(VoiceUnitKind.person).isNotEmpty;
+    final names = people(units);
+    final parts = split || names.isNotEmpty ? null : _parts(all);
+    if (parts != null) {
+      return VoiceCommand(
+        intent: VoiceIntent.log,
+        transcript: s.text,
+        confidence: p,
+        drafts: [
+          for (final (us, m) in parts)
+            _payment(us, m, daysIn(us) ?? days ?? 0, const []),
+        ],
+      );
+    }
+    final unsure = _eitherAmount(all);
+    final m = unsure ? null : _price(all);
+    final d = _payment(units, m, days ?? 0, names, amounts: all, split: split);
+    VoiceAsk? ask;
+    if (m == null) {
+      ask = VoiceAsk.amount;
+    } else if (split && d.splitWith.isEmpty && _someone()) {
+      ask = VoiceAsk.person;
+    }
+    return VoiceCommand(
+      intent: VoiceIntent.log,
+      transcript: s.text,
+      confidence: p,
+      ask: ask,
+      options: [
+        if (unsure)
+          for (final x in all.take(2)) _num(x.value),
+      ],
+      drafts: [d],
+    );
+  }
+
+  /// "Split it with them": somebody, but not who.
+  bool _someone() =>
+      s.any(_pronoun.where((w) => w != 'my' && w != 'the')) ||
+      s.cue('with') ||
+      s.tokens.any((t) => t.startsWith('ويا') || t.startsWith('معا'));
+
+  static String _num(double v) =>
+      v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
+
+  /// The one amount of a single payment: with a currency, else the first.
+  _Money? _price(List<_Money> all) {
+    if (all.isEmpty) return null;
+    final said = all.where((m) => m.currency != null);
+    if (said.isEmpty) {
+      return all.length > 1 && s.cue('total')
+          ? all.reduce((a, b) => a.value >= b.value ? a : b)
+          : all.first;
+    }
+    return said.first;
+  }
+
+  /// "50 at Carrefour and 30 at VOX": the units of each payment, or null when
+  /// it is one.
+  List<(List<VoiceUnit>, _Money)>? _parts(List<_Money> all) {
+    if (all.length < 2) return null;
+    bool what(VoiceUnit u) =>
+        u.has(VoiceUnitKind.shop) ||
+        u.has(VoiceUnitKind.thing) ||
+        u.has(VoiceUnitKind.categoryName);
+    final first = units.indexWhere(what);
+    final amountFirst = first < 0 || all.first.at < first;
+    final cuts = <int>[0];
+    for (var i = 1; i < all.length; i++) {
+      final lo = all[i - 1].end, hi = all[i].at;
+      var cut = -1;
+      for (var j = lo; j < hi; j++) {
+        if (units[j].text != 'at' && _joinWords.contains(units[j].text)) {
+          cut = j;
+        }
+      }
+      if (cut < 0) cut = amountFirst ? hi : lo;
+      cuts.add(cut);
+    }
+    cuts.add(units.length);
+    final out = <(List<VoiceUnit>, _Money)>[];
+    for (var i = 0; i < all.length; i++) {
+      final us = units.sublist(cuts[i], cuts[i + 1]);
+      if (us.isEmpty) return null;
+      final place = placeIn(us) != null;
+      if (!place && !us.any(what)) return null;
+      out.add((us, all[i]));
+    }
+    // One currency said once is meant for all.
+    final cur = {for (final m in all) ?m.currency};
+    return [
+      for (final (us, m) in out)
+        (
+          us,
+          m.currency != null || cur.length != 1
+              ? m
+              : (value: m.value, currency: cur.first, at: m.at, end: m.end),
+        ),
+    ];
+  }
+
+  VoiceDraft _payment(
+    List<VoiceUnit> us,
+    _Money? m,
+    int days,
+    List<String> names, {
+    List<_Money> amounts = const [],
+    bool split = false,
+  }) {
+    final whole = us.length == units.length;
+    // English keeps the payment rules it was tuned on, for the name of the
+    // shop, the note and the split.
+    final old = s.english
+        ? parseVoiceEntry(
+            whole ? s.text : us.map((u) => u.text).join(' '),
+            knownPeople: ctx.people,
+            knownMerchants: ctx.merchants,
+            knownCards: ctx.cards,
+            rememberedCategory: ctx.rememberedCategory,
+            homeCurrency: ctx.homeCurrency,
+            spoken: true,
+          )
+        : null;
+    final shop = placeIn(us);
+    final merchant = shop ?? _oldShop(old, us);
+    final thing = _thing(us);
+    final cat =
+        thing ??
+        (merchant == null ? null : categoryOf(merchant)) ??
+        (old != null && !old.income ? old.categoryId : null);
+    final card = cardIn(us);
+    final carded = _paidWithCard(us, card.at);
+    final who = names.isNotEmpty
+        ? names
+        : [
+            for (final n in old?.splitWith ?? const <String>[])
+              if (split && !_stop.contains(voiceKey(n))) n,
+          ];
+    final payer = _payer(us, who);
+    final shares = <String, double>{};
+    if (split && who.length == 1 && amounts.length > 1 && m != null) {
+      // "Deepak owes 30 of it".
+      final part = amounts.where((x) => x != m && x.value < m.value);
+      if (part.length == 1 && payer == null)
+        shares[who.first] = part.single.value;
+    } else if (old != null && old.shares.isNotEmpty && old.amount == m?.value) {
+      shares.addAll(old.shares);
+    }
+    return VoiceDraft(
+      transcript: s.text,
+      amount: m?.value,
+      currency: m?.currency ?? ctx.homeCurrency,
+      homeCurrency: ctx.homeCurrency,
+      merchant: merchant,
+      categoryId: cat,
+      categoryFromWords: thing != null,
+      daysAgo: days,
+      splitWith: who,
+      paidBy: payer,
+      cardHint: carded ? card.hint : null,
+      cardId: carded ? card.id : null,
+      cardCandidates: carded && card.id == null ? card.fits : const [],
+      paidCash: us.any((u) => u.has(VoiceUnitKind.cash)),
+      shares: shares,
+      note: old?.note,
+      newPeople: [
+        for (final n in who)
+          if (!ctx.people.contains(n)) n,
+      ],
+    );
+  }
+
+  String? _oldShop(VoiceDraft? old, List<VoiceUnit> us) {
+    final m = old?.merchant;
+    if (m == null || old!.income) return null;
+    final k = voiceTokens(m);
+    // Only a real name: not the thing bought, a verb, a bank or a person.
+    if (k.isEmpty || k.every(_stop.contains)) return null;
+    final u = {for (final x in us) x.text: x};
+    if (k.every((w) {
+      final x = u[w];
+      return _stop.contains(w) ||
+          x != null &&
+              x.kind != VoiceUnitKind.word &&
+              x.kind != VoiceUnitKind.shop &&
+              x.kind != VoiceUnitKind.maybeShop;
+    })) {
+      return null;
+    }
+    final whole = u[k.join(' ')];
+    if (whole != null &&
+        whole.kind != VoiceUnitKind.word &&
+        !whole.has(VoiceUnitKind.shop)) {
+      return null;
+    }
+    // Without "at" or "from" only a name the dictionary knows.
+    if (matchEntry(m.toUpperCase()) == null &&
+        !ctx.merchants.contains(m) &&
+        (k.length > 3 || k.any(_stop.contains))) {
+      return null;
+    }
+    return m;
+  }
+
+  /// A bank said as the way it was paid, not as the shop.
+  bool _paidWithCard(List<VoiceUnit> us, int at) {
+    if (at < 0) return false;
+    if (us.any(
+      (u) => u.has(VoiceUnitKind.cardWord) || u.has(VoiceUnitKind.last4),
+    )) {
+      return true;
+    }
+    final before = at > 0 ? us[at - 1].text : '';
+    final before2 = at > 1 ? us[at - 2].text : '';
+    const by = {'on', 'with', 'using', 'via', 'by', 'from', 'من', 'ب', 'علا'};
+    var end = at + 1;
+    while (end < us.length && us[end].has(VoiceUnitKind.cardName)) {
+      end++;
+    }
+    final after = end < us.length ? us[end].text : '';
+    return by.contains(before) ||
+        by.contains(before2) && const {'my', 'the'}.contains(before) ||
+        s.after && const {'se', 'से', 'pe', 'पे', 'say'}.contains(after) ||
+        s.arabic && us[at].text.startsWith('ب') ||
+        us[at].has(VoiceUnitKind.card);
+  }
+
+  /// Who paid, when it was one of [who] and not me.
+  String? _payer(List<VoiceUnit> us, List<String> who) {
+    for (var i = 0; i < us.length; i++) {
+      final n = us[i].str(VoiceUnitKind.person);
+      if (n == null || !who.contains(n)) continue;
+      final next = i + 1 < us.length ? us[i + 1].text : '';
+      final next2 = i + 2 < us.length ? us[i + 2].text : '';
+      if (const {
+            'paid', 'covered', 'ne', 'ने', 'دفع', 'دفعت', 'دافع', 'حاسب', //
+            'حاسبت', 'nay', 'treated',
+          }.contains(next) ||
+          next == 'picked' && next2 == 'up' ||
+          i > 1 && us[i - 1].text == 'by' && us[i - 2].text == 'paid' ||
+          s.arabic && i > 0 && us[i - 1].text == 'دفع') {
+        return n;
+      }
+    }
+    return null;
+  }
+
+  static const _sources = <String, String>{
+    'refund': 'refund|refunded|return|reversal|wapas|रिफंड|रिफ़ंड|वापस|استرداد|استرجاع|رجعلي|رجعوا|رجعولي|ردولي|ريفند|رجع|استرجعت|استرديت',
+    'cashback': 'cashback|cash back|कैशबैक|कैश बैक|كاش باك|كاشباك',
+    'bonus': 'bonus|incentive|बोनस|بونص|بونس|مكافاه',
+    'dividend': 'dividend|dividends|डिविडेंड|ارباح',
+    'interest': 'interest|byaaj|ब्याज|फायदा|فايده|فوائد',
+    'freelance': 'freelance|freelancing|client|gig|project|consulting|side|फ्रीलांस|क्लाइंट|प्रोजेक्ट|العميل|عميل|زبون|الزبون|فريلانس|مشروع|حر|tutoring|tuition|commission|عموله',
+    'gift': 'gift|gifted|birthday|eidi|shagun|pocket|dad|mom|uncle|aunt|grandma|papa|mummy|mama|nani|dadi|chacha|गिफ्ट|ईदी|शगुन|पापा|मम्मी|नानी|दादी|चाचा|मामा|हदيه|هديه|عيديه|ابوي|امي|جدي|جدتي|عمي|خالي',
+    'rent': 'rent|tenant|rental|kiraya|kirayedar|किराया|किरायेदार|ايجار|الايجار|المستاجر|مستاجر',
+    'sale': 'sold|selling|sale|becha|bech|bechi|bechke|बेचा|बेच|बेची|बेचके|بعت|بيع|بعته|بعتها',
+    'salary': 'salary|paycheck|pay|payday|wages|paid|stipend|tankhwah|tankha|pagaar|सैलरी|सेलरी|तनख्वाह|पगार|वेतन|راتب|الراتب|راتبي|معاش|المعاش|معاشي|sweldo|sahod|shambalam|celery',
+  };
+  static final _sourceKeys = {
+    for (final e in _sources.entries)
+      e.key: [for (final w in e.value.split('|')) voiceKey(w)],
+  };
+
+  VoiceCommand _income(double p) {
+    final all = _settled(moneyIn(units));
+    final m = _eitherAmount(all) ? null : _price(all);
+    final said = ' ${s.tokens.join(' ')} ';
+    String? source;
+    // The salary words are the weakest ("got paid by a client"): last.
+    for (final e in _sourceKeys.entries) {
+      if (e.value.any((w) => said.contains(' $w '))) {
+        source = e.key;
+        break;
+      }
+    }
+    final shop = placeIn(units);
+    final known = shop != null && voiceShopCategory.containsKey(shop);
+    if (source == null && known) source = 'refund';
+    final salary = source == 'salary' || source == 'bonus';
+    final d = VoiceDraft(
+      transcript: s.text,
+      amount: m?.value,
+      currency: m?.currency ?? ctx.homeCurrency,
+      homeCurrency: ctx.homeCurrency,
+      merchant: known ? shop : _show(source ?? 'income'),
+      categoryId: salary ? 'salary' : 'other_income',
+      categoryFromWords: source != null,
+      income: true,
+      daysAgo: daysIn(units) ?? 0,
+      note: known && source != null ? source : null,
+    );
+    return VoiceCommand(
+      intent: VoiceIntent.log,
+      transcript: s.text,
+      confidence: p,
+      ask: m == null ? VoiceAsk.amount : null,
+      drafts: [d],
+    );
+  }
+
+  // ---- people and accounts ----
+
+  VoiceCommand _settle(double p, {required bool incoming}) {
+    final m = _price(_settled(moneyIn(units)));
+    var who = people(units);
+    if (who.isEmpty) {
+      for (var i = 0; i < units.length && who.isEmpty; i++) {
+        final next = i + 1 < units.length ? units[i + 1] : null;
+        final prev = i > 0 ? units[i - 1].text : '';
+        final slot = s.after
+            ? next != null &&
+                  const {
+                    'ne',
+                    'ko',
+                    'se',
+                    'ka',
+                    'ने',
+                    'को',
+                    'से',
+                    'का',
+                  }.contains(next.text)
+            : i == 0 ||
+                  const {
+                    'paid',
+                    'from',
+                    'to',
+                    'من',
+                    'ل',
+                    'with',
+                    'gave',
+                    'sent',
+                  }.contains(prev) ||
+                  _relation.contains(units[i].text) ||
+                  next != null && _paidMe.contains(next.text);
+        if (!slot) continue;
+        final (n, _) = _nameAt(units, i);
+        if (n != null) who = [n];
+      }
+    }
+    return VoiceCommand(
+      intent: VoiceIntent.settle,
+      transcript: s.text,
+      confidence: p,
+      ask: who.isEmpty ? VoiceAsk.person : null,
+      amount: m?.value,
+      currency: m?.currency ?? (m == null ? null : ctx.homeCurrency),
+      person: who.firstOrNull,
+      incoming: incoming,
+    );
+  }
+
+  static const _paidMe = {'paid', 'sent', 'gave', 'returned', 'transferred'};
+
+  VoiceCommand _transfer(double p) {
+    final m = _price(_settled(moneyIn(units)));
+    final l = accountsIn(units);
+    String? from, to;
+    for (final a in l) {
+      if (a.side < 0) from ??= a.id;
+      if (a.side > 0 && a.id != from) to ??= a.id;
+    }
+    for (final a in l) {
+      if (a.side != 0 || a.id == from || a.id == to) continue;
+      if (from == null && (l.length > 1 && to != null || l.length > 1)) {
+        from = a.id;
+      } else {
+        to ??= a.id;
+      }
+    }
+    // Out of a machine or "took out": it is cash now.
+    final cash = ctx.accounts
+        .where((a) => voiceKey(a.name) == 'cash')
+        .firstOrNull
+        ?.id;
+    final out =
+        s.any(_atm) ||
+        s.any(_withdrew) ||
+        s.tokens.contains('took') && s.of(VoiceUnitKind.cash).isNotEmpty;
+    if (out && cash != null) {
+      if (from == cash) from = null;
+      to = cash;
+      for (final a in l) {
+        if (a.id != cash) from ??= a.id;
+      }
+    }
+    final ask = m == null
+        ? VoiceAsk.amount
+        : from == null && to == null
+        ? VoiceAsk.account
+        : null;
+    return VoiceCommand(
+      intent: VoiceIntent.transfer,
+      transcript: s.text,
+      confidence: p,
+      ask: ask,
+      options: ask == VoiceAsk.account
+          ? [for (final a in ctx.accounts) a.id]
+          : const [],
+      amount: m?.value,
+      currency: m?.currency ?? ctx.homeCurrency,
+      fromAccountId: from,
+      toAccountId: to,
+    );
+  }
+
+  static final _withdrew = _words(
+    'withdrew withdraw withdrawn withdrawal nikaale nikale nikala nikaal निकाले निकाला सحبت سحبت',
+  );
+
+  VoiceCommand _bill(double p) {
+    final m = _price(_settled(moneyIn(units)));
+    // The card stands by "bill" or "card"; the account by "from".
+    final froms = accountsIn(units).where((a) => a.side < 0).toList();
+    var us = units;
+    String? from;
+    if (froms.isNotEmpty) {
+      final rest = [
+        for (final (i, u) in units.indexed)
+          if (!froms.any((a) => i >= a.at && i <= a.at)) u,
+      ];
+      final c = cardIn(rest, bare: true);
+      if (c.fits.isNotEmpty) {
+        us = rest;
+        from = froms.first.id;
+      }
+    }
+    final c = cardIn(us, bare: true);
+    final id = c.id ?? (ctx.cards.length == 1 ? ctx.cards.single.id : null);
+    final full = m == null && s.cue('full');
+    return VoiceCommand(
+      intent: VoiceIntent.payCardBill,
+      transcript: s.text,
+      confidence: p,
+      ask: id == null ? VoiceAsk.card : null,
+      options: id == null
+          ? (c.fits.isEmpty ? [for (final x in ctx.cards) x.id] : c.fits)
+          : const [],
+      amount: m?.value,
+      currency: m?.currency ?? ctx.homeCurrency,
+      cardId: id,
+      fullBill: full,
+      fromAccountId: from,
+    );
+  }
+
+  // ---- the last payment ----
+
+  VoiceCommand _split(double p) {
+    final who = people(units);
+    final m = moneyIn(units);
+    return VoiceCommand(
+      intent: VoiceIntent.splitLast,
+      transcript: s.text,
+      confidence: p,
+      ask: !ctx.hasLast
+          ? VoiceAsk.target
+          : who.isEmpty
+          ? VoiceAsk.person
+          : null,
+      people: who,
+      shares: who.length == 1 && m.length == 1
+          ? {who.first: m.first.value}
+          : const {},
+    );
+  }
+
+  VoiceCommand _delete(double p) => VoiceCommand(
+    intent: VoiceIntent.deleteLast,
+    transcript: s.text,
+    confidence: p,
+    ask: ctx.hasLast ? null : VoiceAsk.target,
+  );
+
+  static final _negate = _words('not مو مش مب موب مهو وليس ليس instead_of بدل');
+  static const _negateAfter = {'nahi', 'nahin', 'नहीं', 'नही', 'nhi', 'alla'};
+
+  /// Of the units that [test] picks, the one that is meant: "58 not 85",
+  /// "85 nahi 58", "مو 85، 58"; the last when none is ruled out.
+  int? _meant(bool Function(VoiceUnit) test) {
+    final at = [
+      for (final (i, u) in units.indexed)
+        if (test(u)) i,
+    ];
+    if (at.isEmpty) return null;
+    if (at.length == 1) {
+      // "not Carrefour": only what it is not.
+      return s.after || !_isNegated(at.first) ? at.first : null;
+    }
+    final kept = [
+      for (final (k, i) in at.indexed)
+        if (!(s.after
+            ? _ruledOutAfter(i, k + 1 < at.length ? at[k + 1] : units.length)
+            : _isNegated(i)))
+          i,
+    ];
+    if (kept.isEmpty) return at.last;
+    // "58 tha 85 nahi", "it was 58 instead of 85".
+    return kept.last;
+  }
+
+  bool _isNegated(int i) {
+    for (var j = i - 1; j >= 0 && j >= i - 3; j--) {
+      final t = units[j].text;
+      if (_negate.contains(t)) return true;
+      if (t == 'of' && j > 0 && units[j - 1].text == 'instead') return true;
+      if (units[j].kind != VoiceUnitKind.word &&
+          units[j].kind != VoiceUnitKind.currency) {
+        break;
+      }
+      if (!const {'the', 'my', 'at', 'in', 'from', 'في', 'من'}.contains(t) &&
+          units[j].kind == VoiceUnitKind.word) {
+        break;
+      }
+    }
+    return false;
+  }
+
+  bool _ruledOutAfter(int i, int next) {
+    for (var j = i + 1; j < next && j <= i + 4; j++) {
+      if (_negateAfter.contains(units[j].text)) return true;
+    }
+    return false;
+  }
+
+  VoiceCommand _correct(double p) {
+    double? amount;
+    String? currency, merchant, category, cardId;
+    int? days;
+    final a = _meant((u) => u.number != null);
+    final when = daysIn(units);
+    if (a != null) {
+      final m = moneyIn(units, loose: true);
+      for (final x in m) {
+        if (a >= x.at && a < x.end) {
+          amount = x.value;
+          currency = x.currency;
+        }
+      }
+      // "It was two days ago", "on 12 December".
+      final near = a + 1 < units.length ? units[a + 1] : null;
+      if (when != null &&
+          currency == null &&
+          near != null &&
+          (_dayUnits.containsKey(near.text) ||
+              near.has(VoiceUnitKind.month) ||
+              (a > 0 && units[a - 1].has(VoiceUnitKind.month)))) {
+        amount = null;
+      }
+    } else {
+      final c = _meant((u) => u.kind == VoiceUnitKind.currency);
+      if (c != null) currency = units[c].str(VoiceUnitKind.currency);
+    }
+    final card = _meant(
+      (u) =>
+          u.has(VoiceUnitKind.bank) ||
+          u.has(VoiceUnitKind.last4) ||
+          u.has(VoiceUnitKind.card) ||
+          u.kind == VoiceUnitKind.cardName,
+    );
+    if (card != null) {
+      final from = math.max(0, card - 2);
+      cardId = cardIn(
+        units.sublist(from, math.min(units.length, card + 3)),
+        bare: true,
+      ).id;
+      cardId ??= cardIn([units[card]], bare: true).id;
+      if (amount != null &&
+          amount == amount.roundToDouble() &&
+          ctx.cards.any((c) => c.last4 == '${amount!.round()}')) {
+        amount = null;
+      }
+    }
+    final shop = _meant(
+      (u) =>
+          u.has(VoiceUnitKind.shop) &&
+          !_asCard(units, units.indexOf(u)) &&
+          !(cardId != null && u.has(VoiceUnitKind.cardName)),
+    );
+    if (shop != null) merchant = units[shop].str(VoiceUnitKind.shop);
+    final cat = _meant(
+      (u) =>
+          (u.has(VoiceUnitKind.thing) || u.has(VoiceUnitKind.categoryName)) &&
+          !u.has(VoiceUnitKind.shop),
+    );
+    if (cat != null) {
+      category =
+          units[cat].str(VoiceUnitKind.categoryName) ??
+          units[cat].str(VoiceUnitKind.thing);
+    }
+    if (merchant == null &&
+        category == null &&
+        cardId == null &&
+        amount == null &&
+        when == null) {
+      merchant = placeIn(units);
+    }
+    final day = _meant(
+      (u) =>
+          u.has(VoiceUnitKind.day) ||
+          u.has(VoiceUnitKind.weekday) ||
+          u.has(VoiceUnitKind.month) ||
+          _dayUnits.containsKey(u.text),
+    );
+    if (day != null) {
+      days =
+          units[day].has(VoiceUnitKind.day) ||
+              units[day].has(VoiceUnitKind.weekday)
+          ? daysIn([units[day]])
+          : when;
+    }
+    // The day a shop or an amount was at is not itself a correction when it
+    // is only "today".
+    if (days == 0 && (amount != null || merchant != null)) days = null;
+    final fix = VoiceCorrection(
+      amount: amount,
+      currency: currency,
+      merchant: merchant,
+      categoryId: category,
+      daysAgo: days,
+      cardId: cardId,
+    );
+    final onlyAmount = s.any(_amountWords);
+    return VoiceCommand(
+      intent: VoiceIntent.correctLast,
+      transcript: s.text,
+      confidence: p,
+      ask: !ctx.hasLast
+          ? VoiceAsk.target
+          : fix.isEmpty
+          ? (onlyAmount ? VoiceAsk.amount : VoiceAsk.target)
+          : null,
+      correction: fix,
+    );
+  }
+
+  static final _amountWords = _words(
+    'amount price total number rakam amount paisa अमाउंट रकम المبلغ السعر الرقم',
+  );
+
+  // ---- questions, screens, settings ----
+
+  VoiceCommand _ask(double p) {
+    String? period, merchant, category;
+    for (final u in units) {
+      final x = u.str(VoiceUnitKind.period);
+      if (x != null) period ??= x;
+    }
+    if (period == null) {
+      for (final u in units) {
+        if (u.has(VoiceUnitKind.month)) {
+          final n = u.can[VoiceUnitKind.month]! as int;
+          period = vxMonths.entries
+              .firstWhere(
+                (e) =>
+                    e.value == n && e.key.length > 3 ||
+                    e.key == 'may' && n == 5,
+              )
+              .key;
+        } else if (u.has(VoiceUnitKind.day)) {
+          final d = u.can[VoiceUnitKind.day]! as int;
+          if (d < 2) period ??= d == 0 ? 'today' : 'yesterday';
+        }
+      }
+    }
+    merchant = placeIn(units);
+    if (merchant != null &&
+        !voiceShopCategory.containsKey(merchant) &&
+        !ctx.merchants.contains(merchant) &&
+        matchEntry(merchant.toUpperCase()) == null) {
+      merchant = null;
+    }
+    if (merchant == null) category = _thing(units);
+    return VoiceCommand(
+      intent: VoiceIntent.ask,
+      transcript: s.text,
+      confidence: p,
+      topic: scores?.bestTopic ?? 'other',
+      merchant: merchant,
+      categoryId: category,
+      period: period,
+      amount: _price(moneyIn(units))?.value,
+      person: s.of(VoiceUnitKind.person).firstOrNull?.str(VoiceUnitKind.person),
+      cardId: cardIn(units).id,
+    );
+  }
+
+  VoiceCommand _open(double p) {
+    String? screen;
+    for (final u in units) {
+      final x = u.str(VoiceUnitKind.screen);
+      if (x == null) continue;
+      // "Take me home", "show my budget": the last one named.
+      if (screen == null || x != 'home') screen = x;
+    }
+    screen ??= s.cue('bill') ? 'cards' : null;
+    if (screen == null) {
+      final t = s.of(VoiceUnitKind.cardWord).isNotEmpty ? 'cards' : null;
+      screen = t ?? (s.cue('spendn') ? 'activity' : null);
+    }
+    return VoiceCommand(
+      intent: VoiceIntent.open,
+      transcript: s.text,
+      confidence: p,
+      ask: screen == null ? VoiceAsk.target : null,
+      screen: screen,
+    );
+  }
+
+  VoiceCommand _change(double p) {
+    final m = _price(_settled(moneyIn(units)));
+    final rule = s.any(_alwaysWords);
+    final shop = placeIn(units);
+    final cat = _thing(units);
+    String what;
+    String? name;
+    if (s.cue('goalw') && !s.cue('budgetw') ||
+        s.of(VoiceUnitKind.goal).isNotEmpty) {
+      what = 'goal';
+      name = _goalName();
+    } else if (rule && shop != null && !s.cue('budgetw')) {
+      what = 'rule';
+      name = shop;
+    } else if (s.any(_subWords)) {
+      what = 'subscription';
+      name = shop;
+    } else if (s.any(_categoryWords) && m == null) {
+      what = 'category';
+      name = _madeUpName(_categoryWords);
+    } else if (m != null && s.any(_saveWords) && !s.cue('budgetw')) {
+      what = 'goal';
+      name = _goalName();
+    } else if (s.cue('budgetw') || m != null) {
+      what = 'budget';
+      name = cat ?? (s.any(_totalWords) || m != null ? 'total' : null);
+    } else if (shop != null && cat != null) {
+      what = 'rule';
+      name = shop;
+    } else {
+      what = 'other';
+    }
+    final needsAmount = what == 'budget' && m == null;
+    return VoiceCommand(
+      intent: VoiceIntent.appChange,
+      transcript: s.text,
+      confidence: p,
+      ask: needsAmount
+          ? VoiceAsk.amount
+          : name == null && what != 'other'
+          ? VoiceAsk.target
+          : null,
+      amount: m?.value,
+      currency: m == null ? null : m.currency ?? ctx.homeCurrency,
+      changeWhat: what,
+      changeName: name,
+      categoryId: what == 'rule' ? cat : null,
+    );
+  }
+
+  static final _alwaysWords = _words(
+    'always every everything anything whenever rule payments hamesha har aage '
+    'हमेशा हर रूल नियम आगे دايما دايم دائما كل قاعده طول',
+  );
+  static final _subWords = _words(
+    'subscription subscriptions recurring सब्सक्रिप्शन اشتراك',
+  );
+  static final _categoryWords = _words(
+    'category categories tag कैटेगरी कैटेगिरी श्रेणी فئه تصنيف',
+  );
+  static final _saveWords = _words(
+    'save saving bachana bachane jodna jodne jama बचाना बचाने जोड़ना जोड़ने जमा '
+    'اوفر اجمع ادخر احوش',
+  );
+  static final _totalWords = _words(
+    'total overall monthly mahine month whole महीने मंथली टोटल कुल الشهر الشهريه '
+    'الميزانيه ميزانيتي',
+  );
+  static final _nameStop = {
+    ..._stop,
+    ..._words(
+      'goal goals target savings called named create make add start set fund put '
+      'for towards want need would like help trying create category banao bana '
+      'banado naam naam naya nayi lakshya target ke liye ka ki को गोल लक्ष्य '
+      'बनाओ बना नाम नया नई के लिए टारगेट '
+      'هدف جديد جديده اسمه اسمها باسم فئه تصنيف حق سوي حط اضف ضيف انشئ اعمل '
+      'توفير ابي ابغى اريد ابا اوفر اجمع ادخر احوش عشان',
+    ),
+    ..._categoryWords,
+  };
+
+  String? _goalName() {
+    final own = s.of(VoiceUnitKind.goal).firstOrNull;
+    if (own != null) return own.str(VoiceUnitKind.goal);
+    return _madeUpName(const {});
+  }
+
+  /// The longest run of words that are not the asking or the amount.
+  String? _madeUpName(Set<String> beside) {
+    var best = <String>[], run = <String>[];
+    void close() {
+      while (run.isNotEmpty && _stop.contains(run.last)) {
+        run.removeLast();
+      }
+      if (run.length > best.length) best = run;
+      run = [];
+    }
+
+    for (final u in units) {
+      final plain =
+          u.number == null &&
+          u.kind != VoiceUnitKind.currency &&
+          (!_nameStop.contains(u.text) ||
+              run.isNotEmpty && const {'and', 'down'}.contains(u.text));
+      if (plain) {
+        run.addAll(u.text.split(' '));
+      } else {
+        close();
+      }
+    }
+    close();
+    return best.isEmpty ? null : _show(best.join(' '));
+  }
+}

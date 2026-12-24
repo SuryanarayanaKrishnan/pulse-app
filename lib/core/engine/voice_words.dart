@@ -1,0 +1,958 @@
+/// Reads a spoken sentence into units: numbers, currencies, days, and the
+/// names of people, shops, cards, accounts and screens, in English, Hinglish,
+/// Hindi and Arabic. What the sentence wants is decided in
+/// `voice_understand.dart`.
+library;
+
+import 'dart:math' as math;
+
+import 'voice_command.dart';
+import 'voice_entry.dart' show VoiceCardOption;
+import 'voice_lexicon.dart';
+
+// ---- letters ----------------------------------------------------------------
+
+const _letterMap = <String, String>{
+  'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ة': 'ه', 'ؤ': 'و', 'ئ': 'ي', //
+  'ى': 'ي', 'ی': 'ي', 'ک': 'ك', 'گ': 'ك', 'پ': 'ب', 'چ': 'ج', 'ڤ': 'ف',
+  'ँ': 'ं', '\u0958': 'क', '\u0959': 'ख', '\u095A': 'ग', '\u095B': 'ज',
+  '\u095C': 'ड', '\u095D': 'ढ', '\u095E': 'फ', '\u095F': 'य',
+  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'á': 'a', 'à': 'a', 'â': 'a',
+  'ä': 'a', 'ã': 'a', 'å': 'a', 'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+  'ó': 'o', 'ò': 'o', 'ô': 'o', 'ö': 'o', 'õ': 'o', 'ú': 'u', 'ù': 'u',
+  'û': 'u', 'ü': 'u', 'ñ': 'n', 'ç': 'c',
+  '&': ' and ', '%': ' percent ', r'$': ' usd ', '₹': ' inr ', //
+  '€': ' eur ', '£': ' gbp ', '٫': '.', '٬': ',',
+};
+
+bool _dropped(int o) =>
+    o == 0x640 ||
+    (o >= 0x200B && o <= 0x200F) ||
+    o == 0x93C ||
+    o == 0xFEFF ||
+    o == 0x670 ||
+    (o >= 0x64B && o <= 0x652) ||
+    o == 0x27 ||
+    o == 0x2019 ||
+    o == 0x2018 ||
+    o == 0x60 ||
+    o == 0xB4;
+
+/// 0 gap, 1 digit, 2 letter.
+int _kind(int o) {
+  if (o >= 48 && o <= 57) return 1;
+  if (o >= 97 && o <= 122) return 2;
+  if (o >= 0x900 && o <= 0x97F && o != 0x964 && o != 0x965) return 2;
+  if (o >= 0x621 && o <= 0x6D3) return 2;
+  return 0;
+}
+
+const _ordinalEnds = {'st', 'nd', 'rd', 'th'};
+final _alaWord = RegExp('(^|[\\s.,؟?!])على(?=\$|[\\s.,؟?!])');
+
+/// Lower-case words and numbers, one spelling for each letter, no marks.
+List<String> voiceTokens(String text) {
+  // "على" (on) stays apart from the name "علي".
+  final t = text.replaceAllMapped(_alaWord, (m) => '${m[1]}علا');
+  final b = StringBuffer();
+  for (final o in t.runes) {
+    if (o >= 65 && o <= 90) {
+      b.writeCharCode(o + 32);
+    } else if (o >= 0x660 && o <= 0x669) {
+      b.writeCharCode(48 + o - 0x660);
+    } else if (o >= 0x6F0 && o <= 0x6F9) {
+      b.writeCharCode(48 + o - 0x6F0);
+    } else if (o >= 0x966 && o <= 0x96F) {
+      b.writeCharCode(48 + o - 0x966);
+    } else if (!_dropped(o)) {
+      final c = String.fromCharCode(o);
+      b.write(_letterMap[c] ?? c);
+    }
+  }
+  final s = b.toString();
+  final out = <String>[];
+  var cur = StringBuffer();
+  var kind = 0;
+  void flush() {
+    if (cur.isNotEmpty) out.add(cur.toString());
+    cur = StringBuffer();
+  }
+
+  for (var i = 0; i < s.length; i++) {
+    final o = s.codeUnitAt(i);
+    final k = _kind(o);
+    if ((o == 46 || o == 44) &&
+        kind == 1 &&
+        i + 1 < s.length &&
+        _kind(s.codeUnitAt(i + 1)) == 1) {
+      if (o == 46 && !cur.toString().contains('.')) cur.write('.');
+      continue;
+    }
+    if (k == 0) {
+      flush();
+      kind = 0;
+      continue;
+    }
+    if (kind != 0 && k != kind) flush();
+    cur.writeCharCode(o);
+    kind = k;
+  }
+  flush();
+  final joined = <String>[];
+  for (final w in out) {
+    if (_ordinalEnds.contains(w) &&
+        joined.isNotEmpty &&
+        joined.last.length <= 2 &&
+        int.tryParse(joined.last) != null) {
+      joined.last += w;
+    } else {
+      joined.add(w);
+    }
+  }
+  return joined;
+}
+
+String voiceKey(String s) => voiceTokens(s).join(' ');
+
+// ---- numbers ----------------------------------------------------------------
+
+Map<String, double> _numMap(Map<String, num> m) => {
+  for (final e in m.entries) voiceKey(e.key): e.value.toDouble(),
+};
+final _en = _numMap(vxEn), _hi = _numMap(vxHi), _hiEn = _numMap(vxHiEn);
+final _ar = _numMap(vxAr), _arH = _numMap(vxArHundreds);
+final _arT = _numMap(vxArThousands), _arF = _numMap(vxArParts);
+final _mul = _numMap(vxTimes), _hiF = _numMap(vxHiParts);
+final _hiM = _numMap(vxHiMore);
+
+/// Number words that are also everyday words: numbers only beside another
+/// number word or a unit.
+final _weak =
+    'do ek so saat sat che bis tin char das dus teen tera bara sola asi sath '
+            'saath tees bees bais six एक दो aadh panj chhe nau cheh छे chappan '
+            'pone ded ست عشر واحد ربع نص نصف سته a an bawan sattar bavan choda '
+            'chauda bas to for won aat unnis satra'
+        .split(' ')
+        .map(voiceKey)
+        .toSet();
+final _numberUnits = <String>{
+  for (final v in vxCurrency.values)
+    for (final w in v.split('|'))
+      if (voiceTokens(w).length == 1) voiceKey(w),
+  for (final w in vxDayUnits.keys) voiceKey(w),
+  ...'percent rupiya ka ki का की baje fils log logon'.split(' ').map(voiceKey),
+};
+
+bool _digits(String t) {
+  final c = t.codeUnitAt(0);
+  return c >= 48 &&
+      c <= 57 &&
+      !_ordinalEnds.any((e) => t.endsWith(e) && t.length > 2);
+}
+
+/// v below 100, d digits, m multiplier, f dhai/dedh, o sava/sadhe, h Arabic
+/// hundreds, r Arabic half or quarter; [and] when joined by a "wa".
+typedef _Num = ({String k, double v, bool and});
+
+_Num? _numWord(String t) {
+  _Num n(String k, double v, [bool and = false]) => (k: k, v: v, and: and);
+  if (_digits(t)) return n('d', double.parse(t));
+  final e = _en[t];
+  if (e != null) return n('v', e);
+  final he = _hiEn[t];
+  if (he != null) return n(he == 100 ? 'm' : 'v', he);
+  final h = _hi[t];
+  if (h != null) return n('v', h);
+  final m = _mul[t];
+  if (m != null) return n('m', m);
+  final f = _hiF[t];
+  if (f != null) return n('f', f);
+  final o = _hiM[t];
+  if (o != null) return n('o', o);
+  var w = t, and = false;
+  if (t.startsWith('و') && t.length > 2 && !_ar.containsKey(t)) {
+    w = t.substring(1);
+    and = true;
+  }
+  final a = _ar[w];
+  if (a != null) return n('v', a, and);
+  final ah = _arH[w];
+  if (ah != null) return n('h', ah, and);
+  final at = _arT[w];
+  if (at != null) return n(at == 1000 ? 'm' : 'h', at, and);
+  final af = _arF[w];
+  if (af != null) return n('r', af, and);
+  return null;
+}
+
+double _round2(double v) => (v * 100).roundToDouble() / 100;
+
+/// The longest number starting at [i]: where it ends and its value.
+(int, double)? voiceNumberAt(List<String> t, int i) {
+  final n = t.length;
+  // Digits one by one: "one two three four" is 1234.
+  var k = i;
+  var ds = '';
+  while (k < n && (_en[t[k]] ?? 10) < 10) {
+    ds += '${_en[t[k]]!.round()}';
+    k++;
+  }
+  if (ds.length >= 3) return (k, double.parse(ds));
+  final article = t[i] == 'a' || t[i] == 'an';
+  _Num? first = _numWord(t[i]);
+  if (article) {
+    if (i + 1 < n &&
+        const {
+          'hundred',
+          'thousand',
+          'lakh',
+          'million',
+          'grand',
+        }.contains(t[i + 1])) {
+      first = (k: 'v', v: 1, and: false);
+    } else {
+      return null;
+    }
+  }
+  if (first == null) return null;
+  if (!article && _weak.contains(t[i])) {
+    final nx = i + 1 < n ? t[i + 1] : '';
+    final w = nx.isEmpty ? null : _numWord(nx);
+    final ok =
+        first.k != 'r' &&
+        nx.isNotEmpty &&
+        (_numberUnits.contains(nx) ||
+            (w != null && 'mhfv'.contains(w.k) && !_weak.contains(nx)));
+    if (!ok) return null;
+  }
+  if (first.k == 'm' && !const {100, 1000, 100000}.contains(first.v.round())) {
+    return null;
+  }
+  if (first.k == 'm' && const {'k', 'grand'}.contains(t[i])) return null;
+  if (first.and) return null;
+  var total = 0.0, mod = 0.0;
+  double? cur;
+  var lastAdd = 1000000000, simple = true, isFirst = true;
+  final digitsFirst = first.k == 'd';
+  var j = i;
+  loop:
+  while (j < n) {
+    final w = t[j];
+    if (w == 'and' && !isFirst && j + 1 < n && cur != null && cur % 100 == 0) {
+      final nx = _numWord(t[j + 1]);
+      if (nx != null && 'vd'.contains(nx.k) && nx.v < 100 && !simple) {
+        j++;
+        continue;
+      }
+      if (t[j + 1] == 'a' && j + 2 < n && t[j + 2] == 'half') {
+        return (
+          j + 3,
+          _round2(total + cur + (total > 0 && cur == 0 ? 500 : .5)),
+        );
+      }
+      break;
+    }
+    final x = (w == 'a' || w == 'an') && isFirst ? first : _numWord(w);
+    if (x == null) break;
+    final v = x.v;
+    switch (x.k) {
+      case 'o':
+        if (!isFirst) break loop;
+        mod = v;
+        final nx = j + 1 < n ? _numWord(t[j + 1]) : null;
+        if (nx == null || !'vmd'.contains(nx.k)) return null;
+        if (nx.k == 'm') cur = 1;
+        j++;
+        isFirst = false;
+        simple = false;
+        continue;
+      case 'd':
+        if (cur == null && mod == 0) {
+          cur = v;
+        } else if (cur == null) {
+          cur = v + mod;
+          mod = 0;
+        } else if (!simple && cur == 0 && v < 1000) {
+          cur = v;
+        } else if (!simple && cur > 0 && cur % 100 == 0 && v < 100) {
+          cur += v;
+        } else {
+          break loop;
+        }
+        lastAdd = v % 10 != 0 || v < 10 ? 1 : 10;
+      case 'v':
+        if (cur == null) {
+          cur = v;
+        } else if (x.and) {
+          if ((cur < 10 && v >= 20 && v % 10 == 0) ||
+              cur % 100 == 0 ||
+              (cur >= 100 && cur % 100 < 10 && v >= 20)) {
+            cur += v;
+          } else {
+            break loop;
+          }
+        } else if (cur == 0 && !simple) {
+          cur = v;
+        } else if (cur % 100 == 0 && !simple) {
+          cur += v;
+        } else if (_en.containsKey(w) &&
+            v < 10 &&
+            cur % 10 == 0 &&
+            cur % 100 >= 20 &&
+            lastAdd == 10) {
+          cur += v;
+        } else if (_ar.containsKey(w) && v == 10 && cur % 100 < 10) {
+          cur += 10;
+        } else {
+          break loop;
+        }
+        if (mod != 0) {
+          cur += mod;
+          mod = 0;
+        }
+        lastAdd = _en.containsKey(w) && v >= 20 && v % 10 == 0 ? 10 : 1;
+      case 'f':
+        if (cur != null) break loop;
+        cur = v;
+        final nx = j + 1 < n ? t[j + 1] : '';
+        if (nx.isEmpty ||
+            (_numWord(nx)?.k != 'm' && !_numberUnits.contains(nx))) {
+          return null;
+        }
+        simple = false;
+      case 'h':
+        if (cur == null) {
+          cur = v;
+        } else if (x.and || cur == 0) {
+          cur += v;
+        } else {
+          break loop;
+        }
+        simple = false;
+        lastAdd = 1;
+      case 'm':
+        cur ??= 1;
+        if (cur == 0) break loop;
+        if (mod != 0) {
+          cur += mod;
+          mod = 0;
+        }
+        if (v == 100) {
+          if (cur % 100 == 0 && cur >= 100) break loop;
+          final hi = cur >= 100 ? cur - cur % 100 : 0.0;
+          cur = x.and ? cur + 100 : hi + (cur - hi) * 100;
+        } else if (x.and) {
+          total += cur + v;
+          cur = 0;
+        } else {
+          total += cur * v;
+          cur = 0;
+        }
+        simple = false;
+        lastAdd = 1;
+      case 'r':
+        if (x.and && cur != null) {
+          cur += v;
+          j++;
+          simple = false;
+        }
+        break loop;
+    }
+    j++;
+    isFirst = false;
+    if (j < n && const {'point', 'पॉइंट', 'فاصله', 'dot'}.contains(t[j])) {
+      var p = '';
+      var q = j + 1;
+      while (q < n && p.length < 2) {
+        final y = _numWord(t[q]);
+        if (y == null ||
+            !'vd'.contains(y.k) ||
+            y.v != y.v.roundToDouble() ||
+            y.v >= 100 ||
+            (p.isNotEmpty && y.v >= 10)) {
+          break;
+        }
+        p += '${y.v.round()}';
+        q++;
+      }
+      if (p.isNotEmpty) {
+        cur = cur! + double.parse('0.$p');
+        j = q;
+        simple = false;
+        if (j < n && _mul.containsKey(t[j])) continue;
+      }
+      break;
+    }
+  }
+  if (cur == null || j == i) return null;
+  final val = total + cur;
+  // Prices in two parts: "one fifty" is 150, "forty five fifty" 45.50.
+  if (simple &&
+      !digitsFirst &&
+      _en.containsKey(t[i]) &&
+      j < n &&
+      (_en[t[j]] ?? 0) >= 10 &&
+      val >= 1) {
+    var r = j + 1;
+    var v = _en[t[j]]!;
+    if (v >= 20 && v % 10 == 0 && r < n) {
+      final u = _en[t[r]] ?? 0;
+      if (u > 0 && u < 10) {
+        v += u;
+        r++;
+      }
+    }
+    final after = r < n ? t[r] : '';
+    if (!(v == 50 && val == 50) && after != 'hundred' && after != 'thousand') {
+      return (r, _round2(val <= 9 ? val * 100 + v : val + v / 100));
+    }
+  }
+  return val <= 0 ? null : (j, _round2(val));
+}
+
+// ---- names across scripts ---------------------------------------------------
+
+final _outline = () {
+  const hi = 'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ';
+  const hiTo = 'kkggnccjjnttddnttddnpfbbmyrlwssshl';
+  const ar = 'بتثجحخدذرزسشصضطظغفقكلمنهوي';
+  const arTo = 'btsjhkdzrzsssdtzgfkklmnhwy';
+  return {
+    for (var i = 0; i < hi.length; i++) hi[i]: hiTo[i],
+    for (var i = 0; i < ar.length; i++) ar[i]: arTo[i],
+  };
+}();
+
+/// The consonants of a name, the same for its Latin, Hindi and Arabic
+/// spellings: "Rahul", "राहुल" and "راهول" are all "rhl".
+String voiceOutline(String w) {
+  final r = <String>[];
+  for (var i = 0; i < w.length; i++) {
+    final c = w[i];
+    final o = c.codeUnitAt(0);
+    if (o >= 97 && o <= 122) {
+      final prev = i > 0 ? w[i - 1] : '';
+      if ('aeiou'.contains(c)) {
+        if (i == 0) r.add('a');
+      } else if (c == 'h') {
+        if (prev == 'p') {
+          r.last = 'f';
+        } else if (i != w.length - 1 && (i == 0 || 'aeiou'.contains(prev))) {
+          r.add('h');
+        }
+      } else if (c == 'x') {
+        r.add('ks');
+      } else if (c == 'y') {
+        if (i == 0) r.add('y');
+      } else {
+        r.add(const {'p': 'b', 'q': 'k', 'v': 'w', 'c': 'k'}[c] ?? c);
+      }
+    } else if (_outline.containsKey(c)) {
+      var x = _outline[c]!;
+      if (x == 'p') x = 'b';
+      if (x == 'c') x = 'k';
+      if (i > 0 && (c == 'ي' || c == 'و' || c == 'य')) x = '';
+      if (c == 'ه' && i == w.length - 1) x = '';
+      if (x.isNotEmpty) r.add(x);
+    } else if (i == 0) {
+      r.add('a');
+    }
+  }
+  final s = r.join();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i == 0 || s[i] != s[i - 1]) b.write(s[i]);
+  }
+  return b.toString();
+}
+
+int _edits(String a, String b) {
+  if ((a.length - b.length).abs() > 2) return 3;
+  var p = List.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final q = List.filled(b.length + 1, i);
+    for (var j = 1; j <= b.length; j++) {
+      q[j] = math.min(
+        math.min(p[j] + 1, q[j - 1] + 1),
+        p[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1),
+      );
+    }
+    p = q;
+  }
+  return p.last;
+}
+
+// ---- phrases ----------------------------------------------------------------
+
+/// What a unit can be. The first of [_order] that fits is its class.
+enum VoiceUnitKind {
+  number,
+  last4,
+  currency,
+  person,
+  account,
+  card,
+  goal,
+  shop,
+  cardName,
+  bank,
+  cardWord,
+  cash,
+  accountKind,
+  accountWord,
+  thing,
+  categoryName,
+  period,
+  day,
+  weekday,
+  month,
+  screen,
+  ordinal,
+
+  /// A shop name that is also an everyday word.
+  maybeShop,
+  word,
+}
+
+typedef _Hit = Map<VoiceUnitKind, Object>;
+
+/// One word or phrase of the sentence.
+class VoiceUnit {
+  VoiceUnit(this.text, this.can, this.start, this.end)
+    : kind = _kindOf(text, can);
+  final String text;
+
+  /// Everything it can be, with the value of each: a number, an ISO code, a
+  /// person's name, a category id.
+  final Map<VoiceUnitKind, Object> can;
+  final int start, end;
+  final VoiceUnitKind kind;
+  bool has(VoiceUnitKind k) => can.containsKey(k);
+  String? str(VoiceUnitKind k) => can[k] as String?;
+  double? get number => can[VoiceUnitKind.number] as double?;
+
+  static VoiceUnitKind _kindOf(String text, _Hit can) {
+    if (can.isEmpty) return VoiceUnitKind.word;
+    for (final k in VoiceUnitKind.values) {
+      if (can.containsKey(k)) {
+        return k == VoiceUnitKind.shop && _ambiguous.contains(text)
+            ? VoiceUnitKind.maybeShop
+            : k;
+      }
+    }
+    return VoiceUnitKind.word;
+  }
+
+  @override
+  String toString() => '$text:${kind.name}';
+}
+
+final _ambiguous = vxAmbiguousShops.split('|').map(voiceKey).toSet();
+final _dirhamHeard = vxDirhamHeard.map(voiceKey).toSet();
+
+typedef _Table = Map<String, _Hit>;
+void _put(_Table t, String phrase, VoiceUnitKind k, Object v) {
+  final key = voiceKey(phrase);
+  if (key.isNotEmpty) (t[key] ??= {}).putIfAbsent(k, () => v);
+}
+
+/// Shop name to category.
+final voiceShopCategory = {
+  for (final r in vxShops) r.split('|')[0]: r.split('|')[1],
+};
+
+final _Table _table = () {
+  final t = <String, _Hit>{};
+  void lists(Map<String, String> m, VoiceUnitKind k) {
+    for (final e in m.entries) {
+      for (final w in e.value.split('|')) {
+        _put(t, w, k, e.key);
+      }
+    }
+  }
+
+  void nums(Map<String, num> m, VoiceUnitKind k) {
+    for (final e in m.entries) {
+      _put(t, e.key, k, e.value.toInt());
+    }
+  }
+
+  for (final r in vxShops) {
+    final p = r.split('|');
+    _put(t, p[0], VoiceUnitKind.shop, p[0]);
+    for (final a in p[2].split(',')) {
+      _put(t, a, VoiceUnitKind.shop, p[0]);
+    }
+  }
+  lists(vxThings, VoiceUnitKind.thing);
+  lists(vxCategoryNames, VoiceUnitKind.categoryName);
+  lists(vxCurrency, VoiceUnitKind.currency);
+  lists(vxBanks, VoiceUnitKind.bank);
+  lists(vxCardNames, VoiceUnitKind.cardName);
+  lists(vxAccountKinds, VoiceUnitKind.accountKind);
+  lists(vxPeriods, VoiceUnitKind.period);
+  lists(vxScreens, VoiceUnitKind.screen);
+  lists({'1': vxCardWords}, VoiceUnitKind.cardWord);
+  lists({'1': vxCash}, VoiceUnitKind.cash);
+  lists({'1': vxAccountWords}, VoiceUnitKind.accountWord);
+  nums(vxDays, VoiceUnitKind.day);
+  nums(vxWeekdays, VoiceUnitKind.weekday);
+  nums(vxMonths, VoiceUnitKind.month);
+  return t;
+}();
+
+/// Shops written in Hindi or Arabic letters, by their outline.
+final _shopOutline = {
+  for (final n in voiceShopCategory.keys)
+    if (voiceTokens(n).length == 1 && voiceOutline(voiceKey(n)).length >= 4)
+      voiceOutline(voiceKey(n)): n,
+};
+
+/// Long one-word shop and bank names, for one letter heard wrong.
+final _longNames = [
+  for (final e in _table.entries)
+    if (!e.key.contains(' ') &&
+        e.key.length >= 6 &&
+        e.key.codeUnitAt(0) < 128 &&
+        !_ambiguous.contains(e.key) &&
+        (e.value.containsKey(VoiceUnitKind.shop) ||
+            e.value.containsKey(VoiceUnitKind.bank)))
+      e.key,
+];
+
+/// Words of the cue lists and other everyday words: never bent into a name.
+final Map<String, List<String>> _cueTable = () {
+  final t = <String, List<String>>{};
+  for (final e in vxCues.entries) {
+    for (final w in e.value.split('|')) {
+      final l = t[voiceKey(w)] ??= [];
+      if (!l.contains(e.key)) l.add(e.key);
+    }
+  }
+  return t;
+}();
+final int _maxCue = _cueTable.keys.fold(
+  0,
+  (a, k) => math.max(a, k.split(' ').length),
+);
+final _cueWords = {for (final k in _cueTable.keys) ...k.split(' ')};
+final _maxPhrase = _table.keys.fold(
+  0,
+  (a, k) => math.max(a, k.split(' ').length),
+);
+final _common =
+    'اللي الي على علا الى لي له لك قال كل سعر सारा सारे सर अलग और का के की को '
+            'में से पर ने लिए इस उस एक दो है हैं था थे थी मैं मेरा मेरे मेरी '
+            'हम तो भी ही कर करो किया दिया दी लिया कितना कितने क्या वापस खर्च '
+            'ولا او الا ال هل شو كم من في مع عن اعطي امس يوم انا ما لا هو هي '
+            'هذا هذي هذه كان بعد قبل عند عندي اليوم حق وش ايش بس يا'
+        .split(' ')
+        .map(voiceKey)
+        .toSet();
+final _letters = {
+  for (final e in vxLetters.entries)
+    for (final w in e.value.split('|')) voiceKey(w): e.key,
+};
+
+/// The person's own names, ready for [voiceUnits].
+class VoiceNames {
+  VoiceNames(VoiceContext ctx) {
+    for (final p in ctx.people) {
+      final t = voiceTokens(p);
+      if (t.isEmpty) continue;
+      _put(table, p, VoiceUnitKind.person, p);
+      if (t.length > 1) {
+        _put(table, t.first, VoiceUnitKind.person, p);
+        initials.putIfAbsent(t.map((w) => w[0]).join(), () => p);
+      }
+      final o = voiceOutline(t.first);
+      if (o.length >= 2) outlines.putIfAbsent(o, () => p);
+      if (t.first.length >= 5) long.add(t.first);
+      if ((t.first.length == 2 || t.first.length == 3) &&
+          !RegExp('[aeiou]').hasMatch(t.first)) {
+        initials[t.first] = p;
+      }
+    }
+    for (final g in ctx.goals) {
+      _put(table, g, VoiceUnitKind.goal, g);
+      final w = voiceTokens(g)
+          .where(
+            (x) => !const {'trip', 'fund', 'goal', 'the', 'new'}.contains(x),
+          )
+          .join(' ');
+      if (w.isNotEmpty) _put(table, w, VoiceUnitKind.goal, g);
+    }
+    for (final m in ctx.merchants) {
+      if (voiceKey(m).length >= 3) _put(table, m, VoiceUnitKind.shop, m);
+    }
+    for (final a in ctx.accounts) {
+      final k = voiceKey(a.name);
+      if (_table[k]?.containsKey(VoiceUnitKind.cash) ?? false) continue;
+      if (_table[k]?.containsKey(VoiceUnitKind.bank) ?? false) continue;
+      _put(table, a.name, VoiceUnitKind.account, a.id);
+    }
+    for (final VoiceCardOption c in ctx.cards) {
+      if (c.nickname != null) {
+        _put(table, c.nickname!, VoiceUnitKind.card, c.id);
+      }
+      final issuer = voiceKey(c.issuer), name = voiceKey(c.name);
+      if (issuer.isNotEmpty && !_table.containsKey(issuer)) {
+        _put(table, issuer, VoiceUnitKind.bank, c.issuer);
+      }
+      if (name.isNotEmpty && !_table.containsKey(name)) {
+        _put(table, name, VoiceUnitKind.cardName, name);
+      }
+    }
+    for (final e in ctx.categories.entries) {
+      if (!_table.containsKey(voiceKey(e.value))) {
+        _put(table, e.value, VoiceUnitKind.categoryName, e.key);
+      }
+    }
+    maxPhrase = table.keys.fold(
+      _maxPhrase,
+      (a, k) => math.max(a, k.split(' ').length),
+    );
+  }
+  final _Table table = {};
+  final outlines = <String, String>{};
+  final initials = <String, String>{};
+  final long = <String>[];
+  late final int maxPhrase;
+}
+
+bool _nonLatin(String t) => t.codeUnitAt(0) > 0x300;
+bool _isArabic(String t) =>
+    t.codeUnitAt(0) >= 0x600 && t.codeUnitAt(0) <= 0x6FF;
+const _arPrefixes = [
+  'وبال',
+  'بال',
+  'وال',
+  'فال',
+  'لل',
+  'ال',
+  'ب',
+  'ل',
+  'و',
+  'ك',
+];
+const _prefixable = {
+  VoiceUnitKind.shop,
+  VoiceUnitKind.thing,
+  VoiceUnitKind.bank,
+  VoiceUnitKind.cardWord,
+  VoiceUnitKind.accountWord,
+  VoiceUnitKind.cash,
+  VoiceUnitKind.accountKind,
+  VoiceUnitKind.screen,
+  VoiceUnitKind.cardName,
+  VoiceUnitKind.currency,
+  VoiceUnitKind.person,
+  VoiceUnitKind.goal,
+  VoiceUnitKind.account,
+};
+
+(int, _Hit)? _phraseAt(List<String> t, int i, VoiceNames names) {
+  _Hit look(String k, {bool prefixed = false}) => {
+    for (final src in [names.table[k], _table[k]])
+      if (src != null)
+        for (final e in src.entries)
+          if (!prefixed || _prefixable.contains(e.key)) e.key: e.value,
+  };
+
+  final most = math.min(names.maxPhrase, t.length - i);
+  for (var n = most; n > 0; n--) {
+    final h = look(t.sublist(i, i + n).join(' '));
+    if (h.isNotEmpty) return (i + n, h);
+  }
+  final w = t[i];
+  if (_isArabic(w) && !_common.contains(w) && !_cueTable.containsKey(w)) {
+    for (final p in _arPrefixes) {
+      if (!w.startsWith(p) || w.length - p.length < 2) continue;
+      final cut = w.substring(p.length);
+      for (var n = most; n > 0; n--) {
+        final tail = t.sublist(i + 1, i + n).map((x) => ' $x').join();
+        for (final b in [cut, 'ال$cut']) {
+          final h = look('$b$tail', prefixed: true);
+          if (h.isNotEmpty) return (i + n, h);
+        }
+      }
+    }
+  }
+  return null;
+}
+
+(int, String)? _personAt(List<String> t, int i, VoiceNames names) {
+  var s = '';
+  for (var j = i; j < t.length && j - i < 3; j++) {
+    final l = _letters[t[j]];
+    if (l == null) break;
+    s += l;
+    if (s.length < 2) continue;
+    for (final e in names.initials.entries) {
+      // Arabic has no "p": "كي بي" is KP too.
+      if (e.key == s || e.key.replaceAll('p', 'b') == s)
+        return (j + 1, e.value);
+    }
+  }
+  final w = t[i];
+  if (_nonLatin(w)) {
+    for (final c in [
+      w,
+      if ('وبل'.contains(w[0]) && w.length > 3) w.substring(1),
+    ]) {
+      if (c.length < 2 || _common.contains(c)) continue;
+      if (_cueTable.containsKey(c) || _table.containsKey(c)) continue;
+      final o = voiceOutline(c);
+      final p = o.length >= 2 ? names.outlines[o] : null;
+      if (p != null) return (i + 1, p);
+    }
+  }
+  return null;
+}
+
+/// One letter heard wrong in a long name ("carrefoor", "mashrek").
+String? _nearName(String w, VoiceNames names) {
+  if (w.length < 5 || _nonLatin(w) || _cueWords.contains(w)) return null;
+  for (final p in names.long) {
+    if (p[0] == w[0] && _edits(p, w) <= 1) return p;
+  }
+  if (w.length < 6) return null;
+  for (final n in _longNames) {
+    if (n[0] == w[0] && _edits(n, w) <= (n.length >= 9 ? 2 : 1)) return n;
+  }
+  return null;
+}
+
+/// [tokens] as units, longest known phrase first.
+List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
+  final out = <VoiceUnit>[];
+  final n = t.length;
+  var i = 0;
+  void add(int end, _Hit can) {
+    out.add(VoiceUnit(t.sublist(i, end).join(' '), can, i, end));
+    i = end;
+  }
+
+  while (i < n) {
+    final num = voiceNumberAt(t, i);
+    final hit = _phraseAt(t, i, names);
+    if (num != null &&
+        (hit == null ||
+            !(hit.$1 > num.$1 ||
+                (hit.$1 == num.$1 &&
+                    (hit.$2.containsKey(VoiceUnitKind.shop) ||
+                        hit.$2.containsKey(VoiceUnitKind.card)))))) {
+      final v = num.$2;
+      final prev = out.lastOrNull;
+      final next = num.$1 < n ? t[num.$1] : '';
+      final nextCard =
+          _table[next]?.containsKey(VoiceUnitKind.cardWord) ?? false;
+      _Hit can = {VoiceUnitKind.number: v};
+      final own = names.table[v == v.roundToDouble() ? '${v.round()}' : ''];
+      if ((v == 365 || own?[VoiceUnitKind.cardName] != null) &&
+          (nextCard || (prev?.has(VoiceUnitKind.bank) ?? false))) {
+        can = {VoiceUnitKind.cardName: '${v.round()}'};
+      } else if (v >= 1000 && v <= 9999 && v == v.roundToDouble()) {
+        final before = out.reversed.take(2).map((u) => u.text).toList();
+        const ends = {
+          'ending', 'ends', 'last', 'khatam', 'digits', 'xx', 'end', //
+          'اخره', 'اخرها', 'تنتهي', 'ينتهي', 'रुकने',
+        };
+        const link = {'in', 'with', 'four', 'ب', 'digits'};
+        if ((before.isNotEmpty && ends.contains(before[0])) ||
+            (before.length > 1 &&
+                link.contains(before[0]) &&
+                ends.contains(before[1])) ||
+            nextCard) {
+          can = {VoiceUnitKind.last4: '${v.round()}'};
+        }
+      }
+      add(num.$1, can);
+      if (can.containsKey(VoiceUnitKind.number)) {
+        // "AED" as it was misheard, straight after a number.
+        for (var k = 3; k > 0; k--) {
+          if (i + k > n) continue;
+          final p = t.sublist(i, i + k).join(' ');
+          if (!_dirhamHeard.contains(p) || _table.containsKey(p)) continue;
+          if (p == 'ad' && i + k < n && t[i + k] == 'cb') continue;
+          if (p == 'd' && i + k < n && t[i + k].length == 1) continue;
+          add(i + k, {VoiceUnitKind.currency: 'AED'});
+          break;
+        }
+      }
+      continue;
+    }
+    final per = _personAt(t, i, names);
+    if (per != null &&
+        !(hit != null &&
+            (hit.$1 > per.$1 || hit.$2.containsKey(VoiceUnitKind.person)))) {
+      add(per.$1, {VoiceUnitKind.person: per.$2});
+      continue;
+    }
+    if (hit != null) {
+      add(hit.$1, hit.$2);
+      continue;
+    }
+    final w = t[i];
+    if (_digits(w) == false && w.codeUnitAt(0) >= 48 && w.codeUnitAt(0) <= 57) {
+      add(i + 1, {
+        VoiceUnitKind.ordinal: int.parse(w.replaceAll(RegExp('[a-z]'), '')),
+      });
+      continue;
+    }
+    if (_nonLatin(w) && !_common.contains(w) && !_cueWords.contains(w)) {
+      final shop = _shopOutline[voiceOutline(w)];
+      if (shop != null) {
+        add(i + 1, {VoiceUnitKind.shop: shop});
+        continue;
+      }
+    }
+    final near = _nearName(w, names);
+    if (near != null) {
+      add(i + 1, {...?names.table[near], ...?_table[near]});
+      continue;
+    }
+    add(i + 1, {});
+  }
+  return out;
+}
+
+/// The cues in [t]: where each starts and which ideas it carries, longest
+/// phrase first for each idea.
+List<({int at, int end, String cue})> voiceCues(List<String> t) {
+  final out = <({int at, int end, String cue})>[];
+  final until = <String, int>{};
+  for (var i = 0; i < t.length; i++) {
+    for (var n = math.min(_maxCue, t.length - i); n > 0; n--) {
+      final k = t.sublist(i, i + n).join(' ');
+      final hit = _cueTable[k] ?? (n == 1 ? _looseCues[_loose(k)] : null);
+      if (hit == null) continue;
+      for (final c in hit) {
+        if ((until[c] ?? 0) > i) continue;
+        until[c] = i + n;
+        out.add((at: i, end: i + n, cue: c));
+      }
+    }
+  }
+  return out;
+}
+
+/// Hinglish has no fixed spelling: "kharcha", "kharch", "karcha";
+/// "kitnaa", "kitna".
+String _loose(String w) {
+  if (w.length < 4 || _nonLatin(w)) return '#$w';
+  return w
+      .replaceAll(RegExp('a+'), 'a')
+      .replaceAll(RegExp('ee+|ii+'), 'i')
+      .replaceAll(RegExp('oo+|uu+'), 'u')
+      .replaceAll('kh', 'k')
+      .replaceAll('chh', 'ch')
+      .replaceAll('w', 'v')
+      .replaceAll('z', 'j')
+      .replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
+}
+
+final _looseCues = {
+  for (final e in _cueTable.entries)
+    if (!e.key.contains(' ')) _loose(e.key): e.value,
+};
