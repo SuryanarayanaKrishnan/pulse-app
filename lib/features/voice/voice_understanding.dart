@@ -2,10 +2,13 @@
 /// knows this interface; tests hand it a fake.
 library;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/voice_command.dart';
-import '../../core/engine/voice_entry.dart';
+import '../../core/engine/voice_intent_model.dart';
+import '../../core/engine/voice_understand.dart' as engine;
 
 abstract class VoiceUnderstanding {
   /// Loads whatever it needs. Cheap to call again; never throws.
@@ -47,67 +50,46 @@ const voiceIntentAnswers = <VoiceIntent, String>{
   VoiceIntent.none: 'never mind',
 };
 
-/// TODO(#717): PLACEHOLDER, for the lead to replace with an implementation
-/// over `core/engine/voice_understand.dart` (understandVoice, answerVoiceAsk,
-/// bestVoiceReading and the intent model). Until then every sentence is a
-/// payment, read exactly as before this seam existed.
-class PaymentsOnlyVoiceUnderstanding implements VoiceUnderstanding {
-  const PaymentsOnlyVoiceUnderstanding();
+/// Pulse's own understanding step (`core/engine/voice_understand.dart`): on
+/// the phone, with no download and no plan. Without its small model file (a
+/// broken install) the rules alone run, and they ask rather than guess.
+class PulseVoiceUnderstanding implements VoiceUnderstanding {
+  PulseVoiceUnderstanding({AssetBundle? bundle})
+    : _bundle = bundle ?? rootBundle;
+
+  final AssetBundle _bundle;
+  VoiceIntentModel? _model;
+  Future<void>? _loading;
 
   @override
-  Future<void> ready() async {}
+  Future<void> ready() => _loading ??= () async {
+    try {
+      final d = await _bundle.load(VoiceIntentModel.asset);
+      _model = VoiceIntentModel.fromBytes(
+        d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes),
+      );
+    } on Object catch (e) {
+      debugPrint('Voice intent model not available: $e');
+      _loading = null;
+    }
+  }();
 
   @override
-  VoiceCommand understandVoice(String text, VoiceContext ctx) => VoiceCommand(
-    intent: VoiceIntent.log,
-    transcript: text,
-    drafts: parseVoiceEntries(
-      text,
-      knownPeople: ctx.people,
-      knownMerchants: ctx.merchants,
-      knownCards: ctx.cards,
-      spoken: true,
-      homeCurrency: ctx.homeCurrency,
-      rememberedCategory: ctx.rememberedCategory,
-    ),
-  );
+  VoiceCommand understandVoice(String text, VoiceContext ctx) =>
+      engine.understandVoice(text, ctx, model: _model);
 
-  /// It never asks, so there is nothing to fill in: the form opens.
   @override
   VoiceCommand answerVoiceAsk(
     VoiceCommand pending,
     String answer,
     VoiceContext ctx,
-  ) => pending;
+  ) => engine.answerVoiceAsk(pending, answer, ctx, model: _model);
 
-  /// The recogniser may read the sentence more than one way; keeps the
-  /// reading that makes the most whole payment (an amount, then what it was
-  /// for, then where). Ties keep the first.
   @override
-  VoiceCommand bestVoiceReading(List<String> readings, VoiceContext ctx) {
-    int score(String t) => voiceDraftScoreFor(
-      parseVoiceEntry(
-        t,
-        knownPeople: ctx.people,
-        knownMerchants: ctx.merchants,
-        knownCards: ctx.cards,
-        spoken: true,
-        homeCurrency: ctx.homeCurrency,
-        rememberedCategory: ctx.rememberedCategory,
-      ),
-      ctx.people,
-    );
-    var best = readings.first;
-    var top = score(best);
-    for (final r in readings.skip(1)) {
-      final s = score(r);
-      if (s > top) (best, top) = (r, s);
-    }
-    return understandVoice(best, ctx);
-  }
+  VoiceCommand bestVoiceReading(List<String> readings, VoiceContext ctx) =>
+      engine.bestVoiceReading(readings, ctx, model: _model);
 }
 
 final voiceUnderstandingProvider = Provider<VoiceUnderstanding>(
-  // TODO(#717): swap for the real one.
-  (ref) => const PaymentsOnlyVoiceUnderstanding(),
+  (ref) => PulseVoiceUnderstanding(),
 );

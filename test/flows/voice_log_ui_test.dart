@@ -158,7 +158,7 @@ void main() {
         await app.settle(6);
         mic.say('at carrefour');
         await app.settle(8);
-        expect(find.byKey(const Key('voice_check')), findsOneWidget);
+        expect(find.byKey(const Key('voice_clarify')), findsOneWidget);
         expect(await ledger(app), isEmpty);
         await tester.tap(find.text('Type it'));
         await app.settle(10);

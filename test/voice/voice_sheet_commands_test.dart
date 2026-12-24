@@ -25,6 +25,8 @@ import 'package:pulse/features/voice/voice_understanding.dart';
 import '../flows/flow_harness.dart' show dubai;
 import '../qa/harness.dart';
 
+import 'payments_only_understanding.dart';
+
 typedef _Make = VoiceCommand Function(VoiceContext ctx);
 
 /// Understands exactly what a test says it does; anything else is a payment.
