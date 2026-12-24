@@ -508,7 +508,7 @@ List<_Col>? _phraseCols(String line) {
 /// A heading repeated after a page break says it goes on: "(contd.)",
 /// "(continued)", "contd", "cont'd" (#715). The mark is no column.
 final _contdRe = RegExp(
-  r"[(\[]?\s*\b(?:contd|cont'd|continued)\b\.?\s*[)\]]?",
+  r"[(\[]?\s*\b(?:contd|cont'd|continued)\b\.*\s*[)\]]?",
   caseSensitive: false,
 );
 

@@ -297,7 +297,12 @@ String _domainOf(String from) =>
   // A mailbox domain (a forwarded advice) and a generic one ("ubi@
   // unionbankofindia.bank") say nothing of the bank or its country.
   final mailbox = isMailboxDomain(domain);
-  final country = mailbox ? '' : countryForDomain(domain);
+  // An SMS header ("JD-ABCDEF") is India's DLT format: an Indian sender.
+  final country = mailbox
+      ? ''
+      : isSmsHeader(from)
+      ? 'IN'
+      : countryForDomain(domain);
   (String, String) of(DepositBank b) => (
     b.name,
     b.country.isEmpty ? countryForText(lines.join('\n')) : b.country,
@@ -1484,11 +1489,8 @@ final _moneyRe = RegExp(
   // A code after the number shares its cell: "8430\tAED 300,000" is a number
   // and the next cell, never an amount.
   // Digits inside an alphanumeric reference are never money (#715): "RS"
-  // in "TRS450" or "8430INR2" is no amount, nor is "DH3907909" (a mark
-  // glued to seven or more plain digits is a reference's prefix; "Rs.
-  // 5000000", "AED50,000.00" and "Rs50000" are amounts).
-  '(?<![A-Za-z0-9])$_curRe(?:\\s+|(?<=\\.)|(?!\\d{7,}(?![\\d,.])))'
-  '$_numRe(?![A-Za-z])(?:/-)?|'
+  // in "TRS450" or "8430INR2" is no amount (see also [_isReference]).
+  '(?<![A-Za-z0-9])$_curRe\\s*$_numRe(?![A-Za-z])(?:/-)?|'
   '(?<![A-Za-z])$_numRe(?:/-)?[ \\u00a0]*$_curAfterRe\\b',
   caseSensitive: false,
 );
@@ -1518,9 +1520,20 @@ class _Money {
   final int start, end;
 }
 
+/// A reference number that starts like a currency mark: "DH3907909",
+/// "RS4471230", upper case letters glued to six or more plain digits
+/// (#715). "Dh 500", "Rs.5000000", "Rs50000" and "AED1000000" are money.
+bool _isReference(RegExpMatch m) {
+  final mark = m.group(1);
+  final n = m.group(2);
+  if (mark == null || n == null) return false;
+  if (!RegExp(r'^(DH|DHS|RS)$').hasMatch(mark)) return false;
+  return m[0]!.startsWith('$mark$n') && RegExp(r'^\d{6,}$').hasMatch(n);
+}
+
 List<_Money> _monies(String s) => [
   for (final m in _moneyRe.allMatches(s))
-    if (_minor(m.group(2) ?? m.group(3)!) > 0)
+    if (_minor(m.group(2) ?? m.group(3)!) > 0 && !_isReference(m))
       _Money(
         _minor(m.group(2) ?? m.group(3)!),
         _iso(m.group(1) ?? m.group(4)),
@@ -2007,6 +2020,11 @@ _F? _fieldOf(String label, {bool notice = false}) {
   // "Existing ROI", "Current rate" are its own figures.
   if (notice) {
     l = l.replaceFirst(RegExp(r'^(existing|current|present|running) '), '');
+    // A notice's "Rollover date" is the day the next term would start (its
+    // maturity), never the day the running term started (#715).
+    if (RegExp(r'roll ?over|rolled over|^effective (from|on)$').hasMatch(l)) {
+      return _F.ignored;
+    }
   }
   // "Previous rate", "Old maturity date", "Earlier tenure": the term that
   // ended. Known as a label, never stored.
@@ -2949,6 +2967,16 @@ DepositAdvice? detectDepositAdvice({
   for (final l in prose.isEmpty ? lines : prose) {
     start ??= _dateAfter(l, startCue);
     maturity ??= _dateAfter(l, matCue);
+  }
+  // A sentence split over two paragraphs ("... has been opened for Rs.
+  // 3,20,000.00" then "on 08/12/2026 at 7.75% ..."): the second goes on
+  // from the first when it starts with a lower case "on" (#715).
+  if (start == null) {
+    final src = prose.isEmpty ? lines : prose;
+    for (var i = 0; i + 1 < src.length && start == null; i++) {
+      if (!RegExp(r'^on\s+\d').hasMatch(src[i + 1])) continue;
+      start = _dateAfter('${src[i]} ${src[i + 1]}', startCue);
+    }
   }
   // "TDR A/c XXXX2657 credited with INR 5,40,000.00 on 13-12-2026": the
   // day a new deposit was credited is the day it was opened (#696).
