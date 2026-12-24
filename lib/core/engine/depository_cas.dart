@@ -505,7 +505,21 @@ List<_Col>? _phraseCols(String line) {
   return cols;
 }
 
+/// A heading repeated after a page break says it goes on: "(contd.)",
+/// "(continued)", "contd", "cont'd" (#715). The mark is no column.
+final _contdRe = RegExp(
+  r"[(\[]?\s*\b(?:contd|cont'd|continued)\b\.?\s*[)\]]?",
+  caseSensitive: false,
+);
+
 _Header? _layoutOf(String line, [String? raw]) {
+  if (_contdRe.hasMatch(line) && RegExp(r'\bISIN\b').hasMatch(line)) {
+    // Blanked out in place, so a fixed-width heading keeps its columns.
+    String blank(String t) =>
+        t.replaceAllMapped(_contdRe, (m) => ' ' * m[0]!.length).trimRight();
+    line = blank(line).trim();
+    raw = raw == null ? null : blank(raw);
+  }
   if (!line.startsWith('ISIN') && !line.contains(' ISIN ')) return null;
   if (!line.contains('|')) {
     // A fixed-width table split on wide gaps is read by its column names.
