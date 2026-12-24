@@ -684,25 +684,34 @@ class LocalPulseRepository
   });
 
   Future<AccountRow> _cashAccount() async {
-    final existing =
-        await (db.select(db.accounts)
+    Future<AccountRow?> find() =>
+        (db.select(db.accounts)
               ..where((a) => a.type.equals('cash') & a.deletedAt.isNull())
               ..limit(1))
             .getSingleOrNull();
+    final existing = await find();
     if (existing != null) return existing;
-    final id = newId();
-    await db
-        .into(db.accounts)
-        .insert(
-          AccountsCompanion.insert(
-            id: id,
-            type: 'cash',
-            name: 'Cash',
-            // No anchor: every transaction on the pot counts.
-            balanceAnchorMinor: const Value(0),
-          ),
-        );
-    return (db.select(db.accounts)..where((a) => a.id.equals(id))).getSingle();
+    // Several reads can arrive here at once (the first open after payday):
+    // look again inside the transaction, so only one of them makes the pot.
+    return db.transaction(() async {
+      final made = await find();
+      if (made != null) return made;
+      final id = newId();
+      await db
+          .into(db.accounts)
+          .insert(
+            AccountsCompanion.insert(
+              id: id,
+              type: 'cash',
+              name: 'Cash',
+              // No anchor: every transaction on the pot counts.
+              balanceAnchorMinor: const Value(0),
+            ),
+          );
+      return (db.select(
+        db.accounts,
+      )..where((a) => a.id.equals(id))).getSingle();
+    });
   }
 
   @override
@@ -1241,6 +1250,9 @@ class LocalPulseRepository
             sources: const Value('["salary_plan"]'),
             reviewed: const Value(true),
           ),
+          // Every ledger read runs this, and on the first open after payday
+          // several run at once: whoever is second finds the row there (#723).
+          mode: InsertMode.insertOrIgnore,
         );
   }
 

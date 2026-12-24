@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
+import '../core/utils/app_clock.dart';
 import '../data/providers.dart';
 import 'apple_shortcut.dart';
 import 'capture_config.dart';
@@ -57,6 +58,9 @@ final ingestQueueProvider = Provider<IngestQueue>(
   (ref) => IngestQueue(
     store: ref.watch(kvStoreProvider),
     sender: ref.watch(ingestSenderProvider),
+    // The app's clock, so the 14-day limit is measured in the same time as
+    // the payments it holds (#540).
+    clock: AppClock.now,
   ),
 );
 
