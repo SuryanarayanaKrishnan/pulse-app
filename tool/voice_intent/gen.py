@@ -5,6 +5,8 @@ import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import lexicon as L
 from hi_words import HI
+import names as N
+from more_words import LOCS
 
 # ---------- phrase grammar: (a|b|) groups, {slot}, {slot?} ----------
 def parse(s):
@@ -34,7 +36,7 @@ def render(t, r):
     return ''.join(out)
 def load():
     rows = []
-    for f, lang in (('en', 'en'), ('hinglish', 'hinglish'), ('ar', 'ar'), ('other', 'other')):
+    for f, lang in (('en', 'en'), ('hinglish', 'hinglish'), ('ar', 'ar'), ('other', 'other'), ('en2', 'en'), ('hinglish2', 'hinglish'), ('ar2', 'ar'), ('other2', 'other')):
         lab = None
         for ln in open(os.path.join(HERE, 'phrases', f + '.txt'), encoding='utf-8'):
             ln = ln.strip()
@@ -125,7 +127,10 @@ SHOPS_BY = {k: [a for n, c, al in SHOPS for a in al if script(a) == k and len(a)
 UNK = {'en': "gupta store|zafran|madina restaurant|al noor cafeteria|the hot pan|blue ginger|mama leila|royal tailors|city mart|green valley|the corner shop|bake house|nalli|sangeetha|kamat|puranmal|bu qtair|al reef bakery|calicut paragon|bombay bungalow|wafi gourmet|home bakery|brew lab|golden dragon|sunrise supermarket|al fanar|arabian tea house|the maine|pickl|high joint|kinza|reif|orfali|chillis|mango tree|fresh basket|quick wash|smart fix|dr batra|kaya clinic|gold souk|dragon mart|city centre|ibn battuta|the noodle house|bikaner sweets|sharma ji|krishna stores|raju tea stall|big bazaar|spencers|more supermarket|chroma|book world|kinokuniya|magrudys|borders|toys r us|babyshop|hamleys|red tag|matalan|the entertainer|fun city|kidzania|laser drome|topgolf|hatta|desert safari".split('|'),
  'hi': "गुप्ता स्टोर|शर्मा जी|राजू टी स्टॉल|कृष्णा स्टोर|ज़ाफरान|मदीना रेस्टोरेंट|सिटी मार्ट|नल्ली|संगीता|बीकानेर स्वीट्स|बिग बाज़ार|गोल्ड सूक|ड्रैगन मार्ट|फ्रेश बास्केट|काया क्लिनिक|किंग्स".split('|'),
  'ar': "مطعم الفنار|مخبز الريف|بو قطير|زعفران|مطعم المدينة|بقالة النور|محل الورد|كافيه لافندر|سوق الذهب|دراغون مارت|صالون الجمال|مطعم البيت|حلويات الشام|المطبخ الهندي|مكتبة دبي|خياط الملك".split('|')}
-THING = {k: {c: by_script(al.split(','))[k] for c, al in (l.split('|') for l in L.THINGS_RAW.strip().splitlines())} for k in ('en', 'hi', 'ar')}
+THING = {k: {} for k in ('en', 'hi', 'ar')}
+for _l in L.THINGS_RAW.strip().splitlines():
+    _c, _al = _l.split('|')
+    for _k, _v in by_script(_al.split(',')).items(): THING[_k].setdefault(_c, []).extend(_v)
 XTHING = {'en': 'a birthday cake|dog food|a new kettle|curtains|a football|printer ink|dinner with the team|the kids|a parking fine|a visa stamp|passport renewal|stamps|a sim card|batteries|baby formula|diapers|office supplies|a bike repair|tyres|a new tyre|vacuum cleaner|a rug|gardening stuff|swimming class|piano lessons|a donation|the plumber|water bottles|a painting|contact lenses|glasses|a phone|an iphone|a laptop|a tv|a playstation|a holiday|a new sofa|the wedding|gold chain|keyboard'.split('|'),
  'hi': 'केक|जूता|खिलौने|टायर|पर्दे|चश्मा|डायपर|फोन|आईफोन|लैपटॉप|टीवी|सोने की चेन|घड़ी|दवाइयां|पानी की बोतल'.split('|'),
  'ar': 'كيكة|العاب للاطفال|تاير|ستاير|نظارة|حفاضات|تلفون|ايفون|لابتوب|تلفزيون|سلسلة ذهب|ساعة|غسالة|كتب المدرسة|ماي|سجادة'.split('|')}
@@ -191,28 +196,43 @@ def acc(w, lang, r, avoid=None):
         k = parts[1].lower(); al = L.ACC_PRODUCTS.get(k, [k]); s += ' ' + r.choice([x for x in al if script(x) == base(lang)] or [k])
     if r.random() < .2: s += {'hi': ' अकाउंट', 'ar': ''}.get(lang, ' account')
     return s, n
+SHOPS_CAT = {a: c for n, c, al in SHOPS for a in al}
+MALLS = {'Dubai Mall', 'Mall of the Emirates', 'Nol'}
+SHOPS_SAY = {k: [a for n, c, al in SHOPS if n not in MALLS for a in al if script(a) == k and len(a) > 2] for k in ('en', 'hi', 'ar')}
 def shop(lang, r):
-    b = base(lang)
-    if r.random() < .22: return r.choice(UNK[b])
+    b = base(lang); x = r.random()
+    if x < .08: return r.choice(UNK[b]), None
     if b != 'en' and r.random() < .12: b = 'en'
-    return r.choice(SHOPS_BY[b])
+    if x < .55: return N.shop(b, r)
+    s = r.choice(SHOPS_SAY[b]); return s, SHOPS_CAT[s]
 HOW = {'en': ['with cash', 'by card', 'on my card', 'in cash', 'with apple pay', 'for work', 'for the kids', 'for her birthday', 'with the family', 'on tabby'], 'ar': ['كاش', 'بالبطاقة', 'نقد', 'للاولاد', 'مع العائلة', 'بابل باي']}
-def fill(s, lang, w, r):
+MK = {'S': '\ue001', 'T': '\ue002', 'P': '\ue003', 'L': '\ue004'}; END = '\ue000'
+def fill(s, lang, w, r, info):
     used = {}
     def one(m):
+        x = raw(m); k = m[1].rstrip('?').rstrip('2')
+        t = {'shop': 'S', 'thing': 'T', 'per': 'P', 'loc': 'L'}.get(k)
+        if k == 'per' and x in REL.get(lang, ()): t = None
+        return x if not t or not x else MK[t] + x + END
+    def raw(m):
         k = m[1]; opt = k.endswith('?'); k = k.rstrip('?')
         if opt and r.random() < (.72 if k == 'how' else .5): return ''
         b = base(lang)
+        if k == 'loc':
+            x = r.choice(LOCS['en' if lang in ('en', 'other', 'hinglish') else b].split('|'))
+            return x[4:] if lang == 'hinglish' and x.startswith('the ') else x
         if k == 'amt': return amt(lang, r)
         if k == 'n': return num(r.randint(2, 60), lang, r)
         if k == 'time': return r.choice(['8', '5 30', 'seven', '9 pm', 'ten oclock', 'half past six', '3', 'noon time'])
-        if k in ('shop', 'shop2'): return shop(lang, r)
+        if k in ('shop', 'shop2'):
+            x, c = shop(lang, r); info.setdefault('shop', c); return x
         if k in ('thing', 'thing2'):
             if r.random() < .15: return r.choice(XTHING[b])
-            t = THING[b]; return r.choice(t[r.choice([c for c in t if t[c]])])
+            t = THING[b]; c = r.choice([c for c in t if t[c]]); info.setdefault('thing', c); return r.choice(t[c])
         if k in ('cat', 'cat2'): return r.choice(CAT.get(lang) or CAT[b])
         if k in ('per', 'per2'):
             if r.random() < .07 and k == 'per': return r.choice(REL[lang])
+            if r.random() < .25: return N.person(b, r)
             ps = w['people'] if r.random() < .88 else PEOPLE
             n = r.choice([p for p in ps if p != used.get('per')]); used['per'] = n
             n = PN.get(lang, {}).get(n, n)
@@ -243,6 +263,12 @@ FILL = {'en': (['um', 'uh', 'okay', 'so', 'hey', 'yeah', 'well', 'like', 'hey pu
  'ar': (['يعني', 'طيب', 'اه', 'والله', 'اسمع', 'اوكي', 'يا بلس', 'شوف', 'هلا'], ['لو سمحت', 'بليز', 'شكرا', 'والله', 'اوكي', 'يعني'])}
 FILL['other'] = FILL['en']
 SOUND = [(' for ', ' four '), (' to ', ' two '), (' at ', ' add '), (' at ', ' that '), (' spent ', ' spend '), (' spent ', ' spin '), (' paid ', ' pay '), (' paid ', ' pain '), (' card ', ' car '), (' card ', ' cart '), (' bill ', ' bell '), (' split ', ' spleet '), (' budget ', ' budge it '), (' cash ', ' catch '), (' owe ', ' oh '), (' owes ', ' oz '), (' move ', ' moves '), (' set ', ' said '), (' my ', ' mine '), (' in ', ' an '), (' the ', ' a '), (' a ', ' the '), (' i ', ' '), (' log ', ' lock '), (' log ', ' lug '), (' add ', ' and '), (' undo ', ' and do '), (' salary ', ' celery '), (' goal ', ' gold '), (' due ', ' do '), (' much ', ' match '), (' was ', ' is '), (' not ', ' nut '), (' mein ', ' main '), (' kharch ', ' karch '), (' diye ', ' die '), (' kiye ', ' key '), (' hai ', ' high '), (' ka ', ' car '), (' ke ', ' k '), (' bheje ', ' beige '), (' liya ', ' leah '), (' pe ', ' pay '), (' se ', ' say '), (' ne ', ' nay '), (' kitna ', ' kitne ')]
+CLAUSES = {'expense', 'income', 'settle_in', 'settle_out', 'transfer', 'bill'}
+def around(s, lang, sense, r):
+    if sense not in CLAUSES: return s
+    if r.random() < .16: s = r.choice(N.CTX[lang]) + ' ' + s
+    if r.random() < .16: s = s + ' ' + r.choice(N.REM[lang])
+    return s
 def bend(s, lang, r):
     pre, post = FILL[lang]
     if r.random() < .14: s = r.choice(pre) + ' ' + s
@@ -251,28 +277,58 @@ def bend(s, lang, r):
         s = f' {s} '; a, b = r.choice(SOUND); s = s.replace(a, b, 1)
         a, b = r.choice(SOUND); s = s.replace(a, b, 1).strip()
     ws = s.split()
-    if len(ws) > 4 and r.random() < .05: del ws[r.randrange(len(ws))]
-    if len(ws) > 2 and r.random() < .03: i = r.randrange(len(ws)); ws.insert(i, ws[i])
+    mark = lambda w: any('\ue000' <= c <= '\ue004' for c in w)
+    if len(ws) > 4 and r.random() < .05:
+        i = r.randrange(len(ws))
+        if not mark(ws[i]): del ws[i]
+    if len(ws) > 2 and r.random() < .03: 
+        i = r.randrange(len(ws))
+        if not mark(ws[i]): ws.insert(i, ws[i])
     if r.random() < .09:
         i = r.randrange(len(ws)); w = ws[i]
         if len(w) > 3 and not w[0].isdigit():
             j = r.randrange(1, len(w)); x = r.random()
-            ws[i] = w[:j] + w[j + 1:] if x < .4 else w[:j] + w[j] + w[j:] if x < .6 else w[:j] + r.choice('aeioutdkmnrs' if lang not in ('hi', 'ar') else w) + w[j + 1:]
+            if mark(w[j]): j = 0
+            if j: ws[i] = w[:j] + w[j + 1:] if x < .4 else w[:j] + w[j] + w[j:] if x < .6 else w[:j] + r.choice('aeioutdkmnrs' if lang not in ('hi', 'ar') else w) + w[j + 1:]
     return ' '.join(ws)
 
+def spans(s):
+    out, sp, at = '', [], None
+    for c in s:
+        if c == END:
+            if at: sp.append([at[0], len(out), at[1]]); at = None
+        elif '\ue001' <= c <= '\ue004': at = (len(out), 'STPL'['\ue001\ue002\ue003\ue004'.index(c)])
+        else: out += c
+    return out, sp
 def main():
     out, per, seed = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 60, int(sys.argv[3]) if len(sys.argv) > 3 else 1
     r = random.Random(seed); W = worlds(); rows = load(); n = 0
+    seen_in = {}
+    body = []
+    def emit(i, lang, s, lab, src, seen):
+        nonlocal n
+        a, _, b = lab.partition('/'); info = {}
+        for w in set(re.sub(r'\{[^}]*\}', ' ', s).split()): seen_in.setdefault(w, set()).add(src)
+        s = re.sub(r'\s+', ' ', bend(fill(around(s, lang, a, r), lang, W[i], r, info), lang, r)).strip()
+        t, sp = spans(s)
+        if not t or t in seen: return
+        seen.add(t); c = (info.get('thing') or info.get('shop') or '') if a == 'expense' else ''
+        body.append(json.dumps({'w': i, 'lang': lang, 'text': t, 'spans': sp, 'cat': c, 'intent': a, 'topic': b, 'src': src}, ensure_ascii=False)); n += 1
+    for li, (lang, lab, t, src) in enumerate(rows):
+        seen = set()
+        for _ in range(per):
+            s = render(t, r)
+            emit(r.randrange(len(W)), lang, deva(s) if lang == 'hi' else s, lab, src, seen)
+    for lang, k in (('en', 220), ('hinglish', 110), ('hi', 110), ('ar', 110), ('other', 45)):
+        seen = set()
+        for _ in range(k * per):
+            s, key = N.compose(lang, r); s = render(parse(s), r)
+            emit(r.randrange(len(W)), lang, deva(s) if lang == 'hi' else s, 'expense', lang + ':compose:' + key, seen)
+    vocab = {w for w, l in seen_in.items() if len(l) > 1}
+    for l in list(N.CTX.values()) + list(N.REM.values()):
+        for x in l: vocab |= set(re.sub(r'\{[^}]*\}', ' ', x).split())
+    for a, b in FILL.values(): vocab |= set(' '.join(a + b).split())
     with open(out, 'w', encoding='utf-8') as f:
-        f.write(json.dumps({'worlds': W}) + '\n')
-        for li, (lang, lab, t, src) in enumerate(rows):
-            seen = set()
-            for _ in range(per):
-                i = r.randrange(len(W)); s = render(t, r)
-                if lang == 'hi': s = deva(s)
-                s = re.sub(r'\s+', ' ', bend(fill(s, lang, W[i], r), lang, r)).strip()
-                if not s or s in seen: continue
-                seen.add(s); a, _, b = lab.partition('/')
-                f.write(json.dumps({'w': i, 'lang': lang, 'text': s, 'intent': a, 'topic': b, 'src': src}, ensure_ascii=False) + '\n'); n += 1
-    print(n, 'sentences from', len(rows), 'lines')
+        f.write(json.dumps({'worlds': W, 'vocab': sorted(vocab)}, ensure_ascii=False) + '\n' + '\n'.join(body) + '\n')
+    print(n, 'sentences from', len(rows), 'lines', len(vocab), 'words')
 if __name__ == '__main__': main()

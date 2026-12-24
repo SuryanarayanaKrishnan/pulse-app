@@ -324,3 +324,8 @@ AR_THOU = {'الف':1000,'الاف':1000,'الفين':2000}
 AR_FRAC = {'نص':.5,'نصف':.5,'ربع':.25}
 # names a person may have in Hindi / Arabic letters are matched by consonant skeleton (see nlu.skeleton)
 LETTER_NAMES = {'ay':'a','bee':'b','be':'b','see':'c','cee':'c','dee':'d','ee':'e','eff':'f','gee':'g','jay':'j','kay':'k','kei':'k','ke':'k','k':'k','em':'m','en':'n','pee':'p','pea':'p','pe':'p','pi':'p','p':'p','ar':'r','are':'r','es':'s','tee':'t','tea':'t','vee':'v','के':'k','पी':'p','كي':'k','بي':'b','j':'j','d':'d','s':'s','r':'r','a':'a','m':'m','b':'b','n':'n','t':'t','g':'g','v':'v','c':'c','e':'e','f':'f','h':'h','l':'l','el':'l'}
+
+from more_words import SHOPS_MORE, THINGS_MORE
+THINGS_RAW = THINGS_RAW.strip() + '\n' + THINGS_MORE.strip()
+_have = {l.split('|')[0].lower() for l in SHOPS_RAW.strip().splitlines()}
+SHOPS_RAW = SHOPS_RAW.strip() + '\n' + '\n'.join(l for l in SHOPS_MORE.strip().splitlines() if l.split('|')[0].lower() not in _have)
