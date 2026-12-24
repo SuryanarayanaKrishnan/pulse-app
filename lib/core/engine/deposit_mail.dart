@@ -1325,6 +1325,10 @@ final _ambiguousDepositRe = _ci(
 /// The deposit ran its full term. "Would have matured" and "was due to
 /// mature" are about a deposit closed early, so they don't count.
 final _reachedMaturityRe = _ci(
+  // "Your deposit has completed its tenure", "the term is completed".
+  r'\b(has|have) completed (its|the|their) (full |entire )?'
+  r'(tenure|term|period)\b|'
+  r'\b(tenure|term) (has been|have been|is|was) completed\b|'
   r'(?<!would )(?<!would have )\b(has|have) matured|'
   r'(?<!would have )(?<!before )\breached (its |the )?maturity|'
   r'(?<!would have )(?<!would )\bmatured (on|and)\b|'
@@ -1347,6 +1351,10 @@ final _renewedRe = _ci(
   r'renewal of (your|fixed|term|time)|auto renewal of',
 );
 final _maturedRe = _ci(
+  // "Your deposit has completed its tenure", "the term is completed".
+  r'\b(has|have) completed (its|the|their) (full |entire )?'
+  r'(tenure|term|period)\b|'
+  r'\b(tenure|term) (has been|have been|is|was) completed\b|'
   r'has matured|matured (on|and)|reached (its |the )?maturity|'
   r'paid on maturity|'
   r'paid out on maturity|closed on maturity|closed upon maturity|'
@@ -1361,6 +1369,10 @@ final _maturedRe = _ci(
 
 /// Words that say the maturity has already happened.
 final _maturedPastRe = _ci(
+  // "Your deposit has completed its tenure", "the term is completed".
+  r'\b(has|have) completed (its|the|their) (full |entire )?'
+  r'(tenure|term|period)\b|'
+  r'\b(tenure|term) (has been|have been|is|was) completed\b|'
   r'has matured|have matured|matured (on|and|today)|'
   r'reached (its |the )?maturity|'
   r'(has|have) been (credited|paid|transferred|closed|settled)|'
@@ -1427,8 +1439,9 @@ final _openedRe = _ci(
   // with INR 5,40,000.00 on 13-12-2026" (the deposit itself credited,
   // never with its interest).
   r'\b(FD|TD|e-?TDR|S?TDR|FDR)\b(?:[^\n.]|\.(?=\d)){0,40}?(?<!\bbe )'
-  r'(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bbeen )\b(booked|opened|placed) '
-  r'(in|into|under|vide)\b|'
+  // "FD of Rs 3,00,000.00 created in a/c ...4538 on 21-Dec-2026".
+  r'(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bbeen )\b(booked|opened|placed|'
+  r'created) (in|into|under|vide)\b|'
   r'\b(e-?TDR|S?TDR|FDR?|TD)\s*(a/?c\.?|account)?\s*(no\.?)?\s*[:#.\-]?\s*'
   r'[Xx*•.]*\d{2,}\s+(has been |is |was )?credited with\b'
   r'(?!\s+(the\s+)?(interest|int\b|profit|tds))|'
@@ -1457,9 +1470,10 @@ final _acknowledgedRe = _ci(
 /// unclaimed is never a renewal.
 final _notDoneRe = _ci(
   r'\b(has|have|was|were|is|are|had)?\s*(not|never)\s+(yet\s+)?(been\s+)?'
-  r'(renewed|rolled over|paid( out)?|closed|credited|redeemed)'
+  r'(renewed|rolled over|paid( out)?|closed|credited|redeemed|claimed|'
+  r'withdrawn|encashed|collected|actioned)'
   r'(\s*(,|or|and|nor|/)\s*(renewed|rolled over|paid( out)?|closed|credited|'
-  r'redeemed))*\b',
+  r'redeemed|claimed|withdrawn|encashed|collected|actioned))*\b',
 );
 
 /// A request still waiting on funds: "will be booked once the funds from
@@ -1483,9 +1497,12 @@ final _openedOrRenewedRe = _ci(
 
 // "INR. 43,061.00", "AED. 5,000", "Rs. 12,345/-": a dot after the code is
 // part of the mark, never a decimal point.
+// A bare "$" is a US dollar ("Principal $100,000.00" on an FCNR deposit);
+// FCNR deposits are also held in pounds and euros.
 const _curRe =
-    r'(UAE\s+Dirhams?|Dirhams?|AED\.?|INR\.?|USD\.?|US\$|Rs\.?|₹|Dhs?\.?|د\.إ)';
-const _curAfterRe = r'(AED|INR|USD|(?:UAE\s+)?Dirhams?|Rupees)';
+    r'(UAE\s+Dirhams?|Dirhams?|AED\.?|INR\.?|USD\.?|US\$|\$|GBP\.?|EUR\.?|£|€|'
+    r'Rs\.?|₹|Dhs?\.?|د\.إ)';
+const _curAfterRe = r'(AED|INR|USD|GBP|EUR|(?:UAE\s+)?Dirhams?|Rupees)';
 // Never the tail of a longer number: "7676985168902415 INR 3,37,099.00" is
 // a deposit number and then the amount.
 // Never the digits of a masked number ("XXXXXXXXX8430 AED 300,000.00").
@@ -1507,7 +1524,9 @@ String? _iso(String? mark) {
   if (m == 'AED' || m.startsWith('DH') || mark.contains('د')) return 'AED';
   if (m.startsWith('DIRHAM') || m.startsWith('UAE')) return 'AED';
   if (m == 'INR' || m == 'RS' || mark == '₹' || m == 'RUPEES') return 'INR';
-  if (m == 'USD' || m == r'US$') return 'USD';
+  if (m == 'USD' || m == r'US$' || m == r'$') return 'USD';
+  if (m == 'GBP' || mark == '£') return 'GBP';
+  if (m == 'EUR' || mark == '€') return 'EUR';
   return null;
 }
 
@@ -1931,7 +1950,11 @@ final _labels = <_F, RegExp>{
     r'( (ending|ending with|ending in|no\.?|number) [Xx*]*\d{3,4})?)?$|'
     r'^(amount )?(at|on|upon) maturity$|^(final|net) (amount|payout)$|'
     // Canara's "Due Amount" under a "Due Date": what is paid at maturity.
-    r'^(due amount|amount due( on maturity| at maturity)?)$',
+    r'^(due amount|amount due( on maturity| at maturity)?)$|'
+    // A marketplace booking's "You will get: INR 27,267.13", "You'll
+    // receive at maturity".
+    r"^(amount )?you('ll| will)? (get|receive)( back)?"
+    r'( (at|on|upon) maturity)?$',
   ),
   _F.payout: _ci(
     r'^(interest payout|interest frequency|maturity instruction|'
@@ -2106,6 +2129,12 @@ bool _fits(_F f, String v) => switch (f) {
       (_fieldOf(spaced[1]!) != null || _isInterestLabel(spaced[1]!))) {
     return (spaced[1]!, spaced[2]!);
   }
+  // "Rate of Interest (% p.a.) ..... 9.00%": a label, a dotted leader and
+  // its value.
+  final dotted = RegExp(
+    r"^([A-Za-z][A-Za-z0-9 ./()&'%+\-]{1,44}?)\s*(?:\.{3,}|…+)[.…\s]*(\S.*)$",
+  ).firstMatch(line);
+  if (dotted != null) return (dotted[1]!, dotted[2]!);
   final colon = RegExp(
     // "Total amount (investment + actual profit): AED 208,538.36" (#715).
     r"^([A-Za-z][A-Za-z0-9 ./()&'%+\-]{1,44}?)\s*(?::-?|=)\s*(.*)$",
@@ -2585,7 +2614,14 @@ final _matAmountCtxRe = _ci(
   r'net amount of|total amount of|payable on maturity|on maturity( of)?|'
   // "Amount at maturity: Rs 2,70,134.99", "you will receive at maturity".
   r'\b(at|upon) maturity( of| is| will be)?|'
-  r'redemption (amount|proceeds)( of)?)\s*:?\s*$',
+  r'redemption (amount|proceeds)( of)?|'
+  // "will mature on 18 December 2026 for Rs. 100575.34/-", "matures on
+  // 05.03.2028 with a maturity value of", never "with interest of".
+  r'\bmatur(e|es|ing)\b(?:[^.\n]|\.(?=\d)){0,40}?\b(for|with( a)?'
+  r'( maturity)?( value| amount)( of)?)|'
+  // "You will get INR 27,267.13 on maturity".
+  r"\byou('ll| will) (get|receive)( back)?( (at|on|upon) maturity)?( of)?)"
+  r'\s*:?\s*$',
 );
 
 /// A bare "Amount" or "Sum" label right before a value, never "Deposit
@@ -2938,8 +2974,14 @@ DepositAdvice? detectDepositAdvice({
     r'\b(created|opened|booked|placed)\b(?:(?!matur|due|till|until|upto)'
     // "opened for Rs. 3,20,000.00 on 08/12/2026": nor is the dot of a
     // currency's short form (#715).
-    r'(?:[^\n.]|\.(?=\d)|(?<=\b(?:no|a/c|acc?t?|rs|inr|aed|dhs?))\.)){0,40}?'
+    // "created in a/c ...4538 on 21-Dec-2026": nor are a mask's dots.
+    r'(?:[^\n.]|\.(?=[.\d])|(?<=\b(?:no|a/c|acc?t?|rs|inr|aed|dhs?))\.)){0,40}?'
     r'\bon\s+|'
+    // "We thank you for placing a term deposit of INR 100000.00/- with our
+    // Thane branch on 18 November 2026".
+    r'\b(placing|booking|opening)\s+(a|an|the|your)\s+(new\s+)?'
+    r'((fixed|term|time)\s+)?(deposit|FD|TD)\b'
+    r'(?:(?!matur|due|till|until|upto)(?:[^\n.]|\.(?=\d))){0,60}?\bon\s+|'
     r'(booked|opened|created|placed|renewed|starting|effective|invested|'
     r'rolled over|accepted|received|issued)\s+(successfully\s+)?'
     r'(with effect\s+)?(on|from)\s+|'
@@ -2993,6 +3035,18 @@ DepositAdvice? detectDepositAdvice({
     );
     for (final l in prose.isEmpty ? lines : prose) {
       start ??= _dateAfter(l, creditedCue);
+    }
+  }
+  // "FD no. ...9660 matured. Rs 26,796.48 (maturity proceeds) credited to
+  // a/c ...6881 on 22-Nov-2026": a matured advice that names no maturity
+  // date was paid out the day it matured.
+  if (maturity == null && kind == DepositAdviceKind.matured) {
+    final paidCue = _ci(
+      r'\b(credited|paid|transferred)\b(?:(?!before|prior|early|prematur)'
+      r'(?:[^\n.]|\.(?=[.\d]))){0,40}?\bon\s+',
+    );
+    for (final l in prose.isEmpty ? lines : prose) {
+      maturity ??= _dateAfter(l, paidCue);
     }
   }
   // The subject is a source too, below the body ("FD XXXX1234 renewed till
