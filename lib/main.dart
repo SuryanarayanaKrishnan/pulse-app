@@ -11,7 +11,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/theme/font_licences.dart';
@@ -29,6 +28,8 @@ import 'core/packs/parser_rules.dart';
 import 'core/remote_config/remote_config.dart';
 import 'core/privacy/app_lock.dart';
 import 'core/privacy/reset_everything.dart';
+import 'core/privacy/secure_session_storage.dart';
+import 'core/privacy/secure_storage.dart';
 import 'data/local/catalog_service.dart';
 import 'backup/background.dart';
 import 'backup/kv_mirror.dart';
@@ -58,14 +59,22 @@ Future<void> main() async {
     // The app icon's "Log by voice" and the iPhone action: registered before
     // anything slow, so they work even while the rest is still starting.
     unawaited(VoiceLaunch.start());
-    if (Env.hasSupabase) {
-      await Supabase.initialize(
+  }
+  appRestartHook = main;
+  if (Env.hasSupabase) {
+    // The sign-in session lives in the Keychain/Keystore. Started outside the
+    // once-only block so "Try again" can retry a read that failed.
+    try {
+      await startSupabase(
         url: Env.supabaseUrl,
         publishableKey: Env.supabaseAnonKey,
       );
+    } on SecureStorageReadError catch (e) {
+      debugPrint('Sign-in session not readable yet: ${e.cause.runtimeType}');
+      runApp(_StartupError(message: '$e', onRetry: main));
+      return;
     }
   }
-  appRestartHook = main;
 
   // The app lock is off until chosen; its choice lives on this phone only.
   final appLock = AppLockController(

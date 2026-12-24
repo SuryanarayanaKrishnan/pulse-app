@@ -8,6 +8,8 @@ import 'package:workmanager/workmanager.dart';
 import '../capture/kv_store.dart';
 import '../core/analytics/analytics.dart';
 import '../core/env/env.dart';
+import '../core/privacy/secure_session_storage.dart';
+import '../core/privacy/secure_storage.dart';
 import '../data/local/open.dart';
 import '../data/mail_background.dart'
     show mailRefreshTaskId, runBackgroundMailRefresh;
@@ -48,10 +50,15 @@ Future<bool> runBackgroundBackup() async {
   if (!probe) return true;
   if (Env.hasSupabase) {
     try {
-      await Supabase.initialize(
+      // Same Keychain/Keystore session the app saved.
+      await startSupabase(
         url: Env.supabaseUrl,
         publishableKey: Env.supabaseAnonKey,
       );
+    } on SecureStorageReadError catch (e) {
+      // Not readable right now: nothing was deleted; let the OS retry later.
+      debugPrint('Sign-in session not readable yet: ${e.cause.runtimeType}');
+      return false;
     } catch (_) {
       // Already initialised in a warm isolate.
     }
