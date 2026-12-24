@@ -135,7 +135,28 @@ class SafeToSpendTile extends ConsumerWidget {
       ),
       error: (e, _) => Padding(
         padding: screenPad,
-        child: Text('Safe to spend unavailable', style: context.tt.bodyMedium),
+        // The button sits under the text, so large text keeps the full width.
+        child: Column(
+          key: const Key('safe-error'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Couldn't work out today's number",
+              style: context.tt.titleSmall,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Pulse had trouble reading your payments just now. '
+              'Nothing was deleted.',
+              style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+            ),
+            TextAction(
+              'Try again',
+              key: const Key('safe-retry'),
+              onTap: () => ref.invalidate(safeToSpendProvider),
+            ),
+          ],
+        ),
       ),
       data: (v) {
         final none = v.available <= 0;
