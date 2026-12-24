@@ -10,8 +10,13 @@ export '../data/local/files_to_add_again.dart';
 /// were never encrypted unchanged.
 typedef AttachmentReader = Future<Uint8List?> Function(String path);
 
-/// Tables whose files a restore writes back through encrypted storage.
-const encryptedAttachmentTables = {'vault_entries'};
+/// Tables whose files a restore writes back through encrypted storage:
+/// family vault papers, Wealth documents and jewellery photos.
+const encryptedAttachmentTables = {
+  'vault_entries',
+  'document_attachments',
+  'jewellery_items',
+};
 
 /// How a restore writes files back onto this phone.
 class RestoreFiles {
