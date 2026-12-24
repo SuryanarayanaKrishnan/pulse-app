@@ -166,7 +166,23 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
     setState(() => _busy = true);
     final repo = ref.read(repositoryProvider);
     try {
-      await applyHomeCurrency(ref, _currency);
+      // A switch with budgets or goals already made (back on this step after
+      // the budget one) converts them after one confirm, never relabels
+      // them (#631). Cancel keeps the person here with nothing saved.
+      if (_currency != ref.read(homeCurrencyProvider)) {
+        final switched = await confirmHomeCurrencyChange(
+          context,
+          ref,
+          _currency,
+          askWhenNothingToConvert: false,
+        );
+        if (!switched) {
+          if (mounted) setState(() => _busy = false);
+          return;
+        }
+      } else {
+        await applyHomeCurrency(ref, _currency);
+      }
       final salaryMinor = (_amount(_salary)! * 100).round();
       final saved = _saved;
       // The day it last came in is the payday the budget month starts on.
