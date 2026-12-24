@@ -8,7 +8,8 @@ import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/home_currency_providers.dart';
-import '../../data/local/splits_store.dart' show NewGroupMember;
+import '../../data/local/splits_store.dart'
+    show NewGroupMember, splitCurrencies;
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
@@ -20,29 +21,27 @@ import '../../data/splits_util.dart';
 /// Their group may be kept in another currency than [tx] (#632): the split
 /// is then converted at the payment's own rate when it carries one, else at
 /// [bookRate] (today's cached rate; the bundled rates when not given), and
-/// what was paid is kept beside it.
+/// what was paid is kept beside it. "What was paid" is the currency the
+/// payment was made in (#633: a typed ₹ payment is ₹ even in an AED home),
+/// so a rupee payment in a rupee group needs no conversion at all.
 Future<SplitExpense> splitHalfWith(
   PulseRepository repo,
   Transaction tx,
   SplitPerson person, {
   double? Function(String from, String to)? bookRate,
 }) async {
-  final half = halfWith(tx, person);
+  final (paidIn, paid) = paidAsForSplit(tx);
+  final half = _withAmount(halfWith(tx, person), paid);
   final group = (await repo.splitGroups())
       .where((g) => g.id == person.groupId)
       .firstOrNull;
-  final to = group?.currency ?? tx.currency;
-  if (to == tx.currency) return repo.addSplitExpense(person.groupId, half);
-  final rate = paymentRate(
-    tx,
-    tx.currency,
-    to,
-    bookRate ?? bundledPriceBook().fxTo,
-  );
+  final to = group?.currency ?? paidIn;
+  if (to == paidIn) return repo.addSplitExpense(person.groupId, half);
+  final rate = paymentRate(tx, paidIn, to, bookRate ?? bundledPriceBook().fxTo);
   if (rate == null) {
     throw ApiException(
       message:
-          'There is no rate from ${tx.currency} to $to yet, so this cannot '
+          'There is no rate from $paidIn to $to yet, so this cannot '
           'go in ${group?.title ?? 'that split'}. Try again once prices have '
           'loaded.',
       code: 'no_rate',
@@ -50,9 +49,34 @@ Future<SplitExpense> splitHalfWith(
   }
   return repo.addSplitExpense(
     person.groupId,
-    inGroupCurrency(half, from: tx.currency, to: to, rate: rate),
+    inGroupCurrency(half, from: paidIn, to: to, rate: rate),
   );
 }
+
+/// The currency and amount [tx] was paid in, for a split (#632, #633): what
+/// was charged when that is a currency a split group can be kept in (AED or
+/// INR), else the payment's own figure.
+(String, double) paidAsForSplit(Transaction tx) {
+  final charged = tx.chargedCurrency.toUpperCase();
+  if (charged != tx.currency.toUpperCase() &&
+      splitCurrencies.contains(charged) &&
+      tx.chargedAmount > 0) {
+    return (charged, tx.chargedAmount);
+  }
+  return (tx.currency.toUpperCase(), tx.amount);
+}
+
+SplitExpense _withAmount(SplitExpense e, double amount) => amount == e.amount
+    ? e
+    : SplitExpense(
+        id: e.id,
+        title: e.title,
+        paidBy: e.paidBy,
+        amount: amount,
+        participants: e.participants,
+        date: e.date,
+        transactionId: e.transactionId,
+      );
 
 /// Someone you have not split with before: a two-person group, you and
 /// them, kept on this phone.
@@ -115,6 +139,8 @@ Future<void> quickSplitAndTell(
   }
   ref.read(analyticsProvider).track(AnalyticsEvent.splitExpenseAdded);
   invalidateLedger(ref);
+  // In what was paid, as the payment's own row reads (#633).
+  final (paidIn, paid) = paidAsForSplit(tx);
   messenger
     ?..hideCurrentSnackBar()
     ..showSnackBar(
@@ -122,14 +148,7 @@ Future<void> quickSplitAndTell(
         // An action would keep it up for good (and queue every later
         // note behind it): let it go like any other.
         persist: false,
-        content: Text(
-          shareLine(
-            tx.amount,
-            tx.amount / 2,
-            person.name,
-            currency: tx.currency,
-          ),
-        ),
+        content: Text(shareLine(paid, paid / 2, person.name, currency: paidIn)),
         action: repo is SplitLedger
             ? SnackBarAction(
                 label: 'Undo',

@@ -211,6 +211,74 @@ void main() {
       expect(tx.othersShare, closeTo(60, 0.006));
     });
 
+    test('a payment typed in rupees (#633) in an AED home: into a rupee '
+        'group it goes in as paid, no conversion; into an AED group it '
+        'converts at the payment\'s own rate and keeps the rupees', () async {
+      final (f, _) = await open();
+      final typed = await f.repo.addManualTransaction(
+        merchant: 'Chai stall',
+        amount: 1000,
+        category: await f.category('dining'),
+        date: paid,
+        currency: 'INR',
+      );
+      f.refresh();
+      final tx = (await f.c.read(transactionsProvider.future)).single;
+      expect(tx.id, typed.id);
+      expect(tx.chargedCurrency, 'INR');
+      expect(tx.chargedAmount, 1000.0);
+      final aedOfIt = tx.amount;
+      expect(tx.currency, 'AED');
+
+      final rupee = await f.repo.createSplitGroup(
+        name: 'Goa trip',
+        currency: 'INR',
+        members: const [NewGroupMember(name: 'Asha')],
+      );
+      final dirham = await f.repo.createSplitGroup(
+        name: 'Flat',
+        currency: 'AED',
+        members: const [NewGroupMember(name: 'Omar')],
+      );
+      final book = await (f.repo as LocalPulseRepository).fxBook();
+      await splitHalfWith(
+        f.repo,
+        tx,
+        SplitPerson(
+          groupId: rupee.id,
+          memberId: rupee.members.last.id,
+          name: 'Asha',
+        ),
+        bookRate: book.fxTo,
+      );
+      final inRupees = (await f.repo.splitGroups())
+          .firstWhere((g) => g.id == rupee.id)
+          .expenses
+          .single;
+      expect(inRupees.amount, 1000.0);
+      expect(inRupees.converted, isFalse);
+      expect(inRupees.transactionId, tx.id);
+
+      await splitHalfWith(
+        f.repo,
+        tx,
+        SplitPerson(
+          groupId: dirham.id,
+          memberId: dirham.members.last.id,
+          name: 'Omar',
+        ),
+        bookRate: book.fxTo,
+      );
+      final inDirhams = (await f.repo.splitGroups())
+          .firstWhere((g) => g.id == dirham.id)
+          .expenses
+          .single;
+      // At the payment's own rate: exactly the AED the row counts.
+      expect(inDirhams.amount, closeTo(aedOfIt, 0.006));
+      expect(inDirhams.originalAmount, 1000.0);
+      expect(inDirhams.originalCurrency, 'INR');
+    });
+
     test(
       'a rupee split someone else paid: my share is a rupee payment',
       () async {
