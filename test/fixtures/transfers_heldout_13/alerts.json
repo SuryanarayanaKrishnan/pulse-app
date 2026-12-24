@@ -1,0 +1,2764 @@
+{
+ "cases": [
+  {
+   "id": "b13_sms_aed_001",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Purchase of AED 64.75 with Credit Card ending 5512 at ZATAR W ZEIT, DUBAI. Avl Cr. Limit is AED 18,340.10",
+   "received_at": "2026-11-14T09:22:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 6475,
+    "direction": "debit",
+    "last": "5512",
+    "date": "2026-11-14"
+   }
+  },
+  {
+   "id": "b13_sms_aed_002",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Your Debit Card 4215XXXXXXXX7720 has been used for AED 312.40 at UNION COOP AL BARSHA on 15-NOV-26 19:47. Available balance AED 9,206.88.",
+   "received_at": "2026-11-15T15:48:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 31240,
+    "direction": "debit",
+    "last": "7720",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b13_sms_aed_003",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Dear Customer, your salary of AED 21,450.00 has been credited to your account 101XXXXXXX3907 on 27/11/2026. Avl Bal AED 24,118.36.",
+   "received_at": "2026-11-27T05:05:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2145000,
+    "direction": "credit",
+    "last": "3907",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b13_sms_aed_004",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "AED 1,500.00 has been debited from A/C XXX3907 for Local Fund Transfer to FAISAL Q. Ref FT2633300418. If not done by you, call 600540000 immediately.",
+   "received_at": "2026-11-29T07:31:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 150000,
+    "direction": "debit",
+    "last": "3907",
+    "date": "2026-11-29"
+   }
+  },
+  {
+   "id": "b13_sms_aed_005",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Your loan instalment of AED 1,875.60 was deducted from account ending 3907 on 01/12/2026. Remaining instalments: 22.",
+   "received_at": "2026-12-01T02:14:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 187560,
+    "direction": "debit",
+    "last": "3907",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b13_sms_aed_006",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "A refund of AED 149.00 from NAMSHI.COM has been posted to your Credit Card ending 5512 on 03/12/2026. Available limit AED 17,902.55.",
+   "received_at": "2026-12-03T17:10:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 14900,
+    "direction": "credit",
+    "last": "5512",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b13_sms_aed_007",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Cash withdrawal of AED 1,000.00 from ENBD ATM JVC CIRCLE MALL using Debit Card ending 7720 on 07/12/2026. Balance: AED 13,640.22. Your daily ATM limit is AED 15,000.",
+   "received_at": "2026-12-07T12:25:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 100000,
+    "direction": "debit",
+    "last": "7720",
+    "date": "2026-12-07"
+   }
+  },
+  {
+   "id": "b13_sms_aed_008",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Thank you. We have received your payment of AED 2,600.00 towards Credit Card ending 5512. Your available limit is now AED 19,655.00.",
+   "received_at": "2026-12-12T04:57:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 260000,
+    "direction": "credit",
+    "last": "5512",
+    "date": "2026-12-12"
+   }
+  },
+  {
+   "id": "b13_sms_aed_009",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "AED 38.00 charged on your Emirates Islamic card xx2846 @ TIM HORTONS MOTOR CITY, 16/11/26 14:02. Available limit AED 7,411.20",
+   "received_at": "2026-11-16T10:03:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 3800,
+    "direction": "debit",
+    "last": "2846",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b13_sms_aed_010",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "You spent USD 59.00 (AED 218.63) at NAMECHEAP.COM on your Emirates Islamic Credit Card ending 2846 on 22/11/2026. Available limit AED 7,120.45.",
+   "received_at": "2026-11-22T16:41:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 21863,
+    "direction": "debit",
+    "last": "2846",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b13_sms_aed_011",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Cash deposit of AED 3,200.00 made at CDM Al Quoz Br. credited to your account 370XXXXX6105 on 05-12-2026. Balance AED 5,874.11 Cr.",
+   "received_at": "2026-12-05T06:18:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 320000,
+    "direction": "credit",
+    "last": "6105",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b13_sms_aed_012",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Your standing order of AED 650.00 in favour of BRIGHT STEPS NURSERY was executed today from account ending 6105. Ref SO44179.",
+   "received_at": "2026-12-15T03:30:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 65000,
+    "direction": "debit",
+    "last": "6105",
+    "date": "2026-12-15"
+   }
+  },
+  {
+   "id": "b13_sms_aed_013",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your Cr.Card XXX9034 was used for AED91.25 on 17/11/2026 12:35:48 at KINOKUNIYA BOOK STORE,DUBAI-AE. Available Cr.limit is AED12408.75",
+   "received_at": "2026-11-17T08:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 9125,
+    "direction": "debit",
+    "last": "9034",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b13_sms_aed_014",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your Cr.Card XXX9034 was used for AED45.99 on 19/11/2026 23:11:06 at SHAHID VIP,DUBAI-AE. Available Cr.limit is AED12362.76. Never share your OTP or CVV with anyone, ADCB will not ask for it.",
+   "received_at": "2026-11-19T19:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 4599,
+    "direction": "debit",
+    "last": "9034",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b13_sms_aed_015",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "AED500.00 withdrawn from acc. XXX1778 on Nov 24 2026 3:07PM at ATM-LULU SILICON OASIS. Avl.Bal.AED4130.09. Be cautious with large amt. of cash.",
+   "received_at": "2026-11-24T11:08:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 50000,
+    "direction": "debit",
+    "last": "1778",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b13_sms_aed_016",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "A Cr. transaction of AED 7250.00 on your account no. XXX1778 was successful via Aani from MEERA P. Available balance is AED 11380.09.",
+   "received_at": "2026-11-30T05:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 725000,
+    "direction": "credit",
+    "last": "1778",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b13_sms_aed_017",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "AED389.90 paid to ETISALAT from acc. XXX1778 through ADCB app on Dec 02 2026. Avl. bal. AED10990.19.",
+   "received_at": "2026-12-02T04:20:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 38990,
+    "direction": "debit",
+    "last": "1778",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b13_sms_aed_018",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your Cr.Card XXX9034 was used for GBP86.40 on 10/12/2026 18:54:29 at THE CONRAN SHOP,LONDON-GB. Billed amount AED427.18. Available Cr.limit is AED11804.30",
+   "received_at": "2026-12-10T14:55:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 42718,
+    "direction": "debit",
+    "last": "9034",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b13_sms_aed_019",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "A fee of AED 52.50 incl. VAT for Manager's Cheque issuance was debited from your account XXX1778 on 18/12/2026.",
+   "received_at": "2026-12-18T03:02:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 5250,
+    "direction": "debit",
+    "last": "1778",
+    "date": "2026-12-18"
+   }
+  },
+  {
+   "id": "b13_sms_aed_020",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Credit Card Purchase Card No XXXX4471 AED 27.50 DARDASHA CAFE ABU DHABI ARE 18/11/26 13:49 Available Balance AED 15,210.40",
+   "received_at": "2026-11-18T09:50:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2750,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b13_sms_aed_021",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Credit Card Purchase\nCard No XXXX4471\nAED 1,249.00\nSHARAF DG LLC DUBAI ARE\n20/11/26 17:33\nAvailable Balance AED 13,961.40\nEnjoy 0% instalments on spends above AED 1,000. T&Cs apply",
+   "received_at": "2026-11-20T13:34:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 124900,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b13_sms_aed_022",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Inward Remittance Credit Account XXXX8026 AED 16,800.00 Value Date 25/11/2026 Balance AED 19,433.27",
+   "received_at": "2026-11-25T04:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1680000,
+    "direction": "credit",
+    "last": "8026",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b13_sms_aed_023",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Cheque No 000214 for AED 4,125.00 drawn on your account XXXX8026 has been cleared on 01/12/2026. Available Balance AED 15,308.27",
+   "received_at": "2026-12-01T01:40:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 412500,
+    "direction": "debit",
+    "last": "8026",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b13_sms_aed_024",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Credit Card Purchase Card No XXXX4471 EUR 16.95 (AED 73.42) DEUTSCHE BAHN BERLIN DEU 04/12/26 20:05 Available Balance AED 12,644.98",
+   "received_at": "2026-12-04T16:06:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 7342,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "id": "b13_sms_aed_025",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "ATM Cash withdrawal Card No XXXX3318 Account XXXX8026 AED 800.00 FAB KHALIFA CITY 13/12/26 12:28 Available Balance AED 9,712.60",
+   "received_at": "2026-12-13T08:29:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 80000,
+    "direction": "debit",
+    "last": "8026",
+    "date": "2026-12-13"
+   }
+  },
+  {
+   "id": "b13_sms_aed_026",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Dear Customer, your payment of AED 1,900.00 for card XXXX4471 has been received on 19/12/2026. Thank you for banking with FAB.",
+   "received_at": "2026-12-19T06:03:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 190000,
+    "direction": "credit",
+    "last": "4471",
+    "date": "2026-12-19"
+   }
+  },
+  {
+   "id": "b13_sms_aed_027",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Thank you for using your Mashreq Credit Card ending 6390 for AED 182.00 at REEL CINEMAS DUBAI MALL on 21-NOV-2026 09:25 PM. Available Limit is AED 22,018.00",
+   "received_at": "2026-11-21T17:26:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 18200,
+    "direction": "debit",
+    "last": "6390",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b13_sms_aed_028",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Your AC No: XXXXXXXX2254 is credited with AED 5,000.00 on 26-NOV-2026 for Cheque Deposit. Available Bal. AED 8,340.71. Login to Online Banking for details",
+   "received_at": "2026-11-26T07:15:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 500000,
+    "direction": "credit",
+    "last": "2254",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b13_sms_aed_029",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Your Mashreq card ending 6390 was charged AED 233.10 for INR 5,980.00 spent at FABINDIA KOCHI on 06-DEC-2026. Available Limit AED 21,540.90.",
+   "received_at": "2026-12-06T10:47:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 23310,
+    "direction": "debit",
+    "last": "6390",
+    "date": "2026-12-06"
+   }
+  },
+  {
+   "id": "b13_sms_aed_030",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "AED 960.00 is debited from your AC No: XXXXXXXX2254 on 14-DEC-2026 for Direct Debit collection by SUKOON INSURANCE. Available Bal. AED 6,120.44.",
+   "received_at": "2026-12-14T05:39:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 96000,
+    "direction": "debit",
+    "last": "2254",
+    "date": "2026-12-14"
+   }
+  },
+  {
+   "id": "b13_sms_aed_031",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "AED 55.00 spent at WASHMEN with card 6390 on 20-DEC-2026. Not you? Block the card in the Mashreq app. Available Limit AED 20,713.35",
+   "received_at": "2026-12-20T14:20:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 5500,
+    "direction": "debit",
+    "last": "6390",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "b13_sms_aed_032",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "DIB Alert: Purchase AED 119.50 on Card **3365 at AL MAYA SUPERMARKET JLT, 23-11-2026 13:13. Avl limit AED 5,880.50. Contactless limit is AED 500 without PIN.",
+   "received_at": "2026-11-23T09:14:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 11950,
+    "direction": "debit",
+    "last": "3365",
+    "date": "2026-11-23"
+   }
+  },
+  {
+   "id": "b13_sms_aed_033",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Dear Customer, AED 2,000.00 has been withdrawn from A/C ***7418 at DIB ATM Mall of Emirates on 28-11-2026. Balance AED 14,092.33.",
+   "received_at": "2026-11-28T06:52:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 200000,
+    "direction": "debit",
+    "last": "7418",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b13_sms_aed_034",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Your auto finance instalment of AED 3,410.00 was collected from A/C ***7418 on 02-12-2026. Thank you for choosing Dubai Islamic Bank.",
+   "received_at": "2026-12-02T02:35:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 341000,
+    "direction": "debit",
+    "last": "7418",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b13_sms_aed_035",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "AED 275.00 received in your A/C ***7418 from SANJANA R via Aani instant payment on 11-12-2026. Current balance AED 10,957.33.",
+   "received_at": "2026-12-11T12:09:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 27500,
+    "direction": "credit",
+    "last": "7418",
+    "date": "2026-12-11"
+   }
+  },
+  {
+   "id": "b13_sms_aed_036",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Trx. of AED 86.00 on your ADIB Covered Card XXX1982 at OPERATION FALAFEL on 17/11/2026 20:32. Remaining limit AED 9,300.15",
+   "received_at": "2026-11-17T16:33:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 8600,
+    "direction": "debit",
+    "last": "1982",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b13_sms_aed_037",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "AED 1,120.00 was transferred from your account XXX5507 to K SUBRAMANIAN, HDFC BANK INDIA on 29/11/2026. Ref 90TT2281734.",
+   "received_at": "2026-11-29T08:01:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 112000,
+    "direction": "debit",
+    "last": "5507",
+    "date": "2026-11-29"
+   }
+  },
+  {
+   "id": "b13_sms_aed_038",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Reversal: AED 340.00 from DECATHLON DUBAI has been credited back to your ADIB card XXX1982 on 08/12/2026.",
+   "received_at": "2026-12-08T15:17:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 34000,
+    "direction": "credit",
+    "last": "1982",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b13_sms_aed_039",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Your ADIB account XXX5507 has been credited with AED 12,300.00 - SALARY - on 17/12/2026. Get Personal Finance up to AED 250,000 against your salary, call 600543216.",
+   "received_at": "2026-12-17T04:46:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1230000,
+    "direction": "credit",
+    "last": "5507",
+    "date": "2026-12-17"
+   }
+  },
+  {
+   "id": "b13_sms_aed_040",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: AED 41.30 spent on Credit Card ending 8843 at ENOC 1077 DUBAI on 20-Nov-2026. Available limit AED 28,115.70",
+   "received_at": "2026-11-20T04:28:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 4130,
+    "direction": "debit",
+    "last": "8843",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b13_sms_aed_041",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: You have made a purchase of AED 704.25 on card ending 8843 at 6TH STREET.COM on 01-Dec-2026. Available limit AED 27,010.35. Earn up to 10% cashback on dining this month!",
+   "received_at": "2026-12-01T17:59:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 70425,
+    "direction": "debit",
+    "last": "8843",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b13_sms_aed_042",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: AED 1,050.00 paid to DEWA from your account ending 0691 on 09-Dec-2026. Txn ref BP7718240. Balance AED 3,922.05",
+   "received_at": "2026-12-09T07:23:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 105000,
+    "direction": "debit",
+    "last": "0691",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b13_sms_aed_043",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: Monthly account maintenance charge of AED 26.25 debited from A/c ending 0691 on 16-Dec-2026.",
+   "received_at": "2026-12-16T03:11:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2625,
+    "direction": "debit",
+    "last": "0691",
+    "date": "2026-12-16"
+   }
+  },
+  {
+   "id": "b13_sms_aed_044",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "Your CBD Credit Card ending with 7126 has been used for AED 350.00 at MEDCARE CLINIC MARINA on 22/11/2026 09:57:12. Your available limit is AED 11,650.00",
+   "received_at": "2026-11-22T05:58:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 35000,
+    "direction": "debit",
+    "last": "7126",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b13_sms_aed_045",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "Your CBD account ending with 3350 has been credited by AED 2,150.00 on 05/12/2026 being transfer from RAHEEL ANSARI.",
+   "received_at": "2026-12-05T11:31:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 215000,
+    "direction": "credit",
+    "last": "3350",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b13_sms_aed_046",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "USD 4.99 (AED 18.36) was charged to your CBD card ending with 7126 by GOOGLE *YOUTUBE on 14/12/2026 22:06:41. Your available limit is AED 10,744.12",
+   "received_at": "2026-12-14T18:07:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1836,
+    "direction": "debit",
+    "last": "7126",
+    "date": "2026-12-14"
+   }
+  },
+  {
+   "id": "b13_sms_aed_047",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: AED 212.80 was spent on your credit card ending 5068 at WAITROSE DUBAI on 24NOV2026 19:02. Available limit AED 34,787.20.",
+   "received_at": "2026-11-24T15:03:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 21280,
+    "direction": "debit",
+    "last": "5068",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b13_sms_aed_048",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: 08DEC2026 Transfer to JEEVAN PROPERTIES LLC AED 6,000.00 from your account ending 9413. Not recognised? Call us on 600 55 4722.",
+   "received_at": "2026-12-08T05:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 600000,
+    "direction": "debit",
+    "last": "9413",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b13_sms_aed_049",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "SIB: Your card XX4905 was used for AED 59.90 at NESTO HYPERMARKET SHARJAH on 26/11/2026 17:41. Avail. limit AED 6,240.10",
+   "received_at": "2026-11-26T13:42:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 5990,
+    "direction": "debit",
+    "last": "4905",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b13_sms_aed_050",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "SIB: Cheque deposit AED 1,750.00 realised and credited to your account XX6672 on 10/12/2026. Avail. balance AED 4,009.18. Update your KYC on time to avoid restrictions.",
+   "received_at": "2026-12-10T06:26:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 175000,
+    "direction": "credit",
+    "last": "6672",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b13_sms_aed_051",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "You paid AED 134.00 to DELIVEROO with your Wio card ending 2217. Your balance is AED 2,866.41",
+   "received_at": "2026-11-28T18:15:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 13400,
+    "direction": "debit",
+    "last": "2217",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b13_sms_aed_052",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "You received AED 900.00 from Anjali Menon into your account ending 8830. Your balance is AED 3,416.70",
+   "received_at": "2026-12-12T08:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 90000,
+    "direction": "credit",
+    "last": "8830",
+    "date": "2026-12-12"
+   }
+  },
+  {
+   "id": "b13_sms_aed_053",
+   "source": "sms_aed",
+   "sender": "Liv",
+   "text": "Yum! AED 23.00 spent at FILLI CAFE using your Liv card ending 6054 on 30/11/2026. You've got AED 1,212.50 left.",
+   "received_at": "2026-11-30T14:37:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2300,
+    "direction": "debit",
+    "last": "6054",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b13_sms_aed_054",
+   "source": "sms_aed",
+   "sender": "Liv",
+   "text": "Good news, AED 79.00 is back! NOON.COM refunded your Liv card ending 6054 on 16/12/2026. Balance AED 1,045.22.",
+   "received_at": "2026-12-16T16:02:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 7900,
+    "direction": "credit",
+    "last": "6054",
+    "date": "2026-12-16"
+   }
+  },
+  {
+   "id": "b13_sms_aed_055",
+   "source": "sms_aed",
+   "sender": "StanChart",
+   "text": "Dear Client, Credit Card ending 3781 was charged AED 480.00 at TIMEOUT MARKET DUBAI on 03/12/26. Avl limit AED 41,520.00. Report disputes within 30 days.",
+   "received_at": "2026-12-03T09:28:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 48000,
+    "direction": "debit",
+    "last": "3781",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b13_sms_aed_056",
+   "source": "sms_aed",
+   "sender": "StanChart",
+   "text": "Dear Client, telegraphic transfer of AED 3,675.00 debited from your account ending 5926 on 15/12/26. Ref TT0092817.",
+   "received_at": "2026-12-15T05:16:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 367500,
+    "direction": "debit",
+    "last": "5926",
+    "date": "2026-12-15"
+   }
+  },
+  {
+   "id": "b13_sms_aed_057",
+   "source": "sms_aed",
+   "sender": "AjmanBank",
+   "text": "Ajman Bank: card ****9557 purchase AED 167.35, GRANDIOSE AJMAN, 02/12/2026 14:18. Available AED 3,332.65 Win a Nissan Patrol when you spend AED 2,000 this month.",
+   "received_at": "2026-12-02T10:19:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 16735,
+    "direction": "debit",
+    "last": "9557",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b13_sms_aed_058",
+   "source": "sms_aed",
+   "sender": "NBF",
+   "text": "NBF: AED 295.00 has been charged on your NBF card 1436 at FUJAIRAH BEACH RESORT on 06-12-2026. Available limit: AED 8,705.00. NBF will never ask for your PIN.",
+   "received_at": "2026-12-06T15:55:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 29500,
+    "direction": "debit",
+    "last": "1436",
+    "date": "2026-12-06"
+   }
+  },
+  {
+   "id": "b13_sms_aed_059",
+   "source": "sms_aed",
+   "sender": "UAB",
+   "text": "UAB: Your A/c ending 4318 is credited with AED 1,400.00 by cash deposit at Sharjah Main Branch on 09/12/2026.",
+   "received_at": "2026-12-09T11:37:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 140000,
+    "direction": "credit",
+    "last": "4318",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b13_sms_aed_060",
+   "source": "sms_aed",
+   "sender": "CBI",
+   "text": "CBI: AED 108.00 debited on Card ending 5390 at BOOTS PHARMACY JBR on 18/12/2026 16:47. Avl limit AED 9,892.00",
+   "received_at": "2026-12-18T12:48:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 10800,
+    "direction": "debit",
+    "last": "5390",
+    "date": "2026-12-18"
+   }
+  },
+  {
+   "id": "b13_sms_aed_061",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "482913 is your OTP for a purchase of AED 315.00 at NOON.COM on card ending 5512. Valid for 3 minutes. Do not share it with anyone, even bank staff.",
+   "received_at": "2026-11-14T14:02:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_062",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Your Credit Card ending 5512 statement is ready. Total due AED 2,814.65, minimum due AED 140.73, pay by 12/12/2026.",
+   "received_at": "2026-11-18T06:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_063",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Your transaction of AED 1,860.00 at JUMBO ELECTRONICS on card ending 5512 was declined due to insufficient limit.",
+   "received_at": "2026-11-23T12:12:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_064",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "You bought for AED 1,249.00 at IKEA FESTIVAL CITY on 01/12/2026 with card 5512. Convert it to 6 easy monthly instalments of AED 215.10. Reply EPP to 4456.",
+   "received_at": "2026-12-02T07:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_065",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Reminder: payment of AED 2,814.65 on your Credit Card ending 5512 is due on 12/12/2026. Ignore if already paid.",
+   "received_at": "2026-12-08T05:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_066",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Beneficiary FAISAL Q has been added to your account 3907. For your safety, transfers are limited to AED 10,000 for the first 24 hours.",
+   "received_at": "2026-12-14T08:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_067",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Transfer your other bank card balance to Emirates NBD at 0% for 6 months. You are eligible for up to AED 14,000. Call 600540000.",
+   "received_at": "2026-12-19T11:25:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_068",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Your account ending 3907 balance is AED 7,981.14 as of 22/12/2026 08:00.",
+   "received_at": "2026-12-22T04:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_069",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Use code 709154 to approve AED 88.00 to CAREEM on Emirates Islamic card ending 2846. Never share this code.",
+   "received_at": "2026-11-19T09:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_070",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Your request for a standing order of AED 650.00 monthly to BRIGHT STEPS NURSERY has been registered. First payment 15/12/2026.",
+   "received_at": "2026-11-28T05:45:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_071",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Your balance in account 6105 is AED 1,420.30, below the minimum of AED 3,000. A fall-below fee may apply at month end.",
+   "received_at": "2026-12-09T13:10:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_072",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Get a personal finance of up to AED 180,000 at a flat rate from 2.99%. SMS LOAN to 5100. T&Cs apply.",
+   "received_at": "2026-12-20T06:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_073",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "OTP for your online transaction of AED 219.00 at SEPHORA.AE is 330687. Card XXX9034. Do not disclose it to anyone.",
+   "received_at": "2026-11-15T16:18:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_074",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your Cr.Card XXX9034 transaction of AED540.00 at VOX CINEMAS was not approved as the CVV entered was incorrect.",
+   "received_at": "2026-11-21T10:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_075",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your ADCB card XXX9034 mini statement: Total amt due AED1,932.44, Min due AED100.00. Due date 21/12/2026.",
+   "received_at": "2026-11-27T05:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_076",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Direct Debit mandate of up to AED 1,100.00 in favour of DAMAC FACILITIES has been set up on your account XXX1778. It will become active in 3 working days.",
+   "received_at": "2026-12-04T07:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_077",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your cheque no. 000087 for AED 6,300.00 drawn on acc. XXX1778 has been returned unpaid due to signature mismatch.",
+   "received_at": "2026-12-11T12:44:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_078",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Spend AED 3,000 on your ADCB card by 31 Dec and get AED 200 cashback. Register in the app today.",
+   "received_at": "2026-12-17T09:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_079",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your TouchPoints balance is 18,440, worth AED 153. Redeem at checkout with over 1,000 partners.",
+   "received_at": "2026-12-21T06:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_080",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Do not share! Your OTP is 551208 for AED 74.00 at TALABAT with card XXXX4471. FAB will never call to ask for it.",
+   "received_at": "2026-11-16T15:41:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_081",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Your FAB credit limit on card XXXX4471 has been increased to AED 30,000 as per your request.",
+   "received_at": "2026-11-22T08:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_082",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Your loan instalment of AED 2,240.00 is due on 05/12/2026. Please keep enough funds in account XXXX8026.",
+   "received_at": "2026-11-30T04:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_083",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Your transfer of AED 3,500.00 from account XXXX8026 could not be completed. No amount has been deducted. Please try again.",
+   "received_at": "2026-12-07T11:33:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_084",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Your Emirates ID on our records expires on 30/12/2026. Update it in the FAB app to avoid restrictions on your account, including ATM withdrawals above AED 1,000.",
+   "received_at": "2026-12-12T06:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_085",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "We've received your dispute for AED 412.00 at AGODA.COM on card XXXX4471. We will reply within 45 days. Ref DSP118274.",
+   "received_at": "2026-12-18T10:08:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_086",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Fixed deposit offer: earn 4.10% p.a. on new deposits from AED 50,000. Valid till 15 January. Open it in the FAB app.",
+   "received_at": "2026-12-23T07:11:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_087",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Your One Time Password is 902746 to pay AED 1,075.00 to FLYDUBAI on card ending 6390. Expires in 5 mins.",
+   "received_at": "2026-11-20T13:27:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_088",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Payment request: LAKSHMI TRADERS has requested AED 260.00 from you through Aani. Open the Mashreq app to accept or reject.",
+   "received_at": "2026-11-29T08:35:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_089",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "From 01-FEB-2027 the fee for international transfers at branches will change to AED 105.00 incl. VAT. See the updated Schedule of Charges.",
+   "received_at": "2026-12-05T06:10:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_090",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Your purchase of AED 2,399.00 at BANG & OLUFSEN DXB is on hold for verification. Reply YES if this was you or NO to block card 6390.",
+   "received_at": "2026-12-13T14:22:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_091",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Refer a friend to Mashreq Neo and you both get AED 150 once they open an account. Share your code from the app.",
+   "received_at": "2026-12-22T05:50:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_092",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Your DIB cheque book request for A/C ***7418 is accepted. A charge of AED 26.25 will apply on issuance. Delivery in 4 working days.",
+   "received_at": "2026-11-17T04:50:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_093",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "DIB OTP: 118350. Transfer of AED 1,300.00 to MOHD IRFAN. If you did not request this call 04 6092222.",
+   "received_at": "2026-11-25T11:02:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_094",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Dear Customer, your covered card **3365 payment of AED 733.10 is due on 09-12-2026.",
+   "received_at": "2026-12-01T05:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_095",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Your Wakala deposit of AED 25,000.00 will mature on 28-12-2026. Visit the app to give renewal instructions.",
+   "received_at": "2026-12-15T09:47:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_096",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Protect your family with Takaful cover up to AED 500,000 from just AED 49 a month. Call 04 6092222 to know more.",
+   "received_at": "2026-12-21T12:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_097",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Your ADIB card XXX1982 was declined for AED 95.00 at SPINNEYS as the card is temporarily locked. Unlock in the ADIB app.",
+   "received_at": "2026-11-21T07:48:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_098",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Standing order of AED 1,120.00 to K SUBRAMANIAN has been amended. The new amount of AED 1,300.00 will apply from 29/12/2026.",
+   "received_at": "2026-12-03T10:26:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_099",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Your ADIB statement for card XXX1982 is available. Outstanding AED 1,266.90. Payment due 04/01/2027.",
+   "received_at": "2026-12-10T06:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_100",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "ADIB verification code 640921 for adding card XXX1982 to Apple Pay. If this wasn't you call 600543216. Contactless payments above AED 500 need a PIN.",
+   "received_at": "2026-12-19T15:35:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_101",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: 275593 is the OTP for AED 449.00 at AIRARABIA.COM, card ending 8843. Do not share.",
+   "received_at": "2026-11-24T14:09:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_102",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: Need cash? Get AED 20,000 instantly from your credit card ending 8843 at 0.79% per month over 24 months. Apply in the app.",
+   "received_at": "2026-12-04T08:12:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_103",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: Your scheduled payment of AED 1,050.00 to DEWA will be processed on 09-Jan-2027 from A/c ending 0691.",
+   "received_at": "2026-12-13T05:25:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_104",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "RAKBANK: Cheque no. 100342 for AED 2,900.00 has been stopped as per your instruction.",
+   "received_at": "2026-12-20T10:14:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_105",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "Your new CBD Credit Card with a limit of AED 12,000 is out for delivery with Aramex today. Keep your Emirates ID ready.",
+   "received_at": "2026-11-19T06:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_106",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "Your daily transfer limit on CBD Digi has been changed to AED 25,000. If you did not do this call 600575556.",
+   "received_at": "2026-12-03T12:50:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_107",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "The direct debit of AED 540.00 by GEMS EDUCATION on your account ending 3350 was unsuccessful because of insufficient funds.",
+   "received_at": "2026-12-17T05:09:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_108",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: 804417 is your code to authorise GBP 42.00 at ASOS.COM on card ending 5068. We will never ask for this code.",
+   "received_at": "2026-11-23T09:33:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_109",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: your credit card ending 5068 statement balance is AED 4,390.27. Minimum payment AED 219.51 due by 05JAN2027.",
+   "received_at": "2026-12-11T07:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_110",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "SIB: Win one of 10 prizes of AED 10,000 when you save AED 1,000 or more in your account this December.",
+   "received_at": "2026-11-30T06:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_111",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "SIB: OTP 067742 to add beneficiary FARHAN S. Transfers to new beneficiaries are capped at AED 5,000 on the first day.",
+   "received_at": "2026-12-16T11:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_112",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "Zoya asked you to split a bill at Pitfire Pizza. Your share is AED 62.50. Pay it in the Wio app.",
+   "received_at": "2026-12-01T09:07:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_113",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "Card payment of AED 210.00 at SHEIN failed. There wasn't enough money in your Current space.",
+   "received_at": "2026-12-10T13:45:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_114",
+   "source": "sms_aed",
+   "sender": "Liv",
+   "text": "How are we doing? Finish our 2 minute survey and enter a draw for an AED 500 voucher.",
+   "received_at": "2026-11-26T08:25:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_115",
+   "source": "sms_aed",
+   "sender": "Liv",
+   "text": "Your Liv app will be under maintenance on 20/12/2026 from 1 AM to 5 AM. Card payments up to AED 1,000 will still work.",
+   "received_at": "2026-12-18T07:37:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_116",
+   "source": "sms_aed",
+   "sender": "StanChart",
+   "text": "Dear Client, your cashback rate goes up to 8% on fuel this month when you spend over AED 2,500 with card ending 3781.",
+   "received_at": "2026-12-06T06:33:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_117",
+   "source": "sms_aed",
+   "sender": "StanChart",
+   "text": "Dear Client, OTP 591630 for payee registration. SCB staff will never ask you to move AED 1 to a 'safe account'.",
+   "received_at": "2026-12-20T16:12:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_118",
+   "source": "sms_aed",
+   "sender": "AjmanBank",
+   "text": "Ajman Bank: your KYC details are due for renewal. Accounts not updated by 31/12/2026 will be limited to AED 3,000 of transactions a month.",
+   "received_at": "2026-12-14T06:44:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_119",
+   "source": "sms_aed",
+   "sender": "UAB",
+   "text": "UAB: Payment of AED 890.00 on your credit card ending 6821 is overdue. Please pay today to avoid a late fee of AED 241.50.",
+   "received_at": "2026-12-07T08:18:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_sms_aed_120",
+   "source": "sms_aed",
+   "sender": "NBF",
+   "text": "NBF: Grow your savings! Invest from AED 5,000 in our global funds. Talk to your relationship manager.",
+   "received_at": "2026-12-22T09:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_001",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Credit Card Transaction Alert",
+   "text": "Dear Rehan Mascarenhas,\n\nYour Emirates NBD Credit Card ending 5512 was used for AED 96.00 at SALT KITE BEACH on 15/11/2026.\n\nAvailable limit: AED 18,244.10\n\nEmirates NBD",
+   "received_at": "2026-11-15T09:10:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 9600,
+    "direction": "debit",
+    "last": "5512",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b13_mail_aed_002",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "You made an international purchase",
+   "text": "Dear Mr. Mascarenhas,\n\nA purchase was made with your credit card.\n\nCard: XXXX XXXX XXXX 5512\nMerchant: UNIQLO SINGAPORE\nTransaction amount: SGD 279.80\nAmount billed: AED 771.38\nDate: 19 Nov 2026\n\nPlanning a trip? Get 2 free airport lounge visits with a Skywards Infinite card when you spend AED 5,000.",
+   "received_at": "2026-11-19T16:51:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 77138,
+    "direction": "debit",
+    "last": "5512",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b13_mail_aed_003",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Salary credited",
+   "text": "Dear Rehan Mascarenhas,\n\nWe are pleased to inform you that your salary has been credited.\n\nAccount: 101XXXXXXX3907\nAmount: AED 21,450.00\nValue date: 27 Nov 2026\n\nThank you for banking with Emirates NBD.",
+   "received_at": "2026-11-27T04:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2145000,
+    "direction": "credit",
+    "last": "3907",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b13_mail_aed_004",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "DirectRemit transfer successful",
+   "text": "Dear Mr. Rehan Mascarenhas,\n\nYour DirectRemit to India is complete.\n\nFrom account: XXXXXXX3907\nAmount sent: AED 5,000.00\nFee incl. VAT: AED 18.90\nTotal debited: AED 5,018.90\nBeneficiary: LORNA MASCARENHAS\nBeneficiary gets: INR 128,450.00\nDate: 02 Dec 2026\nReference: DR7730916254",
+   "received_at": "2026-12-02T06:33:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 501890,
+    "direction": "debit",
+    "last": "3907",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b13_mail_aed_005",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Cash withdrawal from your account",
+   "text": "Dear Customer,\n\nAED 1,500.00 was withdrawn from your account ending 3907 at ATM 0412, City Centre Me'aisem, on 06/12/2026 at 17:20.\n\nIf you did not make this withdrawal, please call us on 600 54 0000.",
+   "received_at": "2026-12-06T13:22:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 150000,
+    "direction": "debit",
+    "last": "3907",
+    "date": "2026-12-06"
+   }
+  },
+  {
+   "id": "b13_mail_aed_006",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Bill payment confirmation",
+   "text": "Dear Rehan Mascarenhas,\n\nYour bill has been paid.\n\nBiller: du Home Services\nConsumer no.: 04 558 2093\nAmount paid: AED 325.50\nPaid from: Account ending 3907\nDate: 10 December 2026\nStatus: Successful",
+   "received_at": "2026-12-10T05:47:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 32550,
+    "direction": "debit",
+    "last": "3907",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b13_mail_aed_007",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Credit card payment received",
+   "text": "Dear Mr. Mascarenhas,\n\nThank you for your payment of AED 3,150.00 towards your credit card ending 5512, received on 12 December 2026.\n\nIt is reflected in your available limit of AED 19,480.00.",
+   "received_at": "2026-12-13T04:05:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 315000,
+    "direction": "credit",
+    "last": "5512",
+    "date": "2026-12-12"
+   }
+  },
+  {
+   "id": "b13_mail_aed_008",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Debit card purchase",
+   "text": "Dear Customer,\n\nYou have used your debit card ending 7720 for AED 58.25 at KIBSONS INTERNATIONAL on 17/12/2026.\n\nAccount balance after this transaction: AED 8,415.07.\n\nYou can change your daily card limit of AED 10,000 in ENBD X.",
+   "received_at": "2026-12-17T17:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 5825,
+    "direction": "debit",
+    "last": "7720",
+    "date": "2026-12-17"
+   }
+  },
+  {
+   "id": "b13_mail_aed_009",
+   "source": "mail_aed",
+   "sender": "customercare@emiratesislamic.ae",
+   "subject": "Transaction on your Emirates Islamic Card",
+   "text": "Dear Rehan Mascarenhas,\n\nThank you for using your Emirates Islamic Credit Card ending with 2846.\n\nAmount: AED 142.00\nMerchant: ALLO BEIRUT, DUBAI\nDate and time: 20/11/2026 12:43\n\nEmirates Islamic",
+   "received_at": "2026-11-20T08:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 14200,
+    "direction": "debit",
+    "last": "2846",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b13_mail_aed_010",
+   "source": "mail_aed",
+   "sender": "customercare@emiratesislamic.ae",
+   "subject": "Cheque deposit credited to your account",
+   "text": "Dear Customer,\n\nThe cheque you deposited has been cleared and the funds are available.\n\nCheque number: 004471\nAmount: AED 1,980.00\nCredited to: 370XXXXX6105\nCredit date: 04-12-2026",
+   "received_at": "2026-12-04T10:28:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 198000,
+    "direction": "credit",
+    "last": "6105",
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "id": "b13_mail_aed_011",
+   "source": "mail_aed",
+   "sender": "customercare@emiratesislamic.ae",
+   "subject": "Standing order processed",
+   "text": "Dear Mr. Mascarenhas,\n\nWe have processed your standing order dated 15 December 2026.\n\nAmount: AED 650.00\nDebited account: XXXXX6105\nPaid to: Bright Steps Nursery\n\nThe next payment will be made on 15 January 2027.",
+   "received_at": "2026-12-15T03:55:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 65000,
+    "direction": "debit",
+    "last": "6105",
+    "date": "2026-12-15"
+   }
+  },
+  {
+   "id": "b13_mail_aed_012",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "ADCB Credit Card transaction",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour ADCB Credit Card XXX9034 was used for a transaction of AED 204.70 at GEANT IBN BATTUTA on 16/11/2026 19:32.\n\nAvailable credit limit: AED 12,158.06\n\nYours sincerely,\nADCB",
+   "received_at": "2026-11-16T15:33:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 20470,
+    "direction": "debit",
+    "last": "9034",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b13_mail_aed_013",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "Fund transfer advice",
+   "text": "Dear Customer,\n\nYou have transferred AED 1,250.00 from your account XXX1778 to PRIYANKA DSOUZA, Mashreq Bank, on 23/11/2026.\n\nTransaction reference: 26327AE00918\nPurpose: Family support",
+   "received_at": "2026-11-23T07:08:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 125000,
+    "direction": "debit",
+    "last": "1778",
+    "date": "2026-11-23"
+   }
+  },
+  {
+   "id": "b13_mail_aed_014",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "ADCB card used abroad",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour ADCB card XXX9034 was charged USD 31.99 on 28/11/2026 at CANVA PTY LTD.\n\nThe amount posted to your card is AED 118.42.\n\nNever click links in emails that ask for your card PIN. ADCB will not ask for it.",
+   "received_at": "2026-11-28T18:19:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 11842,
+    "direction": "debit",
+    "last": "9034",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b13_mail_aed_015",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "Cash deposit confirmation",
+   "text": "Dear Customer,\n\nYour cash deposit of AED 2,400.00 at the Al Karama branch machine was credited to account XXX1778 on 05/12/2026.\n\nAvailable balance: AED 6,318.40",
+   "received_at": "2026-12-05T06:41:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 240000,
+    "direction": "credit",
+    "last": "1778",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b13_mail_aed_016",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "Loan instalment received",
+   "text": "Dear REHAN MASCARENHAS,\n\nWe have collected the monthly instalment for your personal loan.\n\nLoan number ending: 7003\nInstalment amount: AED 2,085.00\nDebited from account: XXX1778\nDate: 09/12/2026\nOutstanding principal: AED 38,912.00",
+   "received_at": "2026-12-09T02:22:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 208500,
+    "direction": "debit",
+    "last": "1778",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b13_mail_aed_017",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "Refund processed to your card",
+   "text": "Dear Customer,\n\nMARKS AND SPENCER DUBAI has refunded AED 265.00 to your ADCB Credit Card XXX9034. The refund was posted on 16/12/2026.",
+   "received_at": "2026-12-16T11:58:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 26500,
+    "direction": "credit",
+    "last": "9034",
+    "date": "2026-12-16"
+   }
+  },
+  {
+   "id": "b13_mail_aed_018",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "FAB card purchase alert",
+   "text": "Dear Customer,\n\nA purchase of AED 46.00 was made at SHAKESPEARE AND CO using your FAB Credit Card ending 4471 on 18/11/2026 at 21:14.\n\nAvailable limit: AED 15,164.40\n\nFirst Abu Dhabi Bank",
+   "received_at": "2026-11-18T17:15:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 4600,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b13_mail_aed_019",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Your FAB Credit Card was used",
+   "text": "Dear Rehan Mascarenhas,\n\nHere are the details of your recent card transaction.\n\nCard number: **** 4471\nAmount: AED 519.00\nMerchant: ACE HARDWARE DUBAI FESTIVAL CITY\nDate: 25/11/2026\n\nDid you know? You can split purchases of AED 500 or more into 3 monthly payments at 0% in the FAB app.",
+   "received_at": "2026-11-25T09:02:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 51900,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b13_mail_aed_020",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Cheque cleared on your account",
+   "text": "Dear Customer,\n\nCheque number 000215 issued from your account ending 8026 was presented and paid.\n\nAmount: AED 4,350.00\nPayee: AL WASL REAL ESTATE\nClearing date: 01 December 2026",
+   "received_at": "2026-12-01T05:18:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 435000,
+    "direction": "debit",
+    "last": "8026",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b13_mail_aed_021",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Inward telegraphic transfer credited",
+   "text": "Dear Mr. Rehan Mascarenhas,\n\nWe have received an international transfer in your favour.\n\nRemitter: HELIX DESIGN PARTNERS LTD\nReceived amount: USD 2,501.70\nCredited amount: AED 9,187.50\nYour account: XXXX8026\nValue date: 07/12/2026\nOur reference: IRT261207551",
+   "received_at": "2026-12-07T10:09:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 918750,
+    "direction": "credit",
+    "last": "8026",
+    "date": "2026-12-07"
+   }
+  },
+  {
+   "id": "b13_mail_aed_022",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "International card transaction",
+   "text": "Dear Customer,\n\nYour card ending 4471 was used at MUJI SHIBUYA, TOKYO.\n\nOriginal amount: JPY 6,890\nBilling amount: AED 162.30\nTransaction date: 14/12/2026",
+   "received_at": "2026-12-14T14:47:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 16230,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-12-14"
+   }
+  },
+  {
+   "id": "b13_mail_aed_023",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Account fee advice",
+   "text": "Dear Customer,\n\nA charge of AED 105.00 (inclusive of VAT) for an outward telegraphic transfer amendment was debited from your account ending 8026 on 20/12/2026.",
+   "received_at": "2026-12-20T04:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 10500,
+    "direction": "debit",
+    "last": "8026",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "b13_mail_aed_024",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "Transaction alert on your Mashreq Card",
+   "text": "Dear REHAN MASCARENHAS,\n\nThank you for using your Mashreq credit card.\n\nCard ending: 6390\nTransaction amount: AED 83.95\nMerchant: DAISO JAPAN DEIRA\nDate: 17-NOV-2026 04:39 PM",
+   "received_at": "2026-11-17T12:40:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 8395,
+    "direction": "debit",
+    "last": "6390",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b13_mail_aed_025",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "You have received a transfer",
+   "text": "Dear Customer,\n\nAED 740.00 has been credited to your account ending 2254 on 24-NOV-2026.\n\nSender: VIVEK NAMBIAR\nRemarks: Trip share",
+   "received_at": "2026-11-24T06:27:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 74000,
+    "direction": "credit",
+    "last": "2254",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b13_mail_aed_026",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "Purchase confirmation",
+   "text": "Dear REHAN MASCARENHAS,\n\nYou spent AED 1,675.00 at EMIRATES AIRLINE on 03-DEC-2026 with your Mashreq card ending 6390.\n\nYour remaining limit is AED 19,865.90.\n\nPay your card bill in full by the due date to avoid finance charges and a late fee of AED 241.50.",
+   "received_at": "2026-12-03T15:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 167500,
+    "direction": "debit",
+    "last": "6390",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b13_mail_aed_027",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "Direct debit paid",
+   "text": "Dear Customer,\n\nA direct debit was paid from your account today.\n\nCollected by: SUKOON INSURANCE\nAmount: AED 960.00\nAccount: XXXXXXXX2254\nDate: 12-DEC-2026",
+   "received_at": "2026-12-12T03:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 96000,
+    "direction": "debit",
+    "last": "2254",
+    "date": "2026-12-12"
+   }
+  },
+  {
+   "id": "b13_mail_aed_028",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "International purchase on your card",
+   "text": "Dear REHAN MASCARENHAS,\n\nEUR 13.99 was spent at SPOTIFY STOCKHOLM on 19-DEC-2026 using card ending 6390. This is AED 60.53 on your statement.",
+   "received_at": "2026-12-19T19:05:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 6053,
+    "direction": "debit",
+    "last": "6390",
+    "date": "2026-12-19"
+   }
+  },
+  {
+   "id": "b13_mail_aed_029",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "DIB Card Purchase Notification",
+   "text": "Assalamu Alaikum Rehan Mascarenhas,\n\nYour DIB Covered Card ending 3365 was used for AED 72.00 at PAUL BAKERY MIRDIF on 21-11-2026.\n\nRemaining limit: AED 5,808.50",
+   "received_at": "2026-11-21T10:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 7200,
+    "direction": "debit",
+    "last": "3365",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b13_mail_aed_030",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Transfer completed",
+   "text": "Dear Customer,\n\nYour transfer request has been completed.\n\nDebit account: ***7418\nBeneficiary: HUDA CONTRACTING SERVICES\nAmount: AED 3,000.00\nDate: 29-11-2026\nReference: DIB2633387120\n\nDIB will never ask for your password or OTP by phone.",
+   "received_at": "2026-11-29T05:26:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 300000,
+    "direction": "debit",
+    "last": "7418",
+    "date": "2026-11-29"
+   }
+  },
+  {
+   "id": "b13_mail_aed_031",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Auto finance instalment collected",
+   "text": "Dear Mr. Mascarenhas,\n\nThe December instalment of AED 3,410.00 for your auto finance was deducted from your account ending 7418 on 02-12-2026.\n\nInstalments left: 31",
+   "received_at": "2026-12-02T03:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 341000,
+    "direction": "debit",
+    "last": "7418",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b13_mail_aed_032",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Refund to your card",
+   "text": "Dear Customer,\n\nA refund of AED 128.00 from HOME BOX has been credited to your card ending 3365 on 11-12-2026.",
+   "received_at": "2026-12-11T14:54:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 12800,
+    "direction": "credit",
+    "last": "3365",
+    "date": "2026-12-11"
+   }
+  },
+  {
+   "id": "b13_mail_aed_033",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "ATM withdrawal",
+   "text": "Dear Customer,\n\nCash of AED 600.00 was taken out of account ***7418 at the DIB ATM, Dubai Investment Park, on 18-12-2026.",
+   "received_at": "2026-12-18T09:21:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 60000,
+    "direction": "debit",
+    "last": "7418",
+    "date": "2026-12-18"
+   }
+  },
+  {
+   "id": "b13_mail_aed_034",
+   "source": "mail_aed",
+   "sender": "ebanking@adib.com",
+   "subject": "ADIB Card transaction",
+   "text": "Dear Customer,\n\nYour ADIB Covered Card ending 1982 has been charged AED 311.15 at TAMIMI MARKETS on 22/11/2026.\n\nYour available limit is AED 8,988.85.",
+   "received_at": "2026-11-22T13:59:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 31115,
+    "direction": "debit",
+    "last": "1982",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b13_mail_aed_035",
+   "source": "mail_aed",
+   "sender": "ebanking@adib.com",
+   "subject": "Payment received on your Covered Card",
+   "text": "Dear Rehan Mascarenhas,\n\nWe received your payment of AED 1,000.00 for Covered Card ending 1982 on 06/12/2026. Thank you.\n\nBeware of fake calls asking for your card details.",
+   "received_at": "2026-12-06T07:49:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 100000,
+    "direction": "credit",
+    "last": "1982",
+    "date": "2026-12-06"
+   }
+  },
+  {
+   "id": "b13_mail_aed_036",
+   "source": "mail_aed",
+   "sender": "ebanking@adib.com",
+   "subject": "Your salary is here",
+   "text": "Dear Rehan Mascarenhas,\n\nYour salary of AED 12,300.00 has been deposited in your account ending 5507 on 16/12/2026.\n\nSalary customers can now apply for a finance of up to 20 times their salary, with the first 3 months free.",
+   "received_at": "2026-12-16T05:02:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1230000,
+    "direction": "credit",
+    "last": "5507",
+    "date": "2026-12-16"
+   }
+  },
+  {
+   "id": "b13_mail_aed_037",
+   "source": "mail_aed",
+   "sender": "ebanking@adib.com",
+   "subject": "Card purchase",
+   "text": "Dear Customer,\n\nAED 37.00 was paid at SHAWARMA HOUSE KHALIDIYA by ADIB card ending 1982 on 21/12/2026.",
+   "received_at": "2026-12-21T16:24:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 3700,
+    "direction": "debit",
+    "last": "1982",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "b13_mail_aed_038",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "RAKBANK Credit Card usage",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour RAKBANK Credit Card ending 8843 was used on 26-Nov-2026.\n\nMerchant: VISION EXPRESS MIRDIF\nAmount: AED 498.00\nAvailable limit: AED 27,714.60",
+   "received_at": "2026-11-26T08:17:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 49800,
+    "direction": "debit",
+    "last": "8843",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b13_mail_aed_039",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Bill paid successfully",
+   "text": "Dear Customer,\n\nYou paid a bill through RAKBANK Digital Banking.\n\nBiller: SEWA\nAmount: AED 860.40\nFrom account ending: 0691\nDate: 04-Dec-2026",
+   "received_at": "2026-12-04T04:51:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 86040,
+    "direction": "debit",
+    "last": "0691",
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "id": "b13_mail_aed_040",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Overseas transaction on card ending 8843",
+   "text": "Dear REHAN MASCARENHAS,\n\nA transaction of USD 24.80 was made at STEAM GAMES on 13-Dec-2026. The amount charged to your card ending 8843 is AED 91.79, including foreign transaction fees.\n\nProtect your card: keep your app updated and never share your OTP.",
+   "received_at": "2026-12-13T17:43:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 9179,
+    "direction": "debit",
+    "last": "8843",
+    "date": "2026-12-13"
+   }
+  },
+  {
+   "id": "b13_mail_aed_041",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Cash deposited",
+   "text": "Dear Customer,\n\nAED 4,000.00 was deposited into your account ending 0691 at Al Barsha CDM on 22-Dec-2026.",
+   "received_at": "2026-12-22T06:10:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 400000,
+    "direction": "credit",
+    "last": "0691",
+    "date": "2026-12-22"
+   }
+  },
+  {
+   "id": "b13_mail_aed_042",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "CBD Credit Card Transaction",
+   "text": "Dear Rehan Mascarenhas,\n\nYou have used your CBD Credit Card ending 7126.\n\nAmount: AED 129.00\nAt: PETS DELIGHT\nOn: 27/11/2026 18:37",
+   "received_at": "2026-11-27T14:38:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 12900,
+    "direction": "debit",
+    "last": "7126",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b13_mail_aed_043",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Outward transfer confirmation",
+   "text": "Dear Customer,\n\nWe confirm that AED 2,300.00 was sent from your account ending 3350 on 08/12/2026.\n\nBeneficiary name: STUDIO NINE INTERIORS\nBeneficiary bank: Emirates NBD\nStatus: Completed",
+   "received_at": "2026-12-08T06:59:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 230000,
+    "direction": "debit",
+    "last": "3350",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b13_mail_aed_044",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Transaction alert",
+   "text": "Dear Customer,\n\nAED 210.00 was charged to your CBD card ending 7126 at TIPS & TOES on 19/12/2026.\n\nGet 50% off valet parking at City Walk with your CBD card, up to AED 50 a month.",
+   "received_at": "2026-12-19T12:11:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 21000,
+    "direction": "debit",
+    "last": "7126",
+    "date": "2026-12-19"
+   }
+  },
+  {
+   "id": "b13_mail_aed_045",
+   "source": "mail_aed",
+   "sender": "noreply@hsbc.ae",
+   "subject": "Your HSBC credit card was used",
+   "text": "Dear Rehan Mascarenhas\n\nA purchase was made with your HSBC credit card ending 5068.\n\nAmount: AED 387.00\nMerchant: BLOOMINGDALES DUBAI\nDate: 29 November 2026\n\nHSBC Bank Middle East Limited",
+   "received_at": "2026-11-29T11:46:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 38700,
+    "direction": "debit",
+    "last": "5068",
+    "date": "2026-11-29"
+   }
+  },
+  {
+   "id": "b13_mail_aed_046",
+   "source": "mail_aed",
+   "sender": "noreply@hsbc.ae",
+   "subject": "International payment sent",
+   "text": "Dear Rehan Mascarenhas\n\nYour international payment has been sent.\n\nPayee: OLIVER HUGHES\nPayee receives: GBP 371.60\nAmount debited: AED 1,835.00\nFrom account ending: 9413\nDate: 10 December 2026\n\nIf you don't recognise this payment, call us on 600 55 4722.",
+   "received_at": "2026-12-10T05:30:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 183500,
+    "direction": "debit",
+    "last": "9413",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b13_mail_aed_047",
+   "source": "mail_aed",
+   "sender": "noreply@hsbc.ae",
+   "subject": "Card transaction notification",
+   "text": "Dear Rehan Mascarenhas\n\nAED 74.50 was spent at COMPTOIR 102 on 20 December 2026 using your credit card ending 5068.",
+   "received_at": "2026-12-20T15:27:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 7450,
+    "direction": "debit",
+    "last": "5068",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "b13_mail_aed_048",
+   "source": "mail_aed",
+   "sender": "info@sib.ae",
+   "subject": "SIB card transaction",
+   "text": "Dear Customer,\n\nYour Sharjah Islamic Bank card ending 4905 was used at SAFEER MARKET SHARJAH on 01/12/2026 for AED 88.60.",
+   "received_at": "2026-12-01T09:53:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 8860,
+    "direction": "debit",
+    "last": "4905",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b13_mail_aed_049",
+   "source": "mail_aed",
+   "sender": "info@sib.ae",
+   "subject": "Amount credited to your account",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour account ending 6672 has been credited with AED 2,750.00 on 14/12/2026.\n\nDetails: Transfer from NOVA EVENTS FZE\n\nZero fees on local transfers through the SIB app until 31/12/2026.",
+   "received_at": "2026-12-14T07:34:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 275000,
+    "direction": "credit",
+    "last": "6672",
+    "date": "2026-12-14"
+   }
+  },
+  {
+   "id": "b13_mail_aed_050",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "You paid Pickl",
+   "text": "Hi Rehan,\n\nYou paid AED 175.00 to Pickl with your card ending 2217 on 30 Nov 2026.\n\nCategory: Eating out\n\nTeam Wio",
+   "received_at": "2026-11-30T16:09:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 17500,
+    "direction": "debit",
+    "last": "2217",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b13_mail_aed_051",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "Your transfer is on its way out",
+   "text": "Hi Rehan,\n\nYou sent AED 1,200.00 to Anjali Menon on 9 Dec 2026. The money has left your account ending 8830.\n\nReference: Sofa\n\nTeam Wio",
+   "received_at": "2026-12-09T09:17:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 120000,
+    "direction": "debit",
+    "last": "8830",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b13_mail_aed_052",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "You just spent AED 45.00",
+   "text": "Hey Rehan,\n\nAED 45.00 went to ROXY CINEMAS from your Liv card ending 6054 on 05/12/2026.\n\nTrack your spending any time in the app.",
+   "received_at": "2026-12-05T18:31:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 4500,
+    "direction": "debit",
+    "last": "6054",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b13_mail_aed_053",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "Money in!",
+   "text": "Hey Rehan,\n\nAditi Kamat sent you AED 500.00 on 17/12/2026. It's in your Liv account ending 1149 now.",
+   "received_at": "2026-12-17T08:52:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 50000,
+    "direction": "credit",
+    "last": "1149",
+    "date": "2026-12-17"
+   }
+  },
+  {
+   "id": "b13_mail_aed_054",
+   "source": "mail_aed",
+   "sender": "onlinebanking.ae@sc.com",
+   "subject": "Credit card transaction alert",
+   "text": "Dear Client,\n\nYour Standard Chartered credit card ending 3781 was used for AED 1,099.00 at APPLE STORE MALL OF THE EMIRATES on 28/11/2026.\n\nTurn this into an instalment plan from as low as AED 100 a month in SC Mobile.",
+   "received_at": "2026-11-28T13:04:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 109900,
+    "direction": "debit",
+    "last": "3781",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b13_mail_aed_055",
+   "source": "mail_aed",
+   "sender": "onlinebanking.ae@sc.com",
+   "subject": "Payment received with thanks",
+   "text": "Dear Client,\n\nWe have credited AED 5,250.00 to your credit card ending 3781 on 11/12/2026.",
+   "received_at": "2026-12-11T06:48:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 525000,
+    "direction": "credit",
+    "last": "3781",
+    "date": "2026-12-11"
+   }
+  },
+  {
+   "id": "b13_mail_aed_056",
+   "source": "mail_aed",
+   "sender": "info@ajmanbank.ae",
+   "subject": "Ajman Bank card alert",
+   "text": "Dear Customer,\n\nA transaction of AED 231.00 took place on your card ending 9557.\n\nMerchant: CITY CENTRE PHARMACY AJMAN\nDate: 08/12/2026",
+   "received_at": "2026-12-08T14:33:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 23100,
+    "direction": "debit",
+    "last": "9557",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b13_mail_aed_057",
+   "source": "mail_aed",
+   "sender": "nbfalerts@nbf.ae",
+   "subject": "NBF Credit Card: purchase alert",
+   "text": "Dear Rehan Mascarenhas,\n\nYour NBF Credit Card ending 1436 was charged AED 150.00 on 15-12-2026 by AL AQAH DIVING CENTRE.",
+   "received_at": "2026-12-15T10:40:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 15000,
+    "direction": "debit",
+    "last": "1436",
+    "date": "2026-12-15"
+   }
+  },
+  {
+   "id": "b13_mail_aed_058",
+   "source": "mail_aed",
+   "sender": "alerts@uab.ae",
+   "subject": "Debit advice",
+   "text": "Dear Customer,\n\nWe have debited your account ending 4318 as follows.\n\nAmount: AED 1,320.00\nDetails: Standing order payment to MAPLE STORAGE LLC\nDate: 10/12/2026\n\nUnited Arab Bank",
+   "received_at": "2026-12-10T08:26:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 132000,
+    "direction": "debit",
+    "last": "4318",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b13_mail_aed_059",
+   "source": "mail_aed",
+   "sender": "alerts@cbiuae.com",
+   "subject": "Card transaction advice",
+   "text": "Dear Customer,\n\nYour Commercial Bank International card ending 5390 was used for AED 264.00 at NEW BALANCE DUBAI HILLS on 18/12/2026.",
+   "received_at": "2026-12-18T15:14:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 26400,
+    "direction": "debit",
+    "last": "5390",
+    "date": "2026-12-18"
+   }
+  },
+  {
+   "id": "b13_mail_aed_060",
+   "source": "mail_aed",
+   "sender": "alerts@cbiuae.com",
+   "subject": "Finance instalment deducted",
+   "text": "Dear Mr. Rehan Mascarenhas,\n\nYour personal finance instalment for December was deducted on 21/12/2026.\n\nAmount: AED 1,560.00\nFrom account ending: 8265\nInstalments remaining: 14",
+   "received_at": "2026-12-21T05:06:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 156000,
+    "direction": "debit",
+    "last": "8265",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "b13_mail_aed_061",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "One Time Password for your online purchase",
+   "text": "Dear Customer,\n\nYour OTP is 416820 for a purchase of AED 675.00 at OUNASS.AE with your card ending 5512.\n\nIt expires in 5 minutes. Never share it with anyone.",
+   "received_at": "2026-11-14T16:12:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_062",
+   "source": "mail_aed",
+   "sender": "statements@emiratesnbd.com",
+   "subject": "Your credit card e-statement for November 2026",
+   "text": "Dear Rehan Mascarenhas,\n\nYour statement for credit card ending 5512 is ready.\n\nTotal amount due: AED 2,814.65\nMinimum amount due: AED 140.73\nPayment due date: 12 Dec 2026",
+   "received_at": "2026-11-17T05:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_063",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Split your recent purchase into instalments",
+   "text": "Dear Rehan Mascarenhas,\n\nYou recently spent AED 771.38 at UNIQLO SINGAPORE with your credit card ending 5512.\n\nConvert it into 3 monthly payments of AED 260.12 with an Instalment Payment Plan. Apply in ENBD X by 03 Dec 2026.",
+   "received_at": "2026-11-26T06:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_064",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Transaction declined",
+   "text": "Dear Customer,\n\nA payment of AED 1,140.00 at BOOKING.COM on your debit card ending 7720 was declined on 03/12/2026 because online use is switched off.\n\nYou can switch it on in the app.",
+   "received_at": "2026-12-03T10:21:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_065",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Payment due in 3 days",
+   "text": "Dear Mr. Mascarenhas,\n\nThis is a reminder that your credit card ending 5512 has a balance of AED 2,814.65 due on 12 December 2026.",
+   "received_at": "2026-12-09T05:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_066",
+   "source": "mail_aed",
+   "sender": "offers@emiratesnbd.com",
+   "subject": "Move your balance and pay 0% interest",
+   "text": "Dear Rehan Mascarenhas,\n\nTransfer up to AED 14,000 from other bank cards to your Emirates NBD Credit Card and pay 0% interest for 6 months. A processing fee of 1.05% applies.",
+   "received_at": "2026-12-15T07:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_067",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Your scheduled transfer",
+   "text": "Dear Customer,\n\nYou have scheduled a transfer of AED 1,500.00 from account ending 3907 to FAISAL Q. It will be sent on 01 January 2027.\n\nPlease make sure you have enough funds on that day.",
+   "received_at": "2026-12-21T12:45:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_068",
+   "source": "mail_aed",
+   "sender": "customercare@emiratesislamic.ae",
+   "subject": "Standing order set up",
+   "text": "Dear Rehan Mascarenhas,\n\nYour standing order has been created.\n\nAmount: AED 650.00\nFrom account: XXXXX6105\nTo: Bright Steps Nursery\nFrequency: Monthly\nFirst payment: 15 December 2026",
+   "received_at": "2026-11-24T07:25:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_069",
+   "source": "mail_aed",
+   "sender": "customercare@emiratesislamic.ae",
+   "subject": "Minimum balance reminder",
+   "text": "Dear Customer,\n\nThe average balance in your account ending 6105 is below AED 3,000. If it stays below this level, a monthly fee of AED 26.25 will be charged.",
+   "received_at": "2026-12-07T06:10:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_070",
+   "source": "mail_aed",
+   "sender": "offers@emiratesislamic.ae",
+   "subject": "Personal Finance made simple",
+   "text": "Dear Rehan Mascarenhas,\n\nYou are pre-approved for Personal Finance of AED 120,000 with instalments from AED 2,390 a month. Offer ends 31 December 2026.",
+   "received_at": "2026-12-18T08:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_071",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "OTP to authorise your payment",
+   "text": "Dear Customer,\n\nUse 083351 to authorise AED 1,320.00 to QATAR AIRWAYS with ADCB card XXX9034.\n\nADCB will never ask you for this code.",
+   "received_at": "2026-11-15T14:27:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_072",
+   "source": "mail_aed",
+   "sender": "estatement@adcb.com",
+   "subject": "ADCB Credit Card eStatement",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour eStatement for card XXX9034 is attached.\n\nStatement date: 27/11/2026\nClosing balance: AED 1,932.44\nMinimum payment: AED 100.00\nDue date: 21/12/2026",
+   "received_at": "2026-11-27T05:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_073",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "Direct Debit authority registered",
+   "text": "Dear Customer,\n\nDAMAC FACILITIES has registered a Direct Debit authority on your account XXX1778.\n\nMaximum amount: AED 1,100.00\nFrequency: Quarterly\nValid from: 04/12/2026\n\nNo payment has been collected so far.",
+   "received_at": "2026-12-01T09:36:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_074",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "Cheque returned",
+   "text": "Dear REHAN MASCARENHAS,\n\nCheque number 000087 for AED 6,300.00, drawn on your account XXX1778, was returned on 11/12/2026.\n\nReason: Signature differs\n\nPlease contact the payee to arrange another payment.",
+   "received_at": "2026-12-11T13:03:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_075",
+   "source": "mail_aed",
+   "sender": "no-reply@adcb.com",
+   "subject": "New beneficiary added",
+   "text": "Dear Customer,\n\nYou added PRIYANKA DSOUZA (Mashreq Bank) as a beneficiary on 14/12/2026. You can transfer up to AED 5,000 to this beneficiary in the first 24 hours.",
+   "received_at": "2026-12-14T11:19:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_076",
+   "source": "mail_aed",
+   "sender": "offers@adcb.com",
+   "subject": "Your TouchPoints are waiting",
+   "text": "Dear REHAN MASCARENHAS,\n\nYou have 18,440 TouchPoints worth AED 153. Use them for shopping, flights or bills in the ADCB app.",
+   "received_at": "2026-12-19T06:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_077",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Your new credit limit",
+   "text": "Dear Customer,\n\nAs you asked, the limit on your FAB Credit Card ending 4471 is now AED 30,000. It was AED 20,000 before.",
+   "received_at": "2026-11-19T08:18:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_078",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Upcoming loan instalment",
+   "text": "Dear Rehan Mascarenhas,\n\nYour next loan instalment of AED 2,240.00 is due on 05 December 2026. We will collect it from your account ending 8026.",
+   "received_at": "2026-11-29T04:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_079",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Your transfer was not completed",
+   "text": "Dear Customer,\n\nWe could not complete your transfer of AED 3,500.00 to SANA IQBAL on 05/12/2026 because the IBAN is not valid. Your account ending 8026 has not been debited.",
+   "received_at": "2026-12-05T13:29:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_080",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Dispute received",
+   "text": "Dear Customer,\n\nThank you for contacting us about the transaction of AED 412.00 at AGODA.COM on your card ending 4471.\n\nYour case number is DSP118274. We aim to reply within 45 days.",
+   "received_at": "2026-12-10T09:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_081",
+   "source": "mail_aed",
+   "sender": "offers@bankfab.com",
+   "subject": "Earn more on your savings",
+   "text": "Dear Rehan Mascarenhas,\n\nOpen a 12 month Fixed Deposit from AED 50,000 and earn 4.10% a year. On AED 100,000 that is AED 4,100 in interest.",
+   "received_at": "2026-12-16T07:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_082",
+   "source": "mail_aed",
+   "sender": "contactus@bankfab.com",
+   "subject": "Please update your Emirates ID",
+   "text": "Dear Customer,\n\nYour Emirates ID in our records expires on 30/12/2026. Please upload the new one in the FAB app. Otherwise your ATM withdrawals may be limited to AED 1,000 a day.",
+   "received_at": "2026-12-22T05:35:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_083",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "Your One Time Password",
+   "text": "Dear REHAN MASCARENHAS,\n\n274096 is the One Time Password for your transfer of AED 740.00 to VIVEK NAMBIAR.\n\nDo not share it.",
+   "received_at": "2026-11-16T17:50:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_084",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "You have a payment request",
+   "text": "Dear Customer,\n\nLAKSHMI TRADERS has sent you a request for AED 260.00.\n\nMessage: Curtains balance\nRequest expires: 25-NOV-2026\n\nOpen the Mashreq app to pay or decline.",
+   "received_at": "2026-11-22T10:44:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_085",
+   "source": "mail_aed",
+   "sender": "estatements@mashreq.com",
+   "subject": "Mashreq Credit Card Statement - November 2026",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour statement for card ending 6390 is now available.\n\nPurchases this month: AED 2,418.77\nPayments received: AED 1,990.00\nTotal due: AED 2,418.77\nPay by: 26-DEC-2026",
+   "received_at": "2026-12-01T05:10:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_086",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "Action needed: we paused a transaction",
+   "text": "Dear Customer,\n\nFor your safety we have placed a transaction of AED 2,399.00 at BANG & OLUFSEN DXB on hold.\n\nPlease confirm in the Mashreq app within 2 hours that it was you. Otherwise it will be cancelled.",
+   "received_at": "2026-12-08T12:16:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_087",
+   "source": "mail_aed",
+   "sender": "no.reply@mashreq.com",
+   "subject": "Changes to our Schedule of Charges",
+   "text": "Dear Customer,\n\nFrom 01 February 2027 the fee for international transfers at a branch will be AED 105.00, up from AED 78.75. Transfers in the app stay free.",
+   "received_at": "2026-12-14T06:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_088",
+   "source": "mail_aed",
+   "sender": "offers@mashreq.com",
+   "subject": "Invite friends and earn",
+   "text": "Dear REHAN MASCARENHAS,\n\nGet AED 150 for each friend who joins Mashreq Neo, up to AED 1,500 a year. Your friend gets AED 150 too.",
+   "received_at": "2026-12-20T08:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_089",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Cheque book request received",
+   "text": "Dear Customer,\n\nWe have received your request for a 25-leaf cheque book for account ***7418. A fee of AED 26.25 will be charged when it is issued.",
+   "received_at": "2026-11-18T11:07:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_090",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Covered Card payment reminder",
+   "text": "Dear Rehan Mascarenhas,\n\nPlease pay AED 733.10 on your Covered Card ending 3365 by 09-12-2026. The minimum payment is AED 100.00.",
+   "received_at": "2026-11-30T05:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_091",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Your Wakala deposit matures soon",
+   "text": "Dear Mr. Mascarenhas,\n\nYour Wakala deposit of AED 25,000.00 will mature on 28-12-2026 with an expected profit of AED 487.50.\n\nTell us in the DIB app whether to renew it or pay it to your account.",
+   "received_at": "2026-12-12T07:52:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_092",
+   "source": "mail_aed",
+   "sender": "offers@dib.ae",
+   "subject": "Takaful for your loved ones",
+   "text": "Assalamu Alaikum Rehan Mascarenhas,\n\nGet life cover of AED 500,000 from AED 49 a month with DIB Takaful. No medical test is needed for customers under 45.",
+   "received_at": "2026-12-17T06:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_093",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Account balance alert",
+   "text": "Dear Customer,\n\nThe balance in your account ending 7418 is AED 4,026.91 as at 22-12-2026.",
+   "received_at": "2026-12-22T15:16:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_094",
+   "source": "mail_aed",
+   "sender": "ebanking@adib.com",
+   "subject": "Card transaction not approved",
+   "text": "Dear Customer,\n\nYour ADIB Covered Card ending 1982 was not accepted for AED 95.00 at SPINNEYS on 20/11/2026 because the card is locked.",
+   "received_at": "2026-11-20T09:31:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_095",
+   "source": "mail_aed",
+   "sender": "ebanking@adib.com",
+   "subject": "Standing order amended",
+   "text": "Dear Rehan Mascarenhas,\n\nWe changed your standing order to K SUBRAMANIAN as you asked.\n\nPrevious amount: AED 1,120.00\nNew amount: AED 1,300.00\nNext payment date: 29/12/2026",
+   "received_at": "2026-12-02T08:49:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_096",
+   "source": "mail_aed",
+   "sender": "ebanking@adib.com",
+   "subject": "Covered Card statement",
+   "text": "Dear Customer,\n\nThe December statement for your card ending 1982 is ready.\n\nOutstanding balance: AED 1,266.90\nDue date: 04/01/2027",
+   "received_at": "2026-12-10T06:25:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_097",
+   "source": "mail_aed",
+   "sender": "offers@adib.com",
+   "subject": "10% cashback on groceries",
+   "text": "Dear Rehan Mascarenhas,\n\nSpend AED 1,500 on groceries with your ADIB card in January and get 10% back, up to AED 150. Activate the offer in the app first.",
+   "received_at": "2026-12-19T07:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_098",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "OTP for e-commerce transaction",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour OTP for AED 449.00 at AIRARABIA.COM on card ending 8843 is 950273.",
+   "received_at": "2026-11-21T12:53:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_099",
+   "source": "mail_aed",
+   "sender": "offers@rakbank.ae",
+   "subject": "Cash in your account today",
+   "text": "Dear REHAN MASCARENHAS,\n\nYou can get AED 20,000 from your RAKBANK Credit Card ending 8843 and repay AED 990 a month over 24 months. Nothing happens until you apply.",
+   "received_at": "2026-12-03T07:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_100",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Your upcoming bill payment",
+   "text": "Dear Customer,\n\nYour payment of AED 1,050.00 to DEWA is scheduled for 09-Jan-2027 from account ending 0691. You can edit or cancel it before then.",
+   "received_at": "2026-12-13T05:33:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_101",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Stop cheque confirmation",
+   "text": "Dear Customer,\n\nWe have stopped cheque number 100342 for AED 2,900.00 on your account ending 0691, as you instructed on 20-Dec-2026.",
+   "received_at": "2026-12-20T10:32:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_102",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Your CBD card is on its way",
+   "text": "Dear Rehan Mascarenhas,\n\nYour new CBD Credit Card has been sent by courier. Its limit is AED 12,000. Please keep your Emirates ID ready for the delivery.",
+   "received_at": "2026-11-18T06:14:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_103",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Transfer limit updated",
+   "text": "Dear Customer,\n\nThe daily transfer limit for your CBD Digital Banking profile was changed to AED 25,000 on 04/12/2026.\n\nNot you? Call 600 575 556.",
+   "received_at": "2026-12-04T11:41:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_104",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Unpaid direct debit",
+   "text": "Dear Customer,\n\nGEMS EDUCATION tried to collect AED 540.00 from your account ending 3350 on 17/12/2026. There were insufficient funds, so nothing was collected.\n\nThey may try again.",
+   "received_at": "2026-12-17T05:24:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_105",
+   "source": "mail_aed",
+   "sender": "noreply@hsbc.ae",
+   "subject": "Stay safe from scams",
+   "text": "Dear Rehan Mascarenhas\n\nA caller may say that they are from HSBC and ask you to move money to a safe account. One customer lost AED 48,000 this way.\n\nWe will never ask you to do this. Hang up and call us on 600 55 4722.",
+   "received_at": "2026-11-26T14:06:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_106",
+   "source": "mail_aed",
+   "sender": "noreply@hsbc.ae",
+   "subject": "Your credit card statement is ready to view",
+   "text": "Dear Rehan Mascarenhas\n\nYour statement for the credit card ending 5068 is ready.\n\nStatement balance: AED 4,390.27\nMinimum payment: AED 219.51\nPayment due: 05 January 2027",
+   "received_at": "2026-12-11T07:42:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_107",
+   "source": "mail_aed",
+   "sender": "noreply@hsbc.ae",
+   "subject": "Invest with HSBC",
+   "text": "Dear Rehan Mascarenhas\n\nStart investing in funds from AED 400 a month. The value of investments can fall as well as rise.",
+   "received_at": "2026-12-22T06:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_108",
+   "source": "mail_aed",
+   "sender": "info@sib.ae",
+   "subject": "Welcome to your new savings account",
+   "text": "Dear REHAN MASCARENHAS,\n\nYour Smart Savings account ending 6680 is open. Keep AED 1,000 or more in it to enter the monthly prize draw.",
+   "received_at": "2026-12-06T08:27:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_109",
+   "source": "mail_aed",
+   "sender": "info@sib.ae",
+   "subject": "SIB verification code",
+   "text": "Dear Customer,\n\nYour code to add FARHAN S as a beneficiary is 067742. New beneficiaries can receive up to AED 5,000 on the first day.",
+   "received_at": "2026-12-15T12:39:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_110",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "Zoya wants to split a bill",
+   "text": "Hi Rehan,\n\nZoya asked you for AED 62.50 for Pitfire Pizza.\n\nOpen the app to pay your share or say no.\n\nTeam Wio",
+   "received_at": "2026-11-25T10:23:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_111",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "Your payment didn't go through",
+   "text": "Hi Rehan,\n\nWe couldn't pay AED 210.00 to SHEIN because there wasn't enough money in your account ending 8830. You have not been charged.\n\nTeam Wio",
+   "received_at": "2026-12-07T15:48:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_112",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "Tell us what you think",
+   "text": "Hey Rehan,\n\nTake our 2 minute survey and you could win one of five AED 500 vouchers.",
+   "received_at": "2026-11-23T08:35:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_113",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "We're doing some maintenance",
+   "text": "Hey Rehan,\n\nThe Liv app won't be available on 20/12/2026 from 1 AM to 5 AM. Your card will still work for payments up to AED 1,000.",
+   "received_at": "2026-12-18T07:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_114",
+   "source": "mail_aed",
+   "sender": "onlinebanking.ae@sc.com",
+   "subject": "Your cashback just got better",
+   "text": "Dear Client,\n\nSpend over AED 2,500 this month with your credit card ending 3781 and earn 8% cashback on fuel, capped at AED 200.",
+   "received_at": "2026-12-02T05:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_115",
+   "source": "mail_aed",
+   "sender": "onlinebanking.ae@sc.com",
+   "subject": "Authorise your online payment",
+   "text": "Dear Client,\n\nEnter 318842 to approve AED 929.00 at LEVEL SHOES with your card ending 3781. This code is valid for 10 minutes.",
+   "received_at": "2026-12-16T17:08:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_116",
+   "source": "mail_aed",
+   "sender": "info@ajmanbank.ae",
+   "subject": "Update your KYC details",
+   "text": "Dear Customer,\n\nPlease update your KYC information by 31/12/2026. After that date, accounts without an update will be limited to AED 3,000 of transactions a month.",
+   "received_at": "2026-12-13T06:37:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_117",
+   "source": "mail_aed",
+   "sender": "nbfalerts@nbf.ae",
+   "subject": "Card annual fee change",
+   "text": "Dear Rehan Mascarenhas,\n\nFrom your next renewal in March 2027 the annual fee of your NBF Credit Card ending 1436 will be AED 315.00 including VAT.",
+   "received_at": "2026-12-04T09:12:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_118",
+   "source": "mail_aed",
+   "sender": "alerts@uab.ae",
+   "subject": "Your payment is overdue",
+   "text": "Dear Customer,\n\nWe have not yet received the payment of AED 890.00 for your credit card ending 6821. Please pay now to avoid a late fee of AED 241.50.",
+   "received_at": "2026-12-07T08:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_119",
+   "source": "mail_aed",
+   "sender": "alerts@cbiuae.com",
+   "subject": "Your deposit is due for renewal",
+   "text": "Dear Customer,\n\nYour term deposit of AED 40,000.00 matures on 21/12/2026. It will renew for another 6 months unless you tell us otherwise.",
+   "received_at": "2026-12-09T11:26:00Z",
+   "expect": null
+  },
+  {
+   "id": "b13_mail_aed_120",
+   "source": "mail_aed",
+   "sender": "alerts@cbiuae.com",
+   "subject": "Cash advance offer",
+   "text": "Dear Customer,\n\nGet cash advances with no fee until 15/01/2027. You can take up to AED 6,000 from your card ending 5390.",
+   "received_at": "2026-12-21T08:08:00Z",
+   "expect": null
+  }
+ ]
+}
