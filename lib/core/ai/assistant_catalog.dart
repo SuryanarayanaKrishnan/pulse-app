@@ -5,6 +5,8 @@ library;
 import '../source/payment_source.dart' show SourceBook;
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
+import '../../data/splits_util.dart' show inGroupCurrency, paymentRate;
+import '../engine/prices.dart' show bundledPriceBook;
 import '../../data/rules.dart';
 import '../../features/home/dashboard/dashboard_layout.dart' show DashKind;
 import 'ai_memory.dart';
@@ -381,7 +383,8 @@ final List<AssistantTool> assistantTools = [
     [],
     (a, e) async => ReadResult(
       (await e.repo.bankAccounts())
-          .map((b) => '${b.label} ${b.balance.toStringAsFixed(2)}')
+          // In each account's own currency (#632).
+          .map((b) => '${b.label} ${askMoney(b.balance, currency: b.currency)}')
           .join('; '),
     ),
   ),
@@ -601,19 +604,37 @@ final List<AssistantTool> assistantTools = [
     (a, e) async {
       final t = await _tx(e, a.str('transaction_id'));
       final g = await _group(e, a.str('group'));
+      // The group may be kept in another currency than the payment (#632):
+      // converted at the payment's own rate, else today's.
+      final rate = paymentRate(
+        t,
+        t.currency,
+        g.currency,
+        (e.money?.book ?? bundledPriceBook()).fxTo,
+      );
+      if (rate == null) {
+        throw ToolError(
+          'no rate from ${t.currency} to ${g.currency} yet for ${g.name}',
+        );
+      }
       return ChangeResult(
         'Split "${_clip(t.merchant)}" (${_txAmount(t)}) equally with ${g.name}: ${g.members.map((m) => m.name).join(', ')}',
         () async {
           await e.repo.addSplitExpense(
             g.id,
-            SplitExpense(
-              id: 'new${DateTime.now().microsecondsSinceEpoch}',
-              title: t.merchant,
-              paidBy: 'me',
-              amount: t.amount,
-              participants: [for (final m in g.members) m.id],
-              date: t.date,
-              transactionId: t.id,
+            inGroupCurrency(
+              SplitExpense(
+                id: 'new${DateTime.now().microsecondsSinceEpoch}',
+                title: t.merchant,
+                paidBy: 'me',
+                amount: t.amount,
+                participants: [for (final m in g.members) m.id],
+                date: t.date,
+                transactionId: t.id,
+              ),
+              from: t.currency,
+              to: g.currency,
+              rate: rate,
             ),
           );
         },
@@ -978,7 +999,7 @@ final List<AssistantTool> assistantTools = [
   AssistantTool(
     'add_split_expense',
     'splits',
-    'Record a shared cost in a group, split equally between everyone (or the listed people).',
+    'Record a shared cost in a group, split equally between everyone (or the listed people). The amount is in the group\'s own currency.',
     [
       'group',
       'title',
@@ -1011,7 +1032,7 @@ final List<AssistantTool> assistantTools = [
           : [for (final n in withNames) byName(n)];
       final title = a.str('title', max: 60);
       return ChangeResult(
-        'In ${g.name}: "$title" ${_amt(e, amount)}, paid by ${paidBy == 'me' ? 'you' : g.member(paidBy)?.name}, split equally between ${people.map((m) => m.name).join(', ')}',
+        'In ${g.name}: "$title" ${askMoney(amount, currency: g.currency)}, paid by ${paidBy == 'me' ? 'you' : g.member(paidBy)?.name}, split equally between ${people.map((m) => m.name).join(', ')}',
         () async {
           await e.repo.addSplitExpense(
             g.id,

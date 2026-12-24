@@ -1039,12 +1039,13 @@ class _SplitsTile extends ConsumerWidget {
     final c = context.pc;
     final groups = ref.watch(splitGroupsProvider).value;
     if (groups == null) return const SizedBox.shrink();
-    final (owed, owe) = myTotals(groups);
+    // Each group is kept in its own currency (#632); the totals read in the
+    // home currency (#583), each balance converted at the cached rate.
+    final hm = ref.watch(homeMoneyProvider);
+    final toHome = toHomeWith(hm);
+    final (owed, owe) = myTotals(groups, toHome: toHome);
     final net = owed - owe;
     final settled = net.abs() < 0.01;
-    // Split figures are kept in AED; the totals read in the home currency
-    // (#583).
-    final hm = ref.watch(homeMoneyProvider);
     void open() => context.go(Routes.splits);
     if (compact) {
       return _compactRow(
@@ -1054,7 +1055,7 @@ class _SplitsTile extends ConsumerWidget {
             ? 'All settled'
             : (net > 0 ? 'You are owed' : 'You owe'),
         trailing: Text(
-          hm.fmtAed(net.abs(), decimals: false),
+          hm.fmt(net.abs(), decimals: false),
           style: _num(
             context,
             settled ? c.textSecondary : (net > 0 ? c.positive : null),
@@ -1065,7 +1066,11 @@ class _SplitsTile extends ConsumerWidget {
     }
     void why() => showWhyTreeSheet(
       context,
-      (r) => whySplits(r.watch(splitGroupsProvider).value ?? groups),
+      (r) => whySplits(
+        r.watch(splitGroupsProvider).value ?? groups,
+        toHome: toHome,
+        unit: hm.code,
+      ),
     );
     return _Section(
       'Splits',
@@ -1074,7 +1079,7 @@ class _SplitsTile extends ConsumerWidget {
           ListRow(
             title: 'You are owed',
             trailing: Text(
-              hm.fmtAed(owed, decimals: false),
+              hm.fmt(owed, decimals: false),
               style: _num(context, owed > 0 ? c.positive : c.textSecondary),
             ),
             onTap: why,
@@ -1082,7 +1087,7 @@ class _SplitsTile extends ConsumerWidget {
           ListRow(
             title: 'You owe',
             trailing: Text(
-              hm.fmtAed(owe, decimals: false),
+              hm.fmt(owe, decimals: false),
               style: _num(context, owe > 0 ? null : c.textSecondary),
             ),
             onTap: why,

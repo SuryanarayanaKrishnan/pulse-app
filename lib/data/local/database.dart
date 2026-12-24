@@ -61,7 +61,7 @@ class PulseDatabase extends _$PulseDatabase {
 
   /// Bump together with a new step in [migration] and a dump in
   /// `drift_schemas/` (`dart run drift_dev schema dump ...`).
-  static const currentSchemaVersion = 19;
+  static const currentSchemaVersion = 20;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -266,6 +266,20 @@ WHERE emoji = '🙂'
         await m.addColumn(
           schema.netWorthSnapshots,
           schema.netWorthSnapshots.currency,
+        );
+      },
+      // v20: a currency per split group (#632), and the original amount of
+      // an expense paid in another currency than its group's. Additive:
+      // every existing group is AED, every existing expense has no original.
+      from19To20: (m, schema) async {
+        await m.addColumn(schema.splitGroups, schema.splitGroups.currency);
+        await m.addColumn(
+          schema.splitExpenses,
+          schema.splitExpenses.originalAmountMinor,
+        );
+        await m.addColumn(
+          schema.splitExpenses,
+          schema.splitExpenses.originalCurrency,
         );
       },
     ),

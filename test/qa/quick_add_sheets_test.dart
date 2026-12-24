@@ -53,6 +53,7 @@ class _Spy extends MockPulseRepository {
     required BankAccountKind kind,
     String? last4,
     double balance = 0,
+    String currency = 'AED',
   }) async {
     calls.add('account $bank $name ${kind.name} $balance');
     return (await bankAccounts()).first;

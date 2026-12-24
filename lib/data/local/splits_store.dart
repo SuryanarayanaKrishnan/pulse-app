@@ -5,7 +5,7 @@ import 'package:flutter/painting.dart' show Color;
 
 import '../models.dart';
 import 'database.dart';
-import '../splits_util.dart' show shareOf;
+import '../splits_util.dart' show scaleMinorShares, shareOf;
 import 'ids.dart';
 import '../../core/utils/app_clock.dart';
 
@@ -40,6 +40,33 @@ const _rowid = CustomExpression<int>('rowid');
 int _minor(double v) => (v * 100).round();
 double _major(int v) => v / 100;
 
+/// The currencies a split group can be kept in (#632).
+const splitCurrencies = ['AED', 'INR'];
+
+/// [code] as a split group currency: AED or INR, AED for anything else.
+String splitCurrencyOf(String? code) {
+  final c = code?.trim().toUpperCase();
+  return splitCurrencies.contains(c) ? c! : 'AED';
+}
+
+/// What the others owe of one of your split payments: [minor] in
+/// [currency] (the group's), out of the expense's [ofMinor]. The repository
+/// puts it in the payment's own currency: as it is when the two match, in
+/// proportion to the payment otherwise.
+class OthersShare {
+  const OthersShare(this.minor, this.currency, this.ofMinor);
+  final int minor;
+  final String currency;
+  final int ofMinor;
+
+  /// This share of a payment of [paymentMinor] in [paymentCurrency].
+  int inPayment(int paymentMinor, String paymentCurrency) {
+    if (paymentCurrency == currency) return minor;
+    if (ofMinor == 0) return 0;
+    return (paymentMinor * minor / ofMinor).round();
+  }
+}
+
 /// The splits ledger on the on-device database: groups, members, expenses and
 /// settlements work with no backend. Rows carry `synced_at` so a later sync
 /// can push exactly what the server has not seen.
@@ -73,8 +100,9 @@ class LocalSplitsStore {
   }
 
   /// For each of your payments you split and paid for: what the others owe
-  /// of it, in minor units (the payment less your own share).
-  Future<Map<String, int>> othersShareByTransaction() async {
+  /// of it, in minor units of the group's currency (the payment less your
+  /// own share), with that currency (#632).
+  Future<Map<String, OthersShare>> othersShares() async {
     final rows = await (db.select(
       db.splitExpenses,
     )..where((t) => t.transactionId.isNotNull() & t.paidBy.equals('me'))).get();
@@ -82,16 +110,20 @@ class LocalSplitsStore {
       for (final g in await (db.select(
         db.splitGroups,
       )..where((t) => t.deletedAt.isNull())).get())
-        g.id,
+        g.id: splitCurrencyOf(g.currency),
     };
-    final out = <String, int>{};
+    final out = <String, OthersShare>{};
     for (final r in rows) {
-      if (!live.contains(r.groupId)) continue;
+      final ccy = live[r.groupId];
+      if (ccy == null) continue;
       final e = _expense(r);
       final mine = _minor(shareOf(e, 'me'));
       final others = r.amountMinor - mine;
-      if (others > 0)
-        out[r.transactionId!] = (out[r.transactionId!] ?? 0) + others;
+      if (others <= 0) continue;
+      final prev = out[r.transactionId!];
+      out[r.transactionId!] = prev == null || prev.currency != ccy
+          ? OthersShare(others, ccy, r.amountMinor)
+          : OthersShare(prev.minor + others, ccy, prev.ofMinor + r.amountMinor);
     }
     return out;
   }
@@ -134,6 +166,7 @@ class LocalSplitsStore {
       name: g.name,
       emoji: g.emoji,
       kind: g.kind == 'direct' ? SplitGroupKind.direct : SplitGroupKind.group,
+      currency: splitCurrencyOf(g.currency),
       members: [for (final m in ms) _member(m)],
       expenses: [for (final e in expenses) _expense(e)],
       settlements: [for (final s in settlements) _settlement(s)],
@@ -160,6 +193,10 @@ class LocalSplitsStore {
     ],
     date: e.date,
     transactionId: e.transactionId,
+    originalAmount: e.originalAmountMinor == null || e.originalCurrency == null
+        ? null
+        : _major(e.originalAmountMinor!),
+    originalCurrency: e.originalAmountMinor == null ? null : e.originalCurrency,
     shares: e.shares == null
         ? null
         : {
@@ -275,7 +312,13 @@ class LocalSplitsStore {
 
   /// The hidden holder of splits with exactly [personIds] outside any group
   /// (one per set of people), made the first time it is needed.
-  Future<SplitGroup> directGroupFor(List<String> personIds) async {
+  ///
+  /// A new one is kept in [currency] (the home currency); one that already
+  /// exists keeps its own.
+  Future<SplitGroup> directGroupFor(
+    List<String> personIds, {
+    String currency = 'AED',
+  }) async {
     final want = personIds.toSet();
     if (want.isEmpty) throw ArgumentError('Pick someone to split with.');
     final direct = await (db.select(
@@ -314,6 +357,7 @@ class LocalSplitsStore {
           : '${names.sublist(0, names.length - 1).join(', ')} & ${names.last}',
       emoji: '🙂',
       kind: SplitGroupKind.direct,
+      currency: currency,
       members: [
         for (final p in ordered)
           NewGroupMember(name: p.name, phone: p.phone, personId: p.id),
@@ -327,6 +371,7 @@ class LocalSplitsStore {
     String emoji = '👥',
     List<NewGroupMember> members = const [],
     SplitGroupKind kind = SplitGroupKind.group,
+    String currency = 'AED',
   }) async {
     final clean = name.trim();
     if (clean.isEmpty) throw ArgumentError('Give the group a name.');
@@ -341,6 +386,7 @@ class LocalSplitsStore {
               name: clean,
               emoji: Value(emoji),
               kind: Value(kind.name),
+              currency: Value(splitCurrencyOf(currency)),
               createdAt: Value(now),
             ),
           );
@@ -423,6 +469,10 @@ class LocalSplitsStore {
             ),
             date: e.date,
             transactionId: Value(e.transactionId),
+            originalAmountMinor: Value(_originalMinor(e)),
+            originalCurrency: Value(
+              _originalMinor(e) == null ? null : e.originalCurrency,
+            ),
           ),
         );
     return SplitExpense(
@@ -434,6 +484,8 @@ class LocalSplitsStore {
       date: e.date,
       shares: e.shares,
       transactionId: e.transactionId,
+      originalAmount: e.originalAmount,
+      originalCurrency: e.originalCurrency,
     );
   }
 
@@ -504,10 +556,21 @@ class LocalSplitsStore {
             ),
             date: Value(e.date),
             transactionId: Value(e.transactionId),
+            originalAmountMinor: Value(_originalMinor(e)),
+            originalCurrency: Value(
+              _originalMinor(e) == null ? null : e.originalCurrency,
+            ),
           ),
         );
     return n > 0;
   }
+
+  /// The original amount of [e] to store: only for one paid in another
+  /// currency, with both the amount and the currency given.
+  static int? _originalMinor(SplitExpense e) =>
+      e.originalAmount == null || e.originalCurrency == null
+      ? null
+      : _minor(e.originalAmount!);
 
   Future<void> deleteExpense(String groupId, String expenseId) => (db.delete(
     db.splitExpenses,
@@ -536,6 +599,110 @@ class LocalSplitsStore {
       ),
     );
   }
+
+  /// Puts [groupId] in [currency] (#632). With [rate] (units of the new
+  /// currency per unit of the old) every expense and payment is converted
+  /// at it, each expense keeping what it was paid in as its original; with
+  /// no rate only the label changes (amounts were already in [currency]).
+  /// Returns what to hand [restoreGroupAmounts] to put it all back.
+  Future<GroupAmounts> setGroupCurrency(
+    String groupId,
+    String currency, {
+    double? rate,
+  }) async {
+    final to = splitCurrencyOf(currency);
+    final before = await groupAmounts(groupId);
+    await db.transaction(() async {
+      await (db.update(db.splitGroups)..where((t) => t.id.equals(groupId)))
+          .write(SplitGroupsCompanion(currency: Value(to)));
+      if (rate == null || before.currency == to) return;
+      for (final e in before.expenses) {
+        final shares = e.shares == null
+            ? null
+            : scaleMinorShares(
+                (jsonDecode(e.shares!) as Map).map(
+                  (k, v) => MapEntry(k as String, (v as num).toInt()),
+                ),
+                (e.amountMinor * rate).round(),
+              );
+        // Paid in the new currency to begin with: back to that exact amount.
+        final backHome =
+            e.originalCurrency == to && e.originalAmountMinor != null;
+        final amount = backHome
+            ? e.originalAmountMinor!
+            : (e.amountMinor * rate).round();
+        await (db.update(
+          db.splitExpenses,
+        )..where((t) => t.id.equals(e.id))).write(
+          SplitExpensesCompanion(
+            amountMinor: Value(amount),
+            shares: Value(
+              shares == null
+                  ? null
+                  : jsonEncode(
+                      backHome ? scaleMinorShares(shares, amount) : shares,
+                    ),
+            ),
+            originalAmountMinor: Value(
+              backHome ? null : (e.originalAmountMinor ?? e.amountMinor),
+            ),
+            originalCurrency: Value(
+              backHome ? null : (e.originalCurrency ?? before.currency),
+            ),
+          ),
+        );
+      }
+      for (final st in before.settlements) {
+        await (db.update(
+          db.splitSettlements,
+        )..where((t) => t.id.equals(st.id))).write(
+          SplitSettlementsCompanion(
+            amountMinor: Value((st.amountMinor * rate).round()),
+          ),
+        );
+      }
+    });
+    return before;
+  }
+
+  /// Every amount of [groupId] as stored, for [setGroupCurrency]'s undo.
+  Future<GroupAmounts> groupAmounts(String groupId) async {
+    final g = await (db.select(
+      db.splitGroups,
+    )..where((t) => t.id.equals(groupId))).getSingle();
+    return GroupAmounts(
+      groupId: groupId,
+      currency: splitCurrencyOf(g.currency),
+      expenses: await (db.select(
+        db.splitExpenses,
+      )..where((t) => t.groupId.equals(groupId))).get(),
+      settlements: await (db.select(
+        db.splitSettlements,
+      )..where((t) => t.groupId.equals(groupId))).get(),
+    );
+  }
+
+  /// Puts back the currency and amounts [setGroupCurrency] changed.
+  Future<void> restoreGroupAmounts(GroupAmounts a) => db.transaction(() async {
+    await (db.update(db.splitGroups)..where((t) => t.id.equals(a.groupId)))
+        .write(SplitGroupsCompanion(currency: Value(a.currency)));
+    for (final e in a.expenses) {
+      await (db.update(
+        db.splitExpenses,
+      )..where((t) => t.id.equals(e.id))).write(
+        SplitExpensesCompanion(
+          amountMinor: Value(e.amountMinor),
+          shares: Value(e.shares),
+          originalAmountMinor: Value(e.originalAmountMinor),
+          originalCurrency: Value(e.originalCurrency),
+        ),
+      );
+    }
+    for (final st in a.settlements) {
+      await (db.update(db.splitSettlements)..where((t) => t.id.equals(st.id)))
+          .write(SplitSettlementsCompanion(amountMinor: Value(st.amountMinor)));
+    }
+  });
 
   /// Takes [groupId] off the list; [restoreGroup] brings it back as it was.
   Future<void> deleteGroup(String groupId) =>
@@ -598,4 +765,18 @@ class LocalSplitsStore {
       db.splitMembers,
     )..where((t) => t.groupId.equals(groupId) & t.id.equals(memberId))).go();
   }
+}
+
+/// A group's currency and amounts as stored, to undo a currency change.
+class GroupAmounts {
+  const GroupAmounts({
+    required this.groupId,
+    required this.currency,
+    required this.expenses,
+    required this.settlements,
+  });
+  final String groupId;
+  final String currency;
+  final List<SplitExpenseRow> expenses;
+  final List<SplitSettlementRow> settlements;
 }

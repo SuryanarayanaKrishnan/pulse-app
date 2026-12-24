@@ -46,6 +46,7 @@ class _Failing extends LocalPulseRepository {
     required String name,
     String emoji = '👥',
     List<NewGroupMember> members = const [],
+    String? currency,
   }) => Future.error(StateError('disk is full'));
 }
 

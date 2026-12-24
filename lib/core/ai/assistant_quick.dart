@@ -18,7 +18,7 @@ export 'answer_builders.dart';
 import '../source/payment_source.dart' show cardLabelOf;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
-import '../../data/splits_util.dart' show peopleBalances;
+import '../../data/splits_util.dart' show PersonBalance, peopleSummary;
 import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
 import '../engine/voice_entry.dart';
@@ -823,20 +823,36 @@ Future<AssistantTurn?> _quickAnswer(
     r"\bowes? (me|you)\b|\bwho do i owe\b|\bi owe (?!on\b|my\b|for\b|in\b|this\b|the\b)[a-z]+|\bsplit balances?\b|\bsettle up\b",
   ).hasMatch(t)) {
     q.step('Looking at your splits');
-    final people = peopleBalances(await env.repo.splitGroups());
+    // Each group keeps its own currency (#632): a balance is said in it,
+    // and someone owed in two currencies gets both.
+    final people = [
+      for (final p in peopleSummary(await env.repo.splitGroups()))
+        if (!p.settled) p,
+    ];
     if (people.isEmpty) {
       return const AssistantTurn(
         'Nobody owes you anything, and you owe nobody. All settled.',
         [],
       );
     }
+    String amounts(PersonBalance p, {required bool theyOwe}) {
+      final parts = p.byCurrency.isEmpty ? {p.currency: p.total} : p.byCurrency;
+      return [
+        for (final e in parts.entries)
+          if (theyOwe ? e.value > 0.005 : e.value < -0.005)
+            askMoney(e.value.abs(), currency: e.key),
+      ].join(' and ');
+    }
+
     final owe = [
-      for (final (m, v) in people)
-        if (v > 0.005) '${m.name} owes you ${_money(v)}',
+      for (final p in people)
+        if (amounts(p, theyOwe: true).isNotEmpty)
+          '${p.member.name} owes you ${amounts(p, theyOwe: true)}',
     ];
     final mine = [
-      for (final (m, v) in people)
-        if (v < -0.005) 'you owe ${m.name} ${_money(-v)}',
+      for (final p in people)
+        if (amounts(p, theyOwe: false).isNotEmpty)
+          'you owe ${p.member.name} ${amounts(p, theyOwe: false)}',
     ];
     final lines = [...owe, ...mine];
     final first = lines.first;

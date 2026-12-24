@@ -82,7 +82,9 @@ List<VaultSource> sourcesFrom(VaultSourceData d) {
         type: VaultType.bank,
         institution: a.bank,
         title: a.name,
-        valueMinor: _minor(a.balance),
+        // Vault values are in AED; an account kept in another currency
+        // (#632) gives none rather than its rupees read as dirhams.
+        valueMinor: a.currency == 'AED' ? _minor(a.balance) : null,
       ),
     );
   }

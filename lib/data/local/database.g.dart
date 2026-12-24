@@ -23371,6 +23371,18 @@ class $SplitGroupsTable extends SplitGroups
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AED'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -23380,6 +23392,7 @@ class $SplitGroupsTable extends SplitGroups
     createdAt,
     syncedAt,
     deletedAt,
+    currency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -23436,6 +23449,12 @@ class $SplitGroupsTable extends SplitGroups
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
     return context;
   }
 
@@ -23473,6 +23492,10 @@ class $SplitGroupsTable extends SplitGroups
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
     );
   }
 
@@ -23496,6 +23519,10 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
   /// When the server last accepted this group; null until it has.
   final DateTime? syncedAt;
   final DateTime? deletedAt;
+
+  /// The currency every amount in the group is kept in: balances, settle-up
+  /// and totals (v20, #632). AED or INR; groups from before v20 are AED.
+  final String currency;
   const SplitGroupRow({
     required this.id,
     required this.name,
@@ -23504,6 +23531,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     required this.createdAt,
     this.syncedAt,
     this.deletedAt,
+    required this.currency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -23519,6 +23547,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    map['currency'] = Variable<String>(currency);
     return map;
   }
 
@@ -23535,6 +23564,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      currency: Value(currency),
     );
   }
 
@@ -23551,6 +23581,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      currency: serializer.fromJson<String>(json['currency']),
     );
   }
   @override
@@ -23564,6 +23595,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'currency': serializer.toJson<String>(currency),
     };
   }
 
@@ -23575,6 +23607,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     DateTime? createdAt,
     Value<DateTime?> syncedAt = const Value.absent(),
     Value<DateTime?> deletedAt = const Value.absent(),
+    String? currency,
   }) => SplitGroupRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -23583,6 +23616,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
     createdAt: createdAt ?? this.createdAt,
     syncedAt: syncedAt.present ? syncedAt.value : this.syncedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    currency: currency ?? this.currency,
   );
   SplitGroupRow copyWithCompanion(SplitGroupsCompanion data) {
     return SplitGroupRow(
@@ -23593,6 +23627,7 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      currency: data.currency.present ? data.currency.value : this.currency,
     );
   }
 
@@ -23605,14 +23640,23 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
           ..write('kind: $kind, ')
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('currency: $currency')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, emoji, kind, createdAt, syncedAt, deletedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    emoji,
+    kind,
+    createdAt,
+    syncedAt,
+    deletedAt,
+    currency,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -23623,7 +23667,8 @@ class SplitGroupRow extends DataClass implements Insertable<SplitGroupRow> {
           other.kind == this.kind &&
           other.createdAt == this.createdAt &&
           other.syncedAt == this.syncedAt &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          other.currency == this.currency);
 }
 
 class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
@@ -23634,6 +23679,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
   final Value<DateTime> createdAt;
   final Value<DateTime?> syncedAt;
   final Value<DateTime?> deletedAt;
+  final Value<String> currency;
   final Value<int> rowid;
   const SplitGroupsCompanion({
     this.id = const Value.absent(),
@@ -23643,6 +23689,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SplitGroupsCompanion.insert({
@@ -23653,6 +23700,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     this.createdAt = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.currency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -23664,6 +23712,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? syncedAt,
     Expression<DateTime>? deletedAt,
+    Expression<String>? currency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -23674,6 +23723,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (currency != null) 'currency': currency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -23686,6 +23736,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     Value<DateTime>? createdAt,
     Value<DateTime?>? syncedAt,
     Value<DateTime?>? deletedAt,
+    Value<String>? currency,
     Value<int>? rowid,
   }) {
     return SplitGroupsCompanion(
@@ -23696,6 +23747,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
       createdAt: createdAt ?? this.createdAt,
       syncedAt: syncedAt ?? this.syncedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      currency: currency ?? this.currency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -23724,6 +23776,9 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -23740,6 +23795,7 @@ class SplitGroupsCompanion extends UpdateCompanion<SplitGroupRow> {
           ..write('createdAt: $createdAt, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('currency: $currency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -24469,6 +24525,27 @@ class $SplitExpensesTable extends SplitExpenses
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _originalAmountMinorMeta =
+      const VerificationMeta('originalAmountMinor');
+  @override
+  late final GeneratedColumn<int> originalAmountMinor = GeneratedColumn<int>(
+    'original_amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originalCurrencyMeta = const VerificationMeta(
+    'originalCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> originalCurrency = GeneratedColumn<String>(
+    'original_currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -24481,6 +24558,8 @@ class $SplitExpensesTable extends SplitExpenses
     date,
     syncedAt,
     transactionId,
+    originalAmountMinor,
+    originalCurrency,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -24574,6 +24653,24 @@ class $SplitExpensesTable extends SplitExpenses
         ),
       );
     }
+    if (data.containsKey('original_amount_minor')) {
+      context.handle(
+        _originalAmountMinorMeta,
+        originalAmountMinor.isAcceptableOrUnknown(
+          data['original_amount_minor']!,
+          _originalAmountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('original_currency')) {
+      context.handle(
+        _originalCurrencyMeta,
+        originalCurrency.isAcceptableOrUnknown(
+          data['original_currency']!,
+          _originalCurrencyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -24623,6 +24720,14 @@ class $SplitExpensesTable extends SplitExpenses
         DriftSqlType.string,
         data['${effectivePrefix}transaction_id'],
       ),
+      originalAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}original_amount_minor'],
+      ),
+      originalCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_currency'],
+      ),
     );
   }
 
@@ -24649,6 +24754,13 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
 
   /// The transaction this split was started from (you paid), if any.
   final String? transactionId;
+
+  /// What was paid when it was paid in another currency than the group's
+  /// (v20, #632): [amountMinor] is that converted to the group's currency at
+  /// the payment's own rate, and this is the original, shown next to it.
+  /// Null for an expense in the group's currency.
+  final int? originalAmountMinor;
+  final String? originalCurrency;
   const SplitExpenseRow({
     required this.id,
     required this.groupId,
@@ -24660,6 +24772,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     required this.date,
     this.syncedAt,
     this.transactionId,
+    this.originalAmountMinor,
+    this.originalCurrency,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -24679,6 +24793,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     }
     if (!nullToAbsent || transactionId != null) {
       map['transaction_id'] = Variable<String>(transactionId);
+    }
+    if (!nullToAbsent || originalAmountMinor != null) {
+      map['original_amount_minor'] = Variable<int>(originalAmountMinor);
+    }
+    if (!nullToAbsent || originalCurrency != null) {
+      map['original_currency'] = Variable<String>(originalCurrency);
     }
     return map;
   }
@@ -24701,6 +24821,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       transactionId: transactionId == null && nullToAbsent
           ? const Value.absent()
           : Value(transactionId),
+      originalAmountMinor: originalAmountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalAmountMinor),
+      originalCurrency: originalCurrency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalCurrency),
     );
   }
 
@@ -24720,6 +24846,10 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       date: serializer.fromJson<DateTime>(json['date']),
       syncedAt: serializer.fromJson<DateTime?>(json['syncedAt']),
       transactionId: serializer.fromJson<String?>(json['transactionId']),
+      originalAmountMinor: serializer.fromJson<int?>(
+        json['originalAmountMinor'],
+      ),
+      originalCurrency: serializer.fromJson<String?>(json['originalCurrency']),
     );
   }
   @override
@@ -24736,6 +24866,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       'date': serializer.toJson<DateTime>(date),
       'syncedAt': serializer.toJson<DateTime?>(syncedAt),
       'transactionId': serializer.toJson<String?>(transactionId),
+      'originalAmountMinor': serializer.toJson<int?>(originalAmountMinor),
+      'originalCurrency': serializer.toJson<String?>(originalCurrency),
     };
   }
 
@@ -24750,6 +24882,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     DateTime? date,
     Value<DateTime?> syncedAt = const Value.absent(),
     Value<String?> transactionId = const Value.absent(),
+    Value<int?> originalAmountMinor = const Value.absent(),
+    Value<String?> originalCurrency = const Value.absent(),
   }) => SplitExpenseRow(
     id: id ?? this.id,
     groupId: groupId ?? this.groupId,
@@ -24763,6 +24897,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     transactionId: transactionId.present
         ? transactionId.value
         : this.transactionId,
+    originalAmountMinor: originalAmountMinor.present
+        ? originalAmountMinor.value
+        : this.originalAmountMinor,
+    originalCurrency: originalCurrency.present
+        ? originalCurrency.value
+        : this.originalCurrency,
   );
   SplitExpenseRow copyWithCompanion(SplitExpensesCompanion data) {
     return SplitExpenseRow(
@@ -24782,6 +24922,12 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
       transactionId: data.transactionId.present
           ? data.transactionId.value
           : this.transactionId,
+      originalAmountMinor: data.originalAmountMinor.present
+          ? data.originalAmountMinor.value
+          : this.originalAmountMinor,
+      originalCurrency: data.originalCurrency.present
+          ? data.originalCurrency.value
+          : this.originalCurrency,
     );
   }
 
@@ -24797,7 +24943,9 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
           ..write('shares: $shares, ')
           ..write('date: $date, ')
           ..write('syncedAt: $syncedAt, ')
-          ..write('transactionId: $transactionId')
+          ..write('transactionId: $transactionId, ')
+          ..write('originalAmountMinor: $originalAmountMinor, ')
+          ..write('originalCurrency: $originalCurrency')
           ..write(')'))
         .toString();
   }
@@ -24814,6 +24962,8 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
     date,
     syncedAt,
     transactionId,
+    originalAmountMinor,
+    originalCurrency,
   );
   @override
   bool operator ==(Object other) =>
@@ -24828,7 +24978,9 @@ class SplitExpenseRow extends DataClass implements Insertable<SplitExpenseRow> {
           other.shares == this.shares &&
           other.date == this.date &&
           other.syncedAt == this.syncedAt &&
-          other.transactionId == this.transactionId);
+          other.transactionId == this.transactionId &&
+          other.originalAmountMinor == this.originalAmountMinor &&
+          other.originalCurrency == this.originalCurrency);
 }
 
 class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
@@ -24842,6 +24994,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
   final Value<DateTime> date;
   final Value<DateTime?> syncedAt;
   final Value<String?> transactionId;
+  final Value<int?> originalAmountMinor;
+  final Value<String?> originalCurrency;
   final Value<int> rowid;
   const SplitExpensesCompanion({
     this.id = const Value.absent(),
@@ -24854,6 +25008,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     this.date = const Value.absent(),
     this.syncedAt = const Value.absent(),
     this.transactionId = const Value.absent(),
+    this.originalAmountMinor = const Value.absent(),
+    this.originalCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SplitExpensesCompanion.insert({
@@ -24867,6 +25023,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     required DateTime date,
     this.syncedAt = const Value.absent(),
     this.transactionId = const Value.absent(),
+    this.originalAmountMinor = const Value.absent(),
+    this.originalCurrency = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        groupId = Value(groupId),
@@ -24886,6 +25044,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     Expression<DateTime>? date,
     Expression<DateTime>? syncedAt,
     Expression<String>? transactionId,
+    Expression<int>? originalAmountMinor,
+    Expression<String>? originalCurrency,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -24899,6 +25059,9 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
       if (date != null) 'date': date,
       if (syncedAt != null) 'synced_at': syncedAt,
       if (transactionId != null) 'transaction_id': transactionId,
+      if (originalAmountMinor != null)
+        'original_amount_minor': originalAmountMinor,
+      if (originalCurrency != null) 'original_currency': originalCurrency,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -24914,6 +25077,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     Value<DateTime>? date,
     Value<DateTime?>? syncedAt,
     Value<String?>? transactionId,
+    Value<int?>? originalAmountMinor,
+    Value<String?>? originalCurrency,
     Value<int>? rowid,
   }) {
     return SplitExpensesCompanion(
@@ -24927,6 +25092,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
       date: date ?? this.date,
       syncedAt: syncedAt ?? this.syncedAt,
       transactionId: transactionId ?? this.transactionId,
+      originalAmountMinor: originalAmountMinor ?? this.originalAmountMinor,
+      originalCurrency: originalCurrency ?? this.originalCurrency,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -24964,6 +25131,12 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
     if (transactionId.present) {
       map['transaction_id'] = Variable<String>(transactionId.value);
     }
+    if (originalAmountMinor.present) {
+      map['original_amount_minor'] = Variable<int>(originalAmountMinor.value);
+    }
+    if (originalCurrency.present) {
+      map['original_currency'] = Variable<String>(originalCurrency.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -24983,6 +25156,8 @@ class SplitExpensesCompanion extends UpdateCompanion<SplitExpenseRow> {
           ..write('date: $date, ')
           ..write('syncedAt: $syncedAt, ')
           ..write('transactionId: $transactionId, ')
+          ..write('originalAmountMinor: $originalAmountMinor, ')
+          ..write('originalCurrency: $originalCurrency, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -42458,6 +42633,7 @@ typedef $$SplitGroupsTableCreateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<DateTime?> deletedAt,
+      Value<String> currency,
       Value<int> rowid,
     });
 typedef $$SplitGroupsTableUpdateCompanionBuilder =
@@ -42469,6 +42645,7 @@ typedef $$SplitGroupsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime?> syncedAt,
       Value<DateTime?> deletedAt,
+      Value<String> currency,
       Value<int> rowid,
     });
 
@@ -42513,6 +42690,11 @@ class $$SplitGroupsTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -42560,6 +42742,11 @@ class $$SplitGroupsTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SplitGroupsTableAnnotationComposer
@@ -42591,6 +42778,9 @@ class $$SplitGroupsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
 }
 
 class $$SplitGroupsTableTableManager
@@ -42631,6 +42821,7 @@ class $$SplitGroupsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitGroupsCompanion(
                 id: id,
@@ -42640,6 +42831,7 @@ class $$SplitGroupsTableTableManager
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 deletedAt: deletedAt,
+                currency: currency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -42651,6 +42843,7 @@ class $$SplitGroupsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> currency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitGroupsCompanion.insert(
                 id: id,
@@ -42660,6 +42853,7 @@ class $$SplitGroupsTableTableManager
                 createdAt: createdAt,
                 syncedAt: syncedAt,
                 deletedAt: deletedAt,
+                currency: currency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -43014,6 +43208,8 @@ typedef $$SplitExpensesTableCreateCompanionBuilder =
       required DateTime date,
       Value<DateTime?> syncedAt,
       Value<String?> transactionId,
+      Value<int?> originalAmountMinor,
+      Value<String?> originalCurrency,
       Value<int> rowid,
     });
 typedef $$SplitExpensesTableUpdateCompanionBuilder =
@@ -43028,6 +43224,8 @@ typedef $$SplitExpensesTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<DateTime?> syncedAt,
       Value<String?> transactionId,
+      Value<int?> originalAmountMinor,
+      Value<String?> originalCurrency,
       Value<int> rowid,
     });
 
@@ -43087,6 +43285,16 @@ class $$SplitExpensesTableFilterComposer
 
   ColumnFilters<String> get transactionId => $composableBuilder(
     column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get originalAmountMinor => $composableBuilder(
+    column: $table.originalAmountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -43149,6 +43357,16 @@ class $$SplitExpensesTableOrderingComposer
     column: $table.transactionId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get originalAmountMinor => $composableBuilder(
+    column: $table.originalAmountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SplitExpensesTableAnnotationComposer
@@ -43193,6 +43411,16 @@ class $$SplitExpensesTableAnnotationComposer
 
   GeneratedColumn<String> get transactionId => $composableBuilder(
     column: $table.transactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get originalAmountMinor => $composableBuilder(
+    column: $table.originalAmountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalCurrency => $composableBuilder(
+    column: $table.originalCurrency,
     builder: (column) => column,
   );
 }
@@ -43244,6 +43472,8 @@ class $$SplitExpensesTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<String?> transactionId = const Value.absent(),
+                Value<int?> originalAmountMinor = const Value.absent(),
+                Value<String?> originalCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitExpensesCompanion(
                 id: id,
@@ -43256,6 +43486,8 @@ class $$SplitExpensesTableTableManager
                 date: date,
                 syncedAt: syncedAt,
                 transactionId: transactionId,
+                originalAmountMinor: originalAmountMinor,
+                originalCurrency: originalCurrency,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -43270,6 +43502,8 @@ class $$SplitExpensesTableTableManager
                 required DateTime date,
                 Value<DateTime?> syncedAt = const Value.absent(),
                 Value<String?> transactionId = const Value.absent(),
+                Value<int?> originalAmountMinor = const Value.absent(),
+                Value<String?> originalCurrency = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SplitExpensesCompanion.insert(
                 id: id,
@@ -43282,6 +43516,8 @@ class $$SplitExpensesTableTableManager
                 date: date,
                 syncedAt: syncedAt,
                 transactionId: transactionId,
+                originalAmountMinor: originalAmountMinor,
+                originalCurrency: originalCurrency,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

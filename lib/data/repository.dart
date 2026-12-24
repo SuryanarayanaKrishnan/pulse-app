@@ -6,7 +6,7 @@ import 'api/api_exception.dart';
 import 'digit_suggestion.dart';
 import 'insights.dart';
 import 'models.dart';
-import 'local/splits_store.dart' show NewGroupMember;
+import 'local/splits_store.dart' show GroupAmounts, NewGroupMember;
 import 'rules.dart';
 import 'statements.dart';
 
@@ -224,12 +224,15 @@ abstract class PulseRepository {
   Future<List<DigitSuggestion>> digitSuggestions();
 
   /// Adds a bank account, wallet or cash pot with an opening balance.
+  /// [balance] is in [currency], the account's own currency (AED or INR,
+  /// #632); its balance and payments are shown in it.
   Future<BankAccount> addBankAccount({
     required String bank,
     required String name,
     required BankAccountKind kind,
     String? last4,
     double balance = 0,
+    String currency = 'AED',
   });
 
   /// Adds something you own (property, gold, deposits, stocks...).
@@ -292,12 +295,15 @@ abstract class PulseRepository {
   Future<void> restoreAsset(String id);
 
   /// Changes a bank account's bank, kind and last four digits after it was
-  /// added. An empty [last4] clears the digits.
+  /// added. An empty [last4] clears the digits. [currency], when given, puts
+  /// the account in it as a label fix (#632): its balance keeps the same
+  /// number.
   Future<void> updateBankAccount(
     String id, {
     required String bank,
     required BankAccountKind kind,
     String? last4,
+    String? currency,
   });
 
   // ---- splits ---------------------------------------------------------------
@@ -306,11 +312,13 @@ abstract class PulseRepository {
   Future<SplitExpense> addSplitExpense(String groupId, SplitExpense expense);
 
   /// Creates a group (you plus [members]). Works with no backend: the group
-  /// is kept on the phone.
+  /// is kept on the phone. Its amounts are in [currency] (AED or INR, #632);
+  /// null means the home currency.
   Future<SplitGroup> createSplitGroup({
     required String name,
     String emoji,
     List<NewGroupMember> members,
+    String? currency,
   });
   Future<Member> addMember(
     String groupId, {
@@ -464,6 +472,24 @@ abstract interface class SplitLedger {
   Future<void> removeSplitMember(String groupId, String memberId);
 }
 
+/// A split group's currency, changed after it was made (#632): the
+/// on-device ledger.
+abstract interface class SplitCurrencyLedger {
+  /// Puts [groupId] in [currency]. With [convert] every amount is converted
+  /// at today's rate (each expense keeps what it was first paid in, shown
+  /// beside it); without it only the label changes, for amounts that were
+  /// already typed in [currency]. Returns what [restoreSplitGroupAmounts]
+  /// needs to undo it.
+  Future<GroupAmounts> setSplitGroupCurrency(
+    String groupId,
+    String currency, {
+    bool convert = false,
+  });
+
+  /// Undo of [setSplitGroupCurrency].
+  Future<void> restoreSplitGroupAmounts(GroupAmounts amounts);
+}
+
 /// People you split with, apart from groups (the on-device ledger). One
 /// person can be in many groups; splits with people outside any group live
 /// in a hidden direct holder per set of people.
@@ -535,6 +561,7 @@ mixin LocalOnlyFeatures implements PulseRepository {
     required String name,
     String emoji = '👥',
     List<NewGroupMember> members = const [],
+    String? currency,
   }) => _unsupported('Creating groups');
 
   @override
@@ -653,6 +680,7 @@ mixin LocalOnlyFeatures implements PulseRepository {
     required BankAccountKind kind,
     String? last4,
     double balance = 0,
+    String currency = 'AED',
   }) => _unsupported('Adding accounts');
 
   @override
@@ -711,6 +739,7 @@ mixin LocalOnlyFeatures implements PulseRepository {
     required String bank,
     required BankAccountKind kind,
     String? last4,
+    String? currency,
   }) => _unsupported('Editing accounts');
 }
 

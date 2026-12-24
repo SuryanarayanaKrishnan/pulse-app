@@ -426,6 +426,8 @@ class HouseholdService {
                 currency: l.currency,
                 owner: owner,
                 isPrivate: r.isPrivate,
+                ownMinor: l.ownMinor,
+                ownCurrency: l.ownCurrency,
               ),
             );
           }

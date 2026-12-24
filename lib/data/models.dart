@@ -1037,10 +1037,22 @@ class SplitExpense {
     required this.date,
     this.shares,
     this.transactionId,
+    this.originalAmount,
+    this.originalCurrency,
   });
   final String id;
   final String title;
   final String paidBy;
+
+  /// What was paid when it was paid in another currency than the group's
+  /// (#632). [amount] is that converted to the group's currency at the
+  /// payment's own rate; both are shown. Null for an expense in the group's
+  /// currency.
+  final double? originalAmount;
+  final String? originalCurrency;
+
+  /// It was paid in another currency and converted (see [originalAmount]).
+  bool get converted => originalAmount != null && originalCurrency != null;
 
   /// The payment in your own transactions this split was started from (you
   /// paid). Null when typed in by hand, or when someone else paid: then your
@@ -1096,10 +1108,16 @@ class SplitGroup {
     required this.expenses,
     this.settlements = const [],
     this.kind = SplitGroupKind.group,
+    this.currency = 'AED',
   });
   final String id;
   final String name;
   final String emoji;
+
+  /// The currency every amount in the group is in (#632): its expenses,
+  /// balances, settle-up and total. AED or INR; picked when it is made
+  /// (the home currency to start with). Groups from before are AED.
+  final String currency;
 
   /// A group you made, or `direct`: splits with one or more people that
   /// belong to no group. Direct ones show under People, never under Groups.
@@ -1143,6 +1161,7 @@ class SplitGroup {
     expenses: expenses ?? this.expenses,
     settlements: settlements ?? this.settlements,
     kind: kind,
+    currency: currency,
   );
 
   double get total => expenses.fold(0, (a, e) => a + e.amount);
@@ -1172,11 +1191,16 @@ class BankAccount {
     this.monthOut = 0,
     this.matchLabels = const [],
     this.updatedAt,
+    this.currency = 'AED',
   });
   final String id;
   final String bank;
   final String name;
   final BankAccountKind kind;
+
+  /// The account's own currency (#632): [balance], [monthIn] and [monthOut]
+  /// are in it. AED or INR; accounts from before are AED.
+  final String currency;
   final String? last4;
   final double balance;
   final List<Color> gradient;

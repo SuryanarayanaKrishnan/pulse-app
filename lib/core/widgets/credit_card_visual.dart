@@ -287,7 +287,10 @@ class AccountCardVisual extends StatelessWidget {
         : account.kind.label.toUpperCase(),
     chip: false,
     contactless: false,
-    figure: showBalance ? Money.aed(account.balance, decimals: false) : null,
+    // In the account's own currency (#632).
+    figure: showBalance
+        ? Money.fmt(account.balance, account.currency, decimals: false)
+        : null,
     compact: compact,
     elevated: elevated,
   );

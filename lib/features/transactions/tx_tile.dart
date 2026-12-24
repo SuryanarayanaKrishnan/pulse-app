@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../core/source/payment_source_provider.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/utils/money.dart';
 import '../../core/utils/text_scale.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
@@ -25,9 +26,15 @@ class TxTile extends ConsumerWidget {
     this.onTap,
     this.onLongPress,
     this.selected,
+    this.inCurrency,
   });
   final Transaction tx;
   final VoidCallback? onTap;
+
+  /// Shows the amount as charged when that is in this currency: an account
+  /// kept in rupees lists its payments in rupees whatever the home currency
+  /// (#632). Null: as every other list shows it.
+  final String? inCurrency;
 
   /// Starts picking several payments (Activity).
   final VoidCallback? onLongPress;
@@ -116,8 +123,15 @@ class TxTile extends ConsumerWidget {
   /// [source] is the paid-with name, by the one resolver (#512).
   Widget _row(BuildContext context, PulseColors c, String? source) {
     final amount = Text(
-      // In the payment's own currency (#583); AED payments as before.
-      paymentAmountText(tx, sign: true),
+      // In the payment's own currency (#583); AED payments as before. In an
+      // account's own currency when the list asks for it (#632).
+      inCurrency != null && tx.chargedCurrency == inCurrency
+          ? Money.fmt(
+              tx.isIncome ? tx.chargedAmount : -tx.chargedAmount,
+              inCurrency!,
+              sign: true,
+            )
+          : paymentAmountText(tx, sign: true),
       style: PulseTheme.amount(
         tx.excluded
             ? c.textTertiary

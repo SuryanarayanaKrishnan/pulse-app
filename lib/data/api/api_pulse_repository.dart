@@ -730,12 +730,13 @@ class ApiPulseRepository
     required String name,
     String emoji = '👥',
     List<NewGroupMember> members = const [],
+    String? currency,
   }) async {
     // One after the other: a parallel wait would wrap a rejection in a
     // ParallelWaitError and hide its ApiException.
     final json = await _send('POST', '/v1/splits/groups', {
       'name': name,
-      'currency': 'AED',
+      'currency': currency ?? 'AED',
       'members': [
         for (final m in members)
           {

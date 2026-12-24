@@ -204,10 +204,21 @@ void main() {
       for (var i = 0; i < old.length; i++) {
         final cols = old[i].keys.toSet();
         final extra = now[i].keys.toSet().difference(cols);
-        // The only new column on an old table (v19, #582).
+        // The only new columns on old tables (v19 #582, v20 #632).
         if (t == 'net_worth_snapshots') {
           expect(extra, {'currency'});
           expect(now[i]['currency'], 'AED', reason: 'old snapshots are AED');
+        } else if (t == 'split_groups') {
+          expect(extra, {'currency'});
+          expect(now[i]['currency'], 'AED', reason: 'old groups are AED');
+        } else if (t == 'split_expenses') {
+          expect(extra, {'original_amount_minor', 'original_currency'});
+          expect(now[i]['original_amount_minor'], isNull);
+          expect(
+            now[i]['original_currency'],
+            isNull,
+            reason: 'an old expense was paid in its group\'s currency',
+          );
         } else {
           expect(extra, isEmpty, reason: 'no new column on $t');
         }
@@ -226,7 +237,7 @@ void main() {
     }
   });
 
-  test('the migrated schema is the same as a fresh v19 install', () async {
+  test('the migrated schema is the same as a fresh install', () async {
     final (migrated, _) = await _openCopy();
     final fresh = PulseDatabase(NativeDatabase.memory());
     addTearDown(fresh.close);

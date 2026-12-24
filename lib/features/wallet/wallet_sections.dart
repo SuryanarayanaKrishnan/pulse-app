@@ -152,8 +152,11 @@ class SpendByCategory extends StatelessWidget {
 /// Card transactions with merchant logos, filterable: everything, spend
 /// only, or credits (refunds, cashback, payments received).
 class _Recent extends StatefulWidget {
-  const _Recent(this.txs);
+  const _Recent(this.txs, {this.currency});
   final List<Transaction> txs;
+
+  /// An account's own currency (#632): its payments read in it.
+  final String? currency;
   @override
   State<_Recent> createState() => _RecentState();
 }
@@ -205,6 +208,7 @@ class _RecentState extends State<_Recent> {
               for (final t in txs.take(10))
                 TxTile(
                   t,
+                  inCurrency: widget.currency,
                   onTap: () => showPulseSheet<void>(
                     context,
                     builder: (_) => TxDetailSheet(tx: t),
@@ -408,11 +412,20 @@ class AccountDetailBody extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FigureRow([
-          ('In this month', Money.aed(account.monthIn, decimals: false), null),
-          ('Out', Money.aed(account.monthOut, decimals: false), null),
+          // In the account's own currency (#632).
+          (
+            'In this month',
+            Money.fmt(account.monthIn, account.currency, decimals: false),
+            null,
+          ),
+          (
+            'Out',
+            Money.fmt(account.monthOut, account.currency, decimals: false),
+            null,
+          ),
           (
             'Net',
-            '${net >= 0 ? '+' : '−'}${Money.aed(net.abs(), decimals: false)}',
+            '${net >= 0 ? '+' : '−'}${Money.fmt(net.abs(), account.currency, decimals: false)}',
             net >= 0 ? c.positive : c.negative,
           ),
         ]),
@@ -441,7 +454,7 @@ class AccountDetailBody extends ConsumerWidget {
         const SectionHeader('Spend this month'),
         SpendByCategory(month),
         const SectionHeader('Recent'),
-        _Recent(txs),
+        _Recent(txs, currency: account.currency),
       ],
     );
   }

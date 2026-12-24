@@ -231,6 +231,8 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
         name: 'Cash',
         kind: BankAccountKind.cash,
         balance: aed,
+        // Typed in the home currency; the pot is kept in it (#632).
+        currency: _currency.code,
       );
     }
   }

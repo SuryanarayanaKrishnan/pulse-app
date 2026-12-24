@@ -7,6 +7,7 @@ import '../../core/widgets/bank_mark.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../data/splits_util.dart' show toHomeWith;
 import '../../data/why_number.dart' show whyAccountBalance;
 import '../why/why_sheet.dart' show showWhyTreeSheet;
 import 'add_sheets.dart';
@@ -77,18 +78,26 @@ class AccountsView extends ConsumerWidget {
             ),
           );
         }
-        final total = list.fold<double>(0, (a, k) => a + k.balance);
-        final inflow = list.fold<double>(0, (a, k) => a + k.monthIn);
-        final outflow = list.fold<double>(0, (a, k) => a + k.monthOut);
-        final net = inflow - outflow;
-        // Each account's balance stays in AED, as the bank holds it; the
-        // totals across accounts read in the home currency (#583).
+        // Each account's balance stays in its own currency (AED or INR,
+        // #632), as the bank holds it; the totals across accounts read in
+        // the home currency (#583), each converted at the cached rate. An
+        // account with no rate is left out of the totals, never added as if
+        // it were in another currency.
         final hm = ref.watch(homeMoneyProvider);
-        final rate = hm.isAed ? 1.0 : hm.book.fxTo('AED', hm.code);
+        final toHome = toHomeWith(hm);
+        double sum(double Function(BankAccount) f) =>
+            list.fold<double>(0, (a, k) => a + (toHome(f(k), k.currency) ?? 0));
+        final total = sum((k) => k.balance);
+        final inflow = sum((k) => k.monthIn);
+        final outflow = sum((k) => k.monthOut);
+        final net = inflow - outflow;
         void why() => showWhyTreeSheet(
           context,
-          (ref) =>
-              whyAccountBalance(ref.watch(bankAccountsProvider).value ?? list),
+          (ref) => whyAccountBalance(
+            ref.watch(bankAccountsProvider).value ?? list,
+            toHome: toHome,
+            unit: hm.code,
+          ),
         );
         final stack = WalletStack(
           count: list.length,
@@ -110,7 +119,7 @@ class AccountsView extends ConsumerWidget {
                     key: const Key('cards-accounts-balance'),
                     icon: Icons.account_balance_outlined,
                     label: 'Balance',
-                    value: hm.fmtAed(total, decimals: false),
+                    value: hm.fmt(total, decimals: false),
                     caption:
                         '${list.length} ${list.length == 1 ? 'account' : 'accounts'}',
                     onTap: why,
@@ -118,12 +127,12 @@ class AccountsView extends ConsumerWidget {
                   SummaryTile(
                     icon: Icons.south_west_rounded,
                     label: 'In this month',
-                    value: hm.fmtAed(inflow, decimals: false),
+                    value: hm.fmt(inflow, decimals: false),
                   ),
                   SummaryTile(
                     icon: Icons.north_east_rounded,
                     label: 'Out',
-                    value: hm.fmtAed(outflow, decimals: false),
+                    value: hm.fmt(outflow, decimals: false),
                   ),
                 ],
               ),
@@ -141,7 +150,11 @@ class AccountsView extends ConsumerWidget {
                           ? list[i].kind.label
                           : '${list[i].kind.label} · •• ${list[i].last4}',
                       trailing: Text(
-                        Money.aed(list[i].balance, decimals: false),
+                        Money.fmt(
+                          list[i].balance,
+                          list[i].currency,
+                          decimals: false,
+                        ),
                         style: context.tt.titleSmall,
                       ),
                       chevron: true,
@@ -157,8 +170,8 @@ class AccountsView extends ConsumerWidget {
           children: [
             HeroNumber(
               label: 'Total balance',
-              value: rate == null ? total : total * rate,
-              currency: rate == null ? 'AED' : hm.code,
+              value: total,
+              currency: hm.code,
               onTap: why,
               caption:
                   'Across ${list.length} ${list.length == 1 ? 'account' : 'accounts'}',
@@ -168,18 +181,18 @@ class AccountsView extends ConsumerWidget {
                 SummaryTile(
                   icon: Icons.south_west_rounded,
                   label: 'In this month',
-                  value: hm.fmtAed(inflow, decimals: false),
+                  value: hm.fmt(inflow, decimals: false),
                 ),
                 SummaryTile(
                   icon: Icons.north_east_rounded,
                   label: 'Out',
-                  value: hm.fmtAed(outflow, decimals: false),
+                  value: hm.fmt(outflow, decimals: false),
                 ),
                 SummaryTile(
                   icon: Icons.swap_vert_rounded,
                   label: 'Net',
                   value:
-                      '${net >= 0 ? '+' : '−'}${hm.fmtAed(net.abs(), decimals: false)}',
+                      '${net >= 0 ? '+' : '−'}${hm.fmt(net.abs(), decimals: false)}',
                   valueColor: net >= 0 ? c.positive : c.negative,
                 ),
               ],
@@ -199,7 +212,11 @@ class AccountsView extends ConsumerWidget {
                         ? list[i].kind.label
                         : '${list[i].kind.label} · •• ${list[i].last4}',
                     trailing: Text(
-                      Money.aed(list[i].balance, decimals: false),
+                      Money.fmt(
+                        list[i].balance,
+                        list[i].currency,
+                        decimals: false,
+                      ),
                       style: context.tt.titleSmall,
                     ),
                     chevron: true,

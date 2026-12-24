@@ -15,6 +15,7 @@ import '../../data/providers.dart';
 import '../../data/splits_util.dart';
 import 'edit_group_sheet.dart';
 import 'share_group.dart';
+import 'split_currency.dart';
 import 'split_from_transaction_sheet.dart';
 import 'split_widgets.dart';
 import 'splits_screen.dart';
@@ -134,6 +135,9 @@ class _Body extends ConsumerWidget {
     final mine = bal['me'] ?? 0;
     final plan = simplifyDebts(bal);
     final others = g.members.where((m) => m.id != 'me').toList();
+    // Every amount here is in the group's own currency (#632).
+    String m$(num v, {bool decimals = true}) =>
+        Money.fmt(v, g.currency, decimals: decimals);
 
     Widget memberRow(Member m) {
       final iOwe = plan
@@ -149,10 +153,10 @@ class _Body extends ConsumerWidget {
         final pending = pendingSettlement(g, 'me', m.id);
         if (pending != null) {
           subtitle =
-              'You paid ${Money.aed(pending.amount)} via Aani · waiting for ${m.name}';
+              'You paid ${m$(pending.amount)} via ${payVia(g.currency)} · waiting for ${m.name}';
           subColor = c.textSecondary;
         } else {
-          subtitle = 'You owe ${Money.aed(iOwe.amount)}';
+          subtitle = 'You owe ${m$(iOwe.amount)}';
           trailing = TextAction(
             'Settle',
             onTap: () =>
@@ -162,14 +166,15 @@ class _Body extends ConsumerWidget {
       } else if (owesMe != null) {
         final pending = pendingSettlement(g, m.id, 'me');
         if (pending != null) {
-          subtitle = 'Says they paid ${Money.aed(pending.amount)} via Aani';
+          subtitle =
+              'Says they paid ${m$(pending.amount)} via ${payVia(g.currency)}';
           subColor = c.warning;
           trailing = TextAction(
             'Confirm',
             onTap: () => confirmReceived(context, ref, g, pending),
           );
         } else {
-          subtitle = 'Owes you ${Money.aed(owesMe.amount)}';
+          subtitle = 'Owes you ${m$(owesMe.amount)}';
           subColor = c.positive;
           trailing = TextAction(
             'Remind',
@@ -177,8 +182,8 @@ class _Body extends ConsumerWidget {
             onTap: () => SharePlus.instance.share(
               ShareParams(
                 text:
-                    'Hi ${m.name}, ${Money.aed(owesMe.amount)} for ${g.name}. '
-                    'Aani works best. Thanks!',
+                    'Hi ${m.name}, ${m$(owesMe.amount)} for ${g.name}. '
+                    '${payVia(g.currency)} works best. Thanks!',
               ),
             ),
           );
@@ -212,9 +217,10 @@ class _Body extends ConsumerWidget {
               ? 'You are settled'
               : (mine > 0 ? 'You are owed' : 'You owe'),
           value: mine.abs(),
+          currency: g.currency,
           color: mine > 0.005 ? c.positive : null,
           caption:
-              '${g.expenses.length} ${g.expenses.length == 1 ? 'expense' : 'expenses'} · ${Money.aed(g.total, decimals: false)} in total',
+              '${g.expenses.length} ${g.expenses.length == 1 ? 'expense' : 'expenses'} · ${m$(g.total, decimals: false)} in total, in ${currencyWords(g.currency)}',
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -280,9 +286,13 @@ class _Body extends ConsumerWidget {
                   category: SpendCategory.other,
                 ),
                 title: e.title,
-                subtitle:
-                    '${g.member(e.paidBy)?.name ?? 'Someone'} paid · ${DateFormat('d MMM').format(e.date)}',
-                trailing: _ExpenseEffect(e),
+                // Paid in another currency: what was paid, beside the
+                // converted amount the group counts.
+                subtitle: e.converted
+                    ? '${g.member(e.paidBy)?.name ?? 'Someone'} paid ${Money.fmt(e.originalAmount!, e.originalCurrency!)} · ${DateFormat('d MMM').format(e.date)}'
+                    : '${g.member(e.paidBy)?.name ?? 'Someone'} paid · ${DateFormat('d MMM').format(e.date)}',
+                subtitleMaxLines: 2,
+                trailing: _ExpenseEffect(e, currency: g.currency),
                 // Wrong amount, wrong people: one tap to fix it.
                 onTap: canEditSplits(ref)
                     ? () => showEditSplit(context, ref, g, e)
@@ -293,9 +303,9 @@ class _Body extends ConsumerWidget {
                 title:
                     '${g.member(s.from)?.name ?? '?'} paid ${g.member(s.to)?.name ?? '?'}',
                 subtitle:
-                    'Aani · ${s.status == SettlementStatus.confirmed ? 'confirmed' : 'awaiting confirmation'} · ${DateFormat('d MMM').format(s.date)}',
+                    '${payVia(g.currency)} · ${s.status == SettlementStatus.confirmed ? 'confirmed' : 'awaiting confirmation'} · ${DateFormat('d MMM').format(s.date)}',
                 trailing: Text(
-                  Money.aed(s.amount),
+                  m$(s.amount),
                   style: PulseTheme.amount(c.textSecondary),
                 ),
               ),
@@ -309,8 +319,11 @@ class _Body extends ConsumerWidget {
 /// What an expense means for you: the total in the corner, and under it what
 /// you lent or owe, so the list reads without opening anything.
 class _ExpenseEffect extends StatelessWidget {
-  const _ExpenseEffect(this.e);
+  const _ExpenseEffect(this.e, {required this.currency});
   final SplitExpense e;
+
+  /// The group's currency, which [e]'s amounts are in.
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
@@ -319,14 +332,20 @@ class _ExpenseEffect extends StatelessWidget {
     final lent = e.paidBy == 'me' ? e.amount - mine : 0.0;
     final owe = e.paidBy == 'me' ? 0.0 : mine;
     final (text, color) = lent > 0.005
-        ? ('you lent ${Money.aed(lent, decimals: false)}', c.positive)
+        ? ('you lent ${Money.fmt(lent, currency, decimals: false)}', c.positive)
         : owe > 0.005
-        ? ('you owe ${Money.aed(owe, decimals: false)}', c.textSecondary)
+        ? (
+            'you owe ${Money.fmt(owe, currency, decimals: false)}',
+            c.textSecondary,
+          )
         : ('not involved', c.textTertiary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(Money.aed(e.amount), style: PulseTheme.amount(c.textPrimary)),
+        Text(
+          Money.fmt(e.amount, currency),
+          style: PulseTheme.amount(c.textPrimary),
+        ),
         Text(text, style: context.tt.labelSmall!.copyWith(color: color)),
       ],
     );

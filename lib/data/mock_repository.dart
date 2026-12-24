@@ -1591,11 +1591,13 @@ class MockPulseRepository
     required String name,
     String emoji = '👥',
     List<NewGroupMember> members = const [],
+    String? currency,
   }) {
     final g = SplitGroup(
       id: _id('newgroup'),
       name: name.trim(),
       emoji: emoji,
+      currency: currency ?? 'AED',
       members: [
         const Member('me', 'You', Color(0xFF5BC2A8), onPulse: true),
         for (final m in members)

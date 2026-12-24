@@ -227,6 +227,12 @@ class LocalHouseholdStore implements HouseholdStore {
             'liability': a.isLiability,
             'value_minor': (a.value.abs() * 100).round(),
             'currency': 'AED',
+            // What it holds in its own currency (#632): an account kept in
+            // rupees reads in rupees on the other phones too.
+            if (a.originalMinor != null && a.originalCurrency != null) ...{
+              'own_minor': a.originalMinor!.abs(),
+              'own_currency': a.originalCurrency,
+            },
           },
         ),
       );

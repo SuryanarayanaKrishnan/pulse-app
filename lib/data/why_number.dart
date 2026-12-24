@@ -1,6 +1,7 @@
 import '../core/engine/cap_tracker.dart';
 import '../core/engine/dates.dart';
 import '../core/engine/pay_cycle.dart';
+import '../core/utils/money.dart';
 import 'models.dart';
 import 'splits_util.dart';
 
@@ -414,16 +415,30 @@ WhyTree whyCashFlow({
 }
 
 /// Who owes whom, group by group: your balance in each split group.
-WhyTree whySplits(List<SplitGroup> groups) {
+///
+/// Groups keep their own currency (#632). With [toHome] and [unit] (the
+/// home currency) each balance is converted to it, and a group kept in
+/// another currency says what it is there; a group with no rate is left
+/// out. Without them every balance is taken as it is, in AED.
+WhyTree whySplits(
+  List<SplitGroup> groups, {
+  ToHome? toHome,
+  String unit = 'AED',
+}) {
   final owed = <WhyRow>[], owe = <WhyRow>[];
   for (final g in groups) {
-    final v = groupBalances(g)['me'] ?? 0;
-    if (v.abs() < 0.005) continue;
+    final raw = groupBalances(g)['me'] ?? 0;
+    if (raw.abs() < 0.005) continue;
+    final v = toHome == null ? raw : toHome(raw, g.currency);
+    if (v == null) continue;
     final n = g.expenses.length;
+    final own = toHome != null && g.currency != unit
+        ? ' · ${Money.fmt(raw.abs(), g.currency)} in the group'
+        : '';
     final row = WhyRow(
       g.name,
       v.abs(),
-      subtitle: '$n expense${n == 1 ? '' : 's'}',
+      subtitle: '$n expense${n == 1 ? '' : 's'}$own',
     );
     (v > 0 ? owed : owe).add(row);
   }
@@ -440,6 +455,7 @@ WhyTree whySplits(List<SplitGroup> groups) {
       if (owe.isNotEmpty) WhySection('You owe', owe),
     ],
     negative: const {'You owe'},
+    unit: unit,
     note:
         'Your balance in each group: what you paid for others, less your '
         'share, after confirmed settlements.',
@@ -476,13 +492,35 @@ WhyTree whyCardDues(List<CreditCard> cards) {
 }
 
 /// What makes up "Total balance": each bank account.
-WhyTree whyAccountBalance(List<BankAccount> accounts) {
-  final rows = [for (final a in accounts) WhyRow(a.label, a.balance)]
-    ..sort((a, b) => b.amount.compareTo(a.amount));
+///
+/// Accounts keep their own currency (#632). With [toHome] and [unit] (the
+/// home currency) each balance is converted to it, and an account in
+/// another currency says what it holds there; one with no rate is left out.
+WhyTree whyAccountBalance(
+  List<BankAccount> accounts, {
+  ToHome? toHome,
+  String unit = 'AED',
+}) {
+  final rows = <WhyRow>[];
+  for (final a in accounts) {
+    final v = toHome == null ? a.balance : toHome(a.balance, a.currency);
+    if (v == null) continue;
+    rows.add(
+      WhyRow(
+        a.label,
+        v,
+        subtitle: toHome != null && a.currency != unit
+            ? Money.fmt(a.balance, a.currency)
+            : null,
+      ),
+    );
+  }
+  rows.sort((a, b) => b.amount.compareTo(a.amount));
   return WhyTree(
     title: 'Total balance',
-    total: accounts.fold(0.0, (a, k) => a + k.balance),
+    total: rows.fold(0.0, (a, r) => a + r.amount),
     sections: [WhySection('By account', rows)],
+    unit: unit,
     note: 'The latest balance of each account, from bank texts and emails.',
   );
 }

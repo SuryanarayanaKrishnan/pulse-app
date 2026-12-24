@@ -490,7 +490,12 @@ class JointNetWorthView extends ConsumerWidget {
             for (final l in lines)
               ListRow(
                 title: l.name,
-                subtitle: absOwnerLabel(j, l.owner),
+                // Kept in another currency (an account in rupees, #632):
+                // what it holds there, beside the converted figure.
+                subtitle: l.ownCurrency != null && l.ownCurrency != jm.currency
+                    ? '${absOwnerLabel(j, l.owner)} · '
+                          '${Money.fmt(l.ownMinor! / 100, l.ownCurrency!, decimals: false)}'
+                    : absOwnerLabel(j, l.owner),
                 trailing: Text(
                   jm.text(l.isLiability ? -l.valueMinor : l.valueMinor),
                   style: PulseTheme.amount(c.textPrimary, size: 15),

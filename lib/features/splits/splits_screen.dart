@@ -13,8 +13,12 @@ import '../../data/models.dart';
 import '../../data/home_currency_providers.dart';
 import '../../data/providers.dart';
 import '../../data/repository.dart';
+import '../../core/utils/money_format.dart' show currencyLabel;
+import '../../data/api/api_exception.dart';
 import '../../data/splits_util.dart';
+import '../wallet/holding_currency.dart' show HoldingCurrencyPrefix;
 import 'create_group_sheet.dart';
+import 'split_currency.dart';
 import 'split_from_transaction_sheet.dart';
 import 'person_screen.dart';
 import 'quick_split.dart';
@@ -328,15 +332,22 @@ class _BodyState extends ConsumerState<_Body> {
   Widget build(BuildContext context) {
     final groups = widget.groups;
     final c = context.pc;
-    final (owed, owe) = myTotals(groups);
+    // Each group is kept in its own currency (#632); the totals across
+    // everyone read in the home currency, each balance converted at the
+    // cached rate. Each person's and group's own balance stays in its
+    // group's currency.
+    final hm = ref.watch(homeMoneyProvider);
+    final toHome = toHomeWith(hm);
+    final (owed, owe) = myTotals(groups, toHome: toHome);
     final net = owed - owe;
     final everyone = peopleSummary(
       groups,
       friends: ref.watch(splitFriendsProvider).value ?? const [],
+      toHome: toHome,
     );
     final people = [
       for (final p in everyone)
-        if (!p.settled) (p.member, p.total, p.key),
+        if (!p.settled) p,
     ];
     // Payments others say they made to you, waiting on you.
     final toConfirm = [
@@ -348,12 +359,6 @@ class _BodyState extends ConsumerState<_Body> {
     final settledAll = net.abs() < 0.01 && people.isEmpty;
     final next = people.isEmpty ? null : people.first;
     final indigo = c.tabAccent(PulseTab.splits);
-    // Split figures are kept in AED; the totals across everyone read in the
-    // home currency (#583). Each person's and group's own balance stays in
-    // AED, the currency the shares were agreed in.
-    final hm = ref.watch(homeMoneyProvider);
-    final totalAed = net.abs();
-    final homeRate = hm.isAed ? 1.0 : hm.book.fxTo('AED', hm.code);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -394,8 +399,8 @@ class _BodyState extends ConsumerState<_Body> {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: AmountText(
-                    homeRate == null ? totalAed : totalAed * homeRate,
-                    currency: homeRate == null ? 'AED' : hm.code,
+                    net.abs(),
+                    currency: hm.code,
                     size: 42,
                     weight: FontWeight.w700,
                     color: net > 0.005 ? c.positive : c.ink,
@@ -406,8 +411,8 @@ class _BodyState extends ConsumerState<_Body> {
                   settledAll
                       ? 'Nobody owes anybody. Add an expense and Pulse '
                             'keeps who owes whom straight.'
-                      : '${hm.fmtAed(owed, decimals: false)} owed to you · '
-                            '${hm.fmtAed(owe, decimals: false)} you owe',
+                      : '${hm.fmt(owed, decimals: false)} owed to you · '
+                            '${hm.fmt(owe, decimals: false)} you owe',
                   style: context.tt.bodyMedium?.copyWith(
                     color: c.textSecondary,
                   ),
@@ -416,8 +421,8 @@ class _BodyState extends ConsumerState<_Body> {
                   const SizedBox(height: Space.md),
                   Semantics(
                     label:
-                        '${hm.fmtAed(owed, decimals: false)} owed to you, '
-                        '${hm.fmtAed(owe, decimals: false)} you owe',
+                        '${hm.fmt(owed, decimals: false)} owed to you, '
+                        '${hm.fmt(owe, decimals: false)} you owe',
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: SizedBox(
@@ -454,15 +459,18 @@ class _BodyState extends ConsumerState<_Body> {
                       final words = Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          MemberAvatar(next.$1),
+                          MemberAvatar(next.member),
                           const SizedBox(width: Space.sm),
                           Expanded(
                             child: Text(
-                              next.$2 > 0
-                                  ? 'Next: ${next.$1.name} owes you '
-                                        '${Money.aed(next.$2.abs())}'
-                                  : 'Next: you owe ${next.$1.name} '
-                                        '${Money.aed(next.$2.abs())}',
+                              next.mixed
+                                  ? 'Next: ${next.member.name}. '
+                                        '${owesText(next)}'
+                                  : next.total > 0
+                                  ? 'Next: ${next.member.name} owes you '
+                                        '${Money.fmt(next.total.abs(), next.currency)}'
+                                  : 'Next: you owe ${next.member.name} '
+                                        '${Money.fmt(next.total.abs(), next.currency)}',
                               key: const Key('splits_next'),
                               style: context.tt.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
@@ -472,18 +480,18 @@ class _BodyState extends ConsumerState<_Body> {
                         ],
                       );
                       final settle = OutlineAction(
-                        next.$2 > 0 ? 'They paid' : 'I paid',
+                        next.total > 0 ? 'They paid' : 'I paid',
                         key: const Key('splits-next-settle'),
-                        semanticLabel: next.$2 > 0
-                            ? '${next.$1.name} paid me back'
-                            : 'I paid ${next.$1.name} back',
+                        semanticLabel: next.total > 0
+                            ? '${next.member.name} paid me back'
+                            : 'I paid ${next.member.name} back',
                         onTap: () => settleUpAndTell(
                           context,
                           ref,
                           groups,
-                          next.$1.name,
-                          next.$2,
-                          key: next.$3,
+                          next.member.name,
+                          next.total,
+                          key: next.key,
                         ),
                       );
                       if (constraints.maxWidth < 300 || context.largeText) {
@@ -568,8 +576,8 @@ class _BodyState extends ConsumerState<_Body> {
                 ListRow(
                   leading: MemberAvatar(g.member(s.from)),
                   title:
-                      '${g.member(s.from)?.name ?? 'Someone'} paid you ${Money.aed(s.amount)}',
-                  subtitle: 'Via Aani · ${g.name}',
+                      '${g.member(s.from)?.name ?? 'Someone'} paid you ${Money.fmt(s.amount, g.currency)}',
+                  subtitle: 'Via ${payVia(g.currency)} · ${g.name}',
                   trailing: TextAction(
                     'Confirm',
                     onTap: () => confirmReceived(context, ref, g, s),
@@ -622,9 +630,7 @@ class _PeopleList extends ConsumerWidget {
             title: p.member.name,
             subtitle: p.settled
                 ? (p.byGroup.isEmpty ? 'Nothing split yet' : 'Settled up')
-                : '${p.total > 0 ? 'Owes you' : 'You owe'} '
-                      '${Money.aed(p.total.abs())}'
-                      '${_inGroups(p)}',
+                : '${owesText(p)}${_inGroups(p)}',
             subtitleColor: p.total > 0.005 ? c.positive : null,
             // One tap when the money arrives (or you paid them); a bank
             // transfer that matches does this by itself.
@@ -698,12 +704,12 @@ class _GroupsList extends StatelessWidget {
                   title: g.name,
                   subtitle:
                       '${g.members.length} people · '
-                      '${Money.aed(g.total, decimals: false)} shared',
+                      '${Money.fmt(g.total, g.currency, decimals: false)} shared',
                   trailing: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        settled ? 'Settled' : Money.aed(mine.abs()),
+                        settled ? 'Settled' : Money.fmt(mine.abs(), g.currency),
                         style: PulseTheme.amount(
                           settled
                               ? c.textSecondary
@@ -878,9 +884,63 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     text: widget.editing?.title ?? widget.fromTransaction?.merchant,
   );
   late final _amount = TextEditingController(
-    text: (widget.editing?.amount ?? widget.fromTransaction?.amount)
-        ?.toStringAsFixed(2),
+    text:
+        (_editOriginal
+                ? widget.editing!.originalAmount
+                : (widget.editing?.amount ??
+                      widget.fromTransaction?.shownAmount))
+            ?.toStringAsFixed(2),
   );
+
+  /// A saved split paid in another currency, split equally: it is fixed in
+  /// what was paid, and converted again at the same rate (#632).
+  bool get _editOriginal =>
+      widget.editing != null &&
+      widget.editing!.converted &&
+      widget.editing!.shares == null;
+
+  /// The currency the amount is typed in (#632): the group's to start with,
+  /// the payment's when splitting one, what was paid when fixing a split
+  /// paid in another currency. Another one is converted into the group's.
+  late String _currency = _editOriginal
+      ? widget.editing!.originalCurrency!
+      : (widget.editing != null
+            ? (widget.initial?.currency ?? 'AED')
+            : (widget.fromTransaction?.shownCurrency ?? _targetCurrency));
+
+  /// Set once the currency was picked by hand; it then stays when the group
+  /// changes.
+  late bool _currencyPicked =
+      widget.fromTransaction != null || widget.editing != null;
+
+  /// The currency the split will be kept in: its group's; with no group the
+  /// direct split's, or the home currency for a new one.
+  String get _targetCurrency =>
+      _group?.currency ??
+      (widget.initial?.isDirect ?? false
+          ? widget.initial!.currency
+          : _directCurrency());
+
+  /// The currency of the direct split with exactly the people picked, if
+  /// there is one; else the home currency (a new one is made in it).
+  String _directCurrency() {
+    final want = {
+      for (final k in _picked)
+        if (k != _me) k,
+    };
+    for (final g in widget.groups) {
+      if (!g.isDirect) continue;
+      final have = {
+        for (final m in g.members)
+          if (m.id != 'me') personKey(m.name),
+      };
+      if (have.length == want.length && have.containsAll(want)) {
+        return g.currency;
+      }
+    }
+    return ref.read(homeCurrencyProvider).code;
+  }
+
   final _newName = TextEditingController();
   final _newNameFocus = FocusNode();
 
@@ -973,6 +1033,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
   /// Puts the split in [g] (null: no group). Its people are picked.
   void _pickGroup(SplitGroup? g) => setState(() {
     _group = g;
+    if (!_currencyPicked && g != null) _currency = g.currency;
     if (g != null) {
       for (final m in g.members) {
         if (m.id == 'me') continue;
@@ -1172,7 +1233,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     final order = _order;
     final typed = {for (final k in order) k: _ctl(k).text};
     final shared = problem == null
-        ? sharesFrom(_mode, amt!, typed)
+        ? sharesFrom(_mode, amt!, typed, currency: _currency)
         : (shares: null, problem: null);
     problem ??= shared.problem;
     if (problem != null) {
@@ -1198,7 +1259,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
       );
       final old = widget.editing;
       final paidBy = t.idOf(_paidBy);
-      final expense = SplitExpense(
+      final typedExpense = SplitExpense(
         id: old?.id ?? 'new${DateTime.now().microsecondsSinceEpoch}',
         title: _title.text.trim(),
         paidBy: paidBy,
@@ -1212,6 +1273,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
             ? (old?.transactionId ?? widget.fromTransaction?.id)
             : null,
       );
+      final expense = _inGroup(typedExpense, t.group, old);
       if (old == null) {
         await repo.addSplitExpense(t.group.id, expense);
         ref.read(analyticsProvider).track(AnalyticsEvent.splitExpenseAdded);
@@ -1234,6 +1296,8 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
               shares: expense.shares,
               date: expense.date,
               transactionId: expense.transactionId,
+              originalAmount: expense.originalAmount,
+              originalCurrency: expense.originalCurrency,
             ),
           );
         }
@@ -1259,6 +1323,58 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The rate from the typed currency to [to], or null when there is none:
+  /// a fixed split keeps the rate it was converted at, a payment its own
+  /// figures, anything else today's cached rate.
+  double? _rateTo(String to, SplitExpense? old) {
+    if (old != null &&
+        old.converted &&
+        old.originalCurrency == _currency &&
+        widget.initial?.currency == to) {
+      return expenseRate(old);
+    }
+    final tx = widget.fromTransaction;
+    return paymentRate(
+      tx,
+      _currency,
+      to,
+      ref.read(homeMoneyProvider).book.fxTo,
+    );
+  }
+
+  /// [e] (typed in [_currency]) as [g] keeps it: converted to the group's
+  /// currency when it differs, with what was typed kept beside it (#632).
+  SplitExpense _inGroup(SplitExpense e, SplitGroup g, SplitExpense? old) {
+    if (_currency == g.currency) {
+      // Fixed without touching the amount: what it was first paid in stays.
+      final keep =
+          old != null &&
+          old.converted &&
+          widget.initial?.id == g.id &&
+          (e.amount - old.amount).abs() < 0.005;
+      return inGroupCurrency(
+        e,
+        from: g.currency,
+        to: g.currency,
+        rate: 1,
+      ).withOriginal(
+        keep ? old.originalAmount : null,
+        keep ? old.originalCurrency : null,
+      );
+    }
+    final rate = _rateTo(g.currency, old);
+    if (rate == null) {
+      throw ApiException(
+        message:
+            'There is no rate from $_currency to ${g.currency} yet. Type the '
+            'amount in ${currencyWords(g.currency)}, or try again once prices '
+            'have loaded.',
+        code: 'no_rate',
+      );
+    }
+    return inGroupCurrency(e, from: _currency, to: g.currency, rate: rate);
   }
 
   /// Takes the split back: the payment counts in full again (or, if a
@@ -1305,7 +1421,8 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     }
   }
 
-  /// What [key]'s shares come to in AED, for the line beside them.
+  /// What [key]'s shares come to in the typed currency, for the line beside
+  /// them.
   double _sharePreview(String key, double total) {
     if (total <= 0) return 0;
     final r = sharesFrom(SplitMode.shares, total, {
@@ -1325,7 +1442,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     }
     final p = sharesFrom(_mode, total, {
       for (final k in _order) k: _ctl(k).text,
-    }).problem;
+    }, currency: _currency).problem;
     if (_mode == SplitMode.shares) {
       return (text: p ?? 'Split by shares.', ok: p == null, wrong: p != null);
     }
@@ -1342,6 +1459,10 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
     final total = double.tryParse(_amount.text.replaceAll(',', '')) ?? 0;
     final each = order.isEmpty ? 0.0 : total / order.length;
     final shares = _shareState();
+    final target = _targetCurrency;
+    // Typed in another currency than the split is kept in: what it adds
+    // there, at the rate it will be converted at.
+    final rate = _currency == target ? null : _rateTo(target, widget.editing);
     return SheetScaffold(
       title: _editing ? 'Edit split' : 'Add expense',
       subtitle: _editing
@@ -1392,20 +1513,44 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
             controller: _amount,
             onChanged: (_) => setState(_fillRest),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Amount',
-              prefixIcon: CurrencyPrefix('AED'),
+              prefixIcon: HoldingCurrencyPrefix(
+                value: _currency,
+                onChanged: (c) => setState(() {
+                  _currency = c;
+                  _currencyPicked = true;
+                  _fillRest();
+                }),
+              ),
               prefixIconConstraints: kCurrencyPrefixConstraints,
             ),
           ),
+          if (_currency != target) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              rate == null
+                  ? 'No rate from $_currency to $target yet. It is kept in '
+                        '${currencyWords(target)}.'
+                  : '${total > 0 ? 'Adds ${Money.fmt(total * rate, target)}' : 'Kept in ${currencyWords(target)}'}'
+                        '${_group == null ? '' : ' to ${_group!.name}'}, at '
+                        '${rateText(rate, _currency, target)}.',
+              key: const Key('split-converted'),
+              style: context.tt.bodySmall!.copyWith(
+                color: rate == null
+                    ? context.pc.warning
+                    : context.pc.textSecondary,
+              ),
+            ),
+          ],
           // How it is shared, right under the amount (#497): equal to start
           // with; exact amounts, percentages or shares one tap away.
           const SizedBox(height: Space.lg),
           Segmented<SplitMode>(
             key: const Key('split-mode'),
-            segments: const {
+            segments: {
               SplitMode.equally: 'Equally',
-              SplitMode.amounts: 'Exact AED',
+              SplitMode.amounts: 'Exact ${currencyLabel(_currency)}',
               SplitMode.percent: 'By %',
               SplitMode.shares: 'Shares',
             },
@@ -1437,7 +1582,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
             )
           else if (_mode == SplitMode.equally)
             Text(
-              '${Money.aed(each)} each',
+              '${Money.fmt(each, _currency)} each',
               key: const Key('split-each'),
               style: context.tt.bodyMedium,
             )
@@ -1467,7 +1612,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
                       Padding(
                         padding: const EdgeInsets.only(left: Space.sm),
                         child: Text(
-                          Money.aed(_sharePreview(k, total)),
+                          Money.fmt(_sharePreview(k, total), _currency),
                           key: ValueKey('split-share-aed-${_nameOf(k)}'),
                           style: context.tt.bodyMedium?.copyWith(
                             color: context.pc.textSecondary,
@@ -1498,7 +1643,7 @@ class _AddSplitSheetState extends ConsumerState<AddSplitSheet> {
                             _ => '0.00',
                           },
                           prefixText: _mode == SplitMode.amounts
-                              ? 'AED '
+                              ? '${currencyLabel(_currency)} '
                               : null,
                           suffixText: switch (_mode) {
                             SplitMode.percent => '%',

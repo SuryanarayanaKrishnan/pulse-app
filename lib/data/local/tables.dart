@@ -983,6 +983,10 @@ class SplitGroups extends Table {
   DateTimeColumn get syncedAt => dateTime().nullable()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
 
+  /// The currency every amount in the group is kept in: balances, settle-up
+  /// and totals (v20, #632). AED or INR; groups from before v20 are AED.
+  TextColumn get currency => text().withDefault(const Constant('AED'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -1049,6 +1053,13 @@ class SplitExpenses extends Table {
 
   /// The transaction this split was started from (you paid), if any.
   TextColumn get transactionId => text().nullable()();
+
+  /// What was paid when it was paid in another currency than the group's
+  /// (v20, #632): [amountMinor] is that converted to the group's currency at
+  /// the payment's own rate, and this is the original, shown next to it.
+  /// Null for an expense in the group's currency.
+  IntColumn get originalAmountMinor => integer().nullable()();
+  TextColumn get originalCurrency => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

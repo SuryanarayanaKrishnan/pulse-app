@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/engine/prices.dart' show bundledPriceBook;
 import '../../core/theme/tokens.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/widgets.dart';
+import '../../data/api/api_exception.dart';
+import '../../data/home_currency_providers.dart';
 import '../../data/local/splits_store.dart' show NewGroupMember;
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -13,11 +16,43 @@ import '../../data/splits_util.dart';
 
 /// One tap: split your payment [tx] half and half with [person]. Only your
 /// half then counts in your budget; the other half shows as owed to you.
+///
+/// Their group may be kept in another currency than [tx] (#632): the split
+/// is then converted at the payment's own rate when it carries one, else at
+/// [bookRate] (today's cached rate; the bundled rates when not given), and
+/// what was paid is kept beside it.
 Future<SplitExpense> splitHalfWith(
   PulseRepository repo,
   Transaction tx,
-  SplitPerson person,
-) => repo.addSplitExpense(person.groupId, halfWith(tx, person));
+  SplitPerson person, {
+  double? Function(String from, String to)? bookRate,
+}) async {
+  final half = halfWith(tx, person);
+  final group = (await repo.splitGroups())
+      .where((g) => g.id == person.groupId)
+      .firstOrNull;
+  final to = group?.currency ?? tx.currency;
+  if (to == tx.currency) return repo.addSplitExpense(person.groupId, half);
+  final rate = paymentRate(
+    tx,
+    tx.currency,
+    to,
+    bookRate ?? bundledPriceBook().fxTo,
+  );
+  if (rate == null) {
+    throw ApiException(
+      message:
+          'There is no rate from ${tx.currency} to $to yet, so this cannot '
+          'go in ${group?.title ?? 'that split'}. Try again once prices have '
+          'loaded.',
+      code: 'no_rate',
+    );
+  }
+  return repo.addSplitExpense(
+    person.groupId,
+    inGroupCurrency(half, from: tx.currency, to: to, rate: rate),
+  );
+}
 
 /// Someone you have not split with before: a two-person group, you and
 /// them, kept on this phone.
@@ -39,9 +74,16 @@ Future<SplitPerson> addSplitPerson(PulseRepository repo, String name) async {
   return SplitPerson(groupId: g.id, memberId: m.id, name: m.name);
 }
 
-/// The line under a split: what is yours and what they owe, in plain words.
-String shareLine(double amount, double mine, String name) =>
-    'Your share ${Money.aed(mine)} · $name owes you ${Money.aed(amount - mine)}';
+/// The line under a split: what is yours and what they owe, in plain words,
+/// in [currency] (the payment's).
+String shareLine(
+  double amount,
+  double mine,
+  String name, {
+  String currency = 'AED',
+}) =>
+    'Your share ${Money.fmt(mine, currency)} · $name owes you '
+    '${Money.fmt(amount - mine, currency)}';
 
 /// Split [tx] with [person] and say so, with Undo. Used by the one-tap
 /// buttons on a payment.
@@ -56,7 +98,15 @@ Future<void> quickSplitAndTell(
   final messenger = ScaffoldMessenger.maybeOf(context);
   final SplitExpense saved;
   try {
-    saved = await splitHalfWith(repo, tx, person);
+    saved = await splitHalfWith(
+      repo,
+      tx,
+      person,
+      bookRate: ref.read(homeMoneyProvider).book.fxTo,
+    );
+  } on ApiException catch (e) {
+    messenger?.showSnackBar(SnackBar(content: Text(e.message)));
+    return;
   } on Object {
     messenger?.showSnackBar(
       const SnackBar(content: Text('Could not split that. Try again.')),
@@ -72,7 +122,14 @@ Future<void> quickSplitAndTell(
         // An action would keep it up for good (and queue every later
         // note behind it): let it go like any other.
         persist: false,
-        content: Text(shareLine(tx.amount, tx.amount / 2, person.name)),
+        content: Text(
+          shareLine(
+            tx.amount,
+            tx.amount / 2,
+            person.name,
+            currency: tx.currency,
+          ),
+        ),
         action: repo is SplitLedger
             ? SnackBarAction(
                 label: 'Undo',
@@ -144,6 +201,10 @@ Future<void> settleUpAndTell(
   final container = ProviderScope.containerOf(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final done = <(String, String)>[];
+  // What was settled in each currency and which way (#632): groups keep
+  // their own currency.
+  final paidIn = <String, double>{}, paidOut = <String, double>{};
+  final currencyOf = {for (final g in groups) g.id: g.currency};
   try {
     for (final (groupId, s) in settleUpWith(groups, name, key: key)) {
       final rec = await repo.markSettlementPaid(
@@ -154,6 +215,9 @@ Future<void> settleUpAndTell(
       );
       await repo.confirmSettlement(groupId, rec.id);
       done.add((groupId, rec.id));
+      final ccy = currencyOf[groupId] ?? 'AED';
+      final into = s.to == 'me' ? paidIn : paidOut;
+      into[ccy] = (into[ccy] ?? 0) + s.amount;
     }
   } on Object {
     messenger?.showSnackBar(
@@ -171,9 +235,11 @@ Future<void> settleUpAndTell(
         // note behind it): let it go like any other.
         persist: false,
         content: Text(
-          balance > 0
-              ? '$name paid you back ${Money.aed(balance)}'
-              : 'You paid $name back ${Money.aed(-balance)}',
+          paidOut.isEmpty
+              ? '$name paid you back ${amountsText(paidIn, Money.fmt)}'
+              : paidIn.isEmpty
+              ? 'You paid $name back ${amountsText(paidOut, Money.fmt)}'
+              : 'Settled up with $name',
         ),
         action: SnackBarAction(
           label: 'Undo',
@@ -364,8 +430,9 @@ enum SplitMode { equally, amounts, percent, shares }
 ({Map<String, double>? shares, String? problem}) sharesFrom(
   SplitMode mode,
   double total,
-  Map<String, String> typed,
-) {
+  Map<String, String> typed, {
+  String currency = 'AED',
+}) {
   if (mode == SplitMode.equally) return (shares: null, problem: null);
   final vals = <String, double>{};
   for (final e in typed.entries) {
@@ -383,8 +450,8 @@ enum SplitMode { equally, amounts, percent, shares }
       return (
         shares: null,
         problem: left > 0
-            ? '${Money.aed(left)} left to assign.'
-            : 'Shares are ${Money.aed(-left)} more than the total.',
+            ? '${Money.fmt(left, currency)} left to assign.'
+            : 'Shares are ${Money.fmt(-left, currency)} more than the total.',
       );
     }
     return (

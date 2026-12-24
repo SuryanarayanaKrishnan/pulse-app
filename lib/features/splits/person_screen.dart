@@ -14,6 +14,8 @@ import '../../data/repository.dart';
 import '../../data/splits_util.dart';
 import 'quick_split.dart';
 import 'share_group.dart';
+import '../../data/home_currency_providers.dart';
+import 'split_currency.dart';
 import 'splits_screen.dart';
 
 /// Where [PersonScreen] lives for the person with [key] ([personKeyOf]).
@@ -37,6 +39,7 @@ class PersonScreen extends ConsumerWidget {
         : peopleSummary(
             list,
             friends: friends,
+            toHome: toHomeOf(ref),
           ).where((x) => x.key == personKey).firstOrNull;
     return Scaffold(
       appBar: AppBar(
@@ -111,8 +114,13 @@ class _Body extends ConsumerWidget {
               ? 'All settled with $name'
               : (p.total > 0 ? '$name owes you' : 'You owe $name'),
           value: p.total.abs(),
+          // One currency: in it. Owed in both (#632): the total in the home
+          // currency, each currency spelled out under it.
+          currency: p.mixed ? ref.watch(homeCurrencyProvider).code : p.currency,
           color: p.total > 0.005 ? c.positive : null,
-          caption: expenses.isEmpty
+          caption: p.mixed
+              ? '${owesText(p)}. About this much in all.'
+              : expenses.isEmpty
               ? 'Nothing split yet'
               : '${expenses.length} '
                     '${expenses.length == 1 ? 'expense' : 'expenses'} together'
@@ -200,7 +208,7 @@ class _Body extends ConsumerWidget {
                     v.abs() < 0.01
                         ? 'Settled'
                         : '${v > 0 ? 'owes you' : 'you owe'} '
-                              '${Money.aed(v.abs())}',
+                              '${Money.fmt(v.abs(), g.currency)}',
                     style: context.tt.bodyMedium?.copyWith(
                       color: v > 0.005 ? c.positive : c.textSecondary,
                     ),
@@ -260,15 +268,17 @@ class _Between extends StatelessWidget {
       if (e.paidBy == 'me') v += shareOf(e, m.id);
       if (e.paidBy == m.id) v -= shareOf(e, 'me');
     }
+    // In the group's currency (#632).
+    final ccy = g.currency;
     final (text, color) = v > 0.005
-        ? ('they owe ${Money.aed(v)}', c.positive)
+        ? ('they owe ${Money.fmt(v, ccy)}', c.positive)
         : v < -0.005
-        ? ('you owe ${Money.aed(-v)}', c.textSecondary)
+        ? ('you owe ${Money.fmt(-v, ccy)}', c.textSecondary)
         : ('—', c.textTertiary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(Money.aed(e.amount), style: PulseTheme.amount(c.textPrimary)),
+        Text(Money.fmt(e.amount, ccy), style: PulseTheme.amount(c.textPrimary)),
         Text(text, style: context.tt.labelSmall!.copyWith(color: color)),
       ],
     );
