@@ -89,6 +89,23 @@ void main() {
       expect(await background.accessToken(), session);
     });
 
+    test('a reinstall starts signed out, as before', () async {
+      // Keychain items survive deleting the app on iOS; preferences don't.
+      await pulseSecureStorage.write(
+        key: secureSessionKey,
+        value: syntheticSessionJson(refreshToken: 'synthetic-r-leftover'),
+      );
+      final store = SecureSessionStorage(supabaseUrl: _url);
+      expect(await store.hasAccessToken(), isFalse);
+      expect(secure.everything.containsKey(secureSessionKey), isFalse);
+
+      // Signing in after that is kept across restarts.
+      final session = syntheticSessionJson(refreshToken: 'synthetic-r-again');
+      await store.persistSession(session);
+      final restart = SecureSessionStorage(supabaseUrl: _url);
+      expect(await restart.accessToken(), session);
+    });
+
     test('an unreadable keystore deletes nothing and can be retried', () async {
       final session = syntheticSessionJson(refreshToken: 'synthetic-r-kept');
       SharedPreferences.setMockInitialValues({_legacyKey: session});

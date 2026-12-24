@@ -11,6 +11,11 @@ import 'secure_storage.dart';
 /// the Android Keystore, through [pulseSecureStorage].
 const secureSessionKey = 'pulse.auth.session.v1';
 
+/// A preference (holding no secret) that says this install has used the
+/// secure session store, so a session found in the Keychain without it is a
+/// leftover from before the app was deleted.
+const sessionStoreMarkerKey = 'pulse.auth.secure_session_store';
+
 /// Prefix for the short-lived sign-in code verifier (email link sign-in).
 const securePkcePrefix = 'pulse.auth.pkce.';
 
@@ -59,31 +64,52 @@ class SecureSessionStorage extends LocalStorage {
   }
 
   Future<void> _load() async {
-    final stored = await readSecure(storage, secureSessionKey);
+    var stored = await readSecure(storage, secureSessionKey);
     final prefs = await _prefs();
     final legacy = prefs.getString(_legacyKey);
-    if (legacy == null || legacy.isEmpty) {
-      _session = stored;
-      return;
+    final hasLegacy = legacy != null && legacy.isNotEmpty;
+    if (stored != null &&
+        !hasLegacy &&
+        prefs.get(sessionStoreMarkerKey) == null) {
+      // Keychain items outlive deleting the app on iOS, preferences don't. A
+      // fresh install starts signed out, as it always has.
+      await storage.delete(key: secureSessionKey);
+      stored = null;
     }
-    if (stored != null && stored.isNotEmpty) {
+    if (!hasLegacy) {
+      _session = stored;
+    } else if (stored != null && stored.isNotEmpty) {
       // Both exist: secure storage only ever holds what this build saved,
       // which is newer than what an earlier build left behind.
       _session = stored;
       await prefs.remove(_legacyKey);
-      return;
-    }
-    _session = legacy;
-    try {
-      await storage.write(key: secureSessionKey, value: legacy);
-      // Only forget the old copy once the new one reads back the same.
-      if (await readSecure(storage, secureSessionKey) == legacy) {
-        await prefs.remove(_legacyKey);
+    } else {
+      _session = legacy;
+      try {
+        await storage.write(key: secureSessionKey, value: legacy);
+        // Only forget the old copy once the new one reads back the same.
+        if (await readSecure(storage, secureSessionKey) == legacy) {
+          await prefs.remove(_legacyKey);
+        }
+      } on Object catch (e) {
+        // Still signed in for this run from the copy in memory; the move is
+        // tried again next start because the old copy was kept.
+        debugPrint(
+          'Sign-in session kept where it was for now: ${e.runtimeType}',
+        );
       }
-    } on Object catch (e) {
-      // Still signed in for this run from the copy in memory; the move is
-      // tried again next start because the old copy was kept.
-      debugPrint('Sign-in session kept where it was for now: ${e.runtimeType}');
+    }
+    await _mark(prefs);
+  }
+
+  Future<void> _mark([SharedPreferences? p]) async {
+    try {
+      final prefs = p ?? await _prefs();
+      if (prefs.get(sessionStoreMarkerKey) == null) {
+        await prefs.setString(sessionStoreMarkerKey, '1');
+      }
+    } on Object {
+      // Written again on the next save.
     }
   }
 
@@ -105,6 +131,7 @@ class SecureSessionStorage extends LocalStorage {
   Future<void> persistSession(String persistSessionString) async {
     await storage.write(key: secureSessionKey, value: persistSessionString);
     _session = persistSessionString;
+    await _mark();
   }
 
   @override
