@@ -254,6 +254,18 @@ class AppAssistantMail implements AssistantMail {
 
   @override
   Future<MailBook> read() async {
+    // Kept open while it is read: with no screen listening, renewals pause
+    // when the count of waiting receipts lands, and the answer never came
+    // (a question asked straight after opening the app, #718).
+    final open = ref.container.listen(mailRenewalsProvider, (_, _) {});
+    try {
+      return await _read();
+    } finally {
+      open.close();
+    }
+  }
+
+  Future<MailBook> _read() async {
     final (conns, statements, renewals, waiting) = await (
       _or(() => ref.read(emailConnectionsProvider.future), const []),
       _or(() => ref.read(statementsProvider.future), const []),

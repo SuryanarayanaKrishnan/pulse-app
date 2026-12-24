@@ -25,9 +25,13 @@ class VoiceAsking {
   VoiceAsking(this.container);
   final ProviderContainer container;
 
-  /// Rules first, so it needs no AI model. Ask Pulse is a Pro feature: with
-  /// Pro billing on and no Pro, voice opens Ask Pulse's own page about it
-  /// rather than answering around it.
+  /// Longer than any answer from the records takes; Ask Pulse shows its
+  /// steps, so it is the better place to wait.
+  static const _patience = Duration(seconds: 10);
+
+  /// Rules first, so it needs no AI model. Ask Pulse, and changing the app
+  /// by asking, are Pro features: without Pro, voice opens Ask Pulse, which
+  /// says so, rather than answering around it.
   Future<VoiceOutcome> answer(String question) async {
     if (container.read(assistantAccessProvider) == AssistantAccess.needsPlus) {
       return VoiceHandOver(question);
@@ -44,7 +48,7 @@ class VoiceAsking {
         onStep: (s) {
           if (!checks.contains(s)) checks.add(s);
         },
-      );
+      ).timeout(_patience, onTimeout: () => null);
     } on Object catch (e) {
       debugPrint('voice answer failed: ${e.runtimeType}');
     }

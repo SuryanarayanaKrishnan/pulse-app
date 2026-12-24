@@ -108,7 +108,12 @@ class VoiceActions {
     required this.session,
     required this.context,
     this.cards = const [],
+    this.homePerAed = 1,
   });
+
+  /// How much of the home currency one dirham is; null with no rate. Split
+  /// balances are kept in AED whatever the home currency is.
+  final double? homePerAed;
 
   final PulseRepository repo;
   final VoiceSession session;
@@ -269,8 +274,8 @@ class VoiceActions {
         if (t.cardId == accountId &&
             t.isIncome == income &&
             !typedOrSpoken(t) &&
-            (t.amount - amount).abs() < 0.005 &&
-            t.currency == _home &&
+            (t.shownAmount - amount).abs() < 0.005 &&
+            t.shownCurrency == _home &&
             t.date.difference(day).abs() <= const Duration(days: 2) &&
             (t.isOwnTransfer ||
                 t.category.isTransfer ||
@@ -403,7 +408,16 @@ class VoiceActions {
       for (final (g, s) in settleUpWith(groups, said))
         if ((s.to == 'me') == incoming) (g, s),
     ]..sort((a, b) => b.$2.amount.compareTo(a.$2.amount));
-    final owed = open.fold(0.0, (a, x) => a + x.$2.amount);
+    final owedAed = open.fold(0.0, (a, x) => a + x.$2.amount);
+    final rate = homePerAed;
+    if (rate == null && open.isNotEmpty) {
+      return VoiceNotDone('There is no AED to $_home rate yet. Try later.');
+    }
+    // Converted, the fils are not real any more: whole rupees.
+    final converted = (rate ?? 1) != 1;
+    final owed = converted
+        ? (owedAed * rate!).roundToDouble()
+        : (owedAed * 100).round() / 100;
     final person =
         splitPeople(groups)
             .where((p) => p.name.toLowerCase() == said.toLowerCase())
@@ -458,7 +472,9 @@ class VoiceActions {
     final ledger = repo is SplitLedger ? repo as SplitLedger : null;
     final records = <(String, String)>[];
     Future<void> settle() async {
-      var left = amount;
+      var left = (owed - amount).abs() < (converted ? 0.5 : 0.005)
+          ? owedAed
+          : amount / (rate ?? 1);
       for (final (i, (g, s)) in open.indexed) {
         // Whatever is over goes on the last one, so it shows as owed back.
         final part = i == open.length - 1 || left < s.amount ? left : s.amount;
@@ -503,7 +519,7 @@ class VoiceActions {
           incoming
               ? 'No open split with $person, so it is money in'
               : 'No open split with $person, so it counts as spending'
-        else if (after.abs() < 0.01)
+        else if (after.abs() < (converted ? 0.5 : 0.01))
           'You and $person are square'
         else if ((after > 0) == incoming)
           '$person owes you ${_money(after.abs())}'
@@ -596,10 +612,19 @@ class VoiceActions {
         if (people.any((p) => p.toLowerCase() == e.key.toLowerCase()))
           e.key.toLowerCase(): e.value,
     };
-    final mine = tx.amount - others.values.fold(0.0, (a, b) => a + b);
+    // Said in the currency the payment is shown in; the split is kept in AED,
+    // like the payment's own amount.
+    final paid = tx.shownAmount;
+    if (tx.currency != 'AED' || paid == 0) {
+      return const VoiceNotDone(
+        'There is no rate for that payment yet, so it can’t be split.',
+      );
+    }
+    final toAed = tx.amount / paid;
+    final mine = paid - others.values.fold(0.0, (a, b) => a + b);
     if (mine < -0.005) {
       return VoiceNotDone(
-        'Those parts add up to more than ${_money(tx.amount)}.',
+        'Those parts add up to more than ${Money.fmt(paid, tx.shownCurrency)}.',
       );
     }
     final ledger = repo is SplitLedger ? repo as SplitLedger : null;
@@ -613,8 +638,8 @@ class VoiceActions {
     final shares = others.isEmpty
         ? null
         : <String, double>{
-            'me': mine < 0 ? 0 : mine,
-            for (final e in ids.entries) e.value: others[e.key] ?? 0,
+            'me': mine < 0 ? 0 : mine * toAed,
+            for (final e in ids.entries) e.value: (others[e.key] ?? 0) * toAed,
           };
     SplitExpense expense(String id) => SplitExpense(
       id: id,
@@ -633,10 +658,14 @@ class VoiceActions {
     }
 
     await apply();
-    final myShare = shares?['me'] ?? tx.amount / (ids.length + 1);
+    final myShare = others.isEmpty
+        ? paid / (ids.length + 1)
+        : mine < 0
+        ? 0.0
+        : mine;
     final line = VoiceSaved(
       txId: tx.id,
-      amount: tx.amount,
+      amount: paid,
       myShare: myShare,
       merchant: tx.merchant,
       category: tx.category,
@@ -644,7 +673,7 @@ class VoiceActions {
       splitWith: people,
       owed: {for (final p in people) p: others[p.toLowerCase()] ?? 0}
         ..removeWhere((_, v) => others.isEmpty),
-      currency: tx.currency,
+      currency: tx.shownCurrency,
     ).splitLine;
     final fresh = [
       for (final p in people)
@@ -697,7 +726,8 @@ class VoiceActions {
     final amount =
         fix.amount != null &&
             fix.amount! > 0 &&
-            ((fix.amount! - tx.amount).abs() >= 0.005 || tx.currency != _home)
+            ((fix.amount! - tx.shownAmount).abs() >= 0.005 ||
+                tx.shownCurrency != _home)
         ? fix.amount
         : null;
     if (amount != null && theirs) {
@@ -729,24 +759,31 @@ class VoiceActions {
     SplitExpense? newSplit;
     if (split != null && !theirs && (amount != null || merchant != null)) {
       final e = split.$2;
+      // The split is kept in AED; the new amount is in the home currency.
+      final aed = amount == null || homePerAed == null
+          ? null
+          : amount / homePerAed!;
+      if (amount != null && aed == null) {
+        return VoiceNotDone('There is no AED to $_home rate yet. Try later.');
+      }
       var shares = e.shares;
-      if (shares != null && amount != null) {
+      if (shares != null && aed != null) {
         final others = shares.entries
             .where((x) => x.key != 'me')
             .fold(0.0, (a, x) => a + x.value);
-        if (others > amount + 0.005) {
+        if (others > aed + 0.005) {
           return VoiceNotDone(
             'The others’ parts of this split add up to more than '
-            '${_money(amount)}.',
+            '${_money(amount!)}.',
           );
         }
-        shares = {...shares, 'me': amount - others};
+        shares = {...shares, 'me': aed - others};
       }
       newSplit = SplitExpense(
         id: e.id,
         title: merchant ?? e.title,
         paidBy: e.paidBy,
-        amount: amount ?? e.amount,
+        amount: aed ?? e.amount,
         participants: e.participants,
         date: e.date,
         shares: shares,

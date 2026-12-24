@@ -143,6 +143,7 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
     session: _session,
     context: _ctx,
     cards: _cards,
+    homePerAed: _world.homePerAed,
   );
 
   @override

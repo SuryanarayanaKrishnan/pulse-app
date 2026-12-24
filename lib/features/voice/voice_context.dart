@@ -20,7 +20,11 @@ class VoiceWorld {
     this.context = const VoiceContext(),
     this.cards = const [],
     this.accounts = const [],
+    this.homePerAed = 1,
   });
+
+  /// The home currency for one dirham; null with no rate.
+  final double? homePerAed;
   final VoiceContext context;
   final List<CreditCard> cards;
   final List<BankAccount> accounts;
@@ -64,9 +68,12 @@ Future<VoiceWorld> loadVoiceWorld(ProviderContainer container) async {
     for (final t in txs) (t.merchant, t.category.id, t.date),
   ]);
   final memory = container.read(merchantMemoryProvider);
+  final money = container.read(homeMoneyProvider);
+  final home = money.currency.code;
   return VoiceWorld(
     cards: cards,
     accounts: accounts,
+    homePerAed: home == 'AED' ? 1 : money.book.fxTo('AED', home),
     context: VoiceContext(
       people: [for (final p in splitPeople(groups)) p.name],
       merchants: frequentMerchants([for (final t in txs) t.merchant]),
@@ -94,7 +101,7 @@ Future<VoiceWorld> loadVoiceWorld(ProviderContainer container) async {
       categories: {for (final c in categories) c.id: c.label},
       hasLast: container.read(voiceSessionProvider).hasLast(txs),
       // An amount said with no currency is in the home currency (#580).
-      homeCurrency: container.read(homeCurrencyProvider).code,
+      homeCurrency: home,
       // What they chose for this place, else what it was filed under last.
       rememberedCategory: (m) =>
           memory.lookup(m)?.category ?? past[voiceMerchantKey(m)],
