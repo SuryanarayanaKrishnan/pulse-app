@@ -1,0 +1,30 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Dec-2026 to 15-Dec-2026
+
+SNEHA JOSHI
+FLAT 1911, SEA BREEZE APARTMENTS, KOCHI - 682024
+PAN: XXXXX0362F
+CAS ID: NSDL172625798
+
+SUMMARY OF VALUE OF HOLDINGS
+Asset class                 Value (Rs.)
+--------------------------  -----------
+Equity                      0.00
+Debt (Bonds / G-Sec / SGB)  1957679.47
+Mutual Funds                4537999.46
+Total                       6495678.93
+
+NSDL Demat Account  DP Name: ICICI SECURITIES LTD  DP ID: IN302784  Client ID: 53407837
+
+ISIN | Description | Type | Coupon | Maturity | Qty | Rate | Value
+IN00227X4467 | 91 DTB 15APR2027 | GSEC | - | 15/04/2027 | 790 | 98.21 | 77585.90
+IN0020R83E51 | 7.26% GS 2049 | GSEC | 7.26% | 12/08/2049 | 710 | 100.52 | 71369.20
+INE176N36Y79 | HDFC BANK LIMITED SR-II 5.15 NCD 2034 | BOND | 5.15% | 26/07/2034 | 61 | 1059.91 | 64654.51
+INEN75F78847 | BAJAJ FINANCE LIMITED SR-II 7.65 NCD 2035 | BOND | 7.65% | 16/04/2035 | 18 | 96892.77 | 1744069.86
+INFH12G69M64 | SBI MAGNUM GILT FUND - DIRECT GROWTH | MF | - | - | 8998.254 | 504.32 | 4537999.46
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 4

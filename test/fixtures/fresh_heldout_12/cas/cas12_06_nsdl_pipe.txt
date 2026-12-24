@@ -1,0 +1,32 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Nov-2026 to 28-Nov-2026
+
+ARJUN SHETTY
+FLAT 1725, SUNRISE ENCLAVE, BENGALURU - 560076
+PAN: XXXXX0721S
+CAS ID: NSDL230899114
+
+SUMMARY OF VALUE OF HOLDINGS
+Asset class                 Value (Rs.)
+--------------------------  -----------
+Equity                      0.00
+Debt (Bonds / G-Sec / SGB)  1633941.55
+Mutual Funds                12168392.47
+Total                       13802334.02
+
+NSDL Demat Account  DP Name: HDFC BANK LIMITED  DP ID: IN305825  Client ID: 61838031
+
+ISIN | Description | Type | Coupon | Maturity | Qty | Rate | Value
+INEK55P14B25 | 9.00% IIFL FINANCE LIMITED SEC RED NCD | BOND | 9.00% | 10/05/2033 | 5 | 104099.70 | 520498.50
+IN0020F05207 | 2.50% GOLDBONDS2032SR-VII | SGB | 2.50% | 26/10/2032 | 86 | 12371.00 | 1063906.00
+INEX10K97S20 | 9.75% MUTHOOT PERPETUAL BONDS SR-I | BOND | 9.75% | PERPETUAL | 5 | 9907.41 | 49537.05
+INF892739F15 | UTI NIFTY 50 INDEX FUND - DIRECT GROWTH | MF | - | - | 8852.342 | 601.18 | 5321850.96
+INFG01N11419 | SBI MAGNUM GILT FUND - DIRECT GROWTH | MF | - | - | 2352.047 | 483.39 | 1136956.00
+INF111V48K43 | AXIS BANKING & PSU DEBT FUND - DIRECT | MF | - | - | 7494.214 | 321.25 | 2407516.25
+INFX31A30434 | ICICI PRUDENTIAL GILT FUND - DIRECT | MF | - | - | 6722.180 | 491.22 | 3302069.26
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 5

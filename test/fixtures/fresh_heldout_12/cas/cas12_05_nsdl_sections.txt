@@ -1,0 +1,41 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Nov-2026 to 28-Nov-2026
+
+RAHUL BHATT
+FLAT 1207, CRESCENT VIEW, HYDERABAD - 500032
+PAN: XXXXX3497C
+CAS ID: NSDL302197939
+
+SUMMARY OF VALUE OF HOLDINGS
+Asset class                 Value (Rs.)
+--------------------------  -----------
+Equity                      0.00
+Debt (Bonds / G-Sec / SGB)  677248.80
+Mutual Funds                3655133.12
+Total                       4332381.92
+
+NSDL Demat Account  DP Name: ZERODHA BROKING LIMITED  DP ID: IN308052  Client ID: 47788308
+
+Corporate Bonds (B)
+ISIN          Security Description                             Coupon (%)  Maturity Date  Face Value  Quantity  Market Price  Value (Rs.)
+------------  -----------------------------------------------  ----------  -------------  ----------  --------  ------------  -----------
+INE488237L79  9.25% POWER FINANCE CORPORATION LTD NCD 27OCT30  9.25        27-Oct-2030    1000.00     323       1007.72       325493.56
+
+Government Securities (G)
+ISIN          Security Description  Coupon (%)  Maturity Date  Face Value  Quantity  Market Price  Value (Rs.)
+------------  --------------------  ----------  -------------  ----------  --------  ------------  -----------
+IN0020H49X04  GOI FRB 2035          -           04-Oct-2035    100.00      1604      99.53         159646.12
+IN00227X9128  182 DTB 10MAR2027     -           10-Mar-2027    100.00      1946      98.72         192109.12
+
+Mutual Fund Units held in Demat (M)
+ISIN          Scheme Name                              Units     NAV     Value (Rs.)
+------------  ---------------------------------------  --------  ------  -----------
+INFD42L02S51  AXIS BANKING & PSU DEBT FUND - DIRECT    8807.652  133.03  1171681.95
+INFD49F83097  UTI NIFTY 50 INDEX FUND - DIRECT GROWTH  3241.744  536.86  1740362.68
+INFT99Z57P49  SBI MAGNUM GILT FUND - DIRECT GROWTH     2048.543  362.74  743088.49
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 5

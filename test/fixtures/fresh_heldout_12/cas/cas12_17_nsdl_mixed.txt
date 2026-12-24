@@ -1,0 +1,27 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Oct-2026 to 31-Oct-2026
+
+SNEHA KULKARNI
+FLAT 307, BLUE LAGOON RESIDENCE, CHENNAI - 600041
+PAN: XXXXX0629S
+CAS ID: NSDL616725297
+
+NSDL Demat Account  DP Name: ICICI SECURITIES LTD  DP ID: IN306842  Client ID: 47203032
+
+Holdings in Demat Account
+ISIN          ISIN Description                                 Current Bal  Frozen Bal  Pledge Bal  Free Bal  Market Price  Value
+------------  -----------------------------------------------  -----------  ----------  ----------  --------  ------------  ----------
+IN0020A18920  GOI FRB 2031                                     1705         0           0           1705      102.86        175376.30
+IN0020C32Q15  2.50% GOLDBONDS2032SR-II                         78           0           0           78        13047.00      1017666.00
+INFV22445V98  SBI MAGNUM GILT FUND - DIRECT GROWTH             1310.578     0           0           1310.578  506.35        663611.17
+INFY61N14F28  EDELWEISS BHARAT BOND FOF - APRIL 2031           4144.268     0           0           4144.268  600.81        2489917.66
+INET99741732  POWER FINANCE CORPORATION LTD                    51           0           0           51        43738.70      2230673.70
+INE349P16K87  9.75% L&T FINANCE LIMITED NCD 24FEB32            24           0           0           24        1030.74       24737.76
+INED67M61Z27  7.65% POWER FINANCE CORPORATION LTD NCD 09NOV32  306          0           0           306       969.27        296596.62
+INEY30571G93  ITC LIMITED                                      143          0           0           143       28654.10      4097536.30
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 4

@@ -1,0 +1,41 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Dec-2026 to 15-Dec-2026
+
+SANJAY KULKARNI
+FLAT 502, BLUE LAGOON RESIDENCE, MUMBAI - 400076
+PAN: XXXXX6497Y
+CAS ID: NSDL992017115
+
+SUMMARY OF VALUE OF HOLDINGS
+Asset class                 Value (Rs.)
+--------------------------  --------------
+Equity                      1,79,76,207.80
+Debt (Bonds / G-Sec / SGB)  19,96,278.86
+Mutual Funds                50,66,293.47
+Total                       2,50,38,780.13
+
+NSDL Demat Account  DP Name: HDFC BANK LIMITED  DP ID: IN302395  Client ID: 27659602
+
+Holdings in Demat Account
+ISIN          ISIN Description                         Current Bal  Frozen Bal  Pledge Bal  Free Bal  Market Price  Value
+------------  ---------------------------------------  -----------  ----------  ----------  --------  ------------  ------------
+INE968381U08  TATA MOTORS LIMITED                      199          0           0           199       41,885.40     83,35,194.60
+INFQ18P75K78  UTI NIFTY 50 INDEX FUND - DIRECT GROWTH  3485.909     0           0           3485.909  837.58        29,19,727.66
+INF730G94585  ICICI PRUDENTIAL GILT FUND - DIRECT      6642.595     0           0           6642.595  175.87        11,68,233.18
+IN0020R96128  7.34% GS 2028                            213          0           0           213       99.98         21,295.74
+
+Page 2 of 6
+NSDL Consolidated Account Statement   SANJAY KULKARNI
+
+ISIN          ISIN Description                        Current Bal  Frozen Bal  Pledge Bal  Free Bal  Market Price  Value
+------------  --------------------------------------  -----------  ----------  ----------  --------  ------------  ------------
+INEM01466B84  POWER FINANCE CORPORATION LTD           346          0           0           346       27,864.20     96,41,013.20
+INEU56147X74  HDFC BANK LIMITED SR-IV 9.25 NCD 2031   19           0           0           19        1,03,946.48   19,74,983.12
+INFK65Z50P94  EDELWEISS BHARAT BOND FOF - APRIL 2031  4924.758     0           0           4924.758  186.88        9,20,338.78
+INFX93635K23  KOTAK GOLD FUND - DIRECT GROWTH         524.025      0           0           524.025   110.67        57,993.85
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 3 of 6

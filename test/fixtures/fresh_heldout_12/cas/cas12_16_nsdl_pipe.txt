@@ -1,0 +1,25 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Nov-2026 to 28-Nov-2026
+
+RAHUL VARMA
+FLAT 409, OLIVE PARK, BENGALURU - 560076
+PAN: XXXXX4668C
+CAS ID: NSDL773685000
+
+NSDL Demat Account  DP Name: HDFC BANK LIMITED  DP ID: IN302994  Client ID: 14746767
+
+ISIN | Description | Type | Coupon | Maturity | Qty | Rate | Value
+INER00266R89 | SBI CARDS AND PAYMENT SERVICES LTD | EQ | - | - | 98 | 35,607.80 | 34,89,564.40
+INEK51796V64 | HDFC BANK LIMITED | EQ | - | - | 185 | 47,853.20 | 88,52,842.00
+IN0020080R53 | 7.34% GS 2043 | GSEC | 7.34% | 22/08/2043 | 1991 | 102.08 | 2,03,241.28
+INES00U75104 | BAJAJ FINANCE LIMITED SR-IV 9.50 NCD 2030 | BOND | 9.50% | 03/03/2030 | 115 | 977.46 | 1,12,407.90
+IN0020Z50X81 | SGB 2.50% 2027 SR-VIII | SGB | 2.50% | 18/04/2027 | 7 | 12,583.00 | 88,081.00
+IN0020Z13068 | GOI FRB 2032 | GSEC | - | 04/10/2032 | 1378 | 99.81 | 1,37,538.18
+IN0020K52E14 | SGB 2.50% 2025 SR-X | SGB | 2.50% | 20/09/2025 | 27 | 13,694.00 | 3,69,738.00
+INF730H84Y33 | HDFC CORPORATE BOND FUND - DIRECT GROWTH | MF | - | - | 6626.190 | 761.71 | 50,47,235.18
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 6

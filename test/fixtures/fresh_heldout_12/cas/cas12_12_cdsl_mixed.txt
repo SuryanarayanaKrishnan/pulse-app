@@ -1,0 +1,39 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement Period : 01-11-2026 TO 30-11-2026
+
+Name : MEERA IYER
+PAN  : XXXXX3219Q
+Email : meera71@example.com
+
+Portfolio Summary
+Asset class                 Value (Rs.)
+--------------------------  -----------
+Equity                      42172650.00
+Debt (Bonds / G-Sec / SGB)  478399.13
+Mutual Funds                0.00
+Total                       42651049.13
+
+BO ID : 1206370936496613   DP : ANGEL ONE LIMITED
+
+HOLDINGS
+ISIN          ISIN Description                    Current Bal  Frozen Bal  Pledge Bal  Free Bal  Market Price  Value
+------------  ----------------------------------  -----------  ----------  ----------  --------  ------------  -----------
+INE897K93L67  BOND STREET TEXTILES LTD            295          0           0           295       18200.40      5369118.00
+INEC02U34Z61  SBI CARDS AND PAYMENT SERVICES LTD  486          0           0           486       48487.70      23565022.20
+IN2220V35F40  7.12% KERALA SDL 2039               921          0           0           921       98.77         90967.17
+INED06F73G94  ITC LIMITED                         268          0           0           268       16982.60      4551336.80
+
+Page 2 of 3
+CDSL Consolidated Account Statement   MEERA IYER
+
+ISIN          ISIN Description                                          Current Bal  Frozen Bal  Pledge Bal  Free Bal  Market Price  Value
+------------  --------------------------------------------------------  -----------  ----------  ----------  --------  ------------  ----------
+INEC49394W37  9.25% POWER FINANCE CORPORATION LTD NCD 19APR35           2            0           0           2         96128.33      192256.66
+INEA82P81B63  RELIANCE INDUSTRIES LTD                                   334          0           0           334       26009.50      8687173.00
+INEH52A25C59  7.65% INDIAN RAILWAY FINANCE CORPORATION LTD NCD 29APR29  128          0           0           128       994.60        127308.80
+IN00227X0960  182 DTB 20SEP2027                                         689          0           0           689       98.50         67866.50
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 3 of 3

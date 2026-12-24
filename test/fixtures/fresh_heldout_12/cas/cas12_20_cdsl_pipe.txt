@@ -1,0 +1,23 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement Period : 01-11-2026 TO 28-11-2026
+
+Name : SIDDHARTH SHETTY
+PAN  : XXXXX3724U
+Email : siddharth51@example.com
+
+BO ID : 1200302721118596   DP : KOTAK SECURITIES LTD
+
+ISIN | Description | Type | Coupon | Maturity | Qty | Rate | Value
+INES22978L94 | NIPPON LIFE INDIA ASSET MANAGEMENT | EQ | - | - | 284 | 28,173.40 | 80,01,245.60
+INE522Z51587 | BHARAT ELECTRONICS LTD | EQ | - | - | 329 | 13,847.20 | 45,55,728.80
+INEA47B65914 | LARSEN AND TOUBRO LIMITED | EQ | - | - | 129 | 3,513.60 | 4,53,254.40
+IN0020830744 | SGB 2.50% 2030 SR-V | SGB | 2.50% | 28/07/2030 | 68 | 12,699.00 | 8,63,532.00
+IN00227X6983 | 182 DTB 20JUL2027 | GSEC | - | 20/07/2027 | 782 | 99.73 | 77,988.86
+IN0020348226 | SOVEREIGN GOLD BOND 2.50% 2018-19 SR-X | SGB | 2.50% | 18/11/2026 | 103 | 13,610.00 | 14,01,830.00
+IN0020R94L26 | 6.54% GS 2051 | GSEC | 6.54% | 12/06/2051 | 1219 | 98.28 | 1,19,803.32
+INF772138P63 | AXIS BANKING & PSU DEBT FUND - DIRECT | MF | - | - | 2254.521 | 375.07 | 8,45,603.19
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 4

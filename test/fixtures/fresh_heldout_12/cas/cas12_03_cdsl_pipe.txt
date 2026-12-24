@@ -1,0 +1,21 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement Period : 01-12-2026 TO 15-12-2026
+
+Name : ADITI JOSHI
+PAN  : XXXXX1352G
+Email : aditi63@example.com
+
+BO ID : 1209477562925759   DP : GROWW INVEST TECH PVT LTD
+
+ISIN | Description | Type | Coupon | Maturity | Qty | Rate | Value
+INEV37P89N13 | ITC LIMITED | EQ | - | - | 476 | 24,609.40 | 11,714,074.40
+INE043T16A27 | HDFC BANK LIMITED | EQ | - | - | 481 | 12,506.20 | 6,015,482.20
+INEU51U67R44 | BOND STREET TEXTILES LTD | EQ | - | - | 174 | 31,160.80 | 5,421,979.20
+INE097892645 | REC LIMITED SR-IV 8.40 NCD 2034 | BOND | 8.40% | 24/07/2034 | 13 | 9,934.43 | 129,147.59
+INFN14P58794 | AXIS BANKING & PSU DEBT FUND - DIRECT | MF | - | - | 4568.092 | 550.48 | 2,514,643.28
+INF072805411 | KOTAK GOLD FUND - DIRECT GROWTH | MF | - | - | 4553.320 | 857.09 | 3,902,605.04
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 3

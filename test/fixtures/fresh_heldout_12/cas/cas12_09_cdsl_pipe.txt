@@ -1,0 +1,22 @@
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement Period : 01-12-2026 TO 15-12-2026
+
+Name : LAKSHMI DESAI
+PAN  : XXXXX2644T
+Email : lakshmi06@example.com
+
+BO ID : 1202109270719766   DP : KOTAK SECURITIES LTD
+
+ISIN | Description | Type | Coupon | Maturity | Qty | Rate | Value
+INE861606N78 | GOLD BOND FINANCE & INVESTMENTS LTD | EQ | - | - | 6 | 38,216.10 | 2,29,296.60
+INES56N58W46 | TATA CONSULTANCY SERVICES LTD | EQ | - | - | 29 | 8,137.80 | 2,35,996.20
+INE417394K45 | INFOSYS LIMITED | EQ | - | - | 496 | 45,421.20 | 2,25,28,915.20
+INEG53667K18 | BAJAJ FINANCE LIMITED | EQ | - | - | 20 | 4,374.50 | 87,490.00
+INF114228R18 | AXIS BANKING & PSU DEBT FUND - DIRECT | MF | - | - | 3242.906 | 256.94 | 8,33,232.27
+INFE95Z38E05 | ICICI PRUDENTIAL GILT FUND - DIRECT | MF | - | - | 8745.444 | 775.34 | 67,80,692.55
+INFH78Z44Y01 | BHARAT BOND ETF - APRIL 2030 | MF | - | - | 2818.923 | 614.90 | 17,33,355.75
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 4

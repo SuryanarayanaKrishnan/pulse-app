@@ -1,0 +1,36 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+ANJALI PILLAI
+FLAT 312, SUNRISE ENCLAVE, BENGALURU - 560076
+PAN: XXXXX2238W
+CAS ID: NSDL839339538
+
+NSDL Demat Account  DP Name: HDFC BANK LIMITED  DP ID: IN308287  Client ID: 42062120
+
+Holdings in Demat Account
+ISIN          ISIN Description                                  Current Bal  Frozen Bal  Pledge Bal  Free Bal  Market Price  Value
+------------  ------------------------------------------------  -----------  ----------  ----------  --------  ------------  ------------
+IN0020P68915  GOI FRB 2035                                      230          0           0           230       102.84        23,653.20
+INF695V21F11  PARAG PARIKH FLEXI CAP FUND - DIRECT PLAN GROWTH  1775.299     0           0           1775.299  654.46        11,61,862.18
+INEM38S12047  TATA CONSULTANCY SERVICES LTD                     115          0           0           115       39,717.30     45,67,489.50
+INEU64W56417  INDIAN RAILWAY FINAN 9.00% BOND 27-10-2036        235          0           0           235       950.40        2,23,344.00
+IN0020N90G13  SOVEREIGN GOLD BOND 2.50% 2024-25 SR-III          47           0           0           47        12,785.00     6,00,895.00
+
+Page 2 of 4
+NSDL Consolidated Account Statement   ANJALI PILLAI
+
+ISIN          ISIN Description                             Current Bal  Frozen Bal  Pledge Bal  Free Bal  Market Price  Value
+------------  -------------------------------------------  -----------  ----------  ----------  --------  ------------  ------------
+INFM85089L48  EDELWEISS BHARAT BOND FOF - APRIL 2031       100.007      0           0           100.007   179.13        17,914.25
+INET62V34F96  MUTHOOT FINANCE LIMI 10.15% BOND 22-11-2029  7            0           0           7         10,272.41     71,906.87
+INFM36E29Q25  UTI NIFTY 50 INDEX FUND - DIRECT GROWTH      3780.875     0           0           3780.875  805.01        30,43,642.18
+INEW73U81G90  BAJAJ FINANCE LIMITED                        284          0           0           284       10,215.50     29,01,202.00
+IN0020N87N35  SOVEREIGN GOLD BOND 2.50% 2019-20 SR-III     31           0           0           31        13,830.00     4,28,730.00
+INFF17C90307  BHARAT BOND ETF - APRIL 2030                 7952.853     0           0           7952.853  114.36        9,09,488.27
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 3 of 4

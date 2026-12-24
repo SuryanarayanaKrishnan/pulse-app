@@ -1,0 +1,37 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+ROHAN RAO
+FLAT 1703, CRESCENT VIEW, MUMBAI - 400076
+PAN: XXXXX4198N
+CAS ID: NSDL332106576
+
+SUMMARY OF VALUE OF HOLDINGS
+Asset class                 Value (Rs.)
+--------------------------  -------------
+Equity                      41,932,993.70
+Debt (Bonds / G-Sec / SGB)  0.00
+Mutual Funds                1,699,063.39
+Total                       43,632,057.09
+
+NSDL Demat Account  DP Name: ICICI SECURITIES LTD  DP ID: IN309294  Client ID: 51330131
+
+Equities (E)
+ISIN          Symbol      Company Name                         No. of Shares  Market Price (Rs.)  Value (Rs.)
+------------  ----------  -----------------------------------  -------------  ------------------  -------------
+INEW13064X54  IRFC        INDIAN RAILWAY FINANCE CORP LTD      388            47,576.20           18,459,565.60
+INE494N65Z28  BAJFINANCE  BAJAJ FINANCE LIMITED                146            33,028.60           4,822,175.60
+INE136Q26G20  SBICARD     SBI CARDS AND PAYMENT SERVICES LTD   413            31,352.50           12,948,582.50
+INEJ73Z92435  GBFIL       GOLD BOND FINANCE & INVESTMENTS LTD  150            37,419.00           5,612,850.00
+INE510120F94  RELIANCE    RELIANCE INDUSTRIES LTD              360            249.50              89,820.00
+
+Mutual Fund Units held in Demat (M)
+ISIN          Scheme Name                            Units     NAV     Value (Rs.)
+------------  -------------------------------------  --------  ------  ------------
+INFV21M57205  AXIS BANKING & PSU DEBT FUND - DIRECT  5942.859  285.90  1,699,063.39
+
+Note: Market value is computed using the closing price on the statement date. For bonds without a traded price the face value is used.
+This is a computer generated statement and does not require a signature.
+Page 2 of 4
