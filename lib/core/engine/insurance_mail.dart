@@ -2593,6 +2593,10 @@ bool _preauthNews(String t) =>
 /// claims count here too: an airline's delayed or lost bag compensation is
 /// not insurance unless an insurer writes about a policy.
 final _refundClaimRe = RegExp(
+  // "Your cashback claim #9366190 for Rs. 194/- has been approved" (#740):
+  // a shop's, a card's or a rewards programme's claim.
+  r'\b(cashback|cash back|reward|rewards|points?|voucher|coupon|gift card|loyalty|miles|offer|promo|referral|bonus|price ?match|missing (cashback|points))\s+claims?\b|'
+  r'\bclaim (for|of) (your |the |a )?(cashback|reward|points?|voucher|coupon|miles)\b|'
   r'refund claim|claim (for|of) (a |your )?refund|\bpnr\b|booking (ref(erence)?|id|no)|order (no|id|number|#)|\bflight\b|e-?ticket|cancel+ed (flight|booking|order)|'
   r'\b(baggage|luggage)\b|\bbags? (was |were |has been |is )?(delayed|lost|damaged|mishandled|missing)\b|\b(delayed|lost|damaged|mishandled) (bag|bags|suitcase)\b|property irregularity',
 );
@@ -4085,8 +4089,10 @@ List<_Money> _withoutGroupTotal(List<_Money> current, List<_Money> all) {
   var bestScore = 0;
   for (final m in money) {
     var s = 0;
-    if (RegExp(r'claim(ed)? amount|amount claimed|claim of|claim for')
-            .hasMatch(m.label) ||
+    // "Amount Requested : 3,75,556 INR" on a TPA's cashless letter (#740).
+    if (RegExp(
+          r'claim(ed)? amount|amount claimed|claim of|claim for|amount (requested|sought)|requested amount',
+        ).hasMatch(m.label) ||
         RegExp(
           r'\bclaim\b(?:[^.]|(?<=\bno)\.|(?<=\d)\.(?=\d)){0,100}?\b(for|of)\s*$',
         ).hasMatch(m.clause))
@@ -4689,7 +4695,43 @@ PolicyKind _policyKindOf(
   return best.key;
 }
 
+/// A claim letter's own status field ("Status : Rejected", "Claim status:
+/// Documents pending"), read before the words around it (#740): a TPA's
+/// subject "Cashless authorisation" over "Status: Documents pending" asks
+/// for papers, it approves nothing.
+final _statusFieldRe = RegExp(
+  r'(?<![^\n])\s*[\-•*►▪·]*\s*(?:claim |request |cashless |current |al )?status\s*(?::-|[:=\-])\s*([^\n]{2,60})$',
+  multiLine: true,
+);
+
+ClaimStatus? _claimStatusField(String t) {
+  for (final m in _statusFieldRe.allMatches(t)) {
+    final v = m.group(1)!.trim();
+    if (RegExp(
+      r'^(documents?|papers?|information|info|details|query|queries|deficiency|on hold|pending (documents?|information|info|details|query|requirements?)|awaiting (documents?|information|details))\b|'
+      r'^(documents?|information|details) (pending|required|awaited|requested)\b|\bquery raised\b',
+    ).hasMatch(v)) {
+      return ClaimStatus.infoRequested;
+    }
+    if (RegExp(
+      r'^(rejected|repudiated|declined|denied|not admissible|inadmissible|closed)\b',
+    ).hasMatch(v)) {
+      return ClaimStatus.rejected;
+    }
+    if (RegExp(r'^(paid|settled|credited|transferred|remitted|reimbursed)\b')
+        .hasMatch(v)) {
+      return ClaimStatus.paid;
+    }
+    if (RegExp(r'^(approved|authori[sz]ed|sanctioned)\b').hasMatch(v)) {
+      return ClaimStatus.approved;
+    }
+  }
+  return null;
+}
+
 ClaimStatus _claimStatusOf(String text) {
+  final field = _claimStatusField(text);
+  if (field != null) return field;
   // Money promised for later is approved, not paid yet.
   final t = text.replaceAll(
     RegExp(
