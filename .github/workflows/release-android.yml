@@ -13,8 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 concurrency: release-android
 
@@ -23,6 +22,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write # replaces the android-latest release
+      actions: read # finds and downloads the CI run's APK
     env:
       GH_TOKEN: ${{ github.token }}
       FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}

@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # pushes the video to the audit/setup-journey branch
+  contents: read
 
 concurrency:
   group: setup-journey-video-${{ github.ref }}
@@ -66,16 +66,40 @@ jobs:
           path: out/
           if-no-files-found: warn
 
-      # Artifact downloads are blocked where the video is reviewed, so the
-      # video also goes to its own branch (replaced on every run).
-      - name: Push the video to audit/setup-journey
-        if: always() && hashFiles('out/setup-journey.mp4') != ''
+  # Artifact downloads are blocked where the video is reviewed, so runs that
+  # are not pull requests also push the video to its own branch (replaced on
+  # every run). Only this job can write to the repo.
+  keep-video:
+    name: Push the video to audit/setup-journey
+    needs: record
+    if: always() && github.event_name != 'pull_request' && needs.record.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Stores the job's token for git, so the push below needs no token in its URL.
+      - uses: actions/checkout@v4
+
+      - name: Fetch the video
+        id: proof
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: setup-journey-video
+          path: ${{ runner.temp }}/proof
+
+      - name: Push the video
+        if: steps.proof.outcome == 'success'
+        env:
+          PROOF: ${{ runner.temp }}/proof
+          RESULT: ${{ needs.record.result }}
         run: |
-          mkdir -p /tmp/proof && cp out/setup-journey.mp4 /tmp/proof/
-          cd /tmp/proof
-          git init -q -b audit/setup-journey
+          [ -f "$PROOF/setup-journey.mp4" ] || exit 0
+          git switch -q --orphan audit/setup-journey
+          cp "$PROOF/setup-journey.mp4" .
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          echo "Setup journey video from ${GITHUB_SHA} (${{ job.status }})" > README.md
+          echo "Setup journey video from ${GITHUB_SHA} (${RESULT})" > README.md
           git add . && git commit -q -m "Setup journey video ${GITHUB_SHA}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:audit/setup-journey
+          git push -f origin HEAD:refs/heads/audit/setup-journey

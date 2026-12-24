@@ -5,6 +5,8 @@ name: iOS sheets on iPhone SE
 # to its end (integration_test/sheet_scroll_test.dart), while recording the
 # simulator screen. The "before" leg runs the same journey on main's app code,
 # so the video shows what changed. Runs when sheet code changes, and by hand.
+# The recordings are kept as the run's artifacts; runs that are not pull
+# requests also upload them to the "proof-sheets" pre-release.
 
 on:
   pull_request:
@@ -15,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # the recordings go to the "proof-sheets" pre-release
+  contents: read # only the publish-proof job writes (the "proof-sheets" pre-release)
 
 concurrency:
   group: ios-sheet-proof-${{ github.ref }}
@@ -80,25 +82,47 @@ jobs:
           grep "SHEET-PROOF" proof/sheets-${{ matrix.variant }}.log || true
           exit $status
 
-      - name: Upload the recording to the proof-sheets pre-release
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          SHA=$(git rev-parse --short HEAD)
-          V=${{ matrix.variant }}
-          [ -f proof/sheets-$V.mp4 ] && cp proof/sheets-$V.mp4 "sheets-$V-$SHA.mp4"
-          [ -f proof/sheets-$V.log ] && grep "SHEET-PROOF\|tests passed\|failed" proof/sheets-$V.log > "sheets-$V-$SHA.txt"
-          gh release view proof-sheets >/dev/null 2>&1 || \
-            gh release create proof-sheets --prerelease --title "Sheet proof recordings" \
-              --notes "iPhone SE simulator recordings of sheets scrolling with the keyboard up. Not an app build." --target "$GITHUB_SHA" || true
-          sleep 5
-          for f in "sheets-$V-$SHA.mp4" "sheets-$V-$SHA.txt"; do
-            [ -f "$f" ] && gh release upload proof-sheets "$f" --clobber
-          done
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sheets-${{ matrix.variant }}
           path: proof/
+
+  # Only this job can write to the repo; it never runs for pull requests.
+  publish-proof:
+    name: Upload to the proof-sheets pre-release
+    needs: sheets
+    if: always() && github.event_name != 'pull_request' && needs.sheets.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Fetch the recordings
+        id: proof
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sheets-*
+          path: proof
+
+      - name: Upload the recordings
+        if: steps.proof.outcome == 'success'
+        run: |
+          SHA=${GITHUB_SHA::7}
+          gh release view proof-sheets >/dev/null 2>&1 || \
+            gh release create proof-sheets --prerelease --title "Sheet proof recordings" \
+              --notes "iPhone SE simulator recordings of sheets scrolling with the keyboard up. Not an app build." --target "$GITHUB_SHA" || true
+          sleep 5
+          for V in after before; do
+            D="proof/sheets-$V"
+            [ -f "$D/sheets-$V.mp4" ] && cp "$D/sheets-$V.mp4" "sheets-$V-$SHA.mp4"
+            [ -f "$D/sheets-$V.log" ] && grep "SHEET-PROOF\|tests passed\|failed" "$D/sheets-$V.log" > "sheets-$V-$SHA.txt"
+            for f in "sheets-$V-$SHA.mp4" "sheets-$V-$SHA.txt"; do
+              [ -f "$f" ] && gh release upload proof-sheets "$f" --clobber
+            done
+          done
+          true

@@ -3,7 +3,8 @@ name: iOS voice journey
 # The whole voice journey in the real app on an iPhone simulator: recorded
 # sentences stream in where the microphone's sound goes, the app hears them
 # with its own model and saves the payments. (A virtual audio cable on
-# GitHub's Macs gave only silence, 8 Dec.) Records a video of the screen and keeps it on
+# GitHub's Macs gave only silence, 8 Dec.) Records a video of the screen,
+# kept as the run's artifact; runs that are not pull requests also keep it on
 # the branch audit/voice-e2e (artifacts cannot be fetched from the cloud
 # sessions).
 
@@ -18,7 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ios-voice-e2e-${{ github.ref }}
@@ -74,15 +75,44 @@ jobs:
           grep -E "PROOF|Voice" proof/test.log || true
           exit $RC
 
-      - name: Keep the video on branch audit/voice-e2e
+      - name: Keep the video
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-e2e-proof
+          path: proof/
+          retention-days: 14
+
+  # Only this job can write to the repo; it never runs for pull requests.
+  keep-video:
+    name: Keep the video on branch audit/voice-e2e
+    needs: journey
+    if: always() && github.event_name != 'pull_request' && needs.journey.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Stores the job's token for git, so the push below needs no token in its URL.
+      - uses: actions/checkout@v4
+
+      - name: Fetch the video
+        id: proof
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: voice-e2e-proof
+          path: ${{ runner.temp }}/proof
+
+      - name: Push the video
+        if: steps.proof.outcome == 'success'
+        env:
+          PROOF: ${{ runner.temp }}/proof
         run: |
-          [ -f proof/voice_e2e.mp4 ] || exit 0
-          D=$(mktemp -d)
-          cp proof/* "$D/"
-          cd "$D"
-          git init -q && git checkout -q -b audit/voice-e2e
+          [ -f "$PROOF/voice_e2e.mp4" ] || exit 0
+          git switch -q --orphan audit/voice-e2e
+          find "$PROOF" -maxdepth 1 -type f -exec cp {} . \;
           git config user.name "github-actions" && git config user.email "actions@github.com"
-          echo "Run ${{ github.run_id }} on ${{ github.sha }}" > README.md
-          git add -A && git commit -q -m "Voice journey video, run ${{ github.run_id }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" audit/voice-e2e
+          echo "Run $GITHUB_RUN_ID on $GITHUB_SHA" > README.md
+          git add -A && git commit -q -m "Voice journey video, run $GITHUB_RUN_ID"
+          git push -f origin HEAD:refs/heads/audit/voice-e2e

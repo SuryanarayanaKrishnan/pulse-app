@@ -10,9 +10,10 @@ name: iOS release QA (every journey)
 # ios-unsigned.yml calls this before it builds: ios-latest is only published
 # when every journey passes. It also runs by hand (on main, or on a branch).
 #
-# Proof (one video per journey, screenshots, SUMMARY.md) is pushed to branch
-# audit/qa-journeys, because cloud sessions cannot download Actions
-# artifacts; it is also kept as an artifact for 14 days. The repo is public,
+# Proof (one video per journey, screenshots, SUMMARY.md) is kept as an
+# artifact for 14 days. Runs that are not pull requests also push it to branch
+# audit/qa-journeys (cloud sessions cannot download Actions artifacts) from a
+# separate job; the journeys job itself only reads the repo. The repo is public,
 # so macOS minutes are free.
 
 on:
@@ -31,7 +32,7 @@ on:
       - '.github/workflows/ios-journeys.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ios-journeys-${{ github.event_name }}-${{ github.ref }}
@@ -158,16 +159,36 @@ jobs:
           path: proof
           retention-days: 14
 
-      - name: Keep the proof on branch audit/qa-journeys
-        if: always()
+  keep-proof:
+    name: Keep the proof on branch audit/qa-journeys
+    needs: journeys
+    if: always() && github.event_name != 'pull_request' && needs.journeys.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Stores the job's token for git, so the push below needs no token in its URL.
+      - uses: actions/checkout@v4
+
+      - name: Fetch the proof
+        id: proof
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-journeys-proof
+          path: ${{ runner.temp }}/proof
+
+      - name: Push the proof
+        if: steps.proof.outcome == 'success'
+        env:
+          PROOF: ${{ runner.temp }}/proof
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          [ -d proof ] || exit 0
-          D=$(mktemp -d)
-          cp -R proof/. "$D/"
-          cd "$D"
-          git init -q && git checkout -q -b audit/qa-journeys
+          git switch -q --orphan audit/qa-journeys
+          cp -R "$PROOF/." .
           git config user.name "github-actions" && git config user.email "actions@github.com"
           printf 'Release QA proof for %s (run %s, %s)\n\nSee SUMMARY.md, clips/ (one video per journey) and shots/.\n' \
-            "${{ github.sha }}" "${{ github.run_id }}" "${{ github.ref_name }}" > README.md
-          git add -A && git commit -q -m "QA proof: ${GITHUB_SHA::7} run ${{ github.run_id }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" audit/qa-journeys
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$REF_NAME" > README.md
+          git add -A && git commit -q -m "QA proof: ${GITHUB_SHA::7} run $GITHUB_RUN_ID"
+          git push -f origin HEAD:refs/heads/audit/qa-journeys
