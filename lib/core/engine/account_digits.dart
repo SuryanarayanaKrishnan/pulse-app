@@ -11,12 +11,12 @@ import 'types.dart';
 /// A word for an account and its digits, masked any way a bank does it. The
 /// last three or four digits count.
 final _account = RegExp(
-  r'(?:(?<![A-Za-z])(?<word>a\s?/\s?c|ac|acct?|acc|account|savings|nre|nro|bank|card)\b\.?'
+  r'(?:(?<![A-Za-z])(?<word>a\s?/\s?c|ac|acct?|acc|account|savings|nre|nro|bank|card)(?:\b|(?=[xX]{2}))\.?'
   r'(?:/(?:card|account))?'
-  r'(?:\s*(?:no|number|num|debited|credited)\b\.?)?(?:\s*:)?'
+  r'(?:\s*(?:no|number|num|debited|credited)\b\.?)?(?:\s*:)?(?:\s*(?:nre|nro|sb|savings|current)\b)*'
   r'(?:\s*(?:is\s+)?(?:ending|ends)(?:\s+(?:with|in))?)?\s*\(?'
-  r'|\b(?<bare>to|from|in|into)\s*:?\s+(?=[xX*•]{2}))'
-  r'(?:(?:\d{4}[ \-]?)?(?:[xX*•]{4}[ \-]?){2,3}|\d{0,6}[xXN*•.#]+[ \-]?\d*?|)'
+  r'|\b(?<bare>to|from|in|into)\s*:?\s+(?=\d{0,6}[xX*•]{2}))'
+  r'(?:(?:\d{4}[ \-]?)?(?:[xX*•]{4}[ \-]?){2,3}|\d{0,6}[xXN*•.#]+(?:\d{1,3}[xX*•]+)?[ \-]?\d*?|)'
   // An American Express card prints its last five.
   r'(?:\d(?=\d{4}(?!\d)))?'
   r'(?<d>\d{3,4})(?![\dxX*•]|[,.]\d|[/\-]\d)',

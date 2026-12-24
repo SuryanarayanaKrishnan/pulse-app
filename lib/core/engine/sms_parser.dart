@@ -49,17 +49,20 @@ class ParsedTransaction {
     bool clearInstitution = false,
     double? confidence,
     String? last4,
+    Direction? direction,
+    DateTime? postedAt,
+    bool? dateOnly,
     String? merchantRaw,
   }) => ParsedTransaction(
     amountMinor: amountMinor,
     currency: currency,
-    direction: direction,
+    direction: direction ?? this.direction,
     merchantRaw: merchantRaw ?? this.merchantRaw,
     last4: last4 ?? this.last4,
-    postedAt: postedAt,
+    postedAt: postedAt ?? this.postedAt,
     institution: clearInstitution ? null : (institution ?? this.institution),
     confidence: confidence ?? this.confidence,
-    dateOnly: dateOnly,
+    dateOnly: dateOnly ?? this.dateOnly,
   );
 }
 
@@ -100,7 +103,7 @@ final _ws = RegExp(r'\s+');
 
 /// "45.00 AED" -> "AED 45.00", so one set of wordings reads both orders.
 final _amountFirst = RegExp(
-  '(?<!(?:$_currencies)\\s?)(?<![\\d.,])(\\d[\\d,]*(?:\\.\\d{1,3})?)\\s?($_currencies)\\b(?!\\s?\\d)',
+  '(?<!(?:$_currencies)\\s?)(?<![\\d.,xX*•])(\\d[\\d,]*(?:\\.\\d{1,3})?)\\s?($_currencies)\\b(?!\\s?\\d|\\s(?:amount|equivalent)\\b)',
   caseSensitive: false,
 );
 final _arDigits = RegExp('[\u0660-\u0669\u06F0-\u06F9]');
@@ -130,7 +133,7 @@ final _dueReminder = RegExp(
   caseSensitive: false,
 );
 final _spentWords = RegExp(
-  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|received a payment|amount sent|you sent|(?:has|have) been transferred|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
+  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|amount sent|you sent|(?:has|have) been transferred|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
   caseSensitive: false,
 );
 
@@ -143,7 +146,7 @@ bool isPaymentReminder(String text) =>
 
 final _noticeWords = RegExp(
   r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|(?<!\b(?:available|avail\.?|avl\.?) )\b(?:daily|monthly|transaction|transfer|spending|cash|withdrawal|card|credit|payment|payments) limit\b[^.]{0,40}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'
-  r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe|exchange rates?|fx rates?|send money home)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
+  r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe|(?:exchange|fx) rates?(?!\s*(?::|@|=|of|was|applied|\d))|send money home)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
   caseSensitive: false,
 );
 
@@ -265,7 +268,7 @@ final _toOwnPot = RegExp(
 /// payment whose money came back ("Your unsuccessful transaction of AED 210
 /// has been credited") is a credit and still books.
 final _noMoneyMoved = RegExp(
-  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|collect request|until you approve|failed|unsuccessful|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
+  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
   caseSensitive: false,
 );
 final _cameBack = RegExp(
@@ -316,8 +319,29 @@ final _ownTransfer = RegExp(
 
 /// True for one-time-password style messages. These are never parsed, stored
 /// or queued anywhere.
-bool isOtpMessage(String text) =>
-    _otp.hasMatch(text) || _otpLoose.hasMatch(text);
+bool isOtpMessage(String text) {
+  bool otp(String t) => _otp.hasMatch(t) || _otpLoose.hasMatch(t);
+  if (!otp(text)) return false;
+  // "A/c credited for Rs 27,500. Never share OTP/PIN/CVV": a warning under a
+  // real alert, with no code in it. Anything that hands out or asks for a
+  // code stays a code.
+  if (!_accountMoved.hasMatch(text) || _handsCode.hasMatch(text)) return true;
+  final rest = text.replaceAll(_shareWarning, ' ');
+  return rest == text || otp(rest);
+}
+
+final _shareWarning = RegExp(
+  r'\b(?:never|do not|don.?t|pls do not|please do not)\s+(?:ever\s+)?share\b[^.\n]{0,80}',
+  caseSensitive: false,
+);
+final _accountMoved = RegExp(
+  r'\b(?:a\s?/\s?c|acct?|account)\b[^\n]{0,40}?\b(?:credited|debited)\b|\b(?:credited|debited)\b[^\n]{0,40}?\b(?:a\s?/\s?c|acct?|account)\b',
+  caseSensitive: false,
+);
+final _handsCode = RegExp(
+  r'\b(?:use|enter|code|password|valid (?:for|till|until)|authori[sz]e|expires?)\b|\b(?:otp|pin) (?:is|for|to)\b|\bis (?:your|the) (?:otp|pin)\b',
+  caseSensitive: false,
+);
 
 class Template {
   const Template(this.pattern, this.direction);
@@ -927,7 +951,7 @@ class ParserRegistry {
     text = normaliseAmountOrder(
       normaliseArabicAlert(text).replaceAllMapped(
         _amountInLabel,
-        (m) => 'Amount: ${m[1]!.toUpperCase()} ',
+        (m) => 'Amount: ${(m[1] ?? m[2])!.toUpperCase()} ',
       ),
     );
     final parser = resolve(institution, sender, text);
@@ -996,6 +1020,26 @@ class ParserRegistry {
         parsed = parsed.copyWith(merchantRaw: 'Card payment');
       }
     }
+    // Which way, when the message has a field for it or says it landed on a
+    // card or on the account named under "To Account" with its new balance.
+    if (parsed != null && parsed.direction == Direction.debit) {
+      if (_typeCredit.hasMatch(text) || _landed.hasMatch(text)) {
+        parsed = parsed.copyWith(direction: Direction.credit);
+      }
+    }
+    // "Value Date 30/11/2026", "Date: 31/10/2026" on a mail sent a day later.
+    if (parsed != null && !parsed.dateOnly && receivedAt != null) {
+      final d = parseDate(_dateField.firstMatch(text)?.group(1) ?? '');
+      if (d != null) {
+        final days = toDubaiDate(receivedAt).daysSince(d);
+        if (days > 0 && days <= 5) {
+          parsed = parsed.copyWith(
+            postedAt: atDate(d, receivedAt),
+            dateOnly: true,
+          );
+        }
+      }
+    }
     // The person's own account, when no wording caught it ("XXX052001",
     // "XXX618") or the text names both ends of a transfer and the reader took
     // the other one (#699).
@@ -1024,13 +1068,29 @@ class ParserRegistry {
 
 /// A message about money going from one account to another.
 final _twoEnded = RegExp(
-  r'\b(?:transfer(?:red)?|remit(?:tance|ted)?|you (?:have )?sent|payment has been made|paid from)\b',
+  r'\b(?:transfer(?:red)?|remit(?:tance|ted)?|you (?:have )?sent|payment has been made|paid from|account debited)\b',
+  caseSensitive: false,
+);
+
+final _typeCredit = RegExp(
+  r'\b(?:transaction )?type\s*:?\s*credit\b(?! card)',
+  caseSensitive: false,
+);
+final _landed = RegExp(
+  // "Your Mashreq Credit Card ending 6488 has been credited with a payment".
+  r'\bcard\b[^.]{0,40}?\bhas been credited\b'
+  // FAB: "Online Banking Transfer / To Account: ... / Available Balance: ...".
+  r'|^(?![\s\S]*\b(?:from|debit(?:ed)?|beneficiary|sent)\b)[\s\S]*\btransfer\b[\s\S]*\bto account\s*:[\s\S]*\bavailable balance\b',
+  caseSensitive: false,
+);
+final _dateField = RegExp(
+  '\\b(?:value date|date)\\s*:?\\s*($dateRe)',
   caseSensitive: false,
 );
 
 /// "Amount in AED: 9,000.00" reads as "Amount: AED 9,000.00".
 final _amountInLabel = RegExp(
-  '\\bamount in ($_currencies)\\s*:\\s*(?=\\d)',
+  '\\b(?:amount in ($_currencies)\\s*:|($_currencies) amount\\s*:?)\\s*(?=\\d)',
   caseSensitive: false,
 );
 
@@ -1268,6 +1328,18 @@ final SmsParser wioParser = SmsParser(
   nameHints: const ['Wio Bank'],
 );
 
+/// Smaller UAE banks, read by the shared wordings (#699).
+final List<SmsParser> smallerBankParsers = [
+  SmsParser('ajman', const [], nameHints: const ['Ajman Bank']),
+  SmsParser('nbf', const [], nameHints: const ['National Bank of Fujairah']),
+  SmsParser('uab', const [], nameHints: const ['United Arab Bank']),
+  SmsParser(
+    'cbi',
+    const [],
+    nameHints: const ['Commercial Bank International'],
+  ),
+];
+
 /// All bank parsers in sniffing order.
 final List<SmsParser> allBankParsers = [
   eibParser,
@@ -1287,6 +1359,7 @@ final List<SmsParser> allBankParsers = [
   dubaiFirstParser,
   scbParser,
   wioParser,
+  ...smallerBankParsers,
 ];
 
 /// The default registry: twelve banks plus the generic fallback.

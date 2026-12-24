@@ -139,7 +139,7 @@ final _feeAside = RegExp(
   caseSensitive: false,
 );
 final _neverIn = RegExp(
-  r'\b(?:refund(?:ed)?|revers(?:al|ed)|cash ?back|salary|sal|payroll|wps|interest|int\.? ?(?:pd|paid|cr)|dividend|div|matur(?:ed|ity)|fd (?:closure|proceeds)|redemption|reward|prize|loan disburs\w*|claim|rent|commission|bonus|pension|cash deposit|cheque|chq)\b',
+  r'\b(?:refund(?:ed)?|revers(?:al|ed)|cash ?back|salary|sal|payroll|wps|interest|int\.? ?(?:pd|paid|cr)|dividend|div|invoice|inv no|matur(?:ed|ity)|fd\b[^.]{0,30}\b(?:closure|proceeds)|disburs\w*|redemption|reward|prize|loan disburs\w*|claim|rent|commission|bonus|pension|cash deposit|cheque|chq)\b',
   caseSensitive: false,
 );
 
@@ -253,6 +253,23 @@ const _notNames = {
   'DUBAI',
   'UAE',
   'OTHER',
+  'STATE',
+  'UNION',
+  'REM',
+  'AVL',
+  'BAL',
+  'BRANCH',
+  'AMOUNT',
+  'FIRST',
+  'SOUTH',
+  'INDIAN',
+  'MOBILE',
+  'BANKING',
+  'NEO',
+  'LIMITED',
+  'TRANSACTION',
+  'NOT',
+  'YOU',
   'BENEFICIARY',
   'A',
   'AC',
@@ -271,6 +288,16 @@ final _inName = RegExp(
   r"\b(?:from|by|sender:?|remitter:?)\s+(?!your\b|a/?c\b|acc)([A-Za-z][A-Za-z.' ]{2,40})",
   caseSensitive: false,
 );
+
+/// "; VASANTHA SESHADRI credited", "from prakash.shop@ybl".
+final _thenName = RegExp(
+  r';\s*([A-Za-z][A-Za-z. ]{2,40}?)\s+credited',
+  caseSensitive: false,
+);
+final _vpaName = RegExp(
+  r'\b(?:from|to|by)\s+(?:vpa\s+)?([A-Za-z][\w.\-]{2,40})@[a-z]',
+  caseSensitive: false,
+);
 final _slashName = RegExp(r"[/\-]\s?([A-Za-z][A-Za-z.' ]{4,40})(?=[/\-]|\s*$)");
 
 /// The words of the person or firm a line names, or empty.
@@ -280,6 +307,9 @@ Set<String> nameWordsIn(String text, Direction direction) {
   final hits = [
     ...re.allMatches(text).map((m) => m[1]!),
     ..._slashName.allMatches(text).map((m) => m[1]!),
+    if (direction == Direction.debit)
+      ..._thenName.allMatches(text).map((m) => m[1]!),
+    ..._vpaName.allMatches(text).map((m) => m[1]!),
   ];
   for (final h in hits) {
     // A name ends where the next field starts.
@@ -457,11 +487,26 @@ TransferMatch matchMove(
     final abroad = _outAbroad.hasMatch(dt) || _provider.hasMatch(dt) || moveOut;
     final arrived = _inAbroad.hasMatch(ct) || moveIn;
     if (close && (abroad || arrived)) {
-      return as(TransferFit.ask, 1, 'The amounts fit that day’s rate');
+      // One that says it went abroad comes before a plain local transfer.
+      final says = _outAbroad.hasMatch(dt) || _provider.hasMatch(dt);
+      return as(
+        TransferFit.ask,
+        says ? 1 : 0,
+        'The amounts fit that day’s rate',
+      );
     }
     return TransferMatch.none;
   }
-  if (close && moveOut && moveIn) {
+  // "A/C XX7719 is credited by INR 64,000" says nothing of where it came
+  // from: worth a question only for the very same amount within the day.
+  final plainIn =
+      fee == null &&
+      gap.abs() <= const Duration(hours: 12) + day &&
+      RegExp(
+        r'\b(?:credited|received|deposited)\b',
+        caseSensitive: false,
+      ).hasMatch(ct);
+  if (close && moveOut && (moveIn || plainIn)) {
     return as(
       TransferFit.ask,
       sameName ? 1 : 0,

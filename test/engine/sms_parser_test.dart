@@ -61,7 +61,7 @@ void main() {
         allBankParsers.map((p) => p.institution).toSet(),
         institutions.keys.toSet(),
       );
-      expect(allBankParsers.length, 17);
+      expect(allBankParsers.length, 21);
       for (final inst in institutions.all) {
         for (final sender in inst.smsSenders) {
           expect(

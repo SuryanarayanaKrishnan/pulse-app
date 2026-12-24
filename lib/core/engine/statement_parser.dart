@@ -1438,7 +1438,12 @@ List<ParsedStatement> parseStatements(
         }
         out.add(p);
       }
-      if (out.isNotEmpty) return out;
+      // "Opening Balance" printed again in a summary under the rows is the
+      // same account, not a second one.
+      final summaryOnly =
+          institution == null &&
+          out.where((p) => p.lines.isNotEmpty).length == 1;
+      if (out.isNotEmpty && !summaryOnly) return out;
     }
   }
   final one = _parseOne(text, institution: institution, kind: k);
@@ -1506,7 +1511,7 @@ bool _sameRows(List<BalancedRow> a, List<StatementLine> b) {
 /// no label gave them ("Account ending 2931", "Savings Account - XXXX9473").
 String? _headingDigits(String text) {
   final re = RegExp(
-    r'\b(?:account|a/c|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s+|[xX*]{2,}[xX* \-]*)(\d{4})(?!\d)',
+    r'\b(?:account|a/c|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s+|[xX*•]{2,}[xX*• \-]*)(\d{4})(?!\d)',
     caseSensitive: false,
   );
   for (final l in text.split('\n').take(25)) {
@@ -1517,6 +1522,63 @@ String? _headingDigits(String text) {
     if (m != null) return m[1];
   }
   return null;
+}
+
+final _datedRow = RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false);
+final _endsInAmount = RegExp(
+  r'\d\.\d{2}\s*(?:cr|dr)?\s*$',
+  caseSensitive: false,
+);
+
+/// A purchase abroad can put the shop on the dated line and the rate and the
+/// amount on the next ("OMR 82.500 @ 9.6242 794.00"): one row again.
+String _joinSplitRows(String text) {
+  final lines = text.split('\n');
+  final foreign = RegExp(r'^\s*[A-Z]{3}\s+[\d,]+(?:\.\d+)?\s*(?:@|x|rate)');
+  final out = <String>[];
+  for (final l in lines) {
+    if (out.isNotEmpty &&
+        foreign.hasMatch(l) &&
+        _endsInAmount.hasMatch(l) &&
+        _datedRow.hasMatch(out.last) &&
+        !_endsInAmount.hasMatch(out.last)) {
+      final amount = RegExp(
+        r'[\d,]+\.\d{2}\s*(?:cr|dr)?\s*$',
+        caseSensitive: false,
+      ).firstMatch(l)![0]!;
+      out.last = '${out.last.trimRight()} $amount';
+    } else {
+      out.add(l);
+    }
+  }
+  return out.join('\n');
+}
+
+/// Card statements with a Debit and a Credit column mark a payment only by
+/// where its amount stands: it gets the "CR" other banks print.
+String _creditColumn(String text) {
+  final lines = text.split('\n');
+  final head = RegExp(
+    r'\bdebits?\b[^\n]{0,14}?\s{2,}(credits?\b[^\n]*?)\s*$',
+    caseSensitive: false,
+  );
+  int? debitAt, creditAt;
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    final h = head.firstMatch(l);
+    if (h != null && !_datedRow.hasMatch(l)) {
+      creditAt = l.trimRight().length;
+      debitAt = creditAt - h[1]!.length;
+      continue;
+    }
+    if (creditAt == null || !_datedRow.hasMatch(l)) continue;
+    final t = l.trimRight();
+    if (!RegExp(r'\d\.\d{2}$').hasMatch(t)) continue;
+    if (RegExp(r'\d\.\d{2}\s+[\d,]+\.\d{2}$').hasMatch(t)) continue;
+    // Past the debit column's end by more than half the credit column.
+    if (t.length > (debitAt! + creditAt) / 2) lines[i] = '$t CR';
+  }
+  return lines.join('\n');
 }
 
 /// Card rows that end in "D" or "C" ("3,066.25 D", SBI Card): spelled out so
@@ -1533,7 +1595,9 @@ ParsedStatement? _parseOne(
   StatementKind? kind,
 }) {
   final k = kind ?? detectKind(text);
-  if (k == StatementKind.creditCard) text = _spellMarkers(text);
+  if (k == StatementKind.creditCard) {
+    text = _spellMarkers(_creditColumn(_joinSplitRows(text)));
+  }
   final layout = k == StatementKind.creditCard
       ? (_cardLayouts[institution] ?? _generic)
       : (_accountLayouts[institution] ?? const Layout());

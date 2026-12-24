@@ -190,6 +190,61 @@ const indianBanks = <IndianBank>[
     domains: ['sc.bank.in'],
   ),
   IndianBank(
+    'maharashtra',
+    'Bank of Maharashtra',
+    senders: ['MAHABK'],
+    domains: ['mahabank.co.in', 'bankofmaharashtra.bank.in'],
+  ),
+  IndianBank(
+    'central',
+    'Central Bank of India',
+    senders: ['CENTBK'],
+    domains: ['centralbank.co.in', 'centralbank.bank.in'],
+  ),
+  IndianBank(
+    'uco',
+    'UCO Bank',
+    senders: ['UCOBNK'],
+    domains: ['ucobank.com', 'uco.bank.in'],
+  ),
+  IndianBank(
+    'kvb',
+    'Karur Vysya Bank',
+    senders: ['KVBANK'],
+    domains: ['kvbmail.com', 'kvb.bank.in'],
+  ),
+  IndianBank(
+    'cub',
+    'City Union Bank',
+    senders: ['CUBANK'],
+    domains: ['cityunionbank.com', 'cityunionbank.bank.in'],
+  ),
+  IndianBank(
+    'dcb',
+    'DCB Bank',
+    senders: ['DCBBNK'],
+    domains: ['dcbbank.com', 'dcb.bank.in'],
+  ),
+  IndianBank(
+    'csb',
+    'CSB Bank',
+    senders: ['CSBBNK'],
+    domains: ['csb.co.in', 'csb.bank.in'],
+  ),
+  IndianBank(
+    'dhanlaxmi',
+    'Dhanlaxmi Bank',
+    senders: ['DHANBK'],
+    domains: ['dhanbank.co.in', 'dhan.bank.in'],
+  ),
+  IndianBank(
+    'jkbank',
+    'J&K Bank',
+    aliases: ['Jammu and Kashmir Bank'],
+    senders: ['JKBANK'],
+    domains: ['jkbmail.com', 'jkb.bank.in'],
+  ),
+  IndianBank(
     'amexindia',
     'American Express India',
     senders: ['AMEXIN'],
@@ -199,7 +254,7 @@ const indianBanks = <IndianBank>[
     'southindian',
     'South Indian Bank',
     senders: ['SIBSMS'],
-    domains: ['sib.co.in', 'southindianbank.bank.in'],
+    domains: ['sib.co.in', 'southindian.bank.in', 'southindianbank.bank.in'],
   ),
 ];
 
@@ -233,8 +288,10 @@ final _ifsc = RegExp(r'\b(?:IFSC|MICR)\b', caseSensitive: false);
   for (final l in text.split('\n')) {
     final t = l.trim();
     if (t.isEmpty) continue;
-    if (RegExp(r'^\d{1,2}[/\- ](?:\d{1,2}|[A-Za-z]{3})[/\- ]\d{2,4}\b')
-            .hasMatch(t) ||
+    if (RegExp(
+          r'^\d{1,2}[/\- ](?:\d{1,2}|[A-Za-z]{3})[/\- ]\d{2,4}\b'
+          r'|\b\d{1,2}[/\- ](?:\d{1,2}|[A-Za-z]{3})[/\- ]\d{2,4}\b.*\d\.\d{2}\b',
+        ).hasMatch(t) ||
         ++n > 45) {
       break;
     }
@@ -278,6 +335,28 @@ IndianBank? indianBankFromSender(String? sender) {
     for (final b in indianBanks) {
       for (final d in b.domains) {
         if (host == d || host.endsWith('.$d')) return b;
+      }
+    }
+    // Only a bank the Reserve Bank licenses can hold a .bank.in name, so its
+    // first label is the bank, however it spells itself.
+    final label = RegExp(r'(?:^|\.)([a-z0-9\-]+)\.bank\.in$')
+        .firstMatch(host)?[1]
+        ?.replaceAll('-', '');
+    if (label == null || label.length < 3) return null;
+    final short = label.replaceFirst(RegExp(r'(?:bank|bk)$'), '');
+    for (final b in indianBanks) {
+      final names = {
+        for (final n in [b.key, b.name, ...b.aliases]) normName(n),
+        for (final d in b.domains) d.split('.').first,
+      };
+      if (names.any(
+        (n) =>
+            n == label ||
+            n == short ||
+            n == '${label}bank' ||
+            n.replaceFirst(RegExp(r'bank$'), '') == short,
+      )) {
+        return b;
       }
     }
     return null;
@@ -342,7 +421,7 @@ final _otherFigure = RegExp(
 );
 
 final _out = RegExp(
-  r'\b(?:debited|debit(?= of| for| by| alert|:)|deducted|moved from|sent(?! by you)|spent|paid|cleared|withdrawn|withdrawal|withdrew|transferred|used|using your|charged|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
+  r'\b(?:debited|money transfer|debit(?= of| for| by| alert|:)|deducted|moved from|sent(?! by you)|spent|paid|cleared|withdrawn|withdrawal|withdrew|transferred|used|using your|charged|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
   caseSensitive: false,
 );
 final _in = RegExp(
@@ -375,6 +454,11 @@ final _pending = RegExp(
 
 final _dates = RegExp(
   r'(?<![\d.])(\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2},?\s+\d{4}|\d{1,2}[\s\-]?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-,]*\d{2,4})(?!\d)',
+  caseSensitive: false,
+);
+
+final _cardGotPaid = RegExp(
+  r'\b(?:payment|paid)\b(?:[^.]|\.(?=\d)){0,80}?\bcard\b(?:[^.]|\.(?=\d)){0,50}?\b(?:has been |was |is )?received\b|\breceived\b(?:[^.]|\.(?=\d)){0,30}?\bpayment\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b',
   caseSensitive: false,
 );
 
@@ -497,6 +581,11 @@ class IndianBankParser implements MessageParser {
     if (direction == Direction.debit &&
         _paidIn.hasMatch(t) &&
         !RegExp(r'\bdebited\b', caseSensitive: false).hasMatch(t)) {
+      direction = Direction.credit;
+    }
+    // "INR 15,120.75 paid towards your Credit Card has been received": the
+    // card's own receipt.
+    if (direction == Direction.debit && _cardGotPaid.hasMatch(t)) {
       direction = Direction.credit;
     }
     final verb = used ?? (direction == Direction.credit ? i! : o!);
