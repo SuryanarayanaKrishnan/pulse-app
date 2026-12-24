@@ -2355,6 +2355,11 @@ int _editDistance(String a, String b) {
   return prev[b.length];
 }
 
+/// Whether [text], in small letters, holds a known way a shop is misheard
+/// ("advance" for "at Vox").
+bool voiceKnownMishearing(String text) =>
+    _spokenAnywhere.values.any((l) => l.any((w) => ' $text '.contains(' $w ')));
+
 // ---- what recognisers get wrong about UAE merchants --------------------------------
 
 /// Spoken forms a recogniser writes for UAE merchants, fixed anywhere in the

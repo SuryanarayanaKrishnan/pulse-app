@@ -1902,11 +1902,13 @@ class _Reader {
     // Said beside a thing with no "at": part of what was bought.
     final known =
         matchEntry(m.toUpperCase()) != null || ctx.merchants.contains(m);
-    // A guess from words that look like no shop at all: "a domain name".
+    // A guess from words that look like no shop and stand where none
+    // would: "a domain name".
     final said = {for (final x in us) x.text};
     if (s.shopLike != null &&
         !k.any((w) => said.any((x) => ' $x '.contains(' $w '))) &&
-        !_spans(VoiceSpanKind.shop, us).any((x) => x.p >= .3)) {
+        !_spans(VoiceSpanKind.shop, us).any((x) => x.p >= .3) &&
+        !voiceKnownMishearing(s.tokens.join(' '))) {
       return null;
     }
     if (!known && us.any((x) => x.has(VoiceUnitKind.thing))) return null;
