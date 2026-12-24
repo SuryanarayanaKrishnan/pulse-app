@@ -86,12 +86,12 @@ Future<void> _learnRoute(PulseDatabase db, TxRow debit, TxRow credit) async {
 
 /// Rates for judging a match on [at]: the market's when it was fetched close
 /// to that day, else the built-in stand-in, which can only make Pulse ask.
-Future<MoveRate? Function(String, String)> _ratesFor(
-  PulseDatabase db,
+MoveRate? Function(String, String) _ratesFor(
+  List<PriceRow> prices,
   DateTime at,
-) async {
+) {
   final live = <String, double>{'AED': 1};
-  for (final row in await db.select(db.priceCache).get()) {
+  for (final row in prices) {
     final m = RegExp(r'^FX_([A-Z]{3})_AED$').firstMatch(row.symbol);
     if (m == null ||
         row.status != 'live' ||
@@ -102,14 +102,15 @@ Future<MoveRate? Function(String, String)> _ratesFor(
     }
     live[m[1]!] = row.price;
   }
-  final stale = bundledPriceBook();
   return (from, to) {
     final a = live[from], b = live[to];
     if (a != null && b != null) return MoveRate(a / b, live: true);
-    final v = stale.fxTo(from, to);
+    final v = _stale.fxTo(from, to);
     return v == null ? null : MoveRate(v, live: false);
   };
 }
+
+final _stale = bundledPriceBook();
 
 /// Loaded once per run: the accounts, categories and rates a match needs.
 class _Context {
@@ -200,29 +201,122 @@ Future<bool> linkAcrossAccounts(
   return _link(db, t, c, text: text);
 }
 
+/// Every open bank payment of a stretch of history with its words and rates,
+/// read once: looking each one up on its own took half a minute for 10,000.
+class _Pool {
+  _Pool(this.db, this.rows, this.texts, this.prices);
+  final PulseDatabase db;
+
+  /// Oldest first.
+  final List<TxRow> rows;
+  final Map<String, String> texts;
+  final List<PriceRow> prices;
+
+  static Future<_Pool> load(
+    PulseDatabase db,
+    Set<String> banks,
+    DateTime since,
+  ) async {
+    final rows =
+        await (db.select(db.transactions)
+              ..where(
+                (x) =>
+                    x.deletedAt.isNull() &
+                    x.accountId.isIn(banks) &
+                    x.postedAt.isBiggerOrEqualValue(since),
+              )
+              ..orderBy([(x) => OrderingTerm.asc(x.postedAt)]))
+            .get();
+    final texts = <String, String>{};
+    final ids = [for (final r in rows) r.id];
+    for (var i = 0; i < ids.length; i += 500) {
+      final end = i + 500 > ids.length ? ids.length : i + 500;
+      texts.addAll(await _texts(db, ids.sublist(i, end).toSet()));
+    }
+    return _Pool(db, rows, texts, await db.select(db.priceCache).get());
+  }
+
+  List<TxRow> between(DateTime a, DateTime b) {
+    var lo = 0, hi = rows.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      rows[mid].postedAt.isBefore(a) ? lo = mid + 1 : hi = mid;
+    }
+    return [
+      for (var i = lo; i < rows.length && !rows[i].postedAt.isAfter(b); i++)
+        rows[i],
+    ];
+  }
+
+  /// After a link or a question was written.
+  Future<void> refresh(Set<String> ids) async {
+    final now = {
+      for (final r in await (db.select(
+        db.transactions,
+      )..where((x) => x.id.isIn(ids))).get())
+        r.id: r,
+    };
+    for (var i = 0; i < rows.length; i++) {
+      final r = now[rows[i].id];
+      if (r != null) rows[i] = r;
+    }
+  }
+}
+
 Future<bool> _link(
   PulseDatabase db,
   TxRow t,
   _Context c, {
   String? text,
+  _Pool? pool,
 }) async {
   final mine = _tags(t);
   if (_paired(mine) || _decided(t, mine)) return false;
   if (c.isCard(t.accountId) || c.isCash(t.accountId)) return false;
   final span = crossBorderWindow + const Duration(days: 1);
-  final near =
-      await (db.select(db.transactions)..where(
-            (x) =>
-                x.deletedAt.isNull() &
-                x.id.equals(t.id).not() &
-                x.accountId.equals(t.accountId).not() &
-                x.direction.equals(t.direction).not() &
-                x.postedAt.isBetweenValues(
-                  t.postedAt.subtract(span),
-                  t.postedAt.add(span),
-                ),
+  final rates = _ratesFor(
+    pool?.prices ?? await db.select(db.priceCache).get(),
+    t.postedAt,
+  );
+  final near = pool != null
+      ? [
+          for (final x in pool.between(
+            t.postedAt.subtract(span),
+            t.postedAt.add(span),
           ))
-          .get();
+            if (x.accountId != t.accountId &&
+                x.direction != t.direction &&
+                (t.direction == 'debit'
+                    ? amountsCouldFit(
+                        t.amountMinor,
+                        x.amountMinor,
+                        t.currency == x.currency
+                            ? null
+                            : rates(t.currency, x.currency),
+                        cross: t.currency != x.currency,
+                      )
+                    : amountsCouldFit(
+                        x.amountMinor,
+                        t.amountMinor,
+                        t.currency == x.currency
+                            ? null
+                            : rates(x.currency, t.currency),
+                        cross: t.currency != x.currency,
+                      )))
+              x,
+        ]
+      : await (db.select(db.transactions)..where(
+              (x) =>
+                  x.deletedAt.isNull() &
+                  x.id.equals(t.id).not() &
+                  x.accountId.equals(t.accountId).not() &
+                  x.direction.equals(t.direction).not() &
+                  x.postedAt.isBetweenValues(
+                    t.postedAt.subtract(span),
+                    t.postedAt.add(span),
+                  ),
+            ))
+            .get();
   final refused = _values(mine, notLinkTagPrefix).toSet();
   final open = [
     for (final n in near)
@@ -236,8 +330,8 @@ Future<bool> _link(
         n,
   ];
   if (open.isEmpty) return false;
-  final texts = await _texts(db, {t.id, for (final n in open) n.id});
-  final rates = await _ratesFor(db, t.postedAt);
+  final texts =
+      pool?.texts ?? await _texts(db, {t.id, for (final n in open) n.id});
   final hit = pickOtherSide(
     _line(t, c, text ?? texts[t.id]),
     [for (final n in open) _line(n, c, texts[n.id])],
@@ -250,10 +344,17 @@ Future<bool> _link(
   final debit = iAmDebit ? t : other, credit = iAmDebit ? other : t;
   if (hit.match.fit == TransferFit.sure) {
     await linkPair(db, debit, credit, match: hit.match, catId: c.catId);
+    await pool?.refresh({debit.id, credit.id});
     return true;
   }
   // Only a question: totals stay exactly as they are until it is answered.
   await _setMaybe(db, debit, credit);
+  await pool?.refresh({
+    debit.id,
+    credit.id,
+    ..._values(_tags(debit), maybeLinkTagPrefix),
+    ..._values(_tags(credit), maybeLinkTagPrefix),
+  });
   return false;
 }
 
@@ -439,22 +540,11 @@ Future<int> relinkTransfers(PulseDatabase db, {bool force = false}) async {
   };
   var linked = 0;
   if (banks.length > 1) {
-    final debits =
-        await (db.select(db.transactions)
-              ..where(
-                (x) =>
-                    x.deletedAt.isNull() &
-                    x.direction.equals('debit') &
-                    x.accountId.isIn(banks) &
-                    x.postedAt.isBiggerOrEqualValue(since),
-              )
-              ..orderBy([(x) => OrderingTerm.asc(x.postedAt)]))
-            .get();
-    for (final d in debits) {
-      final now = await (db.select(
-        db.transactions,
-      )..where((x) => x.id.equals(d.id))).getSingle();
-      if (await _link(db, now, c)) linked++;
+    final pool = await _Pool.load(db, banks, since);
+    for (var i = 0; i < pool.rows.length; i++) {
+      final d = pool.rows[i];
+      if (d.direction != 'debit') continue;
+      if (await _link(db, d, c, pool: pool)) linked++;
     }
   }
   await db.putSetting(_relinkKey, '1');

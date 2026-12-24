@@ -800,36 +800,39 @@ class _OtherFace extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.lg + 4),
         border: Border.all(color: c.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (item.merchant != null) ...[
-            // The shop's mark, as on its payment's sheet (#338).
-            MerchantMark(
-              merchant: item.merchant!,
-              category: SpendCategory.other,
-              size: 48,
-            ),
-            const SizedBox(height: Space.md),
-          ] else
-            const SizedBox(height: Space.xl),
-          Text(item.title ?? 'Check this', style: context.tt.headlineMedium),
-          if (item.subtitle != null) ...[
-            const SizedBox(height: Space.sm),
-            Text(item.subtitle!, style: context.tt.bodyMedium),
+      // Long words at a large text size scroll inside the card.
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (item.merchant != null) ...[
+              // The shop's mark, as on its payment's sheet (#338).
+              MerchantMark(
+                merchant: item.merchant!,
+                category: SpendCategory.other,
+                size: 48,
+              ),
+              const SizedBox(height: Space.md),
+            ] else
+              const SizedBox(height: Space.xl),
+            Text(item.title ?? 'Check this', style: context.tt.headlineMedium),
+            if (item.subtitle != null) ...[
+              const SizedBox(height: Space.sm),
+              Text(item.subtitle!, style: context.tt.bodyMedium),
+            ],
+            if (item.amount > 0) ...[
+              const SizedBox(height: Space.lg),
+              AmountText(
+                -item.amount,
+                currency: item.currency,
+                size: 44,
+                weight: FontWeight.w700,
+                decimals: true,
+                animate: false,
+              ),
+            ],
           ],
-          if (item.amount > 0) ...[
-            const SizedBox(height: Space.lg),
-            AmountText(
-              -item.amount,
-              currency: item.currency,
-              size: 44,
-              weight: FontWeight.w700,
-              decimals: true,
-              animate: false,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

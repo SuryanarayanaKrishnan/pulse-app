@@ -328,6 +328,24 @@ Set<String> nameWordsIn(String text, Direction direction) {
   return out;
 }
 
+/// False when no rate, fee or shared reference could reconcile the two
+/// amounts. Asked before any words are read, because that is what most lines
+/// of a long history are.
+bool amountsCouldFit(
+  int debitMinor,
+  int creditMinor,
+  MoveRate? rate, {
+  required bool cross,
+}) {
+  if (cross) {
+    if (rate == null || rate.value <= 0) return true;
+    final fair = debitMinor * rate.value;
+    return creditMinor >= fair * 0.80 && creditMinor <= fair * 1.20;
+  }
+  final diff = debitMinor - creditMinor;
+  return diff >= 0 && diff <= 15000 && diff <= debitMinor * 0.05;
+}
+
 /// Judges one debit and one credit. [rate] is needed across currencies.
 /// [knownRoute] is true when the person already confirmed a move between
 /// these two accounts.
@@ -352,6 +370,15 @@ TransferMatch matchMove(
       ? const Duration(days: 1)
       : Duration.zero;
   if (gap < -(_creditEarly + day) || gap > crossBorderWindow + day) {
+    return TransferMatch.none;
+  }
+
+  if (!amountsCouldFit(
+    debit.amountMinor,
+    credit.amountMinor,
+    rate,
+    cross: cross,
+  )) {
     return TransferMatch.none;
   }
 

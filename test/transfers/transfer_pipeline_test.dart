@@ -243,6 +243,33 @@ void main() {
     expect((await live()).map((t) => t.tags).toList(), before);
   });
 
+  test('10,000 old payments are looked through in under 5 seconds', () async {
+    final from = DateTime.now().toUtc().subtract(const Duration(days: 80));
+    await db.batch((b) {
+      for (var i = 0; i < 10000; i++) {
+        final out = i.isEven;
+        b.insert(
+          db.transactions,
+          TransactionsCompanion.insert(
+            id: 't$i',
+            accountId: ['uae', 'nre', 'sav'][i % 3],
+            amountMinor: 1000 + i * 7,
+            currency: Value(i % 3 == 0 ? 'AED' : 'INR'),
+            direction: out ? 'debit' : 'credit',
+            merchantRaw: Value(out ? 'SHOP $i' : 'NEFT IN $i'),
+            postedAt: from.add(Duration(minutes: i * 11)),
+            source: 'sms',
+          ),
+        );
+      }
+    });
+    final clock = Stopwatch()..start();
+    await relinkTransfers(db, force: true);
+    // ignore: avoid_print
+    print('relink of 10,000: ${clock.elapsedMilliseconds} ms');
+    expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+  });
+
   group('one message, both accounts', () {
     const text =
         'INR 25,000.00 has been transferred from your account ending 4321 to '
