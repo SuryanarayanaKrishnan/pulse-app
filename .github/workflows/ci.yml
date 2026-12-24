@@ -247,7 +247,7 @@ jobs:
       # Compiles the Kotlin capture code (SMS receiver, notification listener).
       - name: Build release APK (debug key)
         timeout-minutes: 25
-        run: flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=GIT_SHA=${GITHUB_SHA::7} --build-number ${{ github.run_number }}
+        run: flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=GIT_SHA="${GITHUB_SHA::7}" --build-number "${{ github.run_number }}"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -330,7 +330,7 @@ jobs:
         timeout-minutes: 25
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=GIT_SHA=${GITHUB_SHA::7} --build-number ${{ github.run_number }}
+        run: flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=GIT_SHA="${GITHUB_SHA::7}" --build-number "${{ github.run_number }}"
 
       - name: Remove the signing key from the runner
         if: always()
