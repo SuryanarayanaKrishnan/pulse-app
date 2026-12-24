@@ -277,6 +277,27 @@ final assistantServicesProvider = Provider<AssistantServices>(
   (ref) => AppAssistantServices(ref),
 );
 
+/// Builds what the tools and the rules can reach, as things are now. Asked
+/// for by Ask Pulse and by the voice sheet, so both answer from the same
+/// records. The argument opens a screen by its assistant name.
+final assistantEnvProvider =
+    Provider<AssistantEnv Function(void Function(String screen) navigate)>(
+      (ref) =>
+          (navigate) => AssistantEnv(
+            repo: ref.read(repositoryProvider),
+            learned: ref.read(learnedTemplatesProvider),
+            registry: defaultParserRegistry,
+            navigate: navigate,
+            services: ref.read(assistantServicesProvider),
+            memory: ref.read(aiMemoryProvider),
+            mail: ref.read(assistantMailProvider),
+            // Totals in the home currency; cars, deposits, bonds and policies
+            // for "when does my FD mature?" (#584).
+            money: ref.read(homeMoneyProvider),
+            wealth: ref.read(assistantWealthProvider),
+          ),
+    );
+
 /// Who may use the assistant, and why not when they cannot.
 enum AssistantAccess {
   ready,
@@ -390,19 +411,7 @@ class AssistantChatController extends Notifier<AssistantChat> {
 
   Assistant _assistant() => Assistant(
     model: ref.read(aiLocalModelProvider),
-    env: AssistantEnv(
-      repo: ref.read(repositoryProvider),
-      learned: ref.read(learnedTemplatesProvider),
-      registry: defaultParserRegistry,
-      navigate: (r) => navigator?.call(r),
-      services: ref.read(assistantServicesProvider),
-      memory: ref.read(aiMemoryProvider),
-      mail: ref.read(assistantMailProvider),
-      // Totals in the home currency; cars, deposits, bonds and policies
-      // for "when does my FD mature?" (#584).
-      money: ref.read(homeMoneyProvider),
-      wealth: ref.read(assistantWealthProvider),
-    ),
+    env: ref.read(assistantEnvProvider)((r) => navigator?.call(r)),
   );
 
   int _turn = 0;

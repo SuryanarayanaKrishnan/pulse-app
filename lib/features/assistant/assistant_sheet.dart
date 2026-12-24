@@ -30,17 +30,33 @@ const _tabRoutes = {
   Routes.wealth,
 };
 
-/// Opens the assistant over everything, from any screen.
-Future<void> showAssistant(BuildContext context) => showPulseSheet<void>(
-  context,
-  full: true,
-  builder: (_) => AssistantSheet(appContext: context),
-);
+/// Opens the assistant over everything, from any screen. [question] waits in
+/// the box, unsent, for the person to send or change.
+Future<void> showAssistant(BuildContext context, {String? question}) =>
+    showPulseSheet<void>(
+      context,
+      full: true,
+      builder: (_) => AssistantSheet(appContext: context, question: question),
+    );
+
+/// Goes to [route] from [app], a context under the router: a tab switches,
+/// anything else opens on top.
+void openAppRoute(BuildContext app, String route) {
+  if (_tabRoutes.contains(route)) {
+    GoRouter.of(app).go(route);
+  } else {
+    GoRouter.of(app).push(route);
+  }
+}
 
 /// Chat with the on-device assistant. It answers from your data, and every
 /// change it proposes waits here for a yes.
 class AssistantSheet extends ConsumerStatefulWidget {
-  const AssistantSheet({super.key, required this.appContext});
+  const AssistantSheet({super.key, required this.appContext, this.question});
+
+  /// Put in the box when it opens (a spoken question the rules could not
+  /// answer).
+  final String? question;
 
   /// A context under the router, to open screens after the sheet closes.
   final BuildContext appContext;
@@ -51,7 +67,7 @@ class AssistantSheet extends ConsumerStatefulWidget {
 
 class _AssistantSheetState extends ConsumerState<AssistantSheet> {
   bool _showHistory = false;
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.question);
   final _scroll = ScrollController();
   late final AssistantChatController _chat;
 
@@ -79,11 +95,7 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
     final app = widget.appContext;
     if (mounted) Navigator.of(context).pop();
     if (!app.mounted) return;
-    if (_tabRoutes.contains(route)) {
-      GoRouter.of(app).go(route);
-    } else {
-      GoRouter.of(app).push(route);
-    }
+    openAppRoute(app, route);
   }
 
   void _send() {

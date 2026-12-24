@@ -40,8 +40,14 @@ Future<SplitPerson> addSplitPerson(PulseRepository repo, String name) async {
 }
 
 /// The line under a split: what is yours and what they owe, in plain words.
-String shareLine(double amount, double mine, String name) =>
-    'Your share ${Money.aed(mine)} · $name owes you ${Money.aed(amount - mine)}';
+String shareLine(
+  double amount,
+  double mine,
+  String name, {
+  String currency = 'AED',
+}) =>
+    'Your share ${Money.fmt(mine, currency)} · '
+    '$name owes you ${Money.fmt(amount - mine, currency)}';
 
 /// Split [tx] with [person] and say so, with Undo. Used by the one-tap
 /// buttons on a payment.
