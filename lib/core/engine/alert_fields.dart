@@ -23,11 +23,16 @@ final _total = RegExp(
 
 /// The figure the account itself moved by, beside one in another currency.
 final _bookedOut = RegExp(
-  r'\b(?:amount (?:debited|deducted)|(?:debit|debited|settlement|billed) amount|amount billed(?: including [a-z ]{0,40})?)(?: \([^)]{0,20}\))?\s*:?\s*$',
+  r'\b(?:amount (?:debited|deducted)|(?:debit|debited|settlement|billed|billing) amount|amount billed(?: including [a-z ]{0,40})?)(?: \([^)]{0,20}\))?\s*:?\s*$',
   caseSensitive: false,
 );
 final _bookedIn = RegExp(
   r'\b(?:amount credited|(?:credit|credited) amount)(?: \([^)]{0,20}\))?\s*:?\s*$',
+  caseSensitive: false,
+);
+
+final _homeBeside = RegExp(
+  r'\b(?:USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|SGD|CAD|AUD|CHF|JPY)\s?[\d,]+(?:\.\d{1,2})?\s?\((?:equivalent to |approx\.? |= ?)?(?<c>AED|INR|Rs)\.?\s?(?<n>\d[\d,]*(?:\.\d{1,2})?)\)',
   caseSensitive: false,
 );
 
@@ -50,6 +55,14 @@ String currencyCode(String s) {
   final out = direction == Direction.debit;
   final label = out ? _bookedOut : _bookedIn;
   ({int minor, String currency})? booked;
+  // "GBP 265.00 (AED 1,310.55)": what the account pays is in the brackets.
+  final beside = _homeBeside.firstMatch(t);
+  if (beside != null) {
+    final minor = parseMinorUnits(beside.namedGroup('n')!);
+    if (minor != null && minor > 0) {
+      booked = (minor: minor, currency: currencyCode(beside.namedGroup('c')!));
+    }
+  }
   for (final m in _figure.allMatches(t)) {
     final before = t.substring(m.start < 80 ? 0 : m.start - 80, m.start);
     final total = out && _total.hasMatch(before);

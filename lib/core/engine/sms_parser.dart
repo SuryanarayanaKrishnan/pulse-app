@@ -165,6 +165,7 @@ final _offerOnly = RegExp(
   // "Split your AED 1,200 purchase into 12 instalments", "Pay your purchase
   // in easy instalments".
   r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
+  r'|\b(?:turn|repay|repaid)\b(?:[^.]|\.(?=\d)){0,110}?\b(?:into|in) (?:\d+ |easy |equal |monthly )*(?:instal?l?ments?|e\.?m\.?is?|parts|payments)\b'
   r'|\bpay (?:it|this|them) (?:back|off) in\b|\bsplit your\b[^.]{0,40}? purchase\b|\byou recently (?:spent|purchased|bought|paid)\b'
   r'|\b(?:membership|annual) fee\b(?:[^.!?]|\.(?=\d)){0,60}? will (?:appear|apply|be)\b'
   r'|\b(?:reply|sms|send|text)\s+(?:emi|yes|y)\b'
@@ -250,6 +251,9 @@ String? withoutOfferSentences(String text) {
   final parts = text.split(_sentenceEnd).where((s) => s.trim().isNotEmpty);
   bool footer(String s) =>
       _isOffer(s) || (_noticeWords.hasMatch(s) && !_completedAlert.hasMatch(s));
+  // What opens with an offer is one, whatever purchase it then quotes ("Pay in
+  // easy EMIs. You spent INR 1,560.00 at ...").
+  if (parts.isNotEmpty && _isOffer(parts.first)) return null;
   if (!parts.any(footer)) return text;
   final kept = parts.where((s) => !footer(s)).join(' ').trim();
   if (kept.isNotEmpty && _completedAlert.hasMatch(kept)) return kept;
@@ -266,8 +270,15 @@ bool isNonTransactionNotice(String text) {
   return t == null ||
       (_noticeWords.hasMatch(t) && !_spentWords.hasMatch(t)) ||
       _ownTransfer.hasMatch(t) ||
-      _toOwnPot.hasMatch(t);
+      _toOwnPot.hasMatch(t) ||
+      (_aDispute.hasMatch(t) && !_cameBack.hasMatch(t));
 }
+
+/// A case the person opened about an old payment.
+final _aDispute = RegExp(
+  r'\b(?:your|the) (?:dispute|complaint|claim)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:registered|received|about|for|under)\b|\b(?:received|reviewing|registered) (?:your|the|a) (?:dispute|complaint|claim)\b|\bdispute (?:registered|received|raised)\b',
+  caseSensitive: false,
+);
 
 /// "You moved AED 2,000.00 from your Wio Personal account to your Saving
 /// Space": a pot inside the same account, with no other account to pair with.
@@ -282,7 +293,7 @@ final _toOwnPot = RegExp(
 /// payment whose money came back ("Your unsuccessful transaction of AED 210
 /// has been credited") is a credit and still books.
 final _noMoneyMoved = RegExp(
-  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|(?:is|are) being (?:reviewed|verified|checked)|under review|once it has been completed|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|payment (?:request|link)\b(?:[^.]|\.(?=\d)){0,60}? (?:was|has been|is) (?:opened|viewed|sent|created|shared|ready)|when they pay|(?:increase|raise|reduce|change|set)\b[^.]{0,40}?\blimit\b|will (?:charge|debit|renew|bill)\b|renew(?:s|ing) soon|(?:you have|you(?:\x27|’)ve) (?:scheduled|set up)|to be made on|(?:instruction|order|mandate)\b[^.]{0,60}? (?:has been|was|is) (?:created|registered|amended|activated)|first payment\s*:|future (?:payment|transfer)|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s?\b(?:[^.]|\.(?=\s?\d)){0,110}?(?:has been |was |been )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
+  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|(?:is|are) being (?:reviewed|verified|checked)|under review|once it has been completed|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|payment (?:request|link)\b(?:[^.]|\.(?=\d)){0,60}? (?:was|has been|is) (?:opened|viewed|sent|created|shared|ready)|when they pay|(?:increase|raise|reduce|change|set)\b[^.]{0,40}?\blimit\b|will (?:charge|debit|renew|bill)\b|renew(?:s|ing) soon|(?:you have|you(?:\x27|’)ve) (?:scheduled|set up)|to be made on|(?:instruction|order|mandate)\b[^.]{0,60}? (?:has been|was|is) (?:created|registered|amended|activated)|first payment\s*:|future (?:payment|transfer)|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will cost|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s?\b(?:[^.]|\.(?=\s?\d)){0,110}?(?:has been |was |been )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
   caseSensitive: false,
 );
 final _cameBack = RegExp(
@@ -358,7 +369,7 @@ final _loneNumber = RegExp(
   caseSensitive: false,
 );
 final _accountMoved = RegExp(
-  r'\b(?:a\s?/\s?c|acct?|account)\b[^\n]{0,40}?\b(?:credited|debited)\b|\b(?:credited|debited)\b[^\n]{0,40}?\b(?:a\s?/\s?c|acct?|account)\b',
+  r'\b(?:a\s?/\s?c|acct?|account)\b[^\n]{0,40}?\b(?:credited|debited)\b|\b(?:credited|debited|withdrawal|withdrawn|deposited)\b[^\n]{0,40}?\b(?:a\s?/\s?c|acct?|account)\b',
   caseSensitive: false,
 );
 final _handsCode = RegExp(
@@ -713,7 +724,7 @@ final _genWeakDebit = RegExp(
   caseSensitive: false,
 );
 final _genLast4 = RegExp(
-  r'(?:card|a/c|acct|acc\.?|account|ending(?: with| in)?)[^\d]{0,20}(?:x+|\*+|•+)?(?<![\d])(\d{4})\b',
+  r'(?:card|a/c|acct|acc\.?|account|ending(?: with| in)?)[^\d]{0,20}(?:x+|\*+|•+)?(?<![\d])(\d{4})\b(?! ?[xX*•]{4})',
   caseSensitive: false,
 );
 const _genMerchantBody =
@@ -748,7 +759,7 @@ final _genLabelMerchant = RegExp(
   caseSensitive: false,
 );
 final _genDebit = RegExp(
-  r'\b(purchase|purchased|spent|direct debit|debited|deducted|withdrawn|withdrawal|paid|payments?|charged|charges?|fees?|transferred|transfers?|sent|moved|left your|taken|applied|remittance|outward|executed|cleared)\b',
+  r'\b(purchase|purchased|spent|direct debit|debited|deducted|withdrawn|withdrawal|paid|payments?|charged|charges?|fees?|transferred|transfers?|sent|moved|left your|went out|collected|taken|applied|remittance|outward|executed|cleared)\b',
   caseSensitive: false,
 );
 final _genCredit = RegExp(
@@ -977,6 +988,8 @@ class ParserRegistry {
     // alert; the bank's own text for the same spend arrives separately.
     if (noSender && _merchantReceipt.hasMatch(text)) return null;
     final asSent = text;
+    // "5243 XXXX XXXX 4473": the last four are the card's, not the first.
+    text = text.replaceAllMapped(_longMask, (m) => 'XXXX${m[1]}');
     text = normaliseAmountOrder(
       normaliseArabicAlert(text).replaceAllMapped(
         _amountInLabel,
@@ -1032,8 +1045,8 @@ class ParserRegistry {
         }
       }
     }
-    // A guess from keywords alone needs a sentence that says money moved.
-    if (parsed != null && parsed.confidence <= 0.4 && !saysMoneyMoved(text)) {
+    // Whatever wording matched, a sentence has to say that money moved.
+    if (parsed != null && !saysMoneyMoved(text)) {
       return null;
     }
     // A card bill paid from an account is a debit on the account, not on the
@@ -1125,9 +1138,12 @@ class ParserRegistry {
   }
 }
 
+final _arabic = RegExp('[\u0600-\u06FF]');
+final _longMask = RegExp(r'\b\d{4}[ \-](?:[xX*•]{4}[ \-]){2}(\d{4})\b');
+
 /// Words of a movement that took place, as a bank says it.
 final _happened = RegExp(
-  r'\b(?:debited|credited|deducted|withdrawn|withdrew|withdrawal|spent|purchased?|charged|refund(?:ed)?|revers(?:ed|al)|received|deposited|collected|settled|posted|added|loaded|topped up|returned|landed|arrived|recovered|taken|cleared|executed|completed?|is done|reached|has left|paid out|went through|deposit of|(?:cash|cheque) deposit|transfer (?:to|from)|receipt of|payment of|successful(?:ly)?|processed|confirmed|approved|authori[sz]ed|used|swiped|tapped|sent|paid|moved|transferred|remitted|left your|transaction|txn|trxn?|pos|atm|direct debit|salary|cashback|remittance|debit|credit)\b',
+  r'\b(?:debited|credited|deducted|withdrawn|withdrew|withdrawal|spent|purchased?|charged|refund(?:ed)?|revers(?:ed|al)|received|deposited|collected|settled|posted|added|loaded|topped up|returned|landed|arrived|recovered|taken|cleared|executed|completed?|is done|reached|has left|paid out|went through|deposit of|(?:cash|cheque) deposit|transfer(?: (?:to|from)|(?= [a-z]{3} ?\d))|receipt of|payment of|successful(?:ly)?|processed|confirmed|approved|authori[sz]ed|used|swiped|tapped|sent|paid|moved|transferred|remitted|left your|went out|came in|billed|telegraphic|thank you for using|transaction|txn|trxn?|pos|atm|direct debit|salary|cashback|remittance|debit|credit)\b',
   caseSensitive: false,
 );
 
@@ -1136,9 +1152,9 @@ final _happened = RegExp(
 /// whatever verb it borrows.
 final _notYet = RegExp(
   // Later, or only if something else happens.
-  r'\b(?:will|would|could|should|may|might|if|unless|until|before|please|make sure|tomorrow|upcoming|scheduled|goes out|to be|due|matures?|maturing|renews?|renewal|expires?|effective|update (?:it|your|them))\b'
+  r'\b(?:will|would|could|should|may|might|if|unless|until|before|please|make sure|tomorrow|upcoming|scheduled|goes out|to be|due|matures?|maturing|renews?|renewal|expires?|effective|avoid|keep|applies|fell|average balance|beyond|update (?:it|your|them))\b'
   // Not done, or held.
-  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?)\b'
+  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into)\b'
   // A setting, an authority, a document, a price list.
   r'|\b(?:limit (?:on|for|of|is|has)|limit\b[^.]{0,60}? is now|mandate|authority|standing (?:order|instruction)|set up|registered|schedule of (?:charges|fees)|on record|kyc|emirates id|membership)\b'
   // Someone is asking, or something is for sale.
@@ -1163,6 +1179,9 @@ final _orderDone = RegExp(
 /// guess needs it: "transfers above AED 5,000 per day" has the words of a
 /// payment and none happened.
 bool saysMoneyMoved(String text) {
+  // Arabic alerts have their own wordings, and money that came back did move
+  // whatever failed first.
+  if (_arabic.hasMatch(text) || _cameBack.hasMatch(text)) return true;
   text = text.replaceAll(_orderDone, 'debited');
   if (_alertField.allMatches(text).length >= 3 && !_notYet.hasMatch(text)) {
     return true;

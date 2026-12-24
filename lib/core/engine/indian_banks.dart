@@ -438,7 +438,7 @@ final _balanceFigure = RegExp(
 );
 
 final _out = RegExp(
-  r'\b(?:debited|money transfer|debit(?= of| for| by| alert|:| inr| rs)|recovered|deducted|moved from|sent(?! by you)|spent|paid|cleared|withdrawn|withdrawal|withdrew|transferred|used|using(?: your| [a-z]+ (?:bank )?(?:debit|credit) card)|processed from|carried out|charged|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
+  r'\b(?:debited|money transfer|debit(?= of| for| by| alert|:| inr| rs)|recovered|deducted|moved from|sent(?! by you)|spent|paid|cleared|withdrawn|withdrawal|withdrew|transferred|used|using(?: your| [a-z]+ (?:bank )?(?:debit|credit) card)|processed from|carried out|charged|is billed|purchase|made (?:an?|the) (?:\w+ ){0,3}payment|dr\b)',
   caseSensitive: false,
 );
 final _in = RegExp(
