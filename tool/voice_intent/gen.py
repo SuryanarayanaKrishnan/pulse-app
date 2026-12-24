@@ -36,7 +36,7 @@ def render(t, r):
     return ''.join(out)
 def load():
     rows = []
-    for f, lang in (('en', 'en'), ('hinglish', 'hinglish'), ('ar', 'ar'), ('other', 'other'), ('en2', 'en'), ('hinglish2', 'hinglish'), ('ar2', 'ar'), ('other2', 'other')):
+    for f, lang in (('en', 'en'), ('hinglish', 'hinglish'), ('ar', 'ar'), ('other', 'other'), ('en2', 'en'), ('hinglish2', 'hinglish'), ('ar2', 'ar'), ('other2', 'other'), ('en3', 'en'), ('hinglish3', 'hinglish'), ('ar3', 'ar'), ('other3', 'other')):
         lab = None
         for ln in open(os.path.join(HERE, 'phrases', f + '.txt'), encoding='utf-8'):
             ln = ln.strip()

@@ -564,6 +564,7 @@ final _stop = <String>{
     'came come took take spend spending again already yet too very '
     'really think guess maybe sorry wait actually no not lah la ako ng '
     'sa ang po na ko lang '
+    'mujhe मुझे humko हमको '
     'mein me main pe par ka ki ke ko se ne aur ya hai hain tha the thi '
     'hua hue hui gaya gaye gayi raha wala wale wali kuch kiye karo kar '
     'do lo le de liye liya diya diye tak bhi hi to toh ye yeh wo woh '
@@ -973,6 +974,14 @@ class _Reader {
       final cash = u.has(VoiceUnitKind.cash) || _atm.contains(u.text);
       String? id = u.str(VoiceUnitKind.account);
       var end = i + 1, start = i;
+      // "To my Wio for savings" names one account.
+      if (id == null &&
+          bank == null &&
+          i > 0 &&
+          us[i - 1].text == 'for' &&
+          out.isNotEmpty) {
+        continue;
+      }
       if (id == null && (bank != null || kind != null)) {
         var b = bank, k = kind;
         while (end < us.length &&
@@ -1015,8 +1024,18 @@ class _Reader {
                 for (final a in ctx.accounts)
                   if (_accountBank(b, a.name)) a.id,
               ];
+        // "My savings", with one here and one abroad: the one here.
+        final home = b != null || fits.length < 2
+            ? const <String>[]
+            : [
+                for (final a in ctx.accounts)
+                  if (fits.contains(a.id) && a.currency == ctx.homeCurrency)
+                    a.id,
+              ];
         id = fits.length == 1
             ? fits.first
+            : home.length == 1
+            ? home.first
             : fits.isEmpty && byBank.length == 1
             ? byBank.first
             : null;
@@ -1114,6 +1133,13 @@ class _Reader {
           }.contains(us[us.length - 2].text)) {
         continue;
       }
+      // "علي الحلاقة": "on", written like the name.
+      final next = us.indexOf(u) + 1;
+      if (u.text == 'علي' &&
+          next < us.length &&
+          us[next].text.startsWith('ال')) {
+        continue;
+      }
       if (p != null &&
           (answer ||
               !shops.any(
@@ -1205,6 +1231,7 @@ class _Reader {
   );
   static final _pronoun = _words(
     'him her them they he she friend friends guys someone everyone my '
+    'log logon लोग लोगों '
     'the uske unke uss un usse unko usne dost doston उसके उनके उन '
     'उस दोस्त दोस्तों وياهم معاه معاها وياه معهم صديقي رفيجي',
   );
@@ -1473,13 +1500,36 @@ class _Reader {
     for (final m in ctx.merchants) {
       if (voiceKey(m) == voiceKey(r)) return m;
     }
-    return matchEntry(r.toUpperCase(), Direction.debit)?.name ?? _show(r);
+    // The dictionary knows card slips, which are cut short; a spoken name has
+    // to look like the shop ("domain" is not Domino's).
+    final hit = matchEntry(r.toUpperCase(), Direction.debit)?.name;
+    if (hit == null) return _show(r);
+    if (r.codeUnitAt(0) > 0x300) return hit;
+    final a = voiceKey(hit).replaceAll(' ', ''), b = r.replaceAll(' ', '');
+    return a.contains(b) || b.contains(a) ? hit : _show(r);
   }
+
+  static const _soldAt = {
+    'barbeque': 'dining', 'bbq': 'dining', 'tandoor': 'dining', //
+    'punjabi': 'dining', 'chowpatty': 'dining', 'bawarchi': 'dining',
+    'bhavan': 'dining', 'bhojnalaya': 'dining', 'darbar': 'dining',
+    'spice': 'dining', 'canteen': 'dining', 'diner': 'dining',
+    'roasters': 'dining', 'roastery': 'dining', 'eatery': 'dining',
+    'house': null, 'zoo': 'entertainment', 'cinema': 'entertainment',
+    'cinemas': 'entertainment', 'museum': 'entertainment',
+    'aquarium': 'entertainment', 'waterpark': 'entertainment',
+    'school': 'education', 'academy': 'education', 'institute': 'education',
+    'college': 'education', 'nursery': 'education', 'medicals': 'health',
+    'optics': 'health', 'optical': 'health', 'dentist': 'health',
+    'kirana': 'groceries', 'dairy': 'groceries', 'butchery': 'groceries',
+    'travels': 'travel', 'tours': 'travel', 'airways': 'travel',
+    'airlines': 'travel', 'tyres': 'transport', 'petroleum': 'transport',
+  };
 
   /// What a shop sells, going by a word of its name.
   static String? _sells(String shop) {
     for (final w in voiceKey(shop).split(' ').reversed) {
-      final c = voiceKnownThing(w);
+      final c = _soldAt[w] ?? voiceKnownThing(w);
       if (c != null) return c;
     }
     return null;
@@ -1538,7 +1588,10 @@ class _Reader {
 
   /// "Three coffees at eleven dirhams each".
   _Money? _each(_Money? m) {
-    if (m == null || !s.any(const {'each', 'apiece'})) return m;
+    if (m == null ||
+        !s.any(const {'each', 'apiece'}) ||
+        s.tokens.join(' ').contains('not each'))
+      return m;
     for (var i = 0; i + 1 < units.length; i++) {
       final n = units[i].number;
       if (n != null &&
@@ -1592,11 +1645,34 @@ class _Reader {
       );
     }
     final m = unsure ? null : _each(_price(all));
+    if (names.isEmpty && split) {
+      // "Half is my cousin's".
+      for (var i = 1; i < units.length; i++) {
+        final w = units[i].text;
+        final one = w.length > 4 && w.endsWith('s') && s.english
+            ? w.substring(0, w.length - 1)
+            : w;
+        final before = i > 1 ? units[i - 2].text : '';
+        if (_relation.contains(one) &&
+            const {
+              'my',
+              'mere',
+              'meri',
+              'मेरे',
+              'मेरी',
+            }.contains(units[i - 1].text) &&
+            !const {'for', 'of'}.contains(before)) {
+          names.add('${units[i - 1].text} $one');
+          break;
+        }
+      }
+    }
     final d = _payment(units, m, days ?? 0, names, amounts: all, split: split);
     VoiceAsk? ask;
     if (m == null) {
       ask = VoiceAsk.amount;
-    } else if (split && d.splitWith.isEmpty && _someone()) {
+    } else if (d.splitWith.isEmpty &&
+        (split && _someone() || s.any(_withThem))) {
       ask = VoiceAsk.person;
     }
     return VoiceCommand(
@@ -1611,6 +1687,8 @@ class _Reader {
       drafts: [d],
     );
   }
+
+  static final _withThem = _words('وياهم وياه معاهم وياها');
 
   /// "Split it with them": somebody, but not who.
   bool _someone() =>
@@ -1824,6 +1902,13 @@ class _Reader {
     // Said beside a thing with no "at": part of what was bought.
     final known =
         matchEntry(m.toUpperCase()) != null || ctx.merchants.contains(m);
+    // A guess from words that look like no shop at all: "a domain name".
+    final said = {for (final x in us) x.text};
+    if (s.shopLike != null &&
+        !k.any((w) => said.any((x) => ' $x '.contains(' $w '))) &&
+        !_spans(VoiceSpanKind.shop, us).any((x) => x.p >= .3)) {
+      return null;
+    }
     if (!known && us.any((x) => x.has(VoiceUnitKind.thing))) return null;
     if (k.every(_anyPlace.contains)) return null;
     final u = {for (final x in us) x.text: x};
@@ -2083,7 +2168,7 @@ class _Reader {
     }
     final ask = m == null
         ? VoiceAsk.amount
-        : from == null && to == null
+        : to == null
         ? VoiceAsk.account
         : null;
     return VoiceCommand(
@@ -2442,6 +2527,7 @@ class _Reader {
         !s.cue('set') &&
         !s.any(_saveWords) &&
         (shop != null || cat != null) &&
+        !s.any(_ceiling) &&
         _monthly.any((w) => ' ${s.tokens.join(' ')} '.contains(' $w '))) {
       what = 'subscription';
       name = shop ?? _thingSaid();
@@ -2478,6 +2564,10 @@ class _Reader {
     );
   }
 
+  static const _ceiling = {
+    'over', 'under', 'below', 'limit', 'cap', 'max', 'maximum', 'let', //
+    'zyada', 'jyada', 'ज्यादा', 'اكثر', 'حد',
+  };
   static const _monthly = [
     'every month',
     'each month',

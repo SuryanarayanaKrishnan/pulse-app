@@ -236,6 +236,7 @@ CUR = {
  'GBP':"gbp pound pounds quid sterling पाउंड باوند".split(),
  'SAR':"sar riyal riyals saudi riyals रियाल ريال ريالات".split(),
 }
+CUR.update({'PKR':['pakistani rupees','pakistani rupee','pkr'],'PHP':['pesos','peso','philippine pesos','php'],'ZAR':['rand','zar'],'EGP':['egyptian pounds','جنيه','جنيه مصري'],'QAR':['qatari riyals','qatari riyal'],'OMR':['omani rials','omani riyals'],'KES':['kenyan shillings','shillings'],'NGN':['naira'],'BDT':['taka'],'LKR':['sri lankan rupees'],'THB':['baht']})
 CUR['SAR']=[x for x in CUR['SAR'] if x!='saudi']+['saudi riyals','ريال سعودي']
 # only straight after a number (what recognisers write for "AED"/"dirhams")
 CUR_AFTER_NUM = ['a ed','a d','aid','ad','aad','aedt','a edt','aeb','a eb','ed','e d','oed','a dt','edt','ah ed','a a d','a e the','a e b','a i d','aide','ae','d','their arms','there arms','the arms','de rums','the rums','der hams','dir hams','dear hams','dear ham','drums','durans','durand','derams','darhams','dirhans','they rams','the rams','dhs only','a ed only','ay ee dee','ay e d','a e t','am ed','eighty d']

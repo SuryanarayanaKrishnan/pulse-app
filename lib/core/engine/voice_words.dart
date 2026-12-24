@@ -244,6 +244,17 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
   loop:
   while (j < n) {
     final w = t[j];
+    // "63 and a half".
+    if (w == 'and' &&
+        cur != null &&
+        total == 0 &&
+        cur % 100 != 0 &&
+        j + 2 < n &&
+        t[j + 1] == 'a' &&
+        t[j + 2] == 'half' &&
+        !(j + 3 < n && _mul.containsKey(t[j + 3]))) {
+      return (j + 3, cur + .5);
+    }
     if (w == 'and' && !isFirst && j + 1 < n && cur != null && cur % 100 == 0) {
       final nx = _numWord(t[j + 1]);
       if (nx != null && 'vd'.contains(nx.k) && nx.v < 100 && !simple) {
@@ -532,7 +543,8 @@ enum VoiceUnitKind {
   word,
 }
 
-typedef _Hit = Map<VoiceUnitKind, Object>;
+/// What a phrase can be, with the value of each.
+typedef VoiceHit = Map<VoiceUnitKind, Object>;
 
 /// One word or phrase of the sentence.
 class VoiceUnit {
@@ -549,7 +561,7 @@ class VoiceUnit {
   String? str(VoiceUnitKind k) => can[k] as String?;
   double? get number => can[VoiceUnitKind.number] as double?;
 
-  static VoiceUnitKind _kindOf(String text, _Hit can) {
+  static VoiceUnitKind _kindOf(String text, VoiceHit can) {
     if (can.isEmpty) return VoiceUnitKind.word;
     for (final k in VoiceUnitKind.values) {
       if (can.containsKey(k)) {
@@ -568,8 +580,9 @@ class VoiceUnit {
 final _ambiguous = vxAmbiguousShops.split('|').map(voiceKey).toSet();
 final _dirhamHeard = vxDirhamHeard.map(voiceKey).toSet();
 
-typedef _Table = Map<String, _Hit>;
-void _put(_Table t, String phrase, VoiceUnitKind k, Object v) {
+/// Phrases and what they can be.
+typedef VoiceTable = Map<String, VoiceHit>;
+void _put(VoiceTable t, String phrase, VoiceUnitKind k, Object v) {
   final key = voiceKey(phrase);
   if (key.isNotEmpty) (t[key] ??= {}).putIfAbsent(k, () => v);
 }
@@ -579,8 +592,8 @@ final voiceShopCategory = {
   for (final r in vxShops) r.split('|')[0]: r.split('|')[1],
 };
 
-final _Table _table = () {
-  final t = <String, _Hit>{};
+final VoiceTable _table = () {
+  final t = <String, VoiceHit>{};
   void lists(Map<String, String> m, VoiceUnitKind k) {
     for (final e in m.entries) {
       for (final w in e.value.split('|')) {
@@ -686,7 +699,8 @@ const voicePlaceEnds = <String, String?>{
   'supermarket': 'groceries', 'hypermarket': 'groceries',
   'grocery': 'groceries', 'mart': 'groceries', 'textiles': 'shopping',
   'textile': 'shopping', 'electronics': 'shopping', 'jewellers': 'shopping',
-  'jewellery': 'shopping', 'fashion': 'shopping', 'tailors': null,
+  'jewellery': 'shopping', 'boutique': 'shopping', 'flowers': 'shopping',
+  'florist': 'shopping', 'fashion': 'shopping', 'tailors': null,
   'tailor': null, 'stores': null, 'store': null, 'trading': null,
   'pharmacy': 'health', 'clinic': 'health', 'hospital': 'health',
   'dental': 'health', 'salon': null, 'laundry': null, 'garage': 'transport',
@@ -741,6 +755,7 @@ class VoiceNames {
         _put(table, c.nickname!, VoiceUnitKind.card, c.id);
       }
       final issuer = voiceKey(c.issuer), name = voiceKey(c.name);
+      cards.add(name);
       if (issuer.isNotEmpty && !_table.containsKey(issuer)) {
         _put(table, issuer, VoiceUnitKind.bank, c.issuer);
       }
@@ -761,8 +776,9 @@ class VoiceNames {
       (a, k) => math.max(a, k.split(' ').length),
     );
   }
-  final _Table table = {};
+  final VoiceTable table = {};
   final outlines = <String, String>{};
+  final cards = <String>{};
   final initials = <String, String>{}, cardOutlines = <String, String>{};
   final long = <String>[];
   late final int maxPhrase;
@@ -799,8 +815,8 @@ const _prefixable = {
   VoiceUnitKind.account,
 };
 
-(int, _Hit)? _phraseAt(List<String> t, int i, VoiceNames names) {
-  _Hit look(String k, {bool prefixed = false}) => {
+(int, VoiceHit)? _phraseAt(List<String> t, int i, VoiceNames names) {
+  VoiceHit look(String k, {bool prefixed = false}) => {
     for (final src in [names.table[k], _table[k]])
       if (src != null)
         for (final e in src.entries)
@@ -926,7 +942,7 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
   final out = <VoiceUnit>[];
   final n = t.length;
   var i = 0;
-  void add(int end, _Hit can) {
+  void add(int end, VoiceHit can) {
     out.add(VoiceUnit(t.sublist(i, end).join(' '), can, i, end));
     i = end;
   }
@@ -954,12 +970,12 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
       final next = num.$1 < n ? t[num.$1] : '';
       final nextCard =
           _table[next]?.containsKey(VoiceUnitKind.cardWord) ?? false;
-      _Hit can = {VoiceUnitKind.number: v};
-      final own = names.table[v == v.roundToDouble() ? '${v.round()}' : ''];
-      if ((v == 365 || own?[VoiceUnitKind.cardName] != null) &&
+      VoiceHit can = {VoiceUnitKind.number: v};
+      final own = names.cards.contains('${v.round()}');
+      if ((v == 365 || own) &&
           (nextCard ||
               (prev?.has(VoiceUnitKind.bank) ?? false) ||
-              own?[VoiceUnitKind.cardName] != null &&
+              own &&
                   (const {'the', 'my'}.contains(prev?.text) ||
                       const {
                         'bill', 'wala', 'wale', 'ka', 'ke', 'ki', 'का', //

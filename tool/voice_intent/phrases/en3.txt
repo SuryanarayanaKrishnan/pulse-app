@@ -1,0 +1,99 @@
+# expense
+(put|mark|chalk|write|stick|pop) me down (for|as spending) {amt} (at|for|on) ({shop}|{thing})
+(charge|bill) of {amt} (from|by|at) {shop}
+{shop} (hit|stung|did|rinsed|robbed) me for {amt}
+{shop} (just took|has taken|deducted|debited) {amt} (for {thing}|from {card}|)
+(tapped|swiped|scanned|beeped) {amt} (at|in) {shop} (for {thing}|)
+(quick|tiny|big|small|cheeky) (stop|run|trip|visit) (to|at) {shop} {amt}
+{thing} {amt} {day?}
+{amt} {thing} {day?}
+(new|used|second hand) {thing} {amt} (from|at) {shop}
+(been|went|popped) to {shop} {day?} (and|) (left|walked out|came out) {amt} (lighter|poorer|down)
+(topped up|filled|filled up|refilled|recharged|renewed|repaired|fixed|serviced|replaced) (my|the) {thing} {amt}
+{shop} {thing} {thing2} and {thing} {amt}
+{shop} (some|) {thing} and {thing2} (total|came to|) {amt}
+{thing} {thing2} {amt} {shop}
+(my|the) {thing} (order|booking|appointment|session|renewal) {amt} (at|with|through) {shop}
+# income
+(work|the office|my company|head office|the client) (paid|sent|transferred|deposited|reimbursed) (me|) (my|) (expenses|travel claim|claim|overtime|advance|commission|{amt}) {amt?}
+(expenses|claims|my claim|travel money|per diem|the advance) (came through|were paid|got approved and paid|landed|arrived) (from work|) {amt}
+(tutoring|teaching|coaching|babysitting|driving|cleaning|consulting|design|photography|translation) (money|fee|payment|income|job) (came in|came through|arrived|landed|paid) {day?} {amt}
+{shop} (gave|sent) (me|) (my|the) money back (for {thing}|) {amt}
+(flogged|got rid of|sold off|offloaded) (my|the) (old|) {thing} (for|and made|and got) {amt}
+{amt} (more|extra|) (in|into) (my|the) (bank|account|pocket) (today|from {src}|thanks to {src}|)
+(found|picked up|was handed) {amt} (on the street|in my old jacket|in an envelope)
+(rent|deposit|money) (received|collected) from (my|the) tenant {amt}
+# settle_in
+{per} (is|s|has) (square|even|settled) (with me|) (now|) (he|she|they|) (sent|gave|handed) (me|) (the|) {amt}
+(got|received|collected) (my|the) {amt} (from|off) {per} (at last|finally|today|) (that he owed|that she owed|for the trip|)
+{per} (came good|coughed up|paid up|finally paid) {amt}
+# settle_out
+(cleared|settled|sorted|squared) (my|the) (debt|dues|tab|account) with {per} {amt}
+(gave|sent|handed|wired|transferred) {per} (back|) (the|his|her) {amt} (i owed|i borrowed|from last week|he lent me|she lent me)
+# transfer
+(top up|topped up|load|loaded|fund|funded) (my|) {acc} (with|by) {amt} from {acc2}
+{amt} (went|goes|is going) (from|out of) {acc} (to|into) {acc2}
+(withdrew|took out|pulled|drew|got) {amt} (cash|in cash|) (from|at) (the|an|) (atm|cash machine|machine) (from {acc}|)
+(put|stash|stashed|keep|kept) {amt} (aside|away|) (in|into) {acc} (from {acc2}|)
+# bill
+(knocked|cleared|wiped|got) (off|out|rid of) (the|my) {card} (balance|bill|debt|dues)
+{amt} (towards|against|off) (the|my) {card} (bill|balance|statement|dues|)
+(the|my) {card} (statement|bill|balance) (is|has been|got) (paid|cleared|settled|taken care of)
+# split
+(that|this|the last one|it) was (for|between) (me and|) {per} (and {per2}|too|as well|)
+{per} (owes|pays|covers|is paying|will give me) (half|a third|{amt}) (of that|of it|of the last one|for that one)
+(add|include|count|put) {per} (and {per2}|) (in|on|to) (that|the last one|the bill|this one)
+(that last|the last) (thing|one|bill|payment) {per} (pays|gives|owes) {amt}
+# correct
+(should|supposed to|meant to) (be|say|read) {amt} (not {amt}|instead|)
+(wrong|not the right) (shop|place|amount|card|day|category) (it was|its|should be|make it) ({shop}|{amt}|{card}|{day}|{cat})
+(move|shift|file|put|tag|mark|change) (it|that|this|that one|the last one) (to|under|as|into) {cat}
+i (paid|bought|did) (that|it|this) (with|on) {card} (not {card2}|actually|)
+# delete
+(that|this|it) (never happened|was a mistake|was wrong|shouldnt be there|isnt mine) (remove it|delete it|take it out|undo|)
+(i|oops i|oh i) (added|logged|saved|said) (that|it) (twice|by mistake|by accident) (remove it|undo|delete it|)
+# ask/spend
+total (at|for|on) ({shop}|{cat}) {period}
+(sum|total|add) up (my|) ({cat}|{shop}) {period}
+{shop} (total|spend|spending|damage) {period}
+(whats|what is|what was) (the|my) (total|damage|bill) (at|on|for) ({shop}|{cat}) {period}
+# ask/recent
+(when|what day) (did i|was i|was it i) (last|) (go to|at|shop at|order from|pay) {shop}
+(did|has) (the|my|) ({shop}|{thing}) ({amt}|payment|charge|one) (go through|gone through|get recorded|get saved|show up|been added)
+# ask/income
+(did|has|have) (my|the) (salary|pay|refund|bonus|money) (come|arrived|landed|hit) (in|yet|) (this month|today|)
+(how much|what) (money|) (came in|have i earned|did i make|did i earn|have i received|entered) {period}
+# ask/other
+(where|how) (do|can) i (add|set|make|change|find|see) (a|my|the) (goal|budget|card|category|subscription|bill)
+(can|does) (you|this app|pulse) (do|handle|read|track|show) (sms|emails|loans|investments|receipts|rupees|two currencies)
+# open
+(take|bring|send|get) me to (the|my|) {screen}
+(go|jump|switch|head) (back|over|) to (the|my|) {screen}
+(i want to|let me|can i) (see|look at|check|open|view) (the|my|) {screen} (page|screen|tab|)
+# change
+(dont|do not|never) let me (go over|spend more than|spend over|cross) {amt} (on|for|in) {cat} (each month|a month|this month|)
+(keep|limit|hold|restrict|cap) (my|the|) {cat} (spending|budget|) (to|at|under|below) {amt} (a month|every month|)
+(raise|lower|bump|cut|increase|reduce) (my|the) {cat} (budget|limit|cap) to {amt}
+(stick|pop|throw|chuck|drop) (another|) {amt} (in|into|towards) (the|my) {goal} (pot|fund|goal|)
+(from now on|always|every time|whenever) {shop} (is|goes under|should be|goes in|counts as) {cat}
+# cancel
+(i|oh i|wait i) (pressed|tapped|hit|opened) (the wrong|this by|it by) (thing|button|mistake|accident)
+(not now|later|another time|some other time|maybe later|leave that|scrap the idea|changed my mind)
+(oops|sorry|ignore me|ignore that|dont mind me) (wrong button|i was talking to someone else|nothing|i didnt mean to|)
+# none
+(he|she|they|{per}) (said|says|told me|thinks|heard|reckons) (the|that|his|her|their) {thing} (was|is|costs|cost) {amt} (can you believe it|imagine|crazy|)
+(my|the|our) (neighbour|boss|friend|cousin|brother|manager) (bought|got|sold|leased) (a|his|her|the) {thing} (for|worth) {amt}
+(flight|bus|train|passengers for flight|passengers) {n} (to|for) {loc} (is boarding|proceed to gate {n}|is delayed|now boarding|departing at {time})
+(would|will) (passenger|passengers|the owner of car number|customer number) {n} (please|) (come|go|proceed|report) to (gate|counter|the desk|reception) {n?}
+(he|and he|and thats|what a) (scores|hits|is out|strikes|wicket|goal|catch|save) (in the {n} minute|for {n}|gone for {n}|on {n}|)
+(is it|isnt it|its) (raining|snowing|hot|cold|dark|late|open|over) (outside|out there|yet|now|today|in {loc})
+(what time|which day|what day|how late) is it (now|there|today|)
+(the|uh|um|so|and|like) (the|uh|um|so|and|i|what) (uh|um|so|i|was|the) (uh|was|what|um|like|) (so|and|the|uh|)
+(i|no i|and i|so i) (told|said to|asked|was telling) (him|her|them|{per}) (the|that|about the|to) (meeting|party|flight|appointment|thing|train) (is|was|) (on the {n}th|at {time}|on {wd}|tomorrow|)
+(and then|then) (he|she|they) (goes|said|was like|went) (no way|what|okay|i dont know|you know|)
+(india|england|the team|chelsea|arsenal|pakistan) (won|lost|beat them|are winning) by {n} (wickets|runs|points|goals|)
+(chapter|page|lesson|exercise|question|verse|channel|level) {n} (please|now|is next|and answer|)
+(shares|gold|oil|bitcoin|the market|the rupee|the index) (closed|opened|fell|rose|is up|is down|traded) (at|by|) {n} (points|percent|dollars|)
+(mix|heat|bake|boil|cook|fry|leave) (it|the {thing}|) (for|at) {n} (minutes|degrees|hours)
+(i|we) (used to|would love to|wish i could|wanted to|almost|nearly) (pay|buy|spend|bought|paid|spent) {amt} (for|on) {thing}
+(your|the) (order|parcel|driver|cab|delivery|package|table) (is|will be|has) (here|arrived|on the way|ready|in {n} minutes|{n} minutes away)
