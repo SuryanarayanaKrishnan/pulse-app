@@ -1,0 +1,4164 @@
+{
+ "cases": [
+  {
+   "id": "b5_sms_inr_001",
+   "source": "sms_inr",
+   "sender": "VM-HDFCBK-S",
+   "text": "Sent Rs.640.00\nFrom HDFC Bank A/C *7316\nTo MALABAR FILTER COFFEE CO\nOn 03/11/26\nRef 630718845521\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808",
+   "received_at": "2026-11-03T03:22:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 64000,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-11-03"
+   }
+  },
+  {
+   "id": "b5_sms_inr_002",
+   "source": "sms_inr",
+   "sender": "AD-HDFCBK-S",
+   "text": "Update! INR 2,42,718.00 deposited in HDFC Bank A/c XX7316 on 04-NOV-26 for TT INWARD REMITTANCE AED 10000 MIHIR ANTHRAPER.Avl bal INR 2,61,340.18. Cheque deposits in A/C are subject to clearing",
+   "received_at": "2026-11-04T07:01:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 24271800,
+    "direction": "credit",
+    "last": "7316",
+    "date": "2026-11-04"
+   }
+  },
+  {
+   "id": "b5_sms_inr_003",
+   "source": "sms_inr",
+   "sender": "JD-HDFCBK-T",
+   "text": "Money Transferred!\nRs.90000.00 from A/c XX7316 to A/c xxxx4408 on 05-11-26 via IMPS. Ref 630911207764\nNot done by you? Call 18002586161",
+   "received_at": "2026-11-05T04:35:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 9000000,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-11-05"
+   }
+  },
+  {
+   "id": "b5_sms_inr_004",
+   "source": "sms_inr",
+   "sender": "VK-HDFCBK-S",
+   "text": "HDFC Bank: Rs.3,218.40 spent on Credit Card xx2095 at DECATHLON SPORTS on 07-11-26. Limit available Rs.270647. Not done by you? Call 18002586161",
+   "received_at": "2026-11-07T12:53:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 321840,
+    "direction": "debit",
+    "last": "2095",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_sms_inr_005",
+   "source": "sms_inr",
+   "sender": "VM-HDFCBK-S",
+   "text": "HDFC Bank Cardmember, Online Payment of Rs.27465 was credited to your card ending 2095 on 12/NOV/2026. Thank you!",
+   "received_at": "2026-11-12T15:40:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2746500,
+    "direction": "credit",
+    "last": "2095",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_sms_inr_006",
+   "source": "sms_inr",
+   "sender": "VD-HDFCBK-S",
+   "text": "PAYMENT ALERT!\nINR 1,770.00 deducted from HDFC Bank A/C No 7316 towards STAR HEALTH AND ALLIED UMRN: HDFC7021604230051187",
+   "received_at": "2026-11-09T04:10:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 177000,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_sms_inr_007",
+   "source": "sms_inr",
+   "sender": "VM-HDFCBK-S",
+   "text": "Withdrawn Rs.4000 From HDFC Bank Card x5510 At +KALOOR JUNCTION KOCHI On 2026-11-14:19:07:33 Bal Rs.57281.06 A/c x7316. Not You? Call 18002586161",
+   "received_at": "2026-11-14T13:38:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 400000,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-11-14"
+   }
+  },
+  {
+   "id": "b5_sms_inr_008",
+   "source": "sms_inr",
+   "sender": "VM-ICICIT-S",
+   "text": "Rs 1,150.00 debited from ICICI Bank Savings Account XX648 on 02-Nov-26 towards SARASWATI BOOK DEPOT via UPI. RRN 630644180927. Dispute? Call 18002662",
+   "received_at": "2026-11-02T12:06:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 115000,
+    "direction": "debit",
+    "last": "648",
+    "date": "2026-11-02"
+   }
+  },
+  {
+   "id": "b5_sms_inr_009",
+   "source": "sms_inr",
+   "sender": "AX-ICICIB-S",
+   "text": "Dear Customer, Acct XX648 is credited with Rs 60000.00 on 06-Nov-26 from MIHIR ANTHRAPER. UPI:631055270318-ICICI Bank.",
+   "received_at": "2026-11-06T05:42:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 6000000,
+    "direction": "credit",
+    "last": "648",
+    "date": "2026-11-06"
+   }
+  },
+  {
+   "id": "b5_sms_inr_010",
+   "source": "sms_inr",
+   "sender": "VM-ICICIT-S",
+   "text": "Dear Customer, Rs 1,86,250.00 has been credited to ICICI Bank A/c XX648 on 30-Nov-26 by NEFT from BLUEKITE ANALYTICS, UTR N334263381. Bal Rs 2,03,911.44.",
+   "received_at": "2026-11-30T13:17:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 18625000,
+    "direction": "credit",
+    "last": "648",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_sms_inr_011",
+   "source": "sms_inr",
+   "sender": "JM-ICICIT-S",
+   "text": "Rs 879.00 spent on ICICI Bank Credit Card XX9003 on 08-Nov-26 at SWIGGY INSTAMART. Avl Lmt: Rs 2,14,305.66. To dispute, call 18002662/SMS BLOCK 9003 to 9215676766",
+   "received_at": "2026-11-08T15:11:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 87900,
+    "direction": "debit",
+    "last": "9003",
+    "date": "2026-11-08"
+   }
+  },
+  {
+   "id": "b5_sms_inr_012",
+   "source": "sms_inr",
+   "sender": "AD-ICICIT-S",
+   "text": "ICICI Bank Credit Card XX9003: Rs 14,902.00 received on 17-NOV-26 via BBPS. Thank you. Revised available limit Rs 2,29,207.66.",
+   "received_at": "2026-11-17T07:32:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1490200,
+    "direction": "credit",
+    "last": "9003",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b5_sms_inr_013",
+   "source": "sms_inr",
+   "sender": "VM-ICICIT-S",
+   "text": "Your account XX648 has been debited with Rs 25,000.00 on 16-Nov-26 towards Standing Instruction for RD XX2219. Avbl Bal Rs 1,02,660.90-ICICI Bank",
+   "received_at": "2026-11-16T00:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2500000,
+    "direction": "debit",
+    "last": "648",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b5_sms_inr_014",
+   "source": "sms_inr",
+   "sender": "VK-ICICIT-S",
+   "text": "Dear Customer, cheque no. 000214 for Rs 38,500.00 drawn on your ICICI Bank Acct XX648 has been cleared on 19-Nov-26 in favour of HARIPAD INTERIORS.",
+   "received_at": "2026-11-19T10:45:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 3850000,
+    "direction": "debit",
+    "last": "648",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b5_sms_inr_015",
+   "source": "sms_inr",
+   "sender": "VM-SBIUPI-S",
+   "text": "Dear Customer, Rs.230.0 paid from A/c X5527 on 04Nov26 to jayanveg@ybl thru BHIM SBI Pay. UPI Ref 630820116745. Not you? Call 18001234 -SBI",
+   "received_at": "2026-11-04T13:28:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 23000,
+    "direction": "debit",
+    "last": "5527",
+    "date": "2026-11-04"
+   }
+  },
+  {
+   "id": "b5_sms_inr_016",
+   "source": "sms_inr",
+   "sender": "BZ-SBIUPI-S",
+   "text": "Dear SBI User, your A/c X5527-credited by Rs.7500 on 08Nov26 transfer from LEKSHMI PILLAI Ref No 631266014583 -SBI",
+   "received_at": "2026-11-08T08:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 750000,
+    "direction": "credit",
+    "last": "5527",
+    "date": "2026-11-08"
+   }
+  },
+  {
+   "id": "b5_sms_inr_017",
+   "source": "sms_inr",
+   "sender": "JD-SBIINB-S",
+   "text": "Dear Customer, your A/c XX5527 is debited INR 1,20,000.00 on 11/11/26 by INB transfer to AJITH CONSTRUCTIONS. Avl Bal INR 34,088.71. Not you? Call 1800111109 -SBI",
+   "received_at": "2026-11-11T07:19:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 12000000,
+    "direction": "debit",
+    "last": "5527",
+    "date": "2026-11-11"
+   }
+  },
+  {
+   "id": "b5_sms_inr_018",
+   "source": "sms_inr",
+   "sender": "AD-CBSSBI-S",
+   "text": "Dear Customer, INR 75,000.00 credited to your A/c No XX5527 on 13/11/2026 through NEFT with UTR HDFCN52026111348820156 by MIHIR ANTHRAPER, INFO: BATCHID:0044 FAMILY MAINTENANCE-SBI",
+   "received_at": "2026-11-13T10:03:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 7500000,
+    "direction": "credit",
+    "last": "5527",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_sms_inr_019",
+   "source": "sms_inr",
+   "sender": "VM-ATMSBI-S",
+   "text": "Rs.6000 withdrawn from A/c X5527 at SBI ATM S1BW000988 VYTTILA on 15Nov26 with Debit Card X7742. Avl Bal Rs.21,904.37. Not you? SMS BLOCK 7742 to 567676 -SBI",
+   "received_at": "2026-11-15T05:12:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 600000,
+    "direction": "debit",
+    "last": "5527",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b5_sms_inr_020",
+   "source": "sms_inr",
+   "sender": "VK-SBICRD-S",
+   "text": "SBI Card: Txn of Rs.2,349.00 at LULU HYPERMARKET on 21/11/26 with card ending 4471 is approved. Avl limit Rs.1,33,420.50. Not you? Call 18601801290",
+   "received_at": "2026-11-21T14:25:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 234900,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_sms_inr_021",
+   "source": "sms_inr",
+   "sender": "AD-SBICRD-S",
+   "text": "SBI Card: Payment of Rs.9,800.00 credited to card ending 4471 on 24/11/26. Thank you for paying through BBPS. Outstanding is now Rs.0.00.",
+   "received_at": "2026-11-24T03:48:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 980000,
+    "direction": "credit",
+    "last": "4471",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_sms_inr_022",
+   "source": "sms_inr",
+   "sender": "VM-SBIINB-S",
+   "text": "Dear Customer, Your A/C ending with 5527 has been debited for INR 9,800.00 on 24-11-26 towards SBI CARD bill payment through YONO. Ref 632877104492. -SBI",
+   "received_at": "2026-11-24T03:46:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 980000,
+    "direction": "debit",
+    "last": "5527",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_sms_inr_023",
+   "source": "sms_inr",
+   "sender": "AX-AXISBK-S",
+   "text": "Rs.512.00 debited from Axis Bank A/c XX0839 on 05-11-26 for UPI to KUTTANAD MEALS (Ref 630941226870). Not you? Call 18001035577",
+   "received_at": "2026-11-05T07:58:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 51200,
+    "direction": "debit",
+    "last": "0839",
+    "date": "2026-11-05"
+   }
+  },
+  {
+   "id": "b5_sms_inr_024",
+   "source": "sms_inr",
+   "sender": "VM-AXISBK-S",
+   "text": "Axis Bank: A/c XX0839 credited with INR 45,000.00 on 10-11-26 at 16:44 through IMPS from MIHIR ANTHRAPER, Kotak Mahindra Bank. RRN 631416508823",
+   "received_at": "2026-11-10T11:15:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 4500000,
+    "direction": "credit",
+    "last": "0839",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_sms_inr_025",
+   "source": "sms_inr",
+   "sender": "AD-AXISBK-S",
+   "text": "Axis Bank Credit Card XX6152: INR 6,499.00 charged at MYNTRA on 18-11-26, 21:13. Limit left INR 181236.2. If not done by you, SMS BLOCK 6152 to 919951860002",
+   "received_at": "2026-11-18T15:44:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 649900,
+    "direction": "debit",
+    "last": "6152",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_sms_inr_026",
+   "source": "sms_inr",
+   "sender": "JD-AXISBK-S",
+   "text": "We have received INR 22,780.00 on 25-11-26 for Axis Bank Card no. XX6152 via BBPS. Avl limit updated: INR 204016.2",
+   "received_at": "2026-11-25T02:37:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2278000,
+    "direction": "credit",
+    "last": "6152",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_sms_inr_027",
+   "source": "sms_inr",
+   "sender": "VM-AXISBK-T",
+   "text": "Refund of INR 1,299.00 from AJIO has been credited to your Axis Bank Credit Card XX6152 on 28-11-26.",
+   "received_at": "2026-11-28T06:03:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 129900,
+    "direction": "credit",
+    "last": "6152",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b5_sms_inr_028",
+   "source": "sms_inr",
+   "sender": "AX-AXISBK-S",
+   "text": "Debit INR 118.00\nAxis Bank A/c XX0839\n01-12-26 02:10:55\nConsolidated Charges for A/c\nCall 18001035577",
+   "received_at": "2026-12-01T02:30:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 11800,
+    "direction": "debit",
+    "last": "0839",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_sms_inr_029",
+   "source": "sms_inr",
+   "sender": "VM-KOTAKB-S",
+   "text": "Rs.1,875.00 debited from Kotak AC XX2764 on 09-11-26 to NADAN PETS & AQUA via UPI (631370081244). Not done by you? Visit kotak.com/fraud - Kotak Bank",
+   "received_at": "2026-11-09T13:52:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 187500,
+    "direction": "debit",
+    "last": "2764",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_sms_inr_030",
+   "source": "sms_inr",
+   "sender": "AD-KOTAKB-S",
+   "text": "RAHUL K MENON has paid you Rs.18000.00 via UPI on 12-11-26. Credited to Kotak Bank AC XX2764. UPI Ref 631609926617.",
+   "received_at": "2026-11-12T02:21:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1800000,
+    "direction": "credit",
+    "last": "2764",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_sms_inr_031",
+   "source": "sms_inr",
+   "sender": "JK-KOTAKB-S",
+   "text": "Your Kotak Bank Ac XX2764 is debited for Rs. 45,000.00 on 10-Nov-26 for IMPS to A/c XX0839, AXIS BANK. IMPS Ref No 631416508823. Bal: Rs. 12,870.15",
+   "received_at": "2026-11-10T11:14:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 4500000,
+    "direction": "debit",
+    "last": "2764",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_sms_inr_032",
+   "source": "sms_inr",
+   "sender": "VM-KOTAKB-S",
+   "text": "Rs. 743.00 credited to Kotak Bank AC X2764 on 19-Dec-26 towards Int.Pd:19-09-2026 to 18-12-2026. Bal:15,021.88",
+   "received_at": "2026-12-18T23:42:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 74300,
+    "direction": "credit",
+    "last": "2764",
+    "date": "2026-12-19"
+   }
+  },
+  {
+   "id": "b5_sms_inr_033",
+   "source": "sms_inr",
+   "sender": "AX-KOTAKB-S",
+   "text": "Reversal: Rs.950.00 has been returned to Kotak AC XX2764 on 21-11-26 as UPI txn 632377105518 to thalassery.biryani@ybl did not go through.",
+   "received_at": "2026-11-20T21:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 95000,
+    "direction": "credit",
+    "last": "2764",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_sms_inr_034",
+   "source": "sms_inr",
+   "sender": "BZ-IDFCFB-S",
+   "text": "IDFC FIRST Bank: INR 2,150.00 debited from A/C XX9481 on 06-NOV-26 towards UPI payment to AARON DENTAL. Bal INR 88,412.50. Dispute? Call 180010888",
+   "received_at": "2026-11-06T12:19:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 215000,
+    "direction": "debit",
+    "last": "9481",
+    "date": "2026-11-06"
+   }
+  },
+  {
+   "id": "b5_sms_inr_035",
+   "source": "sms_inr",
+   "sender": "VM-IDFCFB-S",
+   "text": "Your A/C XXXXXXX9481 is credited by INR 2,00,000.00 on 20/11/26 09:58 from MIHIR ANTHRAPER for RTGS. New bal: INR 2,86,262.50. Team IDFC FIRST Bank",
+   "received_at": "2026-11-20T04:29:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 20000000,
+    "direction": "credit",
+    "last": "9481",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_sms_inr_036",
+   "source": "sms_inr",
+   "sender": "AX-IDFCFB-S",
+   "text": "Hi MIHIR, monthly interest of Rs. 412.00 was credited to your IDFC FIRST Bank A/c XX9481 on 30/11/2026.",
+   "received_at": "2026-11-30T18:11:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 41200,
+    "direction": "credit",
+    "last": "9481",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_sms_inr_037",
+   "source": "sms_inr",
+   "sender": "VM-FEDBNK-S",
+   "text": "Rs 860.00 debited via UPI on 07-11-2026 08:19:44 to VPA ernakulamdairy@fbl.Ref No 631155420019.Small txns?Use UPI Lite!-Federal Bank A/c XX1370",
+   "received_at": "2026-11-07T02:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 86000,
+    "direction": "debit",
+    "last": "1370",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_sms_inr_038",
+   "source": "sms_inr",
+   "sender": "AD-FEDBNK-S",
+   "text": "MIHIR, you've received INR 1,45,630.00 in your Account XXXXXXXX1370. Woohoo! It was sent by SILVERDUNE EXCHANGE LLC on November 18, 2026. - Federal Bank",
+   "received_at": "2026-11-18T09:34:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 14563000,
+    "direction": "credit",
+    "last": "1370",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_sms_inr_039",
+   "source": "sms_inr",
+   "sender": "JD-FEDBNK-S",
+   "text": "Hi, your e-mandate towards NETFLIX COM for Rs 649.00 is successful. The amount was debited from your Federal Bank Debit Card XX3140 linked to A/c XX1370 on 22-11-2026.",
+   "received_at": "2026-11-22T05:00:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 64900,
+    "direction": "debit",
+    "last": "1370",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b5_sms_inr_040",
+   "source": "sms_inr",
+   "sender": "VM-INDUSB-S",
+   "text": "A/C *XX6628 debited by Rs 3400.00 towards parkavenuesalon@ybl. RRN:631912773405. Bal:41180.77. Not you? Call 18602677777 - IndusInd Bank",
+   "received_at": "2026-11-15T06:45:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 340000,
+    "direction": "debit",
+    "last": "6628",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b5_sms_inr_041",
+   "source": "sms_inr",
+   "sender": "AD-INDUSB-S",
+   "text": "INR 50,000.00 credited to your A/c XXX6628 on 23-11-26 towards NEFT IN-CITIN26653302178-PRAKRITI DESIGNS. Avl BAL INR 91,180.77 - IndusInd Bank",
+   "received_at": "2026-11-23T08:07:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 5000000,
+    "direction": "credit",
+    "last": "6628",
+    "date": "2026-11-23"
+   }
+  },
+  {
+   "id": "b5_sms_inr_042",
+   "source": "sms_inr",
+   "sender": "VM-PNBSMS-S",
+   "text": "PNB: INR 5,000.00 paid from A/c XX3095 on 12-11-26 to SHAFEEQ RAHMAN by UPI, Ref 631688015272. Bal INR 16,240.09. To block UPI SMS to 9264092640",
+   "received_at": "2026-11-12T06:07:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 500000,
+    "direction": "debit",
+    "last": "3095",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_sms_inr_043",
+   "source": "sms_inr",
+   "sender": "BP-PNBSMS-S",
+   "text": "Your PNB A/c XX3095 is credited INR 32,000.00 on 26-11-26 by NEFT from ANTHRAPER M (UTIB). Bal INR 48,240.09. Download PNB ONE-PNB",
+   "received_at": "2026-11-26T06:39:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 3200000,
+    "direction": "credit",
+    "last": "3095",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b5_sms_inr_044",
+   "source": "sms_inr",
+   "sender": "VM-BOBSMS-S",
+   "text": "Rs.1999.00 Dr. from A/C XXXXXX8243 and Cr. to jiofiber.rcp@axisbank. Ref:632140916658. AvlBal:Rs9320.44(2026:11:17 20:15:03). Not you? Call 18005700-BOB",
+   "received_at": "2026-11-17T14:46:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 199900,
+    "direction": "debit",
+    "last": "8243",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b5_sms_inr_045",
+   "source": "sms_inr",
+   "sender": "AD-BOBTXN-S",
+   "text": "Dear Customer, your A/c XX8243 is credited with INR 20,000.00 on 28-11-2026 by NEFT from MIHIR ANTHRAPER (ICIC). Clear Bal INR 29,320.44 -Bank of Baroda",
+   "received_at": "2026-11-28T08:33:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2000000,
+    "direction": "credit",
+    "last": "8243",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b5_sms_inr_046",
+   "source": "sms_inr",
+   "sender": "VM-CANBNK-S",
+   "text": "Canara Bank: INR 10,000.00 withdrawn from A/C XXX716 at ATM CB01872 on 09/11/2026 12:43. Avail.bal INR 27,615.00. Not you? Call 18001030",
+   "received_at": "2026-11-09T07:14:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1000000,
+    "direction": "debit",
+    "last": "716",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_sms_inr_047",
+   "source": "sms_inr",
+   "sender": "AD-CANBNK-S",
+   "text": "Your a/c XX5716 has been debited with Rs.400.00 on 13-11-26 for UPI payment to METTUPALAYAM TEA. RRN 631722904181 -Canara Bank",
+   "received_at": "2026-11-13T03:37:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 40000,
+    "direction": "debit",
+    "last": "5716",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_sms_inr_048",
+   "source": "sms_inr",
+   "sender": "VM-YESBNK-S",
+   "text": "INR 7,250.00 debited from YES BANK Ac X0492 on 14NOV26 for NEFT to TRICHUR ELECTRICALS. UTR YESBN12026111400381. Bal INR 63,004.10. Not you? Call 18001200",
+   "received_at": "2026-11-14T09:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 725000,
+    "direction": "debit",
+    "last": "0492",
+    "date": "2026-11-14"
+   }
+  },
+  {
+   "id": "b5_sms_inr_049",
+   "source": "sms_inr",
+   "sender": "VK-UNIONB-S",
+   "text": "Union Bank: Rs.320.00 debited from SB A/c XX7750 on 16-11-2026 towards UPI/632017845590/HOTEL ARYABHAVAN. Bal Rs.11,870.35",
+   "received_at": "2026-11-16T02:13:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 32000,
+    "direction": "debit",
+    "last": "7750",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b5_sms_inr_050",
+   "source": "sms_inr",
+   "sender": "AD-UNIONB-S",
+   "text": "A/c *7750 Credited for Rs:8,000.00 on 20-11-2026 by CLEARING CHQ 118820. Avl Bal Rs:19870.35. Never Share OTP/PIN/CVV-Union Bank of India",
+   "received_at": "2026-11-20T11:41:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 800000,
+    "direction": "credit",
+    "last": "7750",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_sms_inr_051",
+   "source": "sms_inr",
+   "sender": "VM-AUBANK-S",
+   "text": "Debited INR 15,000.00 from A/c X3961 on 21-NOV-2026 (Ref:IMPS/P2A/632533160772/SBIN/MIHIR). Bal: INR 74,390.66. Not you? Call 180012001200 -AU Bank",
+   "received_at": "2026-11-21T04:57:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1500000,
+    "direction": "debit",
+    "last": "3961",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_sms_inr_052",
+   "source": "sms_inr",
+   "sender": "VM-RBLCRD-S",
+   "text": "INR 1,540.00 spent at PVR INOX LTD on RBL Bank credit card (8834) on 22-11-2026. Avl Limit- INR 88,460.00. Not you? Call 02262327777",
+   "received_at": "2026-11-22T12:33:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 154000,
+    "direction": "debit",
+    "last": "8834",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b5_sms_inr_053",
+   "source": "sms_inr",
+   "sender": "AD-RBLCRD-S",
+   "text": "Dear Cardholder, we have received Rs.6,215 on 02-12-2026 for your RBL Bank Credit Card ending 8834. Thank you.",
+   "received_at": "2026-12-02T09:18:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 621500,
+    "direction": "credit",
+    "last": "8834",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b5_sms_inr_054",
+   "source": "sms_inr",
+   "sender": "VM-IDBIBK-S",
+   "text": "IDBI Bank Acct XX11207 debited for Rs 2,600.00 on 24-Nov-26; ASTER PHARMACY credited. UPI:632840091533. If not done by you, call 18002094324",
+   "received_at": "2026-11-24T14:36:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 260000,
+    "direction": "debit",
+    "last": "1207",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_sms_inr_055",
+   "source": "sms_inr",
+   "sender": "AD-SIBSMS-S",
+   "text": "UPI Debit:Rs.750.00, A/c X4685, 25-11-26 13:51:29 RRN:632918220647, Bal:Rs.33,102.20. Not you? Call 18004251809-South Indian Bank",
+   "received_at": "2026-11-25T08:22:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 75000,
+    "direction": "debit",
+    "last": "4685",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_sms_inr_056",
+   "source": "sms_inr",
+   "sender": "JD-INDBNK-S",
+   "text": "A/c *9032 credited Rs. 4500.00 on 27-11-26 by Sreekala Nambiar. UPI:633170448825. -Indian Bank",
+   "received_at": "2026-11-27T11:03:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 450000,
+    "direction": "credit",
+    "last": "9032",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b5_sms_inr_057",
+   "source": "sms_inr",
+   "sender": "VM-BOIIND-S",
+   "text": "BOI UPI: Your A/c XX2218 is debited with Rs.3,300.00 on 29-11-2026 favouring THRISSUR AGRO. RRN 633320619940. To report call 18001031906",
+   "received_at": "2026-11-29T04:09:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 330000,
+    "direction": "debit",
+    "last": "2218",
+    "date": "2026-11-29"
+   }
+  },
+  {
+   "id": "b5_sms_inr_058",
+   "source": "sms_inr",
+   "sender": "VM-KBLBNK-S",
+   "text": "Your Account x6573 has been DEBITED for Rs.17,700.00 on 01/12/2026-ACH/LICOFINDIA. Balance is Rs.8,144.02 -Karnataka Bank",
+   "received_at": "2026-12-01T05:25:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1770000,
+    "direction": "debit",
+    "last": "6573",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_sms_inr_059",
+   "source": "sms_inr",
+   "sender": "AX-HSBCIN-S",
+   "text": "HSBC: Thank you for using HSBC Debit Card XXXXX60XX for INR 2,430.00 at INDIAN OIL ALUVA on 02DEC26. Your a/c XXX4920 available balance is INR 65,518.30.",
+   "received_at": "2026-12-02T03:01:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 243000,
+    "direction": "debit",
+    "last": "4920",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b5_sms_inr_060",
+   "source": "sms_inr",
+   "sender": "VM-SCBANK-S",
+   "text": "Dear Client, a NEFT credit of INR 1,21,360.00 has been received in your account 45xxxxx6209 on 03/12/2026 from SCB DUBAI MIHIR ANTHRAPER. - StanChart",
+   "received_at": "2026-12-03T07:56:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 12136000,
+    "direction": "credit",
+    "last": "6209",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b5_sms_inr_061",
+   "source": "sms_inr",
+   "sender": "VM-HDFCBK-S",
+   "text": "771204 is the OTP to pay CROMA Rs 3,499.00 with HDFC Bank Credit Card xx2095. Expires at 18:40. Not you? Call 18002586161. Never share OTP",
+   "received_at": "2026-11-07T13:02:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_062",
+   "source": "sms_inr",
+   "sender": "AD-HDFCBK-S",
+   "text": "Your HDFC Bank Credit Card xx2095 statement is ready. Total due Rs.27,465.00, Min due Rs.1,380.00, due date 14-11-2026. View on hdfcbk.io",
+   "received_at": "2026-10-26T05:50:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_063",
+   "source": "sms_inr",
+   "sender": "VM-ICICIT-S",
+   "text": "Reminder: Rs 14,902.00 is due on ICICI Bank Credit Card XX9003 by 20-Nov-26. Min amt due Rs 750.00. Ignore if already paid.",
+   "received_at": "2026-11-16T04:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_064",
+   "source": "sms_inr",
+   "sender": "VK-ICICIT-S",
+   "text": "Dear Customer, payee MIHIR ANTHRAPER with A/c XX5527 (SBI) has been added to your ICICI Bank iMobile. You can transfer up to Rs 50,000 in the first 24 hours. Not you? Call 18002662",
+   "received_at": "2026-11-05T15:44:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_065",
+   "source": "sms_inr",
+   "sender": "VM-SBIUPI-S",
+   "text": "Dear UPI User, COCHIN GAS AGENCY has requested Rs 1106.00 from you through UPI. The amount will be debited from A/c X5527 only if you approve. -SBI",
+   "received_at": "2026-11-10T02:45:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_066",
+   "source": "sms_inr",
+   "sender": "AD-CBSSBI-S",
+   "text": "Dear Customer, your A/c XX5527 balance as on 14/11/26 is Rs 27,904.37. Combined limit Rs 27,904.37. -SBI",
+   "received_at": "2026-11-14T03:32:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_067",
+   "source": "sms_inr",
+   "sender": "JD-AXISBK-S",
+   "text": "Transaction of INR 8,200.00 on Axis Bank Card XX6152 at CLEARTRIP was declined on 19-11-26 as incorrect CVV was entered.",
+   "received_at": "2026-11-19T16:36:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_068",
+   "source": "sms_inr",
+   "sender": "AX-AXISBK-S",
+   "text": "Your limit on Axis Bank Credit Card XX6152 can go up to INR 3,20,000. Accept in the app before 30-11-26. T&C apply",
+   "received_at": "2026-11-11T07:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_069",
+   "source": "sms_inr",
+   "sender": "VM-KOTAKB-S",
+   "text": "Your UPI payment of Rs.950.00 from Kotak Bank AC X2764 to thalassery.biryani@ybl has failed. If debited, the amount will be reversed in 3 working days. UPI Ref 632377105518",
+   "received_at": "2026-11-19T08:16:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_070",
+   "source": "sms_inr",
+   "sender": "BZ-IDFCFB-S",
+   "text": "Rs. 5,000.00 will be debited from your IDFC FIRST Bank A/C XX9481 on 05/12/26 towards SIP for PPFAS MUTUAL FUND. Please maintain sufficient balance.",
+   "received_at": "2026-12-03T04:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_071",
+   "source": "sms_inr",
+   "sender": "VM-FEDBNK-S",
+   "text": "Dear Customer, KYC of your Federal Bank account XX1370 is due for periodic updation. Submit documents at the branch or through FedMobile by 31-12-2026.",
+   "received_at": "2026-11-23T11:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_072",
+   "source": "sms_inr",
+   "sender": "VM-PNBSMS-S",
+   "text": "Dear Customer, 408826 is OTP for beneficiary registration in PNB ONE. Do not share with anyone. -PNB",
+   "received_at": "2026-11-26T06:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_073",
+   "source": "sms_inr",
+   "sender": "AD-BOBSMS-S",
+   "text": "Dear Customer, your mandate for Rs.2,100.00 to BAJAJ FINANCE from A/c XX8243 was returned unpaid on 05-11-2026 due to insufficient balance. -Bank of Baroda",
+   "received_at": "2026-11-05T13:14:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_074",
+   "source": "sms_inr",
+   "sender": "AD-CANBNK-S",
+   "text": "Festive offer! Personal loan up to Rs.5,00,000 at 10.25% on your Canara Bank A/c XX5716. Apply on ai1 app.",
+   "received_at": "2026-11-06T06:42:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_075",
+   "source": "sms_inr",
+   "sender": "VM-YESBNK-S",
+   "text": "Your YES BANK Debit Card ending 7719 is enabled for international usage with a limit of INR 1,00,000 per day. Not you? Call 18001200",
+   "received_at": "2026-12-01T09:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_076",
+   "source": "sms_inr",
+   "sender": "VM-AUBANK-S",
+   "text": "Your AU Bank FD X8820 of INR 1,00,000.00 matures on 15-DEC-2026. To change maturity instructions visit AU 0101.",
+   "received_at": "2026-12-08T04:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_077",
+   "source": "sms_inr",
+   "sender": "VM-RBLCRD-S",
+   "text": "Convert your RBL Bank Credit Card spend of Rs.6,215 into 6 EMIs of Rs.1,084. Reply EMI 8834 to 5607011.",
+   "received_at": "2026-11-24T11:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_078",
+   "source": "sms_inr",
+   "sender": "AD-HDFCBK-S",
+   "text": "Alert! Your UPI-AutoPay mandate for SPOTIFY INDIA of Rs.119.00 from A/c XX7316 is scheduled for 18/12/26. Manage on your UPI app",
+   "received_at": "2026-12-16T02:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_079",
+   "source": "sms_inr",
+   "sender": "VK-UNIONB-S",
+   "text": "Dear Customer, positive pay details for cheque 118834 of Rs 60,000.00 on A/c *7750 are registered successfully. -Union Bank of India",
+   "received_at": "2026-12-04T08:39:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_inr_080",
+   "source": "sms_inr",
+   "sender": "AD-SBICRD-S",
+   "text": "E-statement of SBI Credit Card ending 4471 dated 05/12/2026 has been mailed. Total Amt Due Rs 5,114.00; Min Amt Due Rs 256.00; Payable by 25/12/2026.",
+   "received_at": "2026-12-06T02:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_001",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.net",
+   "subject": "View: Account update for your HDFC Bank A/c",
+   "text": "Dear Customer,\n\nRs. INR 2,42,718.00 is successfully credited to your account ending in 7316 by way of inward remittance on 04-11-26.\n\nRemitter: MIHIR ANTHRAPER\nRemittance reference: FIR26110400318\n\nIf you have any concerns, please write to us from your registered email ID.\n\nWarm Regards,\nHDFC Bank",
+   "received_at": "2026-11-04T07:10:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 24271800,
+    "direction": "credit",
+    "last": "7316",
+    "date": "2026-11-04"
+   }
+  },
+  {
+   "id": "b5_mail_inr_002",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.bank.in",
+   "subject": "Alert : Update on your HDFC Bank Credit Card",
+   "text": "Dear Customer,\n\nThank you for using HDFC Bank Card XX2095 for Rs. 3218.40 at DECATHLON SPORTS on 07-11-2026 18:22:41.\n\nAuthorization code:- 071884\nAfter the above transaction, the available balance on your card is Rs. 270647.35 and the total outstanding is Rs. 29352.65.\n\nIf this was not done by you, call PhoneBanking on 1800 1600.",
+   "received_at": "2026-11-07T12:55:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 321840,
+    "direction": "debit",
+    "last": "2095",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_mail_inr_003",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.net",
+   "subject": "Your IMPS transfer from HDFC Bank account",
+   "text": "Dear Mihir Anthraper,\n\nYour funds transfer request has been carried out.\n\nFrom Account : XXXXXXXXXX7316\nTo Account : XXXXXXXXXX4408\nBeneficiary : MIHIR ANTHRAPER\nAmount (Rs.) : 90,000.00\nMode : IMPS\nReference No. : 630911207764\nDate : 05/11/2026 10:05\n\nThis is a system generated mail, please do not reply.",
+   "received_at": "2026-11-05T04:36:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 9000000,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-11-05"
+   }
+  },
+  {
+   "id": "b5_mail_inr_004",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.bank.in",
+   "subject": "❗  You have done a UPI txn. Check details!",
+   "text": "Dear Customer,\n\nRs.285.00 is debited from your account ending 7316 towards VPA teasutra.kochi@icici (TEA SUTRA) on 13-11-26.\n\nUPI transaction reference no.: 631744820916\n\nDid not authorise this? Report immediately to 18002586161 or SMS BLOCK UPI to 7308080808.\n\nHDFC Bank",
+   "received_at": "2026-11-13T15:48:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 28500,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_mail_inr_005",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.net",
+   "subject": "Payment received on your HDFC Bank Credit Card",
+   "text": "Dear Card Member,\n\nWe confirm receipt of Rs. 27,465.00 towards your HDFC Bank Credit Card ending 2095 on 12 Nov, 2026.\n\nThe payment has been adjusted against your outstanding dues. Revised available limit: Rs. 2,98,112.35",
+   "received_at": "2026-11-12T15:42:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2746500,
+    "direction": "credit",
+    "last": "2095",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_mail_inr_006",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.bank.in",
+   "subject": "Rs. 1,770.00 deducted via E-mandate",
+   "text": "Dear Customer,\n\nYour NACH mandate was processed today.\n\nAccount debited: XX7316\nAmount: Rs. 1,770.00\nPaid to: STAR HEALTH AND ALLIED\nDate: 09-NOV-2026\nUMRN: HDFC7021604230051187\n\nRegards,\nTeam HDFC Bank",
+   "received_at": "2026-11-09T04:15:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 177000,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_mail_inr_007",
+   "source": "mail_inr",
+   "sender": "credit_cards@icicibank.com",
+   "subject": "Transaction alert for your ICICI Bank Credit Card",
+   "text": "Dear Customer,\n\nYour ICICI Bank Credit Card XX9003 has been used for a transaction of INR 879.00 on Nov 08, 2026 at 08:41:12. Info: SWIGGY INSTAMART.\n\nThe Available Credit Limit on your card is INR 2,14,305.66 and Total Credit Limit is INR 2,50,000.00. The above limits are a total of the limits of all the Credit Cards issued to the primary card holder, including any supplementary cards.\n\nSincerely,\nICICI Bank",
+   "received_at": "2026-11-08T15:12:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 87900,
+    "direction": "debit",
+    "last": "9003",
+    "date": "2026-11-08"
+   }
+  },
+  {
+   "id": "b5_mail_inr_008",
+   "source": "mail_inr",
+   "sender": "credit_cards@icicibank.com",
+   "subject": "Payment received on your ICICI Bank Credit Card",
+   "text": "Dear Customer,\n\nWe have received payment of INR 14,902.00 on your ICICI Bank Credit Card account 4315 XXXX XXXX 9003 on 17-Nov-2026.\n\nDo pay your dues before the due date every month to enjoy uninterrupted services.\n\nSincerely,\nTeam ICICI Bank",
+   "received_at": "2026-11-17T07:35:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1490200,
+    "direction": "credit",
+    "last": "9003",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b5_mail_inr_009",
+   "source": "mail_inr",
+   "sender": "customernotification@icicibank.com",
+   "subject": "ICICI Bank: NEFT credit in your account",
+   "text": "Dear Customer,\n\nYour ICICI Bank Account XX648 has been credited with INR 1,86,250.00 on 30-Nov-26.\nInfo: NEFT-N334263381-BLUEKITE ANALYTICS PVT LTD-SALARY NOV\n\nThe Available Balance in your Account is INR 2,03,911.44.\n\nNever share your OTP, URN, CVV or passwords with anyone.",
+   "received_at": "2026-11-30T13:20:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 18625000,
+    "direction": "credit",
+    "last": "648",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_mail_inr_010",
+   "source": "mail_inr",
+   "sender": "customernotification@icicibank.com",
+   "subject": "Transaction status: fund transfer to HDFC Credit Card",
+   "text": "Dear Mr. Anthraper,\n\nYou have made an online IMPS payment of Rs. 27,465.00 towards HDFC Bank Credit Card XX2095 on Nov 12, 2026 at 08:57 p.m. from your ICICI Bank Savings Account XXXXXXXX1648. The Transaction ID is 631620554187.\n\nPlease log in to your account to view the details.",
+   "received_at": "2026-11-12T15:28:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2746500,
+    "direction": "debit",
+    "last": "1648",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_mail_inr_011",
+   "source": "mail_inr",
+   "sender": "alert@icicibank.com",
+   "subject": "Cash withdrawal alert",
+   "text": "Dear Customer,\n\nINR 10,000.00 was withdrawn using your ICICI Bank Debit Card XX5529 linked to Account XX648 on 22-Nov-26 at 19:18 from ATM ICICI PANAMPILLY NAGAR.\n\nIf you did not do this transaction, call 1800 2662 now.",
+   "received_at": "2026-11-22T13:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1000000,
+    "direction": "debit",
+    "last": "648",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b5_mail_inr_012",
+   "source": "mail_inr",
+   "sender": "credit_cards@icicibank.com",
+   "subject": "Refund processed on your Credit Card",
+   "text": "Dear Customer,\n\nA refund of INR 2,199.00 from FIRSTCRY.COM has been credited to your ICICI Bank Credit Card XX9003 on 15-Nov-2026. It will show in your next statement.",
+   "received_at": "2026-11-15T06:00:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 219900,
+    "direction": "credit",
+    "last": "9003",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b5_mail_inr_013",
+   "source": "mail_inr",
+   "sender": "cbssbi.info@alerts.sbi.bank.in",
+   "subject": "CREDIT TRANSACTION ALERT",
+   "text": "Dear Customer,\n\nGreetings from SBI!\n\nYour A/C XXXXX885527 has a credit by NEFT of Rs 75,000.00 on 13/11/26 by HDFC BANK, MIHIR ANTHRAPER. UTR HDFCN52026111348820156.\nAvl Bal Rs 1,02,904.37\n\n- State Bank of India",
+   "received_at": "2026-11-13T10:05:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 7500000,
+    "direction": "credit",
+    "last": "5527",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_mail_inr_014",
+   "source": "mail_inr",
+   "sender": "donotreply.sbiatm@alerts.sbi.bank.in",
+   "subject": "ATM transaction",
+   "text": "Dear Customer,\n\nThank you for using your SBI Debit Card 4591XXXXXXXX7742 for a transaction of the below details.\n\nDate and Time : Nov 15, 2026, 10:41\nTransaction Number : 5531\nTerminal ID : S1BW000988\nTransaction Location : SBI VYTTILA\nAmount (INR) : 6,000.00\nAccount Number : XXXXXXX5527\n\nIn case you have not done this transaction, call 1800 1234.",
+   "received_at": "2026-11-15T05:15:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 600000,
+    "direction": "debit",
+    "last": "5527",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b5_mail_inr_015",
+   "source": "mail_inr",
+   "sender": "cbssbi.info@alerts.sbi.bank.in",
+   "subject": "YONO SBI: IMPS transfer successful",
+   "text": "Dear MIHIR ANTHRAPER,\n\nYour IMPS transaction is successful.\n\nTransaction amount : INR 12,500.00\nDebit account : XXXXXXX5527\nBeneficiary : GEORGE KURIAN\nBeneficiary account : XXXXXX3816 (FDRL)\nIMPS reference : 632309418877\nTransaction date : 19-Nov-2026",
+   "received_at": "2026-11-19T03:42:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1250000,
+    "direction": "debit",
+    "last": "5527",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b5_mail_inr_016",
+   "source": "mail_inr",
+   "sender": "onlinesbicard@sbicard.com",
+   "subject": "Transaction Alert from SBI Card",
+   "text": "Dear Cardholder,\n\nThis is to inform you that, Rs.2,349.00 spent on your SBI Credit Card ending 4471 at LULU HYPERMARKET on 21/11/26. Trxn. not done by you? Report at https://sbicard.com/Dispute\n\nYours sincerely,\nSBI Card",
+   "received_at": "2026-11-21T14:27:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 234900,
+    "direction": "debit",
+    "last": "4471",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_mail_inr_017",
+   "source": "mail_inr",
+   "sender": "onlinesbicard@sbicard.com",
+   "subject": "We have received your SBI Card payment",
+   "text": "Dear MIHIR ANTHRAPER,\n\nThank you for your payment.\n\nCard Number: XXXX XXXX XXXX 4471\nAmount Paid: Rs. 9,800.00\nPayment Date: 24 Nov 2026\nMode: YONO SBI",
+   "received_at": "2026-11-24T03:52:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 980000,
+    "direction": "credit",
+    "last": "4471",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_mail_inr_018",
+   "source": "mail_inr",
+   "sender": "alerts@sbi.co.in",
+   "subject": "SBI RTGS/NEFT: inward credit return",
+   "text": "Dear Customer,\n\nNEFT of Rs. 18,300.00 sent from your A/c XXXXXXX5527 could not be credited to the beneficiary (account closed). The amount has been returned and credited to your account on 08/12/2026.\n\nUTR: SBIN526342117705",
+   "received_at": "2026-12-08T07:42:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1830000,
+    "direction": "credit",
+    "last": "5527",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b5_mail_inr_019",
+   "source": "mail_inr",
+   "sender": "alerts@axis.bank.in",
+   "subject": "INR 45000.00 credited to A/c no. XX0839",
+   "text": "10-11-2026\n\nDear Mihir Anthraper,\n\nINR 45000.00 has been credited to A/c no. XX0839 on 10-11-26 at 16:44:52 IST.\n\nInfo - IMPS/P2A/631416508823/MIHIR ANTHRAPER/KKBK.\n\nTo check your balance, open the Axis Mobile app.",
+   "received_at": "2026-11-10T11:17:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 4500000,
+    "direction": "credit",
+    "last": "0839",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_mail_inr_020",
+   "source": "mail_inr",
+   "sender": "alerts@axisbank.com",
+   "subject": "Notification from Axis Bank: debit in your account",
+   "text": "Dear Customer,\n\nYour A/c no. XX0839 has been debited with INR 30,000.00 on 04-12-2026 at 11:14:20 IST by NEFT/AXISCN0998120344/MIHIR ANTHRAPER/IDFC FIRST BANK.\n\nIn case this transaction has not been initiated by you, please call 1800 103 5577.\n\nWarm regards,\nAxis Bank Ltd.",
+   "received_at": "2026-12-04T05:45:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 3000000,
+    "direction": "debit",
+    "last": "0839",
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "id": "b5_mail_inr_021",
+   "source": "mail_inr",
+   "sender": "alerts@axis.bank.in",
+   "subject": "Transaction alert on Axis Bank Credit Card no. XX6152",
+   "text": "Dear Mihir Anthraper,\n\nHere's the summary of your transaction:\n\nTransaction Amount:\nINR 6499\n\nMerchant Name:\nMYNTRA DESI\n\nAxis Bank Credit Card No.\nXX6152\n\nDate & Time:\n18-11-2026, 21:13:40 IST\n\nAvailable Limit*:\nINR 181236.2\n\nTotal Credit Limit*:\nINR 220000",
+   "received_at": "2026-11-18T15:45:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 649900,
+    "direction": "debit",
+    "last": "6152",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_mail_inr_022",
+   "source": "mail_inr",
+   "sender": "alerts@axisbank.com",
+   "subject": "Payment received for your Axis Bank Credit Card",
+   "text": "Dear Mihir Anthraper,\n\nYour payment is in! INR 22,780.00 was credited to Axis Bank Credit Card ending 6152 on 25-11-2026 through BBPS.\n\nUse the card as usual while the limit refreshes.",
+   "received_at": "2026-11-25T02:40:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2278000,
+    "direction": "credit",
+    "last": "6152",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_mail_inr_023",
+   "source": "mail_inr",
+   "sender": "BankAlerts@kotak.com",
+   "subject": "IMPS transfer from your Kotak Bank account",
+   "text": "Dear Mr. Mihir Anthraper,\n\nWe wish to inform you that your account xx2764 is debited for Rs. 45,000.00 on 10-Nov-2026 towards IMPS.\n\nPlease find the details as below:\nBeneficiary Name: MIHIR ANTHRAPER\nBeneficiary Account No: XX0839\nBeneficiary IFSC: UTIB0000081\nIMPS Reference No: 631416508823\nRemarks: monthly",
+   "received_at": "2026-11-10T11:16:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 4500000,
+    "direction": "debit",
+    "last": "2764",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_mail_inr_024",
+   "source": "mail_inr",
+   "sender": "noreply@kotak.bank.in",
+   "subject": "You have received money in your Kotak account",
+   "text": "Dear Customer,\n\nRs. 18,000.00 has been credited to your Kotak Mahindra Bank account XX2764 on 12-Nov-2026 via UPI.\n\nSender: RAHUL K MENON\nSender VPA: rahulkmenon77@okhdfcbank\nUPI Ref: 631609926617",
+   "received_at": "2026-11-12T02:25:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1800000,
+    "direction": "credit",
+    "last": "2764",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_mail_inr_025",
+   "source": "mail_inr",
+   "sender": "noreply@kotak.bank.in",
+   "subject": "Your term deposit has been booked",
+   "text": "Hi Mihir,\n\nA fixed deposit has been created and Rs. 1,00,000.00 has been debited from your savings account XX2764 on 02-Dec-2026.\n\nFD tenure: 390 days\nInterest rate: 6.60% p.a.\nFD number: ends with 0715",
+   "received_at": "2026-12-02T05:03:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 10000000,
+    "direction": "debit",
+    "last": "2764",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b5_mail_inr_026",
+   "source": "mail_inr",
+   "sender": "noreply@idfcfirstbank.com",
+   "subject": "Debit Alert: Your IDFC FIRST Bank Account",
+   "text": "Dear Mr. Anthraper,\n\nGreetings from IDFC FIRST Bank.\n\nYour A/C XXXXXXX9481 has been debited by INR 2,150.00 on 06/11/2026 17:48. New balance is INR 88,412.50CR.\nTransaction: UPI/MOB/631075503182/AARON DENTAL",
+   "received_at": "2026-11-06T12:21:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 215000,
+    "direction": "debit",
+    "last": "9481",
+    "date": "2026-11-06"
+   }
+  },
+  {
+   "id": "b5_mail_inr_027",
+   "source": "mail_inr",
+   "sender": "noreply@idfcfirstbank.com",
+   "subject": "Credit in your IDFC FIRST Bank account",
+   "text": "Dear Customer,\n\nINR 30,000.00 is now in your account.\n\nAccount number: XXXXXXX9481\nReceived from: MIHIR ANTHRAPER\nMode: NEFT\nUTR: AXISCN0998120344\nReceived on: 04-Dec-2026 13:16\n\nAlways You First.",
+   "received_at": "2026-12-04T07:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 3000000,
+    "direction": "credit",
+    "last": "9481",
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "id": "b5_mail_inr_028",
+   "source": "mail_inr",
+   "sender": "alerts@federalbank.co.in",
+   "subject": "Inward remittance credited",
+   "text": "Dear Mihir,\n\nGood news! Your remittance has reached you.\n\nCredited to : A/c XXXXXXXXXX1370 (NRE Savings)\nAmount : Rs. 1,45,630.00\nSent through : SILVERDUNE EXCHANGE LLC, UAE\nCredited on : 18-11-2026\nPurpose : Family maintenance / savings\n\nFederal Bank, Your Perfect Banking Partner",
+   "received_at": "2026-11-18T09:40:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 14563000,
+    "direction": "credit",
+    "last": "1370",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_mail_inr_029",
+   "source": "mail_inr",
+   "sender": "alerts@federalbank.co.in",
+   "subject": "Fund transfer confirmation - FedMobile",
+   "text": "Dear Customer,\n\nYou have successfully transferred Rs. 40,000.00 from your account ending 1370 to your own Federal Bank account ending 8806 on 20-11-2026 at 08:13 AM.\n\nRef: FBLT632408812260",
+   "received_at": "2026-11-20T02:44:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 4000000,
+    "direction": "debit",
+    "last": "1370",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_mail_inr_030",
+   "source": "mail_inr",
+   "sender": "transactionalert@indusind.com",
+   "subject": "IndusInd Bank - Account Transaction Alert",
+   "text": "Dear Customer,\n\nThe transaction on your Account No. 15XXXXXX6628 has been completed.\n\nTransaction type: Credit\nAmount: INR 50,000.00\nDate: 23/11/2026\nDescription: N/CITIN26653302178/PRAKRITI DESIGNS/INV 118\n\nAvailable Balance: INR 91,180.77",
+   "received_at": "2026-11-23T08:10:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 5000000,
+    "direction": "credit",
+    "last": "6628",
+    "date": "2026-11-23"
+   }
+  },
+  {
+   "id": "b5_mail_inr_031",
+   "source": "mail_inr",
+   "sender": "transactionalert@indusind.com",
+   "subject": "RTGS transfer from your IndusInd Bank account",
+   "text": "Dear Mihir Anthraper,\n\nRTGS of INR 2,25,000.00 to MIHIR ANTHRAPER, YES BANK A/c XX0492 has been processed from your A/c XXX6628 on 07-Dec-2026.\n\nUTR: INDBR52026120700091443\nCharges: Nil",
+   "received_at": "2026-12-07T08:32:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 22500000,
+    "direction": "debit",
+    "last": "6628",
+    "date": "2026-12-07"
+   }
+  },
+  {
+   "id": "b5_mail_inr_032",
+   "source": "mail_inr",
+   "sender": "ebanking@pnb.co.in",
+   "subject": "PNB Alert - Debit in A/c XX3095",
+   "text": "Dear Customer,\n\nYour account XXXXXXXXXXXX3095 is debited with INR 8,450.00 on 28-11-2026 17:25:33 through POS at KALYAN SILKS THRISSUR.\n\nAval Bal INR 39,790.09 CR\nFor any query call 1800 1800.\n\nPunjab National Bank",
+   "received_at": "2026-11-28T11:57:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 845000,
+    "direction": "debit",
+    "last": "3095",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b5_mail_inr_033",
+   "source": "mail_inr",
+   "sender": "ebanking@pnb.co.in",
+   "subject": "Credit alert: XX3095",
+   "text": "Dear Sir/Madam,\n\nAc XXXXXXXX00003095 has been credited with Rs. 32,000.00 on 26-11-2026.\nParticulars: NEFT_IN:UTIBN62026112600441880/ANTHRAPER M\n\nPNB - the name you can bank upon",
+   "received_at": "2026-11-26T06:45:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 3200000,
+    "direction": "credit",
+    "last": "3095",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b5_mail_inr_034",
+   "source": "mail_inr",
+   "sender": "no-reply@bankofbaroda.com",
+   "subject": "Transaction alert - Bank of Baroda",
+   "text": "Dear Customer,\n\nRs.5,600.00 has been debited from your account XXXXXXXXXX8243 on 05-12-2026 towards bob World UPI payment to BHARATH TYRES AND WHEELS.\nTransaction ref: 633986120037.\n\nBank of Baroda never asks for your PIN or password.",
+   "received_at": "2026-12-05T13:38:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 560000,
+    "direction": "debit",
+    "last": "8243",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b5_mail_inr_035",
+   "source": "mail_inr",
+   "sender": "no-reply@bankofbaroda.com",
+   "subject": "Interest credited in your savings account",
+   "text": "Dear Customer,\n\nWe are glad to inform you that interest of Rs. 318.00 has been credited to your Savings A/c ending 8243 on 30-11-2026.",
+   "received_at": "2026-11-30T16:35:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 31800,
+    "direction": "credit",
+    "last": "8243",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_mail_inr_036",
+   "source": "mail_inr",
+   "sender": "canarabank@canarabank.com",
+   "subject": "Canara Bank: Debit Alert",
+   "text": "Dear Customer,\n\nAn amount of INR 10,000.00 has been debited from your account XXX716 on 09/11/2026.\nMode: Cash Withdrawal ATM CB01872 PALAKKAD\nTotal Avail. Bal INR 27,615.00\n\n- Canara Bank",
+   "received_at": "2026-11-09T07:20:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1000000,
+    "direction": "debit",
+    "last": "716",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_mail_inr_037",
+   "source": "mail_inr",
+   "sender": "canarabank@canarabank.com",
+   "subject": "Loan EMI recovered",
+   "text": "Dear Sir/Madam,\n\nEMI of Rs. 14,218.00 for your vehicle loan XXXX3307 has been recovered from your SB account XX5716 on 05-12-2026.\n\nThank you for banking with us.\nCanara Bank",
+   "received_at": "2026-12-05T01:10:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1421800,
+    "direction": "debit",
+    "last": "5716",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b5_mail_inr_038",
+   "source": "mail_inr",
+   "sender": "alerts@yesbank.in",
+   "subject": "RTGS received in your YES BANK account",
+   "text": "Dear MIHIR ANTHRAPER,\n\nINR 2,25,000.00 has been credited to your YES BANK Account Number XXXXXXXXXXX0492 on 07-12-2026.\n\nTransaction type : RTGS\nRemitter : MIHIR ANTHRAPER\nUTR number : INDBR52026120700091443",
+   "received_at": "2026-12-07T08:41:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 22500000,
+    "direction": "credit",
+    "last": "0492",
+    "date": "2026-12-07"
+   }
+  },
+  {
+   "id": "b5_mail_inr_039",
+   "source": "mail_inr",
+   "sender": "alerts@yesbank.in",
+   "subject": "Debit transaction in your YES BANK account",
+   "text": "Dear Customer,\n\nThis is to confirm that your A/c XX0492 has been debited by INR 7,250.00 on 14-Nov-2026.\nRemarks: NEFT/TRICHUR ELECTRICALS/YESBN12026111400381\nAvailable balance: INR 63,004.10",
+   "received_at": "2026-11-14T09:53:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 725000,
+    "direction": "debit",
+    "last": "0492",
+    "date": "2026-11-14"
+   }
+  },
+  {
+   "id": "b5_mail_inr_040",
+   "source": "mail_inr",
+   "sender": "noreply@unionbankofindia.bank",
+   "subject": "Union Bank of India - Transaction Alert",
+   "text": "Dear Customer,\n\nCheque number 118820 deposited in your account *7750 has been realised and Rs. 8,000.00 has been credited on 20-11-2026.",
+   "received_at": "2026-11-20T11:45:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 800000,
+    "direction": "credit",
+    "last": "7750",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_mail_inr_041",
+   "source": "mail_inr",
+   "sender": "noreply@unionbankofindia.bank",
+   "subject": "Vyom - Own account transfer",
+   "text": "Dear Customer,\n\nSelf transfer done from Vyom app.\n\nAmount: Rs. 3,500.00\nFrom: SB A/c XX7750\nTo: PPF A/c XX4129\nDate: 08-12-2026\nReference: VYM8834170922",
+   "received_at": "2026-12-08T06:18:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 350000,
+    "direction": "debit",
+    "last": "7750",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b5_mail_inr_042",
+   "source": "mail_inr",
+   "sender": "alerts@aubank.in",
+   "subject": "AU Bank: IMPS debit",
+   "text": "Dear Customer,\n\nYour AU Bank A/c X3961 is debited with INR 15,000.00 on 21-NOV-2026 for IMPS.\nBeneficiary: MIHIR ANTHRAPER\nBank: STATE BANK OF INDIA\nRRN: 632533160772",
+   "received_at": "2026-11-21T04:59:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1500000,
+    "direction": "debit",
+    "last": "3961",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_mail_inr_043",
+   "source": "mail_inr",
+   "sender": "alerts@aubank.in",
+   "subject": "Money received in your AU account",
+   "text": "Hello Mihir,\n\nINR 22,000.00 credited to A/c X3961.\n\nDate: 09-DEC-2026\nFrom: ELIZA THARAKAN\nVia: UPI, Ref 634387501126\nUpdated balance: INR 96,390.66",
+   "received_at": "2026-12-09T03:48:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 2200000,
+    "direction": "credit",
+    "last": "3961",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b5_mail_inr_044",
+   "source": "mail_inr",
+   "sender": "rblalerts@rblbank.com",
+   "subject": "RBL Bank Credit Card transaction",
+   "text": "Dear Mihir,\n\nThank you for using your RBL Bank Credit Card ending in 8834 for a purchase of INR 1,540.00 at PVR INOX LTD on 22-11-2026.\n\nYour available limit is INR 88,460.00.",
+   "received_at": "2026-11-22T12:35:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 154000,
+    "direction": "debit",
+    "last": "8834",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b5_mail_inr_045",
+   "source": "mail_inr",
+   "sender": "rblalerts@rblbank.com",
+   "subject": "Payment acknowledged - RBL Bank Credit Card",
+   "text": "Dear Cardmember,\n\nPayment details\n\nCard number: 5243XXXXXXXX8834\nAmount received: Rs. 6,215.00\nReceived on: 02/12/2026\nChannel: UPI\n\nThank you for the prompt payment.",
+   "received_at": "2026-12-02T09:21:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 621500,
+    "direction": "credit",
+    "last": "8834",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b5_mail_inr_046",
+   "source": "mail_inr",
+   "sender": "alerts@idbi.co.in",
+   "subject": "IDBI Bank Transaction Alert",
+   "text": "Dear Customer,\n\nINR 2,600.00 is debited from your IDBI Bank A/c XX11207 on 24-Nov-2026 for UPI-632840091533-ASTER PHARMACY.\nBal INR 18,731.90 (incl. of chq in clg)",
+   "received_at": "2026-11-24T14:39:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 260000,
+    "direction": "debit",
+    "last": "1207",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_mail_inr_047",
+   "source": "mail_inr",
+   "sender": "alerts@sib.co.in",
+   "subject": "South Indian Bank - Credit Alert",
+   "text": "Dear Customer,\n\nYour A/c XXXXXXXXXXXX4685 has been credited with Rs.55,000.00 on 10-12-2026.\nInfo: NEFT-FDRLN26344000912-MIHIR ANTHRAPER\nFinal balance is Rs.88,102.20\n\nSouth Indian Bank",
+   "received_at": "2026-12-10T06:57:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 5500000,
+    "direction": "credit",
+    "last": "4685",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b5_mail_inr_048",
+   "source": "mail_inr",
+   "sender": "alerts@sib.co.in",
+   "subject": "SIB Mirror+ : transaction successful",
+   "text": "Dear Mihir Anthraper,\n\nBill payment of Rs.9,999.00 to KSEB LTD is successful.\nDebited from: A/c X4685\nDate: 11-12-26\nConsumer no: 1155XXXXXX902",
+   "received_at": "2026-12-11T13:06:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 999900,
+    "direction": "debit",
+    "last": "4685",
+    "date": "2026-12-11"
+   }
+  },
+  {
+   "id": "b5_mail_inr_049",
+   "source": "mail_inr",
+   "sender": "indianbank@indianbank.co.in",
+   "subject": "Credit in your Indian Bank account",
+   "text": "Dear Customer,\n\nYour account *9032 is credited with Rs. 4,500.00 on 27/11/2026 through UPI from SREEKALA NAMBIAR.\n\nUPI Ref 633170448825\n\nIndian Bank",
+   "received_at": "2026-11-27T11:06:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 450000,
+    "direction": "credit",
+    "last": "9032",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b5_mail_inr_050",
+   "source": "mail_inr",
+   "sender": "alerts@bankofindia.co.in",
+   "subject": "BOI Star Connect: Account Debit",
+   "text": "Dear Sir / Madam,\n\nYour account XXXXXXXXXXX2218 has been debited with INR 1,05,000.00 on 01-12-2026 by cheque number 440117 presented in clearing.",
+   "received_at": "2026-12-01T04:50:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 10500000,
+    "direction": "debit",
+    "last": "2218",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_mail_inr_051",
+   "source": "mail_inr",
+   "sender": "alerts@ktkbank.com",
+   "subject": "Karnataka Bank: ACH debit",
+   "text": "Dear Customer,\n\nRs.17,700.00 has been debited to your account XXXXXXXXXXXX6573 on 01/12/2026.\nNarration: ACH-DR-LIC OF INDIA\nClosing balance: Rs.8,144.02",
+   "received_at": "2026-12-01T05:28:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 1770000,
+    "direction": "debit",
+    "last": "6573",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_mail_inr_052",
+   "source": "mail_inr",
+   "sender": "hsbc@mail.hsbc.co.in",
+   "subject": "You have used your HSBC Debit Card",
+   "text": "Dear Customer,\n\nWe are writing to inform you that your HSBC Debit Card ending with 6033, linked to account ending 4920, has been used for INR 2,430.00 for payment to INDIAN OIL ALUVA on 02 Dec 2026 at 08:30.",
+   "received_at": "2026-12-02T03:04:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 243000,
+    "direction": "debit",
+    "last": "4920",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b5_mail_inr_053",
+   "source": "mail_inr",
+   "sender": "alerts.india@sc.com",
+   "subject": "Credit transaction alert",
+   "text": "Dear Client,\n\nYour Standard Chartered account ******6209 was credited with INR 1,21,360.00 on 03-Dec-2026.\n\nTransaction details: SCB DUBAI / MIHIR ANTHRAPER / OWN FUNDS\n\nIf you have questions, contact our 24x7 helpline.",
+   "received_at": "2026-12-03T08:00:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 12136000,
+    "direction": "credit",
+    "last": "6209",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b5_mail_inr_054",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.bank.in",
+   "subject": "Forex account alert",
+   "text": "Dear Customer,\n\nUSD 1,200.00 has been credited to your FCNR funding account ending 3372 on 08-12-2026.\n\nRemitter: MIHIR ANTHRAPER, HSBC BANK MIDDLE EAST\nRemittance reference: FIR26120800774\n\nHDFC Bank",
+   "received_at": "2026-12-08T10:49:00Z",
+   "expect": {
+    "currency": "USD",
+    "amount_minor": 120000,
+    "direction": "credit",
+    "last": "3372",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b5_mail_inr_055",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.net",
+   "subject": "NRE to NRO/Savings transfer successful",
+   "text": "Dear Customer,\n\nYou transferred Rs.60,000.00 from your NRE account **7316 to MIHIR ANTHRAPER, ICICI BANK, account **1648 on 09 Dec 2026.\n\nTransfer type: IMPS\nReference number: 634320891445\n\nYou can view this under Payments > History in NetBanking.",
+   "received_at": "2026-12-09T15:14:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 6000000,
+    "direction": "debit",
+    "last": "7316",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b5_mail_inr_056",
+   "source": "mail_inr",
+   "sender": "customernotification@icicibank.com",
+   "subject": "IMPS credit in your ICICI Bank Account",
+   "text": "Dear Customer,\n\nYour ICICI Bank Account XX648 has received an IMPS credit of INR 60,000.00 on 09-Dec-26. IMPS Ref. no. 634320891445. Sender: MIHIR ANTHRAPER, HDFC BANK.",
+   "received_at": "2026-12-09T15:15:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 6000000,
+    "direction": "credit",
+    "last": "648",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b5_mail_inr_057",
+   "source": "mail_inr",
+   "sender": "noreply@idfcfirstbank.com",
+   "subject": "Your IDFC FIRST Credit Card transaction",
+   "text": "Dear Mihir,\n\nINR 1,375.50 spent on your IDFC FIRST Bank Credit Card ending XX5064 at ZEPTO MARKETPLACE on 12 DEC 2026 at 10:30 PM.\n\nAvbl Limit: INR 98,624.50",
+   "received_at": "2026-12-12T17:01:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 137550,
+    "direction": "debit",
+    "last": "5064",
+    "date": "2026-12-12"
+   }
+  },
+  {
+   "id": "b5_mail_inr_058",
+   "source": "mail_inr",
+   "sender": "alerts@federalbank.co.in",
+   "subject": "NEFT debit alert",
+   "text": "Dear Customer,\n\nNEFT transaction with UTR FDRLN26344000912 for Rs. 55,000.00 has been sent to MIHIR ANTHRAPER, SOUTH INDIAN BANK. Your A/c XX1370 was debited on 10-12-2026 11:50.\n\nCredit at the other bank is subject to its processing time.",
+   "received_at": "2026-12-10T06:22:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 5500000,
+    "direction": "debit",
+    "last": "1370",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b5_mail_inr_059",
+   "source": "mail_inr",
+   "sender": "BankAlerts@kotak.com",
+   "subject": "Salary credited",
+   "text": "Dear Customer,\n\nYour salary for the month of November has been credited.\n\nAccount: XXXXXX2764\nAmount: INR 92,400.00\nValue date: 30-Nov-2026\nEmployer: TIDELINE LOGISTICS PRIVATE LIMITED",
+   "received_at": "2026-11-30T04:44:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 9240000,
+    "direction": "credit",
+    "last": "2764",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_mail_inr_060",
+   "source": "mail_inr",
+   "sender": "alerts@axisbank.com",
+   "subject": "Charges debited: Axis Bank Account XX0839",
+   "text": "Dear Customer,\n\nConsolidated charges of INR 118.00 (inclusive of GST) have been debited from your account XX0839 on 01-12-2026.",
+   "received_at": "2026-12-01T02:42:00Z",
+   "expect": {
+    "currency": "INR",
+    "amount_minor": 11800,
+    "direction": "debit",
+    "last": "0839",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_mail_inr_061",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.bank.in",
+   "subject": "OTP for your NetBanking transfer",
+   "text": "Dear Customer,\n\nUse 550219 as the One Time Password to authorise the transfer of Rs. 60,000.00 from your account ending 7316. The OTP is valid for 5 minutes.\n\nDo not share it with anyone.",
+   "received_at": "2026-12-09T15:13:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_062",
+   "source": "mail_inr",
+   "sender": "emailstatements.cards@hdfcbank.net",
+   "subject": "Your HDFC Bank Credit Card statement - October 2026",
+   "text": "Dear Customer,\n\nPlease find attached the statement for your HDFC Bank Credit Card ending 2095.\n\nTotal amount due: Rs. 27,465.00\nMinimum amount due: Rs. 1,380.00\nPayment due date: 14/11/2026\n\nThe statement is password protected.",
+   "received_at": "2026-10-26T07:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_063",
+   "source": "mail_inr",
+   "sender": "credit_cards@icicibank.com",
+   "subject": "Payment due on your ICICI Bank Credit Card",
+   "text": "Dear Customer,\n\nThis is a gentle reminder that INR 14,902.00 on your ICICI Bank Credit Card XX9003 is due by 20-Nov-2026. Kindly pay at least INR 750.00 to avoid late payment charges.\n\nPlease ignore this mail if you have paid already.",
+   "received_at": "2026-11-15T04:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_064",
+   "source": "mail_inr",
+   "sender": "customernotification@icicibank.com",
+   "subject": "Payee added successfully",
+   "text": "Dear Customer,\n\nYou have added MIHIR ANTHRAPER as a payee for funds transfer.\n\nPayee account: XXXXXXX5527\nBank: State Bank of India\nDaily limit for this payee: INR 2,00,000.00\n\nIf not done by you, call us at 1800 2662.",
+   "received_at": "2026-11-05T15:46:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_065",
+   "source": "mail_inr",
+   "sender": "cbssbi.info@alerts.sbi.bank.in",
+   "subject": "Your request for change of UPI limit",
+   "text": "Dear Customer,\n\nThe per day UPI limit for A/c XXXXXXX5527 has been revised to Rs 50,000.00 with effect from 18/11/2026.\n\nState Bank of India",
+   "received_at": "2026-11-18T06:50:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_066",
+   "source": "mail_inr",
+   "sender": "onlinesbicard@sbicard.com",
+   "subject": "Your SBI Card e-statement is here",
+   "text": "Dear MIHIR ANTHRAPER,\n\nStatement date: 05 Dec 2026\nCard ending: 4471\nTotal Amount Due: Rs. 5,114.00\nMinimum Amount Due: Rs. 256.00\nPayment Due Date: 25 Dec 2026",
+   "received_at": "2026-12-06T03:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_067",
+   "source": "mail_inr",
+   "sender": "alerts@axis.bank.in",
+   "subject": "Transaction declined on your Axis Bank Credit Card",
+   "text": "Dear Mihir Anthraper,\n\nYour transaction of INR 8,200.00 at CLEARTRIP on card XX6152 on 19-11-2026 could not be approved because the CVV entered was incorrect.\n\nNo amount has been charged.",
+   "received_at": "2026-11-19T16:38:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_068",
+   "source": "mail_inr",
+   "sender": "alerts@axisbank.com",
+   "subject": "Upcoming auto-debit on 15-12-2026",
+   "text": "Dear Customer,\n\nYour SIP instalment of INR 5,000.00 towards MIRAE ASSET MF will be presented on A/c no. XX0839 on 15-12-2026. Keep the account funded.",
+   "received_at": "2026-12-12T03:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_069",
+   "source": "mail_inr",
+   "sender": "BankAlerts@kotak.com",
+   "subject": "UPI transaction failed",
+   "text": "Dear Customer,\n\nYour UPI payment of Rs. 950.00 to thalassery.biryani@ybl from account XX2764 was unsuccessful.\n\nReason: Beneficiary bank not available. You may retry after some time.",
+   "received_at": "2026-11-19T08:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_070",
+   "source": "mail_inr",
+   "sender": "noreply@kotak.bank.in",
+   "subject": "Pre-approved loan of Rs. 4,00,000 for you",
+   "text": "Hi Mihir,\n\nAs a valued customer you can get Rs. 4,00,000 credited to your Kotak account within minutes. Interest from 10.99% p.a.\n\nApply now. T&C apply.",
+   "received_at": "2026-11-25T04:30:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_071",
+   "source": "mail_inr",
+   "sender": "noreply@idfcfirstbank.com",
+   "subject": "Re-KYC required for your account",
+   "text": "Dear Customer,\n\nAs per RBI guidelines, KYC for your account XXXXXXX9481 needs to be updated by 31/12/2026. You may do this in the mobile app if there is no change in your details.",
+   "received_at": "2026-11-27T03:45:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_072",
+   "source": "mail_inr",
+   "sender": "alerts@federalbank.co.in",
+   "subject": "Your Federal Bank account e-statement",
+   "text": "Dear Customer,\n\nThe e-statement for account XX1370 for the period 01-11-2026 to 30-11-2026 is attached. Closing balance: Rs. 1,03,771.00",
+   "received_at": "2026-12-01T02:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_073",
+   "source": "mail_inr",
+   "sender": "transactionalert@indusind.com",
+   "subject": "Balance update on your account",
+   "text": "Dear Customer,\n\nThe balance in your IndusInd Bank Account XXX6628 as on 30/11/2026 is INR 91,180.77.\n\nThis is a weekly balance alert that you subscribed to.",
+   "received_at": "2026-12-01T02:35:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_074",
+   "source": "mail_inr",
+   "sender": "ebanking@pnb.co.in",
+   "subject": "Debit card limit modified",
+   "text": "Dear Customer,\n\nPOS/E-com limit on your PNB debit card XX4418 has been changed to Rs. 1,25,000 on 29-11-2026 through PNB ONE.",
+   "received_at": "2026-11-29T12:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_075",
+   "source": "mail_inr",
+   "sender": "no-reply@bankofbaroda.com",
+   "subject": "NACH mandate return",
+   "text": "Dear Customer,\n\nMandate of Rs. 2,100.00 drawn by BAJAJ FINANCE on your account ending 8243 dated 05-11-2026 was returned for want of funds. Please arrange the amount before re-presentation.",
+   "received_at": "2026-11-05T13:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_076",
+   "source": "mail_inr",
+   "sender": "alerts@yesbank.in",
+   "subject": "New device registered on YES BANK app",
+   "text": "Dear Customer,\n\niris by YES BANK has been activated on a new device for A/c XX0492 on 03-12-2026 at 21:20. Fund transfers are limited to INR 25,000 for the next 24 hours.",
+   "received_at": "2026-12-03T15:51:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_077",
+   "source": "mail_inr",
+   "sender": "alerts@aubank.in",
+   "subject": "You have a UPI collect request",
+   "text": "Hello Mihir,\n\nCOCHIN CO-WORKS has sent a collect request of INR 6,500.00. Approve it in AU 0101 before 06-DEC-2026 to pay from A/c X3961.",
+   "received_at": "2026-12-05T06:32:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_078",
+   "source": "mail_inr",
+   "sender": "rblalerts@rblbank.com",
+   "subject": "Convert your purchase to EMI",
+   "text": "Dear Mihir,\n\nYour spend of INR 1,540.00 at PVR INOX LTD on card ending 8834 can be paid in 3 easy EMIs of INR 527.00 each.",
+   "received_at": "2026-11-23T05:41:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_079",
+   "source": "mail_inr",
+   "sender": "alerts@hdfcbank.net",
+   "subject": "Standing instruction set up",
+   "text": "Dear Customer,\n\nYou have set up a standing instruction to transfer Rs. 20,000.00 from A/c XX7316 to A/c XX4408 on the 5th of every month. The first transfer is due on 05/01/2027.",
+   "received_at": "2026-12-10T12:10:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_inr_080",
+   "source": "mail_inr",
+   "sender": "alerts@sib.co.in",
+   "subject": "Cheque book request received",
+   "text": "Dear Customer,\n\nYour request for a 25-leaf cheque book on A/c X4685 has been accepted. It will be dispatched within 5 working days.",
+   "received_at": "2026-12-04T10:02:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_001",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "AED 86.50 was spent on your Emirates NBD Credit Card ending 8126 at CARREFOUR MARKET DUBAI on 02/11/2026. Available limit: AED 21,904.12",
+   "received_at": "2026-11-02T15:14:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 8650,
+    "direction": "debit",
+    "last": "8126",
+    "date": "2026-11-02"
+   }
+  },
+  {
+   "id": "b5_sms_aed_002",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "AED 10,026.25 has been debited from account 102XXXXXXXX4407 on 04/11/2026 for DirectRemit to HDFC BANK, MIHIR ANTHRAPER. Ref DR6308441902",
+   "received_at": "2026-11-04T06:58:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1002625,
+    "direction": "debit",
+    "last": "4407",
+    "date": "2026-11-04"
+   }
+  },
+  {
+   "id": "b5_sms_aed_003",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Your salary of AED 24,300.00 has been credited to your account 102XXXXXXXX4407 on 27-11-2026. Current balance: AED 27,118.90",
+   "received_at": "2026-11-27T04:41:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2430000,
+    "direction": "credit",
+    "last": "4407",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b5_sms_aed_004",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Cash withdrawal of AED 1,500.00 with Debit Card ending 6640, account ending 4407 at ENBD AL BARSHA MALL 02 on 08/11/2026 21:33. Avl Bal AED 5,206.71",
+   "received_at": "2026-11-08T17:34:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 150000,
+    "direction": "debit",
+    "last": "4407",
+    "date": "2026-11-08"
+   }
+  },
+  {
+   "id": "b5_sms_aed_005",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Payment of AED 3,874.20 received on your Credit Card ending 8126. Available limit is AED 24,870.00. Thank you.",
+   "received_at": "2026-11-19T08:09:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 387420,
+    "direction": "credit",
+    "last": "8126",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b5_sms_aed_006",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "AED 3,874.20 paid from your account ending 4407 to Emirates NBD Credit Card ending 8126 on 19/11/2026.",
+   "received_at": "2026-11-19T08:08:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 387420,
+    "direction": "debit",
+    "last": "4407",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b5_sms_aed_007",
+   "source": "sms_aed",
+   "sender": "EmiratesIslm",
+   "text": "Purchase of AED 212.00 with Skywards Black Credit Card ending 3360 at AL MAYA SUPERMARKET, SHARJAH. Avl Cr. Limit is AED 13,455.80",
+   "received_at": "2026-11-05T13:52:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 21200,
+    "direction": "debit",
+    "last": "3360",
+    "date": "2026-11-05"
+   }
+  },
+  {
+   "id": "b5_sms_aed_008",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "AED 4,000.00 has been credited to your account 370XXXXXXXX5938 on 06-11-2026. Transfer from MIHIR ANTHRAPER. For info call 600599995",
+   "received_at": "2026-11-06T05:26:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 400000,
+    "direction": "credit",
+    "last": "5938",
+    "date": "2026-11-06"
+   }
+  },
+  {
+   "id": "b5_sms_aed_009",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Standing Order: AED 2,750.00 debited from your a/c 370XXXXXXXX5938 on 01-12-2026 in favour of PALM VIEW PROPERTIES LLC.",
+   "received_at": "2026-12-01T02:35:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 275000,
+    "direction": "debit",
+    "last": "5938",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_sms_aed_010",
+   "source": "sms_aed",
+   "sender": "EmiratesIslm",
+   "text": "NOON.COM refunded AED 149.00 to your Emirates Islamic Credit Card ending 3360. Posted on 13/11/2026. For queries call 600599995",
+   "received_at": "2026-11-13T11:40:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 14900,
+    "direction": "credit",
+    "last": "3360",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_sms_aed_011",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "AED 37.75 paid at BAKEMART DUBAI with your ADCB Debit Card XXX2284 on 03/11/2026 08:07. Debited from account XXX1742. Available balance AED 9,122.40",
+   "received_at": "2026-11-03T04:07:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 3775,
+    "direction": "debit",
+    "last": "1742",
+    "date": "2026-11-03"
+   }
+  },
+  {
+   "id": "b5_sms_aed_012",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Your Cr.Card XXX9915 was used for AED540.00 on 09/11/2026 20:18:44 at SHARAF DG,DUBAI-AE. Avl.Cr.limit is AED18244.10",
+   "received_at": "2026-11-09T16:18:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 54000,
+    "direction": "debit",
+    "last": "9915",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_sms_aed_013",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Dear Customer, your transfer of AED 6,000.00 from ADCB account XXX1742 to MIHIR ANTHRAPER was completed on 10/11/2026 at 13:15. Available balance AED 3,104.65",
+   "received_at": "2026-11-10T09:15:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 600000,
+    "direction": "debit",
+    "last": "1742",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_sms_aed_014",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "A Cr. transaction of AED 18,900.00 on your account no. XXX1742 was successful. Available balance is AED 22,004.65. INWARD SALARY 25/11/2026",
+   "received_at": "2026-11-25T19:50:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1890000,
+    "direction": "credit",
+    "last": "1742",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_sms_aed_015",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Cash withdrawal of AED 500.00 from ADCB account XXX1742 on 14/11/2026 18:02, ATM KARAMA BRANCH 1. Available balance AED 2,604.65",
+   "received_at": "2026-11-14T14:02:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 50000,
+    "direction": "debit",
+    "last": "1742",
+    "date": "2026-11-14"
+   }
+  },
+  {
+   "id": "b5_sms_aed_016",
+   "source": "sms_aed",
+   "sender": "ADCB",
+   "text": "Thank you for your payment of AED 2,960.75 towards your ADCB Credit Card XXX9915 on 23/11/2026.",
+   "received_at": "2026-11-23T10:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 296075,
+    "direction": "credit",
+    "last": "9915",
+    "date": "2026-11-23"
+   }
+  },
+  {
+   "id": "b5_sms_aed_017",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Credit Card Purchase\nCard No XXXXXXXXXXXX2571\nAED 128.90\nKINOKUNIYA DUBAI ARE\n07/11/26 16:35\nAvailable Balance AED 15,310.22",
+   "received_at": "2026-11-07T12:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 12890,
+    "direction": "debit",
+    "last": "2571",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_sms_aed_018",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Dear Customer, your FAB account XXXX6083 has been credited with AED 7,345.00 on 11/11/2026. Inward remittance from LANTERN STUDIOS INC. Available balance AED 11,020.17",
+   "received_at": "2026-11-11T07:19:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 734500,
+    "direction": "credit",
+    "last": "6083",
+    "date": "2026-11-11"
+   }
+  },
+  {
+   "id": "b5_sms_aed_019",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "FAB: Your transfer of AED 5,000.00 to MIHIR ANTHRAPER, Emirates NBD was successful. Debited from account XXXX6083 on 12/11/2026 09:43. Ref FTB261112884017",
+   "received_at": "2026-11-12T05:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 500000,
+    "direction": "debit",
+    "last": "6083",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_sms_aed_020",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Dear Customer, your payment instructions of AED 1,890.45 to 5213********2571 has been processed on 20/11/2026 13:29 from your account XXXX6083",
+   "received_at": "2026-11-20T09:30:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 189045,
+    "direction": "debit",
+    "last": "6083",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_sms_aed_021",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "ATM Cash withdrawal\nDebit\nAccount XXXX6083\nCard No XXXX9037\nAED 800.00\nFAB MUSSAFAH ABU DHABI\n21/11/26 10:12\nAvailable Balance AED 3,329.72",
+   "received_at": "2026-11-21T06:13:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 80000,
+    "direction": "debit",
+    "last": "6083",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_sms_aed_022",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Cheque Credited\nCredit\nAccount XXXX6083\nAED 3,600.00\nValue Date 25/11/2026\nAvailable Balance AED 6,929.72",
+   "received_at": "2026-11-25T13:05:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 360000,
+    "direction": "credit",
+    "last": "6083",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_sms_aed_023",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Thank you for using Mashreq NEO VISA Debit Card ending 5106 for AED 64.00 at COSTA COFFEE DIFC on 06-NOV-2026 09:10 AM. Your A/C XX3829 available balance is AED 4,417.33",
+   "received_at": "2026-11-06T05:10:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 6400,
+    "direction": "debit",
+    "last": "3829",
+    "date": "2026-11-06"
+   }
+  },
+  {
+   "id": "b5_sms_aed_024",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Dear Customer, AED 2,000.00 was transferred to your account XXXXXXXX3829 on 10-NOV-2026. Login to Mashreq Mobile for details.",
+   "received_at": "2026-11-10T11:27:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 200000,
+    "direction": "credit",
+    "last": "3829",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_sms_aed_025",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Your Mashreq Credit Card ending 7094 was charged AED 329.00 at ADNOC OASIS on 16-NOV-2026 07:55 PM. Available limit AED 10,871.00",
+   "received_at": "2026-11-16T15:55:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 32900,
+    "direction": "debit",
+    "last": "7094",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b5_sms_aed_026",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "We have received AED 1,215.60 as payment for your Mashreq Credit Card ending 7094 on 22-NOV-2026. Your available limit is now AED 12,000.00.",
+   "received_at": "2026-11-22T06:21:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 121560,
+    "direction": "credit",
+    "last": "7094",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b5_sms_aed_027",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "AED 3,018.90 debited from A/C XX3829 on 24-NOV-2026 for QuickRemit to India. Amount sent AED 3,000.00, charges AED 18.90. Ref QR2611240077531",
+   "received_at": "2026-11-24T08:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 301890,
+    "direction": "debit",
+    "last": "3829",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_sms_aed_028",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "DIB ALERT: AED 450.00 has been debited from your account 001XXXXXXXX9264 on 05/11/2026 for DEWA bill payment. Bal AED 6,733.05",
+   "received_at": "2026-11-05T16:49:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 45000,
+    "direction": "debit",
+    "last": "9264",
+    "date": "2026-11-05"
+   }
+  },
+  {
+   "id": "b5_sms_aed_029",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Dear Customer, a purchase of AED 1,120.00 was made at IKEA FESTIVAL CITY using your DIB Covered Card ending 5583 on 14/11/2026 18:26. Available limit AED 8,880.00",
+   "received_at": "2026-11-14T14:27:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 112000,
+    "direction": "debit",
+    "last": "5583",
+    "date": "2026-11-14"
+   }
+  },
+  {
+   "id": "b5_sms_aed_030",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Your account 001XXXXXXXX9264 has been credited with AED 12,500.00 on 28/11/2026. Narration: SALARY TRANSFER. Bal AED 18,233.05",
+   "received_at": "2026-11-28T03:22:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1250000,
+    "direction": "credit",
+    "last": "9264",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b5_sms_aed_031",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "AED 1,000.00 deposited in cash to your DIB account 001XXXXXXXX9264 at CDM Deira City Centre on 17/11/2026 19:01.",
+   "received_at": "2026-11-17T15:02:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 100000,
+    "direction": "credit",
+    "last": "9264",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b5_sms_aed_032",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Dear Customer, Transfer of AED 1,750.00 from your A/C XXX0157 to MIHIR ANTHRAPER IBAN ending 6642 was successful on 07/11/2026. Available Balance: AED 5,418.20",
+   "received_at": "2026-11-07T07:03:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 175000,
+    "direction": "debit",
+    "last": "0157",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_sms_aed_033",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Your ADIB Covered Card XXX4632 was used at AL ANSARI OPTICALS for AED 395.00 on 12/11/2026 13:16. Avl limit AED 9,605.00",
+   "received_at": "2026-11-12T09:17:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 39500,
+    "direction": "debit",
+    "last": "4632",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_sms_aed_034",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Dear Customer, AED 825.30 has been credited to your A/C XXX0157 on 30/11/2026 being profit on Ghina Savings. Avl Bal AED 6,243.50",
+   "received_at": "2026-11-30T18:18:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 82530,
+    "direction": "credit",
+    "last": "0157",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_sms_aed_035",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Cheque no. 000071 for AED 9,200.00 has been cleared from your A/C XXX0157 on 02/12/2026.",
+   "received_at": "2026-12-02T12:45:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 920000,
+    "direction": "debit",
+    "last": "0157",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b5_sms_aed_036",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "Your Credit Card XXXX1048 was used for AED 275.25 at TALABAT.COM on 15-Nov-2026 21:47. Available Credit Limit AED 7,724.75. Queries 04 2130000",
+   "received_at": "2026-11-15T17:48:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 27525,
+    "direction": "debit",
+    "last": "1048",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b5_sms_aed_037",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "AED 5,250.00 is debited from your a/c 039XXXXXX8790 on 18-Nov-2026 for RAKMoneyTransfer to INDIA, beneficiary MIHIR ANTHRAPER A/c XX1370.",
+   "received_at": "2026-11-18T09:21:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 525000,
+    "direction": "debit",
+    "last": "8790",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_sms_aed_038",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "Thank you for the payment of AED 980.00 on your RAKBANK Credit Card XXXX1048 received on 26-Nov-2026.",
+   "received_at": "2026-11-26T05:59:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 98000,
+    "direction": "credit",
+    "last": "1048",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b5_sms_aed_039",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "Your a/c 039XXXXXX8790 is credited with AED 3,400.00 on 20-Nov-2026 by transfer from ARJUN VARKEY.",
+   "received_at": "2026-11-20T14:31:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 340000,
+    "direction": "credit",
+    "last": "8790",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_sms_aed_040",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "Transaction Alert: AED 5,900.00 was debited from your CBD account XXXX2436 on 13/11/2026 for local transfer. Available balance AED 1,284.55.",
+   "received_at": "2026-11-13T08:55:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 590000,
+    "direction": "debit",
+    "last": "2436",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_sms_aed_041",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "You've spent AED 47.00 at RTA PARKING with your CBD Credit Card ending 6617 on 19/11/2026. Remaining limit AED 5,953.00",
+   "received_at": "2026-11-19T04:28:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 4700,
+    "direction": "debit",
+    "last": "6617",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b5_sms_aed_042",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "CBD account XXXX2436 credited with AED 6,300.00 on 26/11/2026. Ref: AANI MIHIR ANTHRAPER",
+   "received_at": "2026-11-26T10:17:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 630000,
+    "direction": "credit",
+    "last": "2436",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b5_sms_aed_043",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: 08NOV26 AED 1,640.00 debited from A/C ******7305 for bill payment to HSBC credit card XXXX3986. Available balance AED 14,021.77",
+   "received_at": "2026-11-08T06:32:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 164000,
+    "direction": "debit",
+    "last": "7305",
+    "date": "2026-11-08"
+   }
+  },
+  {
+   "id": "b5_sms_aed_044",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: Your credit card ending with 3986 has been used for AED 715.00 on 17/11/2026 at EMIRATES AIRLINES. Your available limit is AED 29,285.00.",
+   "received_at": "2026-11-17T19:06:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 71500,
+    "direction": "debit",
+    "last": "3986",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b5_sms_aed_045",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: 29NOV26 AED 33,750.00 credited to A/C ******7305 PAYROLL. Available balance AED 40,206.14",
+   "received_at": "2026-11-29T01:58:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 3375000,
+    "direction": "credit",
+    "last": "7305",
+    "date": "2026-11-29"
+   }
+  },
+  {
+   "id": "b5_sms_aed_046",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "Dear Customer, AED 2,310.00 has been debited from A/C ****5071 on 21/11/2026 to settle your Sharjah Islamic Bank Card ****8259.",
+   "received_at": "2026-11-21T07:42:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 231000,
+    "direction": "debit",
+    "last": "5071",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_sms_aed_047",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "Dear Customer, your SIB Card ****8259 has been used for AED 58.30 at SHARJAH CO-OP SOCIETY on 24/11/2026 20:03. Available Balance is AED 7,641.70",
+   "received_at": "2026-11-24T16:04:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 5830,
+    "direction": "debit",
+    "last": "8259",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_sms_aed_048",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "AED 1,100.00 credited to your SIB A/C ****5071 on 03/12/2026 through UAEFTS from MASHREQ BANK. Ref FT26337KL20.",
+   "received_at": "2026-12-03T06:37:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 110000,
+    "direction": "credit",
+    "last": "5071",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b5_sms_aed_049",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "You received AED 1,750.00 from MIHIR ANTHRAPER. It's now in your account ending 6642. 07 Nov 2026, 11:04",
+   "received_at": "2026-11-07T07:05:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 175000,
+    "direction": "credit",
+    "last": "6642",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_sms_aed_050",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "AED 92.40 spent at Grandiose with your Wio card ending 1855 (account ending 6642) on 11 Nov 2026. Balance: AED 3,861.02",
+   "received_at": "2026-11-11T16:10:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 9240,
+    "direction": "debit",
+    "last": "6642",
+    "date": "2026-11-11"
+   }
+  },
+  {
+   "id": "b5_sms_aed_051",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "Your transfer of AED 2,500.00 to MIHIR ANTHRAPER (Emirates NBD) went through. From account ending 6642, 18 Nov 2026.",
+   "received_at": "2026-11-18T12:50:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 250000,
+    "direction": "debit",
+    "last": "6642",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_sms_aed_052",
+   "source": "sms_aed",
+   "sender": "Liv",
+   "text": "You just spent AED 33.00 at ZOFEUR with your Liv debit card ending 7261, account ending 1983. Balance: AED 1,240.66",
+   "received_at": "2026-11-10T18:40:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 3300,
+    "direction": "debit",
+    "last": "1983",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_sms_aed_053",
+   "source": "sms_aed",
+   "sender": "Liv",
+   "text": "Ka-ching! AED 600.00 landed in your Liv account ending 1983 from DEVIKA RAJ on 16/11/2026.",
+   "received_at": "2026-11-16T10:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 60000,
+    "direction": "credit",
+    "last": "1983",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b5_sms_aed_054",
+   "source": "sms_aed",
+   "sender": "StanChart",
+   "text": "Dear Client, AED 6,122.50 was debited from your account ending 4518 on 25/11/2026 for SC Remit to India. Converted at 24.2500. Incl. fee AED 0.00.",
+   "received_at": "2026-11-25T07:16:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 612250,
+    "direction": "debit",
+    "last": "4518",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_sms_aed_055",
+   "source": "sms_aed",
+   "sender": "StanChart",
+   "text": "Dear Client, a transaction of AED 1,899.00 was made on your credit card ending 2870 at JUMBO ELECTRONICS on 27/11/2026. Avl limit: AED 23,101.00",
+   "received_at": "2026-11-27T17:25:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 189900,
+    "direction": "debit",
+    "last": "2870",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b5_sms_aed_056",
+   "source": "sms_aed",
+   "sender": "SCB",
+   "text": "Dear Client, your credit card payment of AED 4,405.10 has been received for card ending 2870 on 05/12/2026.",
+   "received_at": "2026-12-05T11:08:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 440510,
+    "direction": "credit",
+    "last": "2870",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b5_sms_aed_057",
+   "source": "sms_aed",
+   "sender": "AjmanBank",
+   "text": "Dear Customer, your A/c No. 0XXXXXXXX3347 was debited AED 700.00 on 09/11/2026 13:40 - ATM Withdrawal AJMAN CITY CENTRE. Avl Bal AED 2,955.00",
+   "received_at": "2026-11-09T09:41:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 70000,
+    "direction": "debit",
+    "last": "3347",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_sms_aed_058",
+   "source": "sms_aed",
+   "sender": "AjmanBank",
+   "text": "Dear Customer, your A/c No. 0XXXXXXXX3347 was credited AED 5,900.00 on 13/11/2026, Inward Transfer from CBD. Avl Bal AED 8,855.00",
+   "received_at": "2026-11-13T09:18:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 590000,
+    "direction": "credit",
+    "last": "3347",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_sms_aed_059",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: 06DEC26 USD 2,500.00 debited from A/C ******7417 for transfer to A/C ******7305. Rate 3.6640",
+   "received_at": "2026-12-06T07:50:00Z",
+   "expect": {
+    "currency": "USD",
+    "amount_minor": 250000,
+    "direction": "debit",
+    "last": "7417",
+    "date": "2026-12-06"
+   }
+  },
+  {
+   "id": "b5_sms_aed_060",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "A fee of AED 26.25 (incl. VAT) has been debited from your account 102XXXXXXXX4407 on 30/11/2026 for falling below minimum balance.",
+   "received_at": "2026-11-30T14:19:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2625,
+    "direction": "debit",
+    "last": "4407",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_sms_aed_061",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Never share your OTP. 338017 is the OTP for your purchase of AED 219.00 at AMAZON.AE with card ending 8126. Valid for 3 mins.",
+   "received_at": "2026-11-06T17:02:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_062",
+   "source": "sms_aed",
+   "sender": "EmiratesNBD",
+   "text": "Your Emirates NBD Credit Card ending 8126 mini statement: Total Due AED 3,874.20, Minimum Due AED 193.71, Due Date 24/11/2026. Pay via ENBD X",
+   "received_at": "2026-10-31T06:10:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_063",
+   "source": "sms_aed",
+   "sender": "ADCBAlert",
+   "text": "Dear Customer, your ADCB Credit Card XXX9915 payment is due on 26/11/2026. Outstanding AED 2960.75, minimum payment AED 148.04. Pls ignore if paid.",
+   "received_at": "2026-11-21T07:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_064",
+   "source": "sms_aed",
+   "sender": "ADCB",
+   "text": "Beneficiary MIHIR ANTHRAPER (Ajman Bank) was added to your ADCB profile on Nov 12 2026. If not requested by you call 600502030.",
+   "received_at": "2026-11-12T13:45:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_065",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Declined transaction\nCard No XXXXXXXXXXXX2571\nAED 2,340.00\nAPPLE STORE DUBAI MALL\n16/11/26 19:50\nReason: Exceeds card limit",
+   "received_at": "2026-11-16T15:50:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_066",
+   "source": "sms_aed",
+   "sender": "FAB",
+   "text": "Dear Customer, your FAB account XXXX6083 will be debited AED 1,250.00 on 01/12/2026 as per your standing instruction. Please keep enough funds.",
+   "received_at": "2026-11-28T05:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_067",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Your request to increase the limit of Mashreq Credit Card ending 7094 to AED 20,000.00 has been approved. New limit is active from 18-NOV-2026.",
+   "received_at": "2026-11-18T06:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_068",
+   "source": "sms_aed",
+   "sender": "Mashreq",
+   "text": "Get AED 300 cashback when you spend AED 5,000 on your Mashreq Credit Card this November. Activate on Mashreq Mobile. OPTOUT to 4406",
+   "received_at": "2026-11-04T09:33:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_069",
+   "source": "sms_aed",
+   "sender": "DIB",
+   "text": "Dear Customer, your Emirates ID on record expires on 14/12/2026. Update it via the alt app to avoid restrictions on account 001XXXXXXXX9264.",
+   "received_at": "2026-11-22T08:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_070",
+   "source": "sms_aed",
+   "sender": "ADIB",
+   "text": "Dear Customer, your transfer of AED 3,000.00 from A/C XXX0157 could not be completed due to insufficient balance. No amount was deducted.",
+   "received_at": "2026-11-20T12:22:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_071",
+   "source": "sms_aed",
+   "sender": "RAKBANK",
+   "text": "Your RAKBANK Credit Card XXXX1048 statement for Nov-2026 has been sent to your registered email. Amount due AED 980.00 by 28-Nov-2026.",
+   "received_at": "2026-11-04T04:20:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_072",
+   "source": "sms_aed",
+   "sender": "CBD",
+   "text": "One-Time Password for adding beneficiary ANTHRAPER on CBD App is 905516. Do not disclose it to anyone, including bank staff.",
+   "received_at": "2026-11-13T08:40:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_073",
+   "source": "sms_aed",
+   "sender": "HSBC",
+   "text": "From HSBC: Your e-Advice for account ******7305 is available on online banking. Do not reply to this message.",
+   "received_at": "2026-11-30T05:12:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_074",
+   "source": "sms_aed",
+   "sender": "SIB",
+   "text": "Dear Customer, Available balance in your A/C ****5071 as of 25/11/2026 is AED 4,127.36. Sharjah Islamic Bank",
+   "received_at": "2026-11-25T04:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_075",
+   "source": "sms_aed",
+   "sender": "Wio",
+   "text": "DEVIKA RAJ is requesting AED 120.00 from you. Open the Wio app to accept or decline.",
+   "received_at": "2026-11-14T19:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_076",
+   "source": "sms_aed",
+   "sender": "Liv",
+   "text": "Heads up! Your NETFLIX.COM subscription of AED 56.00 renews in 3 days on your Liv card ending 7261.",
+   "received_at": "2026-11-19T05:09:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_077",
+   "source": "sms_aed",
+   "sender": "StanChart",
+   "text": "Dear Client, your credit card ending 2870 has a minimum payment of AED 220.25 due on 10/12/2026. Total due AED 4,405.10.",
+   "received_at": "2026-12-02T06:45:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_078",
+   "source": "sms_aed",
+   "sender": "AjmanBank",
+   "text": "Dear Customer, cheque no. 000019 for AED 2,400.00 presented on your A/c No. 0XXXXXXXX3347 on 24/11/2026 has been returned unpaid - signature mismatch.",
+   "received_at": "2026-11-24T11:55:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_079",
+   "source": "sms_aed",
+   "sender": "EI",
+   "text": "Your Emirates Islamic Debit Card ending 4076 has been temporarily blocked as requested on 21-11-2026. Unblock any time on the EI + app.",
+   "received_at": "2026-11-21T18:22:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_sms_aed_080",
+   "source": "sms_aed",
+   "sender": "SCB",
+   "text": "Dear Client, instalment offer: split AED 1,899.00 on card ending 2870 into 12 payments of AED 158.25 at 0%. Reply YES within 5 days.",
+   "received_at": "2026-11-28T08:18:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_001",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "DirectRemit confirmation",
+   "text": "Dear Mr. Mihir Anthraper,\n\nYour DirectRemit transfer to India has been successfully completed.\n\nFrom Account: 102XXXXXXXX4407\nTransfer Amount: AED 10,000.00\nExchange Rate: 1 AED = 24.2718 INR\nBeneficiary Receives: INR 242,718.00\nCharges (incl. VAT): AED 26.25\nTotal Debit Amount: AED 10,026.25\nBeneficiary: MIHIR ANTHRAPER\nBeneficiary Bank: HDFC BANK LTD\nReference Number: DR6308441902\nDate: 04 Nov 2026\n\nEmirates NBD",
+   "received_at": "2026-11-04T06:59:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1002625,
+    "direction": "debit",
+    "last": "4407",
+    "date": "2026-11-04"
+   }
+  },
+  {
+   "id": "b5_mail_aed_002",
+   "source": "mail_aed",
+   "sender": "creditcards@emiratesnbd.com",
+   "subject": "Emirates NBD Credit Card payment received",
+   "text": "Dear Customer,\n\nThank you. We have credited your payment of AED 3,874.20 to Credit Card ending 8126 on 19/11/2026.\n\nYour available credit limit has been updated accordingly.",
+   "received_at": "2026-11-19T08:12:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 387420,
+    "direction": "credit",
+    "last": "8126",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b5_mail_aed_003",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Transfer to another Emirates NBD account",
+   "text": "Dear Customer,\n\nYour transfer request was successful.\n\nTransfer Type: Within my accounts\nDebit Account: 102XXXXXXXX4407\nCredit Account: 102XXXXXXXX7752\nAmount: AED 1,200.00\nTransaction Date: 22-11-2026\nReference: ENBDX8846210937",
+   "received_at": "2026-11-22T13:03:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 120000,
+    "direction": "debit",
+    "last": "4407",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b5_mail_aed_004",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Salary credit notification",
+   "text": "Dear Customer,\n\nWe are pleased to inform you that your salary of AED 24,300.00 has been deposited to your account ending with 4407 on 27/11/2026.\n\nThank you for banking with Emirates NBD.",
+   "received_at": "2026-11-27T04:45:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2430000,
+    "direction": "credit",
+    "last": "4407",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b5_mail_aed_005",
+   "source": "mail_aed",
+   "sender": "creditcards@emiratesnbd.com",
+   "subject": "Purchase on your Emirates NBD Credit Card",
+   "text": "Dear Customer,\n\nA purchase of AED 463.75 was made on your Credit Card ending 8126 at SPINNEYS UMM SUQEIM on 04/12/2026 at 21:17.\n\nAvailable limit: AED 24,102.30\n\nIf you do not recognise this, call +971 600 54 0000.",
+   "received_at": "2026-12-04T17:19:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 46375,
+    "direction": "debit",
+    "last": "8126",
+    "date": "2026-12-04"
+   }
+  },
+  {
+   "id": "b5_mail_aed_006",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "EI + QuickRemit: your transfer is on its way",
+   "text": "Assalamu Alaikum Mihir,\n\nYour QuickRemit transfer was successful.\n\nAmount debited: AED 3,500.00\nFrom: Savings Account 370XXXXXXXX5938\nAmount to be credited: INR 84,840.00\nTo: MIHIR ANTHRAPER, SBI, A/c XXXXXXX5527\nFees: Free\nDate: 12 November 2026\n\nEmirates Islamic",
+   "received_at": "2026-11-12T06:21:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 350000,
+    "direction": "debit",
+    "last": "5938",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_mail_aed_007",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "Refund on your Emirates Islamic card",
+   "text": "Dear Customer,\n\nNOON.COM has refunded AED 149.00 to your Emirates Islamic Credit Card ending 3360. The refund was posted on 13/11/2026.",
+   "received_at": "2026-11-13T11:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 14900,
+    "direction": "credit",
+    "last": "3360",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_mail_aed_008",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "Standing order executed",
+   "text": "Dear Customer,\n\nYour standing order has been executed today.\n\nDebited Account: 370XXXXXXXX5938\nAmount: AED 2,750.00\nBeneficiary: PALM VIEW PROPERTIES LLC\nExecution Date: 01/12/2026\nNext Execution: 01/01/2027",
+   "received_at": "2026-12-01T02:40:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 275000,
+    "direction": "debit",
+    "last": "5938",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_mail_aed_009",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "ADCB: Funds transfer advice",
+   "text": "Dear Customer,\n\nWe have processed your transfer request as follows:\n\nDebit account: XXXXXXXX1742\nBeneficiary name: MIHIR ANTHRAPER\nBeneficiary IBAN: AE12XXXXXXXXXXXXXXX3347\nTransfer amount: AED 6,000.00\nCharges: AED 1.00\nVAT: AED 0.05\nTotal amount debited: AED 6,001.05\nTransaction date: 10/11/2026\n\nADCB",
+   "received_at": "2026-11-10T09:18:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 600105,
+    "direction": "debit",
+    "last": "1742",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_mail_aed_010",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "Your ADCB Credit Card was used",
+   "text": "Dear Customer,\n\nYour ADCB Credit Card ending 9915 was used for AED 540.00 at SHARAF DG, DUBAI on 09 Nov 2026 at 8:18 PM.\n\nAvailable credit limit: AED 18,244.10",
+   "received_at": "2026-11-09T16:20:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 54000,
+    "direction": "debit",
+    "last": "9915",
+    "date": "2026-11-09"
+   }
+  },
+  {
+   "id": "b5_mail_aed_011",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "Payment towards your ADCB Credit Card",
+   "text": "Dear Customer,\n\nThis is to acknowledge your payment of AED 2,960.75 which has been credited to your ADCB Credit Card XXXX XXXX XXXX 9915 on 23/11/2026.",
+   "received_at": "2026-11-23T10:15:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 296075,
+    "direction": "credit",
+    "last": "9915",
+    "date": "2026-11-23"
+   }
+  },
+  {
+   "id": "b5_mail_aed_012",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Credit transaction on your ADCB account",
+   "text": "Dear Customer,\n\nAED 18,900.00 was credited to your account XXX1742 on 25/11/2026.\nDescription: WPS SALARY NOV 2026 HARBOUR EDGE FZE\nAvailable balance: AED 22,004.65",
+   "received_at": "2026-11-25T19:55:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1890000,
+    "direction": "credit",
+    "last": "1742",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_mail_aed_013",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Credit Card transaction alert",
+   "text": "Dear Customer,\n\nTransaction details\n\nCard number: XXXX XXXX XXXX 2571\nAmount: AED 128.90\nMerchant: KINOKUNIYA DUBAI ARE\nDate and time: 07/11/2026 16:35\nAvailable limit: AED 15,310.22\n\nFirst Abu Dhabi Bank",
+   "received_at": "2026-11-07T12:38:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 12890,
+    "direction": "debit",
+    "last": "2571",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_mail_aed_014",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Your transfer was successful",
+   "text": "Dear MIHIR ANTHRAPER,\n\nYour transfer request from FAB Mobile has been completed.\n\nAmount: AED 5,000.00\nFrom account: XXXXXXXXXXXX6083\nTo: MIHIR ANTHRAPER\nBank: EMIRATES NBD PJSC\nAccount: XXXXXXXXXXXX4407\nValue date: 12/11/2026\nReference: FTB261112884017",
+   "received_at": "2026-11-12T05:47:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 500000,
+    "direction": "debit",
+    "last": "6083",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_mail_aed_015",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Credit card bill payment",
+   "text": "Dear Customer,\n\nAED 1,890.45 has been paid towards FAB Credit Card XXXX2571 from your account ending 6083 on 20/11/2026.\n\nYour card limit will be updated shortly.",
+   "received_at": "2026-11-20T09:33:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 189045,
+    "direction": "debit",
+    "last": "6083",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_mail_aed_016",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Inward remittance notification",
+   "text": "Dear Customer,\n\nYou have received an inward remittance.\n\nCredited account: XXXX6083\nAmount received: USD 2,000.00\nExchange rate: 3.6725\nAmount credited: AED 7,345.00\nOrdering customer: LANTERN STUDIOS INC\nValue date: 11/11/2026",
+   "received_at": "2026-11-11T07:22:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 734500,
+    "direction": "credit",
+    "last": "6083",
+    "date": "2026-11-11"
+   }
+  },
+  {
+   "id": "b5_mail_aed_017",
+   "source": "mail_aed",
+   "sender": "mashreqonline@mashreq.com",
+   "subject": "QuickRemit transaction advice",
+   "text": "Dear Customer,\n\nPlease find below the details of your QuickRemit transaction.\n\nTransaction Reference: QR2611240077531\nDebit Account: XXXXXXXX3829\nRemittance Amount: AED 3,000.00\nCommission: AED 18.00\nVAT on Commission: AED 0.90\nTotal Debited: AED 3,018.90\nBeneficiary Amount: INR 72,810.00\nBeneficiary: MIHIR ANTHRAPER, ICICI BANK\nTransaction Date: 24-NOV-2026\n\nMashreq",
+   "received_at": "2026-11-24T08:39:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 301890,
+    "direction": "debit",
+    "last": "3829",
+    "date": "2026-11-24"
+   }
+  },
+  {
+   "id": "b5_mail_aed_018",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Mashreq Credit Card transaction alert",
+   "text": "Dear MIHIR ANTHRAPER,\n\nYour Mashreq Cashback Credit Card ending with 7094 has been used for a transaction of AED 329.00 at ADNOC OASIS on 16-NOV-2026.\n\nCurrent available limit: AED 10,871.00",
+   "received_at": "2026-11-16T15:58:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 32900,
+    "direction": "debit",
+    "last": "7094",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b5_mail_aed_019",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Funds received",
+   "text": "Dear Customer,\n\nAED 2,000.00 has been credited to your Mashreq account XXXXXXXX3829.\n\nSender: MIHIR ANTHRAPER\nPayment type: Instant payment (Aani)\nDate: 10-NOV-2026 15:26",
+   "received_at": "2026-11-10T11:30:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 200000,
+    "direction": "credit",
+    "last": "3829",
+    "date": "2026-11-10"
+   }
+  },
+  {
+   "id": "b5_mail_aed_020",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Payment received - Mashreq Credit Card",
+   "text": "Dear Customer,\n\nWe are pleased to confirm that AED 1,215.60 paid on 22-NOV-2026 has been applied to your Mashreq Credit Card ending 7094.",
+   "received_at": "2026-11-22T06:25:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 121560,
+    "direction": "credit",
+    "last": "7094",
+    "date": "2026-11-22"
+   }
+  },
+  {
+   "id": "b5_mail_aed_021",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "DIB - Bill payment confirmation",
+   "text": "Dear Customer,\n\nYour bill payment has been completed.\n\nBiller: DEWA\nConsumer number: 20XXXXX411\nAmount: AED 450.00\nPaid from: 001XXXXXXXX9264\nPayment date: 05/11/2026\n\nDubai Islamic Bank",
+   "received_at": "2026-11-05T16:52:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 45000,
+    "direction": "debit",
+    "last": "9264",
+    "date": "2026-11-05"
+   }
+  },
+  {
+   "id": "b5_mail_aed_022",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "DIB - Salary received",
+   "text": "Dear Valued Customer,\n\nYour salary for November amounting to AED 12,500.00 is credited to your DIB account number 001XXXXXXXX9264 on 28/11/2026.",
+   "received_at": "2026-11-28T03:25:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 1250000,
+    "direction": "credit",
+    "last": "9264",
+    "date": "2026-11-28"
+   }
+  },
+  {
+   "id": "b5_mail_aed_023",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "DIB Covered Card - payment received",
+   "text": "Dear Customer,\n\nAn amount of AED 1,120.00 has been received on 03/12/2026 against your DIB Covered Card number 4XXX XXXX XXXX 5583.\n\nThank you for your timely payment.",
+   "received_at": "2026-12-03T15:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 112000,
+    "direction": "credit",
+    "last": "5583",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b5_mail_aed_024",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "DIB - International transfer advice",
+   "text": "Dear Customer,\n\nYour international transfer has been processed with the below details:\n\nAccount debited: 001XXXXXXXX9264\nTransfer currency / amount: INR 96,960.00\nEquivalent: AED 4,000.00\nTransfer fee: AED 50.00\nVAT (5%): AED 2.50\nTotal debited: AED 4,052.50\nBeneficiary: MIHIR ANTHRAPER\nBeneficiary bank: AXIS BANK LTD, INDIA\nProcessed on: 06/12/2026",
+   "received_at": "2026-12-06T09:07:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 405250,
+    "direction": "debit",
+    "last": "9264",
+    "date": "2026-12-06"
+   }
+  },
+  {
+   "id": "b5_mail_aed_025",
+   "source": "mail_aed",
+   "sender": "adibalerts@adib.com",
+   "subject": "ADIB Local transfer",
+   "text": "Dear Customer,\n\nThank you for using ADIB Mobile Banking. Your transfer details:\n\nFrom A/C: XXXXXXXX0157\nTo: MIHIR ANTHRAPER\nTo IBAN: AE57 XXXX XXXX XXXX XXX6 642\nAmount: AED 1,750.00\nDate: 07/11/2026\nStatus: Successful",
+   "received_at": "2026-11-07T07:06:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 175000,
+    "direction": "debit",
+    "last": "0157",
+    "date": "2026-11-07"
+   }
+  },
+  {
+   "id": "b5_mail_aed_026",
+   "source": "mail_aed",
+   "sender": "adibalerts@adib.com",
+   "subject": "Your ADIB Covered Card transaction",
+   "text": "Dear Customer,\n\nAED 395.00 was charged to your ADIB Covered Card XXX4632 at AL ANSARI OPTICALS on 12/11/2026 13:16.",
+   "received_at": "2026-11-12T09:20:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 39500,
+    "direction": "debit",
+    "last": "4632",
+    "date": "2026-11-12"
+   }
+  },
+  {
+   "id": "b5_mail_aed_027",
+   "source": "mail_aed",
+   "sender": "adibalerts@adib.com",
+   "subject": "Cheque clearing advice",
+   "text": "Dear Customer,\n\nWe have paid cheque number 000071 drawn on your account XXXXXXXX0157.\n\nCheque amount: AED 9,200.00\nPayee: GULF CREST MOTORS\nDate cleared: 02/12/2026",
+   "received_at": "2026-12-02T12:49:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 920000,
+    "direction": "debit",
+    "last": "0157",
+    "date": "2026-12-02"
+   }
+  },
+  {
+   "id": "b5_mail_aed_028",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "RAKMoneyTransfer - transaction successful",
+   "text": "Dear Customer,\n\nYour RAKMoneyTransfer to India is successful.\n\nAmount paid: AED 5,250.00\nPaid from: Account 039XXXXXX8790\nBeneficiary will get: INR 127,312.50\nBeneficiary: MIHIR ANTHRAPER, FEDERAL BANK, XX1370\nDate: 18-Nov-2026\nTransaction number: RMT18112604471\n\nRegards,\nRAKBANK",
+   "received_at": "2026-11-18T09:24:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 525000,
+    "direction": "debit",
+    "last": "8790",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_mail_aed_029",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Credit Card purchase alert",
+   "text": "Dear Customer,\n\nYou have made a purchase of AED 275.25 at TALABAT.COM with your RAKBANK Credit Card ending 1048 on 15-Nov-2026 21:47.\n\nAvailable credit limit is AED 7,724.75.",
+   "received_at": "2026-11-15T17:50:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 27525,
+    "direction": "debit",
+    "last": "1048",
+    "date": "2026-11-15"
+   }
+  },
+  {
+   "id": "b5_mail_aed_030",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Account credited",
+   "text": "Dear Customer,\n\nThis is to advise that AED 3,400.00 was credited in your account 039XXXXXX8790 on 20-Nov-2026.\n\nRemitter: ARJUN VARKEY\nDetails: SECURITY DEPOSIT RETURN",
+   "received_at": "2026-11-20T14:34:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 340000,
+    "direction": "credit",
+    "last": "8790",
+    "date": "2026-11-20"
+   }
+  },
+  {
+   "id": "b5_mail_aed_031",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "CBD - Local transfer",
+   "text": "Dear Mihir,\n\nAED 5,900.00 has left your CBD account ending 2436.\n\nSent to: MIHIR ANTHRAPER, AJMAN BANK\nOn: 13 November 2026\nPurpose: Own account transfer\nReference: CBDTT61317720",
+   "received_at": "2026-11-13T08:58:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 590000,
+    "direction": "debit",
+    "last": "2436",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_mail_aed_032",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "CBD Credit Card payment",
+   "text": "Dear Customer,\n\nWe've received your instruction and paid AED 640.35 to your CBD Credit Card ending 6617.\n\nPaid from: Current Account ending 2436\nPaid on: 29/11/2026",
+   "received_at": "2026-11-29T07:16:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 64035,
+    "direction": "debit",
+    "last": "2436",
+    "date": "2026-11-29"
+   }
+  },
+  {
+   "id": "b5_mail_aed_033",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "You have received funds",
+   "text": "Dear Mihir,\n\nYour CBD account ending 2436 was credited with AED 6,300.00 on 26 November 2026.\nSender: MIHIR ANTHRAPER\nSender's bank: DUBAI ISLAMIC BANK",
+   "received_at": "2026-11-26T10:20:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 630000,
+    "direction": "credit",
+    "last": "2436",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b5_mail_aed_034",
+   "source": "mail_aed",
+   "sender": "hsbc.uae@notification.hsbc.ae",
+   "subject": "HSBC Global Money transfer",
+   "text": "Dear Mihir Anthraper\n\nYour Global Money transfer has been sent.\n\nYou sent: USD 1,200.00\nFrom: US Dollar account ending 7417\nTo: MIHIR ANTHRAPER, HDFC BANK\nFee: USD 0.00\nDate: 08 Dec 2026\n\nHSBC Bank Middle East Limited",
+   "received_at": "2026-12-08T05:36:00Z",
+   "expect": {
+    "currency": "USD",
+    "amount_minor": 120000,
+    "direction": "debit",
+    "last": "7417",
+    "date": "2026-12-08"
+   }
+  },
+  {
+   "id": "b5_mail_aed_035",
+   "source": "mail_aed",
+   "sender": "hsbc.uae@notification.hsbc.ae",
+   "subject": "Transaction on your HSBC credit card",
+   "text": "Dear Mihir Anthraper\n\nA transaction of AED 715.00 at EMIRATES AIRLINES was charged to your HSBC credit card ending 3986 on 17 November 2026.\n\nNot you? Freeze your card in the HSBC UAE app and call us.",
+   "received_at": "2026-11-17T19:09:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 71500,
+    "direction": "debit",
+    "last": "3986",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b5_mail_aed_036",
+   "source": "mail_aed",
+   "sender": "hsbc.uae@notification.hsbc.ae",
+   "subject": "Payment received for your credit card",
+   "text": "Dear Mihir Anthraper\n\nThanks, we've received your payment of AED 1,640.00.\n\nCard: ending 3986\nDate: 08 November 2026",
+   "received_at": "2026-11-08T06:36:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 164000,
+    "direction": "credit",
+    "last": "3986",
+    "date": "2026-11-08"
+   }
+  },
+  {
+   "id": "b5_mail_aed_037",
+   "source": "mail_aed",
+   "sender": "hsbc.uae@notification.hsbc.ae",
+   "subject": "Money in: your HSBC account",
+   "text": "Dear Mihir Anthraper\n\nGBP 980.00 has been paid into your GBP Savings account ending 8830 on 11 December 2026.\n\nFrom: M ANTHRAPER, HSBC UK",
+   "received_at": "2026-12-11T10:15:00Z",
+   "expect": {
+    "currency": "GBP",
+    "amount_minor": 98000,
+    "direction": "credit",
+    "last": "8830",
+    "date": "2026-12-11"
+   }
+  },
+  {
+   "id": "b5_mail_aed_038",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "SIB Digital: card settlement",
+   "text": "Dear Customer,\n\nCard settlement successful.\n\nDebited account: ****5071\nCard number: ****8259\nSettlement amount: AED 2,310.00\nTransaction date: 21/11/2026\n\nSharjah Islamic Bank",
+   "received_at": "2026-11-21T07:45:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 231000,
+    "direction": "debit",
+    "last": "5071",
+    "date": "2026-11-21"
+   }
+  },
+  {
+   "id": "b5_mail_aed_039",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "Funds transfer received - Sharjah Islamic Bank",
+   "text": "Dear Customer,\n\nA sum of AED 1,100.00 has been credited to your account ****5071 on 03/12/2026.\nOrdering bank: MASHREQ BANK PSC\nOrdering customer: MIHIR ANTHRAPER\nOur reference: FT26337KL20",
+   "received_at": "2026-12-03T06:40:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 110000,
+    "direction": "credit",
+    "last": "5071",
+    "date": "2026-12-03"
+   }
+  },
+  {
+   "id": "b5_mail_aed_040",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "ATM withdrawal alert",
+   "text": "Dear Customer,\n\nCash of AED 1,300.00 was withdrawn on 09/12/2026 at 20:26 from ATM SIB AL MAJAZ.\n\nCard: ****3017\nAccount: ****5071",
+   "received_at": "2026-12-09T16:28:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 130000,
+    "direction": "debit",
+    "last": "5071",
+    "date": "2026-12-09"
+   }
+  },
+  {
+   "id": "b5_mail_aed_041",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "Your transfer has been sent",
+   "text": "Hi Mihir,\n\nYou sent AED 2,500.00 to MIHIR ANTHRAPER.\n\nFrom: Main account ending 6642\nTo: Emirates NBD ending 4407\nWhen: 18 November 2026, 16:49\n\nYou can find the receipt in the app.\n\nWio Bank PJSC",
+   "received_at": "2026-11-18T12:52:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 250000,
+    "direction": "debit",
+    "last": "6642",
+    "date": "2026-11-18"
+   }
+  },
+  {
+   "id": "b5_mail_aed_042",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "You got paid!",
+   "text": "Hi Mihir,\n\nAED 4,200.00 has just arrived in your account ending 6642.\n\nFrom: COBALT EVENTS MANAGEMENT\nReference: INV-0097\nDate: 1 December 2026",
+   "received_at": "2026-12-01T05:03:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 420000,
+    "direction": "credit",
+    "last": "6642",
+    "date": "2026-12-01"
+   }
+  },
+  {
+   "id": "b5_mail_aed_043",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "Card refund received",
+   "text": "Hi Mihir,\n\nGrandiose refunded AED 92.40 to your card ending 1855. The money is back in your account ending 6642 as of 7 December 2026.",
+   "received_at": "2026-12-07T14:09:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 9240,
+    "direction": "credit",
+    "last": "6642",
+    "date": "2026-12-07"
+   }
+  },
+  {
+   "id": "b5_mail_aed_044",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "You sent money",
+   "text": "Hey Mihir,\n\nYou sent AED 350.00 to DEVIKA RAJ via Aani from your Liv account ending 1983 on 25/11/2026.\n\nNote: weekend trip",
+   "received_at": "2026-11-25T15:24:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 35000,
+    "direction": "debit",
+    "last": "1983",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_mail_aed_045",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Money moved between your accounts",
+   "text": "Hey Mihir,\n\nAll done. We moved AED 1,000.00 from your Liv account ending 1983 to your Goal account ending 1991.\n\nDate: 05/12/2026",
+   "received_at": "2026-12-05T06:11:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 100000,
+    "direction": "debit",
+    "last": "1983",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b5_mail_aed_046",
+   "source": "mail_aed",
+   "sender": "online.banking.uae@sc.com",
+   "subject": "SC Remit: transfer completed",
+   "text": "Dear Client,\n\nYour SC Remit payment is complete.\n\nPayment amount: INR 148,470.63\nExchange rate: 24.2500\nDebit amount: AED 6,122.50\nDebit account: XX-XXXX4518\nPayee: MIHIR ANTHRAPER, STANDARD CHARTERED BANK INDIA\nPayment date: 25 Nov 2026",
+   "received_at": "2026-11-25T07:19:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 612250,
+    "direction": "debit",
+    "last": "4518",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_mail_aed_047",
+   "source": "mail_aed",
+   "sender": "online.banking.uae@sc.com",
+   "subject": "Credit Card payment received with thanks",
+   "text": "Dear Client,\n\nYour payment of AED 4,405.10 for Standard Chartered Credit Card ending 2870 was received on 05 Dec 2026.",
+   "received_at": "2026-12-05T11:11:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 440510,
+    "direction": "credit",
+    "last": "2870",
+    "date": "2026-12-05"
+   }
+  },
+  {
+   "id": "b5_mail_aed_048",
+   "source": "mail_aed",
+   "sender": "online.banking.uae@sc.com",
+   "subject": "Transaction alert: Credit Card ending 2870",
+   "text": "Dear Client,\n\nYou spent AED 1,899.00 at JUMBO ELECTRONICS using your Credit Card ending 2870 on 27 Nov 2026.\n\nReply to this email is not monitored.",
+   "received_at": "2026-11-27T17:28:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 189900,
+    "direction": "debit",
+    "last": "2870",
+    "date": "2026-11-27"
+   }
+  },
+  {
+   "id": "b5_mail_aed_049",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Ajman Bank - Credit Advice",
+   "text": "Dear Customer,\n\nAccount Number: 0XXXXXXXX3347\nTransaction Type: Credit\nAmount: AED 5,900.00\nNarration: UAEFTS/CBD/MIHIR ANTHRAPER/CBDTT61317720\nTransaction Date: 13/11/2026\n\nAjman Bank PJSC",
+   "received_at": "2026-11-13T09:21:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 590000,
+    "direction": "credit",
+    "last": "3347",
+    "date": "2026-11-13"
+   }
+  },
+  {
+   "id": "b5_mail_aed_050",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Ajman Bank - Debit Advice",
+   "text": "Dear Customer,\n\nAccount Number: 0XXXXXXXX3347\nTransaction Type: Outward telegraphic transfer\nTransfer Amount: AED 2,000.00\nFee incl. VAT: AED 20.95\nTotal Debit: AED 2,020.95\nBeneficiary: LEKSHMI PILLAI, CANARA BANK\nTransaction Date: 10/12/2026",
+   "received_at": "2026-12-10T05:51:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 202095,
+    "direction": "debit",
+    "last": "3347",
+    "date": "2026-12-10"
+   }
+  },
+  {
+   "id": "b5_mail_aed_051",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Fee charged to your account",
+   "text": "Dear Customer,\n\nAs per the Schedule of Charges, a monthly fee of AED 26.25 including VAT was debited from account ending 4407 on 30/11/2026.",
+   "received_at": "2026-11-30T14:22:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 2625,
+    "direction": "debit",
+    "last": "4407",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_mail_aed_052",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Interest payment on your iSave account",
+   "text": "Dear Customer,\n\nInterest of AED 61.18 for November 2026 has been credited to your iSave account XXXX6090 on 30/11/2026.",
+   "received_at": "2026-11-30T17:10:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 6118,
+    "direction": "credit",
+    "last": "6090",
+    "date": "2026-11-30"
+   }
+  },
+  {
+   "id": "b5_mail_aed_053",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Transfer between own accounts",
+   "text": "Dear Customer,\n\nAED 3,000.00 has been transferred from your ADCB account XXXXXXXX1742 to your ADCB Active Saver account XXXXXXXX1759 on 12/12/2026.",
+   "received_at": "2026-12-12T12:33:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 300000,
+    "direction": "debit",
+    "last": "1742",
+    "date": "2026-12-12"
+   }
+  },
+  {
+   "id": "b5_mail_aed_054",
+   "source": "mail_aed",
+   "sender": "mashreqonline@mashreq.com",
+   "subject": "Debit card transaction - Mashreq NEO",
+   "text": "Dear Customer,\n\nYour NEO Debit Card ending 5106 was used at LIFE PHARMACY JLT for AED 58.50 on 13-DEC-2026.\n\nThe amount was taken from your account XXXXXXXX3829.",
+   "received_at": "2026-12-13T09:44:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 5850,
+    "direction": "debit",
+    "last": "3829",
+    "date": "2026-12-13"
+   }
+  },
+  {
+   "id": "b5_mail_aed_055",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "DIB - Cash deposit",
+   "text": "Dear Customer,\n\nCash Deposit Machine receipt\n\nLocation: Deira City Centre\nAmount: AED 1,000.00\nCredited to: 001XXXXXXXX9264\nDate: 17/11/2026 19:01",
+   "received_at": "2026-11-17T15:06:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 100000,
+    "direction": "credit",
+    "last": "9264",
+    "date": "2026-11-17"
+   }
+  },
+  {
+   "id": "b5_mail_aed_056",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Payment to your RAKBANK Credit Card",
+   "text": "Dear Customer,\n\nYour RAKBANK Credit Card ending 1048 has been paid from your RAKBANK account 039XXXXXX8790.\n\nPayment amount: AED 980.00\nPayment date: 26-Nov-2026",
+   "received_at": "2026-11-26T06:03:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 98000,
+    "direction": "debit",
+    "last": "8790",
+    "date": "2026-11-26"
+   }
+  },
+  {
+   "id": "b5_mail_aed_057",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "Purchase alert",
+   "text": "Dear Customer,\n\nYou used your Emirates Islamic Credit Card ending 3360 at TIM HORTONS CATERING for AED 186.00 on 14/12/2026 20:33.\n\nRemaining limit: AED 13,269.80",
+   "received_at": "2026-12-14T16:35:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 18600,
+    "direction": "debit",
+    "last": "3360",
+    "date": "2026-12-14"
+   }
+  },
+  {
+   "id": "b5_mail_aed_058",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Credit card transaction",
+   "text": "Dear Mihir,\n\nAED 47.00\nRTA PARKING\n19/11/2026 08:27\nCBD Credit Card ending 6617\n\nRemaining limit AED 5,953.00",
+   "received_at": "2026-11-19T04:31:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 4700,
+    "direction": "debit",
+    "last": "6617",
+    "date": "2026-11-19"
+   }
+  },
+  {
+   "id": "b5_mail_aed_059",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Payment received",
+   "text": "Hey Mihir,\n\nDEVIKA RAJ sent you AED 600.00 on 16/11/2026. It has been added to your Liv account ending 1983.",
+   "received_at": "2026-11-16T10:47:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 60000,
+    "direction": "credit",
+    "last": "1983",
+    "date": "2026-11-16"
+   }
+  },
+  {
+   "id": "b5_mail_aed_060",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Cheque deposit credited",
+   "text": "Dear Customer,\n\nThe cheque you deposited at FAB CDM MUROOR has cleared.\n\nCheque number: 000842\nDrawn on: NATIONAL BANK OF FUJAIRAH\nAmount: AED 3,600.00\nCredited to account: XXXX6083\nClearing date: 25/11/2026",
+   "received_at": "2026-11-25T13:09:00Z",
+   "expect": {
+    "currency": "AED",
+    "amount_minor": 360000,
+    "direction": "credit",
+    "last": "6083",
+    "date": "2026-11-25"
+   }
+  },
+  {
+   "id": "b5_mail_aed_061",
+   "source": "mail_aed",
+   "sender": "donotreply@emiratesnbd.com",
+   "subject": "Your One Time Password",
+   "text": "Dear Customer,\n\nYour OTP for transfer of AED 1,200.00 is 440962. It expires in 2 minutes. Emirates NBD staff will never ask for it.",
+   "received_at": "2026-11-22T13:01:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_062",
+   "source": "mail_aed",
+   "sender": "statements@emiratesnbd.com",
+   "subject": "Your Credit Card e-Statement is ready",
+   "text": "Dear Customer,\n\nThe statement of your Emirates NBD Credit Card ending 8126 for October 2026 is attached.\n\nTotal payment due: AED 3,874.20\nMinimum payment due: AED 193.71\nPayment due date: 24/11/2026",
+   "received_at": "2026-10-31T06:15:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_063",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "Payment reminder for ADCB Credit Card",
+   "text": "Dear Customer,\n\nPlease note that your ADCB Credit Card ending 9915 has a payment of AED 2,960.75 due on 26/11/2026. Avoid late payment fees by paying at least AED 148.04 on time.",
+   "received_at": "2026-11-21T07:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_064",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "New beneficiary added",
+   "text": "Dear Customer,\n\nYou added a new beneficiary on the ADCB app.\n\nName: MIHIR ANTHRAPER\nBank: AJMAN BANK\nIBAN: AE12XXXXXXXXXXXXXXX3347\nDate: 12/11/2026",
+   "received_at": "2026-11-12T13:48:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_065",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Transaction declined",
+   "text": "Dear Customer,\n\nA transaction of AED 2,340.00 at APPLE STORE DUBAI MALL on card XXXX2571 was declined on 16/11/2026, as it exceeds your available limit.",
+   "received_at": "2026-11-16T15:53:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_066",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Upcoming standing instruction",
+   "text": "Dear Customer,\n\nAED 1,250.00 will be transferred from account XXXX6083 to SUNRISE NURSERY on 01/12/2026. No action is needed if your balance is sufficient.",
+   "received_at": "2026-11-28T05:04:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_067",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Your new credit limit",
+   "text": "Dear MIHIR ANTHRAPER,\n\nThe limit on your Mashreq Credit Card ending 7094 has been raised from AED 12,000.00 to AED 20,000.00 following your request on 16-NOV-2026.",
+   "received_at": "2026-11-18T06:59:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_068",
+   "source": "mail_aed",
+   "sender": "mashreqonline@mashreq.com",
+   "subject": "Transfer not completed",
+   "text": "Dear Customer,\n\nWe could not process your transfer of AED 5,500.00 from account XXXXXXXX3829 to MIHIR ANTHRAPER on 08-DEC-2026 because the IBAN is not valid. Your account has not been debited.",
+   "received_at": "2026-12-08T08:11:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_069",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Emirates ID update needed",
+   "text": "Dear Customer,\n\nOur records show that your Emirates ID expires on 14/12/2026. Please update it through the alt mobile app or any DIB branch so that your services continue.",
+   "received_at": "2026-11-22T08:05:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_070",
+   "source": "mail_aed",
+   "sender": "adibalerts@adib.com",
+   "subject": "Win with ADIB",
+   "text": "Dear Customer,\n\nTransfer your salary of AED 10,000 or more to ADIB and receive a welcome bonus of up to AED 5,000. Offer valid until 31/12/2026. Terms apply.",
+   "received_at": "2026-11-23T06:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_071",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "RAKBANK Credit Card statement",
+   "text": "Dear Customer,\n\nYour statement for card ending 1048 is attached.\n\nStatement date: 03-Nov-2026\nCurrent outstanding: AED 980.00\nMinimum due: AED 100.00\nDue date: 28-Nov-2026",
+   "received_at": "2026-11-04T04:25:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_072",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Instalment plan offer",
+   "text": "Dear Mihir,\n\nTurn purchases above AED 500 on your CBD Credit Card ending 6617 into easy instalments at 0% for 6 months. Tap Instalments in the CBD App.",
+   "received_at": "2026-12-02T09:00:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_073",
+   "source": "mail_aed",
+   "sender": "hsbc.uae@notification.hsbc.ae",
+   "subject": "A new payee was set up",
+   "text": "Dear Mihir Anthraper\n\nMIHIR ANTHRAPER at HDFC BANK was added to your payees on 07 December 2026. If this wasn't you, call us immediately.",
+   "received_at": "2026-12-07T16:18:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_074",
+   "source": "mail_aed",
+   "sender": "hsbc.uae@notification.hsbc.ae",
+   "subject": "Your eStatement is ready to view",
+   "text": "Dear Mihir Anthraper\n\nThe latest eStatement for your account ending 7305 can now be viewed in online banking.\n\nFor your security we don't attach it to emails.",
+   "received_at": "2026-12-02T03:07:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_075",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "Low balance notification",
+   "text": "Dear Customer,\n\nThe available balance in your account ****5071 has fallen below your chosen threshold of AED 1,500.00. Balance as of 10/12/2026: AED 1,117.36.",
+   "received_at": "2026-12-10T04:08:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_076",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "DEVIKA RAJ requested money",
+   "text": "Hi Mihir,\n\nDEVIKA RAJ has asked you for AED 120.00.\n\nNote: dinner on Friday\n\nOpen the app to pay or decline. The request expires in 7 days.",
+   "received_at": "2026-11-14T19:18:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_077",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Subscription renewing soon",
+   "text": "Hey Mihir,\n\nNETFLIX.COM will charge about AED 56.00 to your Liv card ending 7261 on 22/11/2026. Want to cancel? Do it on the merchant's site.",
+   "received_at": "2026-11-19T05:12:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_078",
+   "source": "mail_aed",
+   "sender": "online.banking.uae@sc.com",
+   "subject": "Payment due: Credit Card ending 2870",
+   "text": "Dear Client,\n\nYour Credit Card bill is due soon.\n\nTotal due: AED 4,405.10\nMinimum due: AED 220.25\nDue by: 10 Dec 2026",
+   "received_at": "2026-12-02T06:49:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_079",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Ajman Bank - Returned cheque",
+   "text": "Dear Customer,\n\nCheque no. 000019 for AED 2,400.00 drawn on your account 0XXXXXXXX3347 was returned on 24/11/2026.\nReason: Signature mismatch",
+   "received_at": "2026-11-24T11:59:00Z",
+   "expect": null
+  },
+  {
+   "id": "b5_mail_aed_080",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "Your scheduled transfer",
+   "text": "Dear Customer,\n\nYou have scheduled a transfer of AED 800.00 from account 370XXXXXXXX5938 to LIV BANK for 20/12/2026. You may edit or cancel it before that date in the EI + app.",
+   "received_at": "2026-12-13T08:12:00Z",
+   "expect": null
+  }
+ ]
+}
