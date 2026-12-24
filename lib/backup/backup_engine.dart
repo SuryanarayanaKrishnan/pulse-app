@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../data/local/database.dart';
 import '../data/local/encrypted_attachments.dart';
 import '../data/local/ids.dart';
+import '../data/local/protected_files_migration.dart' show fileColumns;
 import 'attachment_files.dart';
 import 'backup_crypto.dart';
 import 'backup_format.dart';
@@ -283,11 +284,9 @@ class BackupEngine {
   }
 
   /// Tables that refer to files, and the column holding the JSON list.
-  static const _fileColumns = {
-    'jewellery_items': 'photo_paths',
-    'document_attachments': 'file_paths',
-    'vault_entries': 'photo_paths',
-  };
+  /// Tables that refer to files: the same list the move into encrypted
+  /// storage uses, so a new table is added in one place.
+  static const _fileColumns = fileColumns;
 
   /// File paths the ledger refers to (jewellery photos, document scans).
   static List<String> _attachmentPaths(Iterable<TableDump> dumps) =>

@@ -13,6 +13,8 @@ import 'encrypted_attachments.dart';
 const protectedFilesMigratedSetting = 'files.protected.v1';
 
 /// Tables that refer to files, and the column holding the JSON list of paths.
+/// Backups carry these files and restores seal them again
+/// (`encryptedAttachmentTables` must list the same tables).
 const fileColumns = {
   'jewellery_items': 'photo_paths',
   'document_attachments': 'file_paths',

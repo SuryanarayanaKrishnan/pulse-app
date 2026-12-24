@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:pulse/backup/attachment_files.dart'
+    show encryptedAttachmentTables;
 import 'package:pulse/backup/backup_controller.dart';
 import 'package:pulse/backup/backup_crypto.dart';
 import 'package:pulse/backup/backup_keystore.dart';
@@ -122,6 +124,10 @@ void main() {
   File picked(String name, List<int> bytes) => File('${tmp.path}/picker/$name')
     ..createSync(recursive: true)
     ..writeAsBytesSync(bytes);
+
+  test('every table with files is moved, backed up and sealed on restore', () {
+    expect(encryptedAttachmentTables, fileColumns.keys.toSet());
+  });
 
   group('new files', () {
     test('a document scan is encrypted on disk and opens again', () async {
