@@ -108,6 +108,12 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     } on Object {
       if (mounted) setState(() => _error = 'Could not open that file.');
     }
+    // The paper is in encrypted storage now; drop the picker's copies.
+    try {
+      await FilePicker.clearTemporaryFiles();
+    } on Object {
+      // Nothing to clear on this platform; the system clears it later.
+    }
   }
 
   Future<void> _save() async {
