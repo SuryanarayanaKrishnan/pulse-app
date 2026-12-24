@@ -321,6 +321,9 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                       textInputAction: TextInputAction.done,
                       decoration: InputDecoration(
                         hintText: 'After deductions, as it lands',
+                        // Wraps at large text rather than "After
+                        // deduction..." (#695).
+                        hintMaxLines: 3,
                         prefixIcon: CurrencyPrefix(_currency.symbol),
                         prefixIconConstraints: kCurrencyPrefixConstraints,
                       ),
@@ -339,6 +342,7 @@ class _SetupMoneyScreenState extends ConsumerState<SetupMoneyScreen> {
                       textInputAction: TextInputAction.done,
                       decoration: InputDecoration(
                         hintText: 'Roughly is fine',
+                        hintMaxLines: 3,
                         prefixIcon: CurrencyPrefix(_currency.symbol),
                         prefixIconConstraints: kCurrencyPrefixConstraints,
                       ),

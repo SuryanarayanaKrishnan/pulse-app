@@ -144,6 +144,11 @@ List<String> overlappingText(WidgetTester tester, {Finder? scope}) {
             w.runtimeType.toString().contains('Sankey'),
       );
       if (layered(a.element) && layered(b.element)) continue;
+      // A widget placed in a line of text (an icon in a WidgetSpan, #695)
+      // is part of that text, not drawn over it.
+      bool inside(Seen x, Seen host) =>
+          _hasAncestor(x.element, (w) => identical(w, host.element.widget));
+      if (inside(a, b) || inside(b, a)) continue;
       // Pinned chrome (a footer button bar) over scrolling content is by design.
       bool scrolls(Element e) => _hasAncestor(e, (w) => w is Scrollable);
       if (scrolls(a.element) != scrolls(b.element)) continue;

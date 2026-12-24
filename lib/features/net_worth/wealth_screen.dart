@@ -264,6 +264,7 @@ class WealthScreen extends ConsumerWidget {
                       ? Column(
                           children: [
                             EmptyState(
+                              compact: true,
                               icon: Icons.account_balance_wallet_outlined,
                               title: 'Nothing here yet',
                               message:
