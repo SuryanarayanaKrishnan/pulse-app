@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/core/privacy/secure_session_storage.dart';
+import 'package:pulse/core/privacy/secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -73,6 +74,46 @@ void main() {
 
     // Starting again (a sign-out restarts main) does nothing twice.
     await startSupabase(url: _url, publishableKey: _key);
+    await Supabase.instance.dispose();
+    resetSupabaseStartedForTest();
+
+    // 4. A background task (mail refresh, daily backup) starts Supabase in
+    // its own isolate, with nothing in memory: it finds the latest session.
+    await startSupabase(url: _url, publishableKey: _key);
+    await _settle();
+    expect(
+      Supabase.instance.client.auth.currentSession?.refreshToken,
+      'synthetic-r-new',
+    );
+    expect(await _prefsHold('synthetic-r-new'), isFalse);
+    await Supabase.instance.dispose();
+    resetSupabaseStartedForTest();
+  });
+
+  test('a background task that finds secure storage locked deletes nothing '
+      'and can start later', () async {
+    final secure = PlacedSecureStorage()..install();
+    final session = syntheticSessionJson(refreshToken: 'synthetic-r-locked');
+    SharedPreferences.setMockInitialValues({});
+    await pulseSecureStorage.write(key: secureSessionKey, value: session);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(sessionStoreMarkerKey, '1');
+    resetSupabaseStartedForTest();
+
+    secure.failReads = true;
+    await expectLater(
+      startSupabase(url: _url, publishableKey: _key),
+      throwsA(isA<SecureStorageReadError>()),
+    );
+    expect(secure.everything[secureSessionKey], session);
+
+    secure.failReads = false;
+    await startSupabase(url: _url, publishableKey: _key);
+    await _settle();
+    expect(
+      Supabase.instance.client.auth.currentSession?.refreshToken,
+      'synthetic-r-locked',
+    );
     await Supabase.instance.dispose();
     resetSupabaseStartedForTest();
   });
