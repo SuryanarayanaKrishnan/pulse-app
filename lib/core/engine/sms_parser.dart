@@ -1084,7 +1084,7 @@ class ParserRegistry {
         indianBankFromHeader(sender, text) == null) {
       return null;
     }
-    if (_ignoredByRule(sender, text)) return null;
+    if (_ignoredByRule(sender, sent)) return null;
     final noSender =
         institution == null && (sender == null || sender.trim().isEmpty);
     // A shop or ride receipt forwarded with no sender (iPhone) is not a bank
