@@ -256,6 +256,35 @@ void main() {
     });
   });
 
+  group('dotted leader guards', () {
+    test('an ellipsis in a sentence is no label line', () {
+      final a = _read(
+        'Axis Bank <alerts@axisbank.com>',
+        'Fixed Deposit booked',
+        'Thank you for banking with us... Your Fixed Deposit XXXX6614 has '
+            'been booked for Rs. 70,000.00 on 08-01-2027 at 7.00% p.a. and '
+            'will mature on 08-01-2028.\n',
+      )!;
+      expect(a.kind, DepositAdviceKind.opened);
+      expect(a.principalMinor, 7000000);
+      expect(_iso(a.startOn), '2027-01-08');
+      expect(_iso(a.maturesOn), '2028-01-08');
+      expect(a.last4, '6614');
+    });
+
+    test('a masked "deposit ...7781" is no dotted leader', () {
+      final a = _read(
+        'Emirates NBD <alerts@emiratesnbd.com>',
+        'Deposit matured',
+        'Fixed deposit ...7781 for AED 45,000.00 matured on 03/01/2027; '
+            'proceeds AED 45,900.00 credited to your account XXXX4410.',
+      )!;
+      expect(a.principalMinor, 4500000);
+      expect(a.maturityAmountMinor, 4590000);
+      expect(a.last4, '7781');
+    });
+  });
+
   group('start from "placing a deposit ... on DATE"', () {
     test('"thank you for placing a fixed deposit of ... on DATE"', () {
       final a = _read(

@@ -2154,9 +2154,15 @@ bool _fits(_F f, String v) => switch (f) {
   // "Rate of Interest (% p.a.) ..... 9.00%": a label, a dotted leader and
   // its value.
   final dotted = RegExp(
-    r"^([A-Za-z][A-Za-z0-9 ./()&'%+\-]{1,44}?)\s*(?:\.{3,}|…+)[.…\s]*(\S.*)$",
+    // A space after the dots: "Term deposit ...7781" is a masked number.
+    r"^([A-Za-z][A-Za-z0-9 ./()&'%+\-]{1,44}?)\s*(?:\.{3,}|…+)[.…]*\s+(\S.*)$",
   ).firstMatch(line);
-  if (dotted != null) return (dotted[1]!, dotted[2]!);
+  // Only a known label counts, so a sentence with an ellipsis ("Thank you
+  // for banking with us... Your FD ...") is never read as a field.
+  if (dotted != null &&
+      (_fieldOf(dotted[1]!) != null || _isInterestLabel(dotted[1]!))) {
+    return (dotted[1]!, dotted[2]!);
+  }
   final colon = RegExp(
     // "Total amount (investment + actual profit): AED 208,538.36" (#715).
     r"^([A-Za-z][A-Za-z0-9 ./()&'%+\-]{1,44}?)\s*(?::-?|=)\s*(.*)$",
