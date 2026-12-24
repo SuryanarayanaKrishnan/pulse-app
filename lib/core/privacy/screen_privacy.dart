@@ -232,7 +232,9 @@ class NoticeText {
   String toString() => 'NoticeText($title | $body)';
 }
 
-/// The words Android shows on a locked phone in place of a payment notice.
+/// The plain words used in place of a payment notice while amounts are
+/// hidden: posted as the whole notice on iOS, and as the lock-screen version
+/// of the bank-text notice on Android (`CaptureNotifier.kt`).
 const lockedPaymentNotice = NoticeText('Payment logged', 'Tap to review');
 
 /// The body iOS shows for a reminder while amounts are hidden.
@@ -250,9 +252,11 @@ final _amount = RegExp(
 bool namesAmount(String text) => _amount.hasMatch(text);
 
 /// The text a captured-payment notice is posted with. Android always posts
-/// the real text and lets its lock screen show [lockedPaymentNotice] in its
-/// place. iOS has no such second version, so with [hide] on it posts
-/// [lockedPaymentNotice] itself.
+/// the real text: with [hide] on it goes to a channel that is private on the
+/// lock screen, so a locked phone shows only that Pulse has a notification
+/// (Android's own "contents hidden" line) until it is unlocked. iOS has no
+/// such second version, so with [hide] on it posts [lockedPaymentNotice]
+/// itself.
 NoticeText paymentNoticeText(
   NoticeText full, {
   required bool hide,

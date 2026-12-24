@@ -30,7 +30,8 @@ class CaptureNotice {
 
   /// The two lines the notice is posted with. With amounts hidden on the lock
   /// screen, iOS gets plain words (it has no separate lock-screen version);
-  /// Android keeps the full text and its lock screen shows plain words.
+  /// Android keeps the full text on a channel that a locked phone shows
+  /// without its contents.
   NoticeText postedText({
     required bool hideOnLockScreen,
     required TargetPlatform platform,
