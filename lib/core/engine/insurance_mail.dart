@@ -2231,21 +2231,35 @@ String _tidyName(String s) => s
 
 // ---- references ----------------------------------------------------------------
 
+/// What may follow a policy number's last short digit group ("... 81 00")
+/// for that group to belong to the number (#740): the end of the field,
+/// a bar or a stop, or any word but a unit, a month, a currency or a
+/// count's "of" ("12345678 25 days", "2311 2045 4639 7620 12 Dec").
+const _spacedTail =
+    r'(?![\dA-Z])(?=\s*$|\s*[|,;:)\]]|\.(?:\s|$)|\s+[\-–—]\s|\s+(?!(?:years?|yrs?|days?|months?|weeks?|hours?|hrs?|lakhs?|lacs?|crores?|cr|l|k|of|x|inr|aed|rs|usd|dhs?|gbp|eur|rupees|dirhams?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b)[a-z(])';
+
 final _policyRefRe = RegExp(
   // "Policy/Contract No.", "Certificate of Insurance No.", "Policy Number:
   // - 4972/782561/01/3878".
   // "Policy/Proposal No: 25491124" on a payment gateway's receipt (#696).
   r'(?<![a-z])(?<!master )(?<!group )(?:policy(?:\s*/\s*(?:contract|certificate|proposal))?|pol\.|pol(?![a-z])|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)\s*'
-  r'(?:no\.?|number|num\.?|#|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
-  // "Consumer No. (Policy No.): 76521645" on a bank's BillPay receipt.
-  r'(?:\)\s*)?'
-  // "Policy No. / رقم الوثيقة: SAL-MT-8725984" (#688): the label again in
-  // Arabic.
-  r'(?:/\s*[\u0600-\u06FF][\u0600-\u06FF\s]*?\s*)?'
-  // "3043 8815 4340 6495 000" (#680): a short last group that ends the
-  // field, or its sentence's subject ("Policy No. 2311 1835 3729 1764 000
-  // is issued", #688), is part of the number.
-  r'(?:(?:is|:-|:|-|–|#|\.|=)\s*){0,2}(\d{4}(?: \d{4}){2,4}(?: \d{1,3}(?=\s*$|\s*\||\s+(?:is|has|was|stands|issued|renewed|dated|expires|under)\b|[.,;:)](?:\s|$)|\s+[\-–—]\s))?(?![A-Z0-9])|[*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
+          r'(?:no\.?|number|num\.?|#|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
+          // "Consumer No. (Policy No.): 76521645" on a bank's BillPay receipt.
+          r'(?:\)\s*)?'
+          // "Policy No. / رقم الوثيقة: SAL-MT-8725984" (#688): the label again in
+          // Arabic.
+          r'(?:/\s*[\u0600-\u06FF][\u0600-\u06FF\s]*?\s*)?'
+          // "3043 8815 4340 6495 000" (#680): a short last group that ends the
+          // field, or its sentence's subject ("Policy No. 2311 1835 3729 1764 000
+          // is issued", #688), is part of the number. So are the short groups
+          // after a long run of digits ("02902945 81 00", "6200518885 00 000",
+          // #740), unless a unit, a month or a currency follows ("12345678 25
+          // days"): see [_spacedTail].
+          r'(?:(?:is|:-|:|-|–|#|\.|=)\s*){0,2}(\d{4}(?: \d{4}){2,4}(?: \d{2,3}){0,2}' +
+      _spacedTail +
+      r'|\d{4}(?: \d{4}){2,4}(?![A-Z0-9])|\d{6,12}(?: \d{2,3}){1,2}' +
+      _spacedTail +
+      r'|[*•xX]{2,}\s[A-Z0-9]{3,8}(?![A-Z0-9])|[A-Z0-9*•][A-Z0-9/\-*•xX]{4,34})',
   caseSensitive: false,
 );
 
