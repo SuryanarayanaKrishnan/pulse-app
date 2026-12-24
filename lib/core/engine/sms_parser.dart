@@ -250,7 +250,7 @@ bool _isOffer(String s) =>
 
 /// A line banks put under a real alert: a warning, a tip, an invitation.
 final _footerLine = RegExp(
-  r'^\s*(?:(?:never|please never|please do not|pls do not|do not|don.?t|kindly do not) (?:ever )?(?:share|disclose|reveal)|[a-z ]{2,24} will never|protect your|stay (?:safe|alert)|be alert|beware|did you know|tip\s*:|you can (?:also )?(?:set up|now|view|track|manage)|(?:win|enjoy|earn|convert|invite|refer|download|set up|shop|spend|use|get|save|try|explore|discover|upgrade) )',
+  r'^\s*(?:(?:never|please never|please do not|pls do not|do not|don.?t|kindly do not) (?:ever )?(?:share|disclose|reveal)|[a-z ]{2,24} will never|protect your|stay (?:safe|alert)|be alert|beware|did you know|tip\s*:|you (?:can|could|may) (?:also )?(?:set up|now|view|track|manage|earn|convert|get|pay)|(?:win|enjoy|earn|convert|invite|refer|download|set up|shop|spend|use|get|save|try|explore|discover|upgrade) )',
   caseSensitive: false,
 );
 
@@ -299,7 +299,7 @@ String withoutFooter(String text) {
       _handsCode.hasMatch(kept) ||
       _loneNumber.hasMatch(kept) ||
       _isOffer(kept) ||
-      !_moved.hasMatch(kept) ||
+      (!_moved.hasMatch(kept) && _alertField.allMatches(kept).length < 3) ||
       !saysMoneyMoved(kept)) {
     return text;
   }
@@ -326,7 +326,7 @@ final _cameToYou = RegExp(
 
 /// An offer that follows the alert's last field with no full stop between.
 final _offerStart = RegExp(
-  r'([\w)])\s+(?=(?:Convert|Enjoy|Win|Earn|Split|Turn)\s[a-z])',
+  r'([\w)])\s+(?=(?:(?:Convert|Enjoy|Win|Earn|Split|Turn|Get|Redeem)\s(?:[a-z]|\d+ ?%|AED)|(?:Shop|Pay|Spend|Save) (?:your|any|\d)|You (?:can|could|may) (?:earn|convert|get|also|now|view|pay)))',
 );
 
 String? withoutOfferSentences(String text) {
@@ -1254,7 +1254,7 @@ final _notYet = RegExp(
   // Later, or only if something else happens.
   r'\b(?:will|would|could|should|may|might|if|unless|until|before|please|make sure|tomorrow|upcoming|scheduled|goes out|to be|due|matures?|maturing|renews?|renewal|expires?|effective|avoid|keep|applies|fell|average balance|beyond|update (?:it|your|them))\b'
   // Not done, or held.
-  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into|must|kindly|set to go|coming up|investigat(?:e|ing)|telling us|attempt|locked|new payee|max(?:imum)?|fraud(?:sters?)?|scams?|fake|beware|phishing|points|voucher|up to (?:aed|usd|dhs?)|no (?:payment|money|amount)|paused|by courier|nothing|asked us|stopped|over \d+ months|returned (?:by the paying|unpaid)|payable|applications?|once|under clearing|invite|refer|any purchase|no interest|partner stores|balance transfer|outstanding balances?|new beneficiar(?:y|ies)|capped|(?:received|have) your request|request for)\b|n[\x27’]t\b'
+  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into|must|kindly|request to pay|approve in|or more|get a loan|set to go|coming up|investigat(?:e|ing)|telling us|attempt|locked|new payee|max(?:imum)?|fraud(?:sters?)?|scams?|fake|beware|phishing|points|voucher|up to (?:aed|usd|dhs?)|no (?:payment|money|amount)|paused|by courier|nothing|asked us|stopped|over \d+ months|returned (?:by the paying|unpaid)|payable|applications?|once|under clearing|invite|refer|any purchase|no interest|partner stores|balance transfer|outstanding balances?|new beneficiar(?:y|ies)|capped|(?:received|have) your request|request for)\b|n[\x27’]t\b'
   // A setting, an authority, a document, a price list.
   r'|\b(?:limit (?:on|for|of|is|has)|limit\b[^.]{0,60}? is now|mandate|authority|standing (?:order|instruction)|set up|registered|schedule of (?:charges|fees)|on record|kyc|emirates id|membership)\b'
   // Someone is asking, or something is for sale.
@@ -1287,7 +1287,7 @@ bool saysMoneyMoved(String text) {
   // Arabic alerts have their own wordings, and money that came back did move
   // whatever failed first.
   if (_arabic.hasMatch(text)) return true;
-  if (_cameBack.hasMatch(text) && !_cameBackNot.hasMatch(text)) return true;
+  if (_landedBack.hasMatch(text) && !_cameBackNot.hasMatch(text)) return true;
   text = text
       .replaceAll(_orderDone, 'debited')
       .replaceAll(_asPriced, ' ')
@@ -1328,7 +1328,7 @@ bool saysMoneyMoved(String text) {
 }
 
 final _onlyALimit = RegExp(
-  r'\b(?:limit|above|over|below|under|up to|minimum|worth)\b[^\d.]{0,20}$',
+  r'\b(?:limit|above|over|below|under|up to|minimum|(?<!goods )worth)\b[^\d.]{0,20}$',
   caseSensitive: false,
 );
 final _asPriced = RegExp(
@@ -1339,12 +1339,16 @@ final _politely = RegExp(
   r'\bplease (?:note|be (?:advised|informed)|find)\b|\bdue on [\w/\-.]+(?= (?:has been|was)\b)',
   caseSensitive: false,
 );
+final _landedBack = RegExp(
+  r'\b(?:has been|was|is|been) (?:credited|refunded|reversed)\b|\bcredited back\b',
+  caseSensitive: false,
+);
 final _cameBackNot = RegExp(r'\bnot been credited\b', caseSensitive: false);
 final _condition = RegExp(r'\b(?:if|unless|when)\b', caseSensitive: false);
 
 /// A subject line of a mail in which nothing moved.
 final _aboutNoMove = RegExp(
-  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|is this you|instead|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|money request|payment request)\b',
+  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|is this you|instead|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|link request|money request|payment request)\b',
   caseSensitive: false,
 );
 
