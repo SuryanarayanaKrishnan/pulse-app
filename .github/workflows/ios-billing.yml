@@ -37,7 +37,9 @@ concurrency:
 jobs:
   storekit:
     name: StoreKit purchases on an iPhone simulator
-    runs-on: macos-15
+    # macos-15 (arm64) jobs were cancelled three times on Dec 23 with "not
+    # acquired by Runner of type hosted" (GitHub capacity); Intel has its own pool.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -188,7 +190,9 @@ jobs:
 
   store-release-build:
     name: Store-mode release build compiles and ships no StoreKit file
-    runs-on: macos-15
+    # macos-15 (arm64) jobs were cancelled three times on Dec 23 with "not
+    # acquired by Runner of type hosted" (GitHub capacity); Intel has its own pool.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
