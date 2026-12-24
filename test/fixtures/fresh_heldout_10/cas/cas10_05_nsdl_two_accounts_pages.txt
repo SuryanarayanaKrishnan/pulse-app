@@ -1,0 +1,41 @@
+NSDL
+National Securities Depository Limited
+CONSOLIDATED ACCOUNT STATEMENT (CAS)
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+
+ANANYA KAMATH
+FLAT 3B, PALM GROVE APARTMENTS, KOCHI 682020
+PAN: XXXXX2377X
+CAS ID: NS33211766
+
+ACCOUNT 1 OF 2
+NSDL Demat Account   DP ID: IN306724   Client ID: 25720600   DP: COCHIN STOCK HOLDINGS LTD
+
+Equity Shares
+ISIN          Security                                                    Qty   Mkt Price    Value (Rs.)
+INE294H01388  MALABAR SPICES LIMITED                                      115      447.58      51,471.70
+INE925C01313  BHAVANI TEXTILE MILLS LIMITED                                53    1,010.86      53,575.58
+
+Bonds and Government Securities
+ISIN          Security                                                  Face Val    Qty   Mkt Price    Value (Rs.)
+INE054V07558  8.65% ORISSA RURAL CREDIT LTD NCD 26-APR-2028             1,000.00    140    1,001.56    1,40,218.40
+------------------------------------------------------------------------------------------------------
+NSDL CAS  |  30-Nov-2026                                                          Page 2 of 4
+------------------------------------------------------------------------------------------------------
+Bonds and Government Securities (continued)
+ISIN          Security                                                  Face Val    Qty   Mkt Price    Value (Rs.)
+IN0020348960  GOI FLOATING RATE BOND 2034                                 100.00    500      100.68      50,340.00
+
+ACCOUNT 2 OF 2
+CDSL Demat Account   BO ID: 1204286152753096   DP: ANANTHA SHARES AND STOCKS LTD
+
+Bonds and Government Securities
+ISIN          Security                                                  Face Val    Qty   Mkt Price    Value (Rs.)
+INE021W08T19  8.15% KONKAN CO-OPERATIVE FINANCE CORPORATION LIMITED   1,00,000.00      2 1,01,250.00    2,02,500.00
+              UNSECURED SUBORDINATED TIER II BONDS SERIES 3           
+              MATURITY 30-JAN-2032                                    
+IN1920235018  7.55% MAHARASHTRA SDL 14-JUN-2033                           100.00    600      101.83      61,098.00
+
+------------------------------------------------------------------------------------------------------
+NSDL CAS  |  30-Nov-2026                                                          Page 3 of 4
+------------------------------------------------------------------------------------------------------

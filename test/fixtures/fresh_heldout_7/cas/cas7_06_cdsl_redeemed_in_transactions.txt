@@ -1,0 +1,23 @@
+CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+CONSOLIDATED ACCOUNT STATEMENT
+FOR THE PERIOD 01-OCT-2026 TO 31-OCT-2026
+
+BO ID: 1304719621878619   NAME: SNEHA HEGDE
+
+TRANSACTIONS DURING THE PERIOD
+DATE         ISIN          SECURITY                               DEBIT      CREDIT     BALANCE
+05-OCT-2026  INE482Y01392  KAVERI TEXTILES LIMITED                                  10        378
+31-OCT-2026  INE960V07127  MARUTI LEASING 8.20% NCD 30NOV2026            50                     0
+              (REDEMPTION ON MATURITY)
+14-OCT-2026  IN0020116474  6.79% GS 2034                                            50        250
+
+HOLDINGS AS ON 31-OCT-2026
+ISIN          SECURITY                         COUPON   MATURITY      QTY        PRICE (RS)    VALUE (RS)
+INE482Y01392  KAVERI TEXTILES LIMITED               -   -                 378      3,036.98  11,47,978.44
+INE917X01084  SAHYADRI CABLES LIMITED               -   -                 205        839.46   1,72,089.30
+INE394G01040  NILGIRI SOFTWARE LIMITED              -   -                 170        204.28     34,727.60
+IN0020116474  6.79% GS 2034                     6.79%  07-OCT-2034       250         98.74     24,685.00
+IN1920199321  7.12% KARNATAKA SDL 2031          7.12%  15-MAR-2031       150        101.05     15,157.50
+
+Securities with nil balance are not shown in holdings.
+

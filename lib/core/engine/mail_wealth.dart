@@ -138,9 +138,13 @@ InsuranceMailAction planInsuranceMail(
   if (r.kind == InsuranceMailKind.policyEnded) {
     // Never suggests adding a policy that has just ended, and never ends
     // one by itself: an offer on the one saved policy the mail names.
-    return m == null || m.isEnded
+    // A matured policy has no end reason to offer (the reasons are
+    // surrendered, cancelled and lapsed, #696): "Mark it as cancelled?"
+    // would be wrong, so nothing is offered.
+    final reason = r.endReason;
+    return m == null || m.isEnded || reason == null
         ? const NoInsuranceAction()
-        : PolicyEndOffer(m, r.endReason ?? PolicyEndReason.cancelled);
+        : PolicyEndOffer(m, reason);
   }
   if (m != null) {
     // An ended policy is never changed by a mail: no date moves, no premium

@@ -1,0 +1,38 @@
+CDSL
+Central Depository Services (India) Limited
+CONSOLIDATED ACCOUNT STATEMENT
+
+CAS for the period 01-11-2026 to 30-11-2026
+MEERA HEGDE
+PAN : XXXXX8901X
+
+YOUR DEMAT ACCOUNT HOLDINGS
+
+DP Name : ZERODHA BROKING LIMITED
+DP ID : 12081600   BO ID : 1208160000460832
+Account Status : Active   BSDA : No
+
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          ISIN Description                                     Current Bal  Frozen   Pledge   Free Bal    Market     Value (₹)
+                                                                                 Bal      Bal                 Price /
+                                                                                                              Face Value
+INE894I019S5  INFOSYS LIMITED#EQ NEW FV RS 5/-                        314.000    0.000    0.000    314.000    2,334.75     7,33,111.50
+INE491H011D2  STATE BANK OF INDIA#EQ NEW FV RS 1/-                    238.000    0.000    0.000    238.000    7,219.10    17,18,145.80
+INE923O015Y8  LARSEN & TOUBRO LIMITED#EQ NEW FV RS 2/-                 74.000    0.000    0.000     74.000    4,244.60     3,14,100.40
+INE639I01143  ASIAN PAINTS LIMITED#EQ NEW FV RS 1/-                   118.000    0.000    0.000    118.000    8,322.45     9,82,049.10
+INE642U07GD7  IIFL FIN LTD SR-II 9.25 NCD 22AP29 FVRS1000              80.000    0.000    0.000     80.000    1,015.30       81,224.00
+INE229G08ZR0  BAJAJ HOUSING FIN 8.10 NCD 15MR31 FVRS1LAC                3.000    0.000    0.000      3.000  1,00,945.00     3,02,835.00
+IN0020245968  GOI 7.10 2034                                           200.000    0.000    0.000    200.000      101.85       20,370.00
+IN002026Z581  GOI TBILL 364D 18JN27                                   500.000    0.000    0.000    500.000       98.05       49,025.00
+IN0020229103  SGB 2.50% MAR 2032 SR-IV                                 10.000    0.000    0.000     10.000   12,510.00     1,25,100.00
+INF732E01C55  NIPPON INDIA ETF NIFTY 50 BEES                          120.000    0.000    0.000    120.000      287.45       34,494.00
+
+* Where the market price is not available, the face value has been used to compute the value.
+
+STATEMENT OF TRANSACTIONS FOR THE PERIOD 01-11-2026 TO 30-11-2026
+No transactions in your account for the period.
+
+MUTUAL FUND UNITS HELD AS ON 30-11-2026 (in Statement of Account form)
+No mutual fund folios linked with this PAN.
+
+This is a system generated statement. Contact your DP for any discrepancy.

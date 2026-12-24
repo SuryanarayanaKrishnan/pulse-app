@@ -1,0 +1,32 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+CONSOLIDATED ACCOUNT STATEMENT
+Statement for the period from 1st November 2026 to 30th November 2026
+
+Sole holder: NISHA CHACKO
+
+ACCOUNT 1 : NSDL DEMAT ACCOUNT
+DP: HDFC BANK LIMITED   DP ID: IN301344   CLIENT ID: 41575954
+Equities
+ISIN           Security Name                          Quantity      Price (Rs.)      Value (Rs.)
+INE831D01782   AXIS BANK LIMITED                            90        1,135.60     1,02,204.00
+Bonds
+ISIN           Security Name                          Quantity      Price (Rs.)      Value (Rs.)
+INE782G08S92   7.72% STATE BANK OF INDIA BASEL III           1  1,00,65,000.00  1,00,65,000.00
+               AT1 PERPETUAL BONDS SERIES II (CALL 03-SEP-2031)
+               Coupon 7.72% | Face value Rs. 1,00,00,000.00 | No fixed maturity
+IN0020202464   7.34% GOVERNMENT OF INDIA                  1000          103.80     1,03,800.00
+               GOVERNMENT STOCK 22-APR-2064
+               Coupon 7.34% | Face value Rs. 100.00
+
+ACCOUNT 2 : CDSL DEMAT ACCOUNT
+DP: KOTAK SECURITIES LIMITED   BO ID: 1203929402057279
+Equities
+ISIN           Security Name                          Quantity      Price (Rs.)      Value (Rs.)
+INE399J01720   TITAN COMPANY LIMITED                        14        3,380.25       47,323.50
+Bonds
+ISIN           Security Name                          Quantity      Price (Rs.)      Value (Rs.)
+INE635H07D80   8.85% BAJAJ HOUSING FINANCE LIMITED          40        1,020.10       40,804.00
+               SECURED NCD SERIES 12 MATURITY 30-JUN-2028
+               Coupon 8.85% | Face value Rs. 1,000.00
+
+Mutual Fund Folios: none

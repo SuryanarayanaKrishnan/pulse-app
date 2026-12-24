@@ -81,6 +81,17 @@ const depositBanks = <DepositBank>[
   DepositBank('Citibank UAE', 'AE', ['citibank.ae']),
   DepositBank('InvestBank', 'AE', ['investbank.ae']),
   DepositBank('Zand Bank', 'AE', ['zand.ae']),
+  DepositBank(
+    'Al Masraf',
+    'AE',
+    ['almasraf.ae'],
+    ['arab bank for investment and foreign trade'],
+  ),
+  DepositBank('Noor Bank', 'AE', ['noorbank.com']),
+  DepositBank('Ruya', 'AE', ['ruya.ae'], ['ruya bank']),
+  DepositBank('Al Maryah Community Bank', 'AE', ['mbank.ae'], ['mbank']),
+  DepositBank('Emirates Development Bank', 'AE', ['edb.gov.ae']),
+  DepositBank('Mashreq Al Islami', 'AE', ['mashreqalislami.com']),
   // ---- India: banks -------------------------------------------------------
   DepositBank(
     'State Bank of India',
@@ -211,6 +222,7 @@ const depositBanks = <DepositBank>[
     'southindianbank.com',
     'southindianbank.bank.in',
     'sib.co.in',
+    'sib.bank.in',
   ]),
   DepositBank('Karnataka Bank', 'IN', ['karnatakabank.com', 'ktkbank.com']),
   DepositBank('Karur Vysya Bank', 'IN', ['kvb.co.in', 'kvb.bank.in']),
@@ -244,6 +256,105 @@ const depositBanks = <DepositBank>[
   DepositBank('ESAF Small Finance Bank', 'IN', ['esafbank.com']),
   DepositBank('Unity Small Finance Bank', 'IN', ['theunitybank.com']),
   DepositBank('Shivalik Small Finance Bank', 'IN', ['shivalikbank.com']),
+  DepositBank(
+    'Utkarsh Small Finance Bank',
+    'IN',
+    ['utkarsh.bank'],
+    ['utkarsh'],
+  ),
+  DepositBank('Capital Small Finance Bank', 'IN', ['capitalbank.co.in']),
+  DepositBank('North East Small Finance Bank', 'IN', ['nesfb.com']),
+  DepositBank(
+    'The Jammu & Kashmir Bank',
+    'IN',
+    ['jkbank.com', 'jkbank.net', 'jkbank.bank.in'],
+    ['j&k bank', 'jammu & kashmir bank', 'jammu and kashmir bank', 'jk bank'],
+  ),
+  DepositBank('Nainital Bank', 'IN', ['nainitalbank.co.in']),
+  DepositBank('DBS Bank India', 'IN', ['dbs.bank.in'], ['dbs bank india']),
+  // ---- India: co-operative banks ---------------------------------------
+  DepositBank(
+    'Saraswat Co-operative Bank',
+    'IN',
+    ['saraswatbank.com', 'saraswat.bank.in'],
+    ['saraswat bank', 'saraswat'],
+  ),
+  DepositBank(
+    'Cosmos Co-operative Bank',
+    'IN',
+    ['cosmosbank.com', 'cosmosbank.in', 'cosmos.bank.in'],
+    ['cosmos bank', 'cosmos'],
+  ),
+  DepositBank(
+    'SVC Co-operative Bank',
+    'IN',
+    ['svcbank.com', 'svc.bank.in'],
+    ['svc bank', 'shamrao vithal co-operative bank'],
+  ),
+  DepositBank(
+    'NKGSB Co-operative Bank',
+    'IN',
+    ['nkgsb-bank.com', 'nkgsb.bank.in'],
+    ['nkgsb bank', 'nkgsb'],
+  ),
+  DepositBank(
+    'Abhyudaya Co-operative Bank',
+    'IN',
+    ['abhyudayabank.co.in', 'abhyudaya.bank.in'],
+    ['abhyudaya bank', 'abhyudaya'],
+  ),
+  DepositBank(
+    'TJSB Sahakari Bank',
+    'IN',
+    ['tjsbbank.co.in', 'tjsb.bank.in'],
+    ['tjsb bank', 'tjsb'],
+  ),
+  DepositBank(
+    'Bharat Co-operative Bank',
+    'IN',
+    ['bharatbank.com'],
+    ['bharat bank'],
+  ),
+  DepositBank(
+    'Janata Sahakari Bank',
+    'IN',
+    ['janatabankpune.com'],
+    ['janata sahakari bank'],
+  ),
+  DepositBank(
+    'Kalupur Commercial Co-operative Bank',
+    'IN',
+    ['kalupurbank.com'],
+    ['kalupur bank'],
+  ),
+  DepositBank('Apna Sahakari Bank', 'IN', ['apnabank.co.in'], ['apna bank']),
+  DepositBank('Zoroastrian Co-operative Bank', 'IN', ['zoroastrianbank.com']),
+  DepositBank('Citizen Credit Co-operative Bank', 'IN', [
+    'citizencreditbank.com',
+  ]),
+  DepositBank('Thane Bharat Sahakari Bank', 'IN', ['thanebharatbank.com']),
+  DepositBank('Kalyan Janata Sahakari Bank', 'IN', ['kalyanjanata.in']),
+  DepositBank(
+    'Dombivli Nagari Sahakari Bank',
+    'IN',
+    ['dnsbank.in'],
+    ['dns bank'],
+  ),
+  DepositBank(
+    'GP Parsik Sahakari Bank',
+    'IN',
+    ['gpparsikbank.com'],
+    ['gp parsik bank'],
+  ),
+  DepositBank('Mehsana Urban Co-operative Bank', 'IN', ['mucbank.com']),
+  DepositBank('Rajkot Nagarik Sahakari Bank', 'IN', ['rnsbindia.com']),
+  DepositBank('Ahmedabad Mercantile Co-operative Bank', 'IN', [
+    'amco-bank.com',
+  ]),
+  DepositBank('New India Co-operative Bank', 'IN', ['newindiabank.in']),
+  DepositBank('Bassein Catholic Co-operative Bank', 'IN', ['bccb.co.in']),
+  DepositBank('Nutan Nagarik Sahakari Bank', 'IN', ['nutanbank.com']),
+  DepositBank('Visakhapatnam Co-operative Bank', 'IN', ['vcbl.in']),
   // ---- India: NBFC and housing finance deposit takers -----------------
   DepositBank(
     'Bajaj Finance',
@@ -257,11 +368,33 @@ const depositBanks = <DepositBank>[
     ['shriramfinance.in', 'shriramfinance.com', 'stfc.in'],
     ['shriram'],
   ),
-  DepositBank('Mahindra Finance', 'IN', ['mahindrafinance.com']),
+  DepositBank(
+    'Mahindra Finance',
+    'IN',
+    ['mahindrafinance.com'],
+    [
+      'mahindra & mahindra financial services',
+      'mahindra and mahindra financial',
+    ],
+  ),
   DepositBank('Sundaram Finance', 'IN', ['sundaramfinance.in']),
   DepositBank('Tata Capital', 'IN', ['tatacapital.com']),
   DepositBank('PNB Housing Finance', 'IN', ['pnbhousing.com']),
-  DepositBank('LIC Housing Finance', 'IN', ['lichousing.com']),
+  DepositBank('LIC Housing Finance', 'IN', ['lichousing.com'], ['lic hfl']),
+  DepositBank('Sundaram Home Finance', 'IN', ['sundaramhome.in']),
+  DepositBank(
+    'Tamil Nadu Power Finance',
+    'IN',
+    ['tnpowerfinance.com'],
+    ['tnpfidc', 'tamil nadu power finance and infrastructure development'],
+  ),
+  DepositBank('Muthoot Capital Services', 'IN', ['muthootcap.com']),
+  DepositBank(
+    'KTDFC',
+    'IN',
+    ['ktdfc.com'],
+    ['kerala transport development finance corporation'],
+  ),
   DepositBank('ICICI Home Finance', 'IN', ['icicihfc.com']),
 ];
 
@@ -298,6 +431,27 @@ String countryForText(String text) {
   ).hasMatch(text);
   if (ae && !inn) return 'AE';
   if (inn && !ae) return 'IN';
+  return '';
+}
+
+/// The country an unlisted bank's own name points to: India for a
+/// co-operative, sahakari, nagari, gramin or small finance bank (a kind of
+/// bank only India licenses under that name); the UAE for a name with an
+/// emirate in it ("Bank of Fujairah"). '' when the name says neither.
+String countryForBankName(String name) {
+  final n = name.toLowerCase();
+  if (RegExp(
+    r'co-?\s?op(erative)?\b|\bsahakari\b|\bnagari(k)?\b|\bgramin\b|\bgrameen\b|'
+    r'small finance bank|\burban (co-?op|bank)|\bpattan\b|\bnagrik\b',
+  ).hasMatch(n)) {
+    return 'IN';
+  }
+  if (RegExp(
+    r'\b(dubai|abu dhabi|sharjah|ajman|fujairah|ras al khaimah|umm al qaiwain|'
+    r'emirates)\b',
+  ).hasMatch(n)) {
+    return 'AE';
+  }
   return '';
 }
 
@@ -346,4 +500,163 @@ DepositBank? depositBankForName(String text) {
     }
   }
   return null;
+}
+
+/// Mailbox providers people forward mail from: their domain never names a
+/// bank (a deposit advice forwarded from a Gmail address is still the
+/// bank's).
+bool isMailboxDomain(String domain) {
+  final d = domain.toLowerCase();
+  return RegExp(
+    r'(^|\.)(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|'
+    r'mac|aol|proton|protonmail|pm|rediffmail|zoho|gmx|mail|yandex)'
+    r'\.(com|co\.in|co\.uk|in|ae|me|net|ch)$',
+  ).hasMatch(d);
+}
+
+/// The listed bank or deposit taker a mail's own words name ("South Indian
+/// Bank. Regd. Office ...", "From: LIC Housing Finance Ltd.", "Union Bank
+/// of India"): full names and long aliases, read without case; acronyms
+/// ("ADCB", "HSBC") only in capitals. A longer name wins over one inside it
+/// ("Union Bank of India" over "Bank of India"); among several banks the
+/// one named most often, then first. Null when none is named.
+DepositBank? depositBankInText(String text) {
+  final all = [...depositBanks, ...globalDepositBanks];
+  final names = {for (final b in all) b.name.toLowerCase()};
+  final terms = <(String, DepositBank, bool)>[];
+  for (final b in all) {
+    for (final t in [b.name, ...?b.aliases]) {
+      final lower = t.toLowerCase();
+      // An alias that is another bank's name ("hsbc") is that bank's.
+      if (t != b.name && names.contains(lower)) continue;
+      if (lower.contains(' ') || lower.length >= 5) {
+        terms.add((lower, b, false));
+      } else if (lower.length >= 4 && RegExp(r'^[a-z]+$').hasMatch(lower)) {
+        terms.add((lower.toUpperCase(), b, true));
+      }
+    }
+  }
+  terms.sort((a, b) => b.$1.length.compareTo(a.$1.length));
+  var masked = text;
+  final count = <DepositBank, int>{};
+  final first = <DepositBank, int>{};
+  for (final (term, bank, caps) in terms) {
+    final re = RegExp(
+      '(?<![A-Za-z0-9&])${RegExp.escape(term).replaceAll(' ', r'\s+')}'
+      '(?![A-Za-z0-9])',
+      caseSensitive: caps,
+    );
+    for (final m in re.allMatches(masked).toList()) {
+      count[bank] = (count[bank] ?? 0) + 1;
+      first[bank] = first[bank] == null || m.start < first[bank]!
+          ? m.start
+          : first[bank]!;
+    }
+    masked = masked.replaceAllMapped(re, (m) => ' ' * m[0]!.length);
+  }
+  if (count.isEmpty) return null;
+  final banks = count.keys.toList()
+    ..sort((a, b) {
+      final c = count[b]!.compareTo(count[a]!);
+      return c != 0 ? c : first[a]!.compareTo(first[b]!);
+    });
+  return banks.first;
+}
+
+/// The listed bank whose name a sender domain spells out under a domain the
+/// table does not list ("unionbankofindia.bank", "southindianbank.co"): a
+/// label equal to the bank's name or a long alias with the spaces taken
+/// out. Never a mailbox domain. Null when none.
+DepositBank? depositBankForDomainLabel(String domain) {
+  final d = domain.toLowerCase();
+  if (d.isEmpty || isMailboxDomain(d)) return null;
+  final labels = d.split('.');
+  String squash(String t) => t
+      .toLowerCase()
+      .replaceAll('&', 'and')
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+  for (final b in [...depositBanks, ...globalDepositBanks]) {
+    for (final t in [b.name, ...?b.aliases]) {
+      final k = squash(t);
+      if (k.length < 6) continue;
+      if (labels.any((l) => l == k)) return b;
+    }
+  }
+  return null;
+}
+
+/// Indian bank SMS headers registered on the DLT platform: a two letter
+/// operator and circle prefix, a dash and a six character header, at times
+/// with a "-S", "-T" or "-P" tail ("JD-PNBSMS", "AX-HDFCBK", "JM-SBIINB-S")
+/// (#715). Only headers known to be the bank's own; any other header names
+/// no bank, and the raw code is never a bank's name.
+const _smsHeaderBanks = <String, String>{
+  'HDFCBK': 'HDFC Bank',
+  'HDFCBN': 'HDFC Bank',
+  'ICICIB': 'ICICI Bank',
+  'ICICIT': 'ICICI Bank',
+  'SBIINB': 'State Bank of India',
+  'SBIPSG': 'State Bank of India',
+  'CBSSBI': 'State Bank of India',
+  'ATMSBI': 'State Bank of India',
+  'AXISBK': 'Axis Bank',
+  'KOTAKB': 'Kotak Mahindra Bank',
+  'INDUSB': 'IndusInd Bank',
+  'YESBNK': 'Yes Bank',
+  'IDFCFB': 'IDFC FIRST Bank',
+  'BOBTXN': 'Bank of Baroda',
+  'PNBSMS': 'Punjab National Bank',
+  'CANBNK': 'Canara Bank',
+  'UNIONB': 'Union Bank of India',
+  'FEDBNK': 'Federal Bank',
+  'AUBANK': 'AU Small Finance Bank',
+  'RBLBNK': 'RBL Bank',
+  'IDBIBK': 'IDBI Bank',
+  'BOIIND': 'Bank of India',
+  'INDBNK': 'Indian Bank',
+  'UCOBNK': 'UCO Bank',
+  'MAHABK': 'Bank of Maharashtra',
+};
+
+final _smsHeaderRe = RegExp(r'^[A-Z]{2}-([A-Z0-9]{6})(?:-[A-Z])?$');
+
+/// Whether [from] is an SMS header rather than a mail address or a name
+/// ("JD-PNBSMS", "VM-HDFCBK-S"). Such a code is never a bank's name.
+bool isSmsHeader(String from) => _smsHeaderRe.hasMatch(from.trim());
+
+/// The listed bank an SMS header belongs to: "JD-PNBSMS" or a bare
+/// "PNBSMS". Null for a header that is not known.
+DepositBank? depositBankForSmsHeader(String from) {
+  final t = from.trim();
+  final code = _smsHeaderRe.firstMatch(t)?.group(1) ?? t;
+  final name = _smsHeaderBanks[code];
+  if (name == null) return null;
+  for (final b in depositBanks) {
+    if (b.name == name) return b;
+  }
+  return null;
+}
+
+/// The listed bank an SMS or a short alert signs with at its very end:
+/// "... maturity 08/12/2029. -PNB", "Call 1800101098 -SBI", "- Team HDFC
+/// Bank", "Regards, Team ICICI Bank" (#715). Only a dash or a sign off
+/// right before a listed bank's own name or alias counts; a dash inside a
+/// number ("1800-11-2211") or a sentence is no signature. A person's name
+/// that is also a short alias ("Thanks, Bob", "Nominee - Bob") is none
+/// either: the name must be in capitals ("-PNB"), say "Bank" ("- Kotak
+/// Bank") or follow "Team" ("- Team Kotak"). Null when none.
+DepositBank? depositBankForSignature(String line) {
+  final m = RegExp(
+    r'(?:^|[\s.,;:!?)])(?:[-–—]+|regards,?|thanks,?|thank you,?|sincerely,?|'
+    r'warm regards,?)\s*(team\s+|from\s+)?'
+    r"([A-Za-z][A-Za-z&' ]{1,40}?)\s*[.!]?\s*$",
+    caseSensitive: false,
+  ).firstMatch(line.trim());
+  if (m == null) return null;
+  final name = m[2]!;
+  final team = (m[1] ?? '').toLowerCase().startsWith('team');
+  final caps = !RegExp('[a-z]').hasMatch(name);
+  final saysBank = RegExp(r'\bbank\b', caseSensitive: false).hasMatch(name);
+  if (!team && !caps && !saysBank) return null;
+  return depositBankForName(name);
 }
