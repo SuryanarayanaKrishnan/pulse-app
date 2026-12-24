@@ -211,6 +211,18 @@ void main() {
       expect(r?.premiumMinor, 1840000);
     });
 
+    test('an insurer written as one token in a NACH note', () {
+      final r = _read(
+        'JD-SBIBNK',
+        '',
+        'Your A/c XX7781 is debited by Rs.2,250.00 on 03/12/2026. Info: '
+            'NACH-DR-SBILIFE-77120933. Avl Bal Rs.12,001.50.',
+      );
+      expect(r?.kind, InsuranceMailKind.premiumPaid);
+      expect(r?.insurer, 'SBI Life');
+      expect(r?.premiumMinor, 225000);
+    });
+
     test('guard: a failed debit to an insurer is no payment', () {
       final r = _read(
         'VK-AXISBK',
@@ -247,6 +259,17 @@ void main() {
         'AutoPay set up',
         'Your UPI AutoPay mandate for Star Health and Allied Insurance has '
             'been registered successfully for up to Rs 2,000.00 per month.',
+      );
+      expect(r, isNull);
+    });
+
+    test('guard: a payroll deduction rule in an enrolment mail', () {
+      final r = _read(
+        'HR <hr@sampleco.in>',
+        'Enrolment window open',
+        'The enrolment for group medical insurance with Star Health and '
+            'Allied Insurance is open till 10-Jan-2027. Parent cover costs '
+            'Rs 8,200 per member per year, deducted from payroll.',
       );
       expect(r, isNull);
     });
@@ -301,6 +324,19 @@ void main() {
       expect(r?.premiumMinor, 21000);
       expect(_iso(r?.paidOn), '2026-12-01');
       expect(r?.policyRefLast4, '1124');
+    });
+
+    test('"Total amount received ... via bank transfer on"', () {
+      final r = _read(
+        _uae,
+        'Tax invoice for policy HM/2026/0091125',
+        'TAX INVOICE\nPolicy No: HM/2026/0091125\nDescription: Home '
+            'Contents - premium\n\nTotal amount received: US Dollars 300.00 '
+            'via bank transfer on 03/12/2026.',
+      );
+      expect(r?.kind, InsuranceMailKind.premiumPaid);
+      expect(r?.premiumMinor, 30000);
+      expect(r?.currency, 'USD');
     });
 
     test('guard: a schedule\'s "Premium paid" field stays a schedule', () {

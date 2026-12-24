@@ -354,23 +354,28 @@ InsuranceMailResult? detectInsuranceMail({
       if (!history.contains(m.line - off)) m,
   ];
 
-  final kind = _kindOf(
-    eventText,
-    claimRef != null,
-    paidEvidence:
-        _paidEvidence(kindLines, money, dates) == 0 &&
-            _receiptSubjectRe.hasMatch(subj.toLowerCase()) &&
-            policyRef != null &&
-            _paidLineAt(kindLines)
-        // "Your payment was successful" over "Thank you for your payment.
-        // Policy number 44532105.": a receipt with no figures.
-        ? 1
-        : _paidEvidence(kindLines, money, dates),
-    premiumAsk: _premiumAskWithFacts(kindLines, money, dates),
-    debitAhead: _debitAhead(kindLines, dates),
-    receiptFirst: _receiptLeads(subj.toLowerCase(), kindLines, money),
-    statement: statementMail,
-  );
+  // A completed payment to a known insurer is a premium paid even where
+  // no premium words say so (#740): "debited by Rs.2,250.00 ... Info:
+  // NACH-DR-SBILIFE-77120933".
+  final kind =
+      _kindOf(
+        eventText,
+        claimRef != null,
+        paidEvidence:
+            _paidEvidence(kindLines, money, dates) == 0 &&
+                _receiptSubjectRe.hasMatch(subj.toLowerCase()) &&
+                policyRef != null &&
+                _paidLineAt(kindLines)
+            // "Your payment was successful" over "Thank you for your payment.
+            // Policy number 44532105.": a receipt with no figures.
+            ? 1
+            : _paidEvidence(kindLines, money, dates),
+        premiumAsk: _premiumAskWithFacts(kindLines, money, dates),
+        debitAhead: _debitAhead(kindLines, dates),
+        receiptFirst: _receiptLeads(subj.toLowerCase(), kindLines, money),
+        statement: statementMail,
+      ) ??
+      (payee != null && !statementMail ? InsuranceMailKind.premiumPaid : null);
   // A quote is never a receipt or a policy (#680): "This is a quotation
   // only", "Quoted premium", "Quote valid until".
   if ((kind == InsuranceMailKind.premiumPaid ||
@@ -2119,7 +2124,10 @@ final _payDoneRe = RegExp(
 final _payNotDoneRe = RegExp(
   r'\b(will be|to be|would be|shall be|scheduled|upcoming|due (on|date|by)|failed|unsuccessful|declined|'
   r'reversed|reversal|refund\w*|bounced|returned|insufficient|not been|could not|cancel\w*|registered|'
-  r'created|set up|setup|pending|cashback|credited|quote|offer)\b',
+  r'created|set up|setup|pending|cashback|credited|quote|offer|'
+  // "Dependant premium is ₹10,021 per member per year, deducted from
+  // payroll" (#740): a rule for what is taken, not a payment made.
+  r'per (member|person|employee|head|month|year|annum|day|week)|enrol\w*|payroll|salary|every (month|year))\b',
   caseSensitive: false,
 );
 
@@ -2137,8 +2145,24 @@ _Insurer? _insurerPayee(List<String> lines) {
     if (!_payDoneRe.hasMatch(l) || _payNotDoneRe.hasMatch(l)) continue;
     if (!_moneyRe.hasMatch(l)) continue;
     if (_promoCues.any((r) => r.hasMatch(l.toLowerCase()))) continue;
-    final ins = _insurerInText(l);
+    final ins = _insurerInText(l) ?? _insurerByToken(l);
     if (ins != null) return ins;
+  }
+  return null;
+}
+
+/// A known insurer written as one run-together token in a bank's debit
+/// note ("NACH-HDFCLIFE-22041187", "SI TATAAIA PREM", #740): its domain
+/// token, when long enough to name no one else.
+_Insurer? _insurerByToken(String line) {
+  final low = line.toLowerCase();
+  for (final ins in _insurers) {
+    for (final d in ins.domains) {
+      if (d.length < 7 || !RegExp(r'^[a-z]+$').hasMatch(d)) continue;
+      if (RegExp('(?<![a-z])${RegExp.escape(d)}(?![a-z])').hasMatch(low)) {
+        return ins;
+      }
+    }
   }
   return null;
 }
@@ -2720,7 +2744,7 @@ final _paidCueRe = RegExp(
   // invoice's table (#740): a paid figure on its own label, with how or
   // when it was paid. A schedule's "Premium paid: AED 6,200.00" field is
   // no receipt.
-  r'^(total )?(amount|sum)( amount)? paid\s*(:-|[:=\-])?\s*(inr|rs\.?|₹|aed|dhs?\.?|usd|us\$|\$)\s*\d[\d,]*(\.\d{1,2})?\s*(/-)?\s+(by|via|using|through|on|vide|with)\b(?![^.\n]*\b(till|to date|so far|last year|previous|earlier)\b)|'
+  r'^(total )?(amount|sum)( amount)? (paid|received|charged|collected)\s*(:-|[:=\-])?\s*(inr|rs\.?|₹|aed|dhs?\.?|usd|us\$|\$)\s*\d[\d,]*(\.\d{1,2})?\s*(/-)?\s+(by|via|using|through|on|vide|with)\b(?![^.\n]*\b(till|to date|so far|last year|previous|earlier)\b)|'
   // "Premium Rs.24,987.00 received for policy 239584459" (#715): a text
   // message's figure between the premium and its verb.
   r'\b(premium|contribution|instal+ment|renewal premium|prem)\.?\s*(amount\s*)?(of\s*)?(rs\.?|inr\.?|₹|aed|dhs?\.?|usd|us\$)\s*\d[\d,]*(\.\d{1,2})?\s*(/-)?\s*(has been |is |was )?(received|recd|rcvd|collected|realised|realized|credited|debited)\b|'
@@ -3376,7 +3400,7 @@ int _promoScore(String t) => _promoCues.where((r) => r.hasMatch(t)).length;
 const _curMark =
     r'(?:\bAED(?![a-z])|\bUAE\s+Dirhams?\b|\bDirhams?\b|\bDhs?(?![a-z])\.?|د\.إ\.?|درهم|\bINR(?![a-z])|\bRs(?![a-z])\.?|₹|\bRupees\b|'
     // "$1,559.00", "$500,000" (#740): a bare dollar sign is US dollars.
-    r'\bUSD(?![a-z])|\bUS\s?\$|(?<![A-Za-z])\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£)';
+    r'\bUSD(?![a-z])|\bUS\s?\$|\bUS\s+Dollars?\b|(?<![A-Za-z])\$|\bEUR(?![a-z])|€|\bGBP(?![a-z])|£)';
 const _num =
     r'(\d{1,3}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)';
 const _scale = r'(?:\s*(lakhs?|lacs?|lac|crores?|cr\b|l(?![a-z0-9])))?';
