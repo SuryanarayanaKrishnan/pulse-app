@@ -4,7 +4,7 @@ import 'package:pulse/core/engine/deposit_mail.dart';
 
 /// FD advice classes from the eleventh unseen batch (#715), written as fresh
 /// variants in new wording (not copies of the batch): the start date of a
-/// forwarded advice "opened for Rs. 3,20,000.00 on <date>" (the dot of
+/// forwarded advice "opened for Rs. 3,20,000.00 on `<date>`" (the dot of
 /// "Rs." is no sentence end) and of a sentence split over two paragraphs;
 /// "Rollover date", "Rolled over on", "Date of rollover", "Effective from"
 /// as a renewal's start; an Islamic maturity "Total amount (investment +
