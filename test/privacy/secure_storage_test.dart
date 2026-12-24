@@ -165,6 +165,39 @@ void main() {
       );
     });
 
+    test('the recovery phrase reports a failed read, never "none"', () async {
+      final dir = await Directory.systemTemp.createTemp('pulse_rp_lock');
+      addTearDown(() => dir.delete(recursive: true));
+      final ios = SecureRecoverySecretStore(
+        android: false,
+        androidFilesDir: () async => dir,
+      );
+      await ios.save('alpha bravo charlie');
+      fake.failReads = true;
+      await expectLater(ios.load(), throwsA(isA<SecureStorageReadError>()));
+      expect(fake.everything['pulse.backup.phrase.v1'], 'alpha bravo charlie');
+      fake.failReads = false;
+      expect(await ios.load(), 'alpha bravo charlie');
+    });
+
+    test('Android falls back to its file copy while the keystore is '
+        'unreadable, and rewrites nothing', () async {
+      final dir = await Directory.systemTemp.createTemp('pulse_rp_file');
+      addTearDown(() => dir.delete(recursive: true));
+      final android = SecureRecoverySecretStore(
+        android: true,
+        androidFilesDir: () async => dir,
+      );
+      await android.save('delta echo foxtrot');
+      final writes = fake.writes;
+      fake.failReads = true;
+      expect(await android.load(), 'delta echo foxtrot');
+      expect(fake.writes, writes);
+      // Nothing anywhere: a failed read still says so.
+      File('${dir.path}/$androidRecoveryFileName').deleteSync();
+      await expectLater(android.load(), throwsA(isA<SecureStorageReadError>()));
+    });
+
     test('readSecure tells "missing" from "could not read"', () async {
       expect(await readSecure(pulseSecureStorage, 'pulse.none'), isNull);
       fake.failReads = true;
