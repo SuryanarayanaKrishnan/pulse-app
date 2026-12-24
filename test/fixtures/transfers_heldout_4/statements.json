@@ -1,0 +1,1203 @@
+{
+ "cases": [
+  {
+   "id": "b4_statement_inr_hdfc_nre",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "HDFC BANK LTD\nPage No .: 1\nStatement of account\nMR KABIR THOTTATHIL\nAccount Branch : KADAVANTHRA    City : KOCHI 682020\nAccount No : XXXXXXXXXX4829   OTHER   Account Type : SAVINGS - NRE (100)\nFrom : 01/10/2026     To : 31/10/2026\nDate      Narration                                     Chq./Ref.No.        Value Dt   Withdrawal Amt.   Deposit Amt.   Closing Balance\n02/10/26  NEFT CR-SCBL0036001-EMIRATES NBD-KABIR THO    SCBLN52026100200731194 02/10/26                     1,22,879.00     1,36,425.52\n          TTATHIL-SCBLN52026100200731194\n05/10/26  UPI-ANOKHI SAREE CENTRE-ANOKHI.SAREE@YBL-Y    0000627804417739       05/10/26        2,310.00                     1,34,115.52\n          ESB0YBLUPI-627804417739-PAYMENT FROM PHONE\n09/10/26  IMPS-628241907735-KABIR THOTTATHIL-SBIN-XX    0000628241907735       09/10/26       65,000.00                       69,115.52\n          XXXXX5561-SELF\n12/10/26  ACH D- HDFC ERGO GENERAL-0072618834           0000001822740913       12/10/26        8,427.00                       60,688.52\n17/10/26  CREDIT CARD PAYMENT AUTOPAY XX2268            0000000000000000       17/10/26       14,882.00                       45,806.52\n21/10/26  ATW-512967XXXXXX3071-P3ENKR18-KOCHI           0000000000007715       21/10/26        4,000.00                       41,806.52\n31/10/26  CREDIT INTEREST CAPITALISED                   000000000000000        31/10/26                          217.00       42,023.52\nSTATEMENT SUMMARY  :-\nOpening Balance   Dr Count   Cr Count   Debits   Credits   Closing Bal\n13,546.52   5   2   94,619.00   1,23,096.00   42,023.52\n*Closing balance includes funds earmarked for hold and uncleared funds",
+   "expect": {
+    "currency": "INR",
+    "last4": "4829",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-02",
+      "amount_minor": 12287900,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-05",
+      "amount_minor": 231000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-09",
+      "amount_minor": 6500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 842700,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-17",
+      "amount_minor": 1488200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-21",
+      "amount_minor": 400000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 21700,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_sbi_savings_sep",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "STATE BANK OF INDIA\nAccount Name       : Mr. KABIR THOTTATHIL\nAddress            : KOCHI\nDate               : 1 Oct 2026\nAccount Number     : 000000XXXXXX5561\nAccount Description: REGULAR SB CHQ-INDIVIDUALS\nIFS Code           : SBIN0070155\nBalance as on 1 Sep 2026 : 22,109.30\nAccount Statement from 1 Sep 2026 to 30 Sep 2026\nTxn Date    Value Date   Description                            Ref No./Cheque No.        Debit       Credit        Balance\n3 Sep 2026  3 Sep 2026   TO TRANSFER-UPI/DR/624608813375/                              460.00                  21,649.30\n                         PETALS A/HDFC/petalsand/UPI--\n8 Sep 2026  8 Sep 2026   BY TRANSFER-NEFT*HDFC0000188*HDFCN                                      50,000.00     71,649.30\n                         52026090844718256*KABIR THOTTATHIL--\n11 Sep 2026 11 Sep 2026  ATM WDL-ATM CASH 62540 +PALARIVATTOM                        5,000.00                  66,649.30\n                         ERNAKULAM--\n15 Sep 2026 15 Sep 2026  TO TRANSFER-INB SBI CARD BILL PAY--                         9,300.00                  57,349.30\n24 Sep 2026 24 Sep 2026  by debit card-SBIPOS626711309842THE                         3,185.50                  54,163.80\n                         WANDERING TAILOR KOCHI--\n25 Sep 2026 25 Sep 2026  CREDIT INTEREST--                                                          388.00     54,551.80\n**This is a computer generated statement and does not require a signature.",
+   "expect": {
+    "currency": "INR",
+    "last4": "5561",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-09-03",
+      "amount_minor": 46000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-08",
+      "amount_minor": 5000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-09-11",
+      "amount_minor": 500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-15",
+      "amount_minor": 930000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-24",
+      "amount_minor": 318550,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-25",
+      "amount_minor": 38800,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_icici_card",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "ICICI Bank CREDIT CARD STATEMENT\nMR KABIR THOTTATHIL\nSTATEMENT DATE      October 18, 2026\nPAYMENT DUE DATE    November 5, 2026\nTotal Amount due   `19,760.00     Minimum Amount due   `988.00\nSTATEMENT SUMMARY\nPrevious Balance `22,900.00  +  Purchases / Charges `20,415.75  +  Cash Advances `0.00  -  Payments / Credits `23,555.75\nDate        SerNo.        Transaction Details                    Reward Points   Intl.# amount   Amount (in`)\n4315XXXXXXXX5009\n27/09/2026  11704418820  WANDERLUST LUGGAGE BENGALURU IN           74                     7,480.00\n29/09/2026  11704421947  SPICEBOX KITCHEN KOCHI IN                 12                     1,236.00\n03/10/2026  11704425074  BBPS Payment received                   -229                    22,900.00 CR\n08/10/2026  11704428201  MONSOON RAINWEAR CO MUMBAI IN             88                     8,840.00\n12/10/2026  11704431328  FURROW GARDEN STORE KOCHI IN               6                       655.75\n13/10/2026  11704434455  FURROW GARDEN STORE KOCHI IN              -6                       655.75 CR\n16/10/2026  11704437582  SWIMLANE SPORTS KOCHI IN                  22                     2,204.00\n# International Spends\nPage 1 of 3",
+   "expect": {
+    "currency": "INR",
+    "last4": "5009",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-27",
+      "amount_minor": 748000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-29",
+      "amount_minor": 123600,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-03",
+      "amount_minor": 2290000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 884000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 65575,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-13",
+      "amount_minor": 65575,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-16",
+      "amount_minor": 220400,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_axis_card_two_pages",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "AXIS BANK\nMy Zone Credit Card Statement\nKABIR THOTTATHIL\nPAYMENT SUMMARY\nTotal Payment Due   Minimum Payment Due   Statement Period   Payment Due Date   Statement Generation Date\n19,098.00 Dr   954.90 Dr   16/09/2026 - 15/10/2026   04/11/2026   15/10/2026\nCredit Card Number  Credit Limit  Available Credit Limit\n523452******8847   2,00,000.00   1,80,902.00\nPrevious Balance - Payments - Credits + Purchase + Cash Advance + Other Debit&Charges = Total Payment Due\n12,075.00 Dr   12,075.00   150.00   18,693.40   0.00   554.60   19,098.00 Dr\nDATE        TRANSACTION DETAILS                 MERCHANT CATEGORY        AMOUNT (Rs.)\n18/09/2026  OPAL JEWELLERS,KOCHI                JEWELLERY               10,400.00 Dr\n24/09/2026  MARGIN BOOKS ONLINE,                BOOKS                    1,384.00 Dr\n            NEW DELHI\n01/10/2026  GST                                                             84.60 Dr\n01/10/2026  FINANCE CHARGES                                                470.00 Dr\n08/10/2026  PIXELBARN,BANGALORE                 ELECTRONICS              4,599.00 Dr\nPage 1 of 2\n\fDATE        TRANSACTION DETAILS                 MERCHANT CATEGORY        AMOUNT (Rs.)\n09/10/2026  NEFT PAYMENT RECEIVED                                       12,075.00 Cr\n11/10/2026  TURMERIC STORY,KOCHI                RESTAURANTS              2,310.40 Dr\n14/10/2026  CASHBACK CREDITED                                              150.00 Cr\n**** End of Statement ****",
+   "expect": {
+    "currency": "INR",
+    "last4": "8847",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-18",
+      "amount_minor": 1040000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-24",
+      "amount_minor": 138400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-01",
+      "amount_minor": 8460,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-01",
+      "amount_minor": 47000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 459900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-09",
+      "amount_minor": 1207500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-11",
+      "amount_minor": 231040,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 15000,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_kotak_drcr_parens",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Kotak Mahindra Bank\nPeriod : 01-10-2026 To 31-10-2026\nKABIR THOTTATHIL\nCust.Reln.No  XXXXX2207\nAccount No  XXXXXX8316        Currency  INR\nBranch  KOCHI-MG ROAD\nDate        Narration                                             Chq/Ref No     Withdrawal (Dr)/ Deposit (Cr)    Balance\n            B/F                                                                                                  62,120.40(Cr)\n01-10-2026  UPI/VIHAAN REALTY/627498331820/rent                   UPI-              18,500.00(Dr)      43,620.40(Cr)\n04-10-2026  NEFT INW HDFCN52026100417330925 KABIR THOTTATHIL      NEFTINW-          40,000.00(Cr)      83,620.40(Cr)\n08-10-2026  CC PAYMENT 4720 KOTAK MOBILE                          MB-                5,000.00(Dr)      78,620.40(Cr)\n12-10-2026  RTGS KKBKR52026101200817264 KABIR THOTTATHIL IDFB     RTGS-             50,000.00(Dr)      28,620.40(Cr)\n20-10-2026  Received from MEHER K UPI/629308814403                UPI-               1,600.00(Cr)      30,220.40(Cr)\n31-10-2026  SB:Int.Pd:01-07-2026 to 30-09-2026                                         505.00(Cr)      30,725.40(Cr)\nStatement Summary\nOpening Balance   : 62,120.40(Cr)\nTotal Withdrawal Amount : 73,500.00(Dr)\nTotal Deposit Amount    : 42,105.00(Cr)\nClosing Balance   : 30,725.40(Cr)",
+   "expect": {
+    "currency": "INR",
+    "last4": "8316",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-01",
+      "amount_minor": 1850000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-04",
+      "amount_minor": 4000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 5000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-20",
+      "amount_minor": 160000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 50500,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_federal_nre_oct",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "The Federal Bank Limited\nAccount Statement for the period 01 OCT 2026 - 31 OCT 2026\nName: KABIR THOTTATHIL\nAccount Number: XXXXXXXXXX6685\nScheme: NRE SAVINGS       Currency: INR\nDate         Particulars                              Withdrawals      Deposits        Balance\n01-OCT-2026  Opening Balance                                                        8,842.10 Cr\n07-OCT-2026  INWARD REMITTANCE FBLIRM2628000417                -     59,375.00   68,217.10 Cr\n             KABIR THOTTATHIL AED 2500\n08-OCT-2026  TO SELF/IMPS/628107755902/ICIC            30,000.00             -   38,217.10 Cr\n15-OCT-2026  CHRG/ANNUAL LOCKER RENT/KTM                4,130.00             -   34,087.10 Cr\n22-OCT-2026  INWARD REMITTANCE FBLIRM2629500663                -     64,260.00   98,347.10 Cr\n             KABIR THOTTATHIL AED 2700\n22-OCT-2026  FT/IMPS/629518840276/SIBL/6370            40,000.00             -   58,347.10 Cr\n31-OCT-2026  Closing Balance                                                        58,347.10 Cr\nAbbreviations: CHRG-Charges, FT-Fund Transfer",
+   "expect": {
+    "currency": "INR",
+    "last4": "6685",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-07",
+      "amount_minor": 5937500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 3000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-15",
+      "amount_minor": 413000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 6426000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 4000000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_pnb_pipes",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "punjab national bank\nACCOUNT STATEMENT\nCustomer Name : KABIR THOTTATHIL\nAccount No. XXXXXXXXXXXX9902     Statement Period : 01-10-2026 to 31-10-2026\nOpening Balance: 41,320.26 Cr.\nTransaction Date | Cheque Number | Withdrawal | Deposit | Balance | Narration\n02-10-2026 |  | 2,275.00 |  | 39,045.26 Cr. | UPI/DR/627511038846/JAGDISH E/SBIN/jagdish.elec\n05-10-2026 |  |  | 25,000.00 | 64,045.26 Cr. | NEFT_IN:null//BKIDN26278441902/KABIR THOTTATHIL\n10-10-2026 |  | 17.70 |  | 64,027.56 Cr. | SMS CHRG FOR:01-07-2026to30-09-2026\n15-10-2026 |  | 950.00 |  | 63,077.56 Cr. | UPI/DR/628815062497/HILLTOP N/UTIB/hilltopnur\n22-10-2026 |  | 12,600.00 |  | 50,477.56 Cr. | LIC PREMIUM 77XXXX902\nClosing Balance as on 31-10-2026: 50,477.56 Cr.\nUnless a constituent notifies the bank immediately of any discrepancy it will be taken as correct.",
+   "expect": {
+    "currency": "INR",
+    "last4": "9902",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-02",
+      "amount_minor": 227500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-05",
+      "amount_minor": 2500000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-10",
+      "amount_minor": 1770,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-15",
+      "amount_minor": 95000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 1260000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_bob_newest_first",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Bank of Baroda\nStatement of transactions in Savings Account Number XXXXXXXXXX5734 in INR for the period 01/10/2026 - 31/10/2026\nKABIR THOTTATHIL\nYour Account Balance (31/10/2026): 28,002.05\nS.No  TRAN DATE   VALUE DATE   NARRATION                                          WITHDRAWAL(DR)   DEPOSIT(CR)   BALANCE(INR)\n1     30-10-2026  30-10-2026   41150100005734:Int.Pd                                                   96.00   28,002.05Cr\n2     23-10-2026  23-10-2026   IMPS/P2A/629610225384/KABIR THOTT/CNRB                40,000.00                 27,906.05Cr\n3     16-10-2026  16-10-2026   UPI/628940175583/12:33:47/UPI/lakeview.apts@sbi       15,500.00                 67,906.05Cr\n4     16-10-2026  16-10-2026   NEFT-ICIC0000628817-KABIR THOTTATHIL                                52,800.00   83,406.05Cr\n5     06-10-2026  06-10-2026   CASH DEPOSIT-BNA-KALOOR                                             12,000.00   30,606.05Cr\n6     03-10-2026  03-10-2026   UPI/627617005513/13:20:44/UPI/okra.greens@okaxis         385.00                 18,606.05Cr\n7     01-10-2026  01-10-2026   Opening Balance                                                                  18,991.05Cr\nThis is a computer-generated statement.",
+   "expect": {
+    "currency": "INR",
+    "last4": "5734",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-30",
+      "amount_minor": 9600,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-23",
+      "amount_minor": 4000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-16",
+      "amount_minor": 1550000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-16",
+      "amount_minor": 5280000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-06",
+      "amount_minor": 1200000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-03",
+      "amount_minor": 38500,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_south_indian_two_pages",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "SOUTH INDIAN BANK\nSTATEMENT OF ACCOUNT FOR THE PERIOD FROM 01-10-2026 TO 31-10-2026\nKABIR THOTTATHIL             TYPE: SB        A/C NO: XXXXXXXXXXXX6370\nCURRENCY CODE: INR\nDATE      PARTICULARS                                CHQ.NO.    WITHDRAWALS      DEPOSITS        BALANCE\n          B/F                                                                                  7,330.15Cr\n03-10-26  UPI/SIBL/627700916284/Kuttanad Meals/UTIB                 600.00                 6,730.15Cr\n06-10-26  CASH WDL ATM/SIB/OBERON MALL/7726                       3,000.00                 3,730.15Cr\n14-10-26  NEFT:YESB0000001/YESBN12026101400729/                                15,000.00   18,730.15Cr\n          KABIR THOTTATHIL\n19-10-26  KSEB BILL 1155XXXX904/BBPS                              1,874.00                 16,856.15Cr\nPage Total                                                      5,474.00     15,000.00     16,856.15Cr\nPage 1 of 2\n\fSOUTH INDIAN BANK\nDATE      PARTICULARS                                CHQ.NO.    WITHDRAWALS      DEPOSITS        BALANCE\n22-10-26  IMPS/FDRL/629518840276/KABIR THOTTATHIL                              40,000.00   56,856.15Cr\n27-10-26  CLG:000318:EDAPPALLY MOTORS                000318      11,250.00                 45,606.15Cr\n31-10-26  DEBIT CARD ANNUAL CHARGE+GST                              295.00                 45,311.15Cr\nGRAND TOTAL 17,019.00  55,000.00  45,311.15Cr\nPage 2 of 2",
+   "expect": {
+    "currency": "INR",
+    "last4": "6370",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-03",
+      "amount_minor": 60000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-06",
+      "amount_minor": 300000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 1500000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-19",
+      "amount_minor": 187400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 4000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 1125000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 29500,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_au_signed",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "AU SMALL FINANCE BANK\nAccount Statement\nKabir Thottathil\nAccount Number: XXXXXXXXXXXX7527 | AU Royale Savings\nStatement From: 01 Oct 2026 To: 31 Oct 2026\nOpening Balance(₹) 12,816.85   Closing Balance(₹) 23,476.85\nTrans Date    Description/Narration                                   Amount (₹)      Balance (₹)\n04 Oct 2026   UPI/DR/627713350098/RUSTIC LOAVES                         -340.00      12,476.85\n13 Oct 2026   NEFT/HDFCN52026101300884160/KABIR THOTTATHIL           +20,000.00      32,476.85\n15 Oct 2026   IMPS/P2A/628813740092/KABIR THOTTATHIL/KKBK            +22,000.00      54,476.85\n20 Oct 2026   FD BOOKING 2526XXXX0042                                -10,000.00      44,476.85\n25 Oct 2026   NEFT/AUBLN62026102500113/LEELA GARDENS CHS             -21,000.00      23,476.85\nThis is an auto generated statement and requires no signature",
+   "expect": {
+    "currency": "INR",
+    "last4": "7527",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-04",
+      "amount_minor": 34000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-13",
+      "amount_minor": 2000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-15",
+      "amount_minor": 2200000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-20",
+      "amount_minor": 1000000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-25",
+      "amount_minor": 2100000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_yes_bank",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "YES BANK\nStatement of account : 01/10/2026 to 31/10/2026\nPrimary Holder: MR KABIR THOTTATHIL\nAccount No.: XXXXXXXXXXX4158   Account Variant: YES PROSPERITY\nTransaction Date  Value Date   Description                                                    Debit      Credit    Running Balance\n01/10/2026                     Opening Balance                                                                      9,050.00\n03/10/2026        03/10/2026   IMPS/P2A/627610448823/SAROJINI THOTTATHIL                      5,000.00        0.00   4,050.00\n07/10/2026        07/10/2026   NEFT Cr-CNRB0001880-KABIR THOTTATHIL-CNRBN62026100700335           0.00   18,000.00   22,050.00\n13/10/2026        13/10/2026   NEFT Cr-HDFC0000188-KABIR THOTTATHIL-HDFCN52026101300884207        0.00   20,000.00   42,050.00\n14/10/2026        14/10/2026   NEFT Dr-SIBL0000211-KABIR THOTTATHIL-YESBN12026101400729      15,000.00        0.00   27,050.00\n29/10/2026        29/10/2026   NET-BILLPAY-KERALA WATER AUTHORITY                               612.00        0.00   26,438.00\nOpening Balance: 9,050.00  Total Withdrawals: 20,612.00  Total Deposits: 38,000.00  Closing Balance: 26,438.00",
+   "expect": {
+    "currency": "INR",
+    "last4": "4158",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-03",
+      "amount_minor": 500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-07",
+      "amount_minor": 1800000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-13",
+      "amount_minor": 2000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 1500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-29",
+      "amount_minor": 61200,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_hdfc_card",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "HDFC Bank Credit Cards GSTIN: 33AAAXXXXXXXXXX\nMillennia Credit Card Statement\nName : KABIR THOTTATHIL                 Statement Date:15/10/2026\nCard No: 5241 93XX XXXX 2268\nPayment Due Date          Total Dues          Minimum Amount Due\n04/11/2026                14,882.00           745.00\nAccount Summary\nOpening Balance   Payment/Credits   Purchase/Debits   Finance Charges   Total Dues\n18,460.75         18,460.75         14,882.00         0.00              14,882.00\nDomestic Transactions\nDate                 Transaction Description                                 Feature Reward Points      Amount (in Rs.)\nKABIR THOTTATHIL\n16/09/2026 19:04:22  KIRANA CIRCLE KOCHI                                      21          3,208.00\n22/09/2026 11:38:09  THE CANDLE ATTIC BANGALORE                               12          1,890.00\n30/09/2026 21:16:48  KIRANA CIRCLE KOCHI                                      18          2,749.00\n01/10/2026 13:08:31  BPPY CC PAYMENT BP0162740091AB27 (Ref# ST262750083)                  18,460.75 Cr\n07/10/2026 19:28:06  SILVERSCREEN CINEPLEX KOCHI                              21          3,275.50\n11/10/2026 16:55:40  CROSSWIND CYCLES PUNE                                    25          3,759.50\nPage 1 of 2",
+   "expect": {
+    "currency": "INR",
+    "last4": "2268",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-16",
+      "amount_minor": 320800,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-22",
+      "amount_minor": 189000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-30",
+      "amount_minor": 274900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-01",
+      "amount_minor": 1846075,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-07",
+      "amount_minor": 327550,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-11",
+      "amount_minor": 375950,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_rbl_card_plus_minus",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "RBL BANK\nCREDIT CARD STATEMENT   ShopRite Credit Card\nKABIR THOTTATHIL\nCard Number XXXX XXXX XXXX 6054\nStatement Period 29 Sep 2026 to 28 Oct 2026    Payment Due Date 17 Nov 2026\nTotal Amount Due INR 3,830.89\nMinimum Amount Due INR 200.00\nOpening Balance 2,780.00 | Purchases & Charges 3,830.89 | Payments & Credits 2,780.00 | Closing Balance 3,830.89\nYOUR TRANSACTIONS\nDate           Description                                Amount (INR)\n30 Sep 2026    ALPINE CRUST PIZZERIA                     (+) 842.00\n04 Oct 2026    NAVRANG THEATRE TICKETS                   (+) 500.00\n14 Oct 2026    EMI 2/6 FOLDAWAY FURNITURE                (+) 2,416.67\n14 Oct 2026    INTEREST ON EMI 2/6                       (+) 61.20\n14 Oct 2026    IGST @18%                                 (+) 11.02\n27 Oct 2026    PAYMENT RECEIVED - THANK YOU              (-) 2,780.00",
+   "expect": {
+    "currency": "INR",
+    "last4": "6054",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-30",
+      "amount_minor": 84200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-04",
+      "amount_minor": 50000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 241667,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 6120,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 1102,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 278000,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_inr_canara_deposits_first",
+   "source": "statement_inr",
+   "bank": null,
+   "text": "Canara Bank\nStatement for A/c XXXXXXXXX8061 between 01-Oct-2026 and 31-Oct-2026\nName  KABIR THOTTATHIL        Product Name  CANARA SB GENERAL\nOpening Balance  Rs. 14,887.60      Closing Balance  Rs. 40,422.60\nDate       Particulars                          Deposits     Withdrawals    Balance\n           Opening Balance                                                   14,887.60\n           NEFT CR-UTIB0000917-KABIR THOTTATHIL\n           -AXNPN26282771904\n10-10-2026 Chq:                                   37,500.00                 52,387.60\n           MOB-IMPS-CR/KABIR THOTTA/IDFB/\n           629010338476\n17-10-2026 Chq:                                   30,000.00                 82,387.60\n           UPI/DR/629110486375/NEELKANTH\n           DAIRY/KKBK/neelkanth\n18-10-2026 Chq:                                                   215.00    82,172.60\n           VIDYARANYA SCHOOL FEE/SI\n22-10-2026 Chq:                                                 8,450.00    73,722.60\n           NEFT DR-RATN0000142-KABIR THOTTATHIL\n           -CNRBN62026102600841\n26-10-2026 Chq:                                                33,300.00    40,422.60\n           Closing Balance                                                   40,422.60\nPage 1/1",
+   "expect": {
+    "currency": "INR",
+    "last4": "8061",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-10",
+      "amount_minor": 3750000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-17",
+      "amount_minor": 3000000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-18",
+      "amount_minor": 21500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 845000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-26",
+      "amount_minor": 3330000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_enbd_current",
+   "source": "statement_aed",
+   "bank": "enbd",
+   "text": "Emirates NBD\nSTATEMENT OF ACCOUNT\nKABIR THOTTATHIL                          Account Number  101XXXXXX6724\nCurrency AED     Account type  CURRENT ACCOUNT\nStatement period 01 OCT 2026 to 31 OCT 2026\nDate        Description                                      Debits        Credits        Account Balance\n01OCT26     BROUGHT FORWARD                                                              10,432.67Cr\n02OCT26     DIRECT REMIT TO INDIA                            5,150.00                 5,282.67Cr\n            8826092841077 HDFC BANK\n06OCT26     CARD NO.529153XXXXXX5517 OASIS GRILL               118.00                 5,164.67Cr\n            DUBAI:AE 1842077 05-10-2026 118.00,AED\n14OCT26     AANI TRANSFER TO KABIR THOTTATHIL WIO            2,300.00                 2,864.67Cr\n25OCT26     SALARY MERIDIAN LOGISTICS LLC OCT 2026                       16,850.00    19,714.67Cr\n28OCT26     MOBN TRANSFER CREDIT CARD PAYMENT                3,376.45                 16,338.22Cr\n            XXXXXXXXXXXX7742\n31OCT26     DEWA BILL PAYMENT 2011XXXX38 SMARTPAY              644.20                 15,694.02Cr\n            CARRIED FORWARD                                                              15,694.02Cr\nEmirates NBD Bank (P.J.S.C.)",
+   "expect": {
+    "currency": "AED",
+    "last4": "6724",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-02",
+      "amount_minor": 515000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-06",
+      "amount_minor": 11800,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 230000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-25",
+      "amount_minor": 1685000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-28",
+      "amount_minor": 337645,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 64420,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_adcb_zero_filled",
+   "source": "statement_aed",
+   "bank": "adcb",
+   "text": "ADCB\nStatement of Account / كشف حساب\nCustomer Name: KABIR THOTTATHIL\nAccount Number: XXXXXXXX5390   Currency: AED\nFrom: 01/10/2026  To: 31/10/2026\nOpening Balance: 9,641.22\nPosting Date   Value Date   Description                               Ref/Cheque No   Debit Amount   Credit Amount   Balance\n01/10/2026     01/10/2026   ADCB APP TRF SALIK RECHARGE 7741          FT26274118        200.00        0.00   9,441.22\n02/10/2026     02/10/2026   POS BLUEDOOR CAFE ABU DHABI AE 02/10      FT26275035        137.50        0.00   9,303.72\n06/10/2026     06/10/2026   TT KABIR THOTTATHIL AXIS BANK INDIA       FT26275952      8,000.00        0.00   1,303.72\n09/10/2026     09/10/2026   IPI TRF FROM NIHAL FERNANDO               FT26276869          0.00      475.00   1,778.72\n20/10/2026     20/10/2026   CREDIT CARD PAYMENT XXXX3318              FT26277786      1,417.35        0.00   361.37\n30/10/2026     30/10/2026   WPS SALARY SAFFRON LABS FZ LLC            FT26278703          0.00    9,200.00   9,561.37\nTotal Debits: 9,754.85   Total Credits: 9,675.00\nClosing Balance: 9,561.37",
+   "expect": {
+    "currency": "AED",
+    "last4": "5390",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-01",
+      "amount_minor": 20000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-02",
+      "amount_minor": 13750,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-06",
+      "amount_minor": 800000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-09",
+      "amount_minor": 47500,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-20",
+      "amount_minor": 141735,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-30",
+      "amount_minor": 920000,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_fab_stacked_two_pages",
+   "source": "statement_aed",
+   "bank": "fab",
+   "text": "بنك أبوظبي الأول  First Abu Dhabi Bank\nACCOUNT STATEMENT\nAccount Name KABIR THOTTATHIL\nAccount Number XXXXXXXXXX4176\nAccount Type PERSONAL CURRENT ACCOUNT  Currency AED\nStatement Period 01 OCT 2026 TO 31 OCT 2026\nDATE  VALUE DATE  DESCRIPTION  DEBIT  CREDIT  BALANCE\nOpening Balance 15,117.13\n01 OCT 2026  01 OCT 2026  STANDING ORDER HARBOUR VIEW PROPERTIES\n                              3,500.00                        11,617.13\n05 OCT 2026  05 OCT 2026  OUTWARD REMITTANCE\n  KABIR THOTTATHIL ICICI BANK IN\n                              3,640.00                        7,977.13\n06 OCT 2026  06 OCT 2026  POS PURCHASE 06/10 NOMAD LAUNDRY DUBAI\n  CARD XXXX6638\n                              74.00                        7,903.13\n08 OCT 2026  08 OCT 2026  INWARD IPP EMIRATES NBD BANK\n  KABIR THOTTATHIL\n                                              6,250.00        14,153.13\nSheet no. 1 of 2\n\fAccount Number XXXXXXXXXX4176\nDATE  VALUE DATE  DESCRIPTION  DEBIT  CREDIT  BALANCE\nBalance brought forward 14,153.13\n15 OCT 2026  15 OCT 2026  CREDIT CARD PAYMENT XXXX9051\n                              1,300.00                        12,853.13\n21 OCT 2026  21 OCT 2026  OUTWARD REMITTANCE\n  KABIR THOTTATHIL FEDERAL BANK IN\n                              2,700.00                        10,153.13\n30 OCT 2026  30 OCT 2026  CHEQUE DEPOSIT 100482\n                                              2,875.00        13,028.13\nClosing Balance 13,028.13\nSheet no. 2 of 2",
+   "expect": {
+    "currency": "AED",
+    "last4": "4176",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-01",
+      "amount_minor": 350000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-05",
+      "amount_minor": 364000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-06",
+      "amount_minor": 7400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 625000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-15",
+      "amount_minor": 130000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-21",
+      "amount_minor": 270000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-30",
+      "amount_minor": 287500,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_mashreq_credit_first",
+   "source": "statement_aed",
+   "bank": "mashreq",
+   "text": "mashreq\nKabir Thottathil\nAccount statement - NEO Current Account XXXXXXXX2281 (AED)\n1 October 2026 - 31 October 2026\nOpening balance AED 4,055.00   Closing balance AED 1,831.50\nDate            Transaction                                     Reference          Credit       Debit       Balance\n05 Oct 2026     Inward transfer from KABIR THOTTATHIL Liv       099NEO2278       1,000.00               5,055.00\n08 Oct 2026     QuickRemit India Ref QR2628120077               099NEO2285                  -1,900.00   3,155.00\n09 Oct 2026     Purchase SHAWARMA YARD Card 6644                099NEO2292                     -63.25   3,091.75\n12 Oct 2026     Inward transfer from KABIR THOTTATHIL Liv       099NEO2299       1,000.00               4,091.75\n18 Oct 2026     Cash withdrawal MASHREQ ATM AL BARSHA           099NEO2306                    -700.00   3,391.75\n21 Oct 2026     Payment to FAB credit card XXXX9051             099NEO2313                  -1,560.25   1,831.50",
+   "expect": {
+    "currency": "AED",
+    "last4": "2281",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-05",
+      "amount_minor": 100000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 190000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-09",
+      "amount_minor": 6325,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 100000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-18",
+      "amount_minor": 70000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-21",
+      "amount_minor": 156025,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_dib_drcr",
+   "source": "statement_aed",
+   "bank": "dib",
+   "text": "DUBAI ISLAMIC BANK  بنك دبي الإسلامي\nAccount Statement\nName: KABIR THOTTATHIL    Account: 001-XXX-XXXX7705 (AED) SAVINGS\nPeriod: 01-10-2026 - 31-10-2026\nBalance B/F : 3,077.35 CR\nTran Date    Particulars                                      Amount        Dr/Cr   Balance\n12-10-2026   FUND TRANSFER 0042 ADCB KABIR THOTTATHIL         5,000.00     CR      8,077.35 CR\n13-10-2026   CASH DEPOSIT CDM JUMEIRAH 3                        850.00     CR      8,927.35 CR\n16-10-2026   IPP TRF KABIR THOTTATHIL ADIB                    1,701.05     DR      7,226.30 CR\n19-10-2026   INTL TRF INDIA KABIR THOTTATHIL                  2,950.00     DR      4,276.30 CR\n31-10-2026   PROFIT PAID                                          3.18     CR      4,279.48 CR\nNo. of debits 2  4,651.05    No. of credits 3  5,853.18\nBalance C/F : 4,279.48 CR",
+   "expect": {
+    "currency": "AED",
+    "last4": "7705",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-12",
+      "amount_minor": 500000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-13",
+      "amount_minor": 85000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-16",
+      "amount_minor": 170105,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-19",
+      "amount_minor": 295000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 318,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_adib_no_year_pipes",
+   "source": "statement_aed",
+   "bank": null,
+   "text": "Abu Dhabi Islamic Bank ADIB\nE-STATEMENT\nMR KABIR THOTTATHIL\nA/C No. XXXXXXXXXX9468    Ccy AED    Smart Banking Account\n01 Oct 2026 to 31 Oct 2026\nDate | Transaction Details | Money Out | Money In | Balance\n01-Oct | Opening balance | | | 6,162.08\n02-Oct | POS-REEL CINEMAX AL AIN | 92.00 |  | 6,070.08\n14-Oct | MOBILE TRF-KABIR THOTTATHIL-AJMAN BANK | 2,000.00 |  | 4,070.08\n15-Oct | SALARY-WPS-TALLWOOD EDUCATION |  | 7,300.00 | 11,370.08\n16-Oct | IPP IN-KABIR THOTTATHIL-DIB |  | 1,700.00 | 13,070.08\n20-Oct | ADDC 3008XXXX21 | 486.35 |  | 12,583.73\n27-Oct | IPP IN-KABIR THOTTATHIL-EMIRATES ISLAMIC |  | 3,200.00 | 15,783.73\n27-Oct | REMITTANCE-ICICI BANK INDIA | 3,150.00 |  | 12,633.73\n31-Oct | Closing balance | | | 12,633.73",
+   "expect": {
+    "currency": "AED",
+    "last4": "9468",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-02",
+      "amount_minor": 9200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 200000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-15",
+      "amount_minor": 730000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-16",
+      "amount_minor": 170000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-20",
+      "amount_minor": 48635,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 320000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 315000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_rak_current",
+   "source": "statement_aed",
+   "bank": "rakbank",
+   "text": "RAKBANK  The National Bank of Ras Al Khaimah (P.S.C.)\nKABIR THOTTATHIL\nStatement of Account No. 02XXXXXXX3057\nCurrency UAE DIRHAM    Date Range 01/10/2026 - 31/10/2026\nDate        Value Date   Description                  Cheque No   Withdrawal     Deposit      Balance\n                         BALANCE FORWARD                                                  14,204.10\n07-Oct-2026 07-Oct-2026  RAKMONEYTRANSFER INDIA                    2,515.00               11,689.10\n                         REF 260280077315\n10-Oct-2026 10-Oct-2026  CC PMT XXXX5160                           2,000.00               9,689.10\n14-Oct-2026 14-Oct-2026  TRF TO KABIR THOTTATHIL                   2,000.00               7,689.10\n16-Oct-2026 16-Oct-2026  RAKMONEYTRANSFER INDIA                    5,000.00               2,689.10\n                         REF 260289104466\n17-Oct-2026 17-Oct-2026  CC PMT XXXX5160                           1,147.90               1,541.20\n26-Oct-2026 26-Oct-2026  CHQ DEP 000774 CLEARING                               3,250.00   4,791.20\nTOTAL                                                               12,662.90   3,250.00   4,791.20",
+   "expect": {
+    "currency": "AED",
+    "last4": "3057",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-07",
+      "amount_minor": 251500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-10",
+      "amount_minor": 200000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 200000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-16",
+      "amount_minor": 500000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-17",
+      "amount_minor": 114790,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-26",
+      "amount_minor": 325000,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_cbd_trailing_minus",
+   "source": "statement_aed",
+   "bank": "cbd",
+   "text": "Commercial Bank of Dubai\nCustomer: KABIR THOTTATHIL\nAccount: XXXXXX6142 AED Current\nStatement for October 2026\nTXN DATE     DETAILS                                      AMOUNT AED      BALANCE AED\n             OPENING BALANCE                                               7,130.77\n01/10/2026   TRANSFER OUT HARBOUR VIEW PROPERTIES          4,200.00-      2,930.77\n04/10/2026   SALARY SUPPLEMENT ORCHARD MEDIA FZE            3,100.00      6,030.77\n15/10/2026   TRANSFER OUT KABIR THOTTATHIL LIV             1,350.00-      4,680.77\n23/10/2026   INWARD TRANSFER HSBC KABIR THOTTATHIL          4,300.00      8,980.77\n24/10/2026   CBD CREDIT CARD XXXX4685                        900.00-      8,080.77\n             CLOSING BALANCE                                               8,080.77\nTrailing minus sign (-) indicates a debit.",
+   "expect": {
+    "currency": "AED",
+    "last4": "6142",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-01",
+      "amount_minor": 420000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-04",
+      "amount_minor": 310000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-15",
+      "amount_minor": 135000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-23",
+      "amount_minor": 430000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-24",
+      "amount_minor": 90000,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_sib_uae",
+   "source": "statement_aed",
+   "bank": null,
+   "text": "Sharjah Islamic Bank\nACCOUNT STATEMENT\nCustomer KABIR THOTTATHIL\nAccount No. XXXXXXXXX5823  AED\nFrom 01/10/2026 To 31/10/2026\nDate        Description                               Dr              Cr              Balance\n01/10/2026  Opening Balance                                                           4,654.90\n05/10/2026  TRANSFER FROM CEDARWOOD CLINIC REFUND                        310.00       4,964.90\n21/10/2026  SEWA BILL PAYMENT                            920.00                       4,044.90\n22/10/2026  IPP INWARD KABIR THOTTATHIL                                2,600.00       6,644.90\n26/10/2026  REMITTANCE INDIA FEDERAL BANK              2,050.00                       4,594.90\n27/10/2026  MIN BALANCE FEE INCL VAT                      26.25                       4,568.65\n31/10/2026  Closing Balance                                                           4,568.65",
+   "expect": {
+    "currency": "AED",
+    "last4": "5823",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-05",
+      "amount_minor": 31000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-21",
+      "amount_minor": 92000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-22",
+      "amount_minor": 260000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-26",
+      "amount_minor": 205000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 2625,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_wio_signed",
+   "source": "statement_aed",
+   "bank": null,
+   "text": "Wio Personal\nAccount statement\nKabir Thottathil\nCurrent account ending 7391 · AED\n1 Oct 2026 – 31 Oct 2026\nOpening balance 3,000.00\nClosing balance 11,071.96\nDate  Description  Amount  Balance\n3 Oct 2026  Card payment - KARAK POINT  -26.00  2,974.00\n14 Oct 2026  Received from KABIR THOTTATHIL - Emirates NBD  +2,300.00  5,274.00\n17 Oct 2026  Currency exchange USD 800.00  +2,931.20  8,205.20\n18 Oct 2026  Received from LEILA HADDAD  +720.40  8,925.60\n19 Oct 2026  Card payment - TIDEPOOL AQUARIUM  -265.00  8,660.60\n27 Oct 2026  Received from COBALT DESIGN STUDIO FZE  +2,400.00  11,060.60\n31 Oct 2026  Interest earned  +11.36  11,071.96\nWio Bank PJSC is licensed by the Central Bank of the UAE",
+   "expect": {
+    "currency": "AED",
+    "last4": "7391",
+    "kind": "bank_account",
+    "lines": [
+     {
+      "date": "2026-10-03",
+      "amount_minor": 2600,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 230000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-17",
+      "amount_minor": 293120,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-18",
+      "amount_minor": 72040,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-19",
+      "amount_minor": 26500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-27",
+      "amount_minor": 240000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-31",
+      "amount_minor": 1136,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_enbd_card_fx",
+   "source": "statement_aed",
+   "bank": "enbd",
+   "text": "Emirates NBD\nCredit Card Statement\nKABIR THOTTATHIL\nCard Number 5285 XXXX XXXX 7742\nStatement Date 05/10/2026    Payment Due Date 30/10/2026\nPrevious Balance 2,964.15  Payments/Credits 2,964.15  Purchases/Debits 3,376.45  Total Amount Due AED 3,376.45\nMinimum Payment Due AED 168.82\nTrans Date   Posting Date   Description                                   Amount (AED)\n08/09/2026   09/09/2026     PALMTREE GROCERS LLC DUBAI ARE               388.25\n19/09/2026   20/09/2026     LAGOON HOTELS MALDIVES MLE                   1,573.40\n                            USD 420.00 @ 3.7462\n19/09/2026   20/09/2026     FOREIGN CURRENCY TXN FEE                     31.50\n30/09/2026   01/10/2026     PALMTREE GROCERS LLC DUBAI ARE               412.30\n01/10/2026   02/10/2026     PAYMENT RECEIVED - THANK YOU                 2,964.15CR\n03/10/2026   04/10/2026     DUNE CYCLES DUBAI ARE                        971.00\n*** END OF STATEMENT ***",
+   "expect": {
+    "currency": "AED",
+    "last4": "7742",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-08",
+      "amount_minor": 38825,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-19",
+      "amount_minor": 157340,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-19",
+      "amount_minor": 3150,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-30",
+      "amount_minor": 41230,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-01",
+      "amount_minor": 296415,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-03",
+      "amount_minor": 97100,
+      "direction": "debit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_rak_card_two_columns",
+   "source": "statement_aed",
+   "bank": "rakbank",
+   "text": "RAKBANK\nTITANIUM CREDIT CARD STATEMENT\nKABIR THOTTATHIL        Card No. 5123 45XX XXXX 5160\nStatement Date : 20-Oct-2026\nDue Date : 14-Nov-2026\nTotal Payment Due : AED 471.40\nMinimum Payment Due : AED 100.00\nDate         Description                                 Debit         Credit\n             PREVIOUS BALANCE                            1,310.00\n24-Sep-2026  SEA SALT DELI RAS AL KHAIMAH                 148.60              \n02-Oct-2026  PEPPERCORN KITCHEN RAK                        96.00              \n05-Oct-2026  REVERSAL - SEA SALT DELI                                    48.60\n17-Oct-2026  GREENLEAF HYPER RAK                          275.40              \n18-Oct-2026  PAYMENT - MOBILE BANKING                                 1,310.00\n             TOTAL BALANCE                               471.40",
+   "expect": {
+    "currency": "AED",
+    "last4": "5160",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-24",
+      "amount_minor": 14860,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-02",
+      "amount_minor": 9600,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-05",
+      "amount_minor": 4860,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-17",
+      "amount_minor": 27540,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-18",
+      "amount_minor": 131000,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_hsbc_card_no_year",
+   "source": "statement_aed",
+   "bank": "hsbc",
+   "text": "HSBC Bank Middle East Limited\nYour Credit Card Statement\nMR KABIR THOTTATHIL\nCard ending 8294\nStatement period 22 Sep 2026 to 21 Oct 2026\nPrevious statement balance AED 3,215.60\nNew balance AED 2,648.99\nPayment due by 15 Nov 2026     Minimum payment AED 132.45\nPost date  Tran date  Details                                Amount in AED\n24 Sep     23 Sep     HARBOR THREADS DUBAI                   412.00\n03 Oct     02 Oct     CLOUDNINE STREAMING SUBSCRIPTION       39.99\n12 Oct     11 Oct     TIDEWATER DIVING FUJAIRAH              1,510.80\n21 Oct     20 Oct     TIDEWATER DIVING FUJAIRAH              686.20\n21 Oct     21 Oct     PAYMENT - THANK YOU                    3,215.60 CR",
+   "expect": {
+    "currency": "AED",
+    "last4": "8294",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-23",
+      "amount_minor": 41200,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-02",
+      "amount_minor": 3999,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-11",
+      "amount_minor": 151080,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-20",
+      "amount_minor": 68620,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-21",
+      "amount_minor": 321560,
+      "direction": "credit"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b4_statement_aed_fab_card_negative_credits",
+   "source": "statement_aed",
+   "bank": "fab",
+   "text": "First Abu Dhabi Bank\nFAB Cashback Credit Card\nKABIR THOTTATHIL\nXXXX XXXX XXXX 9051\nStatement Date 15 OCT 2026  |  Payment Due Date 09 NOV 2026\nOpening Balance 2,100.00\nTotal Debits 1,053.75\nTotal Credits 2,125.00\nClosing Balance 1,028.75\nTRANSACTION DATE  DESCRIPTION  AMOUNT\n20 SEP 2026  CEDAR HOME LIVING SHARJAH  164.00\n28 SEP 2026  NOVA PARKING SERVICES DUBAI  30.00\n08 OCT 2026  LUMEN OPTICS SHARJAH  529.00\n09 OCT 2026  PAYMENT RECEIVED THANK YOU  -2,100.00\n1/2\n\fXXXX XXXX XXXX 9051  (continued)\nTRANSACTION DATE  DESCRIPTION  AMOUNT\n12 OCT 2026  ANNUAL MEMBERSHIP FEE  315.00\n12 OCT 2026  VAT ON FEE  15.75\n14 OCT 2026  CASHBACK REWARD  -25.00\n2/2",
+   "expect": {
+    "currency": "AED",
+    "last4": "9051",
+    "kind": "credit_card",
+    "lines": [
+     {
+      "date": "2026-09-20",
+      "amount_minor": 16400,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-09-28",
+      "amount_minor": 3000,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-08",
+      "amount_minor": 52900,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-09",
+      "amount_minor": 210000,
+      "direction": "credit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 31500,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-12",
+      "amount_minor": 1575,
+      "direction": "debit"
+     },
+     {
+      "date": "2026-10-14",
+      "amount_minor": 2500,
+      "direction": "credit"
+     }
+    ]
+   }
+  }
+ ]
+}
