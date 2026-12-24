@@ -17,7 +17,7 @@ final _figure = RegExp(
 
 /// The whole of what left, fee and all.
 final _total = RegExp(
-  r'\btotal (?:amount(?! due| payable| outstanding)|(?:amount )?(?:debit(?:ed)?|deducted|charged|paid))(?: amount)?(?: \([^)]{0,20}\))?\s*:?\s*$',
+  r'\btotal (?:amount(?! due| payable| outstanding)|(?:amount )?(?:debit(?:ed)?|deducted|charged|paid)(?: from (?:your )?(?:account|a/c|card)[^:.]{0,20})?)(?: amount)?(?: \([^)]{0,20}\))?\s*:?\s*$',
   caseSensitive: false,
 );
 
@@ -35,6 +35,28 @@ final _homeBeside = RegExp(
   r'\b(?:USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|SGD|CAD|AUD|CHF|JPY)\s?[\d,]+(?:\.\d{1,2})?\s?\((?:equivalent to |approx\.? |= ?)?(?<c>AED|INR|Rs)\.?\s?(?<n>\d[\d,]*(?:\.\d{1,2})?)(?: [a-z. ]{0,30})?\)',
   caseSensitive: false,
 );
+
+final _dirhams = RegExp(
+  r'\b(?:AED|Dhs?)\.?\s?(?:equivalent\s*:?\s?(?:of )?)?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
+  caseSensitive: false,
+);
+final _otherDirhams = RegExp(
+  r'\b(?:bal(?:ance)?|limit|available|avail|avl|outstanding|due|minimum|charges?|fees?|vat|tax|above|over|exceeding|up to|worth|have)\b[^\d]{0,24}$',
+  caseSensitive: false,
+);
+
+/// The dirhams an alert in another currency says it came to, leaving out
+/// balances, limits and fees. Null when it names none.
+int? homeAmount(String text) {
+  final t = text.replaceAll(RegExp(r'\s+'), ' ');
+  for (final m in _dirhams.allMatches(t)) {
+    final before = t.substring(m.start < 40 ? 0 : m.start - 40, m.start);
+    if (_otherDirhams.hasMatch(before)) continue;
+    final minor = parseMinorUnits(m.namedGroup('n')!);
+    if (minor != null && minor > 0) return minor;
+  }
+  return null;
+}
 
 String currencyCode(String s) {
   final u = s.toUpperCase().replaceAll('.', '');

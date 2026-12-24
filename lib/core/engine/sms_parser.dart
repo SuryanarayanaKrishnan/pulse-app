@@ -174,6 +174,7 @@ final _offerOnly = RegExp(
   r'|\b(?:qualif(?:y|ies)|eligible) for\b|\bearn an? (?:expected )?(?:profit|interest)\b|\bopen an? [\w\- ]{0,20}(?:deposit|account)\b'
   // A loan on offer.
   r'|\bpre-?(?:approved|qualified)\b'
+  r'|\b(?:invite|refer) (?:a |your )?friends?\b|\byou both get\b|\bsplit any\b|\bbuy now,? pay\b'
   // Prize draws and raffles.
   r'|\bwin (?:aed|usd|up to|a |an |\d)|\b(?:lucky|grand|monthly|weekly|mega) draw\b|\braffle\b|\bentr(?:y|ies) (?:into|in|to) (?:the |a |our )?draw\b'
   // Money that only arrives if something else happens first.
@@ -246,6 +247,50 @@ final _planPaid = RegExp(
 bool _isOffer(String s) =>
     _offerOnly.hasMatch(s) ||
     (_planWords.hasMatch(s) && _planCue.hasMatch(s) && !_planPaid.hasMatch(s));
+
+/// A line banks put under a real alert: a warning, a tip, an invitation.
+final _footerLine = RegExp(
+  r'^\s*(?:(?:never|please never|please do not|pls do not|do not|don.?t|kindly do not) (?:ever )?(?:share|disclose|reveal)|did you know|tip\s*:|you can (?:also )?(?:set up|now|view|track|manage)|(?:win|enjoy|earn|convert|invite|refer|download|set up|shop|spend|use|get|save|try|explore|discover|upgrade) )',
+  caseSensitive: false,
+);
+
+/// [text] without its last lines when they are only a footer and what is
+/// left still says, by itself, that money moved. Anything that could be
+/// handing out a code keeps every word.
+String withoutFooter(String text) {
+  final parts = text
+      .replaceAllMapped(_offerStart, (m) => '${m[1]}. ')
+      .replaceAllMapped(_warningStart, (m) => '${m[1]}. ')
+      .split(_sentenceEnd)
+      .where((s) => s.trim().isNotEmpty)
+      .toList();
+  var end = parts.length;
+  // A tip can run on for a sentence or two after it opens.
+  for (var i = parts.length - 1; i > 0 && i >= parts.length - 3; i--) {
+    if (_footerLine.hasMatch(parts[i])) end = i;
+  }
+  if (end == parts.length) return text;
+  final kept = parts.take(end).join(' ').trim();
+  if (!_genAmount.hasMatch(normaliseAmountOrder(kept)) ||
+      _handsCode.hasMatch(kept) ||
+      _loneNumber.hasMatch(kept) ||
+      _isOffer(kept) ||
+      !_moved.hasMatch(kept) ||
+      !saysMoneyMoved(kept)) {
+    return text;
+  }
+  return kept;
+}
+
+final _warningStart = RegExp(
+  r'([\w)])\s+(?=(?:Please do not|Please never|Never|Do not|Did you know)\s)',
+);
+
+/// A verb of a movement, not only a word about one.
+final _moved = RegExp(
+  r'\b(?:debited|credited|deducted|withdrawn|withdrawal|spent|purchase|charged|refund(?:ed)?|revers(?:ed|al)|received|deposit(?:ed)?|was used|used for|used at|sent|paid|transferred|remitted|landed|arrived|collected|cleared|executed)\b',
+  caseSensitive: false,
+);
 
 final _cameToYou = RegExp(
   r'\b(?:you(?:[\x27’]ve| have)? received|(?:has |just )+(?:landed|arrived))\b',
@@ -778,7 +823,7 @@ final _genLabelMerchant = RegExp(
   caseSensitive: false,
 );
 final _genDebit = RegExp(
-  r'\b(purchase|purchased|spent|direct debit|debited|deducted|withdrawn|withdrawal|paid|payments?|charged|charges?|fees?|transferred|transfers?|sent|moved|left your|went out|collected|taken|applied|remittance|outward|executed|cleared)\b',
+  r'\b(purchase|purchased|spent|direct debit|debited|deducted|withdrawn|withdrawal|paid|payments?|charged|charges?|fees?|transferred|[a-z]*transfers?|sent|moved|left your|went out|collected|taken|applied|remittance|outward|executed|cleared)\b',
   caseSensitive: false,
 );
 final _genCredit = RegExp(
@@ -988,6 +1033,7 @@ class ParserRegistry {
     String? sender,
     DateTime? receivedAt,
   }) {
+    text = withoutFooter(text);
     if (isOtpMessage(text) ||
         isPaymentReminder(text) ||
         isNonTransactionNotice(text) ||
@@ -1105,6 +1151,13 @@ class ParserRegistry {
         );
       }
     }
+    // A purchase abroad: what the bank billed in dirhams is what left.
+    if (parsed != null && parsed.currency != 'AED') {
+      final home = homeAmount(text);
+      if (home != null) {
+        parsed = parsed.copyWith(amountMinor: home, currency: 'AED');
+      }
+    }
     // "Value Date 30/11/2026", "Date: 31/10/2026" on a mail sent a day later.
     if (parsed != null && !parsed.dateOnly && receivedAt != null) {
       final d = parseDate(_dateField.firstMatch(text)?.group(1) ?? '');
@@ -1173,7 +1226,7 @@ final _notYet = RegExp(
   // Later, or only if something else happens.
   r'\b(?:will|would|could|should|may|might|if|unless|until|before|please|make sure|tomorrow|upcoming|scheduled|goes out|to be|due|matures?|maturing|renews?|renewal|expires?|effective|avoid|keep|applies|fell|average balance|beyond|update (?:it|your|them))\b'
   // Not done, or held.
-  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into|must|kindly|new beneficiar(?:y|ies)|capped|(?:received|have) your request|request for)\b|n[\x27’]t\b'
+  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into|must|kindly|applications?|once|under clearing|invite|refer|any purchase|no interest|partner stores|balance transfer|outstanding balances?|new beneficiar(?:y|ies)|capped|(?:received|have) your request|request for)\b|n[\x27’]t\b'
   // A setting, an authority, a document, a price list.
   r'|\b(?:limit (?:on|for|of|is|has)|limit\b[^.]{0,60}? is now|mandate|authority|standing (?:order|instruction)|set up|registered|schedule of (?:charges|fees)|on record|kyc|emirates id|membership)\b'
   // Someone is asking, or something is for sale.
