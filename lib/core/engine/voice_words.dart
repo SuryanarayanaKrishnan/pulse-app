@@ -48,10 +48,14 @@ int _kind(int o) {
 }
 
 const _ordinalEnds = {'st', 'nd', 'rd', 'th'};
+final _dayHalf = RegExp(r'\b([apAP])\.[mM]\b\.?');
 final _alaWord = RegExp('(^|[\\s.,؟?!])على(?=\$|[\\s.,؟?!])');
 
 /// Lower-case words and numbers, one spelling for each letter, no marks.
 List<String> voiceTokens(String text) {
+  if (text.contains('.m') || text.contains('.M')) {
+    text = text.replaceAllMapped(_dayHalf, (m) => '${m[1]}m ');
+  }
   // "على" (on) stays apart from the name "علي".
   final t = text.replaceAllMapped(_alaWord, (m) => '${m[1]}علا');
   final b = StringBuffer();
@@ -174,6 +178,12 @@ _Num? _numWord(String t) {
     w = t.substring(1);
     and = true;
   }
+  // "الخمسة والخمسين": the fifty five.
+  if (w.startsWith('ال') &&
+      w.length > 4 &&
+      ((_ar[w.substring(2)] ?? 0) >= 5 || _arH.containsKey(w.substring(2)))) {
+    w = w.substring(2);
+  }
   final a = _ar[w];
   if (a != null) return n('v', a, and);
   final ah = _arH[w];
@@ -193,8 +203,12 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
   // Digits one by one: "one two three four" is 1234.
   var k = i;
   var ds = '';
-  while (k < n && (_en[t[k]] ?? 10) < 10) {
-    ds += '${_en[t[k]]!.round()}';
+  while (k < n) {
+    // "one oh four".
+    final zero = k > i && k + 1 < n && const {'oh', 'o'}.contains(t[k]);
+    if (!zero && (_en[t[k]] ?? 10) >= 10) break;
+    if (zero && (_en[t[k + 1]] ?? 10) >= 10) break;
+    ds += zero ? '0' : '${_en[t[k]]!.round()}';
     k++;
   }
   if (ds.length >= 3) return (k, double.parse(ds));
@@ -251,9 +265,11 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
         cur % 100 != 0 &&
         j + 2 < n &&
         t[j + 1] == 'a' &&
-        t[j + 2] == 'half' &&
-        !(j + 3 < n && _mul.containsKey(t[j + 3]))) {
-      return (j + 3, cur + .5);
+        t[j + 2] == 'half') {
+      final m = j + 3 < n ? _mul[t[j + 3]] : null;
+      return m == null
+          ? (j + 3, cur + .5)
+          : (j + 4, _round2((cur + .5) * m));
     }
     if (w == 'and' && !isFirst && j + 1 < n && cur != null && cur % 100 == 0) {
       final nx = _numWord(t[j + 1]);

@@ -38,6 +38,17 @@ fixed_expenses|ايجار الغرفه,ايجار المكتب,ايجار شهر
 other|hair cut,hair,hair colour,hair color,hair spa,beard trim,shave,manicure,pedicure,nails,waxing,threading,facial,spa,massage,beauty parlour,beauty parlor,parlour,parlor,tailor,tailoring,alterations,ironing,dry cleaner,laundromat,vet,vet visit,the vet,cat food,dog food,cat litter,pet stuff,dog grooming,grooming,charity box,the mosque,mosque,temple,church,church offering,tithe,sadaqah,electrician,ac repair,ac technician,ac service,carpenter,painter,handyman,locksmith,movers,moving,cleaner,cleaning lady,cleaning service,watchman,security guard,delivery guy,gardener,babysitter,babysitting,fine,penalty,emirates id,emirates id renewal,id renewal,document attestation,attestation,typing centre,typing center,typing,notary,lawyer,stamp,stamps,post office,shipping,parcel,courier charges,phone repair,screen repair,laptop repair,shoe repair,key copy,bank charges,bank fee,lottery,raffle,cigarettes,smokes,vape,shisha,hookah,domain name,web hosting,photo print,photos,passport photos,nappies,diapers,baby formula,wipes,baby stuff,baby food,baal katwaye,baal kataye,naai,dhobi,dhobi wale,press wale,istri,paper wale,akhbaar,newspaper,kaamwali,kaam wali bai,kaamwali bai,chanda,daan,mandir,dakshina,plumber wale,bijli wala,electrician wale,labour,mazdoor,watchman ko,guard ko,cigarette
 other|नाई को,बाल कटाए,धोबी,प्रेस वाले,इस्त्री,अखबार,अखबार वाले,कामवाली,कामवाली बाई,बाई,चंदा,दान,मंदिर,मंदिर में दान,मजदूर,मज़दूर,प्लंबर,इलेक्ट्रीशियन,बिजली वाले,माली,चौकीदार,सिगरेट,कूरियर,फोटो,ब्यूटी पार्लर,पार्लर,दर्जी,दरजी
 other|حلاق,الحلاق,حلاقه شعر,قص شعر,مناكير,بديكير,سبا,مساج,تجميل,خياط,الخياط,تفصيل,كوي,المغسله,غسيل ملابس,دراي كلين,اكل القطوه,اكل القطط,بيطري,الطبيب البيطري,تبرع,تبرعت,زكاه,صدقات,المسجد,كهربائي,الكهربائي,سباك,السباك,نجار,صباغ,تصليح,تصليح المكيف,تصليح التلفون,تنظيف,عامله تنظيف,عامل,حارس,بقشيش,اكراميه,دخان,سجاير,زقاير,شيشه,فيب,غرامه,رسوم,طباعه,تصديق,بريد,شحن طرد,حفاضات,حفايظ,بامبرز,نقل اثاث
+education|piano class,drawing class,admission fee,admission fees,school books,hostel fees,library fee,workshop fee,stationery set,school van,creche,exercise books,ielts exam,project printouts,school lunch fees,kids class,kids classes,coding class,quran class,school ki fees,copy kitaab,कॉपी किताब,رسوم المدرسة,رسوم الجامعة,دورة,دروس خصوصية,قرطاسية,باص المدرسة
+health|multivitamins,eye checkup,dental cleaning,check up,therapy session,first aid kit,thermometer,allergy tablets,contact lens solution,health checkup,skin doctor,dermatologist,gynecologist,paediatrician,pediatrician,orthodontist,homeopathy medicine,ayurvedic medicine,sanitiser,wisdom tooth,daant ka doctor,ادوية,عيادة,نظارة
+transport|bus ticket,train pass,tram ticket,ferry ticket,cab ride,bike taxi,tyre change,wiper blades,windshield,garage bill,speeding ticket,traffic ticket,road toll,vehicle testing,driving licence renewal,petrol bill,scooter rental,bike rental,puncture repair,chauffeur,bhaada,سالك,غسيل السيارة,تصليح السيارة,بطارية السيارة,مخالفة
+travel|luggage fee,visa appointment,sleeper bus,sleeper train,rail pass,airport transfer,sightseeing tour,city tour,travel visa,houseboat,hawai ticket,hotel ka kiraya,होटल का किराया,تذكرة,شنط اضافية
+utilities|sewage charges,garbage collection,electricity recharge,bijli bill,गैस का सिलेंडर,فاتورة الماي,ماي وكهربا,اسطوانة غاز
+telecom|data recharge,broadband bill,phone card,calling card,landline bill,topup card,باقة,شريحة
+fixed_expenses|parking rent,house emi,home loan instalment,car instalment,loan instalment,instalment,installment,bike insurance,maintenance charges,maintenance fee,property tax,ejari fee,security deposit,gaadi ki kist,गाड़ी की किस्त,ايجار الشقة,قسط السيارة,تأمين السيارة
+entertainment|film tickets,cricket ticket,football ticket,museum ticket,theme park tickets,waterpark tickets,aquarium tickets,game credits,ski pass,event tickets,exhibition tickets,jet ski,snorkelling,streaming subscription,music subscription,cricket ground,turf booking,film ke ticket,झूले,تذاكر سينما,حفلة,العاب الاطفال
+shopping|winter jacket,gown,kurtas,watch strap,nail polish,face cream,razor blades,gold coin,laptop bag,laptop stand,ink cartridge,hard disk,pen drive,mixer grinder,ironing board,bulb,extension cord,batteries,bedsheet,study table,bookshelf,wall clock,vase,gift card,lego set,cycle,gym clothes,sleeping bag,mugs,spoons,knives,pressure cooker,cooking pot,utensils,flask,storage boxes,hangers,mop,screwdriver,drill machine,tool kit,stroller,pram,car seat,comics,greeting cards,wrapping paper,cotton cloth,chaadar,cycle,gehne,गहने,عباية,كندورة,شيلة,ساعة,هدية,شنطة,كنبة,سجادة,غسالة,ثلاجة,مكيف,ادوات المطبخ
+groceries|rice bag,basmati rice,wheat flour,coconut oil,mustard oil,fresh milk,milk powder,egg tray,buns,carrots,cucumber,spinach,cabbage,cauliflower,beans,green beans,chickpeas,peas,garlic,ginger,chillies,green chillies,curry leaves,coriander,mint,lemon,lemons,watermelon,pineapple,papaya,pomegranate,strawberries,berries,almonds,cashews,walnuts,raisins,dry fruits,rasam powder,sambar powder,turmeric,cumin,pickle,papad,noodles packet,instant noodles,pasta packet,cornflakes,jam,honey,peanut butter,ketchup,mayonnaise,vinegar,frozen peas,frozen parathas,chicken breast,raw chicken,whole chicken,beef mince,mince,fish fillet,fresh fish,shrimp,crab,kingfish,salmon,tuna cans,sausages,tofu,mushrooms,coffee beans,coffee powder,tea bags,tea leaves,tea powder,water gallons,dishwashing liquid,soap,soaps,toothpaste,tissue box,paper towels,garbage bags,bin bags,foil,cling film,floor cleaner,bleach,sponges,wet wipes,baby wipes,monthly ration,grocery run,house supplies,nariyal,aaloo,pyaz,machli,murga,aata,cheeni,namak,sarson ka tel,kele,hari sabzi,lehsun,adrak,mirchi,dhaniya,sabun,jhaadu,मुर्गा,लहसुन,अदरक,मिर्ची,جبنة,خيار,ليمون,رمان,بطيخ,تمر,ملح,دياي,مكسرات,عسل,ماي الشرب,محارم,معجون اسنان
+dining|supper,team dinner,cold brew,filter coffee,green tea,masala chai,orange juice,sugarcane juice,coconut water,mojito,energy drink,sandwiches,hummus,grills,mixed grill,pulao,rotis,parathas,dosas,pongal,samosas,pakoras,pav bhaji,fried rice,nasi goreng,satay,laksa,pad thai,lumpia,injera,lasagna,ribs,roast chicken,grilled fish,kabsa,machboos,donut,birthday cake,brownies,gelato,gulab jamun,rasgulla,chocolates,popcorn,chips,crisps,pie,meat pie,tips for the waiter,nariyal paani,nariyal pani,samose,kachori,parathe,golgappe,chaas,ganne ka ras,laddu,barfi,नारियल पानी,समोसे,कचौड़ी,पराठे,छाछ,लड्डू,बर्फी,पिज़्ज़ा,قهوة,معجنات,فطاير,كنافة,كيكة,رقاق,خبز رقاق,سلطة,شوربة,وجبة
 """
 # Weak words: they name a category only when nothing better is said.
 # name|category|spoken forms, added to SHOPS_RAW
@@ -52,6 +63,181 @@ Emirates Driving|education|emirates driving,emirates driving school,emirates dri
 Al Ansari Exchange|other|al ansari,al ansari exchange,ansari exchange
 Watsons|health|watsons,watson s
 Four Seasons|travel|four seasons,the four seasons
+Marks and Spencer|shopping|marks and spencer,marks and spencers,marks n spencer,m and s,m&s,marks & spencer
+Brands for Less|shopping|brands for less,brand for less,brands 4 less,bfl
+Bath and Body Works|shopping|bath and body works,bath and body,bath & body works
+Crate and Barrel|shopping|crate and barrel,crate & barrel
+Day to Day|groceries|day to day,day today shop,day to day hypermarket
+Toys R Us|shopping|toys r us,toys are us
+Homes R Us|shopping|homes r us,homes are us
+Red Tag|shopping|red tag,redtag
+Bed Bath and Beyond|shopping|bed bath and beyond
+Forever 21|shopping|forever 21,forever twenty one
+Pull and Bear|shopping|pull and bear,pull & bear
+Bershka|shopping|bershka
+Mango|shopping|mango store
+Gap|shopping|gap store
+Next|shopping|next store
+Primark|shopping|primark
+Mothercare|shopping|mothercare,mother care
+Babyshop|shopping|babyshop,baby shop
+Shoe Mart|shopping|shoe mart,shoemart
+Sun and Sand Sports|shopping|sun and sand sports,sun and sand
+The Body Shop|shopping|the body shop,body shop
+Lush|shopping|lush cosmetics
+Tavola|shopping|tavola
+Dragon Mart|shopping|dragon mart
+Lulu Exchange|other|lulu exchange,lulu money exchange
+Al Fardan Exchange|other|al fardan exchange,al fardan
+UAE Exchange|other|uae exchange
+Western Union|other|western union,vestern union
+MoneyGram|other|moneygram,money gram
+Remitly|other|remitly
+iHerb|health|iherb,i herb
+Instamart|groceries|instamart,insta mart,swiggy instamart
+JioMart|groceries|jiomart,jio mart
+More Supermarket|groceries|more supermarket
+Spencer's|groceries|spencers retail
+Grand Hyper|groceries|grand hyper,grand hypermarket
+Safeer Market|groceries|safeer market,safeer mall,safeer hypermarket
+Ansar Gallery|groceries|ansar gallery,ansar mall
+Talal Supermarket|groceries|talal supermarket,talal market
+Baqala|groceries|baqala store
+Ripe Market|groceries|ripe market
+Waterfront Market|groceries|waterfront market
+Aldi|groceries|aldi
+Tesco|groceries|tesco
+Sainsbury's|groceries|sainsburys
+Costco|groceries|costco
+Walmart|groceries|walmart
+Prime Video|entertainment|prime video,amazon prime video,amazon prime,प्राइम वीडियो,अमेज़न प्राइम
+Apple Music|entertainment|apple music
+Apple TV|entertainment|apple tv
+OSN|entertainment|osn,o s n
+SonyLIV|entertainment|sonyliv,sony liv
+ZEE5|entertainment|zee5,zee five
+Crunchyroll|entertainment|crunchyroll
+Xbox|entertainment|xbox,xbox game pass
+Nintendo|entertainment|nintendo
+IMAX|entertainment|imax
+Ferrari World|entertainment|ferrari world
+Yas Waterworld|entertainment|yas waterworld
+Warner Bros World|entertainment|warner bros world,warner brothers world
+Legoland|entertainment|legoland
+IMG Worlds|entertainment|img worlds
+Wild Wadi|entertainment|wild wadi
+Motiongate|entertainment|motiongate
+Burj Khalifa|entertainment|burj khalifa
+Topgolf|entertainment|topgolf,top golf
+McGettigan's|dining|mcgettigans,mc gettigans
+Social|dining|social offline
+Third Wave Coffee|dining|third wave coffee,third wave
+Blue Tokai|dining|blue tokai
+Theobroma|dining|theobroma
+Barbeque Nation|dining|barbeque nation,bbq nation
+Burger Singh|dining|burger singh
+Wow Momo|dining|wow momo
+Chaayos|dining|chaayos,chayos
+Pret A Manger|dining|pret a manger
+Gloria Jean's|dining|gloria jeans
+Caribou Coffee|dining|caribou coffee,caribou
+Second Cup|dining|second cup
+Popeyes|dining|popeyes
+Hardee's|dining|hardees
+Pickl|dining|pickl
+Salt Bae|dining|salt bae
+Jamie's Italian|dining|jamies italian
+Wagamama|dining|wagamama
+Zaatar W Zeit|dining|zaatar w zeit
+Kabayan Restaurant|dining|kabayan restaurant
+Chowking|dining|chowking
+Max's|dining|maxs restaurant
+Student Biryani|dining|student biryani
+Pak Liyari|dining|pak liyari
+Gazebo|dining|gazebo restaurant
+Puranmal|dining|puranmal
+Sagar Ratna|dining|sagar ratna
+Vasanta Bhavan|dining|vasanta bhavan
+Calicut Paragon|dining|calicut paragon,paragon restaurant
+Virgin Atlantic|travel|virgin atlantic
+British Airways|travel|british airways
+Qatar Airways|travel|qatar airways
+SpiceJet|travel|spicejet,spice jet
+Akasa Air|travel|akasa air,akasa
+Vistara|travel|vistara
+Wizz Air|travel|wizz air,wizz
+Ryanair|travel|ryanair
+Turkish Airlines|travel|turkish airlines
+Saudia|travel|saudia
+Skyscanner|travel|skyscanner
+Expedia|travel|expedia
+Goibibo|travel|goibibo
+Oyo|travel|oyo,oyo rooms
+Musafir|travel|musafir dot com
+RedBus|travel|redbus,red bus
+Lyft|transport|lyft
+Tier|transport|tier scooter
+Lime|transport|lime scooter
+Udrive|transport|udrive,u drive
+ekar|transport|ekar,e kar
+Shell|transport|shell petrol
+Bharat Petroleum|transport|bharat petroleum
+Namma Metro|transport|namma metro
+Delhi Metro|transport|delhi metro
+Blinds Direct|shopping|blinds direct
+Cars24|transport|cars24,cars twenty four
+Tata Power|utilities|tata power
+BSES|utilities|bses
+Lootah Gas|utilities|lootah gas,lootah
+BSNL|telecom|bsnl,b s n l
+Tata Play|telecom|tata play,tata sky
+Vodafone|telecom|vodafone
+Practo|health|practo
+PharmEasy|health|pharmeasy,pharm easy
+Tata 1mg|health|tata 1mg,one mg
+Netmeds|health|netmeds
+NMC|health|nmc hospital,nmc clinic
+Zulekha Hospital|health|zulekha hospital,zulekha
+American Hospital|health|american hospital
+Saudi German Hospital|health|saudi german hospital,saudi german
+Prime Medical|health|prime medical
+Al Zahra Hospital|health|al zahra hospital
+Lenskart|health|lenskart,lens kart
+Kumon|education|kumon
+Byju's|education|byjus,by jus
+Duolingo|education|duolingo
+Audible|entertainment|audible
+Kindle|education|kindle store
+Kinokuniya|education|kinokuniya
+Magrudy's|education|magrudys
+Crossword|education|crossword bookstore
+Canva|other|canva
+Notion|other|notion app
+GitHub|other|github
+Dropbox|other|dropbox
+Adobe|other|adobe
+Microsoft 365|other|microsoft 365,office 365
+Tata Cliq|shopping|tata cliq
+Snapdeal|shopping|snapdeal
+Reliance Digital|shopping|reliance digital
+Vijay Sales|shopping|vijay sales
+Titan|shopping|titan watches
+Kalyan Jewellers|shopping|kalyan jewellers
+Malabar Gold|shopping|malabar gold
+Joyalukkas|shopping|joyalukkas,joy alukkas
+Damas|shopping|damas jewellery
+Fabindia|shopping|fabindia,fab india
+Bata|shopping|bata
+Skechers|shopping|skechers
+Puma|shopping|puma
+Foot Locker|shopping|foot locker,footlocker
+Mumuso|shopping|mumuso
+Miniso|shopping|miniso
+Muji|shopping|muji
+eBay|shopping|ebay,e bay
+AliExpress|shopping|aliexpress,ali express
+Etsy|shopping|etsy
+Dubizzle|shopping|dubizzle
 """
 LOCS = {'en': """karama|deira|satwa|jumeirah|marina|dubai marina|jlt|jvc|al quoz|al barsha|barsha|bur dubai|naif|al nahda|sharjah|ajman|abu dhabi|al ain|ras al khaimah|downtown|business bay|silicon oasis|mirdif|discovery gardens|international city|jebel ali|khalifa city|musaffah|reem island|yas island|rolla|al qusais|muhaisnah|al rigga|union|garhoud|festival city|motor city|sports city|heathrow|terminal three|the airport|dubai mall|mall of the emirates|city centre mirdif|ibn battuta mall|the mall|the beach|the marina|the station|andheri|bandra|koramangala|indiranagar|connaught place|karol bagh|hyderabad|kochi|chennai|pune|lucknow|mumbai|delhi|bangalore|london|manila|cebu|nairobi|lagos|cairo|beirut|singapore|bangkok|tbilisi|muscat|salalah|doha|town|work|the office|home|school|college|the corner|next door|downstairs|the building|our building|the neighbourhood|the gym|the park|the metro station|the vending machine|the petrol station|the gas station|the night market|the fish market|the vegetable market|the shisha place|the food court|the canteen|a cafe|some cafe|the cafeteria|a restaurant|a pakistani restaurant|an indian place|the usual place|that new place|the pharmacy|the supermarket|the salon|the barber|the bakery|the bookshop|the clinic|the garage|the laundry""",
  'hi': "करामा|देइरा|बर दुबई|शारजाह|अजमान|अबू धाबी|दुबई मॉल|मॉल|बाज़ार|बाजार|स्टेशन|एयरपोर्ट|दिल्ली|मुंबई|लखनऊ|कानपुर|पुणे|ऑफिस|घर के पास|स्कूल|मोहल्ले|गांव|शहर|दुकान|मंडी|मंदिर|अस्पताल|पेट्रोल पंप",

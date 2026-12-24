@@ -562,6 +562,7 @@ final _stop = <String>{
     'today yesterday last week month year ago back went go going gone '
     'child children kids baby car house '
     'came come took take spend spending again already yet too very '
+    'chetta chechi bhaiya didi aunty uncle boss bro dude mate '
     'really think guess maybe sorry wait actually no not lah la ako ng '
     'sa ang po na ko lang '
     'mujhe मुझे humko हमको '
@@ -697,8 +698,8 @@ class _Reader {
           continue;
         }
       }
-      // "45 dirhams 50 fils".
-      if (cur != null && end + 1 < us.length + 0) {
+      // "45 dirhams 50 fils", "233 and 50 fils".
+      if (value == value.roundToDouble() && end + 1 < us.length) {
         var k = end;
         if (us[k].text == 'and' || us[k].text == 'و') k++;
         if (k + 1 < us.length &&
@@ -770,8 +771,14 @@ class _Reader {
     for (final m in all.skip(1)) {
       final from = units[out.last.end - 1].end, to = units[m.at].start;
       final between = s.tokens.sublist(math.min(from, to), to);
-      final fixed = between.any(_oops.contains);
-      final bare = between.length <= 5;
+      final fixed =
+          between.any(_oops.contains) ||
+          between.isNotEmpty &&
+              between.every(_pause.contains) &&
+              between.any((w) => w.startsWith('h') || w.startsWith('u'));
+      final bare =
+          between.length <= 5 &&
+          !between.any(const {'or', 'ya', 'या', 'او', 'ولا'}.contains);
       if (fixed && bare) {
         out.last = m.currency == null && out.last.currency != null
             ? (
@@ -798,14 +805,28 @@ class _Reader {
     'اسف عفوا غلط اقصدي',
   );
 
+  /// Words between two amounts when the speaker is not sure of the first.
+  static final _doubt = _words(
+    'or was it is that maybe perhaps actually wait no hmm um uh i think could '
+    'have been ya या shayad شायद tha thi था थी او ولا يمكن كان كانت',
+  );
+
+  /// Sounds made while thinking of the right amount.
+  static final _pause = _words(
+    'hmm hm um umm uh uhh er erm i think mean make it say well let me see '
+    'arre are matlab',
+  );
+
   /// "fifteen or fifty": they do not know either.
   bool _eitherAmount(List<_Money> m) {
     if (m.length < 2) return false;
     final from = units[m[0].end - 1].end, to = units[m[1].at].start;
-    return to - from <= 2 &&
-        s.tokens
-            .sublist(from, to)
-            .any(const {'or', 'ya', 'या', 'او', 'ولا', 'maybe'}.contains);
+    if (to < from) return false;
+    final between = s.tokens.sublist(from, to);
+    const or = {'or', 'ya', 'या', 'او', 'ولا', 'maybe'};
+    return between.any(or.contains) &&
+        (between.length <= 2 ||
+            between.length <= 6 && between.every(_doubt.contains));
   }
 
   // ---- when ----
@@ -1266,7 +1287,7 @@ class _Reader {
     for (var i = 0; i < us.length; i++) {
       final u = us[i];
       if (!u.has(VoiceUnitKind.shop)) continue;
-      if (_asCard(us, i)) continue;
+      if (_asCard(us, i) || _headedFor(us, i)) continue;
       if (u.kind == VoiceUnitKind.maybeShop && !answer && !_placed(us, i)) {
         continue;
       }
@@ -1328,6 +1349,7 @@ class _Reader {
 
     for (var i = 0; i < us.length; i++) {
       final t = us[i].text;
+      if (t == 'to' && _headedFor(us, i + 1)) continue;
       final r = s.after
           ? (_shopAfter.contains(t) ? run(i - 1, -1) : null)
           : (_shopBefore.contains(t) ? run(i + 1, 1) : null);
@@ -1362,8 +1384,36 @@ class _Reader {
   /// The shop the net sees among [us].
   String? _seenShop(List<VoiceUnit> us) {
     VoiceSpan? best;
+    var top = 0.0;
     for (final x in _spans(VoiceSpanKind.shop, us)) {
-      if (x.p >= .5 && (best == null || x.p > best.p)) best = x;
+      if (x.p < .5) continue;
+      final v = units.sublist(x.at, x.end);
+      final i = us.indexOf(v.first);
+      if (i >= 0 && _headedFor(us, i)) continue;
+      final placed = i >= 0 && _placed(us, s.after ? i + v.length - 1 : i);
+      final known = v.any((u) => u.kind == VoiceUnitKind.shop);
+      if (!known && !placed && _generic(v)) continue;
+      final score =
+          x.p +
+          (known ? .3 : 0) +
+          (placed ? .2 : 0) +
+          (v.length > 1 && _anyPlace.contains(v.last.text) ? .1 : 0);
+      if (score > top) (best, top) = (x, score);
+    }
+    if (best != null &&
+        top < 1.15 &&
+        !units
+            .sublist(best.at, best.end)
+            .any((u) => u.has(VoiceUnitKind.shop))) {
+      // A shop everybody knows beats a guess.
+      for (final (i, u) in us.indexed) {
+        if (u.kind == VoiceUnitKind.shop &&
+            !u.has(VoiceUnitKind.thing) &&
+            !_asCard(us, i) &&
+            !_headedFor(us, i)) {
+          return u.str(VoiceUnitKind.shop);
+        }
+      }
     }
     if (best == null) return null;
     var w = units.sublist(best.at, best.end);
@@ -1400,6 +1450,40 @@ class _Reader {
     return _known(w.map((u) => u.text).join(' '));
   }
 
+  /// "Uber to Cyber Hub", "cab to ADNOC headquarters": where the ride went.
+  bool _headedFor(List<VoiceUnit> us, int i) {
+    if (i < 2 || us[i - 1].text != 'to') return false;
+    return us
+        .take(i - 1)
+        .any(
+          (u) =>
+              _rides.contains(u.str(VoiceUnitKind.shop)) ||
+              u.str(VoiceUnitKind.thing) == 'transport' ||
+              u.str(VoiceUnitKind.thing) == 'travel',
+        );
+  }
+
+  static const _rides = {
+    'Uber', 'Careem', 'Ola', 'Rapido', 'Yango', 'Bolt', 'Hala', 'RTA', //
+    'Lyft',
+  };
+
+  /// Only words for things and places: "piano class", "chennai house".
+  static bool _generic(List<VoiceUnit> w) => w.every(
+    (u) => u.text
+        .split(' ')
+        .every(
+          (t) =>
+              _thingWords.contains(t) ||
+              _anyPlace.contains(t) ||
+              _stop.contains(t),
+        ),
+  );
+  static final _thingWords = {
+    for (final l in [...vxThings.values, ...vxCategoryNames.values])
+      for (final x in l.split('|')) ...voiceTokens(x),
+  };
+
   /// The unknown words that look most like a shop's name, when nothing else
   /// does.
   String? _likelyShop(List<VoiceUnit> us) {
@@ -1430,6 +1514,7 @@ class _Reader {
     }
     close();
     if (top < .3 ||
+        _generic(best) ||
         best.every((u) => _anyPlace.contains(u.text) || u.text.length < 3)) {
       return null;
     }
@@ -1450,6 +1535,10 @@ class _Reader {
 
   /// Places that are not a shop's name.
   static final _anyPlace = _words(
+    'club golf gym pool clinic hospital pharmacy salon barber tailor bakery '
+    'cafeteria canteen garage mechanic dentist doctor temple mosque church '
+    'school college university bank atm counter street road building tower '
+    'corner bar pub lounge pump van '
     'mall market shop store shops city town airport station beach park hotel '
     'court food restaurant cafe supermarket online internet website app web '
     'place downtown marina jumeirah deira karama barsha jvc jlt dubai sharjah '
@@ -1463,7 +1552,7 @@ class _Reader {
     'المدينه المقهى الكافيه مول محل مطعم سوق العين عجمان',
   );
 
-  static final _shopBefore = {'at', 'from', 'في', 'من', 'عند', 'to', '@', 'sa'};
+  static final _shopBefore = {'at', 'from', 'off', 'في', 'من', 'عند', 'to', '@', 'sa'};
   static final _shopAfter = {
     'mein', 'me', 'main', 'pe', 'par', 'se', 'ko', 'में', 'पर', 'पे', 'से', //
     'को',
@@ -1573,6 +1662,28 @@ class _Reader {
 
   /// "2500 lag gaye, rupaye mein": the currency said apart from the amount.
   List<_Money> _inCurrency(List<_Money> all) {
+    if (all.length == 1 && all.first.currency != null) {
+      // "Fifty rupees, no, dirhams".
+      for (var i = all.first.end; i < units.length; i++) {
+        final u = units[i];
+        if (u.kind != VoiceUnitKind.currency) continue;
+        final before = [for (final x in units.sublist(all.first.end, i)) x.text];
+        if (before.isEmpty ||
+            before.length > 5 ||
+            !_oops.contains(before.last) && !before.any(_oops.contains)) {
+          break;
+        }
+        final m = all.first;
+        return [
+          (
+            value: m.value,
+            currency: u.str(VoiceUnitKind.currency),
+            at: m.at,
+            end: m.end,
+          ),
+        ];
+      }
+    }
     if (all.isEmpty || all.any((m) => m.currency != null)) return all;
     final said = {
       for (final (i, u) in units.indexed)
@@ -1588,16 +1699,29 @@ class _Reader {
 
   /// "Three coffees at eleven dirhams each".
   _Money? _each(_Money? m) {
-    if (m == null ||
-        !s.any(const {'each', 'apiece'}) ||
-        s.tokens.join(' ').contains('not each'))
+    if (m == null) return m;
+    final said = ' ${s.tokens.join(' ')} ';
+    // "Chhe chhe dirham wale": six each.
+    final twice =
+        m.at > 0 &&
+        s.after &&
+        units[m.at].number != null &&
+        units[m.at - 1].text == units[m.at].text;
+    if (!twice &&
+            !const [' each ', ' apiece ', ' a piece ', ' per piece '].any(
+              said.contains,
+            ) ||
+        said.contains(' not each ') ||
+        s.cue('total')) {
       return m;
+    }
     for (var i = 0; i + 1 < units.length; i++) {
       final n = units[i].number;
       if (n != null &&
           n > 1 &&
           n <= 20 &&
           i != m.at &&
+          (!twice || i != m.at - 1) &&
           n == n.roundToDouble() &&
           (units[i + 1].kind == VoiceUnitKind.word ||
               units[i + 1].has(VoiceUnitKind.thing))) {
@@ -1672,7 +1796,7 @@ class _Reader {
     if (m == null) {
       ask = VoiceAsk.amount;
     } else if (d.splitWith.isEmpty &&
-        (split && _someone() || s.any(_withThem))) {
+        (split && _someone() || s.any(_withThem) || _theirHalf())) {
       ask = VoiceAsk.person;
     }
     return VoiceCommand(
@@ -1688,6 +1812,22 @@ class _Reader {
     );
   }
 
+  /// "Half is theirs", "aadha uska hai", "النص عليه".
+  bool _theirHalf() {
+    for (var i = 0; i < s.tokens.length; i++) {
+      if (!_halves.contains(s.tokens[i])) continue;
+      for (var j = i + 1; j < s.tokens.length && j <= i + 3; j++) {
+        if (_theirs.contains(s.tokens[j])) return true;
+      }
+    }
+    return false;
+  }
+
+  static final _halves = _words('half aadha aadhe adha आधा आधे نص النص نصه نصها');
+  static final _theirs = _words(
+    'theirs hers his uska uske uski unka unke unki उसका उसके उनका उनके عليه '
+    'عليها عليهم',
+  );
   static final _withThem = _words('وياهم وياه معاهم وياها');
 
   /// "Split it with them": somebody, but not who.
@@ -2012,19 +2152,20 @@ class _Reader {
     'allowance': 'allowance|allowances|per diem|अलाउंस|भत्ता|بدل',
     'pension': 'pension|पेंशन|تقاعد',
     'tips': 'tip|tips|baksheesh|bakshish|बख्शीश|बख़्शीश|بقشيش|اكراميه',
+    'incentive': 'incentive|incentives|इंसेंटिव',
+    'sale': 'sold|selling|sale|offloaded|becha|bech|bechi|bechke|bik|bika|biki|बेचा|बेच|बेची|बेचके|बिक|بعت|بيع|بعته|بعتها',
     'overtime': 'overtime|over time|ओवरटाइम|اوفرتايم',
     'expenses': 'expenses|reimbursement|reimbursed|reimburse|تعويض',
     'commission': 'commission|कमीशन|عموله|كوميشن',
     'customer': 'customer|ग्राहक|grahak|زبون|الزبون',
     'landlord': 'landlord|makaan malik|मकान मालिक',
     'refund': 'refund|refunded|return|reversal|wapas|रिफंड|रिफ़ंड|वापस|استرداد|استرجاع|رجعلي|رجعوا|رجعولي|ردولي|ريفند|رجع|استرجعت|استرديت',
-    'bonus': 'bonus|incentive|बोनस|بونص|بونس|مكافاه',
+    'bonus': 'bonus|बोनस|بونص|بونس|مكافاه',
     'dividend': 'dividend|dividends|डिविडेंड|ارباح',
     'interest': 'interest|byaaj|byaj|biyaj|byaz|profit|ब्याज|फायदा|فايده|فوائد',
     'freelance': 'freelance|freelancing|client|gig|project|consulting|side|फ्रीलांस|क्लाइंट|प्रोजेक्ट|العميل|عميل|فريلانس|مشروع|حر|tutoring|tuition',
-    'gift': 'gift|gifted|birthday|eidi|shagun|pocket|dad|mom|uncle|aunt|grandma|papa|mummy|mama|nani|dadi|chacha|गिफ्ट|ईदी|शगुन|पापा|मम्मी|नानी|दादी|चाचा|मामा|हदيه|هديه|عيديه|ابوي|امي|جدي|جدتي|عمي|خالي',
+    'gift': 'gift|gifted|birthday|eidi|shagun|pocket|lifafa|dad|father|mom|mum|mother|uncle|aunt|grandma|papa|mummy|mama|nani|dadi|chacha|गिफ्ट|ईदी|शगुन|पापा|मम्मी|नानी|दादी|चाचा|मामा|हदيه|هديه|عيديه|ابوي|امي|جدي|جدتي|عمي|خالي',
     'rent': 'rent|tenant|rental|kiraya|kirayedar|किराया|किरायेदार|ايجار|الايجار|المستاجر|مستاجر',
-    'sale': 'sold|selling|sale|becha|bech|bechi|bechke|बेचा|बेच|बेची|बेचके|بعت|بيع|بعته|بعتها',
     'salary': 'salary|paycheck|pay|payday|wages|paid|stipend|tankhwah|tankha|pagaar|सैलरी|सेलरी|तनख्वाह|पगार|वेतन|راتب|الراتب|راتبي|معاش|المعاش|معاشي|مرتب|المرتب|مرتبي|sweldo|sahod|shambalam|celery',
   };
   static final _sourceKeys = {
@@ -2317,6 +2458,11 @@ class _Reader {
   bool _ruledOutAfter(int i, int next) {
     for (var j = i + 1; j < next && j <= i + 4; j++) {
       if (_negateAfter.contains(units[j].text)) return true;
+      if (next == units.length &&
+          j <= i + 2 &&
+          const {'galat', 'गलत', 'wrong'}.contains(units[j].text)) {
+        return true;
+      }
     }
     return false;
   }

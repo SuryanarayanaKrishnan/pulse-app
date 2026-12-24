@@ -12,7 +12,7 @@ Emirates Coop|groceries|emirates coop,emirates co op
 Nesto|groceries|nesto,नेस्टो,نستو
 West Zone|groceries|west zone,westzone
 Al Maya|groceries|al maya,almaya,al maia
-Viva|groceries|viva
+Viva|groceries|viva,viva supermarket
 Grandiose|groceries|grandiose
 Kibsons|groceries|kibsons,kibson,gibsons
 Instashop|groceries|instashop,insta shop,انستا شوب
@@ -24,7 +24,7 @@ Zepto|groceries|zepto,ज़ेप्टो,जेप्टो
 Blinkit|groceries|blinkit,blink it,ब्लिंकिट
 BigBasket|groceries|bigbasket,big basket,बिगबास्केट
 DMart|groceries|dmart,d mart,डीमार्ट,डी मार्ट
-Reliance Fresh|groceries|reliance fresh,reliance smart
+Reliance Fresh|groceries|reliance fresh,reliance smart,रिलायंस फ्रेश,रिलायंस
 Starbucks|dining|starbucks,star bucks,starbuck,star box,स्टारबक्स,ستاربكس
 Costa|dining|costa,costa coffee,कोस्टा,كوستا
 Tim Hortons|dining|tim hortons,tim horton,team hortons,tim hortens,تيم هورتنز
@@ -326,6 +326,9 @@ AR_FRAC = {'نص':.5,'نصف':.5,'ربع':.25}
 # names a person may have in Hindi / Arabic letters are matched by consonant skeleton (see nlu.skeleton)
 LETTER_NAMES = {'ay':'a','bee':'b','be':'b','see':'c','cee':'c','dee':'d','ee':'e','eff':'f','gee':'g','jay':'j','kay':'k','kei':'k','ke':'k','k':'k','em':'m','en':'n','pee':'p','pea':'p','pe':'p','pi':'p','p':'p','ar':'r','are':'r','es':'s','tee':'t','tea':'t','vee':'v','के':'k','पी':'p','كي':'k','بي':'b','j':'j','d':'d','s':'s','r':'r','a':'a','m':'m','b':'b','n':'n','t':'t','g':'g','v':'v','c':'c','e':'e','f':'f','h':'h','l':'l','el':'l'}
 
+for _d, _w in enumerate(('mondays somvar somvaar somwar सोमवार', 'tuesdays mangalvar mangalvaar mangalwar mangal मंगलवार', 'wednesdays budhvar budhvaar budhwar बुधवार', 'thursdays guruvar guruvaar guruwar veervar jumerat गुरुवार वीरवार', 'fridays shukravar shukravaar shukrawar shukrvar jumma jumme juma शुक्रवार', 'saturdays shanivar shanivaar shaniwar शनिवार', 'sundays ravivar ravivaar raviwar itwar itvaar itwaar रविवार इतवार')):
+    for _x in _w.split(): WEEKDAYS.setdefault(_x, _d)
+AR.update({'احد': 1, 'ثلاثهعشر': 13, 'ثلاثتعشر': 13, 'ثلتطعشر': 13, 'ثلاثطعشر': 13, 'اربعطعشر': 14, 'اربعتعشر': 14, 'خمسطعشر': 15, 'خمستعشر': 15, 'ستطعشر': 16, 'ستعشر': 16, 'سبعطعشر': 17, 'سبعتعشر': 17, 'ثمنطعشر': 18, 'ثمانطعشر': 18, 'ثمنتعشر': 18, 'ثمانتعشر': 18, 'تسعطعشر': 19, 'تسعتعشر': 19})
 from more_words import SHOPS_MORE, THINGS_MORE
 THINGS_RAW = THINGS_RAW.strip() + '\n' + THINGS_MORE.strip()
 _have = {l.split('|')[0].lower() for l in SHOPS_RAW.strip().splitlines()}
