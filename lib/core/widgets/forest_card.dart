@@ -14,8 +14,12 @@ class ForestCard extends StatelessWidget {
     required this.child,
     this.radius = 24,
     this.padding = const EdgeInsets.symmetric(vertical: Space.gutter),
-    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+    this.margin = const EdgeInsets.symmetric(horizontal: sideMargin),
   });
+
+  /// The card's default distance from each side of the screen. A card that
+  /// sits right above or below it uses the same, so the edges line up.
+  static const double sideMargin = 16;
 
   final Widget child;
   final double radius;
