@@ -164,7 +164,7 @@ final _billWords = RegExp(
   r'|PAYMENT\s+OF\s+(?:[A-Z]{2,3}\.?\s?)?[\d,.]+\s+(?:TOWARDS|TO|FOR|INTO)\s+(?:(?!USING|WITH|VIA|FROM|ON\b|BY\b|AT\b|THROUGH)[A-Z&]+\s+){0,4}?(?:CREDIT|COVERED)\s+CARD'
   r'|(?:FOR|TOWARDS)\s+(?:THE\s+)?PAYMENT\s+OF\s+(?:(?!USING|WITH|VIA|FROM|ON\b|BY\b|AT\b)[A-Z&]+\s+){0,4}?(?:CREDIT|COVERED)\s+CARD'
   r'|(?:TOWARDS|FOR)\s+BILL\s?PAY(?:MENT)?\s+(?:[A-Z&]+\s+){0,4}?CREDIT\s+CARD'
-  r'|CARD\s+(?:[X*]*\d{3,6})\s+BILL\s*(?:PAID|PAYMENT|PMT)|BBPS[\s/\-]+(?:[A-Z&]+\s+){0,3}?(?:CREDIT\s+)?CARD|PAYMENT\s+(?:TOWARDS|FOR)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD|PAID\s+(?:TO|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CREDIT\s+CARD|CREDIT\s+CARD\s+(?:ENDING\s+)?(?:[X*]+\s?)?\d{3,4}\s+(?:PAYMENT|PMT))\b',
+  r'|CARD\s+(?:ENDING\s+)?(?:[X*]*\d{3,6})\s+(?:BILL\s*(?:PAID|PAYMENT|PMT)|PAYMENT|CREDITED)|BBPS[\s/\-]+(?:[A-Z&]+\s+){0,3}?(?:CREDIT\s+)?CARD|PAYMENT\s+(?:TOWARDS|FOR)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?(?:CREDIT\s+|COVERED\s+)?CARD|PAID\s+(?:TO|TOWARDS)\s+(?:YOUR\s+)?(?:[A-Z]+\s+){0,3}?CREDIT\s+CARD|CREDIT\s+CARD\s+(?:ENDING\s+)?(?:[X*]+\s?)?\d{3,4}\s+(?:PAYMENT|PMT))\b',
   caseSensitive: false,
 );
 

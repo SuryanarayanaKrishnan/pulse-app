@@ -98,6 +98,71 @@ void main() {
       expect(m.fit, TransferFit.no);
     });
 
+    test('to your account abroad, but the money came from a client', () {
+      MoveLine at4(String text, int minor) => MoveLine(
+        id: 'b',
+        accountId: 'fed',
+        direction: Direction.credit,
+        amountMinor: minor,
+        currency: 'INR',
+        at: at,
+        text: text,
+        last4: '6429',
+      );
+      final out = MoveLine(
+        id: 'a',
+        accountId: 'rak',
+        direction: Direction.debit,
+        amountMinor: 300000,
+        currency: 'AED',
+        at: at,
+        text:
+            'RAKMoneyTransfer: AED 3,000.00 debited from A/C XXXX6604 to '
+            'FEDERAL BANK A/C XX6429, INDIA. TXN 60218837',
+        last4: '6604',
+      );
+      final client = at4(
+        'Rs 72,500.00 credited to your A/c XX6429 via NEFT from CRESTLINE '
+        'AGRO EXPORTS',
+        7250000,
+      );
+      final mine = at4(
+        'Rs 72,930.00 credited to your A/c XX6429 via IMPS from RAKBANK RMT '
+        '60218837',
+        7293000,
+      );
+      const rate = MoveRate(24.33, live: true);
+      expect(matchMove(out, client, rate: rate).fit, TransferFit.ask);
+      expect(matchMove(out, mine, rate: rate).fit, TransferFit.sure);
+      final picked = pickOtherSide(out, [
+        client,
+        mine,
+      ], rateFor: (_, _) => rate)!;
+      expect(picked.line.amountMinor, 7293000);
+    });
+
+    test('money to family, and a client paying the same sum', () {
+      final m = matchMove(
+        line(
+          'a',
+          Direction.debit,
+          200000,
+          'AED 2,000.00 debited for DirectRemit to SUDHA KULKARNI, UNION BANK '
+              'a/c XX5820. Beneficiary gets INR 48,600.00.',
+        ),
+        line(
+          'b',
+          Direction.credit,
+          4860000,
+          'Account XX752 credited:Rs. 48,600.00. Info NEFT-BANYAN TREE '
+              'STUDIOS. Available Balance is Rs. 66,115.90.',
+          ccy: 'INR',
+        ),
+        rate: const MoveRate(24.3, live: true),
+      );
+      expect(m.fit, TransferFit.no);
+    });
+
     test('a round amount named with nothing else asks', () {
       final m = matchMove(
         line(

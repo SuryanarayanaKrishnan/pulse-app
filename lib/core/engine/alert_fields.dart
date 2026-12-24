@@ -23,7 +23,7 @@ final _total = RegExp(
 
 /// The figure the account itself moved by, beside one in another currency.
 final _bookedOut = RegExp(
-  r'\b(?:amount (?:debited|deducted)|(?:debit|debited|settlement) amount)(?: \([^)]{0,20}\))?\s*:?\s*$',
+  r'\b(?:amount (?:debited|deducted)|(?:debit|debited|settlement|billed) amount|amount billed(?: including [a-z ]{0,40})?)(?: \([^)]{0,20}\))?\s*:?\s*$',
   caseSensitive: false,
 );
 final _bookedIn = RegExp(
@@ -51,7 +51,7 @@ String currencyCode(String s) {
   final label = out ? _bookedOut : _bookedIn;
   ({int minor, String currency})? booked;
   for (final m in _figure.allMatches(t)) {
-    final before = t.substring(m.start < 48 ? 0 : m.start - 48, m.start);
+    final before = t.substring(m.start < 80 ? 0 : m.start - 80, m.start);
     final total = out && _total.hasMatch(before);
     if (!total && (booked != null || !label.hasMatch(before))) continue;
     final minor = parseMinorUnits(m.namedGroup('n')!);
@@ -70,7 +70,7 @@ final _type = RegExp(
 final _cameIn = RegExp(
   r'\b(?:has|have) (?:just |now )?(?:arrived|landed)\b|\bjust (?:arrived|landed)\b'
   r'|\b(?:has been|have been|was|were|is|just) credited (?:(?:to|in|into) (?:your|ur)|with|by|on)\b'
-  r'|\bcredited to your\b|\btransferred to your (?:account|a/c)\b'
+  r'|\bcredit transaction\b|\bcredited to your\b|\btransferred to your (?:account|a/c)\b'
   r'|\brefunded\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|on) your\b',
   caseSensitive: false,
 );

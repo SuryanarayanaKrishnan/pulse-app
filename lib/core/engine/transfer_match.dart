@@ -139,7 +139,7 @@ final _feeAside = RegExp(
   caseSensitive: false,
 );
 final _neverIn = RegExp(
-  r'\b(?:refund(?:ed)?|revers(?:al|ed)|cash ?back|salary|sal|payroll|wps|interest|int\.? ?(?:pd|paid|cr)|dividend|div|invoice|inv no|matur(?:ed|ity)|fd\b[^.]{0,30}\b(?:closure|proceeds)|disburs\w*|redemption|reward|prize|loan disburs\w*|claim|rent|commission|bonus|pension|cash deposit|cheque|chq)\b',
+  r'\b(?:refund(?:ed)?|revers(?:al|ed)|cash ?back|salary|sal|payroll|wps|interest|int\.? ?(?:pd|paid|cr)|dividend|div|invoice|inv|matur(?:ed|ity)|fd\b[^.]{0,30}\b(?:closure|proceeds)|disburs\w*|redemption|reward|prize|loan disburs\w*|claim|rent|commission|bonus|pension|cash deposit|cheque|chq)\b',
   caseSensitive: false,
 );
 
@@ -181,6 +181,13 @@ final _phoneBefore = RegExp(
   caseSensitive: false,
 );
 
+bool _looksLikeDate(String d) {
+  bool ok(String day, String month, String year) =>
+      int.parse(day) <= 31 && int.parse(month) <= 12 && year.startsWith('20');
+  return ok(d.substring(0, 2), d.substring(2, 4), d.substring(4)) ||
+      ok(d.substring(6), d.substring(4, 6), d.substring(0, 4));
+}
+
 bool _isReference(String s) {
   final digits = s.replaceAll(RegExp(r'\D'), '');
   // "CBDTT8840127": letters in front make seven digits a reference.
@@ -190,7 +197,7 @@ bool _isReference(String s) {
   if (s == digits) {
     // 8 digits can be a date; +971 and +91 numbers are phones, and so is a
     // ten digit Indian mobile.
-    if (digits.length < 9) return false;
+    if (digits.length < 9 && _looksLikeDate(digits)) return false;
     if (RegExp(
       r'^(?:600\d{6}|1?80\d{5,9}|1860\d+|971\d{9}|91[6-9]\d{9}|0?5\d{8}|[6-9]\d{9})$',
     ).hasMatch(digits)) {
@@ -269,6 +276,16 @@ const _notNames = {
   'RECEIVE',
   'RECEIVES',
   'PAYER',
+  'APP',
+  'INTERNET',
+  'PERSONAL',
+  'FAMILY',
+  'MAINTENANCE',
+  'PURPOSE',
+  'GIFT',
+  'RMT',
+  'THROUGH',
+  'CREDITS',
   'STATE',
   'UNION',
   'REM',
@@ -314,7 +331,16 @@ final _vpaName = RegExp(
   r'\b(?:from|to|by)\s+(?:vpa\s+)?([A-Za-z][\w.\-]{2,40})@[a-z]',
   caseSensitive: false,
 );
-final _slashName = RegExp(r"[/\-]\s?([A-Za-z][A-Za-z.' ]{4,40})(?=[/\-]|\s*$)");
+final _slashName = RegExp(
+  r"[/\-]\s?([A-Za-z][A-Za-z.' ]{4,40}?)(?=[/\-]|\.?\s*$|\.\s|\s+inv\b|\s+\d)",
+  caseSensitive: false,
+);
+
+/// "Ref: HARBOUR LANE EVENTS INV 44".
+final _refName = RegExp(
+  r"\b(?:ref|info|narration|remarks?|details?)\s*:\s*([A-Za-z][A-Za-z&.' ]{4,40})",
+  caseSensitive: false,
+);
 
 /// The words of the person or firm a line names, or empty.
 Set<String> nameWordsIn(String text, Direction direction) {
@@ -325,6 +351,7 @@ Set<String> nameWordsIn(String text, Direction direction) {
     ..._slashName.allMatches(text).map((m) => m[1]!),
     if (direction == Direction.debit)
       ..._thenName.allMatches(text).map((m) => m[1]!),
+    ..._refName.allMatches(text).map((m) => m[1]!),
     ..._vpaName.allMatches(text).map((m) => m[1]!),
   ];
   for (final h in hits) {
@@ -502,11 +529,18 @@ TransferMatch matchMove(
       !sameName &&
       !viaFirm &&
       ((!inOwn && names.$2.isNotEmpty) || (!outOwn && names.$1.isNotEmpty));
+  // The money that arrived says it came from someone, and nothing ties that
+  // someone to the payment: never certain, whatever else fits.
+  final fromSomeone =
+      !sameName && !inOwn && names.$2.isNotEmpty && !_provider.hasMatch(ct);
   if (stated) {
     if (differentPeople && !own) return TransferMatch.none;
     // A round sum can be a coincidence; an odd one to the paisa is not.
     final round = credit.amountMinor % 500000 == 0;
-    if (round && !named && !own && !sameName) {
+    // Whole hundreds from someone named can be their money, not this.
+    final plain = credit.amountMinor % 10000 == 0;
+    if ((fromSomeone && plain && !named) ||
+        (round && !named && !own && !sameName)) {
       return as(TransferFit.ask, 3, 'The amount that arrived was named');
     }
     return as(
@@ -522,7 +556,15 @@ TransferMatch matchMove(
     if (to.isNotEmpty && !to.contains(credit.last4)) return TransferMatch.none;
   }
   if (named && !differentPeople) {
-    return as(TransferFit.sure, 2, 'The message names your other account');
+    return as(
+      // The very same amount to the account it names leaves no doubt; one
+      // that only fits the rate can be another payment of that day.
+      fromSomeone && (cross || fee != null)
+          ? TransferFit.ask
+          : TransferFit.sure,
+      2,
+      'The message names your other account',
+    );
   }
   if (differentPeople && !own) return TransferMatch.none;
   if (!cross && gap.abs() > localWindow + day) return TransferMatch.none;
@@ -563,7 +605,7 @@ TransferMatch matchMove(
       fee == null &&
       gap.abs() <= const Duration(hours: 12) + day &&
       RegExp(
-        r'\b(?:credited|received|deposited)\b',
+        r'\b(?:credited|received|deposited|added)\b',
         caseSensitive: false,
       ).hasMatch(ct);
   if (close && moveOut && (moveIn || plainIn)) {

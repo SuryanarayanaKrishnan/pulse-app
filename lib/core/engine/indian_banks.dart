@@ -437,7 +437,7 @@ final _out = RegExp(
   caseSensitive: false,
 );
 final _in = RegExp(
-  r'\b(?:credited|credit(?= of| for| by| alert| in your| has been)|by transfer|received|receipt of|posted to|landed in|arrived in|deposited|deposit(?= of| by)|refund(?:ed)?|reversed|reversal|added to your|cr\b)',
+  r'\b(?:credited|credit(?=\s*:| of| for| by| alert| in your| has been)|by transfer|received|receipt of|posted to|landed in|arrived in|deposited|deposit(?= of| by)|refund(?:ed)?|reversed|reversal|added to your|cr\b)',
   caseSensitive: false,
 );
 
@@ -463,7 +463,7 @@ final _notice = RegExp(
 /// "Bal in A/c XX0917 as on 24-11-2026 is Rs 8866.20 CR": what is there, not
 /// what moved.
 final _balanceOnly = RegExp(
-  r'^(?![\s\S]*\b(?:credited|debited|debit|spent|paid|sent|received|withdrawn|deposited)\b)[\s\S]{0,120}\bbal(?:ance)?\b[\s\S]{0,80}\bis\b',
+  r'^(?![\s\S]*\b(?:credited|debited|debit|credit(?=\s*:)|spent|paid|sent|received|withdrawn|deposited)\b)[\s\S]{0,120}\bbal(?:ance)?\b[\s\S]{0,80}\bis\b',
   caseSensitive: false,
 );
 
