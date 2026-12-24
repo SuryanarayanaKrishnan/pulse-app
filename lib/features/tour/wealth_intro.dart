@@ -270,12 +270,14 @@ class _IntroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pc;
+    // Lined up with the Total worth card below it (same side margin) and
+    // kept off it by the same gap as above it (#695).
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        Space.gutter,
+        ForestCard.sideMargin,
         Space.md,
-        Space.gutter,
-        0,
+        ForestCard.sideMargin,
+        Space.md,
       ),
       child: Semantics(
         container: true,

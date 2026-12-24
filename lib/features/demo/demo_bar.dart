@@ -38,6 +38,9 @@ class DemoBar extends ConsumerStatefulWidget {
   ConsumerState<DemoBar> createState() => _DemoBarState();
 }
 
+/// The way out of the demo, on the bar's button.
+const _startLabel = 'Start with my money';
+
 class _DemoBarState extends ConsumerState<DemoBar> {
   bool _busy = false;
 
@@ -62,12 +65,16 @@ class _DemoBarState extends ConsumerState<DemoBar> {
         style: context.tt.labelMedium!.copyWith(color: c.accent),
       ),
     );
-    final line = Text(
-      demoLineFor(widget.path),
+    final text = demoLineFor(widget.path);
+    final lineStyle = context.tt.bodySmall!.copyWith(color: c.textSecondary);
+    Widget line({required bool beside}) => Text(
+      text,
       key: const Key('demo_bar_line'),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: context.tt.bodySmall!.copyWith(color: c.textSecondary),
+      // Beside the button it shares a row, so two lines at most; on a row
+      // of its own it wraps in full (#695).
+      maxLines: beside ? 2 : null,
+      overflow: beside ? TextOverflow.ellipsis : null,
+      style: lineStyle,
     );
     final start = Pressable(
       key: const Key('demo_start'),
@@ -82,7 +89,7 @@ class _DemoBarState extends ConsumerState<DemoBar> {
           borderRadius: BorderRadius.circular(Radii.pill),
         ),
         child: Text(
-          'Start with my money',
+          _startLabel,
           style: context.tt.labelMedium!.copyWith(color: c.onAccent),
         ),
       ),
@@ -101,34 +108,81 @@ class _DemoBarState extends ConsumerState<DemoBar> {
             Space.md,
             Space.sm,
           ),
-          // At large text the button goes under the line, so neither is
-          // squeezed off the edge of a phone (#638).
-          child: context.largeText
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+          // The button sits beside the line only where the whole line still
+          // fits in two lines next to it (a wide screen at ordinary text
+          // size). Otherwise it goes under the line, so neither is squeezed
+          // off the edge (#638) and the line is never cut short (#695).
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final beside =
+                  !context.largeText &&
+                  _fitsBeside(context, box.maxWidth, text, lineStyle);
+              return beside
+                  ? Row(
                       children: [
                         badge,
                         const SizedBox(width: Space.sm),
-                        Expanded(child: line),
+                        Expanded(child: line(beside: true)),
+                        const SizedBox(width: Space.sm),
+                        start,
                       ],
-                    ),
-                    const SizedBox(height: Space.sm),
-                    start,
-                  ],
-                )
-              : Row(
-                  children: [
-                    badge,
-                    const SizedBox(width: Space.sm),
-                    Expanded(child: line),
-                    const SizedBox(width: Space.sm),
-                    start,
-                  ],
-                ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            badge,
+                            const SizedBox(width: Space.sm),
+                            Expanded(child: line(beside: false)),
+                          ],
+                        ),
+                        const SizedBox(height: Space.sm),
+                        start,
+                      ],
+                    );
+            },
+          ),
         ),
       ),
     );
+  }
+
+  /// Whether [text] fits in two lines between the badge and the button on
+  /// a row [width] wide, measured with the same type the bar draws.
+  bool _fitsBeside(
+    BuildContext context,
+    double width,
+    String text,
+    TextStyle style,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    double widthOf(String s, TextStyle st) {
+      final tp = TextPainter(
+        text: TextSpan(text: s, style: st),
+        textDirection: dir,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = tp.width;
+      tp.dispose();
+      return w;
+    }
+
+    final label = context.tt.labelMedium!;
+    final badge = widthOf('Demo', label) + 2 * Space.sm;
+    final button = widthOf(_startLabel, label) + 2 * Space.md;
+    final room = width - badge - button - 2 * Space.sm;
+    if (room <= 0) return false;
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: dir,
+      textScaler: scaler,
+      maxLines: 2,
+    )..layout(maxWidth: room);
+    final fits = !tp.didExceedMaxLines;
+    tp.dispose();
+    return fits;
   }
 }

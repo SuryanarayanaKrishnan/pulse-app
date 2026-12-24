@@ -13,8 +13,13 @@ import '../../capture/providers.dart' show kvStoreProvider;
 import '../../core/currency/home_currency.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../../core/engine/prices.dart';
 import '../../data/home_currency_providers.dart';
+import '../../data/models.dart' show SpendCategory;
+import '../../data/plan_currency_service.dart';
 import '../../data/providers.dart';
+import '../../data/salary_sorter.dart' show salaryPlansProvider;
+import 'home_currency_convert_sheet.dart';
 import 'home_currency_reminders.dart';
 
 /// The currency to start on when nobody has picked one yet: INR on a phone
@@ -56,6 +61,10 @@ String homeCurrencyShort(HomeCurrency c) =>
 /// are left alone. Reminders already set are scheduled again so their text
 /// reads in the new currency (#639); a switch to the one already set changes
 /// nothing.
+///
+/// This does not convert budgets, goals or salary: call
+/// [confirmHomeCurrencyChange], which converts them first when there are
+/// any (#631), whenever the person may already have some.
 Future<void> applyHomeCurrency(WidgetRef ref, HomeCurrency currency) async {
   final changed = ref.read(homeCurrencyProvider) != currency;
   await ref.read(homeCurrencyProvider.notifier).set(currency);
@@ -72,12 +81,45 @@ Future<void> applyHomeCurrency(WidgetRef ref, HomeCurrency currency) async {
 
 /// Asks once, then switches. Resolves to true when the home currency
 /// changed. Picking the one already set does nothing.
+///
+/// With budgets, goals or a salary to convert (#631), the one question is a
+/// sheet listing each figure old and new at today's rate; confirming converts
+/// them all in one go and then switches. With nothing to convert it is the
+/// plain question it always was, or, with [askWhenNothingToConvert] false
+/// (setup, where the person is choosing what to type in), no question.
 Future<bool> confirmHomeCurrencyChange(
   BuildContext context,
   WidgetRef ref,
-  HomeCurrency to,
-) async {
-  if (ref.read(homeCurrencyProvider) == to) return false;
+  HomeCurrency to, {
+  bool askWhenNothingToConvert = true,
+}) async {
+  final home = ref.read(homeCurrencyProvider);
+  if (home == to) return false;
+  final svc = ref.read(planCurrencyServiceProvider);
+  PlanSwitchPreview? preview;
+  if (svc != null) {
+    try {
+      preview = await _preview(ref, svc, home, to);
+    } on Object catch (e) {
+      debugPrint('Plan conversion preview failed: $e');
+      preview = null;
+      if (!context.mounted) return false;
+      await _tell(
+        context,
+        'Could not read your plans',
+        'Nothing was changed. Try again in a moment.',
+      );
+      return false;
+    }
+  }
+  if (!context.mounted) return false;
+  if (preview != null && !preview.nothingToConvert) {
+    return _convertAndSwitch(context, ref, svc!, preview, to);
+  }
+  if (!askWhenNothingToConvert) {
+    await applyHomeCurrency(ref, to);
+    return true;
+  }
   final ok = await confirmAction(
     context,
     title: to == HomeCurrency.inr
@@ -95,6 +137,95 @@ Future<bool> confirmHomeCurrencyChange(
   await applyHomeCurrency(ref, to);
   return true;
 }
+
+Future<PlanSwitchPreview> _preview(
+  WidgetRef ref,
+  PlanCurrencyService svc,
+  HomeCurrency home,
+  HomeCurrency to,
+) async {
+  PriceBook book;
+  try {
+    book = await ref.read(priceBookProvider.future);
+  } on Object {
+    book = bundledPriceBook();
+  }
+  final (month, custom) = await (
+    ref.read(budgetPlanServiceProvider).currentKey(),
+    ref.read(repositoryProvider).categories(),
+  ).wait;
+  final names = {
+    for (final c in [...SpendCategory.defaults, ...custom]) c.id: c.label,
+  };
+  return svc.preview(
+    home: home.code,
+    to: to.code,
+    book: book,
+    month: month,
+    categoryLabel: (id) => names[id] ?? id,
+  );
+}
+
+Future<bool> _convertAndSwitch(
+  BuildContext context,
+  WidgetRef ref,
+  PlanCurrencyService svc,
+  PlanSwitchPreview p,
+  HomeCurrency to,
+) async {
+  if (p.noRate) {
+    await _tell(
+      context,
+      'No exchange rate yet',
+      'Pulse needs a rate to convert your budgets, goals and salary. '
+          'Connect to the internet and try again. Nothing was changed.',
+    );
+    return false;
+  }
+  if (!await showHomeCurrencyConvertSheet(context, p)) return false;
+  try {
+    await svc.apply(p);
+  } on PlanChangedError {
+    if (context.mounted) {
+      await _tell(
+        context,
+        'Your plans just changed',
+        'Nothing was converted. Pick the currency again to see the new '
+            'figures.',
+      );
+    }
+    return false;
+  }
+  await applyHomeCurrency(ref, to);
+  try {
+    await svc.finish();
+  } on Object catch (e) {
+    // The next start finishes it (the journal still says converted).
+    debugPrint('Plan conversion not marked done: $e');
+  }
+  ref
+    ..invalidate(manualSalaryProvider)
+    ..invalidate(payCycleProvider)
+    ..invalidate(budgetMovesProvider)
+    ..invalidate(salaryPlansProvider);
+  return true;
+}
+
+Future<void> _tell(BuildContext context, String title, String message) =>
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            key: const Key('home-currency-ok'),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
 
 /// The choice at setup: "Amounts in" with an AED and a ₹ INR chip, on one
 /// line that wraps at large text. Kept short so the money questions under it

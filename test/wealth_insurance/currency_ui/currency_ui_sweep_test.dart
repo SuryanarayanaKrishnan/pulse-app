@@ -342,10 +342,18 @@ void main() {
     await qaGuard(app, () async {
       final c = app.container;
       expect(c.read(homeCurrencyProvider), HomeCurrency.aed);
+      // The only ₹ is what the rupee payment, kept in rupees, was paid
+      // (#633: a payment typed in ₹ shows its AED figure and "Paid ₹..."
+      // beside it); every amount reads in AED.
+      final paidNote = 'Paid ${Money.fmt(_inrMinor / 100, 'INR')}';
       for (final r in [..._mainRoutes, ..._moreRoutes]) {
         await app.go(r);
         await app.settle(10);
-        expect(_rupees(tester), isEmpty, reason: '₹ on $r');
+        expect(
+          _rupees(tester).where((t) => !t.endsWith(paidNote)),
+          isEmpty,
+          reason: '₹ on $r',
+        );
       }
       final b = await app.real(() => c.read(budgetProvider.future));
       await app.go('/activity');
@@ -377,6 +385,9 @@ void main() {
       final inrTx = txs.firstWhere((t) => t.id == 'inr-today');
       expect(inrTx.currency, 'AED');
       expect(_textsUnder(rupeeRow), contains(Money.aed(inrTx.signed)));
+      expect(_textsUnder(rupeeRow).where((t) => t.contains('₹')), [
+        endsWith(paidNote),
+      ]);
       await app.go('/home');
       expect(
         _textsUnder(find.byKey(const Key('home_spent_why'))),

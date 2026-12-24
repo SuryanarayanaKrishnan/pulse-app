@@ -471,11 +471,19 @@ final List<AssistantTool> assistantTools = [
       'date?',
       'account_id?',
       'card_label?',
+      'currency?',
     ],
     (a, e) async {
       final merchant = a.str('merchant');
       final amount = a.number('amount');
       if (amount <= 0) throw ToolError('amount must be above zero');
+      // AED or INR, when the payment was said in one (#633); absent is the
+      // home currency.
+      final home = e.home.code;
+      final ccy = a.optStr('currency')?.trim().toUpperCase() ?? home;
+      if (ccy != 'AED' && ccy != 'INR') {
+        throw ToolError('currency must be AED or INR');
+      }
       final catName = a.str('category');
       final cat = _pending(e, catName) ? null : await _category(e, catName);
       // Optional yyyy-mm-dd the payment was made on (e.g. "yesterday");
@@ -499,9 +507,21 @@ final List<AssistantTool> assistantTools = [
       final when = date == null
           ? ''
           : ' on ${date.toIso8601String().substring(0, 10)}';
+      // In another currency than the home one: what it counts as in the
+      // totals, so both figures are seen before it is added.
+      String about = '';
+      if (ccy != home) {
+        final rate = e.money?.book.fxTo(ccy, home);
+        about = rate == null
+            ? ', listed but not added into your $home totals until there is '
+                  'a $ccy rate'
+            : ', about ${askProposalAmount(amount * rate, home)} at '
+                  'today\'s rate';
+      }
       return ChangeResult(
-        'Add ${_amt(e, amount)} at "$merchant" under $catName$when'
-        '${cardLabel == null ? '' : ' on $cardLabel'}'
+        'Add ${askProposalAmount(amount, ccy)} at "$merchant" under '
+        '$catName$when'
+        '${cardLabel == null ? '' : ' on $cardLabel'}$about'
         '${note == null ? '' : ' ($note)'}',
         () async => e.repo.addManualTransaction(
           merchant: merchant,
@@ -510,6 +530,7 @@ final List<AssistantTool> assistantTools = [
           date: date,
           note: note,
           accountId: accountId,
+          currency: ccy == home ? null : ccy,
         ),
       );
     },

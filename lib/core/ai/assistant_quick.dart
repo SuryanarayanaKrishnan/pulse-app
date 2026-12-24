@@ -83,6 +83,15 @@ AssistantTurn? _otherBudgetCurrency(String userText, AssistantEnv env) {
   );
 }
 
+/// Currencies a payment said in Ask Pulse is kept in as said (#633): the two
+/// a typed payment can switch between.
+const _keptCurrencies = {'AED', 'INR'};
+
+/// A split's whole bill in a note: "AED 120.00" as always for dirhams,
+/// "₹1,200.00" for rupees.
+String _splitTotal(double v, String ccy) =>
+    ccy == 'AED' ? 'AED ${v.toStringAsFixed(2)}' : askProposalAmount(v, ccy);
+
 /// The amount in "800 at IKEA", "aed 1.2k", "1,500 dirhams", "₹2 lakh";
 /// null if none.
 double? _askedAmount(String text) {
@@ -459,14 +468,17 @@ Future<AssistantTurn?> _quickAnswer(
     );
     final said = d.amount;
     if (said != null && said > 0 && !d.income) {
-      // A payment is booked in the home currency (#580, #584). An amount
-      // in another currency is never booked as the same number in the home
-      // one: it is converted at today's rate, and the proposal says so, so
-      // the person sees both figures before confirming.
+      // A payment said in AED or INR is kept in that currency (#633), like
+      // one typed with the switch on Add a payment; the proposal shows what
+      // it is in the home currency. Any other currency is never booked as
+      // the same number in the home one: it is converted at today's rate,
+      // and the proposal says so, so the person sees both figures before
+      // confirming (#580, #584).
       var amount = said;
       String? converted;
       final ccy = d.currency.toUpperCase();
-      if (ccy != home) {
+      final keep = ccy != home && _keptCurrencies.contains(ccy);
+      if (ccy != home && !keep) {
         final m = env.money?.minorFrom((said * 100).round(), ccy);
         if (m == null || m <= 0) {
           return AssistantTurn(
@@ -520,13 +532,14 @@ Future<AssistantTurn?> _quickAnswer(
               '${on.day.toString().padLeft(2, '0')}',
         if (card != null) 'account_id': card.id,
         if (card != null) 'card_label': cardLabelOf(card),
+        if (keep) 'currency': ccy,
         if (d.isSplit || d.note != null || converted != null)
           'note': [
             ?d.note,
             ?converted,
             if (d.isSplit)
               'Split with ${d.splitWith.join(', ')} '
-                  '(total ${home == 'AED' ? 'AED ${amount.toStringAsFixed(2)}' : askProposalAmount(amount, home)})',
+                  '(total ${_splitTotal(amount, keep ? ccy : home)})',
           ].join(' · '),
       });
     }
