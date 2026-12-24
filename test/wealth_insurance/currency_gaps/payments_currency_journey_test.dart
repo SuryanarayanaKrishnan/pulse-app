@@ -222,7 +222,11 @@ void main() {
       expect(_onRow(Money.aed(-inrAed / 100, sign: true)), findsOneWidget);
       expect(_onRow(Money.aed(-usdAed / 100, sign: true)), findsOneWidget);
       expect(_onRow('-AED 214.50'), findsOneWidget);
-      expect(find.textContaining('₹'), findsNothing);
+      // The only ₹ is what the rupee payment, kept in rupees, was paid
+      // (#633). A USD payment reads at its AED figure alone, as before.
+      expect(find.textContaining('₹'), findsOneWidget);
+      expect(find.textContaining('Paid ₹1,000.00'), findsOneWidget);
+      expect(find.textContaining('USD'), findsNothing);
 
       await openRow(j, 'Example Bazaar');
       await openEdit(j);

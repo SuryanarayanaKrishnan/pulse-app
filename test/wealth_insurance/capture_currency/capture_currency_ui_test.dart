@@ -88,16 +88,14 @@ void main() {
     await shutDown(tester);
   });
 
-  testWidgets('INR at home: dirhams said open the check, nothing saved', (
-    tester,
-  ) async {
+  // #633 (owner, Dec 23): a payment said in dirhams is kept in dirhams.
+  testWidgets('INR at home: dirhams said are saved as AED', (tester) async {
     final (app, mic) = await open(tester, HomeCurrency.inr);
     await qaGuard(app, () async {
       await say(app, mic, '50 dirhams at carrefour');
-      expect(find.byKey(const Key('voice_recorded')), findsNothing);
-      expect(find.byKey(const Key('voice_check')), findsOneWidget);
-      expect(find.text('Check the INR amount'), findsOneWidget);
-      expect(await ledger(app), isEmpty);
+      expect(find.byKey(const Key('voice_check')), findsNothing);
+      expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
+      expect(await ledger(app), ['AED 5000']);
     });
     await shutDown(tester);
   });

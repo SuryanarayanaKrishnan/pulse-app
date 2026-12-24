@@ -169,12 +169,28 @@ void main() {
       }
     });
 
-    test('dirhams with INR at home: kept as AED, opens the form', () {
+    // #633 (owner, Dec 23): AED and INR said out loud are saved as said.
+    test('dirhams with INR at home: kept as AED, saved straight away', () {
       for (final s in ['50 dirhams at carrefour', '50 aed at carrefour']) {
         final d = parseVoiceEntry(s, homeCurrency: 'INR');
         expect(d.currency, 'AED', reason: s);
-        expect(d.ready, isFalse, reason: s);
+        expect(d.ready, isTrue, reason: s);
       }
+      // A split said in another currency still gets a look first: splits
+      // are kept in the home currency.
+      expect(
+        parseVoiceEntry(
+          '100 dirhams at carrefour split with kp',
+          homeCurrency: 'INR',
+          knownPeople: const ['KP'],
+        ).ready,
+        isFalse,
+      );
+      // Any other currency still opens the form.
+      expect(
+        parseVoiceEntry('20 dollars at amazon', homeCurrency: 'INR').ready,
+        isFalse,
+      );
     });
 
     test('AED at home: as before', () {
@@ -183,9 +199,10 @@ void main() {
       expect(plain.ready, isTrue);
       expect(parseVoiceEntry('50 dirhams at carrefour').ready, isTrue);
       expect(parseVoiceEntry('50 aed at carrefour').ready, isTrue);
+      // #633: rupees said with AED at home are kept as rupees.
       final rupees = parseVoiceEntry('500 rupees at chai point');
       expect(rupees.currency, 'INR');
-      expect(rupees.ready, isFalse);
+      expect(rupees.ready, isTrue);
     });
 
     test('several payments in one sentence follow the home currency', () {

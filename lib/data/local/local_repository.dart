@@ -801,11 +801,18 @@ class LocalPulseRepository
     DateTime? date,
     String? note,
     String? accountId,
+    String? currency,
   }) async {
     final acct = await _payAccount(accountId);
     final catId = await _categoryId(category);
     final name = merchant.trim();
     final minor = (amount.abs() * 100).round();
+    // Kept in the currency it was paid in (#633); the home one when none was
+    // picked or said (#580). Loading converts it for totals and for the card
+    // engines (an `fx:` original beside the converted figure).
+    final paidIn = (currency == null || currency.trim().isEmpty)
+        ? pipeline.homeCurrency
+        : currency.trim().toUpperCase();
     final direction = category.isIncome ? 'credit' : 'debit';
     final on = (date ?? _clock()).toUtc();
     final trimmedNote = note == null || note.trim().isEmpty
@@ -813,6 +820,7 @@ class LocalPulseRepository
         : note.trim();
     final captured = await _capturedSameDay(
       amountMinor: minor,
+      currency: paidIn,
       direction: direction,
       on: on,
       merchant: name,
@@ -852,8 +860,7 @@ class LocalPulseRepository
             merchantRaw: Value(name),
             merchantNormalized: Value(name),
             notes: Value(trimmedNote),
-            // Typed with no currency: the home currency (#580).
-            currency: Value(pipeline.homeCurrency),
+            currency: Value(paidIn),
             postedAt: on,
             source: 'manual',
             sources: const Value('["manual"]'),
@@ -871,6 +878,7 @@ class LocalPulseRepository
   /// (Muse #276).
   Future<TxRow?> _capturedSameDay({
     required int amountMinor,
+    required String currency,
     required String direction,
     required DateTime on,
     required String merchant,
@@ -884,8 +892,8 @@ class LocalPulseRepository
                   t.deletedAt.isNull() &
                   t.amountMinor.equals(amountMinor) &
                   t.direction.equals(direction) &
-                  // The typed payment's own currency, the home one (#580).
-                  t.currency.equals(pipeline.homeCurrency) &
+                  // The typed payment's own currency (#580, #633).
+                  t.currency.equals(currency) &
                   t.postedAt.isBetweenValues(
                     on.subtract(const Duration(days: 2)),
                     on.add(const Duration(days: 2)),
