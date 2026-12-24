@@ -38,8 +38,18 @@
 // Label rules are in the generator's docstring (batch 11's decisions, plus:
 // a policy kind is labelled only where the mail's words name it).
 //
-// Label errors fixed after the first run: see the commits after the one
-// that added this test.
+// Label errors fixed after the first run (LABEL_FIXES in the generator,
+// each a label its own mail text did not support, never a change to match
+// a reader): 8 policy kinds dropped where the mail names no kind (the
+// pre-freeze filter had matched substrings, plan brand words and the IRDAI
+// fraud notice), 2 renews_on dropped on UAE health instalment receipts (a
+// next instalment date is not a health policy's renewal date), 1
+// policy_last4 dropped where the policy number's ' / ' suffix is ambiguous.
+// Judgement calls kept as labelled: a marketplace FD's "You will get" next
+// to its maturity date is its maturity amount; a matured SMS that says the
+// FD matured and was credited on a date labels that date as matures_on; a
+// "maturity claim paid" mail is policy_ended (batch 11 rule); a plan
+// number on an offshore savings plan is its policy number.
 
 import 'dart:convert';
 import 'dart:io';

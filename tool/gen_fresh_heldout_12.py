@@ -63,7 +63,27 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'test',
 # Label fixes made after the first measurement, each one a label that its
 # own mail text did not support. Keyed by case id, value: dict of expect
 # keys to replace (None deletes). Never a change to match a reader.
-LABEL_FIXES = {}
+LABEL_FIXES = {
+    # Policy kind not named by the mail's words. The pre-freeze filter
+    # matched substrings and brand or boilerplate words ('car' inside
+    # 'care@' and 'carefully', 'bima', 'jeevan', 'sanchay', 'life assured',
+    # 'Policy Term', the IRDAI fraud notice's 'bonus or investment').
+    'h12i_025': {'policy_kind': None},  # Bima Jyoti issue: plan name only
+    'h12i_052': {'policy_kind': None},  # motor renewal confirm: no motor word
+    'h12i_054': {'policy_kind': None},  # Jeevan Anand due: plan name only
+    'h12i_085': {'policy_kind': None},  # Saral Jeevan Bima issue: plan name only
+    'h12i_094': {'policy_kind': None},  # claim settled: no motor word
+    'h12i_107': {'policy_kind': None},  # lapse revival: plan name only
+    'h12i_125': {'policy_kind': None},  # life due: 'Life Assured' only
+    'h12i_144': {'policy_kind': None},  # Sanchay Plus issue: plan name only
+    # A health policy's next instalment date is not its renewal date
+    # (renews_on rule: last day of cover; next due only for life plans).
+    'h12i_104': {'renews_on': None},
+    'h12i_105': {'renews_on': None},
+    # 'D9999999999 / 99999999': the mail does not say whether the part
+    # after ' / ' belongs to the policy number.
+    'h12i_093': {'policy_last4': None},
+}
 
 # ---------------------------------------------------------------- helpers
 
