@@ -1415,6 +1415,7 @@ List<ParsedStatement> parseStatements(
   String? institution,
   StatementKind? kind,
 }) {
+  text = _withYears(text);
   if (kind != StatementKind.creditCard && isHsbcAccountText(text)) {
     final h = parseHsbcAccount(text);
     if (h != null) return [h];
@@ -1514,14 +1515,75 @@ String? _headingDigits(String text) {
     r'\b(?:account|a/c|card)\b[^\n]{0,40}?(?:\bending(?: with| in)?\s+|[xX*•]{2,}[xX*• \-]*)(\d{4})(?!\d)',
     caseSensitive: false,
   );
+  // A masked number on a line of its own, or the first thing under its label.
+  final masked = RegExp(
+    r'^\s*(?:\d{4,6}[xX*•]{4,}|(?:\d{4}|[xX*•]{4})(?:[ \-]+[xX*•\d]{4}){2}[ \-]+)(\d{4})(?!\d)',
+  );
   for (final l in text.split('\n').take(25)) {
     if (RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false).hasMatch(l)) {
       break;
     }
-    final m = re.firstMatch(l);
+    final m = re.firstMatch(l) ?? masked.firstMatch(l);
     if (m != null) return m[1];
   }
   return null;
+}
+
+final _dayMonthRow = RegExp(
+  '^(\\s*)(\\d{1,2}[ \\-]$_month)(?:\\s+(\\d{1,2}[ \\-]$_month))?(?=\\s+[^\\d\\s,]|\\s*\\|)',
+  caseSensitive: false,
+);
+
+/// Rows dated "02-Oct" get the year of the statement they are in, so every
+/// reader sees a full date. Of two dates ("24 Sep  23 Sep") the day of the
+/// purchase is kept.
+String _withYears(String text) {
+  final lines = text.split('\n');
+  final rows = [for (final l in lines) _dayMonthRow.firstMatch(l)];
+  if (rows.nonNulls.length < 2) return text;
+  final period = _period.firstMatch(text)?.namedGroup('b');
+  CalDate? end = period == null ? null : parseDate(period);
+  if (end == null) {
+    final range = RegExp(
+      '($lineDate)\\s*(?:to|-|–|through|till)\\s*($lineDate)',
+      caseSensitive: false,
+    ).firstMatch(text);
+    final any = RegExp(lineDate, caseSensitive: false).firstMatch(text);
+    end = parseDate(range?[2] ?? any?[0] ?? '');
+  }
+  if (end == null) return text;
+  final close = end;
+  final postFirst = RegExp(
+    r'post(?:ing|ed)?\s*date\b.{0,12}\btran',
+    caseSensitive: false,
+  ).hasMatch(text);
+  for (var i = 0; i < lines.length; i++) {
+    final m = rows[i];
+    if (m == null) continue;
+    final day = postFirst ? (m[3] ?? m[2]!) : m[2]!;
+    final spaced = day.replaceAll('-', ' ');
+    var d = parseDate('$spaced ${close.year}');
+    if (d == null) continue;
+    if (d.daysSince(close) > 10) d = parseDate('$spaced ${close.year - 1}');
+    if (d == null) continue;
+    lines[i] = '${m[1]}$spaced ${d.year}${lines[i].substring(m.end)}';
+  }
+  return lines.join('\n');
+}
+
+/// "Payment Due Date   Total Dues   Minimum Amount Due" with its figures on
+/// the next line looks like a dated row and is not one.
+String _withoutDueRow(String text) {
+  final lines = text.split('\n');
+  final figuresOnly = RegExp('^\\s*(?:$lineDate)[\\d\\s.,]*\$');
+  for (var i = 1; i < lines.length; i++) {
+    if (RegExp(r'\bdue date\b', caseSensitive: false).hasMatch(lines[i - 1]) &&
+        figuresOnly.hasMatch(lines[i]) &&
+        _endsInAmount.hasMatch(lines[i])) {
+      lines[i] = '';
+    }
+  }
+  return lines.join('\n');
 }
 
 final _datedRow = RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false);
@@ -1596,7 +1658,7 @@ ParsedStatement? _parseOne(
 }) {
   final k = kind ?? detectKind(text);
   if (k == StatementKind.creditCard) {
-    text = _spellMarkers(_creditColumn(_joinSplitRows(text)));
+    text = _spellMarkers(_creditColumn(_joinSplitRows(_withoutDueRow(text))));
   }
   final layout = k == StatementKind.creditCard
       ? (_cardLayouts[institution] ?? _generic)

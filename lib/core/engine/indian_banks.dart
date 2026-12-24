@@ -425,7 +425,7 @@ final _out = RegExp(
   caseSensitive: false,
 );
 final _in = RegExp(
-  r'\b(?:credited|credit(?= of| for| by| alert| in your| has been)|by transfer|received|deposited|deposit(?= of| by)|refund(?:ed)?|reversed|reversal|added to your|cr\b)',
+  r'\b(?:credited|credit(?= of| for| by| alert| in your| has been)|by transfer|received|receipt of|posted to|landed in|arrived in|deposited|deposit(?= of| by)|refund(?:ed)?|reversed|reversal|added to your|cr\b)',
   caseSensitive: false,
 );
 

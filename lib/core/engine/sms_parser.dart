@@ -133,7 +133,7 @@ final _dueReminder = RegExp(
   caseSensitive: false,
 );
 final _spentWords = RegExp(
-  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|amount sent|you sent|(?:has|have) been transferred|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
+  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|(?<!be )(?<!get )credited(?! (?:if|once|when|within|by \d|next))|(?<!be )(?<!get )debited|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|amount sent|you sent|(?:has|have) been transferred|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
   caseSensitive: false,
 );
 
@@ -145,7 +145,7 @@ bool isPaymentReminder(String text) =>
     _dueReminder.hasMatch(text) && !_spentWords.hasMatch(text);
 
 final _noticeWords = RegExp(
-  r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|(?<!\b(?:available|avail\.?|avl\.?) )\b(?:daily|monthly|transaction|transfer|spending|cash|withdrawal|card|credit|payment|payments) limit\b[^.]{0,40}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'
+  r'\bbeneficiar(?:y|ies)\b[^.]{0,60}?\b(?:added|registered|activated|approved|deleted|removed|modified|updated|is now active)\b|\b(?:added|registered) (?:a |as a |as )?(?:new )?beneficiary\b|\b(?:you can|you may|able to|allowed to)(?: now)? (?:transfer|send|spend|withdraw|pay)\b[^.]{0,30}?\bup ?to\b|(?<!\b(?:available|avail\.?|avl\.?) )\b(?:daily|monthly|transaction|transfer|spending|cash|atm|withdrawal|card|credit|payment|payments) limit\b[^.]{0,90}?\b(?:is|of|set|changed|updated|increased|decreased|reduced|reached|exceeded)\b|'
   r'\b(your (?:e-?)?statement|statement (?:for|is) (?:ready|available|generated)|e-?statement|offer|offers|discount|cashback up to|win\b|apply now|limited time|promo|promotion|congratulations|click (?:here|the link)|t&cs? apply|terms and conditions apply|unsubscribe|(?:exchange|fx) rates?(?!\s*(?::|@|=|of|was|applied|\d))|send money home)\b|\b(?:own|between your|internal) (?:account )?transfer\b|\boverdrawn\b|\blimit (?:has been |was )?(?:increased|decreased|reduced|changed)\b|\b(?:has been|is) blocked\b|\bunbilled\b|\btransfer(?:red)? (?:between|to) your (?:own )?(?:account|card)\b',
   caseSensitive: false,
 );
@@ -158,7 +158,7 @@ final _noticeWords = RegExp(
 final _offerOnly = RegExp(
   // Turn a purchase into instalments: "Convert your AED 2,000 purchase to
   // 0% EMI", "into 12 instalments", "Reply EMI to convert".
-  r'\bconvert(?:ed)?\b(?:[^.]|\.(?=\d)){0,80}?\b(?:e\.?m\.?i|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly plan)\b'
+  r'\bconvert(?:ed)?\b(?:[^.]|\.(?=\d)){0,110}?\b(?:(?:easy ?)?e\.?m\.?is?|easy (?:monthly )?(?:payment|instal?l?ments?)|instal?l?ments?|monthly plan)\b'
   // "Split your AED 1,200 purchase into 12 instalments", "Pay your purchase
   // in easy instalments".
   r'|\b(?:split|pay|break)\b(?:[^.]|\.(?=\d)){0,80}?\b(?:in|into) (?:\d+ |easy |equal |monthly |interest-free |0% )*(?:instal?l?ments?|e\.?m\.?is?)\b'
@@ -268,7 +268,7 @@ final _toOwnPot = RegExp(
 /// payment whose money came back ("Your unsuccessful transaction of AED 210
 /// has been credited") is a credit and still books.
 final _noMoneyMoved = RegExp(
-  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
+  r'\b(?:declined|not approved|could not be approved|(?:was|were|been|we) blocked|(?:is|are) (?:set|due to go out|planned) (?:for|on)|(?:instruction|payment|transfer)(?:[^.]|\.(?=\d)){0,140}? has been (?:saved|set up)|(?:pending|awaiting)(?: your)? (?:approval|authori[sz]ation|confirmation)|no funds (?:will|have) moved?|collect request|until you approve|failed|unsuccessful|(?:unable to|couldn.?t|could not) (?:make|process|complete|send)|payment (?:request|link)\b(?:[^.]|\.(?=\d)){0,60}? (?:was|has been|is) (?:opened|viewed|sent|created|shared|ready)|when they pay|no money has left|not enough money|rejected|no (?:amount|charge|money)(?: has been| was| is)? (?:debited|charged|deducted|taken|made)|(?:was|has been|have been|is|were) not (?:debited|charged|deducted|processed|completed)|not (?:been )?(?:debited|charged|deducted)|could not be (?:processed|completed)|not (?:been )?(?:processed|completed)|insufficient (?:funds|balance)|(?:has been |is |was |been )?scheduled (?:for|on)|will be (?:executed|debited|deducted|processed|transferred|credited|charged|paid|sent)|(?:has been |was )?cancell?ed|(?:cheque|check)s? (?:no\.? ?\d+ )?(?:has been |was )?(?:returned|bounced|dishono?u?red|unpaid)|returned unpaid)\b',
   caseSensitive: false,
 );
 final _cameBack = RegExp(
@@ -306,7 +306,7 @@ final _creditOverride = RegExp(
   // A payment that a card received: "payment of AED 750 to your card",
   // "posted to your card". Never when it says it came out of an account.
   r'^(?!.*\b(?:from (?:your )?(?:[\w ]{0,20}?)(?:a/c|acc(?:ount)?|acct)\b|debited|deducted|fees?|charged|charges|interest))(?=.*?\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:to|towards|posted to|applied to|for|on) your\b[^.]{0,30}?\bcard\b|.*?\b(?:card )?payment received\b)'
-  r'|\brefund(?:ed)?\b(?![^.]{0,30}\bpolicy\b)|\breversal\b|\breversed\b|\bsalary\b(?![^.]{0,20}\b(?:transfer(?:red)? to|paid to|sent)\b)|\binward\b|\b(?:we have |we )?received your payment\b|\b(?:confirm|acknowledge)\w* (?:the )?receipt of (?:your )?payment\b|\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:has been|was|is) (?:received|credited)\b|\b(?:transfer|remittance) received\b|\bcr\.? transaction\b|\bincoming transfer\b|\bpaid into\b|\bhas sent you\b|\bsent you\b|\b(?:returned|refunded) by\b|\bcredited back\b|\btransfer returned\b|\b(?:we(?:\x27ve|’ve| have)?|has been|have been) (?:got|received|posted)\b(?:[^.]|\.(?=\d)){0,60}?\b(?:to|for|towards|on) your\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b|\bwe(?:\x27ve|’ve| have)? (?:got|received) your [a-z ]{0,20}payment\b|\bconfirm receipt of\b|\bcard\b(?:[^.]|\.(?=\d)){0,30}?\bpayment\b(?:[^.]|\.(?=\d)){0,30}?\breceived\b|\bwe received\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b|\bhas been paid to your [a-z ]{0,20}card\b(?![^.]*\bfrom\b)|\bcredit card payment\b(?![\s\S]*\b(?:from|debited|deducted)\b)[\s\S]{0,90}?\breceived\b|\bunsuccessful transaction\b(?:[^.]|\.(?=\d)){0,60}\bcredited\b',
+  r'|\brefund(?:ed)?\b(?![^.]{0,30}\bpolicy\b)|\breversal\b|\breversed\b|\bsalary\b(?![^.]{0,20}\b(?:transfer(?:red)? to|paid to|sent)\b)|\binward\b(?!\s+(?:clearing|cheque|chq))|\b(?:we have |we )?received your payment\b|\b(?:confirm|acknowledge)\w* (?:the )?receipt of (?:your )?payment\b|\bpayment\b(?:[^.]|\.(?=\d)){0,60}?\b(?:has been|was|is) (?:received|credited)\b|\b(?:transfer|remittance) received\b|\bcr\.? transaction\b|\bincoming transfer\b|\bpaid into\b|\bhas sent you\b|\bsent you\b|\b(?:returned|refunded) by\b|\bcredited back\b|\btransfer returned\b|\b(?:we(?:\x27ve|’ve| have)?|has been|have been) (?:got|received|posted)\b(?:[^.]|\.(?=\d)){0,60}?\b(?:to|for|towards|on) your\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b|\bwe(?:\x27ve|’ve| have)? (?:got|received) your [a-z ]{0,20}payment\b|\bconfirm receipt of\b|\bcard\b(?:[^.]|\.(?=\d)){0,30}?\bpayment\b(?:[^.]|\.(?=\d)){0,30}?\breceived\b|\bwe received\b(?:[^.]|\.(?=\d)){0,40}?\bcard\b|\bhas been paid to your [a-z ]{0,20}card\b(?![^.]*\bfrom\b)|\bcredit card payment\b(?![\s\S]*\b(?:from|debited|deducted)\b)[\s\S]{0,90}?\breceived\b|\bunsuccessful transaction\b(?:[^.]|\.(?=\d)){0,60}\bcredited\b',
   caseSensitive: false,
 );
 
@@ -672,7 +672,13 @@ RegExpMatch? _pickAmount(String text) {
   if (all.isEmpty) return null;
   String before(RegExpMatch m) =>
       text.substring(m.start < 30 ? 0 : m.start - 30, m.start);
-  return all.where((m) => _amountLabel.hasMatch(before(m))).firstOrNull ??
+  // The whole amount that left, when the fee is counted in.
+  final whole = RegExp(
+    r'\b(?:total (?:amount )?(?:debited|deducted)|amount debited)\b\s*:?\s*$',
+    caseSensitive: false,
+  );
+  return all.where((m) => whole.hasMatch(before(m))).firstOrNull ??
+      all.where((m) => _amountLabel.hasMatch(before(m))).firstOrNull ??
       all.where((m) => !_notTheAmount.hasMatch(before(m))).firstOrNull ??
       all.first;
 }
@@ -723,7 +729,7 @@ final _genDebit = RegExp(
   caseSensitive: false,
 );
 final _genCredit = RegExp(
-  r'\b(credited|received|deposit(?:ed)?|refund(?:ed)?|salary|reversal|reversed|inward|incoming|returned)\b',
+  r'\b(credited|received|deposit(?:ed)?|refund(?:ed)?|salary|reversal|reversed|inward|incoming|returned|landed in|arrived in)\b',
   caseSensitive: false,
 );
 
@@ -1068,7 +1074,7 @@ class ParserRegistry {
 
 /// A message about money going from one account to another.
 final _twoEnded = RegExp(
-  r'\b(?:transfer(?:red)?|remit(?:tance|ted)?|you (?:have )?sent|payment has been made|paid from|account debited)\b',
+  r'\b(?:transfer(?:red)?|remit(?:tance|ted)?|you (?:have )?sent|payment has been made|paid from|account debited)\b|\bfrom\s*:(?=\s*(?:\d{2,4}-)?\d{0,6}[xX*•])',
   caseSensitive: false,
 );
 
@@ -1079,6 +1085,8 @@ final _typeCredit = RegExp(
 final _landed = RegExp(
   // "Your Mashreq Credit Card ending 6488 has been credited with a payment".
   r'\bcard\b[^.]{0,40}?\bhas been credited\b'
+  // "Your payment of AED 2,100.00 for card 5XXX9051 has been processed".
+  r'|\bpayment of\b(?![\s\S]*\b(?:from|using|at)\b)(?:[^.]|\.(?=\d)){0,30}?\b(?:for|to|towards) (?:your )?(?:[a-z]+ ){0,3}?card\b[^.]{0,30}?\bhas been (?:processed|received|posted)\b'
   // FAB: "Online Banking Transfer / To Account: ... / Available Balance: ...".
   r'|^(?![\s\S]*\b(?:from|debit(?:ed)?|beneficiary|sent)\b)[\s\S]*\btransfer\b[\s\S]*\bto account\s*:[\s\S]*\bavailable balance\b',
   caseSensitive: false,
