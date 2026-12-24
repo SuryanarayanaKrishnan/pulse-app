@@ -136,7 +136,7 @@ final _dueReminder = RegExp(
   caseSensitive: false,
 );
 final _spentWords = RegExp(
-  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|(?<!be )(?<!get )credited(?! (?:if|once|when|within|by \d|next))|(?<!be )(?<!get )debited|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|amount sent|you sent|(?:has been|have been|was|were) transferred|has been paid|we moved|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
+  r'\b(purchase|purchased|spent|debited|withdrawn|withdrawal|used for|charged|transaction of|paid to|payment received|(?:(?:has|have) been|was|were|is|are|amount) credited|\bcredited (?:(?:to|in|into|with) (?:your|ur)|for|by|on)\b(?!.{0,8}\b(?:new|all|every))|(?:a/?c|acct?|account|card)\b.{0,24}? credited|(?<!be )(?<!get )debited|payment\b(?:[^.]|\.(?=\d)){0,40}?\breceived|(?:refund|reversal)\b(?:[^.]|\.(?=[\dA-Za-z])){0,120}?\b(?:has been|was|is) credited|received a payment|amount sent|you sent|(?:has been|have been|was|were) transferred|has been paid|we moved|moved from|left your account|(?:incoming|own account) transfer|transfer (?:is|was|has been) (?:complete|completed|successful|successfully|processed|executed))\b',
   caseSensitive: false,
 );
 
@@ -331,6 +331,8 @@ bool isOtpMessage(String text) {
   // real alert, with no code in it. Anything that hands out or asks for a
   // code stays a code.
   if (!_accountMoved.hasMatch(text) || _handsCode.hasMatch(text)) return true;
+  // Any short number standing alone could be the code itself.
+  if (_loneNumber.hasMatch(text)) return true;
   final rest = text.replaceAll(_shareWarning, ' ');
   return rest == text || otp(rest);
 }
@@ -339,12 +341,19 @@ final _shareWarning = RegExp(
   r'\b(?:never|do not|don.?t|pls do not|please do not)\s+(?:ever\s+)?share\b[^.\n]{0,80}',
   caseSensitive: false,
 );
+
+/// Four to eight digits that are no amount, date, account, year or bank
+/// reference: nothing here says what they are.
+final _loneNumber = RegExp(
+  r'(?:^|[.!?\n]\s*)\d{4,8}\b(?![,.]\d)|(?<![\w*•#:.,/\-])\d{4,8} (?:to|is|for|as)\b',
+  caseSensitive: false,
+);
 final _accountMoved = RegExp(
   r'\b(?:a\s?/\s?c|acct?|account)\b[^\n]{0,40}?\b(?:credited|debited)\b|\b(?:credited|debited)\b[^\n]{0,40}?\b(?:a\s?/\s?c|acct?|account)\b',
   caseSensitive: false,
 );
 final _handsCode = RegExp(
-  r'\b(?:use|enter|code|password|valid (?:for|till|until)|authori[sz]e|expires?)\b|\b(?:otp|pin) (?:is|for|to)\b|\bis (?:your|the) (?:otp|pin)\b',
+  r'\b(?:use|enter|code|password|approve|confirm|verify|verification|valid (?:for|till|until)|authori[sz]e|expires?)\b|\b(?:otp|pin) (?:is|for|to)\b|\bis (?:your|the) (?:otp|pin)\b',
   caseSensitive: false,
 );
 

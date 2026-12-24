@@ -64,12 +64,12 @@ String currencyCode(String s) {
 }
 
 final _type = RegExp(
-  r'\b(?:transaction |txn )?type\s*:\s*(credit|debit)\b(?! card)',
+  r'(?<!card )(?<!account )(?<!a/c )\b(?:transaction |txn )?type\s*:\s*(credit|debit)\b(?! card)',
   caseSensitive: false,
 );
 final _cameIn = RegExp(
   r'\b(?:has|have) (?:just |now )?(?:arrived|landed)\b|\bjust (?:arrived|landed)\b'
-  r'|\b(?:has been|have been|was|were|is|just) credited (?:to|in|into|with|by)\b(?! (?:the )?(?:beneficiary|payee))'
+  r'|\b(?:has been|have been|was|were|is|just) credited (?:(?:to|in|into) (?:your|ur)|with|by|on)\b'
   r'|\bcredited to your\b|\btransferred to your (?:account|a/c)\b'
   r'|\brefunded\b(?:[^.]|\.(?=\d)){0,40}?\b(?:to|on) your\b',
   caseSensitive: false,
@@ -81,6 +81,11 @@ final _wentOut = RegExp(
   caseSensitive: false,
 );
 
+final _mySend = RegExp(
+  r'\byour (?:funds? )?(?:transfer|payment|remittance)\b(?:[^.]|\.(?=\d)){0,60}? to (?!your\b)',
+  caseSensitive: false,
+);
+
 /// Which way the money went when the text says so outright and nothing in it
 /// says the opposite. Null leaves the reader's own answer.
 Direction? statedDirection(String text) {
@@ -88,6 +93,8 @@ Direction? statedDirection(String text) {
   if (f != null) {
     return f[1]!.toLowerCase() == 'credit' ? Direction.credit : Direction.debit;
   }
+  // "Your transfer of AED 500 to RAVI has been credited": it left.
+  if (_mySend.hasMatch(text)) return null;
   final i = _cameIn.hasMatch(text), o = _wentOut.hasMatch(text);
   if (i == o) return null;
   return i ? Direction.credit : null;

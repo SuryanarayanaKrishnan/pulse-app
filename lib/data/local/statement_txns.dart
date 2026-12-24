@@ -62,12 +62,9 @@ Future<AccountRow?> resolveStatementAccount(
   final accts = await (db.select(
     db.accounts,
   )..where((a) => a.deletedAt.isNull())).get();
-  String key(String? s) =>
-      s == null
+  String key(String? s) => s == null
       ? ''
-      : (institutions.resolveKey(s) ??
-            indianBankNamed(s)?.key ??
-            normName(s));
+      : (institutions.resolveKey(s) ?? indianBankNamed(s)?.key ?? normName(s));
   final bank = key(institution ?? parsed.institution);
   bool sameBank(AccountRow a) => bank.isEmpty || key(a.institution) == bank;
   final wantType = parsed.kind == StatementKind.creditCard

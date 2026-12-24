@@ -161,11 +161,14 @@ Future<void> markBillPayment(
   PulseDatabase db,
   String txId, {
   String? namedCardId,
+  bool unknownCard = false,
 }) async {
   final t = await (db.select(
     db.transactions,
   )..where((x) => x.id.equals(txId))).getSingleOrNull();
   if (t == null || t.direction != 'debit') return;
+  // It names a card that is not in Pulse: no bill here was paid.
+  if (unknownCard) return;
   final cards =
       await (db.select(db.accounts)..where(
             (a) =>

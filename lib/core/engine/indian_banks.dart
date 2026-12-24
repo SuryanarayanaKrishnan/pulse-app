@@ -480,6 +480,15 @@ final _typeField = RegExp(
   caseSensitive: false,
 );
 
+final _reachedOther = RegExp(
+  r'(?<!could not be )(?<!not been )\bcredited (?:to|in|into) (?:the |your |ur )?(?:beneficiary|payee|recipient|receiver|remittee)\b',
+  caseSensitive: false,
+);
+final _leftMine = RegExp(
+  r'\b(?:debited|deducted)\b|\bfrom (?:your|ur|a/?c|acct?|account)\b|\bsent\b',
+  caseSensitive: false,
+);
+
 final _cameHome = RegExp(
   r'\b(?:returned|reversed|refunded) and credited\b|\bcredited back to your\b',
   caseSensitive: false,
@@ -605,9 +614,17 @@ class IndianBankParser implements MessageParser {
     } else {
       direction = i.start < o.start ? Direction.credit : Direction.debit;
     }
+    // "NEFT for INR 25,000 has been credited to beneficiary RAVI": the far
+    // end's confirmation of money that already left. Its own debit alert is
+    // the payment; this one alone would invent income.
+    if (_reachedOther.hasMatch(t)) {
+      if (!_leftMine.hasMatch(t)) return null;
+      direction = Direction.debit;
+    }
     // Interest or a remittance "paid" to an account the text says was
     // credited came in.
     if (direction == Direction.debit &&
+        !_reachedOther.hasMatch(t) &&
         _paidIn.hasMatch(t) &&
         !RegExp(r'\bdebited\b', caseSensitive: false).hasMatch(t)) {
       direction = Direction.credit;
@@ -618,7 +635,7 @@ class IndianBankParser implements MessageParser {
       direction = Direction.credit;
     }
     final type = statedDirection(t);
-    if (type != null) direction = type;
+    if (type != null && !_reachedOther.hasMatch(t)) direction = type;
     // "NEFT could not be credited to the beneficiary. The amount has been
     // returned and credited to your account".
     final home = _cameHome.firstMatch(t);

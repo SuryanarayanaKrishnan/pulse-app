@@ -342,10 +342,22 @@ Future<bool> _link(
   final other = open.firstWhere((n) => n.id == hit.line.id);
   final iAmDebit = t.direction == 'debit';
   final debit = iAmDebit ? t : other, credit = iAmDebit ? other : t;
-  if (hit.match.fit == TransferFit.sure) {
-    await linkPair(db, debit, credit, match: hit.match, catId: c.catId);
+  // Not on Pulse's word alone: an account it only guessed from digits, or
+  // history the person has already looked through.
+  bool guessed(TxRow x) => c.accounts[x.accountId]?.type == 'unconfirmed';
+  final askFirst =
+      (hit.match.rank < 3 && (guessed(debit) || guessed(credit))) ||
+      (pool != null && (debit.reviewed || credit.reviewed));
+  if (hit.match.fit == TransferFit.sure && !askFirst) {
+    final done = await linkPair(
+      db,
+      debit,
+      credit,
+      match: hit.match,
+      catId: c.catId,
+    );
     await pool?.refresh({debit.id, credit.id});
-    return true;
+    return done;
   }
   // Only a question: totals stay exactly as they are until it is answered.
   await _setMaybe(db, debit, credit);
@@ -400,7 +412,7 @@ Future<void> _clearMaybe(PulseDatabase db, List<TxRow> rows) async {
 /// Makes [debit] and [credit] one movement: out of spending and income, filed
 /// as a transfer, each knowing the other side. [asked] when the person
 /// already said yes.
-Future<void> linkPair(
+Future<bool> linkPair(
   PulseDatabase db,
   TxRow debit,
   TxRow credit, {
@@ -408,15 +420,30 @@ Future<void> linkPair(
   String? catId,
   bool asked = false,
 }) => db.transaction(() async {
-  await _clearMaybe(db, [debit, credit]);
   final rows = await (db.select(
     db.transactions,
   )..where((x) => x.id.isIn([debit.id, credit.id]))).get();
   final d = rows.firstWhere((r) => r.id == debit.id);
   final k = rows.firstWhere((r) => r.id == credit.id);
+  // Things may have moved on since this pair was picked: another link, an
+  // edit, a delete. The person's word and the newer link win.
+  bool open(TxRow x) {
+    final tags = _tags(x);
+    return x.deletedAt == null &&
+        !_paired(tags) &&
+        (asked || !_decided(x, tags));
+  }
+
+  final refused =
+      _tags(d).contains('$notLinkTagPrefix${k.id}') ||
+      _tags(k).contains('$notLinkTagPrefix${d.id}');
+  if (!open(d) || !open(k) || (refused && !asked)) return false;
+  await _clearMaybe(db, [d, k]);
   final cross = d.currency != k.currency;
   for (final (row, other) in [(d, k), (k, d)]) {
-    final tags = _tags(row);
+    final tags = _tags(row)
+      ..removeWhere((s) => s.startsWith(maybeLinkTagPrefix));
+    tags.add(_snapshot(row, tags));
     // What it was before, so "that was spending" can put it back. A line
     // already seen as a movement keeps what it had.
     if (_value(tags, origCategoryTagPrefix) == null) {
@@ -456,7 +483,130 @@ Future<void> linkPair(
     );
   }
   if (asked) await _learnRoute(db, d, k);
+  return true;
 });
+
+String _snapshot(TxRow row, List<String> tags) =>
+    '$wasTagPrefix${base64Url.encode(utf8.encode(jsonEncode({
+      't': [for (final s in tags)
+        if (!s.startsWith(wasTagPrefix)) s],
+      'c': row.categoryId,
+      'e': row.excludeFromBudget,
+      'r': row.reviewed,
+    })))}';
+
+/// Puts [row] back exactly as it was before it was linked, with [extra] tags.
+/// False when nothing says how that was.
+Future<bool> _putBack(
+  PulseDatabase db,
+  TxRow row, {
+  List<String> extra = const [],
+}) async {
+  final was = _value(_tags(row), wasTagPrefix);
+  if (was == null) return false;
+  final Map<String, dynamic> m;
+  try {
+    m = jsonDecode(utf8.decode(base64Url.decode(was))) as Map<String, dynamic>;
+  } on Object {
+    return false;
+  }
+  await (db.update(db.transactions)..where((r) => r.id.equals(row.id))).write(
+    TransactionsCompanion(
+      tags: Value(
+        jsonEncode({for (final s in m['t'] as List) '$s', ...extra}.toList()),
+      ),
+      categoryId: Value(m['c'] as String?),
+      excludeFromBudget: Value(m['e'] as bool),
+      reviewed: Value(m['r'] as bool),
+    ),
+  );
+  return true;
+}
+
+/// [txId] was deleted: the payment it was linked to stands on its own again,
+/// counted as it was before, and free to find its real other side.
+Future<void> releaseOtherSide(PulseDatabase db, String txId) async {
+  final t = await (db.select(
+    db.transactions,
+  )..where((x) => x.id.equals(txId))).getSingleOrNull();
+  if (t == null) return;
+  final mine = _tags(t);
+  if (_value(mine, wasTagPrefix) == null) return;
+  final other = _value(mine, linkTagPrefix);
+  if (other == null) return;
+  final o = await (db.select(
+    db.transactions,
+  )..where((x) => x.id.equals(other))).getSingleOrNull();
+  if (o != null && _value(_tags(o), linkTagPrefix) == txId) {
+    await _putBack(db, o);
+  }
+}
+
+/// [txId] came back from being deleted: it is linked again when the other
+/// side is still free, and stands on its own when it is not.
+Future<void> rejoinOtherSide(PulseDatabase db, String txId) async {
+  final t = await (db.select(
+    db.transactions,
+  )..where((x) => x.id.equals(txId))).getSingleOrNull();
+  if (t == null || t.deletedAt != null) return;
+  final other = _value(_tags(t), linkTagPrefix);
+  if (other == null || _value(_tags(t), wasTagPrefix) == null) return;
+  final o = await (db.select(
+    db.transactions,
+  )..where((x) => x.id.equals(other))).getSingleOrNull();
+  if (o != null && _value(_tags(o), linkTagPrefix) == txId) return;
+  await _putBack(db, t);
+  if (o == null || o.deletedAt != null || _paired(_tags(o))) return;
+  final p = await _pair(db, txId, other);
+  if (p == null) return;
+  final diff = p.$1.amountMinor - p.$2.amountMinor;
+  await linkPair(
+    db,
+    p.$1,
+    p.$2,
+    asked: t.reviewed && o.reviewed,
+    catId: (await _Context.load(db)).catId,
+    match: TransferMatch(
+      TransferFit.sure,
+      feeMinor: p.$1.currency == p.$2.currency && diff > 0 ? diff : null,
+    ),
+  );
+}
+
+/// [fromId] was folded into [toId] (a statement row and its message): the
+/// link moves with it.
+Future<void> moveLink(PulseDatabase db, String fromId, String toId) async {
+  final rows = {
+    for (final r in await (db.select(
+      db.transactions,
+    )..where((x) => x.id.isIn([fromId, toId]))).get())
+      r.id: r,
+  };
+  final from = rows[fromId], to = rows[toId];
+  if (from == null || to == null || from.direction != to.direction) return;
+  final other = _value(_tags(from), linkTagPrefix);
+  if (other == null || _value(_tags(from), wasTagPrefix) == null) return;
+  if (_paired(_tags(to))) return releaseOtherSide(db, fromId);
+  final o = await (db.select(
+    db.transactions,
+  )..where((x) => x.id.equals(other))).getSingleOrNull();
+  if (o == null || !await _putBack(db, o)) return;
+  await _putBack(db, from);
+  final p = await _pair(db, toId, other);
+  if (p == null) return;
+  final diff = p.$1.amountMinor - p.$2.amountMinor;
+  await linkPair(
+    db,
+    p.$1,
+    p.$2,
+    asked: from.reviewed && o.reviewed,
+    catId: (await _Context.load(db)).catId,
+    match: TransferMatch(
+      TransferFit.sure,
+      feeMinor: p.$1.currency == p.$2.currency && diff > 0 ? diff : null,
+    ),
+  );
+}
 
 Future<(TxRow, TxRow)?> _pair(PulseDatabase db, String a, String b) async {
   final rows = await (db.select(
@@ -508,15 +658,22 @@ Future<void> refuseMaybePair(PulseDatabase db, String a, String b) async {
 Future<void> reopenMaybePair(PulseDatabase db, String a, String b) async {
   final p = await _pair(db, a, b);
   if (p == null) return;
-  if (_paired(_tags(p.$1))) await revertOwnTransfer(db, p.$1.id);
+  // An answer taken back teaches nothing.
+  final routes = await _routes(db);
+  if (routes.remove('${p.$1.accountId}>${p.$2.accountId}')) {
+    await db.putSetting(_routesKey, jsonEncode(routes.toList()..sort()));
+  }
   await db.transaction(() async {
+    if (_paired(_tags(p.$1))) {
+      final ok = await _putBack(db, p.$1) && await _putBack(db, p.$2);
+      if (!ok) await revertOwnTransfer(db, p.$1.id);
+    }
     for (final (id, other) in [(a, b), (b, a)]) {
       final row = await (db.select(
         db.transactions,
       )..where((x) => x.id.equals(id))).getSingle();
       final tags = _tags(row)
         ..remove('$notLinkTagPrefix$other')
-        ..remove(notTransferTag)
         ..add('$maybeLinkTagPrefix$other');
       await _writeTags(db, id, tags);
     }

@@ -6,6 +6,7 @@
 /// Pure Dart, no Flutter and no I/O.
 library;
 
+import 'institutions.dart' show institutions;
 import 'types.dart';
 
 /// A word for an account and its digits, masked any way a bank does it. The
@@ -144,6 +145,9 @@ OwnTransferNotice? parseOwnTransferNotice(String text) {
   if (a == null) return null;
   final minor = parseMinorUnits(a[2]!);
   if (minor == null || minor <= 0) return null;
+  // "to your beneficiary RAVI KUMAR account 9012" is not to the person. Only
+  // words for an account, a bank or a mask may stand before the digits.
+  if (!_onlyAccountWords(f) || !_onlyAccountWords(to)) return null;
   final fd = tail(f), td = tail(to);
   if (fd == td) return null;
   final c = a[1]!.toUpperCase().replaceAll('.', '');
@@ -158,3 +162,32 @@ OwnTransferNotice? parseOwnTransferNotice(String text) {
     toDigits: td,
   );
 }
+
+const _accountWords = {
+  'own', 'other', 'another', 'second', 'linked', 'new', 'savings', 'saving', //
+  'saver', 'current', 'salary', 'nre', 'nro', 'nri', 'account', 'accounts',
+  'acct', 'acc', 'ac', 'a', 'c', 'no', 'number', 'ending', 'ends', 'with',
+  'in', 'to', 'your', 'the', 'bank', 'sb', 'sa', 'ca', 'joint', 'goal',
+  'space', 'pot', 'personal', 'deposit', 'ppf', 'islamic', 'national',
+  'first', 'of', 'india', 'plus', 'neo', 'isave', 'aed', 'inr', 'usd', 'iban',
+};
+bool _onlyAccountWords(String s) {
+  final rest = s
+      .replaceAll(RegExp(r'[xX*•#]*[xX*•#\d]{2,}|\b[A-Z]{2}\d{2}\S*'), ' ')
+      .toLowerCase()
+      .split(RegExp(r'[^a-z&]+'))
+      .where((w) => w.isNotEmpty && !_accountWords.contains(w))
+      .toList();
+  return rest.every(_bankWords.contains);
+}
+
+/// The words bank names are made of.
+final _bankWords = {
+  for (final i in institutions.all)
+    for (final n in [i.key, i.name, ...i.aliases])
+      ...n.toLowerCase().split(RegExp(r'[^a-z&]+')),
+  'hdfc', 'icici', 'sbi', 'axis', 'kotak', 'mahindra', 'idfc', 'federal', //
+  'indusind', 'pnb', 'punjab', 'baroda', 'canara', 'yes', 'union', 'au',
+  'small', 'finance', 'rbl', 'idbi', 'south', 'indian', 'karnataka', 'state',
+  'boi', 'bob', 'dbs',
+};

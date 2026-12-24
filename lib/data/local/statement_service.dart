@@ -26,6 +26,7 @@ import '../../core/engine/types.dart';
 import '../statement_password_store.dart';
 import '../statements.dart';
 import 'database.dart';
+import 'transfer_links.dart' show moveLink;
 import 'ids.dart';
 import 'ingest_pipeline.dart';
 import 'statement_ocr.dart';
@@ -1070,6 +1071,7 @@ class LocalStatementService {
           matchStatus: const Value('linked'),
         ),
       );
+      await moveLink(db, statementRowId, capturedId);
       await db.customStatement(
         'UPDATE raw_ingests SET payload = REPLACE(payload, ?, ?) '
         'WHERE channel = ?',

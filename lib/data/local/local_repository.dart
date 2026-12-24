@@ -63,7 +63,12 @@ import 'own_transfers_store.dart';
 import 'transfer_links.dart';
 import 'tabby_instalments_store.dart' show loadInstalmentPlans;
 import '../../core/engine/own_transfers.dart'
-    show cardBillTag, handPaidWindow, origCategoryTagPrefix, ownTransferTag;
+    show
+        cardBillTag,
+        handPaidWindow,
+        origCategoryTagPrefix,
+        ownTransferTag,
+        paysCardTagPrefix;
 import 'ids.dart';
 import 'emailed_statements.dart';
 import 'fx_rows.dart';
@@ -978,6 +983,22 @@ class LocalPulseRepository
               )
               ..orderBy([(t) => OrderingTerm.asc(t.postedAt)]))
             .get();
+    // Or the bank's side of it, already counted towards this card (#703).
+    final bankSide =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.direction.equals('debit') &
+                  t.currency.equals(card.currency) &
+                  t.amountMinor.equals(minor) &
+                  t.tags.like('%"$paysCardTagPrefix${card.id}"%') &
+                  t.postedAt.isBetweenValues(
+                    on.subtract(handPaidWindow),
+                    on.add(handPaidWindow),
+                  ),
+            ))
+            .get();
+    if (existing.isEmpty) existing.addAll(bankSide);
     if (existing.isNotEmpty) {
       final closest = existing.reduce(
         (a, b) =>
@@ -1068,6 +1089,7 @@ class LocalPulseRepository
     await (db.update(db.transactions)..where((t) => t.id.equals(txId))).write(
       TransactionsCompanion(deletedAt: Value(_clock().toUtc())),
     );
+    await releaseOtherSide(db, txId);
   }
 
   @override
@@ -1138,6 +1160,7 @@ class LocalPulseRepository
     await (db.update(db.transactions)..where((t) => t.id.equals(txId))).write(
       const TransactionsCompanion(deletedAt: Value(null)),
     );
+    await rejoinOtherSide(db, txId);
   }
 
   // ---- edits by hand --------------------------------------------------------

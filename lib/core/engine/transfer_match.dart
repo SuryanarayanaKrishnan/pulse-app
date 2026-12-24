@@ -168,8 +168,18 @@ final _refToken = RegExp(
 /// amounts and dates are not references.
 Set<String> moveReferences(String text) => {
   for (final m in _refToken.allMatches(text))
-    if (_isReference(m[0]!)) m[0]!.toUpperCase(),
+    if (_isReference(m[0]!) &&
+        !_phoneBefore.hasMatch(
+          text.substring(m.start < 40 ? 0 : m.start - 40, m.start),
+        ))
+      m[0]!.toUpperCase(),
 };
+
+/// "Not you? Call 600540000 or SMS BLOCK to 9000000000".
+final _phoneBefore = RegExp(
+  r'\b(?:call|dial|contact|phone|tel|ring|sms|whatsapp|helpline|customer care|support)\b[^.;\n]{0,34}$',
+  caseSensitive: false,
+);
 
 bool _isReference(String s) {
   final digits = s.replaceAll(RegExp(r'\D'), '');
@@ -181,8 +191,9 @@ bool _isReference(String s) {
     // 8 digits can be a date; +971 and +91 numbers are phones, and so is a
     // ten digit Indian mobile.
     if (digits.length < 9) return false;
-    if (RegExp(r'^(?:971\d{9}|91[6-9]\d{9}|0?5\d{8}|[6-9]\d{9})$')
-        .hasMatch(digits)) {
+    if (RegExp(
+      r'^(?:600\d{6}|1?80\d{5,9}|1860\d+|971\d{9}|91[6-9]\d{9}|0?5\d{8}|[6-9]\d{9})$',
+    ).hasMatch(digits)) {
       return false;
     }
   }
@@ -253,6 +264,11 @@ const _notNames = {
   'DUBAI',
   'UAE',
   'OTHER',
+  'WILL',
+  'GET',
+  'RECEIVE',
+  'RECEIVES',
+  'PAYER',
   'STATE',
   'UNION',
   'REM',
@@ -407,6 +423,12 @@ TransferMatch matchMove(
       credit.isOwnFlagged;
 
   // What the words rule out. A reference both banks print outranks them.
+  // Salary and shops are never one side, whatever both texts share.
+  if (credit.isPay ||
+      credit.isShop ||
+      (debit.isShop && !_provider.hasMatch(dt))) {
+    return TransferMatch.none;
+  }
   if (!sameRef) {
     if (_neverIn.hasMatch(ct) || credit.isPay) return TransferMatch.none;
     if (_neverOut.hasMatch(dt) && !_provider.hasMatch(dt)) {
@@ -463,14 +485,6 @@ TransferMatch matchMove(
   if (sameRef) {
     return as(TransferFit.sure, 3, 'Both banks give the same reference');
   }
-  if (stated) {
-    return as(
-      TransferFit.sure,
-      3,
-      'The amount that arrived is the one the transfer named',
-    );
-  }
-
   final names = (
     nameWordsIn(dt, Direction.debit),
     nameWordsIn(ct, Direction.credit),
@@ -480,6 +494,27 @@ TransferMatch matchMove(
   final viaFirm = _provider.hasMatch(dt) || _provider.hasMatch(ct);
   final differentPeople =
       names.$1.isNotEmpty && names.$2.isNotEmpty && !sameName && !viaFirm;
+
+  // Someone on one side only, and not the person's own firm or name.
+  final outOwn = _ownWords.hasMatch(dt) || debit.isOwnFlagged;
+  final inOwn = _ownWords.hasMatch(ct) || credit.isOwnFlagged;
+  final stranger =
+      !sameName &&
+      !viaFirm &&
+      ((!inOwn && names.$2.isNotEmpty) || (!outOwn && names.$1.isNotEmpty));
+  if (stated) {
+    if (differentPeople && !own) return TransferMatch.none;
+    // A round sum can be a coincidence; an odd one to the paisa is not.
+    final round = credit.amountMinor % 500000 == 0;
+    if (round && !named && !own && !sameName) {
+      return as(TransferFit.ask, 3, 'The amount that arrived was named');
+    }
+    return as(
+      TransferFit.sure,
+      3,
+      'The amount that arrived is the one the transfer named',
+    );
+  }
 
   // The debit names an account, and it is not the one this credit is on.
   if (!viaFirm && debit.last4 != null && credit.last4 != null) {
@@ -497,17 +532,15 @@ TransferMatch matchMove(
   if (own && close && (!cross || (rate?.live ?? false))) {
     // "Own account" on one side, a person's name on the other: that other
     // line may be someone else's money that happens to match.
-    final outOwn = _ownWords.hasMatch(dt) || debit.isOwnFlagged;
-    final inOwn = _ownWords.hasMatch(ct) || credit.isOwnFlagged;
-    final stranger =
-        !sameName &&
-        !viaFirm &&
-        ((!inOwn && names.$2.isNotEmpty) || (!outOwn && names.$1.isNotEmpty));
     return stranger
         ? as(TransferFit.ask, 1, 'Same amount, but one side names someone')
         : as(TransferFit.sure, 1, 'A transfer between your own accounts');
   }
-  if (knownRoute && close && moveOut && (!cross || (rate?.live ?? false))) {
+  if (knownRoute &&
+      !stranger &&
+      close &&
+      moveOut &&
+      (!cross || (rate?.live ?? false))) {
     return as(TransferFit.sure, 1, 'You confirmed this route before');
   }
   if (cross) {

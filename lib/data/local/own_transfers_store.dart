@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../core/engine/own_transfers.dart';
+import '../../core/engine/remittance.dart' show remittanceTag;
 import '../../core/engine/types.dart';
 import '../../core/engine/wallet_parser.dart' show walletMentioned, walletNamed;
 import 'card_dues_store.dart' show markBillPayment;
@@ -230,6 +231,16 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
           legOf(n),
     ]);
     if (hit != null) other = byId[hit.id];
+    // Between two bank accounts the amount alone is not enough: what both
+    // messages say is weighed below, once this line is marked (#700).
+    if (other != null &&
+        verdict.kind == OwnTransferKind.ownAccount &&
+        other.accountId != named &&
+        !_tags(other).contains(ownTransferTag) &&
+        source.type == 'bank' &&
+        accts.any((a) => a.id == other!.accountId && a.type == 'bank')) {
+      other = null;
+    }
   }
 
   final cats = await db.select(db.categories).get();
@@ -332,7 +343,15 @@ Future<OwnTransferVerdict?> detectOwnTransfer(
     if (verdict.kind == OwnTransferKind.ownAccount) {
       await linkAcrossAccounts(db, t.id, text: text);
     } else if (direction == Direction.debit) {
-      await markBillPayment(db, t.id, namedCardId: verdict.counterpartyId);
+      await markBillPayment(
+        db,
+        t.id,
+        namedCardId: verdict.counterpartyId,
+        unknownCard: paysUnknownCard(
+          '${t.merchantRaw ?? ''} ${text ?? ''}',
+          refs,
+        ),
+      );
     }
   }
   return verdict;
@@ -416,6 +435,18 @@ Future<void> confirmOwnTransfer(PulseDatabase db, String txId) async {
   );
 }
 
+/// The tags [t] had before it was linked, or null when it never was.
+List<String>? tagsBeforeLink(TxRow t) {
+  final was = _tagValue(_tags(t), wasTagPrefix);
+  if (was == null) return null;
+  try {
+    final m = jsonDecode(utf8.decode(base64Url.decode(was))) as Map;
+    return [for (final s in m['t'] as List) '$s'];
+  } on Object {
+    return null;
+  }
+}
+
 /// "No, that was spending": puts the line (and its other leg) back as they
 /// were captured, counted again in budgets, and marks them reviewed.
 Future<void> revertOwnTransfer(PulseDatabase db, String txId) async {
@@ -444,8 +475,17 @@ Future<void> revertOwnTransfer(PulseDatabase db, String txId) async {
             s.startsWith(moveFeeTagPrefix) ||
             s.startsWith(paysCardTagPrefix) ||
             s.startsWith(maybePaysTagPrefix) ||
-            s.startsWith(maybeLinkTagPrefix),
+            s.startsWith(maybeLinkTagPrefix) ||
+            s.startsWith(wasTagPrefix),
       );
+      // What linking added about money sent abroad goes with the link.
+      final was = tagsBeforeLink(x);
+      if (was != null) {
+        bool rem(String s) => s == remittanceTag || s.startsWith('rem_');
+        tags
+          ..removeWhere(rem)
+          ..addAll(was.where(rem));
+      }
       tags.add(notTransferTag);
       // A debit folded into the card's credit comes back as its own line,
       // with its statement line, if it had one.

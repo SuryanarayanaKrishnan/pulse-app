@@ -42,6 +42,9 @@ const fromAccountTagPrefix = 'from:';
 
 /// `maybe_link:<transactionId>`: likely the other side, waiting for an answer.
 /// Nothing else about the line changes until the person gives one (#701).
+/// How a payment stood before it was linked (tags, category, counted or not,
+/// looked at or not), so taking the link away puts exactly that back.
+const wasTagPrefix = 'was:';
 const maybeLinkTagPrefix = 'maybe_link:';
 
 /// `not_link:<transactionId>`: the person said these are two payments.
@@ -175,7 +178,7 @@ final _toCard = RegExp(
   // "towards CC 000XXXXXXXXX6610 BILLPAY", "towards SBI Card ending 9384 via
   // BillPay", "Thank you for paying your Emirates NBD Credit Card. Paid from".
   // "to 5213********2571": only a card prints its first six digits.
-  r'|\bto\s+\d{4,6}[*xX]{4,}\d{4}\b|\bto\s+[\w.]*card[\w.]*@|\bfor\s+sbi\s+card\b'
+  r'|\bto\s+\d{4,6}[*xX]{4,}\d{4}\b|\bto\s+(?:cc\.|creditcard|credit\.card|sbicard|cardbill|cardpayment|ccpay|cred\.)[\w.]*@|\bfor\s+sbi\s+card\b'
   r'|\btowards\s+(?:cc|(?:[a-z]+\s+){0,3}?card)\b(?=.*\bbill\s?pay)|\bpaying\s+your\s+(?:[a-z&]+\s+){0,4}?(?:credit|covered)\s*card\b',
   caseSensitive: false,
 );
@@ -413,14 +416,29 @@ OwnAccountRef? _walletNamed(List<OwnAccountRef> others, String merchant) {
   return null;
 }
 
+/// The one card [up] names. Two that fit are no answer: which one was paid is
+/// then settled by the bill or by asking.
 OwnAccountRef? _cardNamed(List<OwnAccountRef> others, String up) {
+  OwnAccountRef? hit;
   for (final a in others) {
     if (!a.isCard) continue;
-    for (final n in _cardNames(a)) {
-      if (_mentions(up, n)) return a;
-    }
+    if (!_cardNames(a).any((n) => _mentions(up, n))) continue;
+    if (hit != null) return null;
+    hit = a;
   }
-  return null;
+  return hit;
+}
+
+final _cardDigits = RegExp(
+  r'\bcard\b[^.\n]{0,24}?(?:[xX*•]{2,}[xX*• ]*|ending (?:with |in )?|no\.? ?)(\d{4})\b',
+  caseSensitive: false,
+);
+
+/// [text] pays a card by digits none of [accounts] has: someone else's, or
+/// one not in Pulse yet. It must not count towards another card's bill.
+bool paysUnknownCard(String text, List<OwnAccountRef> accounts) {
+  final m = _cardDigits.firstMatch(text);
+  return m != null && !accounts.any((a) => a.last4 == m[1]);
 }
 
 String _label(OwnAccountRef a) {
