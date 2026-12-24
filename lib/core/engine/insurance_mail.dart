@@ -230,8 +230,12 @@ InsuranceMailResult? detectInsuranceMail({
   // Lower priority sources (#647): read for a field only when the mail's
   // own lines do not give it.
   final aux = _auxLines(subject, body, prep.footer);
+  // "Certificate No.: C626234419" over "Policy No.: EGP/MV/09487093" on
+  // a UAE motor certificate (#740): the policy's own number wins wherever
+  // both are printed.
   final ownRef =
       _groupCoverRef(all) ??
+      _findRef(all, _policyOnlyRefRe, earlier: false) ??
       _findRef(all, _policyNotMemberRefRe, earlier: false);
   // A member ID, or an earlier policy's number, that the mail's own lines
   // print yields to the policy number its subject, footer or attachment
@@ -2268,6 +2272,16 @@ final _policyRefRe = RegExp(
 /// the two stand (#680).
 final _policyNotMemberRefRe = RegExp(
   _policyRefRe.pattern.replaceFirst('|membership|member|', '|'),
+  caseSensitive: false,
+);
+
+/// [_policyRefRe] for a policy's own number only: no certificate, card,
+/// contract or member number (#740).
+final _policyOnlyRefRe = RegExp(
+  _policyRefRe.pattern.replaceFirst(
+    r'|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)',
+    ')',
+  ),
   caseSensitive: false,
 );
 
@@ -4360,7 +4374,11 @@ CalDate? _pickStart(List<_Date> dates, InsuranceMailKind kind) {
       r'\b(starting|beginning|commencing)( on| from)?\s*$|with effect from\s*$|\bw\.?e\.?f\.?\s*$|'
       r'(covers?|covered|insured|protected)( you)? (from|effective)\s*$|\beffective( on)?\s*[:\-]?\s*$|'
       // "Premium collected: AED 1,710.00 | Start 28/12/2026".
-      r'^\s*(start|starts|from)\s*[:\-]?\s*$',
+      r'^\s*(start|starts|from)\s*[:\-]?\s*$|'
+      // "Period from: 09/12/2026", "Cover start: 20th December 2026",
+      // "Trip start date", "Risk commencing on" (#740): a period's or a
+      // cover's own start, however it is labelled.
+      r'\b(period|cover|coverage|insurance|policy|risk|travel|trip|journey)( of (insurance|cover))?\s+(start|from|begin|commenc)\w*( date| on)?\s*[:\-]?\s*$',
     ).hasMatch(d.label)) {
       return d.date;
     }
