@@ -218,10 +218,16 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
   if (!article && _weak.contains(t[i])) {
     final nx = i + 1 < n ? t[i + 1] : '';
     final w = nx.isEmpty ? null : _numWord(nx);
+    final either =
+        const {'ya', 'या', 'or', 'او', 'ولا'}.contains(nx) &&
+        i + 2 < n &&
+        _numWord(t[i + 2]) != null;
     final ok =
         first.k != 'r' &&
         nx.isNotEmpty &&
-        (_numberUnits.contains(nx) ||
+        (either ||
+            nx == 'عشر' && first.v < 10 ||
+            _numberUnits.contains(nx) ||
             (w != null && 'mhfv'.contains(w.k) && !_weak.contains(nx)));
     if (!ok) return null;
   }
@@ -300,6 +306,13 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
           cur = v;
         } else if (cur % 100 == 0 && !simple) {
           cur += v;
+        } else if (total > 0 &&
+            cur < 10 &&
+            v >= 10 &&
+            _en.containsKey(w) &&
+            _en.containsKey(t[j - 1])) {
+          // "eight thousand two fifty" is 8250.
+          cur = cur * 100 + v;
         } else if (_en.containsKey(w) &&
             v < 10 &&
             cur % 10 == 0 &&
@@ -650,6 +663,7 @@ final _common =
             'में से पर ने लिए इस उस एक दो है हैं था थे थी मैं मेरा मेरे मेरी '
             'हम तो भी ही कर करो किया दिया दी लिया कितना कितने क्या वापस खर्च '
             'ولا او الا ال هل شو كم من في مع عن اعطي امس يوم انا ما لا هو هي '
+            'पोता पोते पोती बेटा बेटे बेटी पति पिता माता भाई '
             'هذا هذي هذه كان بعد قبل عند عندي اليوم حق وش ايش بس يا'
         .split(' ')
         .map(voiceKey)
@@ -688,6 +702,10 @@ class VoiceNames {
       final t = voiceTokens(p);
       if (t.isEmpty) continue;
       _put(table, p, VoiceUnitKind.person, p);
+      // "Omar's share", the mark dropped.
+      if (!_nonLatin(t.last) && !t.last.endsWith('s') && t.last.length > 2) {
+        _put(table, '${p}s', VoiceUnitKind.person, p);
+      }
       if (t.length > 1) {
         _put(table, t.first, VoiceUnitKind.person, p);
         initials.putIfAbsent(t.map((w) => w[0]).join(), () => p);
@@ -726,6 +744,9 @@ class VoiceNames {
       if (issuer.isNotEmpty && !_table.containsKey(issuer)) {
         _put(table, issuer, VoiceUnitKind.bank, c.issuer);
       }
+      if (!name.contains(' ') && name.length > 4 && !_nonLatin(name)) {
+        cardOutlines[voiceOutline(name)] = name;
+      }
       if (name.isNotEmpty && !_table.containsKey(name)) {
         _put(table, name, VoiceUnitKind.cardName, name);
       }
@@ -742,7 +763,7 @@ class VoiceNames {
   }
   final _Table table = {};
   final outlines = <String, String>{};
-  final initials = <String, String>{};
+  final initials = <String, String>{}, cardOutlines = <String, String>{};
   final long = <String>[];
   late final int maxPhrase;
 }
@@ -850,7 +871,7 @@ const _prefixable = {
 }
 
 final _vowelMarks = RegExp('[\u0905-\u0914\u093E-\u094C]');
-final _latinVowels = RegExp('[aeiouy]+');
+final _latinVowels = RegExp('[aeiou]+');
 
 /// Two consonants are little to go by ("भर" is not "Priya"): the vowels have
 /// to fit too.
@@ -911,7 +932,16 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
   }
 
   while (i < n) {
-    final hit = _phraseAt(t, i, names);
+    var hit = _phraseAt(t, i, names);
+    // "off noon, one thirty nine": the "one" belongs to the price.
+    if (hit != null &&
+        hit.$1 - i == 2 &&
+        hit.$1 < n &&
+        t[i + 1] == 'one' &&
+        (_en[t[hit.$1]] ?? 0) >= 10) {
+      hit = _phraseAt([t[i]], 0, names);
+      if (hit != null) hit = (i + 1, hit.$2);
+    }
     final num = voiceNumberAt(t, i) ?? _joinedNumber(t, i, hit != null);
     if (num != null &&
         (hit == null ||
@@ -927,7 +957,14 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
       _Hit can = {VoiceUnitKind.number: v};
       final own = names.table[v == v.roundToDouble() ? '${v.round()}' : ''];
       if ((v == 365 || own?[VoiceUnitKind.cardName] != null) &&
-          (nextCard || (prev?.has(VoiceUnitKind.bank) ?? false))) {
+          (nextCard ||
+              (prev?.has(VoiceUnitKind.bank) ?? false) ||
+              own?[VoiceUnitKind.cardName] != null &&
+                  (const {'the', 'my'}.contains(prev?.text) ||
+                      const {
+                        'bill', 'wala', 'wale', 'ka', 'ke', 'ki', 'का', //
+                        'के', 'की', 'वाले', 'वाला', 'one', 'statement',
+                      }.contains(next)))) {
         can = {VoiceUnitKind.cardName: '${v.round()}'};
       } else if (v >= 1000 && v <= 9999 && v == v.roundToDouble()) {
         final before = out.reversed.take(2).map((u) => u.text).toList();
@@ -988,6 +1025,11 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
       continue;
     }
     if (_nonLatin(w) && !_common.contains(w) && !_cueWords.contains(w)) {
+      final card = names.cardOutlines[voiceOutline(w)];
+      if (card != null) {
+        add(i + 1, {VoiceUnitKind.cardName: card});
+        continue;
+      }
       final shop = _shopOutline[voiceOutline(w)];
       if (shop != null) {
         add(i + 1, {VoiceUnitKind.shop: shop});
@@ -1019,6 +1061,10 @@ String voiceTitle(String t) => t
 /// The well-known shop a name stands for, whatever the spelling or script.
 String? voiceKnownShop(String name) =>
     _table[voiceKey(name)]?[VoiceUnitKind.shop] as String?;
+
+/// The category of a thing by its everyday word, "biryani" or "zoo".
+String? voiceKnownThing(String word) =>
+    _table[voiceKey(word)]?[VoiceUnitKind.thing] as String?;
 
 /// The cues in [t]: where each starts and which ideas it carries, longest
 /// phrase first for each idea.
