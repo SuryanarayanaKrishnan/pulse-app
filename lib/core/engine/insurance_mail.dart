@@ -1981,6 +1981,15 @@ _Insurer? _insurerInText(String text, {bool skipTpa = false}) {
   return best;
 }
 
+/// Nothing but a table's column headings ("Plan  Premium", "Product |
+/// Sum Insured | Price").
+final _columnHeadingRe = RegExp(
+  r'^(?:[\s|:\-/]*(?:plans?|premiums?|products?|cover(?:age)?|sum (?:insured|assured)|price|amount|idv|'
+  r'policy|type|name|details|benefits?|features?|ratings?|claim(?:s)? (?:ratio|settlement)|annual|total|'
+  r'network|hospitals?|garages?|deductible|excess|co-?pay|tenure|term|add-?ons?|quote|rs\.?|inr|aed|\(.{1,8}\)))+[\s|:\-/]*$',
+  caseSensitive: false,
+);
+
 final _insurerLabelRe = RegExp(
   r'^[\-•*►▪·]*\s*(?:insurer|insurance company|insurer name|underwritten by|insured with|issued by)\s*(?::-|[:\-=])?\s*(.*)$',
   caseSensitive: false,
@@ -2260,6 +2269,9 @@ String _insurerOf(String from, String subject, List<String> lines) {
     if (v.isEmpty && i + 1 < lines.length) v = lines[i + 1];
     final known = _insurerInText(v);
     if (known != null) return known.name;
+    // "Insurer  Plan  Premium" (#740): a comparison table's heading row
+    // names its columns, not an insurer.
+    if (_columnHeadingRe.hasMatch(v)) continue;
     if (v.isNotEmpty && v.length <= 60) return _tidyName(v);
   }
   final biller = _billerInsurer(lines);
@@ -2325,6 +2337,8 @@ final _policyRefRe = RegExp(
   // - 4972/782561/01/3878".
   // "Policy/Proposal No: 25491124" on a payment gateway's receipt (#696).
   r'(?<![a-z])(?<!master )(?<!group )(?:policy(?:\s*/\s*(?:contract|certificate|proposal))?|pol\.|pol(?![a-z])|plan(?=\s*(?:no\b|no\.|number|num\.|#))|certificate(?: of insurance)?|cert\.|membership|member|e-?card|contract)\s*'
+          // "your policy bearing number DJM-EB-074791" (#740).
+          r'(?:(?:bearing|with|having)\s+(?:the\s+)?(?=no\b|no\.|number|num\.|#))?'
           r'(?:no\.?|number|num\.?|#|id|ref(?:erence)?(?:\s*(?:no\.?|number))?)?\s*'
           // "Consumer No. (Policy No.): 76521645" on a bank's BillPay receipt.
           r'(?:\)\s*)?'
@@ -2611,7 +2625,7 @@ final _issuedStrongRe = RegExp(
   r'(has|have) been (successfully )?renewed|successfully renewed|renewal (confirmation|confirmed|successful)|'
   r'policy is (now )?active|\bpolicy (issued|generated|renewed)\b|(is|are) now active|'
   r'cover (is|has) (now )?(active|started|begun)|welcome (to|aboard)|thank you for (buying|purchasing|renewing)|'
-  r'new policy (details|is ready|document)|your new policy\b|policy issuance|issued (your|the) policy|'
+  r'new policy (details|is ready|document)|your new policy\b|(?<!(instant|quick|fast|easy|paperless|hassle[- ]free|digital|same[- ]day|immediate) )policy issuance|issued (your|the) policy|'
   // "Your renewal is complete. Please find the renewed policy document
   // attached", "Certificate of insurance attached".
   r'renewal (is|has been) (complete|completed|done|processed)|renewed policy (document|schedule|certificate)|'
@@ -3015,8 +3029,17 @@ PolicyEndReason? _endReasonOf(String t) {
   // A policy that matured ran its term: neither lapsed, cancelled nor
   // surrendered, and the reasons know no other word (#696). Empty over
   // wrong.
+  // "The policy terminates on payment of the maturity benefit" (#740):
+  // the end that maturity brings.
   if (_maturedRe.hasMatch(t) &&
-      !RegExp(r'\blaps|cancel+(ed|ation)|terminat').hasMatch(t)) {
+      !RegExp(r'\blaps|cancel+(ed|ation)|terminat').hasMatch(
+        t.replaceAll(
+          RegExp(
+            r'\bterminat\w*\s+(up)?on\s+(the\s+)?(payment|settlement|disbursal|disbursement)\s+of\s+(the\s+)?maturity',
+          ),
+          '',
+        ),
+      )) {
     return null;
   }
   // A policy that lapsed and was then terminated ended by lapse: the
@@ -3240,9 +3263,15 @@ InsuranceMailKind? _kindOf(
   bool receiptFirst = false,
   bool? statement,
 }) {
+  // A maturity claim paid is the policy's end, not a claim on it (#740):
+  // "Maturity claim paid" over "Your policy has matured".
+  final tc = _maturedRe.hasMatch(t)
+      ? t.replaceAll(RegExp(r'\bmaturity (benefit )?claims?\b'), 'maturity')
+      : t;
   final claimish =
-      (_claimWordRe.hasMatch(t) && (hasClaimRef || _claimCueRe.hasMatch(t))) ||
-      _preauthNews(t);
+      (_claimWordRe.hasMatch(tc) &&
+          (hasClaimRef || _claimCueRe.hasMatch(tc))) ||
+      _preauthNews(tc);
   // "was not received within the grace period. The policy has lapsed":
   // a grace period that ran out offers no way back (#688).
   final ended =
@@ -3253,7 +3282,7 @@ InsuranceMailKind? _kindOf(
   // A premium receipt that only mentions a claim in passing stays a
   // receipt: its subject or its first news is the payment.
   if (claimish &&
-      (_claimCueRe.hasMatch(t) || _preauthNews(t)) &&
+      (_claimCueRe.hasMatch(tc) || _preauthNews(tc)) &&
       !(receiptFirst && paidEvidence == 2)) {
     return InsuranceMailKind.claimUpdate;
   }
@@ -3901,7 +3930,7 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   // In prose: "Pay AED 465 before then", "Renew it for Dhs 272".
   if (RegExp(
     // "renew for another year at INR 9,067.00" (#696).
-    r'\b(please |kindly )?pay\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)?( (now|today|online|instantly))?( for (another|one more|a further|the next|one|a) (year|term|period|12 months))? (for|at)\s*$|'
+    r'\b(please |kindly )?pay\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)?( (now|today|online|instantly))?( for (another|one more|a further|the next|one|a) (year|term|period|12 months))? (for|at)( just| only)?\s*$|'
     r'(debited|deducted|charged|collected)( for)?\s*$|'
     // "We will charge Rs. 29,076.78 to your card ending 3192" (#696).
     r'\b(we |it )?will (auto[- ]?)?(charge|debit|deduct|collect)\s*$',
@@ -4538,7 +4567,10 @@ final _kindWords = <PolicyKind, RegExp>{
   PolicyKind.motor: RegExp(
     r'\bmotor\b|vehicle|car insurance|private car|\bcar\b|comprehensive (motor|cover|car)|third[- ]party|two[- ]wheeler|\bbike\b|'
     r'(vehicle|car|motor) (registration|reg\.?)|reg(istration)?\.? (no|number)\.?\s*[:\-]?\s*[a-z]{1,3}[ \-]?\d|'
-    r'plate (no|number)|chassis|\bidv\b|no claim (bonus|discount)|\bncb\b|own damage|سيارة|مركبة',
+    r'plate (no|number)|chassis|\bidv\b|no claim (bonus|discount)|\bncb\b|own damage|سيارة|مركبة|'
+    // "the driver did not hold a valid licence at the time of the
+    // accident" (#740): a claim refused over a driving licence.
+    r'\bdriv(er|ing)\b[^.\n]{0,50}\blicen[cs]e|\blicen[cs]ed driver',
   ),
   PolicyKind.health: RegExp(
     // "a declaration of good health" in a life policy's revival letter is
@@ -4558,7 +4590,11 @@ final _kindWords = <PolicyKind, RegExp>{
   PolicyKind.lifeSavings: RegExp(
     r'endowment|\bulip\b|unit[- ]linked|money ?back|savings plan|fund value|maturity|(?<!claim )(?<!cumulative )(?<!announcing )bonus|'
     r'(?<!saral )\bjeevan|guaranteed (income|savings|returns|benefit)|pension|annuity|investment plan|surrender value|'
-    r'whole life|child plan|wealth plan',
+    r'whole life|child plan|wealth plan|'
+    // Offshore savings plans (#740): "Plan: Wealth Builder Plus", "99% to
+    // your chosen funds".
+    r'\bwealth (builder|accumulat\w*|creat\w*|maximi[sz]\w*|insight|advantage|gain|invest\w*|preserv\w*)|'
+    r'\b(regular|lifetime|flexible) savings\b|\ballocat\w* to (your )?(chosen |selected )?funds\b|\b(chosen|selected|underlying) funds\b',
   ),
   PolicyKind.home: RegExp(
     r'home (insurance|contents|cover|shield|policy|protect|renewal|plan|premium)|household|contents|\bbuilding\b|'
