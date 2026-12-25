@@ -68,6 +68,7 @@ List<AnalyticsEvent> everyEvent() => [
   AnalyticsEvent.permissionDenied('sms_receive'),
   AnalyticsEvent.splitExpenseAdded,
   AnalyticsEvent.voiceHeardBy('own'),
+  AnalyticsEvent.voiceHeardBy('own_hindi'),
   AnalyticsEvent.voiceHeardBy('backup'),
   AnalyticsEvent.voiceHeardBy('backup_after_load_failed'),
   AnalyticsEvent.splitGroupCreated(members: 'few'),
