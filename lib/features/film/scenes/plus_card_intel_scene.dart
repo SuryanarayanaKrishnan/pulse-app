@@ -17,7 +17,7 @@ class PlusCardIntelScene extends StatelessWidget {
   final bool settled;
 
   static const description =
-      'A card combo marked Plus: pay with one example card, then top it up '
+      'A card combo marked Pro: pay with one example card, then top it up '
       'from another. A note says the offer runs until the end of March, and '
       'a line says it was verified this week from two sources.';
 
@@ -100,7 +100,7 @@ class PlusCardIntelScene extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: Space.sm),
-                    const PlusScenePill('Plus'),
+                    const PlusScenePill('Pro'),
                   ],
                 ),
                 const SizedBox(height: Space.xs),

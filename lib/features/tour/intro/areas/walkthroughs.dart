@@ -91,7 +91,7 @@ const walkthroughIntros = <Intro>[
     id: 'walkthrough_plus',
     surface: IntroSurface.walkthrough,
     screen: '/plus',
-    label: 'Pulse Plus walkthrough',
+    label: 'Pulse Pro walkthrough',
     contextOnly: true,
     maxReintros: 0,
   ),

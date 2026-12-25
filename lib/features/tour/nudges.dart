@@ -296,7 +296,7 @@ class _NudgeCardState extends ConsumerState<NudgeCard> {
       NudgeKind.queue => null,
     };
     // Said before it is tapped: nobody is sold a feature they cannot open.
-    final plusNote = needsPlus ? 'Part of Pulse Plus' : null;
+    final plusNote = needsPlus ? 'Part of Pulse Pro' : null;
     final label = kindLabel ?? plusNote;
     final body = kindLabel != null && plusNote != null
         ? '${n.body} $plusNote.'

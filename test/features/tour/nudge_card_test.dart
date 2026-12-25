@@ -178,11 +178,11 @@ void main() {
   });
 
   group('the Ask card', () {
-    testWidgets('says it is part of Pulse Plus and opens Plus for a free '
+    testWidgets('says it is part of Pulse Pro and opens Plus for a free '
         'person', (tester) async {
       final h = await _pump(tester, _store(beforeAsk: true));
       expect(find.byKey(const Key('nudge_ask_pulse')), findsOneWidget);
-      expect(find.text('Part of Pulse Plus'), findsOneWidget);
+      expect(find.text('Part of Pulse Pro'), findsOneWidget);
       await tester.tap(find.byKey(const Key('nudge_open')));
       await h.settleIn();
       expect(find.text('screen ${Routes.plus}'), findsOneWidget);
@@ -191,7 +191,7 @@ void main() {
     testWidgets('with Plus: no note, opens Ask', (tester) async {
       final h = await _pump(tester, _store(beforeAsk: true), plus: true);
       expect(find.byKey(const Key('nudge_ask_pulse')), findsOneWidget);
-      expect(find.textContaining('Pulse Plus'), findsNothing);
+      expect(find.textContaining('Pulse Pro'), findsNothing);
       await tester.tap(find.byKey(const Key('nudge_open')));
       await h.settleIn();
       expect(find.text('screen ${Routes.ai}'), findsOneWidget);
@@ -222,7 +222,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _store(beforeAsk: true), textScale: 2, dark: dark);
-      expect(find.text('Part of Pulse Plus'), findsOneWidget);
+      expect(find.text('Part of Pulse Pro'), findsOneWidget);
       expect(tester.takeException(), isNull);
       final x = tester.getSize(find.byKey(const Key('nudge_dismiss')));
       expect(x.width, greaterThanOrEqualTo(48));
@@ -240,7 +240,7 @@ void main() {
       matchesSemantics(
         isButton: true,
         label:
-            'Part of Pulse Plus\nAsk Pulse\n'
+            'Part of Pulse Pro\nAsk Pulse\n'
             'Tap Ask Pulse on Home, or the arrow on the button at the bottom '
             'right, and ask in your own words.',
       ),

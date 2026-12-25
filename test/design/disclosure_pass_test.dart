@@ -174,7 +174,7 @@ void main() {
         await _open(tester, const Key('settings_tour_disclosure'));
         expect(find.byKey(const Key('what_pulse_can_do')), findsNothing);
         expect(find.text('Watch the intro'), findsOneWidget);
-        expect(find.text('What Plus adds'), findsOneWidget);
+        expect(find.text('What Pro adds'), findsOneWidget);
         // /tour plays the intro film now: one row for both.
         expect(find.text('Replay the tour'), findsNothing);
         expect(find.byKey(const Key('settings_tips')), findsOneWidget);
