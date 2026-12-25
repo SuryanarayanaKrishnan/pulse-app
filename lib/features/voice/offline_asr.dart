@@ -6,11 +6,14 @@ import 'dart:isolate';
 import 'package:ffi/ffi.dart' show StringUtf8Pointer, Utf8, malloc;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../../core/engine/voice_entry.dart' show voiceSecondPassHints;
+import 'voice_language_model.dart';
 
 /// Pulse's own speech model: a small English recogniser (Zipformer trained
 /// on GigaSpeech, int8, about 73 MB) that runs on the phone with no network
@@ -164,6 +167,223 @@ class OfflineAsrEngine {
     ]);
     return [for (final t in texts! as List) '$t'.trim()];
   }
+
+  // ---- the optional Hindi and Hinglish model ---------------------------------
+
+  String? _languageDir;
+  Future<bool>? _languageLoading;
+  int _languageGeneration = 0;
+  Timer? _languageIdle;
+  _MemoryWatch? _watch;
+
+  /// True while the downloaded model is in memory.
+  bool get languageLoaded => _languageLoaded;
+  bool _languageLoaded = false;
+
+  /// Loads the downloaded model from [dir]; false when it cannot be used,
+  /// and the bundled one carries on. Never throws. The worker stays free for
+  /// the bundled model while it loads (a few seconds).
+  Future<bool> prepareLanguage(String dir) {
+    _languageIdle?.cancel();
+    final loading = _languageLoading;
+    if (loading != null && _languageDir == dir) return loading;
+    _languageDir = dir;
+    final mine = ++_languageGeneration;
+    return _languageLoading = () async {
+      final guard = VoiceLanguageGuard(dir);
+      if (guard.gaveUp) return false;
+      guard.starting();
+      try {
+        _watch ??= _MemoryWatch.start(freeLanguage);
+        final ok = await _ask(['lang.load', dir, libDir]) == true;
+        if (mine != _languageGeneration) return false;
+        return _languageLoaded = ok;
+      } on Object catch (e) {
+        debugPrint('Hindi voice not loaded: $e');
+        // Not tried again until it has been let go of (the sheet closed).
+        return false;
+      } finally {
+        guard.survived();
+      }
+    }();
+  }
+
+  /// Starts a new sentence.
+  Future<void> startLanguage() => _ask(['lang.start']).then<void>((_) {});
+
+  /// The next piece of sound; gives all the words so far.
+  Future<String> feedLanguage(Float32List samples) async =>
+      '${await _ask([
+            'lang.feed',
+            TransferableTypedData.fromList([samples]),
+            false,
+          ])}'
+          .trim();
+
+  /// The last piece of sound; gives the whole sentence.
+  Future<String> finishLanguage(Float32List samples) async =>
+      '${await _ask([
+            'lang.feed',
+            TransferableTypedData.fromList([samples]),
+            true,
+          ])}'
+          .trim();
+
+  /// Gives its 1 GB back if nobody listens again within [after].
+  void restLanguage([Duration after = const Duration(seconds: 90)]) {
+    if (_languageLoading == null) return;
+    _languageIdle?.cancel();
+    _languageIdle = Timer(after, freeLanguage);
+  }
+
+  /// Gives its memory back now. A sentence being heard goes on with the
+  /// bundled model.
+  Future<void> freeLanguage() async {
+    _languageIdle?.cancel();
+    if (_languageLoading == null) return;
+    _languageGeneration++;
+    _languageLoading = null;
+    _languageLoaded = false;
+    _languageDir = null;
+    _watch?.stop();
+    _watch = null;
+    try {
+      await _ask(['lang.free']);
+    } on Object catch (e) {
+      debugPrint('Hindi voice not freed: $e');
+    }
+  }
+}
+
+/// Frees the big model when the phone runs short of memory or Pulse goes to
+/// the background, where a gigabyte would get it closed.
+class _MemoryWatch with WidgetsBindingObserver {
+  _MemoryWatch._(this._free);
+  final Future<void> Function() _free;
+
+  static _MemoryWatch? start(Future<void> Function() free) {
+    try {
+      final w = _MemoryWatch._(free);
+      WidgetsBinding.instance.addObserver(w);
+      return w;
+    } on Object {
+      return null; // No app around the engine (a plain test).
+    }
+  }
+
+  void stop() => WidgetsBinding.instance.removeObserver(this);
+
+  @override
+  void didHaveMemoryPressure() => unawaited(_free());
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) unawaited(_free());
+  }
+}
+
+sherpa.OnlineRecognizerConfig _languageConfig(String dir) =>
+    sherpa.OnlineRecognizerConfig(
+      model: sherpa.OnlineModelConfig(
+        transducer: sherpa.OnlineTransducerModelConfig(
+          encoder: '$dir/$voiceLanguageEncoder',
+          decoder: '$dir/$voiceLanguageDecoder',
+          joiner: '$dir/$voiceLanguageJoiner',
+        ),
+        tokens: '$dir/$voiceLanguageTokens',
+        numThreads: 2,
+        debug: false,
+      ),
+      enableEndpoint: false,
+    );
+
+/// The downloaded model inside the worker. It loads in a short-lived isolate
+/// of its own and hands its address over, so the worker keeps reading with
+/// the bundled model meanwhile.
+class _LanguageWorker {
+  sherpa.OnlineRecognizer? _rec;
+  sherpa.OnlineStream? _stream;
+  int _generation = 0;
+
+  Future<bool> load(String dir, String? lib) async {
+    free();
+    final mine = _generation;
+    final address = await Isolate.run(() {
+      sherpa.initBindings(lib);
+      return sherpa.OnlineRecognizer(_languageConfig(dir)).ptr.address;
+    });
+    final rec = sherpa.OnlineRecognizer.fromPtr(
+      ptr: Pointer.fromAddress(address),
+      config: _languageConfig(dir),
+    );
+    if (mine != _generation) {
+      rec.free(); // Let go of while it was loading.
+      return false;
+    }
+    _rec = rec;
+    return true;
+  }
+
+  /// No language is set on the stream: the model hears which one it is.
+  void start() {
+    _stream?.free();
+    _stream = null;
+    _stream = _rec!.createStream();
+  }
+
+  String feed(Float32List samples, {required bool last}) {
+    final rec = _rec, stream = _stream;
+    if (rec == null || stream == null) throw StateError('not started');
+    if (samples.isNotEmpty) {
+      stream.acceptWaveform(samples: samples, sampleRate: 16000);
+    }
+    if (last) {
+      // It reads 1.1 s at a time: silence pushes the last words through.
+      stream.acceptWaveform(samples: Float32List(24000), sampleRate: 16000);
+      stream.inputFinished();
+    }
+    while (rec.isReady(stream)) {
+      rec.decode(stream);
+    }
+    final text = rec.getResult(stream).text;
+    if (last) {
+      stream.free();
+      _stream = null;
+    }
+    return text;
+  }
+
+  void free() {
+    _generation++;
+    _stream?.free();
+    _stream = null;
+    if (_rec == null) return;
+    _rec!.free();
+    _rec = null;
+    _giveBackMemory();
+  }
+}
+
+/// The C library keeps freed memory for itself; after letting go of a
+/// gigabyte, ask it to hand that to the phone. Best effort.
+void _giveBackMemory() {
+  try {
+    final c = DynamicLibrary.process();
+    if (Platform.isAndroid) {
+      c.lookupFunction<Int Function(Int, Int), int Function(int, int)>(
+        'mallopt',
+      )(-101, 0); // M_PURGE, Android 9 and newer; older ones ignore it.
+    } else if (Platform.isIOS || Platform.isMacOS) {
+      c.lookupFunction<
+        Size Function(Pointer<Void>, Size),
+        int Function(Pointer<Void>, int)
+      >('malloc_zone_pressure_relief')(nullptr, 0);
+    } else if (Platform.isLinux) {
+      c.lookupFunction<Int Function(Size), int Function(int)>('malloc_trim')(0);
+    }
+  } on Object catch (e) {
+    debugPrint('Memory not handed back: $e');
+  }
 }
 
 /// `SherpaOnnxCreateOfflineStreamWithHotwords`: a stream with its own
@@ -211,6 +431,14 @@ void _workerMain(SendPort ready) {
   String? loadedDir;
   var hotFirst = '', hotSecond = '';
   var bound = false;
+  final language = _LanguageWorker();
+  void bind(String? lib) {
+    if (bound) return;
+    sherpa.initBindings(lib);
+    streams = _Streams(lib);
+    bound = true;
+  }
+
   inbox.listen((raw) {
     final m = raw as List;
     final reply = m[0] as SendPort;
@@ -220,11 +448,7 @@ void _workerMain(SendPort ready) {
           final dir = m[2] as String;
           final hot = m[3] as String;
           final lib = m[4] as String?;
-          if (!bound) {
-            sherpa.initBindings(lib);
-            streams = _Streams(lib);
-            bound = true;
-          }
+          bind(lib);
           // Hints change per listen; the model loads once per folder.
           final words = hot.isEmpty ? <String>[] : hot.split('\n');
           hotFirst = words.join('/');
@@ -282,6 +506,29 @@ void _workerMain(SendPort ready) {
             stream.free();
           }
           reply.send(out);
+        case 'lang.load':
+          bind(m[3] as String?);
+          unawaited(
+            language
+                .load(m[2] as String, m[3] as String?)
+                .then<void>(
+                  reply.send,
+                  onError: (Object e) => reply.send(['error', '$e']),
+                ),
+          );
+        case 'lang.start':
+          language.start();
+          reply.send(true);
+        case 'lang.feed':
+          reply.send(
+            language.feed(
+              (m[2] as TransferableTypedData).materialize().asFloat32List(),
+              last: m[3] as bool,
+            ),
+          );
+        case 'lang.free':
+          language.free();
+          reply.send(true);
       }
     } on Object catch (e) {
       reply.send(['error', '$e']);
