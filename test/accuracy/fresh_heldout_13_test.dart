@@ -41,7 +41,15 @@
 //
 // Label rules are in the generator's docstring (batch 12's decisions).
 //
-// LABEL_FIXES: none yet.
+// Miss audit after the first run (fa851be): every miss was checked
+// against its own mail or statement text; no label was unsupported, so
+// LABEL_FIXES is empty. Judgement calls kept as labelled: "scooter
+// insurance" is motor cover; "Home Takaful" is home cover; an ISSUER
+// 8.95% 2030 SR-3 bond name prints its maturity year; a pipe export's
+// ISO maturity column is a printed maturity date. One generator flaw
+// kept as is (no mail text changed after measurement): ins13_094 has a
+// health-only insurer registering a "home insurance claim"; its policy
+// kind label follows the mail's words.
 
 import 'dart:convert';
 import 'dart:io';

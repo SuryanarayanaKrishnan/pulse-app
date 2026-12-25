@@ -58,6 +58,7 @@ Label rules (same field meanings as batch 12):
 
 LABEL_FIXES (labels found wrong after the first run, each checked against
 its own mail text, never changed to match a reader) are applied at the end.
+The first-run miss audit found none.
 """
 
 import datetime as dt
