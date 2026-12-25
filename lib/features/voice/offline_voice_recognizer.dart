@@ -228,11 +228,8 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
       _onProblem?.call(VoiceProblem.failed);
       return;
     }
-    debugPrint(
-      'Voice: own model, ${(_length / 16000).toStringAsFixed(1)} s of audio, '
-      'sound=$_anySound, heard "$text"'
-      '${others.isEmpty ? '' : ', also read ${others.map((o) => '"$o"').join(', ')}'}',
-    );
+    // Only the shape of the result is logged, never the words themselves.
+    debugPrint(voiceReadSummary(_length / 16000, _anySound, text, others));
     if (text.isEmpty && others.isEmpty) {
       _onProblem?.call(VoiceProblem.silence);
     } else if (text.isEmpty) {
@@ -270,3 +267,16 @@ class OfflineVoiceRecognizer implements VoiceRecognizer {
     _usingFallback = false;
   }
 }
+
+/// One log line about a finished read: how long, whether there was sound,
+/// and how many readings came back. Never the words that were said.
+@visibleForTesting
+String voiceReadSummary(
+  double seconds,
+  bool anySound,
+  String text,
+  List<String> others,
+) =>
+    'Voice: own model, ${seconds.toStringAsFixed(1)} s of audio, '
+    'sound=$anySound, ${text.isEmpty ? 'no main reading' : 'main reading'}, '
+    '${others.length} other reading${others.length == 1 ? '' : 's'}';
