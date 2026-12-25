@@ -1751,8 +1751,12 @@ class _Reader {
     }
     if (!answer) {
       for (final x in _spans(VoiceSpanKind.person, us)) {
-        final w = units.sublist(x.at, x.end);
-        if (x.p >= (shared ? .4 : .6) &&
+        final w = [
+          for (final u in units.sublist(x.at, x.end))
+            if (!_titles.contains(u.text)) u,
+        ];
+        if (w.isNotEmpty &&
+            x.p >= (shared ? .4 : .6) &&
             w.length < 3 &&
             w.every(
               (u) =>
@@ -1902,7 +1906,7 @@ class _Reader {
     for (var i = 1; i < us.length; i++) {
       if (us[i].text != k || !_titles.contains(us[i - 1].text)) continue;
       final t = us[i - 1].text == 'doctor' ? 'dr' : us[i - 1].text;
-      return '${voiceTitle(t)} $n';
+      return '${t[0].toUpperCase()}${t.substring(1)} $n';
     }
     // "Sharma ji".
     for (var i = 0; i + 1 < us.length; i++) {
