@@ -113,7 +113,27 @@ List<String> voiceTokens(String text) {
       joined.add(w);
     }
   }
+  _englishNumbers(joined);
   return joined;
+}
+
+/// "ट्वेंटी फाइव" is "twenty five": some recognisers write English in Hindi
+/// letters. "टू" and "फॉर" are "to" and "for" unless a number is beside them.
+void _englishNumbers(List<String> t) {
+  for (var i = 0; i < t.length; i++) {
+    if (t[i].codeUnitAt(0) < 0x900) continue;
+    final e = vxHiEn[t[i]];
+    if (e == null) continue;
+    if (t[i] == 'टू' || t[i] == 'फॉर') {
+      final next = i + 1 < t.length ? vxHiEn[t[i + 1]] : null;
+      final number =
+          i > 0 && vxEn.containsKey(t[i - 1]) ||
+          next != null && (t[i + 1] != 'टू' && t[i + 1] != 'फॉर');
+      t[i] = number ? e : (t[i] == 'टू' ? 'to' : 'for');
+    } else {
+      t[i] = e;
+    }
+  }
 }
 
 String voiceKey(String s) => voiceTokens(s).join(' ');
@@ -123,7 +143,7 @@ String voiceKey(String s) => voiceTokens(s).join(' ');
 Map<String, double> _numMap(Map<String, num> m) => {
   for (final e in m.entries) voiceKey(e.key): e.value.toDouble(),
 };
-final _en = _numMap(vxEn), _hi = _numMap(vxHi), _hiEn = _numMap(vxHiEn);
+final _en = _numMap(vxEn), _hi = _numMap(vxHi);
 final _ar = _numMap(vxAr), _arH = _numMap(vxArHundreds);
 final _arT = _numMap(vxArThousands), _arF = _numMap(vxArParts);
 final _mul = _numMap(vxTimes), _hiF = _numMap(vxHiParts);
@@ -135,7 +155,8 @@ final _weak =
     'do ek so saat sat che bis tin char das dus teen tera bara sola asi sath '
             'saath tees bees bais एक दो aadh panj chhe nau cheh छे chappan '
             'pone ded ست عشر واحد ربع نص نصف سته a an bawan sattar bavan choda '
-            'chauda bas to for won aat unnis satra'
+            'chauda bas to for won aat unnis satra satt dass واحده وحده ثمن تمن '
+            'ثلث ميت'
         .split(' ')
         .map(voiceKey)
         .toSet();
@@ -163,8 +184,6 @@ _Num? _numWord(String t) {
   if (_digits(t)) return n('d', double.parse(t));
   final e = _en[t];
   if (e != null) return n('v', e);
-  final he = _hiEn[t];
-  if (he != null) return n(he == 100 ? 'm' : 'v', he);
   final h = _hi[t] ?? _looseHindi(t);
   if (h != null) return n('v', h);
   final m = _mul[t];
@@ -189,7 +208,9 @@ _Num? _numWord(String t) {
   final ah = _arH[w];
   if (ah != null) return n('h', ah, and);
   final at = _arT[w];
-  if (at != null) return n(at == 1000 ? 'm' : 'h', at, and);
+  if (at != null) {
+    return n(at == 1000 || at == 1000000 ? 'm' : 'h', at, and);
+  }
   final af = _arF[w];
   if (af != null) return n('r', af, and);
   return null;
@@ -285,7 +306,8 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
             (w != null && 'mhfv'.contains(w.k) && !_weak.contains(nx)));
     if (!ok) return null;
   }
-  if (first.k == 'm' && !const {100, 1000, 100000}.contains(first.v.round())) {
+  if (first.k == 'm' &&
+      !const {100, 1000, 100000, 1000000}.contains(first.v.round())) {
     return null;
   }
   if (first.k == 'm' && const {'k', 'grand'}.contains(t[i])) return null;
@@ -406,6 +428,9 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
       case 'h':
         if (cur == null) {
           cur = v;
+        } else if (v == 100 && !x.and && cur >= 3 && cur < 10) {
+          // "خمس ميه", in two words.
+          cur *= 100;
         } else if (x.and || cur == 0) {
           cur += v;
         } else {
@@ -435,7 +460,8 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
         lastAdd = 1;
       case 'r':
         if (x.and && cur != null) {
-          cur += v;
+          // "ثلاثة آلاف ونص" is 3500.
+          cur += total > 0 && cur == 0 ? v * 1000 : v;
           j++;
           simple = false;
         }

@@ -1094,3 +1094,760 @@ SP <سالم> وياي في هذي
 E:dining غدا لي ول<عمر> بثمانين، قسمها بالنص
 C لا هذي من [كارفور] مب من [لولو]
 A:recent شو كان مبلغ أمس الخمسين
+# Round 5: who gave whom, takings, talk to others, fixing by pronoun, vague asks, names in goals and subscriptions.
+@hinglish
+SO <Bilal> ke dedh sau maine lauta diye
+SO <Meena> ko uske teen sau lauta diye maine
+SO <Rohit> se jo paanch sau liye the, wapas kar diye
+SO <Imran> ne pichle hafte do hazaar udhaar diye the, aaj chuka diye
+SO <Ali> ne {movie} ke paise bhare the, usko pachpan lauta diye
+SO <Sara> ne mera {khana} diya tha, uske chalees de diye wapas
+SO party ke liye <Neha> ne 300 diye the, maine wapas kar diye
+SO <Farhan> ka udhaar utaar diya, chhe sau
+SO <Omar> ka hisaab chukta kiya, 90 diye
+SO <Priya> ko uske paise lauta diye
+SO <Deepak> ko paise wapas kar diye
+SO <Rahul> ka karz chuka diya aaj
+SO <Zain> ko uski rakam lauta di, 450 dirham
+SO usko uske paise lauta diye
+SO unko teen sau lauta diye
+SO unhe paise wapas de diye
+SO usko sau rupaye diye maine
+SO isko pachaas de diye
+SO dost ko do sau lauta diye
+SO bhai ko paanch sau wapas kiye
+SO behen ka udhaar chuka diya, ek hazaar
+SO yaar ko uske bees de diye
+SO <Sunita> didi ko chaar sau lautaane the, lauta diye
+SO <KP> nu ohde sau mod ditte
+SO <Ali> nu paise wapas kar ditte, do sau
+SO main <Omar> ka ek sau bees de aaya
+SO <Fatima> ke {ticket} wale paise de diye, 65
+SO <Asad> ka jo baaki tha woh de diya, assi dirham
+SO flatmate ko uska hissa bhej diya, do sau das
+SI <Rahul> ne mere paise lauta diye
+SI <Bilal> ne mere dedh sau lauta diye
+SI <Sara> ne udhaar chuka diya, teen sau
+SI <Meena> ne wapas kiye pachattar dirham
+SI <Imran> ne do hazaar rupaye lautaye
+SI <Rohit> se apne paanch sau wapas mil gaye
+SI <Ali> ko jo diye the woh aa gaye, sau dirham
+SI <Neha> ne apna hissa de diya, chalees
+SI <Omar> ne {dinner} ka aadha bhej diya, 85
+SI <Deepak> ne {cab} ke apne bees de diye
+SI bhai ne mere do hazaar lauta diye
+SI bhai sahab ne paanch sau lautaye
+SI bhabhi ne udhaar wapas kiya, hazaar rupaye
+SI chacha ji ne teen hazaar wapas de diye
+SI padosi ne mere dhai sau lauta diye
+SI dost ne paise wapas kar diye, sau
+SI usne mere paanch sau wapas kar diye
+SI unhone do sau lauta diye
+SI usne paise lauta diye
+SI <KP> ne mere sau mod ditte
+SI <Ali> ton do sau mil gaye wapas
+SI <Farhan> ka udhaar aaya wapas, saat sau
+SI <Zain> ne aakhir mera karza utaar diya, baarah sau
+SI <Fatima> ne {grocery} ke apne hisse ke pachpan diye
+I shauhar ne ghar ke kharche ke liye teen hazaar diye
+I husband ne mahine ka kharcha diya, 2500 dirham
+I miyan ne ghar chalane ke liye do hazaar pakdaye
+I pati ne paanch hazaar rupaye diye is mahine ke
+I papa ne kharche ke liye hazaar rupaye bheje
+I abbu ne paanch sau diye jeb kharch
+I mummy ne teen sau diye mujhe
+I ammi ne eidi di, do sau
+I biwi ne paanch sau diye ghar ke liye
+I bete ne ghar kharch ke dus hazaar bheje
+I beti ne das hazaar rupaye bheje mere liye
+I nana ji ne shagun diya gyarah sau rupaye
+I dada ji se pocket money mili, do sau
+I saas ne teej ke paise diye, ek hazaar ek
+I bade bhai ne birthday par paanch sau diye
+I chachu ne eidi mein sau dirham diye
+I ghar kharch mila hai, teen hazaar paanch sau
+I pocket money aa gayi, 400
+I aaj dukaan pe barah hazaar ki bikri hui
+I dukaan ka galla aaj saat hazaar
+I aaj ki sale gyarah hazaar rupaye rahi
+I aaj galle mein nau sau aaye
+I thele pe aaj do hazaar rupaye bane
+I aaj taxi chala ke teen sau kamaye
+I aaj ke orders se 750 dirham aaye
+I parlour ki aaj ki kamai athaarah sau
+I tuition ki fees mili bachon se, chhe hazaar rupaye
+I customer ne payment kar di, chaar hazaar dirham
+I client ne invoice clear kar diya, pandrah hazaar
+I kal dukaan mein 5600 rupaye ki sale hui thi
+I aaj catering se do hazaar kama liye
+I kirayedar ne kiraya diya, baarah hazaar rupaye
+I flat ka kiraya mila, chaar hazaar
+I aaj di kamai panj sau
+I dukaan di vikri aath hazaar rupaye
+I tips mile aaj, sattar dirham
+I overtime ke char sau mile
+I kameti nikli meri, bees hazaar rupaye
+I boss ne bonus diya paanch sau
+I purani cycle bik gayi, do sau chalees dirham
+I scrap wale ne purane akhbaar ke ek sau tees rupaye diye
+I [Flipkart] se refund aa gaya, 899 rupaye
+I [Zomato] ne paise wapas kar diye, do sau das
+I bank ne byaaj diya, 340 rupaye
+I tax ka refund aaya, saat hazaar do sau rupaye
+E:- {doodh wale} ko paise de diye, do sau
+E:- akhbaar wale ko assi rupaye diye
+E:- {maid} ko mahine ke aath sau diye
+E:- kaamwali ko tankhwah de di, teen hazaar rupaye
+E:- {driver} ko advance diya, paanch sau
+E:- delivery wale ko das ki tip di
+E:- courier wale ko paise de diye
+E:- {press wale} nu pachaas de ditte
+E:- {bijli wale} ko teen sau diye theek karne ke
+E:- {plumber} nu do sau ditte
+E:- karigar ko majdoori de di, hazaar rupaye
+E:- helper ko saat sau pagaar de di
+E:- staff ki salary baant di, chaubees hazaar rupaye
+E:- dukaan ke liye maal uthaya, aath hazaar rupaye ka
+E:- dukaan ka stock bhara, bayalis sau
+E:- packing ka samaan liya dukaan ke liye, 230 dirham
+E:- pandit ji ko dakshina, paanch sau ek
+E:- masjid mein chanda diya, sau dirham
+E:- gurudware mein matha teka, panj sau rupaye chadhaye
+E:- zakat nikaali, do hazaar dirham
+E:- gaon paise bheje, pandrah hazaar rupaye
+E:- ammi ko paise bheje, aath sau dirham
+E:- ghar bheja ek hazaar
+E:- [Al Ansari] se ghar do hazaar bheje
+E:transport gaadi ki {service} karwayi, teen sau nabbe
+E:transport gaadi mein naya {battery} dalwaya, 280 lage
+E:transport bike ka {puncture} banwaya, sau rupaye
+E:transport gaadi ka {tyre} phat gaya, naya liya 260 ka
+E:transport scooty ki {servicing} mein barah sau rupaye lag gaye
+E:transport {metro card} mein pachaas daale
+E:transport {parking} ke chaudah kat gaye
+E:transport [RTA] ka {challan} bhara, chaar sau
+E:transport {tel} dalwaya, ek sau dus ka
+E:dining garma garam {chai} aur {paratha}, baarah dirham
+E:dining doston ko {biryani} khilayi, do sau pachaas
+E:dining {gol gappe} khaye pachaas rupaye ke
+E:dining aaj {tiffin} ke athaarah
+E:dining [Pak Liyari] mein {nihari}, baawan dirham
+E:groceries {atta aur chawal} liya, ek sau terah
+E:groceries {gosht} laya do kilo, chhiyasi dirham
+E:groceries [Lulu] ton {sabzi} layi, chaali dirham
+E:groceries {doodh dahi} ke unnees dirham
+E:shopping bachon ke {kapde} liye, teen sau saath
+E:shopping shaadi ke liye {suit} silwaya, chhe sau
+E:shopping {mobile cover} pachees ka
+E:health {dawai} li ammi ki, ikhattar dirham
+E:health {doctor} ko dikhaya, dedh sau
+E:health {chashma} banwaya, chaar sau bees dirham
+E:education bacchi ki {tuition} ke paanch sau diye
+E:education bete ki {kitabein} layi, teen sau rupaye
+E:education {madrase ki fees} de di, sau dirham
+E:telecom [Airtel] ka {recharge} kiya, teen sau unchaas rupaye
+E:utilities {paani ka bill} bhara, chhiyanve dirham
+E:utilities {gas cylinder} aaya, gyarah sau rupaye
+E:fixed_expenses {ghar ki kisht} gayi, atthaees hazaar rupaye
+E:fixed_expenses {bed space} ka kiraya, saat sau pachaas
+E:entertainment {film} dekhi, chaalis dirham ki ticket
+E2:- {chai} do dirham, {samosa} teen dirham
+E2:- {sabzi} chaalis, {phal} tees, {doodh} das
+E2:- {auto} ke assi aur {khane} ke do sau rupaye
+E:dining <Rahul> aur maine {lunch} kiya, 96, aadha aadha
+E:dining {dinner} pe gaye <Ali> aur <Sara> ke saath, teen sau, sab barabar
+E:dining kal ka {khana} <Omar> ne bhara, 120, aadha mera
+C isko grocery mein daal do
+C isko dining mein kar do
+C ye wala health mein daal
+C ise travel mein shift karo
+C woh kal wala tha, aaj ka nahi
+C ye kal ki date mein daal do
+C isko parso ka kar do
+C isme amount galat hai, nabbe kar do
+C usko pachaas kar do
+C ye rupaye the, dirham nahi
+C dirham mein tha, rupaye mein nahi
+C isko cash mein kar do, card nahi
+C ye Lulu ka nahi, [Carrefour] ka tha
+C naam galat hai, [Nesto] likho
+C ye kharcha transport ka hai
+C pichla wala shopping mein daalo
+C are nahi, tees nahi, teraah
+C ulta ho gaya, sattar nahi satrah
+C isko saat sau kar de, ek zero zyada lag gaya
+C oho, ADCB card se tha ye
+C nahi ji, chaalis si, pachaas nahi
+D ye hata de yaar
+D woh wala nikaal do
+D isko mita de
+D abhi wala uda do
+D ye entry galat hai, hatao
+D pichla kharcha delete kar
+D do baar likh gaya, ek hata do
+D ehnu hata deo
+SP isme <Priya> ko bhi jodo
+SP <Omar> ka bhi hissa hai isme
+SP is wale ko <Sara> ke saath aadha karo
+SP hum teeno mein baant de, main <Ali> aur <KP>
+V woh kal wala kar do
+V bhai woh kar de na
+V woh cheez kar do yaar
+V jo bola tha woh kar do
+V woh wala kaam kar de
+V <Omar> wala kar do
+V <Sara> ka woh dekh lena
+V wahi karna jo pichli baar kiya tha
+V kar de yaar
+V likh de woh wala
+V pichli baar jaisa kar do
+V isko kar do
+V usko dekh lo zara
+V haan wahi daal do
+V kal wali baat add karo
+X rehne do yaar baad mein
+X chhod yaar
+X rehen do ji
+X nahi nahi kuch nahi karna
+X bas kar, rehne de
+X abhi nahi, baad mein dekhenge
+X galti se daba diya, chhodo
+A:budget is mahine kitna aur kharch kar sakta hoon
+A:budget mere paas kitna bacha hai kharch karne ko
+A:budget kitne bache hain abhi mahine ke
+A:budget paise kitne reh gaye
+A:budget khane ke budget mein kitna baaki hai
+A:spend kal kitna udaya
+A:spend aaj kinna kharcha hoya
+A:spend is hafte taxi pe kitne gaye
+A:spend [Noon] pe ab tak kitna kharch hua
+A:spend doodh pe mahine ka kitna lagta hai
+A:owed <Ali> se kitne lene hain
+A:owed <Priya> nu kinne dene ne
+A:owed kiska kitna udhaar hai
+A:owed <Omar> ka hisaab bata
+A:bill_due card ka bill bharna hai, kitna bana
+A:bill_due bill ki aakhri tareekh kya hai
+A:bill_due Mashreq da bill kado bharna
+A:best_card petrol pe kaunsa card dun
+A:best_card khane ke liye best card konsa
+A:goals Japan trip ke liye kitna jama hua
+A:subscriptions kaun kaun si subscription chal rahi hai
+A:recent aakhri kharcha kya tha
+A:recent kal kya kya kharida tha
+A:afford kya main paanch sau ka joota le sakta hoon
+A:income is mahine kitni kamai hui dukaan se
+A:cashback cashback kitna mila ab tak
+A:net_worth kul milake kitna paisa hai mere paas
+O saare kharche dikhao
+O bill wala page kholo
+O budget khol de
+O cards dikhao mere
+O setting khol
+O goals wala dikhao
+O hisaab kitaab wala page dikhao
+CH [Spotify] subscription add karo, 25 dirham
+CH [Hotstar] ka subscription daal do, 499 rupaye mahina
+CH gym membership subscription mein add karo, 200 dirham
+CH [YouTube] premium har mahine 24 ka, subscription mein jod do
+CH goal banao, naya phone, teen hazaar
+CH bachon ki padhai ke liye goal banao, do lakh rupaye
+CH umrah ke liye bachat shuru karo, aath hazaar dirham
+CH ek goal add karo gaadi ke naam se, tees hazaar
+CH ghar ki down payment ka goal rakho, paanch lakh
+CH shopping ka budget chhe sau rakho
+CH khane ka budget kam karke aath sau kar do
+CH petrol pe mahine ka chaar sau se zyada nahi, limit laga do
+CH [Careem] ko hamesha transport mein daalna
+CH nayi category banao, pooja ka saman
+T Wio mein teen sau daal do
+T ADCB se Wio mein do hazaar bheje
+T HDFC se SBI mein das hazaar rupaye transfer kiye
+T ATM se paanch sau nikale
+T cash jama kiya bank mein, ek hazaar
+T savings mein chaar sau daale
+B card ka bill bhar diya, do hazaar
+B Mashreq ka bill chuka diya poora
+B Regalia ka bill bhara, chaudah hazaar rupaye
+B noon wale card ka bill de diya
+B credit card ka bill bhar ditta
+B ADCB card ke nau sau jama kar diye
+N chashma kahan rakh diya maine
+N meri chaabi kahan hai yaar
+N bachon ko school se le aana
+N bachhe school chale gaye kya
+N khana ban gaya kya
+N sunte ho, gate band kar dena
+N beta homework kiya ki nahi
+N do minute ruko, aa rahi hoon
+N paanch minute mein pahunch raha hoon
+N didi threading tees, waxing assi, kya karwaogi
+N madam ye wala suit do hazaar ka hai, aapke liye atharah sau
+N bhaiya thoda kam karo, itna mehnga kyun hai
+N ye kapda chaar sau meter hai, achha maal hai
+N bhaiya do kilo pyaaz aur aadha kilo adrak dena
+N aloo tees rupaye kilo, tamatar chaalis rupaye kilo
+N teen lelo sirf paanch sau mein, aaj ka offer
+N sone ka bhaav aaj sattar hazaar ke paar
+N petrol ke daam do rupaye badh gaye aaj raat se
+N dollar chaurasi rupaye par pahunch gaya
+N share bazaar teen sau ank gira
+N khabron mein aaj, sarkar ne tax do percent badhaya
+N [Kohli] out ho gaya bayasi par
+N chaar over mein tees run chahiye
+N goli din mein do baar khaane ke baad leni hai
+N ek chammach subah, ek chammach raat ko
+N bukhaar ek sau do hai, doctor ko bulao
+N flight saat baje hai, terminal ek
+N gate number bara se nikalna
+N room number teen sau paanch hai
+N mera number likho, nau aath saat
+N aapka OTP chaar paanch chhe saat hai
+N <Rahul>, tune paise diye kya use
+N tumne <Omar> ko paise diye kya
+N tere paas sau rupaye hain kya
+N kitne ka liya ye, bahut sundar hai
+N woh bol raha tha paanch hazaar lagenge
+N usne nayi gaadi li, pachaas hazaar ki
+N padosi ne do lakh ka tv liya hai
+N uski salary das hazaar hai suna hai
+N kal shaadi mein jaana hai, kya pehnu
+N aaj garmi bahut hai, chawalis degree
+N kal <Ali> ko teen sau dene hain
+N agle hafte fees bharni hai, do hazaar
+N socha tha paanch sau ka joota lun, nahi liya
+N sat sri akal ji, ki haal hai
+N roti kha lo thandi ho rahi hai
+N assignment somvaar tak dena hai na
+N exam mein bees mein se atharah aaye
+N bas aa gayi, jaldi chalo
+N kaunsa rang lun, laal ya neela
+N light chali gayi phir se
+@hi
+SO <राहुल> के दो सौ लौटा दिए मैंने
+SO <मीना> को उसके पैसे लौटा दिए
+SO <अली> का उधार चुका दिया, तीन सौ
+SO <उमर> ने पाँच सौ दिए थे, आज वापस कर दिए
+SO <सुनीता> का हिसाब चुकता किया, नब्बे दिरहम
+SO उनको दो सौ लौटा दिए
+SO उसे सौ रुपये दे दिए
+SO इनको पैसे वापस कर दिए
+SO भाई को एक हज़ार वापस किए
+SO बहन जी के पाँच सौ रुपये लौटा दिए
+SO पड़ोसी को उसके डेढ़ सौ दे दिए
+SO दोस्त का कर्ज़ उतार दिया, दो हज़ार
+SO <प्रिया> के {टिकट} वाले पैसे दे दिए, अस्सी
+SI भाई ने तीन हज़ार रुपये लौटाए
+SI चाचा जी ने पाँच हज़ार वापस किए
+SI भाभी ने उधार के दो सौ लौटा दिए
+SI बहन ने मेरे पैसे वापस कर दिए, चार सौ
+SI साले साहब ने दस हज़ार रुपये लौटा दिए
+SI पड़ोसी ने उधार चुकाया, छह सौ
+SI <दीपक> ने मेरे सत्तर दिरहम दे दिए
+SI <राहुल> से उधार वापस मिला, ढाई सौ
+SI <फ़ातिमा> ने अपना हिस्सा भेजा, पैंतालीस
+SI उसने मेरे तीन सौ वापस किए
+SI उन्होंने पैसे लौटा दिए
+SI <अली> ने आख़िरकार पैसे लौटाए, सात सौ
+SI <सारा> ने {खाने} का आधा दिया, साठ
+I पति ने घर खर्च के लिए तीन हज़ार दिए
+I पति ने महीने का खर्चा दिया, पाँच हज़ार रुपये
+I पिताजी ने दो हज़ार रुपये भेजे
+I माँ ने पाँच सौ रुपये दिए
+I बेटे ने दस हज़ार रुपये भेजे घर के लिए
+I बेटी ने घर खर्च के पाँच हज़ार दिए
+I दादा जी ने जन्मदिन पर एक हज़ार एक रुपये दिए
+I ससुर जी ने शगुन दिया, पाँच सौ
+I मामा ने राखी पर पाँच सौ रुपये दिए
+I जेब खर्च मिला, तीन सौ
+I आज दुकान पर नौ हज़ार की बिक्री हुई
+I दुकान की आज की कमाई चार हज़ार तीन सौ
+I आज गल्ले में छह हज़ार रुपये आए
+I आज का धंधा बारह सौ रुपये का रहा
+I आज ऑटो चलाकर आठ सौ रुपये कमाए
+I ग्राहक ने पैसे दिए, दो हज़ार पाँच सौ
+I किरायेदार से किराया मिला, आठ हज़ार रुपये
+I पेंशन आ गई, अठारह हज़ार रुपये
+I गेहूँ बेचा, बाईस हज़ार रुपये मिले
+I दूध बेचकर छह सौ रुपये आए
+I ब्याज मिला बैंक से, चार सौ बारह रुपये
+I [अमेज़न] से रिफंड आया, तीन सौ निन्यानवे रुपये
+I पुराना फ्रिज बेचा, तीन हज़ार रुपये में
+I बोनस मिला, डेढ़ हज़ार दिरहम
+I ट्यूशन पढ़ाने के दो हज़ार मिले
+E:- {दूधवाले} को पैसे दिए, एक हज़ार दो सौ रुपये
+E:- {कामवाली} को तनख़्वाह दी, पाँच हज़ार रुपये
+E:- {माली} को तीन सौ दिए
+E:- {धोबी} को पचपन दिरहम
+E:- पंडित जी को दक्षिणा दी, दो सौ इक्यावन रुपये
+E:- मंदिर में प्रसाद चढ़ाया, एक सौ एक रुपये
+E:- दुकान के लिए माल लिया, बारह हज़ार रुपये
+E:- मज़दूर को दिहाड़ी दी, छह सौ रुपये
+E:- गाँव पैसे भेजे, पाँच हज़ार रुपये
+E:- {चौकीदार} को पैसे दे दिए
+E:- कूरियर वाले को पैसे दिए
+E:groceries {आटा दाल चावल} नौ सौ रुपये का
+E:groceries {फल} लिए, अस्सी रुपये
+E:groceries {राशन} आया, दो हज़ार तीन सौ रुपये
+E:groceries [कारफ़ोर] से {सामान} लिया, एक सौ छब्बीस दिरहम
+E:groceries [नेस्टो] में सतासी दिरहम लगे
+E:dining {चाय नाश्ता} चालीस रुपये
+E:dining {डोसा} खाया, नब्बे रुपये
+E:dining [ज़ोमैटो] से {खाना} मंगाया, तीन सौ बीस रुपये
+E:transport {रिक्शा} वाले को चालीस रुपये दिए
+E:transport {बस का टिकट} पैंतीस रुपये
+E:transport गाड़ी में {पेट्रोल} भरवाया, एक सौ दस दिरहम
+E:transport गाड़ी का {टायर} बदलवाया, दो सौ चालीस
+E:health {चश्मा} बनवाया, बारह सौ रुपये
+E:health {खून की जाँच} कराई, छह सौ पचास रुपये
+E:health {दाँत} का इलाज, तीन हज़ार रुपये
+E:education पोती की {फीस} भरी, आठ हज़ार रुपये
+E:education {कॉपी किताब} के साढ़े चार सौ रुपये
+E:utilities {बिजली का बिल} भरा, उन्नीस सौ रुपये
+E:utilities {गैस सिलेंडर} ग्यारह सौ रुपये
+E:telecom {रिचार्ज} कराया, दो सौ उनतालीस रुपये
+E:fixed_expenses {मकान का किराया} दिया, नौ हज़ार रुपये
+E:shopping {साड़ी} ली, बारह सौ रुपये की
+E:shopping {जूते} लिए, एक सौ पैंसठ दिरहम
+E2:- {चाय} दस रुपये, {समोसा} बीस रुपये
+E2:- {टैक्सी} तीस दिरहम और {खाना} पचास दिरहम
+C इसे किराने में डालो
+C इसको खाने में डाल दो
+C इसे परसों का कर दो
+C यह वाला यात्रा में डालो
+C इसे अस्सी कर दो
+C यह रुपये में था, दिरहम में नहीं
+C नहीं नहीं, साठ नहीं, सत्तर
+C दुकान गलत है, [लुलु] लिखो
+C तारीख़ गलत है, कल की है
+C वो कार्ड से नहीं, नकद दिया था
+D यह वाला हटाओ
+D उसे निकाल दो, गलत था
+D पिछला वाला हटा दीजिए
+D अभी जो लिखा वह मिटाओ
+SP इसमें <राहुल> को भी जोड़ो
+SP इसे <प्रिया> और <अली> में बाँटो
+V वो कल वाला कर दो
+V वही कर दो जो कहा था
+V वो काम कर दो
+V इसको कर दो ज़रा
+V पिछली बार जैसा कर दो
+V <उमर> वाला कर दो
+X रहने दीजिए
+X छोड़िए, बाद में देखेंगे
+X कुछ नहीं, गलती से दब गया
+X नहीं चाहिए, बंद करो
+A:budget कितने पैसे बचे हैं
+A:budget इस महीने और कितना खर्च कर सकती हूँ
+A:spend कल कितना खर्च किया
+A:spend दवाइयों पर कितना गया इस महीने
+A:owed <अली> को कितना देना है
+A:owed <मीना> से कितने लेने हैं
+A:bill_due कार्ड का बिल कितना आया है
+A:best_card पेट्रोल के लिए कौन सा कार्ड अच्छा है
+A:recent आख़िरी खर्चा क्या था
+A:goals बचत कितनी हुई अब तक
+A:afford क्या मैं दो हज़ार का फ़ोन ले सकता हूँ
+A:income इस महीने कितनी कमाई हुई
+O सारे खर्चे दिखाओ
+O कार्ड वाला पेज खोलो
+O सेटिंग खोलिए
+O मेरा बजट दिखाइए
+CH राशन का बजट पाँच हज़ार कर दो
+CH [नेटफ्लिक्स] का सब्सक्रिप्शन जोड़ो, एक सौ निन्यानवे रुपये
+CH बेटी की शादी के लिए लक्ष्य बनाओ, पाँच लाख रुपये
+CH नया लक्ष्य, मकान की मरम्मत, दो लाख
+CH [उबर] को हमेशा यात्रा में रखो
+T बचत खाते में दो हज़ार डाले
+T एटीएम से पाँच हज़ार रुपये निकाले
+T एडीसीबी से विओ में तीन सौ भेजे
+B क्रेडिट कार्ड का बिल भर दिया, छह हज़ार रुपये
+B नून कार्ड का बिल चुका दिया
+B एचडीएफसी कार्ड का पूरा बिल जमा कर दिया
+N मेरा चश्मा कहाँ है
+N बच्चे स्कूल गए क्या
+N दवाई खाई कि नहीं
+N पानी की बोतल भर देना
+N आइए बहन जी, सूट आठ सौ से शुरू
+N यह वाला पंद्रह सौ का है, आपको बारह सौ में दे दूँगा
+N दाम एक ही है, इससे कम नहीं होगा
+N टमाटर साठ रुपये किलो हो गया
+N दो किलो आलू और एक किलो प्याज़ देना
+N आज की ताज़ा ख़बर, चाँदी पाँच सौ रुपये महँगी हुई
+N मुख्य समाचार, पेट्रोल दो रुपये सस्ता हुआ
+N सोना आज साठ हज़ार के पार
+N शेयर बाज़ार में दो सौ अंकों की गिरावट
+N भारत ने तीन विकेट पर दो सौ चालीस रन बनाए
+N यह गोली दिन में दो बार खाने के बाद
+N एक गोली सुबह और एक शाम को लेनी है
+N किताब खोलो, पेज नंबर पैंतालीस
+N ट्रेन छह बजे प्लेटफॉर्म नंबर चार पर आएगी
+N उसकी तनख्वाह चालीस हज़ार है
+N पड़ोसी ने आठ लाख की गाड़ी ली
+N कल बिजली का बिल भरना है, हज़ार रुपये
+N आपने पैसे दिए क्या
+N तुम्हारे पास सौ रुपये हैं क्या
+N नमस्ते जी, कैसे हैं आप
+N कल सुबह जल्दी उठना है
+N आपका ओटीपी है चार सात दो नौ
+N जय श्री कृष्ण, सब कुशल मंगल
+N बेटा दूध पी लो
+@ar
+SO رديت على <خالد> فلوسه
+SO رجعت <راشد> المية اللي عطاني إياها
+SO عطيت <علي> حقه، ميتين درهم
+SO سلمت <سارة> فلوسها، ثلاثمية
+SO عطيتها ميتين درهم
+SO عطيتهم خمسمية
+SO رجعت له فلوسه
+SO رديت لها خمسين
+SO دفعت له مية
+SO حولت لها أربعمية درهم
+SO اديته متين جنيه
+SO اديتها فلوسها
+SO رجعتله الميتين بتوعه
+SO سددت دين <محمد>، ألف درهم
+SO <عمر> كان دافع عني تسعين، رديتها له
+SO خلصت حساب <فاطمة>، عطيتها ستين
+SO رديت لأخوي ألفين
+SO رجعت لصاحبي مية وخمسين
+SO عطيت رفيجي فلوسه اللي عندي، سبعين
+SO وفيت دين <أحمد> أربعمية
+SO رجعت مصاري <رامي>، مية وعشرين
+SO بعتت ل<نور> المصاري اللي إلها عليّ، ثمانين
+SO دفعت ل<كريم> نص الغدا، خمسة وأربعين
+SO سديت اللي علي ل<عمر>
+SI <خالد> رد لي فلوسي
+SI <راشد> رجع المية
+SI <سارة> عطتني فلوسي، ميتين وخمسين
+SI <محمد> رجعلي تلتمية جنيه
+SI <كريم> سدد اللي عليه، خمسمية
+SI <نور> ردتلي المصاري، تسعين
+SI <علي> حول لي نصيبه من العشا، ستين
+SI أخوي رجع لي الألف
+SI رد لي فلوسي، ثلاثمية
+SI رجعولي المية درهم
+SI رجعتلي خمسين
+SI وصلني من <فاطمة> حقي، مية وعشرة
+SI <أحمد> عطاني نص الحساب، ثمانين درهم
+SI <عمر> وفاني، أربعمية
+SI خذت فلوسي من <خالد>، ميتين
+SI استلمت من <راشد> الدين، ألفين
+SI صاحبي رجعلي السلفة، سبعمية
+I ريلي عطاني مصروف البيت، ثلاثة آلاف
+I زوجي عطاني ألفين حق البيت
+I جوزي اداني مصروف الشهر، تلات تلاف جنيه
+I زوجي حولي مصروف البيت ألف وخمسمية
+I أبوي عطاني خمسمية درهم
+I بابا بعتلي ألف جنيه
+I أمي عطتني عيدية ميتين درهم
+I جدي عطاني عيدية مية درهم
+I خالي أهداني خمسمية بمناسبة التخرج
+I ولدي رسل لي ألفين حق البيت
+I مصروفي وصل، سبعمية درهم
+I مبيعات اليوم ثلاثة آلاف ومية
+I دخل المحل اليوم تسعمية درهم
+I بعنا اليوم بألفين وأربعمية
+I المحل دخل النهاردة خمس تلاف جنيه
+I طلعنا اليوم من المطعم أربعة آلاف
+I الزبون دفع لي ألف وميتين
+I العميل حول الدفعة، سبعة آلاف درهم
+I المستأجر دفع الإيجار، ستة آلاف
+I نزل المعاش اثنعش ألف
+I قبضت الراتب، تسعتاشر ألف جنيه
+I نزل البونص ثلاثة آلاف وخمسمية
+I جاني كاش باك سبعة وثلاثين درهم
+I [نون] رجعولي فلوس الطلب، مية وتسعة
+I [أمازون] ردوا المبلغ، ميتين وأربعة عشر
+I بعت تلفوني القديم بستمية
+I بعت الكنبة على دوبيزل، أربعمية وخمسين
+I أرباح الأسهم نزلت، ثمنمية درهم
+I جالي فلوس الشغل الإضافي، ألف وميتين
+I كسبت من التوصيل اليوم مية وثمانين
+I قبضت من الشغل الحر ألفين دولار
+E:dining {كرك} درهمين
+E:dining {شاي} وسندويش ب{مقصف}، سبعتعش درهم
+E:dining {فطور} مع الشباب، ثلاثة وتسعين
+E:dining {غدا} من [الطازج] ثمنية وثلاثين
+E:dining تعشينا برا، ثلاثمية وثمنتعش
+E:dining {كشري} بخمسة وأربعين جنيه
+E:dining {شاورما} بأربعتعش درهم
+E:dining {قهوتين} وكيكة، ستة وخمسين
+E:dining أكلنا {سمك} بميتين وعشرة
+E:groceries {خضرة وفواكه} بتسعة وأربعين
+E:groceries {لحمة} من [اللولو] بمية وستعش درهم
+E:groceries جبت {خبز وحليب} باثنعش درهم
+E:groceries {بقالة} الحارة، ثلاثة وعشرين
+E:groceries مقاضي البيت من [كارفور]، خمسمية وثلاثين
+E:groceries اشتريت {عيش ولبن} بتمنتاشر جنيه
+E:transport {تاكسي} للمطار تسعة وخمسين
+E:transport عبيت {بترول} بمية وخمسة وثلاثين
+E:transport فولت السيارة {بنزين} مية وسبعين
+E:transport [كريم] للدوام خمسة وعشرين
+E:transport {مخالفة} مرور، ستمية درهم
+E:transport شحنت [سالك] مية درهم
+E:transport تصليح {السيارة} كلفني ألف وثلاثمية
+E:transport غيرت {زيت} السيارة بميتين وعشرين
+E:health {دوا} من الصيدلية، ثمانية وستين
+E:health كشف {الدكتور} تلتمية جنيه
+E:health {تحليل دم} مية وأربعين
+E:shopping {شنطة} من [زارا] ميتين وتسعة وأربعين
+E:shopping {جوتي} حق ولدي، مية وثلاثين
+E:shopping {بخور} بخمسة وسبعين
+E:shopping {هدية} عرس، أربعمية
+E:shopping {جزمة} جديدة بستمية جنيه
+E:education {قسط المدرسة} أربعة آلاف وميتين
+E:education {كتب} الولد، مية وسبعة وثلاثين
+E:education {حضانة} البنت، ألف وثمانمية
+E:utilities دفعت {فاتورة الماي} ثمانية وثمانين
+E:utilities {كهربا} هالشهر ثلاثمية وسبعتعش
+E:utilities {فاتورة الغاز} خمسة وخمسين جنيه
+E:telecom {رصيد} خمسين درهم
+E:telecom {فاتورة النت} ثلاثمية وتسعة وثمانين
+E:telecom [دو] ميتين وتسعة وتسعين
+E:fixed_expenses {إيجار} المحل سبعة آلاف
+E:fixed_expenses {قسط السيارة} ألف وأربعمية وخمسين
+E:travel {فندق} ليلتين تسعمية درهم
+E:travel {تذكرة} القاهرة ألف ومية
+E:entertainment {سينما} لنا كلنا مية وعشرين
+E:- راتب {الشغالة} ألف وخمسمية
+E:- عطيت {السايق} راتبه، ألفين وخمسمية
+E:- {حلاق} أربعين درهم
+E:- عطيت {عامل التوصيل} خمسة بقشيش
+E:- تبرعت بمية درهم حق الهلال الأحمر
+E:- حولت فلوس للأهل، ألف وخمسمية
+E:- بعتت لماما ألفين جنيه
+E:- اشتريت بضاعة حق المحل بثلاثة آلاف
+E:- عطيت العمال أجرتهم، تسعمية
+E:- دفعت للمدرب مية وخمسين
+E2:- {قهوة} ستعش و{كيك} اثنين وعشرين
+E2:- {تاكسي} ثلاثين درهم و{غدا} خمسين درهم
+E2:- {عيش} بخمسة و{جبنة} بتلاتين
+E:dining تغديت ويا <خالد> و<راشد>، مية وثمانين، نقسمها
+E:dining {عشا} مع <سارة> ميتين، كل واحد نص
+E:dining {الغدا} دفعه <محمد>، تسعين، علي نصه
+E:dining تعشيت وياهم <عمر> و<فاطمة>، دفعت أربعمية وعشرين، علينا كلنا
+E:entertainment رحنا {السينما} أنا و<نور>، تسعين، بالنص
+E:- دفعت حق {التصليح}
+E:groceries شريت {أغراض} حق البيت
+E:shopping اشتريت {ملابس} للعيال
+E:dining سجل {العشا} مال أمس
+C حطها تحت المطاعم
+C هذي مواصلات مب تسوق
+C خليها أمس
+C غيرها للبقالة
+C هذا بالروبية مب بالدرهم
+C لا مب ميتين، ثلاثمية
+C لأ مش خمسين، ستين
+C كانت من [لولو] مو من [كارفور]
+C خليها على بطاقة المشرق
+C المبلغ غلط، خليه سبعين
+C دي كانت مواصلات مش أكل
+C اعملها تسعين
+C لا قصدي ثمنتعش مب ثمانين
+D شيل هذي
+D احذفها، غلط
+D امسح اللي قبل شوي
+D شيلها مو صح
+D الغي آخر مصروف
+D امسحي دي
+D انحسبت مرتين، امسح وحدة
+SP اقسمها بيني وبين <علي>
+SP نصها على <خالد>
+SP قسمها علينا، أنا و<نور> و<سارة>
+SP حط <عمر> وياي فيها
+V سوي هذاك الشي
+V سوي اللي قلت لك عليه
+V سجل هذاك
+V اعمل زي المرة اللي فاتت
+V خلص موضوع <عمر>
+V اعملي الحاجة دي
+V نفس اللي أمس
+V ضيف الموضوع مال <سارة>
+X خلها، ما عليه
+X خلاص مب لازم
+X لا بلاش
+X سيبك منها
+X ولا شي، غلطت
+X بطلت، ما أريد
+X وقف وقف
+A:spend كم دفعت أمس
+A:spend شكثر صرفت على البترول الشهر اللي طاف
+A:spend صرفت كام النهاردة
+A:spend قديش صرفت هالأسبوع على الأكل
+A:spend وين راحت فلوسي هالشهر
+A:spend كم راح علي في [أمازون]
+A:budget كم باجي لي أصرف هالشهر
+A:budget فاضلي كام من ميزانية الأكل
+A:budget كم ظل من الميزانية
+A:owed كم لي عند <خالد>
+A:owed منو يطلبني فلوس
+A:owed <سارة> عليها كم
+A:bill_due متى لازم أدفع البطاقة
+A:bill_due كم مبلغ فاتورة بطاقة المشرق
+A:best_card أي بطاقة أستخدم حق البترول
+A:best_card أنهي كارت أحسن للسوبرماركت
+A:goals وين وصلت في هدف اليابان
+A:afford ينفع أشتري موبايل بألفين
+A:afford أقدر أتحمل سفرة بأربع آلاف
+A:subscriptions شو الاشتراكات اللي عندي
+A:recent شو آخر شي دفعته
+A:income كم دخل لي هالشهر
+A:net_worth كم مجموع اللي عندي
+A:cashback كم جمعت كاش باك
+O افتح الميزانية
+O وريني البطاقات
+O ودني على الإعدادات
+O عايز أشوف المصاريف
+O افتحلي صفحة الأهداف
+CH خل ميزانية البقالة ألف وميتين
+CH ضيف اشتراك [نتفلكس] تسعة وثلاثين درهم
+CH ضيف اشتراك [شاهد]، ثلاثين بالشهر
+CH سوي هدف سيارة جديدة، خمسين ألف
+CH اعمل هدف للعمرة، عشرة آلاف
+CH أبي أجمع حق العرس، ثلاثين ألف
+CH خل [طلبات] دايماً مطاعم
+CH لا تخليني أصرف أكثر من ثلاثمية على القهوة
+T نقلت ألفين للتوفير
+T سحبت خمسمية من الصراف
+T حولت من ويو لأبوظبي التجاري ألف وخمسمية
+T حطيت ثلاثمية في حساب التوفير
+T نزلت كاش في البنك، ألفين
+B دفعت فاتورة بطاقة نون كاملة
+B سددت الفيزا، ألف وثمانمية
+B خلصت فاتورة المشرق
+B دفعت الكريدت كارد تلات تلاف
+N حبة قبل النوم وحبة الصبح يا حجية
+N هالدوا مرتين في اليوم قبل الأكل
+N خذي الدوا كل ثمان ساعات
+N المريض ضغطه مية وأربعين
+N الكيلو بخمسة والاثنين بتسعة، تعال يا حبيبي
+N هذا آخر سعر، ميتين وخمسين
+N بكم هذا، غالي وايد
+N عندنا خصم خمسين بالمية اليوم بس
+N أخبار الساعة، الذهب نزل عشرة دراهم
+N أغلق المؤشر مرتفع عشرين نقطة
+N درجة الحرارة بكرة ثلاثة وأربعين
+N الأهلي فايز اتنين صفر
+N الرحلة رقم مية وخمسة، بوابة تسعة
+N الطابق السابع، شقة سبعمية وثلاثة
+N الموعد الساعة أربع ونص
+N رقم التحقق مالك خمسة ستة سبعة ثمانية
+N تعال اتغدى ويانا اليوم
+N وين حطيت مفتاح السيارة
+N العيال ناموا ولا بعدهم
+N جيب وياك خبز وحليب
+N هات معاك عيش وانت جاي
+N لازم أدفع الإيجار باجر، أربعة آلاف
+N بكرة هادفع ميتين للسباك
+N جارنا اشترى بيت بمليونين
+N <خالد> راتبه ثلاثين ألف
+N دفعت لهم ولا بعدك
+N عندك فكة مية
+N سكر الليت وتعال
+N شلونك شخبارك
+N ازيك عامل ايه
+N كيفك شو الأخبار
+N يا ولد لا تلعب بالماي
+N اقلب الصفحة، تمرين رقم ستة
+N الباص يوصل الساعة ثمان

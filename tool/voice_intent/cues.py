@@ -70,3 +70,5 @@ CUES = {
  'time': "oclock|o clock|am|pm|minutes|minute|hours|hour|baje|बजे|minat|घंटे|मिनट|ghante|الساعه|ساعه|دقيقه|دقايق|ساعات",
  'measure': "km|kilometers|kilo|kg|degrees|percent|floor|gate|channel|number|room|flight|episode|chapter|page|terminal|goals|runs|overs|points|years old|people|steps|calories|किलो|डिग्री|मंजिल|नंबर|ओवर|रन|साल|كيلو|درجه|الدور|الطابق|بوابه|رقم|غرفه|هدف|سنه|سنوات",
 }
+import round5_words
+round5_words.cues(CUES)

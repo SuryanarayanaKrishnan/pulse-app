@@ -7,7 +7,7 @@ import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gen as G, names as N, lexicon as L
 from more_words import LOCS
-SETS = ['dev', 'own', 'own2', 'h1', 'sealed_a', 'h2', 'sealed_b', 'h3', 'sealed_c']
+SETS = ['dev', 'own', 'own2', 'h1', 'sealed_a', 'h2', 'sealed_b', 'h3', 'sealed_c', 'sealed_d']
 SENSE = dict(log_expense='expense', log_income='income', transfer='transfer', pay_card_bill='bill', split_last='split', correct_last='correct', delete_last='delete', ask='ask', open='open', app_change='change', cancel='cancel', none='none')
 plain = lambda w: re.sub(r"['’.\-ـ़ًٌٍَُِّْ]", '', w.lower()).replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
 def toks(t): return [(m.start(), m.end(), plain(m[0])) for m in re.finditer(r"[\w'’\-\u0900-\u097f\u0600-\u06ff&.]*[\w\u0900-\u097f\u0600-\u06ff]", t)]
@@ -95,7 +95,7 @@ def again(t, sp, cat, lang, keep, r):
             elif k == 'L': x = r.choice(LOCS[sc].split('|'))
         out = out[:a] + G.MK[k] + x + G.END + out[b:]
     return out
-CODE = dict(E='expense', E2='expense', I='income', SI='settle_in', SO='settle_out', T='transfer', B='bill', SP='split', C='correct', D='delete', A='ask', O='open', CH='change', X='cancel', N='none')
+CODE = dict(E='expense', E2='expense', I='income', SI='settle_in', SO='settle_out', T='transfer', B='bill', SP='split', C='correct', D='delete', A='ask', O='open', CH='change', X='cancel', N='none', V='none')
 def more():
     """real/more.txt: CODE[:category or topic] text ; [shop] {thing} <person>."""
     lang = 'en'

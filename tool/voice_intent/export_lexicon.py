@@ -51,7 +51,7 @@ hi = {}
 for i, row in enumerate(L.HI_LIST):
     for w in re.split('[;,]', row): hi.setdefault(w, i + 1)
 nums('vxHi', hi, 'Hindi 1 to 99, Latin and Devanagari.')
-nums('vxHiEn', L.HI_EN, 'English numbers in Devanagari.')
+out.append('/// English numbers in Devanagari.\nconst vxHiEn = <String, String>{\n  ' + ', '.join(f'{d(k)}: {d(v)}' for k, v in L.EN_HI.items()) + ',\n};\n')
 nums('vxAr', L.AR, 'Arabic numbers.')
 nums('vxArHundreds', L.AR_HUND, 'Arabic hundreds.')
 nums('vxArThousands', L.AR_THOU, 'Arabic thousands.')
