@@ -12,6 +12,12 @@ val betaStore = file("pulse-beta.keystore")
 val betaPassword: String? = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 val hasBetaKey = betaStore.exists() && !betaPassword.isNullOrEmpty()
 
+// Extra R8 settings for store builds (proguard-strict.pro): off unless the build sets the
+// Gradle property pulseStrictR8=true (ORG_GRADLE_PROJECT_pulseStrictR8=true in the
+// environment), so tester builds stay exactly as they are. Shrinking and renaming already
+// run in every release build (the Flutter Gradle plugin turns them on).
+val strictR8 = (findProperty("pulseStrictR8") as String?)?.toBoolean() == true
+
 android {
     namespace = "com.pulse.pulse"
     compileSdk = 37
@@ -56,6 +62,7 @@ android {
             // and pull-request builds work.
             signingConfig = signingConfigs.findByName("beta") ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (strictR8) proguardFiles("proguard-strict.pro")
         }
     }
 }
