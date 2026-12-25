@@ -10,6 +10,12 @@
 #   (docs/SIGNED_CONTENT.md). Without it release builds run on the bundled
 #   copies only. Missing is a warning until REQUIRE_CONFIG_PUBLIC_KEY is 1;
 #   present but malformed is always an error.
+# - BETA_BUILD: "true", so the friends-and-family builds made from this file
+#   keep Settings > Beta tools (release builds leave them out by default;
+#   docs/RELEASE_BUILDS.md).
+# - No developer switches (DEV_SKIP_ONBOARDING, DEV_AUTH,
+#   ALLOW_UNSIGNED_CONTENT, STORE_BUILD): release builds ignore the first
+#   three anyway, and STORE_BUILD belongs on the store build's own command.
 set -euo pipefail
 python3 - <<'PY'
 import base64, binascii, json, os, sys
@@ -42,4 +48,16 @@ else:
     if len(raw) != 32:
         sys.exit('::error::CONFIG_PUBLIC_KEY is not a base64 Ed25519 public key (32 bytes)')
     print('Release defines OK: CONFIG_PUBLIC_KEY present (Ed25519 public key).')
+
+if defines.get('BETA_BUILD') != 'true':
+    sys.exit('::error::BETA_BUILD must be "true" in deploy/app.defines.json; '
+             'tester builds would lose Settings > Beta tools (docs/RELEASE_BUILDS.md)')
+print('Release defines OK: BETA_BUILD is "true" for tester builds.')
+
+dev_only = [k for k in ('DEV_SKIP_ONBOARDING', 'DEV_AUTH', 'ALLOW_UNSIGNED_CONTENT', 'STORE_BUILD')
+            if k in defines]
+if dev_only:
+    sys.exit('::error::deploy/app.defines.json must not set ' + ', '.join(dev_only) +
+             ' (docs/RELEASE_BUILDS.md)')
+print('Release defines OK: no developer switches.')
 PY
