@@ -1004,6 +1004,14 @@ class _Reader {
         !_hears(_notMoneyIn)) {
       return VoiceSense.income;
     }
+    // "BigBasket ka order aaya, 1200": what was ordered came, not money.
+    if (top == VoiceSense.income &&
+        s.any(const {'order', 'ऑर्डर', 'आर्डर', 'الطلب'}) &&
+        s.of(VoiceUnitKind.shop).isNotEmpty &&
+        !s.cue('back') &&
+        !s.cue('incomen')) {
+      return VoiceSense.expense;
+    }
     if (top == VoiceSense.income &&
         s.any(_staff) &&
         s.any(_wage) &&
@@ -2635,7 +2643,10 @@ class _Reader {
     if (m == null) {
       ask = VoiceAsk.amount;
     } else if (d.splitWith.isEmpty &&
-        (split && _someone() || s.any(_withThem) || _theirHalf())) {
+        (split && _someone() ||
+            _hears(const ['me and him', 'me and her', 'him and me']) ||
+            s.any(_withThem) ||
+            _theirHalf())) {
       ask = VoiceAsk.person;
     }
     return VoiceCommand(
@@ -3335,7 +3346,12 @@ class _Reader {
         s.any(_atm) ||
         s.any(_withdrew) ||
         s.tokens.contains('took') && s.of(VoiceUnitKind.cash).isNotEmpty;
-    if (out && cash != null && (s.any(_atm) || to == null || from == null)) {
+    if (out &&
+        cash != null &&
+        (s.any(_atm) ||
+            _hears(const ['took out', 'taken out', 'a t m']) ||
+            to == null ||
+            from == null)) {
       if (from == cash) from = null;
       to = cash;
       for (final a in l) {

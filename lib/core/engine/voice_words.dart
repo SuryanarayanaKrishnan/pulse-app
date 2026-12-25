@@ -645,6 +645,8 @@ final _dirhamLike = RegExp(r'^d(rh?|h)[mn][sz]?$');
 String? _heardCurrency(String p) => _table.containsKey(p)
     ? null
     : _dirhamHeard.contains(p) ||
+          !p.contains(' ') && p.endsWith('रहम') ||
+          const {'वीर हम', 'तिर हम', 'बीर हम', 'तिरह', 'درها'}.contains(p) ||
           !p.contains(' ') &&
               p.length >= 4 &&
               _dirhamLike.hasMatch(voiceOutline(p))
@@ -993,6 +995,8 @@ bool _sameVowels(String c, String name) {
       _latinVowels.allMatches(first).length;
 }
 
+final _mashreqLike = RegExp(r'^m[aeu]sh.*(k|q|ke|ck)$');
+
 /// One letter heard wrong in a long name ("carrefoor", "mashrek").
 String? _nearName(String w, VoiceNames names) {
   if (w.length < 5 ||
@@ -1005,6 +1009,11 @@ String? _nearName(String w, VoiceNames names) {
     if (p[0] == w[0] && _edits(p, w) <= 1) return p;
   }
   if (w.length < 6) return null;
+  // "Mashwork", "meshwake": Mashreq.
+  if (_mashreqLike.hasMatch(w) &&
+      _edits(voiceOutline(w), voiceOutline('mashreq')) <= 1) {
+    return 'mashreq';
+  }
   for (final n in _longNames) {
     if (n[0] == w[0] && _edits(n, w) <= 1) return n;
   }
@@ -1184,7 +1193,30 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
 /// "From my view into savings": Wio as recognisers write it, only where an
 /// own account goes in a sentence that moves money.
 void _heardAccounts(List<VoiceUnit> us, VoiceNames names) {
+  for (var i = 0; i + 1 < us.length; i++) {
+    if (_noonHeard.contains(us[i].text) &&
+        us[i + 1].has(VoiceUnitKind.cardWord) &&
+        names.cards.any((c) => c.startsWith('noon'))) {
+      us[i] = VoiceUnit(
+        us[i].text,
+        {VoiceUnitKind.cardName: 'noon one'},
+        us[i].start,
+        us[i].end,
+      );
+    }
+  }
   if (!names.hasWio || !us.any((u) => _movers.contains(u.text))) return;
+  for (var i = 0; i + 1 < us.length; i++) {
+    if (_wioHindi.contains(us[i].text) &&
+        const {'से', 'में', 'को'}.contains(us[i + 1].text)) {
+      us[i] = VoiceUnit(
+        us[i].text,
+        {VoiceUnitKind.bank: 'Wio'},
+        us[i].start,
+        us[i].end,
+      );
+    }
+  }
   for (var i = 1; i < us.length; i++) {
     final u = us[i];
     if (!_wioHeard.contains(u.text) || u.has(VoiceUnitKind.bank)) continue;
@@ -1203,7 +1235,10 @@ const _wioHeard = {
   'wheel', 'view', 'meal', 'mule', 'veal', 'vo', 'mio', 'wii', 'video', //
   'vivo', 'rio', 'leo', 'we', 'wheels', 'views', 'wire', 'theo',
 };
+const _wioHindi = {'व्यू', 'वीं', 'विव', 'दियों', 'लियो', 'वीडियो', 'व्हील'};
+const _noonHeard = {'जून', 'लून', 'मून', 'june', 'moon', 'known', 'none'};
 const _movers = {
+  'डाल', 'डाले', 'भेजे', 'भेज', 'भेजा', 'ट्रांसफर', //
   'move', 'moved', 'transfer', 'transferred', 'shift', 'shifted', 'put', //
   'send', 'sent', 'moving', 'topped', 'savings',
 };
