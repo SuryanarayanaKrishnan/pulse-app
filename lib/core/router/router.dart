@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+
 import '../theme/tokens.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -152,11 +154,25 @@ abstract class Routes {
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
+/// `pulse://` hosts Android opens, exactly the ones its manifest lists
+/// (`android/app/src/main/AndroidManifest.xml`; a test keeps the two the
+/// same). Capture on Android reads notifications and texts itself, so it
+/// has no `ingest`, `voice` or `setup-test` links.
+const androidLinkHosts = {'which-card', 'review', 'login-callback', 'gmail'};
+
+/// Whether a `pulse://` link may be acted on, on [platform]. iPhone takes
+/// every host the router knows; Android only the hosts on its list, however
+/// the link reached the app.
+bool linkHostAllowed(Uri u, TargetPlatform platform) =>
+    platform != TargetPlatform.android ||
+    androidLinkHosts.contains(u.host.toLowerCase());
+
 GoRouter buildRouter({
   required SessionController session,
   required Analytics analytics,
   String? initialLocation,
   NavigatorObserver? modalObserver,
+  TargetPlatform? linkPlatform,
 }) {
   CustomTransitionPage<void> fade(GoRouterState s, Widget child) =>
       CustomTransitionPage<void>(
@@ -183,9 +199,18 @@ GoRouter buildRouter({
     refreshListenable: session,
     observers: [observer, ?modalObserver],
     redirect: (context, state) {
+      // A link in any other scheme (the app opens none) goes Home.
+      if (state.uri.hasScheme && state.uri.scheme != Env.urlScheme) {
+        return Routes.home;
+      }
       // Custom-scheme deep link: pulse://ingest?amount=..&merchant=..&card=..
       if (state.uri.scheme == Env.urlScheme) {
         final u = state.uri;
+        // Android opens only the hosts on its list; anything else goes
+        // Home and does nothing.
+        if (!linkHostAllowed(u, linkPlatform ?? defaultTargetPlatform)) {
+          return Routes.home;
+        }
         if (u.host == 'which-card' || u.path == '/which-card') {
           // pulse://which-card?merchant=Carrefour&amount=120&channel=card
           return Uri(
@@ -409,7 +434,16 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.appleIngest,
         name: 'apple_ingest',
-        builder: (c, s) => AppleIngestScreen(params: s.uri.queryParameters),
+        // Keyed by the whole link, so a second link while this screen is up
+        // starts afresh instead of showing the first one's payment. A short
+        // fade, so "Don't add" right away lands cleanly back Home.
+        pageBuilder: (c, s) => fade(
+          s,
+          AppleIngestScreen(
+            key: ValueKey(s.uri.toString()),
+            params: s.uri.queryParameters,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.gmailFill,

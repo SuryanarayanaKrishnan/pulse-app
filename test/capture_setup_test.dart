@@ -320,6 +320,8 @@ void main() {
         session: session,
         analytics: NoopAnalytics(),
         initialLocation: at,
+        // The capture guide and its Shortcuts return link are iPhone's.
+        linkPlatform: TargetPlatform.iOS,
       );
       addTearDown(() {
         router.dispose();

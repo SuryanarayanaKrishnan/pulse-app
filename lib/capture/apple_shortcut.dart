@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../core/engine/institutions.dart';
 import '../data/api/dto.dart';
 import '../data/api/ingest_api.dart';
+import 'ingest_link.dart';
 import 'ingest_queue.dart';
 import 'kv_store.dart';
 
@@ -500,12 +501,14 @@ class ShortcutTransaction {
   }
 }
 
-/// Per-install ingest token shown in the guided setup screen.
+/// Per-install link key for `pulse://ingest` links.
 ///
-/// NOTE: the backend currently authenticates ingest with the user's Supabase
-/// JWT only and has no ingest-token endpoint, so this token is generated and
-/// stored locally and is not yet accepted server-side. The `pulse://` Open-URL
-/// flow (which posts through the signed-in app) does not need it.
+/// A link that carries it (`&t=<key>`) was made for this phone, so the
+/// payment saves without asking. A link without it, or with another key,
+/// shows "Add this payment?" first and saves only when the person taps Add.
+/// The Wallet, Bank SMS and screenshot Shortcuts use Pulse's own actions
+/// (Record Payment and friends), which write to the on-phone inbox and need
+/// no key. The key stays on this phone; the server never sees it.
 class IngestTokenStore {
   IngestTokenStore(this._kv, {Random? random})
     : _random = random ?? Random.secure();
@@ -513,6 +516,7 @@ class IngestTokenStore {
   final Random _random;
   static const _key = 'ingest_token';
 
+  /// This install's key, made on first use.
   Future<String> token() async {
     final existing = await _kv.read(_key);
     if (existing != null && existing.isNotEmpty) return existing;
@@ -520,6 +524,19 @@ class IngestTokenStore {
     final t = 'pls_${base64Url.encode(bytes).replaceAll('=', '')}';
     await _kv.write(_key, t);
     return t;
+  }
+
+  /// How [presented] (a link's `t`) compares with this install's key,
+  /// compared in constant time. Never makes a key: with none stored yet,
+  /// no link can carry it.
+  Future<IngestLinkKey> check(String? presented) async {
+    final p = presented?.trim() ?? '';
+    if (p.isEmpty) return IngestLinkKey.missing;
+    final existing = await _kv.read(_key);
+    if (existing == null || existing.isEmpty) return IngestLinkKey.other;
+    return constantTimeEquals(p, existing)
+        ? IngestLinkKey.matches
+        : IngestLinkKey.other;
   }
 
   Future<String> rotate() async {
