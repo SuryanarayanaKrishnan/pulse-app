@@ -1,0 +1,6 @@
+# Changes to CI, release signing, app entitlements and deployment settings
+# need the owner's review.
+/.github/                       @SuryanarayanaKrishnan
+/android/app/build.gradle.kts   @SuryanarayanaKrishnan
+/ios/**/*.entitlements          @SuryanarayanaKrishnan
+/deploy/                        @SuryanarayanaKrishnan

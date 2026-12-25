@@ -13,8 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 concurrency: release-android
 
@@ -23,6 +22,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write # replaces the android-latest release
+      actions: read # finds and downloads the CI run's APK
     env:
       GH_TOKEN: ${{ github.token }}
       FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
@@ -34,7 +36,7 @@ jobs:
             echo "RUN_ID=${{ github.event.workflow_run.id }}" >> "$GITHUB_ENV"
             echo "SHA=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_ENV"
           else
-            read -r id sha < <(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')
+            read -r id sha < <(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --status success --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')
             echo "RUN_ID=$id" >> "$GITHUB_ENV"
             echo "SHA=$sha" >> "$GITHUB_ENV"
           fi
@@ -81,7 +83,7 @@ jobs:
       # Optional, free: runs only once FIREBASE_APP_ID and FIREBASE_SERVICE_ACCOUNT secrets exist.
       - name: Firebase App Distribution (optional)
         if: env.SKIP != '1' && env.FIREBASE_APP_ID != '' && env.FIREBASE_SERVICE_ACCOUNT != ''
-        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        uses: wzieba/Firebase-Distribution-Github-Action@bd494989dd4bec0343f78adee87fe66e48279ad6 # v1.7.1
         with:
           appId: ${{ secrets.FIREBASE_APP_ID }}
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

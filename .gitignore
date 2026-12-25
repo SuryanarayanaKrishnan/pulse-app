@@ -51,3 +51,15 @@ test/qa/failures/
 
 # On-device speech model files (tool/fetch_voice_model.sh)
 assets/voice/*.onnx
+
+# Signing keys, certificates and service credentials: never committed (CI writes
+# what it needs from secrets at build time).
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+key.properties
+.env*
+google-services.json
+GoogleService-Info.plist
