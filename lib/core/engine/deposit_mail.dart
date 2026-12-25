@@ -1008,8 +1008,13 @@ String? _dropFooter(String line) {
 /// ones; null when none is left.
 String? _depositSentences(String line) {
   final kept = [
+    // "renewed for AED 51,613.00 at 4.60% p.a. until 14-Nov-2026" (#741):
+    // "p.a." before a lower case word ends no sentence.
     for (final s in line.split(
-      RegExp(r'(?<=[.!?;])\s+(?=[A-Za-z(])|\s+(?=\()'),
+      RegExp(
+        r'(?<=[.!?;])(?<!\b[pP]\.\s?[aA]\.)\s+(?=[A-Za-z(])|'
+        r'(?<=\b[pP]\.\s?[aA]\.)\s+(?=[A-Z(])|\s+(?=\()',
+      ),
     ))
       // Only a sentence about the deposit itself survives: the rest of a
       // marketing line ("offer valid till 31 Dec") could pass for a date.
@@ -1189,7 +1194,7 @@ final _bookedRe = _ci(
   r'\b(booked|opened|created|placed) successfully|'
   // Never "thank you for placing a fixed deposit request".
   r'thank you for (opening|booking|placing)(?![^.\n]{0,40}\brequest\b)|'
-  r'\bconfirm(ing)? the (placement|opening|booking)\b|'
+  r'\bconfirm(ing)? (the )?(placement|opening|booking)\b|'
   r'booking (confirmation|advice)',
 );
 
@@ -1426,8 +1431,26 @@ final _openedRe = _ci(
   r'(booked|opened|placed)\b|'
   // "We are pleased to confirm the placement of your term deposit",
   // "We confirm the opening of your Fixed Deposit".
-  r'\bconfirm(ing)? the (placement|opening|booking) of\b|'
+  // "We confirm placement of Term Deposit No. ..." (#741): "the" left out.
+  r'\bconfirm(ing)? (the )?(placement|opening|booking) of\b|'
   r'\b(placement|opening) (confirmation|advice)\b|'
+  // A company deposit's acceptance letter (#741): "We have accepted your
+  // deposit", a "Deposit acceptance letter" subject. Never a request or an
+  // application that was accepted for processing.
+  r"\b(we have|we've|we)\s+(duly\s+)?accepted\s+your\s+(fixed |term |"
+  r"company |corporate |public )?deposit\b(?!\s+(request|application|form|"
+  r"slip|instruction))|"
+  r'^(?:(?:fwd?|fw|re)\s*:\s*)*(fixed |term |company |corporate |public )?'
+  r'deposit acceptance (letter|advice)\b|'
+  // A one-line alert that ends the fact with the verb (#741): "Your FD
+  // XX6912 for Rs. 3,41,000.00 at 7.05% opened, maturity 18/04/2027", "FD
+  // of ₹2,20,000 booked. Rate 7.80%". Never "can be opened.", "will be
+  // booked.", "not opened".
+  r'\b(FD|TD|e-?TDR|S?TDR|FDR|fixed deposit|term deposit)\b'
+  r'(?:[^\n.]|\.(?=\d)|(?<=\b(?:no|a/c|rs|inr))\.){0,60}?'
+  r'(?<!\bbe )(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bnot )(?<!\bbeen )'
+  r'(?<!\bif )(?<!\bonce )(?<!\bwhen )'
+  r'\b(opened|booked|placed)(?=\s*[,.;!]|\s*$)|'
   // "the advice for deposit XXXX6397 opened today".
   r'\bdeposit\b[^\n.]{0,40}(?<!\bbe )\bopened (today|on\b)|'
   // "Your fixed deposit is open", "Tax Saver Fixed Deposit opened", "FD A/C
@@ -1897,7 +1920,10 @@ final _labels = <_F, RegExp>{
     r'^(amount|sum|value) of (the )?(fixed |term |time )?(deposit|investment)$|'
     r'^(deposited|invested|placed) (amount|sum)$|'
     // A fixed saving pot: "Amount locked", "Locked amount".
-    r'^(amount locked|locked amount)$',
+    r'^(amount locked|locked amount)$|'
+    // An app's booking card (#741): "Invested" over "₹9,00,000.00".
+    r'^(invested|you invested|amount you invested|total invested|'
+    r'your investment)$',
   ),
   // Any rate but a penalty, tax or exchange rate: "Anticipated Profit Rate",
   // "Rate of Interest", "Renewal Rate", "ROI".
@@ -2571,6 +2597,21 @@ _Pairs _pairs(List<String> lines, {bool notice = false, bool paidOut = true}) {
         out.used
           ..add(i)
           ..add(i + 1);
+        // An app's booking card (#741): "You will get" over "₹10,69,306.21"
+        // over "on 21 Oct 2028": the day the amount is due is the maturity.
+        if (i + 2 < lines.length &&
+            _fieldOf(line, notice: notice) == _F.matAmount &&
+            !paidOut) {
+          final on = _ci(
+            r'^(?:on|by|at maturity on|on maturity,? on|due on|payable on)'
+            r'\s+(.{6,40})$',
+          ).firstMatch(lines[i + 2]);
+          if (on != null && _date(on[1]!) != null) {
+            out.map.putIfAbsent(_F.maturity, () => on[1]!);
+            out.used.add(i + 2);
+            i++;
+          }
+        }
         i++;
         continue;
       }
@@ -3162,9 +3203,18 @@ DepositAdvice? detectDepositAdvice({
     if (mask != null) return mask[1] ?? mask[2];
     for (final m in numberCue.allMatches(own)) {
       // "Fixed Deposit (Quarterly Interest Payout) 5614/01372135".
+      // "Time Deposit (5 Year TD) account 2278703539 has been opened"
+      // (#741): the scheme's term in brackets, then the word "account".
       final rest = own
           .substring(m.end)
-          .replaceFirst(RegExp(r'^\s*\(?[^()\d]{1,40}\)\s*'), '');
+          .replaceFirst(RegExp(r'^\s*\(?[^()\d]{1,40}\)\s*'), '')
+          .replaceFirst(
+            _ci(
+              r'^\s*\(?\s*\d{1,2}[ \-]*(years?|yrs?|months?|days?)\b[^()\d]{0,20}'
+              r'\)\s*((account|a/c)\b\.?\s*(no\b\.?|number)?\s*[:#.\-]?\s*)?',
+            ),
+            '',
+          );
       final n = RegExp(r'^\(?\s*(\d[\d\-/ ]{4,24}\d)').firstMatch(rest);
       if (n != null) {
         final got = _lastFourOfFull(n[1]!);
