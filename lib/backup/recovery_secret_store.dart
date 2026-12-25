@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/privacy/secure_storage.dart';
+
 /// Keeps the recovery phrase that automatic backup made, so a person never
 /// has to type anything to get their data back on the same phone, and can
 /// read it out in Backup to move to a new one.
@@ -35,13 +37,7 @@ class SecureRecoverySecretStore implements RecoverySecretStore {
     FlutterSecureStorage? storage,
     Future<Directory> Function()? androidFilesDir,
     bool? android,
-  }) : _storage =
-           storage ??
-           const FlutterSecureStorage(
-             iOptions: IOSOptions(
-               accessibility: KeychainAccessibility.first_unlock_this_device,
-             ),
-           ),
+  }) : _storage = storage ?? pulseSecureStorage,
        _filesDir = androidFilesDir ?? getApplicationSupportDirectory,
        _android = android ?? (!kIsWeb && Platform.isAndroid);
 
@@ -53,29 +49,42 @@ class SecureRecoverySecretStore implements RecoverySecretStore {
   Future<File> _file() async =>
       File(p.join((await _filesDir()).path, androidRecoveryFileName));
 
+  /// The saved phrase, or null when this phone keeps none. Throws
+  /// [SecureStorageReadError] when the keystore couldn't be read and there is
+  /// no other copy, so "couldn't look" is never mistaken for "none saved".
   @override
   Future<String?> load() async {
+    SecureStorageReadError? readError;
     try {
-      final v = await _storage.read(key: _key);
+      final v = await readSecure(_storage, _key);
       if (v != null && v.trim().isNotEmpty) return v;
-    } catch (e) {
-      debugPrint('Recovery phrase not readable from the keystore: $e');
+    } on SecureStorageReadError catch (e) {
+      debugPrint('Recovery phrase not readable from the keystore yet');
+      readError = e;
     }
-    if (!_android) return null;
-    try {
-      final f = await _file();
-      if (!f.existsSync()) return null;
-      final v = f.readAsStringSync().trim();
-      if (v.isEmpty) return null;
-      // Back from Auto Backup after a reinstall: put it in the keystore too.
+    String? fromFile;
+    if (_android) {
       try {
-        await _storage.write(key: _key, value: v);
-      } catch (_) {}
-      return v;
-    } catch (e) {
-      debugPrint('Recovery phrase file not readable: $e');
+        final f = await _file();
+        if (f.existsSync()) {
+          final v = f.readAsStringSync().trim();
+          if (v.isNotEmpty) fromFile = v;
+        }
+      } catch (e) {
+        debugPrint('Recovery phrase file not readable: $e');
+      }
+    }
+    if (fromFile == null) {
+      if (readError != null) throw readError;
       return null;
     }
+    if (readError == null) {
+      // Back from Auto Backup after a reinstall: put it in the keystore too.
+      try {
+        await _storage.write(key: _key, value: fromFile);
+      } catch (_) {}
+    }
+    return fromFile;
   }
 
   @override

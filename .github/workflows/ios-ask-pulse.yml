@@ -2,9 +2,10 @@ name: iOS Ask Pulse (real app)
 
 # Ask Pulse in the REAL app on an iPhone simulator with the REAL on-device
 # model (integration_test/ask_pulse_app_test.dart), with the screen recorded.
-# The recording and the question/answer log are uploaded to the
-# "proof-ask-pulse" pre-release so they can be watched without Actions
-# artifacts. Runs when Ask Pulse changes, and by hand.
+# The recording and the question/answer log are kept as the run's artifact;
+# runs that are not pull requests also upload them to the "proof-ask-pulse"
+# pre-release so they can be watched without Actions artifacts. Runs when Ask
+# Pulse changes, and by hand.
 
 on:
   pull_request:
@@ -16,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ios-ask-pulse-${{ github.ref }}
@@ -29,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           cache: true
@@ -59,17 +60,48 @@ jobs:
           echo "---- proof lines ----"; cat ask-pulse-proof.txt
           exit $status
 
-      - name: Upload the recording and log
+      - name: Keep the recording and log
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ask-pulse-proof
+          path: |
+            ask-pulse.mp4
+            ask-pulse-proof.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Only this job can write to the repo; it never runs for pull requests.
+  publish-proof:
+    name: Upload to the proof-ask-pulse pre-release
+    needs: ask
+    if: always() && github.event_name != 'pull_request' && needs.ask.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Fetch the recording and log
+        id: proof
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ask-pulse-proof
+          path: proof
+
+      - name: Upload the recording and log
+        if: steps.proof.outcome == 'success'
         run: |
-          SHA=$(git rev-parse --short HEAD)
-          [ -f ask-pulse.mp4 ] && cp ask-pulse.mp4 "ask-pulse-$SHA.mp4"
-          [ -f ask-pulse-proof.txt ] && cp ask-pulse-proof.txt "ask-pulse-$SHA.txt"
+          SHA=${GITHUB_SHA::7}
+          [ -f proof/ask-pulse.mp4 ] && cp proof/ask-pulse.mp4 "ask-pulse-$SHA.mp4"
+          [ -f proof/ask-pulse-proof.txt ] && cp proof/ask-pulse-proof.txt "ask-pulse-$SHA.txt"
           gh release view proof-ask-pulse >/dev/null 2>&1 || \
             gh release create proof-ask-pulse --prerelease --title "Ask Pulse proof recordings" \
               --notes "Simulator recordings of Ask Pulse in the real app with the real model. Not an app build." --target "$GITHUB_SHA"
           for f in "ask-pulse-$SHA.mp4" "ask-pulse-$SHA.txt"; do
             [ -f "$f" ] && gh release upload proof-ask-pulse "$f" --clobber
           done
+          true
