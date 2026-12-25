@@ -87,35 +87,233 @@ VoiceCommand answerVoiceAsk(
 
 /// The best command among a recogniser's readings of one sentence, its best
 /// guess first. A reading counts for more when others agree with what it
-/// wants, and when nothing in it is missing.
+/// wants, when its words are real words and when nothing in it is missing.
+/// An amount two readings agree on wins; when good readings disagree on it,
+/// the amount is asked. Names the person owns or a well-known shop heard in
+/// another reading replace an unknown one that sounds like them.
 VoiceCommand bestVoiceReading(
   List<String> readings,
   VoiceContext ctx, {
   VoiceIntentModel? model,
 }) {
-  final all = <VoiceCommand>[
-    for (final r in {for (final t in readings) t.trim()})
-      if (r.isNotEmpty) understandVoice(r, ctx, model: model),
-  ];
+  final all = <({VoiceCommand c, double w})>[];
+  final seen = <String>{};
+  final names = VoiceNames(ctx);
+  for (final t in readings) {
+    if (t.trim().isEmpty || !seen.add(voiceKey(t))) continue;
+    // Later guesses of the same recogniser differ in a word or two.
+    final near = all.any((x) => _alike(x.c.transcript, t));
+    all.add((
+      c: understandVoice(t.trim(), ctx, model: model),
+      w: _realWords(t, names, model) * (near ? .35 : 1),
+    ));
+  }
   if (all.isEmpty) {
     return const VoiceCommand(intent: VoiceIntent.none, transcript: '');
   }
+  if (all.length == 1) return all.first.c;
   final votes = <VoiceIntent, double>{};
-  for (final (i, c) in all.indexed) {
-    votes[c.intent] = (votes[c.intent] ?? 0) + c.confidence / (1 + i * .5);
+  for (final x in all) {
+    votes[x.c.intent] = (votes[x.c.intent] ?? 0) + x.c.confidence * x.w;
   }
-  final total = votes.values.fold(0.0, (a, b) => a + b);
+  final total = votes.values.fold(1e-9, (a, b) => a + b);
   var best = all.first;
   var top = -1e9;
-  for (final (i, c) in all.indexed) {
+  for (final (i, x) in all.indexed) {
     final score =
-        (total == 0 ? 0 : votes[c.intent]! / total) +
-        .5 * c.confidence +
-        _wholeness(c) -
-        .06 * i;
-    if (score > top) (best, top) = (c, score);
+        votes[x.c.intent]! / total +
+        .5 * x.c.confidence +
+        _wholeness(x.c) +
+        1.2 * x.w.clamp(.35, 1) -
+        .03 * i;
+    if (score > top) (best, top) = (x, score);
   }
-  return best;
+  final peers = [
+    for (final x in all)
+      if (x.c.intent == best.c.intent && !identical(x.c, best.c)) x,
+  ];
+  return _agreed(_filled(best.c, peers), best.w, peers);
+}
+
+/// How much of [t] is words phrases are made of, names or numbers.
+double _realWords(String t, VoiceNames names, VoiceIntentModel? model) {
+  final units = voiceUnits(voiceTokens(t), names);
+  if (units.isEmpty) return 0;
+  var n = 0.0, good = 0.0;
+  for (final u in units) {
+    final size = u.end - u.start;
+    n += size;
+    if (u.kind != VoiceUnitKind.word ||
+        _stop.contains(u.text) ||
+        (model?.knows(u.text) ?? true)) {
+      good += size;
+    } else if (voiceFirstName(u.text)) {
+      good += size * .8;
+    }
+  }
+  return good / n;
+}
+
+/// Whether two readings are nearly the same words.
+bool _alike(String a, String b) {
+  final x = voiceTokens(a).toSet(), y = voiceTokens(b).toSet();
+  return x.intersection(y).length >= .6 * math.max(x.length, y.length);
+}
+
+double? _amountOf(VoiceCommand c) => c.drafts.length == 1
+    ? c.drafts.first.amount
+    : c.amount ?? c.correction.amount;
+
+/// [c] with the amount its [peers] agree on, or a question when they do not.
+VoiceCommand _agreed(
+  VoiceCommand c,
+  double weight,
+  List<({VoiceCommand c, double w})> peers,
+) {
+  if (c.drafts.length > 1) return c;
+  final own = _amountOf(c);
+  final by = <double, double>{?own: weight};
+  for (final x in peers) {
+    final v = x.c.drafts.length > 1 ? null : _amountOf(x.c);
+    if (v != null) by[v] = (by[v] ?? 0) + x.w;
+  }
+  if (by.isEmpty || own == null && c.ask != VoiceAsk.amount) return c;
+  final order = by.keys.toList()..sort((a, b) => by[b]!.compareTo(by[a]!));
+  final first = order.first;
+  if (order.length > 1 && by[order[1]]! >= by[first]! * _split) {
+    if (c.ask != null && c.ask != VoiceAsk.amount) return c;
+    if (c.intent == VoiceIntent.ask) return c;
+    return _withAsk(
+      c,
+      VoiceAsk.amount,
+      options: [for (final v in order.take(2)) _Reader._num(v)],
+    );
+  }
+  if (first == own) return c;
+  final from = peers.firstWhere((x) => _amountOf(x.c) == first).c;
+  if (c.intent == VoiceIntent.correctLast) return from;
+  return _withAsk(
+    c,
+    c.ask == VoiceAsk.amount ? null : c.ask,
+    options: c.options,
+    maybe: c.maybe,
+    amount: c.drafts.isEmpty ? first : null,
+    currency: c.drafts.isEmpty ? from.currency : null,
+    drafts: [
+      for (final d in c.drafts)
+        _draft(
+          d,
+          amount: first,
+          currency: d.currency == d.homeCurrency
+              ? from.drafts.firstOrNull?.currency
+              : null,
+        ),
+    ],
+  );
+}
+
+/// How near the second amount's weight may come to the first's.
+const _split = .75;
+
+/// [c] with what it lacks and its [peers] heard.
+VoiceCommand _filled(VoiceCommand c, List<({VoiceCommand c, double w})> peers) {
+  var out = c;
+  T? first<T>(T? Function(VoiceCommand) f) {
+    for (final x in peers) {
+      final v = f(x.c);
+      if (v != null && x.w > .2) return v;
+    }
+    return null;
+  }
+
+  switch (c.intent) {
+    case VoiceIntent.log when c.drafts.length == 1:
+      final d = c.drafts.first;
+      String? shop, cat;
+      final known = d.merchant != null && _wellKnown(d.merchant!);
+      if (!known && !d.income) {
+        shop = first((x) {
+          final m = x.drafts.length == 1 ? x.drafts.first.merchant : null;
+          if (m == null || !_wellKnown(m)) return null;
+          cat = x.drafts.first.categoryId;
+          return d.merchant == null || _soundAlike(m, d.merchant!) ? m : null;
+        });
+      }
+      final who = d.splitWith.isNotEmpty
+          ? null
+          : first(
+              (x) => x.drafts.length == 1 && x.drafts.first.splitWith.isNotEmpty
+                  ? x.drafts.first.splitWith
+                  : null,
+            );
+      final card = d.cardId ?? first((x) => x.drafts.firstOrNull?.cardId);
+      final abroad = d.currency != d.homeCurrency
+          ? null
+          : first((x) {
+              final o = x.drafts.firstOrNull;
+              return o == null || o.currency == o.homeCurrency
+                  ? null
+                  : o.currency;
+            });
+      cat ??= d.categoryId ?? first((x) => x.drafts.firstOrNull?.categoryId);
+      if (shop == null &&
+          who == null &&
+          card == d.cardId &&
+          cat == d.categoryId &&
+          abroad == null) {
+        return c;
+      }
+      out = _withAsk(
+        c,
+        c.ask == VoiceAsk.person && who != null ? null : c.ask,
+        maybe: c.maybe,
+        options: c.options,
+        drafts: [
+          _draft(
+            d,
+            merchant: shop,
+            categoryId: cat,
+            splitWith: who,
+            cardId: card,
+            currency: abroad,
+          ),
+        ],
+      );
+    case VoiceIntent.transfer:
+      final from = c.fromAccountId ?? first((x) => x.fromAccountId);
+      var to = c.toAccountId ?? first((x) => x.toAccountId);
+      if (to == from) to = c.toAccountId;
+      out = _withAsk(
+        c,
+        c.ask == VoiceAsk.account && to != null ? null : c.ask,
+        maybe: c.maybe,
+        options: c.ask == VoiceAsk.account && to != null ? null : c.options,
+        fromAccountId: from == to ? c.fromAccountId : from,
+        toAccountId: to,
+      );
+    case VoiceIntent.payCardBill:
+      final card = c.cardId ?? first((x) => x.cardId);
+      out = _withAsk(
+        c,
+        c.ask == VoiceAsk.card && card != null ? null : c.ask,
+        maybe: c.maybe,
+        options: c.ask == VoiceAsk.card && card != null ? null : c.options,
+        cardId: card,
+        fromAccountId: c.fromAccountId ?? first((x) => x.fromAccountId),
+      );
+    default:
+      break;
+  }
+  return out;
+}
+
+bool _wellKnown(String shop) =>
+    voiceKnownShop(shop) != null || matchEntry(shop.toUpperCase()) != null;
+
+bool _soundAlike(String a, String b) {
+  final x = voiceOutline(voiceKey(a).replaceAll(' ', ''));
+  final y = voiceOutline(voiceKey(b).replaceAll(' ', ''));
+  return voiceEdits(x, y) <= math.max(1, x.length ~/ 3);
 }
 
 /// How complete the details are, 0 to about .4.
@@ -124,9 +322,7 @@ double _wholeness(VoiceCommand c) {
   var w = .25;
   final d = c.drafts.firstOrNull;
   if (d != null) {
-    if (d.merchant != null && matchEntry(d.merchant!.toUpperCase()) != null) {
-      w += .1;
-    }
+    if (d.merchant != null && _wellKnown(d.merchant!)) w += .1;
     if (d.categoryId != null) w += .05;
   }
   return w;
@@ -700,7 +896,7 @@ class _Reader {
     final saves = _money.contains(top);
     if (saves || top == VoiceSense.change) {
       final t = _said;
-      if (_mayI.hasMatch(t)) return VoiceSense.ask;
+      if (_mayI.hasMatch(t) || t.contains(' i swing ')) return VoiceSense.ask;
     }
     if (!saves) return top;
     if (_wasIt.hasMatch(_said)) return VoiceSense.ask;
@@ -768,7 +964,10 @@ class _Reader {
     if (_talk.hasMatch(t) && !s.cue('split')) return true;
     if (_hears(_seller) && !mine) return true;
     if (!money && !spent && !mine && s.any(_ward)) return true;
-    if (!money && !spent && !mine && !things && s.any(_match)) return true;
+    final game = s.tokens.where(_match.contains).length;
+    if (!money && !spent && !mine && (game > 1 || !things && game > 0)) {
+      return true;
+    }
     if (!mine) {
       final sale = _pitch.where((w) => t.contains(' $w ')).length;
       if (sale > 1) return true;
@@ -1452,7 +1651,12 @@ class _Reader {
         final w = units.sublist(x.at, x.end);
         if (x.p >= (shared ? .4 : .6) &&
             w.length < 3 &&
-            w.every((u) => u.kind == VoiceUnitKind.word) &&
+            w.every(
+              (u) =>
+                  u.kind == VoiceUnitKind.word ||
+                  u.kind == VoiceUnitKind.maybeShop ||
+                  shared && u.kind == VoiceUnitKind.shop,
+            ) &&
             !w.any(
               (u) =>
                   u.text.length < 2 ||
@@ -1487,7 +1691,20 @@ class _Reader {
     }
     if (shared && !answer) _others(us, add, out);
     // "Dr. Shetty" and not "Shetty"; "Jun" once and not "Jun-jun" too.
-    return [for (final n in out) _titled(us, n)];
+    return {for (final n in out) _titled(us, _soundsLike(n))}.toList();
+  }
+
+  /// "Zora" for Sara, "Dipak" for Deepak: a known person whose name differs
+  /// only in its vowels.
+  String _soundsLike(String n) {
+    if (ctx.people.contains(n) || n.codeUnitAt(0) > 0x300) return n;
+    final k = voiceKey(n), o = voiceOutline(k).replaceAll('z', 's');
+    for (final p in ctx.people) {
+      final f = voiceKey(p).split(' ').first;
+      if (f.length < 4 || voiceOutline(f).replaceAll('z', 's') != o) continue;
+      if (o.length > 2 || k[0] != f[0] && k.length == f.length) return p;
+    }
+    return n;
   }
 
   /// In a sentence about sharing: "me and Arnel", "Dr. Shetty will pay half",
@@ -1500,7 +1717,8 @@ class _Reader {
     bool name(int i) {
       if (i < 0 || i >= us.length) return false;
       final u = us[i];
-      return u.kind == VoiceUnitKind.word &&
+      return (u.kind == VoiceUnitKind.word ||
+              u.kind == VoiceUnitKind.maybeShop) &&
           u.text.length > 1 &&
           !_stop.contains(u.text) &&
           !_pronoun.contains(u.text) &&
@@ -1753,7 +1971,16 @@ class _Reader {
       if (t == 'to' && _headedFor(us, i + 1)) continue;
       final r = s.after
           ? (_shopAfter.contains(t) ? run(i - 1, -1) : null)
-          : (_shopBefore.contains(t) ? run(i + 1, 1) : null);
+          : (_shopBefore.contains(t)
+                ? run(
+                    i + 2 < us.length &&
+                            us[i + 1].text == 'the' &&
+                            us[i + 2].kind == VoiceUnitKind.word
+                        ? i + 2
+                        : i + 1,
+                    1,
+                  )
+                : null);
       if (r != null && r.length > 1 && (answer || _maybeShop(r))) {
         return _known(r);
       }
@@ -2073,6 +2300,21 @@ class _Reader {
 
   /// "2500 lag gaye, rupaye mein": the currency said apart from the amount.
   List<_Money> _inCurrency(List<_Money> all) {
+    // "45 bucks, rupees obviously".
+    if (all.length == 1 &&
+        all.first.currency != null &&
+        all.first.end < units.length &&
+        units[all.first.end].kind == VoiceUnitKind.currency) {
+      final m = all.first;
+      return [
+        (
+          value: m.value,
+          currency: units[m.end].str(VoiceUnitKind.currency),
+          at: m.at,
+          end: m.end + 1,
+        ),
+      ];
+    }
     if (all.length == 1 && all.first.currency != null) {
       // "Fifty rupees, no, dirhams".
       for (var i = all.first.end; i < units.length; i++) {
@@ -2440,7 +2682,11 @@ class _Reader {
           )
         : null;
     final shop = placeIn(us);
-    final merchant = shop ?? _oldShop(old, us);
+    var merchant = shop ?? _oldShop(old, us);
+    if (merchant != null &&
+        names.any((n) => voiceKey(n) == voiceKey(merchant!))) {
+      merchant = null;
+    }
     final thing = _thing(us);
     final sold = merchant == null ? null : categoryOf(merchant);
     // Popcorn at the cinema is the cinema.
@@ -2626,7 +2872,9 @@ class _Reader {
   /// Who paid, when it was one of [who] and not me.
   String? _payer(List<VoiceUnit> us, List<String> who) {
     for (var i = 0; i < us.length; i++) {
-      final n = us[i].str(VoiceUnitKind.person);
+      final n =
+          us[i].str(VoiceUnitKind.person) ??
+          who.where((x) => voiceKey(x) == us[i].text).firstOrNull;
       if (n == null || !who.contains(n)) continue;
       final next = i + 1 < us.length ? us[i + 1].text : '';
       final next2 = i + 2 < us.length ? us[i + 2].text : '';
@@ -3104,11 +3352,11 @@ class _Reader {
     );
     if (card != null) {
       final from = math.max(0, card - 2);
-      cardId = cardIn(
+      cardId = cardIn([units[card]], bare: true).id;
+      cardId ??= cardIn(
         units.sublist(from, math.min(units.length, card + 3)),
         bare: true,
       ).id;
-      cardId ??= cardIn([units[card]], bare: true).id;
       if (amount != null &&
           amount == amount.roundToDouble() &&
           ctx.cards.any((c) => c.last4 == '${amount!.round()}')) {
@@ -3345,6 +3593,10 @@ class _Reader {
     } else if (rule && shop != null && !s.cue('budgetw')) {
       what = 'rule';
       name = shop;
+    } else if (rule && m == null && cat != null && !s.cue('budgetw')) {
+      what = 'rule';
+      name = _show(_what() ?? '');
+      if (name.isEmpty) name = null;
     } else if (s.any(_subWords)) {
       what = 'subscription';
       name = shop ?? _thingSaid() ?? _madeUpName(_subWords);

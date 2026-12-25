@@ -1108,7 +1108,9 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
     final per = _personAt(t, i, names);
     if (per != null &&
         !(hit != null &&
-            (hit.$1 > per.$1 || hit.$2.containsKey(VoiceUnitKind.person)))) {
+            (hit.$1 > per.$1 ||
+                hit.$2.containsKey(VoiceUnitKind.person) ||
+                _isArabic(t[i]) && hit.$2.containsKey(VoiceUnitKind.shop)))) {
       add(per.$1, {VoiceUnitKind.person: per.$2});
       continue;
     }
