@@ -224,6 +224,9 @@ class VoiceIntentModel {
   /// The words that phrases are made of; any other word may be a name.
   final Set<String> _words;
 
+  /// Whether [word] is one of the words phrases are made of.
+  bool knows(String word) => _words.contains(word);
+
   VoiceSenseScores score(List<String> tokens, List<VoiceUnit> units) {
     final h = _net.hidden(voiceFeatures(tokens, units, _net.dims));
     return VoiceSenseScores(

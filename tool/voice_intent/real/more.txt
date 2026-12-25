@@ -955,3 +955,142 @@ C aiyo wrong, is forty not fourteen
 N wah today so hot one
 N next stop al rigga, doors open on the left
 X never mind la
+@en
+N <Ravi>, is the lift working today or not? they billed us four thousand last time
+N <Omar>, has the plumber come? he wanted three hundred
+N <Priya> can you bring the file from room 310
+N ya <Khalid>, the seats are 90 each, you coming or no
+N sister, please check the drip in bed twelve
+N nurse, 250 ml saline for the patient in ward six
+N give him ibuprofen 400 twice a day after food
+N two tablets of 500 in the morning and one at night
+N schedule the lady in room five for the 14th
+N your flat white is sixteen dirhams, cash or card
+N ma'am that will be forty two, do you have the app
+N and that's 101 to 97, Celtics take it, time out
+N three nil, what a goal, second half starts now
+N india need 24 off 12 balls
+N only 199 this weekend, buy one get one free, hurry
+N flat fifty percent off, starting from 49 dirhams, visit us today
+N kids go free, adults just 65, book now
+N the market closed up thirty points
+N oil is trading at eighty two dollars a barrel tonight
+N the password is mango 2024
+N column b, one eighty offset, send it over
+N lift going up, floor twenty two
+N prepare the cabin for landing please
+N call <Sara> on the other phone
+N oh wow, look at that one
+N remind me the rent of 5000 is due on the first
+N flight 517 to doha now boarding at gate 22
+N the tailor has to get 90 from us next week
+I the office finally paid me the overtime, nine hundred
+I the client paid me two thousand at last
+I the hotel gave me 150 back for the broken ac
+I they gave me two twenty for the extra shift
+I consultation money came, eight hundred
+I consulting fee received, 1200
+I my uncle sent me two hundred dollars
+I dad gave me five hundred for the week
+I three customers paid, two hundred each, so six hundred total
+I today's shop takings, two thousand four hundred
+I got rid of my old bike for three fifty
+E:- paid the driver his salary, two thousand
+E:- maid's salary, fifteen hundred dirhams
+E:- the nanny's wages, 1800
+E:- landlord took his cheque, twelve thousand
+E:shopping [Meena Textiles] took two hundred ten off me
+E:- left a ten dirham tip at the barber
+E:- got a {thrifted jacket} from [Second Spin], 120
+E:dining [Heroes], eighty, {pint and wings}
+E:dining {burger} at [Smash Yard], fifty two
+E:entertainment [PS Plus] renewed, sixty five
+E:transport ubered to work, thirty eight
+E2 i had my hair done, 120, and a facial, 180
+E2 son's {tuition}, nine hundred, daughter's {piano class}, three hundred
+E2 {taxi} there was 22 and back was 25
+E2 sent nine hundred home and the fee was twenty
+SI <Ali> has returned some money to me
+SI <Sara> returned a bit of what she owed
+SO sorted <Omar> out for what i owed, sixty
+SP <Deepak>'s was thirty, <Sara>'s was twenty five
+SP <Priya> and <Ken> are in on that last one too
+SP me and <Arnel> will share that one
+SP <Ken> owes me a third of that last one
+C wait, it was forty all in
+C hold on, that came to sixty in total
+C fifty two, i misread the slip
+C the date is off, it was on tuesday
+C i paid that from the other card
+C should have been on my other card
+C that one should be on the noon card
+C no, five zero, not one five
+D clear that last one please
+D get that last one out of there, the booking fell through
+A:afford could i stretch to a 1500 watch
+A:afford tickets are eighty for saturday, should i
+A:afford can i swing a new 900 dirham chair
+A:recent did the 2,400 maintenance go out this month
+A:recent have the school fees of 3000 gone yet
+A:recent what did i buy on sunday
+A:recent what is that 45 from yesterday
+A:net_worth how much have i got tucked away
+A:net_worth how much money do i have left altogether
+A:net_worth how much is left with me
+A:spend how much have i let slip away this year
+A:budget how much more can i spend on food before the month ends
+A:budget what is left for eating out till month end
+A:cashback what does the noon card give me back
+A:other how do i see everything i logged
+O where do i see it month by month
+O where can i see my cards
+X forget i said anything
+X let it be
+X leave it, i'll do it tomorrow
+@hinglish
+N <Sameer>, meeting 11:30 pe shift hui kya
+N <Ali> ko bolo kal 300 le aaye
+N sirf 499 mein, do shirt ke saath ek free, jaldi kijiye
+N sharma ne chhakka maara, 78 not out
+N <Raju>, teen meter kaat do
+N darzi ko 200 dene hain agle hafte
+N plumber ko paise dene hain, 150, kal
+I pati ne ghar kharch diya, do hazaar dirham
+I maalik ne advance diya, paanch sau
+I flying allowance aaya, chaar hazaar do sau
+I aaj ki bikri do hazaar paanch sau
+I bhaiya ne rakhi ke do hazaar bheje
+SO <KP> ka kal ka hisaab chukta kiya, do sau
+SO <Sara> ko uske paise de diye, chalis
+SP isko <Ali> aur <Omar> mein baant do
+SP isme <Priya> ko bhi daal do
+D hata do isko, order cancel ho gaya
+D uda do yeh entry, trip cancel hui
+E2 jaane ka auto 40, aane ka bhi 40
+A:recent do sau pachaas ka kya tha kal
+E:- kal wala bhi likh, {chai}, das
+@hi
+I पति ने घर खर्च के लिए दो हज़ार दिए
+I आज की बिक्री तीन हज़ार दो सौ
+SP पिछले वाले में <प्रिया> और <उमर> भी थे, तीनों में बाँट दो
+SP इसे <राहुल> के साथ आधा कर दो
+C पिछली एंट्री में दुकान का नाम बदलकर लुलु कर दो
+O मेरी सदस्यताएँ खोलो
+O महीने का हिसाब दिखाओ
+A:recent मेरे खर्चों की सूची बताइए
+A:recent पिछले लेन-देन सुनाओ
+N सोने का भाव आज दो सौ अंक चढ़ा
+N सिर्फ 299 में, आज ही ऑर्डर कीजिए
+E:- ड्राइवर की तनख्वाह पंद्रह सौ दे दी
+@ar
+N مؤشر سوق دبي ارتفع ثلاثين نقطة
+N بس بتسعة وتسعين درهم، العرض لفترة محدودة
+N يا <راشد>، التذكرة بمية، تبي ولا لا
+E:- عطيت الشغالة راتبها ألف ومئتين
+E:- راتب السايق ألفين
+E:fixed_expenses دفعت إيجار الشقة خمسة آلاف
+SP قسم آخر وحدة بيني وبين <راشد>
+SP <سالم> وياي في هذي
+E:dining غدا لي ول<عمر> بثمانين، قسمها بالنص
+C لا هذي من [كارفور] مب من [لولو]
+A:recent شو كان مبلغ أمس الخمسين

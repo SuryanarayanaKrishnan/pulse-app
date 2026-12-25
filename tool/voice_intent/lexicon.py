@@ -333,3 +333,5 @@ from more_words import SHOPS_MORE, THINGS_MORE
 THINGS_RAW = THINGS_RAW.strip() + '\n' + THINGS_MORE.strip()
 _have = {l.split('|')[0].lower() for l in SHOPS_RAW.strip().splitlines()}
 SHOPS_RAW = SHOPS_RAW.strip() + '\n' + '\n'.join(l for l in SHOPS_MORE.strip().splitlines() if l.split('|')[0].lower() not in _have)
+import sys, round4_words
+round4_words.add(sys.modules[__name__])

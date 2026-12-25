@@ -7,7 +7,7 @@ import json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gen as G, names as N, lexicon as L
 from more_words import LOCS
-SETS = ['dev', 'own', 'own2', 'h1', 'sealed_a', 'h2', 'sealed_b']
+SETS = ['dev', 'own', 'own2', 'h1', 'sealed_a', 'h2', 'sealed_b', 'h3', 'sealed_c']
 SENSE = dict(log_expense='expense', log_income='income', transfer='transfer', pay_card_bill='bill', split_last='split', correct_last='correct', delete_last='delete', ask='ask', open='open', app_change='change', cancel='cancel', none='none')
 plain = lambda w: re.sub(r"['’.\-ـ़ًٌٍَُِّْ]", '', w.lower()).replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
 def toks(t): return [(m.start(), m.end(), plain(m[0])) for m in re.finditer(r"[\w'’\-\u0900-\u097f\u0600-\u06ff&.]*[\w\u0900-\u097f\u0600-\u06ff]", t)]
@@ -112,7 +112,8 @@ def main():
     lines = open(path, encoding='utf-8').read().split('\n'); head = json.loads(lines[0]); body = [l for l in lines[1:] if l]
     w = json.load(open(os.path.join(HERE, 'real', 'world.json'), encoding='utf-8')); wi = len(head['worlds']); head['worlds'].append(dict(people=w['people'], goals=w['goals'], cards=w['cards'], accounts=w['accounts']))
     lost = n = 0
-    def say(base, t, sp):
+    heard = {f[:-5]: json.load(open(os.path.join(HERE, 'real', 'heard', f), encoding='utf-8')) for f in sorted(os.listdir(os.path.join(HERE, 'real', 'heard')))}
+    def say(base, t, sp, copies=copies):
         nonlocal n
         seen = set()
         for c in range(copies + 1):
@@ -134,6 +135,9 @@ def main():
             others = {sense(o) for o in x.get('also_ok') or [] if 'intent' in o} - {a}
             base = dict(w=wi, lang=x['lang'], cat=(cat or '') if a == 'expense' else '', intent=a, topic=(s.get('topic') or 'other') if a == 'ask' else '', src=f'real:{st}:{x["id"]}', set=st, tags=ok, soft=sorted(others), unsure=x.get('clarify') == 'intent', many=int(len(es) > 1) if a == 'expense' else -1)
             say(base, t, sp)
+            # What recognisers made of the same sentence read aloud.
+            for t in heard.get(st, {}).get(x['id'], []):
+                t, sp, ok = align(dict(x, text=t)); say(dict(base, tags=ok, src=f'real:{st}_heard:{x["id"]}'), t, sp, copies // 3)
     for base, t, sp in more(): say(dict(base, w=r.randrange(wi + 1) if r.random() < .3 else wi), t, sp)
     with open(path, 'w', encoding='utf-8') as f: f.write(json.dumps(head, ensure_ascii=False) + '\n' + '\n'.join(body) + '\n')
     print(n, 'hand-written rows,', lost, 'with a shop not found in the words')

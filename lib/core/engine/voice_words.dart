@@ -246,6 +246,12 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
     k++;
   }
   if (ds.length >= 3) return (k, double.parse(ds));
+  // "Half a lakh", "half a million".
+  if (const {'half', 'aadha', 'adha', 'आधा'}.contains(t[i])) {
+    final a = i + 1 < n && const {'a', 'ek', 'एक'}.contains(t[i + 1]) ? 2 : 1;
+    final m = i + a < n ? _mul[t[i + a]] : null;
+    if (m != null && m >= 1000) return (i + a + 1, m / 2);
+  }
   final article = t[i] == 'a' || t[i] == 'an';
   _Num? first = _numWord(t[i]);
   if (article) {
@@ -543,6 +549,8 @@ String voiceOutline(String w) {
   return b.toString();
 }
 
+/// Letters to change to make [a] into [b]; 3 when it is more than that.
+int voiceEdits(String a, String b) => _edits(a, b);
 int _edits(String a, String b) {
   if ((a.length - b.length).abs() > 2) return 3;
   var p = List.generate(b.length + 1, (i) => i);
@@ -627,6 +635,32 @@ class VoiceUnit {
 
 final _ambiguous = vxAmbiguousShops.split('|').map(voiceKey).toSet();
 final _dirhamHeard = vxDirhamHeard.map(voiceKey).toSet();
+final _rupeeHeard = vxRupeeHeard.map(voiceKey).toSet();
+
+/// "durans", "deerham", "durrams": what is left of "dirhams" in one word.
+final _dirhamLike = RegExp(r'^d(rh?|h)[mn][sz]?$');
+
+/// The currency a word straight after a number stands for when it was
+/// misheard.
+String? _heardCurrency(String p) => _table.containsKey(p)
+    ? null
+    : _dirhamHeard.contains(p) ||
+          !p.contains(' ') &&
+              p.length >= 4 &&
+              _dirhamLike.hasMatch(voiceOutline(p))
+    ? 'AED'
+    : _rupeeHeard.contains(p)
+    ? 'INR'
+    : null;
+
+/// First names people have, to tell a person nobody told us about.
+final _firstNames = {for (final n in vxFirstNames.split(' ')) voiceKey(n)};
+
+/// Whether [word] is a first name and nothing more common.
+bool voiceFirstName(String word) =>
+    _firstNames.contains(word) &&
+    !_cueWords.contains(word) &&
+    !_table.containsKey(word);
 
 /// Phrases and what they can be.
 typedef VoiceTable = Map<String, VoiceHit>;
@@ -724,7 +758,7 @@ final _common =
             'में से पर ने लिए इस उस एक दो है हैं था थे थी मैं मेरा मेरे मेरी '
             'हम तो भी ही कर करो किया दिया दी लिया कितना कितने क्या वापस खर्च '
             'ولا او الا ال هل شو كم من في مع عن اعطي امس يوم انا ما لا هو هي '
-            'पोता पोते पोती बेटा बेटे बेटी पति पिता माता भाई '
+            'पूरे पूरा पूरी पोता पोते पोती बेटा बेटे बेटी पति पिता माता भाई '
             'هذا هذي هذه كان بعد قبل عند عندي اليوم حق وش ايش بس يا'
         .split(' ')
         .map(voiceKey)
@@ -794,6 +828,7 @@ class VoiceNames {
     }
     for (final a in ctx.accounts) {
       final k = voiceKey(a.name);
+      if (k.split(' ').contains('wio')) hasWio = true;
       if (_table[k]?.containsKey(VoiceUnitKind.cash) ?? false) continue;
       if (_table[k]?.containsKey(VoiceUnitKind.bank) ?? false) continue;
       _put(table, a.name, VoiceUnitKind.account, a.id);
@@ -830,6 +865,9 @@ class VoiceNames {
   final initials = <String, String>{}, cardOutlines = <String, String>{};
   final long = <String>[];
   late final int maxPhrase;
+
+  /// Whether one of the accounts is with Wio, often misheard.
+  bool hasWio = false;
 }
 
 bool _nonLatin(String t) => t.codeUnitAt(0) > 0x300;
@@ -908,6 +946,12 @@ const _prefixable = {
   }
   final w = t[i];
   if (_nonLatin(w)) {
+    // "केपी", "كيبي": the letters written as one word.
+    for (var k = 1; k < w.length; k++) {
+      final a = _letters[w.substring(0, k)], b = _letters[w.substring(k)];
+      final p = a == null || b == null ? null : names.initials['$a$b'];
+      if (p != null) return (i + 1, p);
+    }
     for (final c in [
       w,
       if ('وبل'.contains(w[0]) && w.length > 3) w.substring(1),
@@ -1051,10 +1095,11 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
         for (var k = 3; k > 0; k--) {
           if (i + k > n) continue;
           final p = t.sublist(i, i + k).join(' ');
-          if (!_dirhamHeard.contains(p) || _table.containsKey(p)) continue;
+          final cur = _heardCurrency(p);
+          if (cur == null) continue;
           if (p == 'ad' && i + k < n && t[i + k] == 'cb') continue;
           if (p == 'd' && i + k < n && t[i + k].length == 1) continue;
-          add(i + k, {VoiceUnitKind.currency: 'AED'});
+          add(i + k, {VoiceUnitKind.currency: cur});
           break;
         }
       }
@@ -1066,6 +1111,13 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
             (hit.$1 > per.$1 || hit.$2.containsKey(VoiceUnitKind.person)))) {
       add(per.$1, {VoiceUnitKind.person: per.$2});
       continue;
+    }
+    // "Al Meera" is a shop, whoever Meera is.
+    if (hit != null &&
+        t[i] == 'al' &&
+        hit.$2.length == 1 &&
+        hit.$2.containsKey(VoiceUnitKind.person)) {
+      hit = null;
     }
     // "Deepak Textiles", "Al Madina Cafeteria": the whole of it is the shop.
     if (hit != null &&
@@ -1100,13 +1152,15 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
         continue;
       }
     }
-    final near = _nearName(w, names);
+    // "Al Meera" is a shop, whoever Meera is.
+    final near = out.lastOrNull?.text == 'al' ? null : _nearName(w, names);
     if (near != null) {
       add(i + 1, {...?names.table[near], ...?_table[near]});
       continue;
     }
     add(i + 1, {});
   }
+  _heardAccounts(out, names);
   if (out.every((u) => u.number == null) && t.any(_hiMarks.contains)) {
     final at = [
       for (final (k, u) in out.indexed)
@@ -1124,6 +1178,33 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
   }
   return out;
 }
+
+/// "From my view into savings": Wio as recognisers write it, only where an
+/// own account goes in a sentence that moves money.
+void _heardAccounts(List<VoiceUnit> us, VoiceNames names) {
+  if (!names.hasWio || !us.any((u) => _movers.contains(u.text))) return;
+  for (var i = 1; i < us.length; i++) {
+    final u = us[i];
+    if (!_wioHeard.contains(u.text) || u.has(VoiceUnitKind.bank)) continue;
+    var k = i - 1;
+    while (k > 0 && const {'my', 'the', 'inter'}.contains(us[k].text)) {
+      k--;
+    }
+    if (const {'from', 'to', 'into', 'in', 'of', 'two'}.contains(us[k].text) ||
+        us[i - 1].text == 'my') {
+      us[i] = VoiceUnit(u.text, {VoiceUnitKind.bank: 'Wio'}, u.start, u.end);
+    }
+  }
+}
+
+const _wioHeard = {
+  'wheel', 'view', 'meal', 'mule', 'veal', 'vo', 'mio', 'wii', 'video', //
+  'vivo', 'rio', 'leo', 'we', 'wheels', 'views', 'wire', 'theo',
+};
+const _movers = {
+  'move', 'moved', 'transfer', 'transferred', 'shift', 'shifted', 'put', //
+  'send', 'sent', 'moving', 'topped', 'savings',
+};
 
 /// "al madina" as "Al Madina", "kfc" as "KFC".
 String voiceTitle(String t) => t

@@ -13,7 +13,7 @@ python3 tool/voice_intent/gen.py "$W/train.jsonl" "${PER_LINE:-60}" 1
 python3 tool/voice_intent/real.py "$W/train.jsonl" 30 1
 VOICE_SENTENCES="$W/train.jsonl" VOICE_FEATURES="$W/train.feat" flutter test tool/voice_intent/featurize_test.dart 2>&1 | grep -E "sentences|Error|error|failed"
 if [ -n "$LOSO" ]; then
-  for s in h1 sealed_a h2 sealed_b; do
+  for s in ${LOSO_SETS:-h2 sealed_b h3 sealed_c}; do
     python3 tool/voice_intent/train.py "$W/train.jsonl" "$W/train.feat" --without $s --score --out "$W/without_$s.bin" "$@"
   done
 else
