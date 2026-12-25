@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../data/local/database.dart';
 import '../data/local/ids.dart';
 import 'backup_crypto.dart';
+import 'backup_exclusions.dart';
 import 'backup_format.dart';
 import 'backup_provider.dart';
 import 'db_snapshot.dart';
@@ -126,7 +127,10 @@ class BackupEngine {
       return id;
     }
 
-    final dumps = await dumpTables(db);
+    // Never the plan the person is on: Plus follows the store account (#651).
+    final dumps = [
+      for (final d in await dumpTables(db)) withoutEntitlementRows(d),
+    ];
     final tables = <TableEntry>[];
     for (final d in dumps) {
       final ids = <String>[];
@@ -398,6 +402,11 @@ class BackupEngine {
     onProgress?.call(0.3);
     for (var v = m.appSchemaVersion; v < target.schemaVersion; v++) {
       upgraders[v]?.call(dumps);
+    }
+    // An older or hand-made backup that carries an entitlement key: drop it,
+    // so a restore never unlocks Plus (#651).
+    if (dumps[settingsTable] case final settings?) {
+      dumps[settingsTable] = withoutEntitlementRows(settings);
     }
 
     // 2. Files.

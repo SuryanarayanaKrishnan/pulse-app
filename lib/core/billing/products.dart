@@ -11,19 +11,36 @@
 /// the yearly product; the app shows it only when the store says the person
 /// is eligible.
 abstract final class PlusProducts {
-  static const yearly = 'pulse_plus_yearly';
-  static const monthly = 'pulse_plus_monthly';
+  static const yearly = 'pulse_pro_yearly';
+  static const monthly = 'pulse_pro_monthly';
 
   /// Display order on the paywall: yearly first.
   static const ordered = [yearly, monthly];
   static const all = {yearly, monthly};
 
   /// iOS subscription group reference name (not shown to people).
-  static const appleGroup = 'Pulse Plus';
+  static const appleGroup = 'Pulse Pro';
 
-  static String period(String productId) =>
-      productId == monthly ? 'month' : 'year';
+  /// 'month' or 'year'. Throws for an id that isn't a Plus product, so a
+  /// typo or a store product we don't sell can never pass as yearly.
+  static String period(String productId) => switch (productId) {
+    monthly => 'month',
+    yearly => 'year',
+    _ => throw ArgumentError.value(
+      productId,
+      'productId',
+      'Not a Pro product',
+    ),
+  };
 
-  static String title(String productId) =>
-      productId == monthly ? 'Monthly' : 'Yearly';
+  /// 'Monthly' or 'Yearly'. Throws for an id that isn't a Plus product.
+  static String title(String productId) => switch (productId) {
+    monthly => 'Monthly',
+    yearly => 'Yearly',
+    _ => throw ArgumentError.value(
+      productId,
+      'productId',
+      'Not a Pro product',
+    ),
+  };
 }

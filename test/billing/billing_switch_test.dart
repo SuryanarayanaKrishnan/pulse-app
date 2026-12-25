@@ -152,4 +152,24 @@ void main() {
       expect(e.isPlus, isFalse);
     });
   });
+
+  group('product ids', () {
+    test('an id that is not a Plus product fails loudly', () {
+      expect(
+        () => PlusProducts.title('pulse_plus_weekly'),
+        throwsArgumentError,
+      );
+      expect(
+        () => PlusProducts.period('pulse_plus_weekly'),
+        throwsArgumentError,
+      );
+    });
+
+    test('store offers carry no placeholder AED price', () async {
+      final offers = await StoreEntitlementService(platform: () => store)
+          .offers();
+      expect(offers, isNotEmpty);
+      expect(offers.every((o) => o.priceAed == null), isTrue);
+    });
+  });
 }

@@ -262,3 +262,13 @@ jobs:
           path: |
             build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
+
+      # Store-billing build (#648, #655): proves the App Store / Google Play
+      # build still compiles. Runs after the upload above, so the tester APK
+      # is never the store build. Pull requests only; nothing is uploaded.
+      - name: Build release APK in store-billing mode (compile check)
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 15
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: flutter build apk --release --dart-define-from-file=deploy/app.defines.json --dart-define=PULSE_BILLING=store --dart-define=GIT_SHA=${GITHUB_SHA::7}

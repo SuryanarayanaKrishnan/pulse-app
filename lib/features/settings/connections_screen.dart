@@ -259,7 +259,7 @@ class _MailboxRow extends ConsumerWidget {
       subtitle: needsAgain
           ? 'Gmail. Sign in again to keep reading.'
           : paused
-          ? 'Gmail. Paused, a second Gmail is read with Plus.'
+          ? 'Gmail. Paused, a second Gmail is read with Pro.'
           : plan.statements
           ? 'Gmail. Reading statement and alert emails.'
           : 'Gmail. Reading bank and card alerts.',

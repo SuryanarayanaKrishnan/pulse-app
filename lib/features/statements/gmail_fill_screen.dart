@@ -156,7 +156,7 @@ class _GmailFillScreenState extends ConsumerState<GmailFillScreen> {
               const SizedBox(height: Space.sm),
               const PlusLine(
                 'Older emails, receipts from any shop and statements come '
-                'with Plus.',
+                'with Pro.',
                 key: Key('gmail_fill_plus'),
                 feature: PlusFeature.mailFullHistory,
               ),

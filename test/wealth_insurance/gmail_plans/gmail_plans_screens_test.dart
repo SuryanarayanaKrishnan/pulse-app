@@ -197,7 +197,7 @@ void main() {
     );
     expect(find.text('Gmail. Reading bank and card alerts.'), findsOneWidget);
     expect(
-      find.text('Gmail. Paused, a second Gmail is read with Plus.'),
+      find.text('Gmail. Paused, a second Gmail is read with Pro.'),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const Key('connection_gmail_plus_history')));

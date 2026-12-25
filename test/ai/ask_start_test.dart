@@ -219,7 +219,7 @@ void main() {
       expect(find.byKey(const Key('ask_start')), findsNothing);
       expect(find.byKey(const Key('assistant_input')), findsNothing);
       expect(find.byKey(const Key('assistant_history')), findsNothing);
-      await t.tap(find.text('See Plus'));
+      await t.tap(find.text('See Pro'));
       await _settle(t, 4);
       expect(find.byType(PlusPaywallScreen), findsOneWidget);
     });

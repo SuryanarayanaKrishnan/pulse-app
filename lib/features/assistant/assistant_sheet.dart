@@ -222,11 +222,11 @@ class _AssistantSheetState extends ConsumerState<AssistantSheet> {
                 key: const Key('assistant_needs_plus'),
                 title: 'Ask Pulse, on this phone',
                 text:
-                    'Ask Pulse is part of Pulse Plus. With Plus, Pulse downloads '
+                    'Ask Pulse is part of Pulse Pro. With Pro, Pulse downloads '
                     'its on-device AI once, and your questions never leave your '
                     'phone. In this beta the payment is a test and nothing is '
                     'charged.',
-                label: 'See Plus',
+                label: 'See Pro',
                 onTap: () => _open(Routes.plus),
               ),
               AssistantAccess.needsModel => _Gate(

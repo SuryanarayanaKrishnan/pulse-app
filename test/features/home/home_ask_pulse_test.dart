@@ -93,7 +93,7 @@ void main() {
       await tester.tap(ask);
       await app.settle(3);
       expect(find.byKey(const Key('assistant_needs_plus')), findsOneWidget);
-      expect(find.text('See Plus'), findsOneWidget);
+      expect(find.text('See Pro'), findsOneWidget);
     });
     await shutDown(tester);
   });

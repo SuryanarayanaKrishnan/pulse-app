@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,9 +59,10 @@ class PlusOffer {
   final String id;
   final String title;
 
-  /// The beta's placeholder price. Store offers carry 0 here and show
-  /// [priceLabel], the store's own localised price, instead.
-  final int priceAed;
+  /// The beta's placeholder price. Null for store offers, which show
+  /// [priceLabel], the store's own localised price, so no screen can ever
+  /// print a made-up "AED 0" for one.
+  final int? priceAed;
   final String period;
   final String? note;
 
@@ -220,6 +224,9 @@ final entitlementServiceProvider = Provider<EntitlementService>((ref) {
     case BillingMode.store:
       final s = StoreEntitlementService(
         platform: ref.watch(storePlatformProvider),
+        verifier: ref.watch(purchaseVerifierProvider),
+        cache: ref.watch(entitlementCacheProvider),
+        now: ref.watch(billingClockProvider),
       );
       ref.onDispose(s.dispose);
       return s;
@@ -238,12 +245,34 @@ class EntitlementController extends Notifier<Entitlement> {
     // A purchase that finishes later, a renewal or an expiry (store
     // billing). The beta's stream is empty.
     final sub = service.changes.listen((e) {
+      _changedWhileLoading = true;
       if (ref.mounted) state = e;
     });
     ref.onDispose(sub.cancel);
+    _changedWhileLoading = false;
+    if (service is StoreEntitlementService) _watchResume(service);
     _loaded = _load();
     return const Entitlement.free();
   }
+
+  /// Store billing asks the store again when the app comes back after more
+  /// than 12 hours (#654). Start-up and every purchase-stream event are
+  /// covered by the service itself; there is no background polling.
+  void _watchResume(StoreEntitlementService service) {
+    final AppLifecycleListener listener;
+    try {
+      listener = AppLifecycleListener(
+        onResume: () => unawaited(service.refreshIfStale()),
+      );
+    } on FlutterError {
+      return; // No widgets binding (a plain Dart test): nothing resumes.
+    }
+    ref.onDispose(listener.dispose);
+  }
+
+  /// A store answer arrived while the saved plan was loading; it is newer
+  /// than what [EntitlementService.load] read.
+  bool _changedWhileLoading = false;
 
   Future<void> _loaded = Future.value();
 
@@ -261,10 +290,15 @@ class EntitlementController extends Notifier<Entitlement> {
 
   Future<void> _load() async {
     final e = await ref.read(entitlementServiceProvider).load();
-    if (ref.mounted) state = e;
+    if (ref.mounted && !_changedWhileLoading) state = e;
     _hasLoaded = true;
   }
 
+  /// Buys [offer]. Store billing throws `PurchaseCancelled`,
+  /// `PurchasePending` or `PurchaseFailed` (`billing_contracts.dart`) and
+  /// leaves the plan as it was, so the paywall can show the right state; a
+  /// pending purchase that goes through later arrives through `changes`.
+  /// The beta's checkout never throws these.
   Future<void> purchase(PlusOffer offer) async {
     state = await ref.read(entitlementServiceProvider).purchase(offer);
   }
