@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../capture/kv_store.dart';
@@ -16,6 +15,8 @@ import '../core/learning/learning_controller.dart';
 import '../core/learning/merchant_memory.dart';
 import '../core/packs/content_packs.dart';
 import '../core/packs/parser_rules.dart';
+import '../core/privacy/secure_session_storage.dart';
+import '../core/privacy/secure_storage.dart';
 import '../core/remote_config/remote_config.dart';
 import 'gmail_fill_providers.dart';
 import 'local/open.dart';
@@ -101,10 +102,15 @@ Future<bool> runBackgroundMailRefresh() async {
   if (await kv.read(mailBackgroundKey) != '1') return true;
   if (Env.hasSupabase) {
     try {
-      await Supabase.initialize(
+      // Same Keychain/Keystore session the app saved.
+      await startSupabase(
         url: Env.supabaseUrl,
         publishableKey: Env.supabaseAnonKey,
       );
+    } on SecureStorageReadError catch (e) {
+      // Not readable right now: nothing was deleted; let the OS retry later.
+      debugPrint('Sign-in session not readable yet: ${e.cause.runtimeType}');
+      return false;
     } catch (_) {
       // Already initialised in a warm isolate.
     }
