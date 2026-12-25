@@ -133,7 +133,7 @@ final _hiM = _numMap(vxHiMore);
 /// number word or a unit.
 final _weak =
     'do ek so saat sat che bis tin char das dus teen tera bara sola asi sath '
-            'saath tees bees bais six एक दो aadh panj chhe nau cheh छे chappan '
+            'saath tees bees bais एक दो aadh panj chhe nau cheh छे chappan '
             'pone ded ست عشر واحد ربع نص نصف سته a an bawan sattar bavan choda '
             'chauda bas to for won aat unnis satra'
         .split(' ')
@@ -165,7 +165,7 @@ _Num? _numWord(String t) {
   if (e != null) return n('v', e);
   final he = _hiEn[t];
   if (he != null) return n(he == 100 ? 'm' : 'v', he);
-  final h = _hi[t];
+  final h = _hi[t] ?? _looseHindi(t);
   if (h != null) return n('v', h);
   final m = _mul[t];
   if (m != null) return n('m', m);
@@ -194,6 +194,40 @@ _Num? _numWord(String t) {
   if (af != null) return n('r', af, and);
   return null;
 }
+
+/// Hindi numbers are spelt many ways in Latin letters: "atthara", "athaara".
+double? _looseHindi(String t) =>
+    t.length < 6 || t.codeUnitAt(0) > 128 || _cueWords.contains(t)
+    ? null
+    : _hiSpelt[_spelt(t)];
+String _spelt(String w) => w
+    .replaceAll('ee', 'i')
+    .replaceAll('oo', 'u')
+    .replaceAll('w', 'v')
+    .replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!)
+    .replaceAll('y', 'i')
+    .replaceAll(RegExp(r'h$'), '');
+final _hiSpelt = () {
+  final m = <String, double>{};
+  final twice = <String>{};
+  for (final e in _hi.entries) {
+    if (e.key.length < 5 || e.key.codeUnitAt(0) > 128) continue;
+    final k = _spelt(e.key);
+    if ((m[k] ??= e.value) != e.value) twice.add(k);
+  }
+  return m..removeWhere((k, _) => twice.contains(k));
+}();
+
+/// Small Hindi numbers that are also other words; in a Hinglish sentence
+/// with no other number they are the amount.
+const _hiSmall = {
+  'das', 'dus', 'bees', 'tees', 'teen', 'char', 'chhe', 'saat', 'aath', //
+  'nau', 'sattar', 'bawan', 'bais', 'unnis',
+};
+const _hiMarks = {
+  'mein', 'ka', 'ki', 'ke', 'ko', 'se', 'ne', 'pe', 'diye', 'diya', 'lage', //
+  'gaye', 'liya', 'liye', 'wala', 'kal', 'aaj', 'daala', 'daal', 'kar', 'aur',
+};
 
 double _round2(double v) => (v * 100).roundToDouble() / 100;
 
@@ -267,9 +301,7 @@ double _round2(double v) => (v * 100).roundToDouble() / 100;
         t[j + 1] == 'a' &&
         t[j + 2] == 'half') {
       final m = j + 3 < n ? _mul[t[j + 3]] : null;
-      return m == null
-          ? (j + 3, cur + .5)
-          : (j + 4, _round2((cur + .5) * m));
+      return m == null ? (j + 3, cur + .5) : (j + 4, _round2((cur + .5) * m));
     }
     if (w == 'and' && !isFirst && j + 1 < n && cur != null && cur % 100 == 0) {
       final nx = _numWord(t[j + 1]);
@@ -1074,6 +1106,21 @@ List<VoiceUnit> voiceUnits(List<String> t, VoiceNames names) {
       continue;
     }
     add(i + 1, {});
+  }
+  if (out.every((u) => u.number == null) && t.any(_hiMarks.contains)) {
+    final at = [
+      for (final (k, u) in out.indexed)
+        if (u.kind == VoiceUnitKind.word && _hiSmall.contains(u.text)) k,
+    ];
+    if (at.length == 1) {
+      final u = out[at.single];
+      out[at.single] = VoiceUnit(
+        u.text,
+        {VoiceUnitKind.number: _hi[u.text]!},
+        u.start,
+        u.end,
+      );
+    }
   }
   return out;
 }

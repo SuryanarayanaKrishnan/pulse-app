@@ -430,6 +430,149 @@ N if it was fifty i'd take it
 N shall we split a pizza
 N i nearly paid eight hundred for that bag
 N the ticket was going for a thousand so i left it
+N the train to the airport leaves in twelve minutes
+N please keep your phones on silent for the next hour
+N our reporter says two hundred homes lost power
+N the prime minister will speak at seven tonight
+N a hundred and eighty people were rescued from the ship
+N traffic is heavy on sheikh zayed road this evening
+N order now and save forty percent, today only
+N get fifty percent off your second pizza this weekend
+N two bedroom flats from nine hundred thousand, call now
+N free delivery on orders above seventy five dirhams
+N kids under five go free
+N the new model starts at three thousand nine hundred
+N stay tuned, more after the break
+N bitcoin crossed ninety thousand dollars this morning
+N the index closed two hundred points higher
+N petrol prices go up by ten fils from tomorrow
+N he scored a century off seventy balls
+N it's one nil at half time
+N they need thirty runs from twelve balls
+N what a goal, unbelievable
+N the wifi code is spring two zero two five
+N my flat number is eleven oh six
+N his number is five five, one two three
+N table six needs two coffees and the menu
+N one flat white and a croissant for Omar please
+N can i get two burgers and a large fries
+N order ninety one, please collect
+N next customer please
+N would you like a bag, sir
+N cash or card
+N keep the change
+N excuse me, how much is this one
+N platform four, mind the gap
+N your cab is arriving in three minutes
+N in four hundred metres, keep right
+N you have reached your destination
+N beat the eggs, add half a cup of sugar
+N bake at one eighty for twenty five minutes
+N we need onions and a kilo of tomatoes
+N get some milk on your way home
+N don't forget the eggs
+N buy batteries tomorrow, ok
+N should we order from [KFC] tonight
+N i want to go to [Ikea] on saturday
+N that [Zara] jacket was nice
+N <Ali> is at [Starbucks], he says hi
+N ring <Priya> back when you can
+N tell <Omar> the meeting is at four
+N <Sara> can you hear me
+N put <Rahul> on the phone
+N ask <Fatima> to bring two hundred tomorrow
+N hey siri, call mum
+N alexa, turn off the lights
+N hello hello, mic test
+N yes yes i'm coming
+N wow, look at this
+N oh no
+N hmm let me think
+N what's that noise
+N this thing is not working
+N really, then what did he say
+N i love you baby
+N we will, we will rock you
+N row row row your boat
+N ninety nine bottles on the wall
+N yeah yeah, oh yeah
+N my son got eighty two in science
+N the baby is six kilos now
+N i walked eight thousand steps
+N it'll be thirty five and sunny tomorrow
+N gold touched three hundred a gram
+N she earns fifteen thousand there, lucky her
+N the villa next door sold for two million
+N they were asking sixty for parking so we left
+N i would have bought it at two hundred
+N the bill at that place must be huge
+N maybe next month i'll get the shoes for four hundred
+E:- the {electrician} took one forty off me
+E:- the {building guard} was given thirty
+E:- [Meena Textiles] took ninety five from me
+E:- [Ahmed Sweets] forty four
+E:- [Priya Stores], {vessels}, a hundred and ten
+E:- the {landlord} got his money, four thousand
+E:- given the {gardener} eighty
+E:- paid the {builder} his two thousand
+E:- {friends treat} on me, one ninety
+E:- {coffee} with <Sara>, my treat, thirty eight
+E:- {cab} there and back with <Ali> but i paid for all of it, sixty
+E:- we were six people, {dinner} three hundred and i paid the lot
+E2:- {coffee} at nine dirhams and {lunch} at thirty one
+E2:- {pens} for six and a {ruler} for four
+E2:- two orders from [Noon], forty and sixty five
+E2:- {parking} five, {snacks} eleven, {taxi} forty
+SI <Rahul> finally sent the money he took last month, ninety
+SI that's <Omar> done, he gave me the last fifty
+SI <Sara> settled everything with me
+SI nothing left between <Ali> and me, he cleared it
+SO gave <Rahul> his eighty
+SO paid <Fatima> back for the {tickets} she got me, one ten
+SO reimbursed <KP> for {dinner}, sixty five
+SO that's <Priya> sorted, sent her the forty five
+T withdrew three hundred from the atm with my Wio card
+T put nine hundred cash in the bank, ADCB
+T took cash from the bank, four hundred
+T keep two hundred aside in petty cash
+T moved a bit from cash to Wio
+C the amount is off, it was one fifteen
+C the date is wrong, it was tuesday
+C i misread it, should be sixty six
+C that should go under dining
+C wrong shop, it was [Nesto]
+C no i said thirty, three zero
+C that entry is not right
+C the last one needs fixing
+C i meant forty five
+C <KP> wasn't there, take that one as mine only
+SP <Omar> only pays twenty of it
+SP <Ali>'s part is fifty and the rest is <Sara>'s
+SP put everyone on that one, <Ali> <Sara> and <KP>
+I my {pension} came, two thousand
+I made two hundred in {tips} this week
+I the shop took in eighteen hundred today
+I mum sent me five hundred
+I two customers paid me, three hundred each
+I sold my old bike, two seventy
+A:recent read me my latest payments
+A:recent what was the four hundred on friday for
+A:spend add up what i spent since monday
+A:spend what was my costliest purchase this month
+A:cashback how much more cashback can i earn on this card
+A:net_worth total of everything i have minus my debts
+A:bill_due last date for the ADCB bill
+A:afford is a three hundred dirham dinner alright this week
+A:afford can i still get the shoes for two fifty or is it too much
+A:income what did i earn since march
+X let it be
+X doesn't matter, i'll check myself
+X leave that for now
+CH could we put aside eight thousand for a wedding
+CH my grocery limit should be twelve hundred from now on
+CH always file [Zomato] under dining
+O where can i see my cards
+O how do i get to the reports
 @hinglish
 E:groceries {doodh aur dahi} le aaya, baees rupaye
 E:groceries {sabzi} wale ko sattar diye
@@ -582,6 +725,41 @@ N agle mahine naya phone lunga
 N number likho, nau aath saat chhe
 N arre yaar kya bakwas hai
 N bhaiya ye kitne ka hai
+N aaj match mein kohli ne pachaas banaye
+N train teen ghante late hai
+N gas pe rakh do, das minute baad band karna
+N doodh lana hai shaam ko, do packet
+N <Ali> ko bolo paanch baje aaye
+N kya baat hai yaar, mast
+N acha phir kya bola usne
+N woh phone ab sasta ho gaya, bees hazaar ka
+N kal mummy aa rahi hain
+N chalo chalo jaldi karo
+N ek plate aur dena bhaiya
+N sensex paanch sau point gir gaya
+N gaana lagao koi
+E:- {customer} ko paise wapas diye, teen sau
+E:- <Omar> saath tha par paise maine diye, pachaas ka {nashta}
+E:- {dukaan ka saamaan} mangaya, bees hazaar
+E:- driver ko {diesel} ke liye do sau diye
+E2:- {pen} ke paanch aur {copy} ke bees
+E2:- {chai} das, {paratha} pachees, {paani} paanch
+I aaj dukaan pe chaar hazaar ki bikri hui
+I mummy ne diye, ek hazaar
+I gaadi bik gayi, assi hazaar mein
+SI <Sara> ke paise aa gaye, ab sab barabar
+SI <KP> ne sab chuka diya
+SO <Ali> ko jo dena tha de diya, sau
+T cash nikala atm se, teen sau
+T wio se cash nikala do sau
+C nahi yaar, assi likho
+C ye travel mein jaana chahiye tha
+C sattar karo, sattais galat hai
+SP teeno mein baant do, <Ali> <Sara> aur main
+CH [Zomato] ka sab hamesha dining mein daalna
+A:income is mahine kitni kamai hui
+A:recent do sau ka kya liya tha kal
+A:goals kitna bacha paya main is saal
 @hi
 E:groceries {सब्ज़ी} ली, साठ रुपये की
 E:groceries {दूध और ब्रेड} पैंतालीस रुपये
@@ -650,6 +828,20 @@ N ट्रेन पांच नंबर प्लेटफॉर्म प�
 N भारत ने दो सौ रन बनाए
 N कल सुबह छह बजे उठना है
 N सोने का भाव साठ हजार पहुंच गया
+N सेंसेक्स दो सौ अंक चढ़ गया
+N अगली ट्रेन दस मिनट में आएगी
+N विराट ने शतक लगाया
+N बच्चों ने होमवर्क कर लिया क्या
+N दूध ले आना शाम को
+N तीन दिन से बारिश हो रही है
+N अली को बोलो जल्दी आए
+I मम्मी ने मुझे दो हजार रुपये दिए
+I दुकान की बिक्री हुई तीन हजार
+E:- {प्लंबर} आया था, पांच सौ ले गया
+E:- {ड्राइवर} को आठ सौ दिए
+X जाने दो, मत लिखो
+C यह ट्रैवल में डालो
+C दुकान का नाम [लुलु] करो
 @ar
 E:groceries شريت {خضار وفواكه} بخمسة وثلاثين
 E:groceries {حليب وبيض} بتسعة عشر درهم
@@ -723,6 +915,23 @@ N تعال البيت بعد الصلاة
 N المباراة خلصت اثنين واحد
 N يقولون الشقة بمية ألف
 N غرفة رقم ثلاثمية وعشرة
+N الطيارة تأخرت ساعتين
+N النفط نزل ثلاثة بالمية
+N خصم خمسين بالمية على كل شي
+N جيبي حليب وانتي راجعة
+N قول لعمر يجي الساعة ثمان
+N البنت عمرها سبع سنين
+N والله فلم حلو
+I امي عطتني ألف درهم
+I بعنا اليوم بألفين في المحل
+E:- {السباك} خذ مية وخمسين
+E:- {السايق} عطيته ثلاثمية
+E2:- {خبز} بأربعة و{جبن} بثمانطعش
+SI <سارة> سكرت الحساب وعطتني الثمانين
+SO عطيت <علي> اللي له، سبعين
+T طلعت كاش من الصراف ميتين
+C التاريخ غلط، كان يوم الأحد
+X خله، مب مهم
 @other
 E:dining makan {nasi goreng} just now, fifteen dirham lah
 E:dining i eat {jollof rice} at [Mama Put], thirty dirham o

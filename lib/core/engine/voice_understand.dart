@@ -692,6 +692,7 @@ class _Reader {
         // "2 coffees", "3 shirts for 120": a count, when another number is
         // the price.
         if (v <= 12 &&
+            !(s.arabic && (us[i].text.startsWith('ب') || w.startsWith('و'))) &&
             (next.has(VoiceUnitKind.thing) ||
                 next.kind == VoiceUnitKind.word && next.text.endsWith('s')) &&
             us.any((u) => u.number != null && u != us[i])) {
@@ -1552,7 +1553,17 @@ class _Reader {
     'المدينه المقهى الكافيه مول محل مطعم سوق العين عجمان',
   );
 
-  static final _shopBefore = {'at', 'from', 'off', 'في', 'من', 'عند', 'to', '@', 'sa'};
+  static final _shopBefore = {
+    'at',
+    'from',
+    'off',
+    'في',
+    'من',
+    'عند',
+    'to',
+    '@',
+    'sa',
+  };
   static final _shopAfter = {
     'mein', 'me', 'main', 'pe', 'par', 'se', 'ko', 'में', 'पर', 'पे', 'से', //
     'को',
@@ -1667,7 +1678,9 @@ class _Reader {
       for (var i = all.first.end; i < units.length; i++) {
         final u = units[i];
         if (u.kind != VoiceUnitKind.currency) continue;
-        final before = [for (final x in units.sublist(all.first.end, i)) x.text];
+        final before = [
+          for (final x in units.sublist(all.first.end, i)) x.text,
+        ];
         if (before.isEmpty ||
             before.length > 5 ||
             !_oops.contains(before.last) && !before.any(_oops.contains)) {
@@ -1708,9 +1721,12 @@ class _Reader {
         units[m.at].number != null &&
         units[m.at - 1].text == units[m.at].text;
     if (!twice &&
-            !const [' each ', ' apiece ', ' a piece ', ' per piece '].any(
-              said.contains,
-            ) ||
+            !const [
+              ' each ',
+              ' apiece ',
+              ' a piece ',
+              ' per piece ',
+            ].any(said.contains) ||
         said.contains(' not each ') ||
         s.cue('total')) {
       return m;
@@ -1823,7 +1839,9 @@ class _Reader {
     return false;
   }
 
-  static final _halves = _words('half aadha aadhe adha आधा आधे نص النص نصه نصها');
+  static final _halves = _words(
+    'half aadha aadhe adha आधा आधे نص النص نصه نصها',
+  );
   static final _theirs = _words(
     'theirs hers his uska uske uski unka unke unki उसका उसके उनका उनके عليه '
     'عليها عليهم',
@@ -1885,36 +1903,73 @@ class _Reader {
         u.has(VoiceUnitKind.shop) ||
         u.has(VoiceUnitKind.thing) ||
         u.has(VoiceUnitKind.categoryName);
+    final many = scores?.several ?? 0;
+    // Shopkeepers' lists aside, one payment can hold two numbers.
+    if (scores != null && scores!.category.isNotEmpty && many < .08) {
+      return null;
+    }
     final first = units.indexWhere(what);
     final amountFirst = first < 0 || all.first.at < first;
-    final cuts = <int>[0];
-    for (var i = 1; i < all.length; i++) {
-      final lo = all[i - 1].end, hi = all[i].at;
-      var cut = -1;
-      for (var j = lo; j < hi; j++) {
-        if (units[j].text != 'at' && _joinWords.contains(units[j].text)) {
-          cut = j;
+    List<int> cuts(bool joined, bool before) {
+      final c = <int>[0];
+      for (var i = 1; i < all.length; i++) {
+        final lo = all[i - 1].end, hi = all[i].at;
+        var cut = -1;
+        for (var j = lo; joined && j < hi; j++) {
+          if (units[j].text != 'at' && _joinWords.contains(units[j].text)) {
+            cut = j;
+          }
         }
+        c.add(cut >= 0 ? cut : (before ? hi : lo));
       }
-      if (cut < 0) cut = amountFirst ? hi : lo;
-      cuts.add(cut);
+      return c..add(units.length);
     }
-    cuts.add(units.length);
-    final out = <(List<VoiceUnit>, _Money)>[];
+
+    // The first way of cutting that leaves something bought in every part.
+    List<(List<VoiceUnit>, _Money)>? out;
     var some = false;
-    for (var i = 0; i < all.length; i++) {
-      final us = units.sublist(cuts[i], cuts[i + 1]);
-      if (us.isEmpty) return null;
-      final place = placeIn(us) != null;
-      if (place || us.any(what)) {
-        some = true;
-      } else if (!us.any(
-        (u) => u.kind == VoiceUnitKind.word && !_stop.contains(u.text),
-      )) {
-        return null;
+    for (final (joined, before) in [
+      (true, amountFirst),
+      (false, amountFirst),
+      (true, !amountFirst),
+    ]) {
+      final c = cuts(joined, before);
+      final parts = <(List<VoiceUnit>, _Money)>[];
+      var good = true, any = false;
+      for (var i = 0; good && i < all.length; i++) {
+        final us = units.sublist(c[i], c[i + 1]);
+        if (us.isEmpty) {
+          good = false;
+        } else if (us.any(what) || placeIn(us) != null) {
+          any = true;
+        } else {
+          good = us.any(
+            (u) => u.kind == VoiceUnitKind.word && !_stop.contains(u.text),
+          );
+        }
+        parts.add((us, all[i]));
       }
-      out.add((us, all[i]));
+      if (good && (any || many >= .7)) {
+        out = parts;
+        some = true;
+        break;
+      }
     }
+    // "Two charges at Costa, 19 and 23.50": one shop for both.
+    if (out == null && many >= .7 && first >= 0 && first < all.first.at) {
+      final head = units.sublist(0, all.first.at);
+      some = true;
+      out = [
+        for (final (i, m) in all.indexed)
+          (
+            i == 0
+                ? units.sublist(0, m.end)
+                : [...units.sublist(all[i - 1].end, m.end), ...head],
+            m,
+          ),
+      ];
+    }
+    if (out == null) return null;
     if (!some) return null;
     // One currency said once is meant for all.
     final cur = {for (final m in all) ?m.currency};

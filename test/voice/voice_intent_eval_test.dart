@@ -34,9 +34,8 @@ void main() {
     final mode = env['VOICE_MODE'] ?? 'new';
     final model = mode == 'new'
         ? VoiceIntentModel.fromBytes(
-            File(
-              env['VOICE_MODEL'] ?? VoiceIntentModel.asset,
-            ).readAsBytesSync(),
+            File(env['VOICE_MODEL'] ?? VoiceIntentModel.asset)
+                .readAsBytesSync(),
           )
         : null;
     final rows = [
