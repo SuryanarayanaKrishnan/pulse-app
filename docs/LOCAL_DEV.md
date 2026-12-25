@@ -25,3 +25,5 @@ then `make dev`. This exposes `POST /v1/dev/token`, which returns a JWT for a fi
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000 --dart-define=DEV_AUTH=true
 ```
 (`10.0.2.2` is the host PC as seen from the Android emulator.) With `DEV_AUTH=true` the app fetches a token from `/v1/dev/token` and sends it as the bearer, so Splits and live Wealth prices work with the mock sign-in. It only works in non-release builds with `API_BASE_URL` set; in a release build the flag is ignored. If the backend does not offer the endpoint the app carries on unauthenticated as before.
+
+Config, content packs and the shared merchant map are used only when signed by the key in `CONFIG_PUBLIC_KEY`. Against a local backend that does not sign them, add `--dart-define=ALLOW_UNSIGNED_CONTENT=true` (debug and profile builds only; release builds ignore it). See `docs/SIGNED_CONTENT.md`.

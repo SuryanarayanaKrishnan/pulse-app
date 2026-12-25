@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/analytics/analytics.dart';
 import '../core/router/router.dart';
 import '../core/widgets/pulse_sheet.dart';
+import '../data/providers.dart';
 import 'bug_log.dart';
 import 'bug_report_sheet.dart';
 import 'report.dart';
@@ -50,6 +51,22 @@ class BugReportLauncher {
     }
   }
 
+  /// Merchant and account names from this phone's payments, so the sheet
+  /// can take them out of the note. Used only on this phone; the list itself
+  /// is never sent. Empty when the payments cannot be read in time.
+  Future<List<String>> redactTerms() async {
+    try {
+      final txns = await _ref
+          .read(transactionsProvider.future)
+          .timeout(const Duration(seconds: 2));
+      return {
+        for (final t in txns) ...[t.merchant, t.accountLabel],
+      }.where((t) => t.trim().length >= 3).toList();
+    } on Object {
+      return const [];
+    }
+  }
+
   /// [source] is `shake` or `settings` (analytics only). [attach] lines go
   /// after the activity log (e.g. a masked statement layout) and [note]
   /// pre-fills what went wrong; the person sees both before sending.
@@ -74,6 +91,7 @@ class BugReportLauncher {
         brightness: Theme.of(ctx).brightness,
         route: log.currentRoute,
       );
+      final terms = await redactTerms();
       if (!ctx.mounted) return;
       await showPulseSheet<void>(
         ctx,
@@ -86,6 +104,7 @@ class BugReportLauncher {
             ...attach,
           ],
           initialNote: note,
+          redactTerms: terms,
           local: _ref.read(localShareTransportProvider),
           issue: _ref.read(issueTransportProvider),
           onSent: (m) => _ref

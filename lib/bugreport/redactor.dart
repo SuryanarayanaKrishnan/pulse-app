@@ -70,7 +70,12 @@ abstract final class Redactor {
       _phone,
       (m) => _digitCount(m[0]!) >= 7 ? '[phone]' : m[0]!,
     );
-    s = s.replaceAll(_amount, '[amount]');
+    // Keep the space or full stop that followed the number, so prose reads
+    // "[amount] at" and not "[amount]at".
+    s = s.replaceAllMapped(
+      _amount,
+      (m) => '[amount]${_trailing.firstMatch(m[0]!)?[0] ?? ''}',
+    );
     s = s.replaceAllMapped(_digits, (m) => m[3] != null ? '#' : m[0]!);
     return s;
   }
@@ -88,6 +93,48 @@ abstract final class Redactor {
       );
     }
     return redact(s);
+  }
+
+  /// For text a person typed (a bug report's note). Same rules as
+  /// [redact], plus:
+  ///
+  /// * [terms] (merchant and account names the app already knows) are
+  ///   removed as whole words, case-insensitively;
+  /// * an apostrophe inside a word ("can't", "card's") is not read as a
+  ///   quote, so ordinary sentences are not cut up.
+  ///
+  /// Running it twice gives the same result.
+  static String redactNote(String input, {Iterable<String> terms = const []}) {
+    var s = input.replaceAll(_inWordApostrophe, _apostropheMark);
+    final known = _termPattern(terms);
+    if (known != null) s = s.replaceAll(known, '[text]');
+    s = redact(s);
+    return s.replaceAll(_apostropheMark, "'");
+  }
+
+  // A private-use character stands in for in-word apostrophes while the
+  // quote rule runs.
+  static const _apostropheMark = '\uE000';
+  static final _inWordApostrophe = RegExp(
+    r"(?<=\p{L})'(?=\p{L})",
+    unicode: true,
+  );
+  static final _trailing = RegExp(r'[,.\s]+$', unicode: true);
+
+  /// One pattern for all [terms], longest first, matched as whole words.
+  /// Terms under three characters are skipped (they would hit common words).
+  static RegExp? _termPattern(Iterable<String> terms) {
+    final list = {
+      for (final t in terms)
+        if (t.trim().length >= 3) t.trim().toLowerCase(),
+    }.toList()..sort((a, b) => b.length.compareTo(a.length));
+    if (list.isEmpty) return null;
+    final alt = list.map(RegExp.escape).join('|');
+    return RegExp(
+      '(?<![\\p{L}\\p{Nd}])(?:$alt)(?![\\p{L}\\p{Nd}])',
+      caseSensitive: false,
+      unicode: true,
+    );
   }
 
   static int _digitCount(String s) =>

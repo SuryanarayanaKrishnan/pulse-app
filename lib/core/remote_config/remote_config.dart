@@ -1,10 +1,12 @@
 import 'dart:convert';
 
-import 'package:cryptography/cryptography.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../capture/kv_store.dart';
+import 'signed_content.dart';
+
+export 'signed_content.dart';
 
 /// One feature flag from the backend config.
 class RemoteFlag {
@@ -68,65 +70,42 @@ int rolloutBucket(String installId, String flag) {
   return h % 100;
 }
 
-/// Canonical JSON identical to the backend's: sorted keys, no spaces.
-String canonicalJson(Object? v) {
-  Object? norm(Object? x) {
-    if (x is Map) {
-      final keys = x.keys.map((k) => '$k').toList()..sort();
-      return {for (final k in keys) k: norm(x[k])};
-    }
-    if (x is List) return [for (final e in x) norm(e)];
-    return x;
-  }
-
-  return jsonEncode(norm(v));
-}
-
-Future<bool> verifyConfigSignature({
-  required Map<String, Object?> payload,
-  required String signatureB64,
-  required String publicKeyB64,
-}) async {
-  try {
-    return await Ed25519().verify(
-      utf8.encode(canonicalJson(payload)),
-      signature: Signature(
-        base64.decode(signatureB64),
-        publicKey: SimplePublicKey(
-          base64.decode(publicKeyB64),
-          type: KeyPairType.ed25519,
-        ),
-      ),
-    );
-  } on Object {
-    return false;
-  }
-}
-
 /// Feature flags and tunable parameters from the backend, usable offline.
 ///
 /// Order of trust: last verified download, else the bundled
 /// `assets/config/remote_config.json`. A download is applied only when its
-/// signature checks out (or, in dev with no key set, when [publicKeyB64] is
-/// empty) and its version is newer. Nothing identifying is ever sent.
+/// signature checks out under [mode] (see [SignedContentMode]) and its
+/// version is newer. Release builds accept only content signed by the key
+/// built into the app ([publicKeyB64]). Nothing identifying is ever sent.
 class RemoteConfigService {
   RemoteConfigService({
     required this.kv,
     this.dio,
     this.publicKeyB64 = '',
+    SignedContentMode? mode,
     this.bundled,
     this.path = '/v1/config',
     this.randomId,
-  });
+  }) : verifier = SignedContentVerifier(
+         publicKeyB64: publicKeyB64,
+         mode: mode,
+         pinStore: kv,
+         pinKey: _pinKey,
+       );
 
   final KvStore kv;
   final Dio? dio;
   final String publicKeyB64;
+
+  /// Checks downloads and saved copies; shared with [ContentPackService].
+  final SignedContentVerifier verifier;
+  SignedContentMode get mode => verifier.mode;
   final Future<String> Function()? bundled;
   final String path;
   final String Function()? randomId;
 
   static const _cacheKey = 'remote_config.cached';
+  static const _cacheSigKey = 'remote_config.cached_sig';
   static const _pinKey = 'remote_config.pinned_key';
   static const _idKey = 'remote_config.install_id';
 
@@ -154,7 +133,7 @@ class RemoteConfigService {
     var best = bundledCfg;
     final cached = await kv.read(_cacheKey);
     if (cached != null) {
-      final c = await _parse(cached);
+      final c = await _trustedCached(cached);
       if (c != null && (best == null || c.version >= best.version)) best = c;
     }
     _config = best ?? _config;
@@ -162,6 +141,22 @@ class RemoteConfigService {
 
   Future<String> _bundledAsset() =>
       rootBundle.loadString('assets/config/remote_config.json');
+
+  /// The saved download, when [verifier] still trusts it.
+  Future<RemoteConfig?> _trustedCached(String raw) async {
+    try {
+      final payload = Map<String, Object?>.from(jsonDecode(raw) as Map);
+      if (!await verifier.storedCopyIsTrusted(
+        payload,
+        await kv.read(_cacheSigKey),
+      )) {
+        return null;
+      }
+      return RemoteConfig.fromJson(payload);
+    } on Object {
+      return null;
+    }
+  }
 
   Future<RemoteConfig?> _parse(String raw) async {
     try {
@@ -173,51 +168,46 @@ class RemoteConfigService {
     }
   }
 
-  /// Checks a `{payload, signature, public_key}` envelope from the backend
-  /// and returns its payload, or null when the signature is missing or wrong.
-  /// Key order: one baked into the build, else the one pinned on first
-  /// contact (trust on first use), else - first fetch only - the key the
-  /// server sent, which is then pinned if the signature matches it.
+  /// Checks a `{payload, signature}` envelope from the backend and returns
+  /// its payload, or null when it must not be used (see
+  /// [SignedContentVerifier.open]).
   Future<Map<String, Object?>?> verifyEnvelope(
     Map<String, Object?> data,
-  ) async {
-    final payload = Map<String, Object?>.from(data['payload'] as Map);
-    final sig = data['signature'] as String?;
-    final pinned = await kv.read(_pinKey);
-    final key = publicKeyB64.isNotEmpty ? publicKeyB64 : (pinned ?? '');
-    final offered = data['public_key'] as String?;
-    final candidate = key.isNotEmpty ? key : (offered ?? '');
-    if (candidate.isNotEmpty) {
-      if (sig == null ||
-          !await verifyConfigSignature(
-            payload: payload,
-            signatureB64: sig,
-            publicKeyB64: candidate,
-          )) {
-        return null;
-      }
-      if (key.isEmpty) await kv.write(_pinKey, candidate);
-    }
-    return payload;
-  }
+  ) async => (await verifier.open(data))?.payload;
+
+  /// Like [verifyEnvelope], keeping the signature so a saved copy can be
+  /// checked again on the next start.
+  Future<SignedPayload?> openEnvelope(Map<String, Object?> data) =>
+      verifier.open(data);
 
   /// Fetches a newer signed config. True when one was applied.
   Future<bool> refresh() async {
     final client = dio;
-    if (client == null) return false;
+    // Without a built-in key a release build could not use the answer.
+    if (client == null || !verifier.canAcceptDownloads) return false;
     try {
       final res = await client.get<Object?>(path);
       final data = res.data;
       if (data is! Map) return false;
-      final payload = await verifyEnvelope(Map<String, Object?>.from(data));
-      if (payload == null) return false;
+      final opened = await openEnvelope(Map<String, Object?>.from(data));
+      if (opened == null) return false;
+      final payload = opened.payload;
       final next = RemoteConfig.fromJson(payload);
       if (next.version <= _config.version) return false;
       await kv.write(_cacheKey, jsonEncode(payload));
+      await _writeSig(_cacheSigKey, opened.signature);
       _config = next;
       return true;
     } on Object {
       return false;
+    }
+  }
+
+  Future<void> _writeSig(String key, String? sig) async {
+    if (sig == null) {
+      await kv.remove(key);
+    } else {
+      await kv.write(key, sig);
     }
   }
 

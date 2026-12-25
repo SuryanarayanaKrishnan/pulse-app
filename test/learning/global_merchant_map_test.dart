@@ -7,6 +7,7 @@ import 'package:pulse/core/engine/rule_engine.dart';
 import 'package:pulse/core/engine/types.dart';
 import 'package:pulse/core/learning/global_merchant_map.dart';
 import 'package:pulse/core/learning/global_merchant_map_loader.dart';
+import 'package:pulse/core/remote_config/signed_content.dart';
 import 'package:pulse/core/learning/privacy_filter.dart';
 
 GlobalMerchantMap small([int version = 1]) => GlobalMerchantMap(
@@ -165,6 +166,11 @@ void main() {
   });
 
   group('refresh', () {
+    // Development mode: unsigned maps, as a local backend serves them.
+    final dev = SignedContentVerifier(
+      publicKeyB64: '',
+      mode: SignedContentMode.development,
+    );
     final newer = jsonEncode({
       'version': 99,
       'entries': {'brand new shop': 'dining'},
@@ -174,7 +180,7 @@ void main() {
       'a newer valid map is stored and then wins over the bundled one',
       () async {
         final kv = MemoryKvStore();
-        final loader = GlobalMerchantMapLoader(kv: kv);
+        final loader = GlobalMerchantMapLoader(kv: kv, verifier: dev);
         final bundled = await loader.load();
         expect(await loader.offerRefreshed(newer, bundled), isTrue);
         final after = await loader.load();
@@ -185,7 +191,7 @@ void main() {
 
     test('older, equal, invalid and empty maps are refused', () async {
       final kv = MemoryKvStore();
-      final loader = GlobalMerchantMapLoader(kv: kv);
+      final loader = GlobalMerchantMapLoader(kv: kv, verifier: dev);
       final bundled = await loader.load();
       expect(
         await loader.offerRefreshed(
