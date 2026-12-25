@@ -649,7 +649,7 @@ String? _heardCurrency(String p) => _table.containsKey(p)
               p.length >= 4 &&
               _dirhamLike.hasMatch(voiceOutline(p))
     ? 'AED'
-    : _rupeeHeard.contains(p)
+    : _rupeeHeard.contains(p) || p.startsWith('rupee') && !p.contains(' ')
     ? 'INR'
     : null;
 
@@ -758,7 +758,7 @@ final _common =
             'में से पर ने लिए इस उस एक दो है हैं था थे थी मैं मेरा मेरे मेरी '
             'हम तो भी ही कर करो किया दिया दी लिया कितना कितने क्या वापस खर्च '
             'ولا او الا ال هل شو كم من في مع عن اعطي امس يوم انا ما لا هو هي '
-            'पूरे पूरा पूरी पोता पोते पोती बेटा बेटे बेटी पति पिता माता भाई '
+            'अलू आलू पूरे पूरा पूरी पोता पोते पोती बेटा बेटे बेटी पति पिता माता भाई '
             'هذا هذي هذه كان بعد قبل عند عندي اليوم حق وش ايش بس يا'
         .split(' ')
         .map(voiceKey)

@@ -438,7 +438,7 @@ const vxCategoryNames = <String, String>{
 /// Currency words.
 const vxCurrency = <String, String>{
   "AED": "aed|dhs|dh|dirham|dirhams|derham|derhams|durham|durhams|dirhum|dirhams|dhiram|dhirams|dirhem|dirhems|diram|dirams|daram|darams|bucks|दिरहम|दरहम|درهم|دراهم|درهما|a e d|ae d|a ed|emirati dirhams|uae dirhams",
-  "INR": "inr|rs|rupee|rupees|rupaye|rupay|rupiye|rupiya|rupya|rupaya|rupe|rupees|ruppees|rupay|rupiah|रुपये|रुपए|रुपया|रुपय|रूपए|रूपये|روبيه|روبيات|روبية",
+  "INR": "inr|rs|rupee|rupees|rupaye|rupay|rupiye|rupiya|rupya|rupaya|rupe|rupees|ruppees|rupay|rupiah|रुपये|रुपए|रुपया|रुपय|रूपए|रूपये|روبيه|روبيات|روبية|रुपीस|रूपीस|रुपीज|रुपीज़|रुप्पीस|रुपिस|रूपया",
   "USD": "usd|dollar|dollars|डॉलर|دولار|دولارات|us dollars|us dollar|american dollars|u s dollars",
   "EUR": "eur|euro|euros|यूरो|يورو",
   "GBP": "gbp|pound|pounds|quid|sterling|पाउंड|باوند|british pounds|pounds sterling",
@@ -478,7 +478,7 @@ const vxCurrency = <String, String>{
 };
 
 /// What recognisers write for "AED", only straight after a number.
-const vxDirhamHeard = <String>["a ed", "a d", "aid", "ad", "aad", "aedt", "a edt", "aeb", "a eb", "ed", "e d", "oed", "a dt", "edt", "ah ed", "a a d", "a e the", "a e b", "a i d", "aide", "ae", "d", "their arms", "there arms", "the arms", "de rums", "the rums", "der hams", "dir hams", "dear hams", "dear ham", "drums", "durans", "durand", "derams", "darhams", "dirhans", "they rams", "the rams", "dhs only", "a ed only", "ay ee dee", "ay e d", "a e t", "am ed", "eighty d", "duran", "durams", "duram", "durrams", "duras", "daras", "diham", "dihams", "diharam", "durm", "dorams", "dorans", "dram", "drams", "dhram", "dirum", "dirums", "durance", "दिर हम", "दिन हम", "दिहर हम", "दी रहम", "दर हम", "दिरम", "दिराम", "दिहम"];
+const vxDirhamHeard = <String>["a ed", "a d", "aid", "ad", "aad", "aedt", "a edt", "aeb", "a eb", "ed", "e d", "oed", "a dt", "edt", "ah ed", "a a d", "a e the", "a e b", "a i d", "aide", "ae", "d", "their arms", "there arms", "the arms", "de rums", "the rums", "der hams", "dir hams", "dear hams", "dear ham", "drums", "durans", "durand", "derams", "darhams", "dirhans", "they rams", "the rams", "dhs only", "a ed only", "ay ee dee", "ay e d", "a e t", "am ed", "eighty d", "duran", "durams", "duram", "durrams", "duras", "daras", "diham", "dihams", "diharam", "durm", "dorams", "dorans", "dram", "drams", "dhram", "dirum", "dirums", "durance", "दिर हम", "दिन हम", "दिहर हम", "दी रहम", "दर हम", "दिरम", "दिराम", "दिहम", "देर हम", "देरहम", "देर", "दिल हम", "दीरहम", "दिरहाम", "दिरहंस"];
 
 /// The same for rupees.
 const vxRupeeHeard = <String>["repeats", "repeat", "rupeesi", "ruby", "rubies", "rupis", "rupes", "rupies", "rupi", "रूपी", "रुपी"];
@@ -491,7 +491,7 @@ const vxBanks = <String, String>{
   "Mashreq": "mashreq|mashrek|mash rek|mash wreck|mushrik|mashriq|mashrik|mush wreck|neo|मशरेक|मशरिक|मश्रेक|المشرق|مشرق|mashrick|mash reek|mashrique|masrich|masriq|mashrak|मशरीक|मश्रिक",
   "ADCB": "adcb|a d c b|ad cb|adc b|a dcb|abu dhabi commercial|एडीसीबी|एडीसीबीआई|ए डी सी बी|एड सीबी|ادسيبي|اي دي سي بي|ادسب|اي دي سي بي|ابوظبي التجاري|اي دي سي بي|a d c p|ad c b|adcp|a d see b|eddie cb|a t c b|a d c d|abu dhabi commercial bank|एडीसीपी",
   "Emirates NBD": "emirates nbd|enbd|e nbd|e n b d|n b d|nbd|emirates n b d|ईएनबीडी|एनबीडी|ई एन बी डी|एमिरेट्स एनबीडी|الامارات الوطني|اي ان بي دي|ان بي دي|انبيدي|الامارات دبي الوطني|الامارات دبي|اي ان بي دي|n b dee|en b d|e n b dee|be n b d|be n b dee|m b d|e m b d|en bd|n bd|nb d|enb d|e m b dee|emirate n b d|emirates and b d|emirates mbd",
-  "HDFC": "hdfc|h d f c|hd fc|hdf c|एचडीएफसी|एच डी एफ सी|اتش دي اف سي|h d f see|hdfs|h d f s|hdfc bank|एचडीएफ",
+  "HDFC": "hdfc|h d f c|hd fc|hdf c|एचडीएफसी|एच डी एफ सी|اتش دي اف سي|एचटीएफसी|एच टी एफ सी|hdfcard|hdfcad|h d f see|hdfs|h d f s|hdfc bank|एचडीएफ",
   "SBI": "sbi|s b i|state bank|एसबीआई|एस बी आई|اس بي اي|s b eye|es b i|s p i",
   "Wio": "wio|we oh|weo|vio|w i o|वियो|विओ|वीओ|विवो|वायो|وايو|ويو|wiyo|wee oh|w e o|wioh|we o|wheo|wiiyo|वीयो|ویو",
   "ICICI": "icici|i c i c i|आईसीआईसीआई",
@@ -515,7 +515,7 @@ const vxBanks = <String, String>{
 const vxCardNames = <String, String>{
   "cashback": "cashback|cash back|कैशबैक|كاش باك|كاشباك",
   "365": "365|three sixty five|three six five|تلاتميه وخمسه وستين",
-  "noon one": "noon one|noon 1|noon|नून|نون",
+  "noon one": "noon one|noon 1|noon|नून|نون|मून|मूंन|नूर|moon|नन",
   "regalia": "regalia|regaliya|रेगलिया|ريجاليا",
   "platinum": "platinum",
   "titanium": "titanium",

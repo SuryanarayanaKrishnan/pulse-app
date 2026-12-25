@@ -97,16 +97,34 @@ VoiceCommand bestVoiceReading(
   VoiceIntentModel? model,
 }) {
   final all = <({VoiceCommand c, double w})>[];
-  final seen = <String>{};
+  final at = <String, int>{};
   final names = VoiceNames(ctx);
+  // A recogniser that knows only English writes Hindi and Arabic as English
+  // noise: what the other one wrote in its own letters counts for more.
+  final native = readings.any(
+    (t) => _ownLetters(t) && _realWords(t, names, model) >= .6,
+  );
   for (final t in readings) {
-    if (t.trim().isEmpty || !seen.add(voiceKey(t))) continue;
-    // Later guesses of the same recogniser differ in a word or two.
-    final near = all.any((x) => _alike(x.c.transcript, t));
-    all.add((
-      c: understandVoice(t.trim(), ctx, model: model),
-      w: _realWords(t, names, model) * (near ? .35 : 1),
-    ));
+    if (t.trim().isEmpty) continue;
+    // Later guesses of the same recogniser differ in a word or two; two
+    // recognisers that hear the same are worth more. One of them writes in
+    // capitals only.
+    final near = all.any(
+      (x) =>
+          _capitals(x.c.transcript) == _capitals(t) &&
+          _alike(x.c.transcript, t),
+    );
+    final w =
+        _realWords(t, names, model) *
+        (near ? .35 : 1) *
+        (native && !_ownLetters(t) ? .3 : 1);
+    final same = at[voiceKey(t)];
+    if (same != null) {
+      all[same] = (c: all[same].c, w: all[same].w + w);
+      continue;
+    }
+    at[voiceKey(t)] = all.length;
+    all.add((c: understandVoice(t.trim(), ctx, model: model), w: w));
   }
   if (all.isEmpty) {
     return const VoiceCommand(intent: VoiceIntent.none, transcript: '');
@@ -130,9 +148,20 @@ VoiceCommand bestVoiceReading(
   }
   final peers = [
     for (final x in all)
-      if (x.c.intent == best.c.intent && !identical(x.c, best.c)) x,
+      if (x.c.intent == best.c.intent &&
+          !identical(x.c, best.c) &&
+          x.w >= best.w * .3)
+        x,
   ];
-  return _agreed(_filled(best.c, peers), best.w, peers);
+  return _agreed(_filled(best.c, peers, ctx), best.w, peers);
+}
+
+bool _capitals(String t) => t == t.toUpperCase() && t != t.toLowerCase();
+
+/// Mostly Hindi or Arabic letters.
+bool _ownLetters(String t) {
+  final k = voiceTokens(t);
+  return k.where((w) => w.codeUnitAt(0) > 0x300).length * 2 > k.length;
 }
 
 /// How much of [t] is words phrases are made of, names or numbers.
@@ -216,7 +245,11 @@ VoiceCommand _agreed(
 const _split = .75;
 
 /// [c] with what it lacks and its [peers] heard.
-VoiceCommand _filled(VoiceCommand c, List<({VoiceCommand c, double w})> peers) {
+VoiceCommand _filled(
+  VoiceCommand c,
+  List<({VoiceCommand c, double w})> peers,
+  VoiceContext ctx,
+) {
   var out = c;
   T? first<T>(T? Function(VoiceCommand) f) {
     for (final x in peers) {
@@ -246,6 +279,9 @@ VoiceCommand _filled(VoiceCommand c, List<({VoiceCommand c, double w})> peers) {
                   ? x.drafts.first.splitWith
                   : null,
             );
+      final payer = who == null
+          ? null
+          : first((x) => x.drafts.firstOrNull?.paidBy);
       final card = d.cardId ?? first((x) => x.drafts.firstOrNull?.cardId);
       final abroad = d.currency != d.homeCurrency
           ? null
@@ -274,6 +310,8 @@ VoiceCommand _filled(VoiceCommand c, List<({VoiceCommand c, double w})> peers) {
             merchant: shop,
             categoryId: cat,
             splitWith: who,
+            paidBy: payer,
+            known: ctx.people,
             cardId: card,
             currency: abroad,
           ),
@@ -706,6 +744,7 @@ VoiceDraft _draft(
   String? categoryId,
   List<String>? splitWith,
   String? cardId,
+  String? paidBy,
   List<String> known = const [],
 }) => VoiceDraft(
   transcript: d.transcript,
@@ -718,7 +757,7 @@ VoiceDraft _draft(
   income: d.income,
   daysAgo: d.daysAgo,
   splitWith: splitWith ?? d.splitWith,
-  paidBy: d.paidBy,
+  paidBy: paidBy ?? d.paidBy,
   cardHint: d.cardHint,
   cardId: cardId ?? d.cardId,
   cardCandidates: cardId == null ? d.cardCandidates : const [],
@@ -769,7 +808,7 @@ final _stop = <String>{
     'came come took take spend spending again already yet too very '
     'literally obviously honestly basically probably finally shes hes its '
     'thats theyre were im ive ill site wee fresh regrets obsessed robbery '
-    'renewed khalas yalla habibi inshallah oya abeg waale waala waali vala '
+    'renewed fly khalas yalla habibi inshallah oya abeg waale waala waali vala '
     'vale vali cup cups plate plates darzi pichle pichla pichli pichlay '
     'पिछली पिछले पिछला प्रविष्टि एंट्री lighter urgent quickly '
     'chetta chechi bhaiya didi aunty uncle boss bro dude mate '
@@ -870,7 +909,7 @@ class _Reader {
   }
 
   static final _neutral = _words(
-    'i just to give gave given paid have ive record log note add put for ko ka ke ki diye diya de maine ne okay ok um uh '
+    'i a the just to give gave given paid have ive record log note add put for ko ka ke ki diye diya de maine ne okay ok um uh '
     'so and only को का के की दिए दिया दे मैंने عطيت اعطيت ل انا يعني',
   );
   static const _towardsMe = {'ne', 'ने'};
@@ -901,6 +940,15 @@ class _Reader {
     if (!saves) return top;
     if (_wasIt.hasMatch(_said)) return VoiceSense.ask;
     if (_notForMe()) return null;
+    if (top == VoiceSense.expense && _cardPaid.hasMatch(_said)) {
+      return VoiceSense.bill;
+    }
+    if (top == VoiceSense.expense &&
+        s.of(VoiceUnitKind.number).isEmpty &&
+        s.cue('split') &&
+        s.cue('lastref')) {
+      return VoiceSense.split;
+    }
     // "Call Omar on speaker", "doors closing": no amount and nothing done.
     if (top == VoiceSense.expense &&
         s.of(VoiceUnitKind.number).isEmpty &&
@@ -927,6 +975,9 @@ class _Reader {
 
   static final _mayI = RegExp(
     r' (can|could|should) (i|we) (?!(please )?(log|add|record|note|put|set|have|tell|say|split|pay ))',
+  );
+  static final _cardPaid = RegExp(
+    r' card (is |was |has been |bill |ka bill )?(fully )?(paid|settled|cleared) ',
   );
   static final _wasIt = RegExp(
     r'^ (have|has|did|was|were) (the|my|they|we|i|it|that) ',
@@ -1851,7 +1902,7 @@ class _Reader {
     'him her them they he she friend friends guys someone everyone my '
     'log logon लोग लोगों girls boys lads mates mate buddies buddy crew team '
     'flatmates roommates colleagues cousins gang class staff family group '
-    'somebody anyone kisi koi किसी कोई احد واحد '
+    'yo somebody anyone kisi koi किसी कोई احد واحد '
     'फ्लैटमेट्स रूममेट्स दोस्तो सहेलियों الشباب البنات الربع الاهل العيله '
     'the uske unke uss un usse unko usne dost doston उसके उनके उन '
     'उस दोस्त दोस्तों وياهم معاه معاها وياه معهم صديقي رفيجي',
