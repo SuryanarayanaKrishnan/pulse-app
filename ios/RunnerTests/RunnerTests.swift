@@ -416,12 +416,24 @@ struct StoreKitBillingTests {
     _ = try await buy(try await product(Self.monthly))
     let yearly = try await product(Self.yearly)
     let result = try await yearly.purchase()
-    if case .success(let v) = result, case .verified(let tx) = v { await tx.finish() }
-    let active = await activePlusProducts()
-    var next: String?
-    for status in try await yearly.subscription?.status ?? [] {
-      if case .verified(let info) = status.renewalInfo { next = info.autoRenewPreference }
+    guard case .success(let v) = result else {
+      Issue.record("The switch to \(Self.yearly) did not succeed: \(result)")
+      throw CancellationError()
     }
+    if case .verified(let tx) = v { await tx.finish() }
+    // StoreKit updates the renewal preference a moment after the purchase
+    // returns: one CI run read it at once and still saw monthly (Dec 25).
+    // Look again for up to five seconds before deciding.
+    var next: String?
+    for _ in 0..<10 {
+      next = nil
+      for status in try await yearly.subscription?.status ?? [] {
+        if case .verified(let info) = status.renewalInfo { next = info.autoRenewPreference }
+      }
+      if next == Self.yearly { break }
+      try await Task.sleep(nanoseconds: 500_000_000)
+    }
+    let active = await activePlusProducts()
     let ok = active == [Self.monthly] && next == Self.yearly
     #expect(active == [Self.monthly], "Pro stays on monthly until it renews")
     #expect(next == Self.yearly, "the next renewal is yearly")
