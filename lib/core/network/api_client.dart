@@ -29,21 +29,28 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    final token = await currentToken();
+    if (token != null) options.headers['Authorization'] = bearer(token);
+    handler.next(options);
+  }
+
+  /// The `Authorization` value for [token].
+  static String bearer(String token) => 'Bearer $token';
+
+  /// The signed-in session's access token, or null when signed out (or no
+  /// backend is configured). Other senders to the Pulse API use this so they
+  /// sign requests the same way.
+  Future<String?> currentToken() async {
     final dev = devTokens;
-    if (dev != null) {
-      final token = await dev.token();
-      if (token != null) options.headers['Authorization'] = 'Bearer $token';
-      return handler.next(options);
-    }
+    if (dev != null) return dev.token();
     if (Env.hasSupabase) {
       try {
-        final token = Supabase.instance.client.auth.currentSession?.accessToken;
-        if (token != null) options.headers['Authorization'] = 'Bearer $token';
+        return Supabase.instance.client.auth.currentSession?.accessToken;
       } catch (_) {
         // Supabase not initialised; proceed unauthenticated.
       }
     }
-    handler.next(options);
+    return null;
   }
 
   @override
