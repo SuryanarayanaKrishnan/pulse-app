@@ -1,0 +1,33 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-09-2026 to 30-09-2026
+
+CAS ID: FM65381370
+SREEJA JOSHI
+PAN: GDAEZXXXXX
+FLAT 667, LAKE VIEW TOWERS, BENGALURU 560102
+
+Portfolio value as on 30-Sep-2026: Rs. 2,17,85,311.88
+
+DP Name : ICICI SECURITIES LIMITED
+BO ID : 1208028530777289
+
+HOLDING STATEMENT AS ON 30-09-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020231957  SGB JUL 2031 2.50%                                  60.000      60.000    0.000     13,365.38     8,01,922.80
+IN0023166463  7.48% GS 2031                                     3100.000    3100.000    0.000         95.10     2,94,810.00
+INE460H01EZ2  COAL INDIA LTD                                     575.000     575.000    0.000        974.62     5,60,406.50
+
+Page 2 of 3            CDSL CAS   30-09-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+INE975P08E11  8.90% UNION BANK OF INDIA PERPETUAL                  7.000       7.000    0.000     97,200.00     6,80,400.00
+              BOND BASEL III AT1 SR 1
+
+MUTUAL FUND UNITS HELD AS ON 30-09-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+NIPPON INDIA ETF GOLD BEES                      INF150Z01RB0  08312921/69               7124.799    2,269.71  1,61,71,227.54
+PARAG PARIKH FLEXI CAP FUND - DIRECT GROWTH     INF400P01CR6  48730386/41               6167.382      531.27    32,76,545.04
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

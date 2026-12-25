@@ -1,0 +1,32 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-11-2026 to 30-11-2026
+
+CAS ID: ZV19345831
+SNEHA IYER
+PAN: TGHTAXXXXH
+FLAT 1165, GREEN MEADOWS, KOCHI 682024
+
+Portfolio value as on 30-Nov-2026: Rs. 2,28,40,978.25
+
+DP Name : ZERODHA BROKING LIMITED
+BO ID : 1208163949028805
+
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020237970  SGB 2.50% 2031 SR-VII                               59.000      59.000    0.000     13,509.01     7,97,031.59
+IN0023237602  GOI FRB 2032                                      2000.000    2000.000    0.000         99.50     1,99,000.00
+IN2528022577  7.63% RAJASTHAN SDL 2028                          3000.000    3000.000    0.000        103.80     3,11,400.00
+INE044C07YA2  8.50% NATIONAL HIGHWAYS AUTHORITY OF INDIA SEC NCD 15AUG2032       4.000       4.000    0.000   1,00,400.00     4,01,600.00
+INE517D01UY9  BHARTI AIRTEL LIMITED                               23.000      23.000    0.000      3,370.32       77,517.36
+INE781E08JL9  L&T FINANCE LIMITED SR D27 NCD TAXABLE              19.000      19.000    0.000     97,100.00    18,44,900.00
+
+MUTUAL FUND UNITS HELD AS ON 30-11-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+MIRAE ASSET LARGE CAP FUND - DIRECT GROWTH      INF922H018J9  70868227/54               6405.236    2,050.38  1,31,33,167.79
+HDFC INDEX FUND NIFTY 50 PLAN - DIRECT GROWTH   INF826F01L64  69785317/75               3377.097    1,528.07    51,60,440.61
+NIPPON INDIA ETF GOLD BEES                      INF571J01QG2  28237372/01               2733.534       65.99     1,80,385.91
+SBI SMALL CAP FUND - DIRECT PLAN - GROWTH       INF276F018E9  87941952/96               2974.262      247.30     7,35,534.99
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

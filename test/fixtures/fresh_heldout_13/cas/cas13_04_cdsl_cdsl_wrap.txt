@@ -1,0 +1,36 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-11-2026 to 30-11-2026
+
+CAS ID: HU60407635
+AARAV KAPOOR
+PAN: NPNYEXXXXM
+FLAT 470, GREEN MEADOWS, KOCHI 682024
+
+Portfolio value as on 30-Nov-2026: Rs. 77,76,784.47
+
+DP Name : ICICI SECURITIES LIMITED
+BO ID : 1208211003491521
+
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020220826  SGB APR 2030 2.50%                                  52.000      52.000    0.000     13,952.58     7,25,534.16
+IN0022752658  364 DTB 21FEB27                                   4700.000    4700.000    0.000         97.50     4,58,250.00
+IN0023207819  GOI FRB 2032                                       600.000     600.000    0.000        101.80       61,080.00
+INE021A01E86  RELIANCE INDUSTRIES LTD                            317.000     317.000    0.000      2,165.17     6,86,358.89
+INE181G08DC0  L&T FINANCE LIMITED 10.20% 2030 SR-6               167.000     167.000    0.000      1,015.00     1,69,505.00
+INE407H019M1  COAL INDIA LTD                                     446.000     446.000    0.000      1,200.44     5,35,396.24
+
+Page 2 of 3            CDSL CAS   30-11-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+INE557B01552  AVENUE SUPERMARTS LIMITED                          575.000     575.000    0.000      3,380.84    19,43,983.00
+INE678L01ND0  BHARTI AIRTEL LIMITED                              293.000     293.000    0.000      3,075.14     9,01,016.02
+INE717A01Q90  TATA CONSULTANCY SERVICES LTD                      156.000     156.000    0.000      3,111.19     4,85,345.64
+INE828L01NM2  POLYCAB INDIA LIMITED                              832.000     832.000    0.000      2,175.86    18,10,315.52
+
+MUTUAL FUND UNITS HELD AS ON 30-11-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

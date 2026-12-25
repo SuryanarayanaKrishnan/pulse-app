@@ -1,0 +1,36 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-09-2026 to 30-09-2026
+
+CAS ID: MN66241562
+SIDDHARTH CHATTERJEE
+PAN: USADHXXXXU
+FLAT 924, SUNRISE APTS, KOCHI 682024
+
+Portfolio value as on 30-Sep-2026: Rs. 3,84,88,453.53
+
+DP Name : ICICI SECURITIES LIMITED
+BO ID : 1208038017323877
+
+HOLDING STATEMENT AS ON 30-09-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020217493  SGB JUL 2029 2.50%                                  55.000      55.000    0.000     12,646.23     6,95,542.65
+IN1636002789  7.68% MAHARASHTRA SDL 2036                        2300.000    2300.000    0.000        100.30     2,30,690.00
+INE214M07DN3  BAJAJ FINANCE LIMITED 8.85% 2031 SR-5               13.000      13.000    0.000   1,03,800.00    13,49,400.00
+
+Page 2 of 3            CDSL CAS   30-09-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+INE770K08LF7  9.25% CANARA BANK PERPETUAL BOND BASEL               8.000       8.000    0.000     99,800.00     7,98,400.00
+              III AT1 SR 3
+INE940P08HD0  8.75% INDIAN RAILWAY FINANCE                         3.000       3.000    0.000     99,000.00     2,97,000.00
+              CORPORATION SEC NCD 20AUG2036
+
+MUTUAL FUND UNITS HELD AS ON 30-09-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+BHARAT BOND ETF - APRIL 2030                    INF938C01816  07453186/69               6772.914    2,337.09  1,58,28,909.58
+HDFC INDEX FUND NIFTY 50 PLAN - DIRECT GROWTH   INF187W017F6  36133827/30               4669.039       94.85     4,42,858.35
+MIRAE ASSET LARGE CAP FUND - DIRECT GROWTH      INF342M01MJ9  45469637/27               8756.704    2,152.14  1,88,45,652.95
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

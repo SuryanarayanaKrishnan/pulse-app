@@ -1,0 +1,33 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+Consolidated Account Statement
+For the period 1 Oct 2026 to 31 Oct 2026
+
+Nikhil Bhatia
+89 PANAMPILLY NAGAR
+
+Summary of value of holdings as on October 31, 2026
+NSDL Demat Account
+DP Name: AXIS BANK LTD DP ID: IN305841 Client ID: 50128461
+
+Equities (E)
+ISIN          Company Name                        No. of Shares   Market Price     Value (Rs.)
+INE065U01S96  NTPC LIMITED                                  470       1,038.06     4,87,888.20
+INE891T019T6  POLYCAB INDIA LIMITED                         420       3,463.04    14,54,476.80
+Sub Total                                                                                  19,42,365.00
+
+Corporate Bonds (B)
+ISIN          ISIN Description                               Coupon Rate  Maturity Date    Face Value  No. of Bonds  Market Price     Value (Rs.)
+INE561B08K60  TATA CAPITAL LIMITED SR J19 NCD TAXABLE               7.45    28-Nov-2033   1,00,000.00             6   1,01,500.00     6,09,000.00
+
+Government Securities (G)
+ISIN          ISIN Description                               Coupon Rate  Maturity Date    Face Value  No. of Bonds  Market Price     Value (Rs.)
+IN0022748508  91 DTB 12JAN27                                           -    12-Jan-2027        100.00          5000         97.60     4,88,000.00
+
+Sovereign Gold Bonds (SGB)
+ISIN          ISIN Description                             Units (gm)  Market Price     Value (Rs.)
+IN0020198624  SGB 2.50% 2027 SR-III                                59     13,286.60     7,83,909.40
+
+Mutual Fund Folios (F)
+INF668B016L9  ICICI PRUDENTIAL LIQUID FUND - DIRECT  Folio 126862642  Units 2931.994  NAV 641.56  Value 18,81,050.07
+
+About NSDL: ... This statement is generated for the holdings in your NSDL and CDSL accounts.

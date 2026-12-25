@@ -1,0 +1,30 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+Consolidated Account Statement
+For the period 1 Sep 2026 to 30 Sep 2026
+
+Divya Mathew
+11 LINKING ROAD
+
+Summary of value of holdings as on September 30, 2026
+NSDL Demat Account
+DP Name: KOTAK SECURITIES LTD DP ID: IN302596 Client ID: 99648279
+
+Equities (E)
+ISIN          Company Name                        No. of Shares   Market Price     Value (Rs.)
+INE798H01692  INFOSYS LIMITED                               340       3,491.74    11,87,191.60
+INE784H01RN6  AVENUE SUPERMARTS LIMITED                     695         566.14     3,93,467.30
+INE971M013X1  TITAN COMPANY LIMITED                         818       3,702.45    30,28,604.10
+Sub Total                                                                                  46,09,263.00
+
+Corporate Bonds (B)
+ISIN          ISIN Description                               Coupon Rate  Maturity Date    Face Value  No. of Bonds  Market Price     Value (Rs.)
+INE401X083F4  9.20% MUTHOOT FINANCE LIMITED SEC NCD 01DEC20         9.20    01-Dec-2034   1,00,000.00             7     98,500.00     6,89,500.00
+INE511E08583  9.10% CANARA BANK PERPETUAL BOND BASEL III AT         9.10      Perpetual   1,00,000.00             8   1,00,100.00     8,00,800.00
+
+Mutual Fund Folios (F)
+INF749T01QG2  HDFC INDEX FUND NIFTY 50 PLAN - DIRECT GROWTH  Folio 327234917  Units 2891.193  NAV 247.52  Value 7,15,628.09
+INF127X01CL8  MIRAE ASSET LARGE CAP FUND - DIRECT GROWTH  Folio 470359594  Units 2967.971  NAV 2,234.86  Value 66,32,999.67
+INF778T01HY5  BHARAT BOND ETF - APRIL 2030  Folio 449460032  Units 6425.006  NAV 502.89  Value 32,31,071.27
+INF081T016L3  ICICI PRUDENTIAL LIQUID FUND - DIRECT  Folio 460532807  Units 1395.146  NAV 1,491.51  Value 20,80,874.21
+
+About NSDL: ... This statement is generated for the holdings in your NSDL and CDSL accounts.

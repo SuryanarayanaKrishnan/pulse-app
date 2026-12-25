@@ -1,0 +1,30 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-11-2026 to 30-11-2026
+
+CAS ID: YD92540591
+ROHAN KURIAN
+PAN: CTBVYXXXXG
+FLAT 358, SUNRISE APTS, PUNE 411045
+
+Portfolio value as on 30-Nov-2026: Rs. 89,51,284.33
+
+DP Name : ZERODHA BROKING LIMITED
+BO ID : 1208546663907477
+
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020201568  SGB 2.50% 2028 SR-VI                                36.000      36.000    0.000     12,641.67     4,55,100.12
+IN0020219077  SGB OCT 2029 2.50%                                  47.000      47.000    0.000     12,933.06     6,07,853.82
+IN0025416508  GOI 7.24% 2054                                    4400.000    4400.000    0.000         97.20     4,27,680.00
+INE271H08GL6  8.10% UNION BANK OF INDIA PERPETUAL BOND BASEL III AT1 SR 7       2.000       2.000    0.000     99,000.00     1,98,000.00
+INE477H01DF1  RELIANCE INDUSTRIES LTD                            838.000     838.000    0.000      3,539.96    29,66,486.48
+INE534Z08U54  SHRIRAM FINANCE LIMITED SR K7 NCD TAXABLE          111.000     111.000    0.000      9,870.00    10,95,570.00
+INE657L08WG0  8.50% TATA CAPITAL LIMITED SEC NCD 28DEC2036        20.000      20.000    0.000     96,400.00    19,28,000.00
+INE840B01ST8  COAL INDIA LTD                                     851.000     851.000    0.000      1,495.41    12,72,593.91
+
+MUTUAL FUND UNITS HELD AS ON 30-11-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

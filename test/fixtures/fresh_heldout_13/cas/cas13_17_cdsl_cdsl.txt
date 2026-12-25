@@ -1,0 +1,33 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-11-2026 to 30-11-2026
+
+CAS ID: FW87605885
+ROHAN REDDY
+PAN: HFDQNXXXXY
+FLAT 350, LAKE VIEW TOWERS, BENGALURU 560102
+
+Portfolio value as on 30-Nov-2026: Rs. 2,33,43,399.03
+
+DP Name : ICICI SECURITIES LIMITED
+BO ID : 1208542857623015
+
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020207626  SGB DEC 2028 2.50%                                   5.000       5.000    0.000     13,894.50       69,472.50
+IN0022724657  364 DTB 17JAN27                                    400.000     400.000    0.000         97.10       38,840.00
+IN0024223175  GOI 7.05% 2042                                    1100.000    1100.000    0.000        102.00     1,12,200.00
+INE154F014M8  BHARTI AIRTEL LIMITED                              198.000     198.000    0.000      4,229.90     8,37,520.20
+INE447D070H6  9.20% INDIABULLS HOUSING FINANCE SEC NCD 11DEC2034      17.000      17.000    0.000   1,01,800.00    17,30,600.00
+INE621P07UQ7  INDIABULLS HOUSING FINANCE 7.15% 2031 SR-6         207.000     207.000    0.000      1,019.00     2,10,933.00
+INE684Q01CM4  LARSEN AND TOUBRO LIMITED                          699.000     699.000    0.000      2,556.17    17,86,762.83
+INE782C01HU6  POLYCAB INDIA LIMITED                                5.000       5.000    0.000      1,070.97        5,354.85
+INE827N01MH4  MARUTI SUZUKI INDIA LTD                            615.000     615.000    0.000        806.21     4,95,819.15
+
+MUTUAL FUND UNITS HELD AS ON 30-11-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+HDFC INDEX FUND NIFTY 50 PLAN - DIRECT GROWTH   INF205H01F95  85046853/82               6097.720    2,088.24  1,27,33,502.81
+SBI SMALL CAP FUND - DIRECT PLAN - GROWTH       INF659Z01033  23035363/78               2182.776    2,438.36    53,22,393.69
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

@@ -1,0 +1,33 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-09-2026 to 30-09-2026
+
+CAS ID: EW20503248
+SIDDHARTH REDDY
+PAN: WSMVGXXXXB
+FLAT 313, LAKE VIEW TOWERS, PUNE 411045
+
+Portfolio value as on 30-Sep-2026: Rs. 20,44,837.21
+
+DP Name : ZERODHA BROKING LIMITED
+BO ID : 1208612931240586
+
+HOLDING STATEMENT AS ON 30-09-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020217414  2.50% SOVEREIGN GOLD BOND 2029 SR II                11.000      11.000    0.000     13,464.11     1,48,105.21
+IN0022749334  182 DTB 08JAN27                                   4800.000    4800.000    0.000         98.70     4,73,760.00
+IN0023594902  GOI FRB 2035                                      2500.000    2500.000    0.000         99.10     2,47,750.00
+IN0024021418  GOVT. STOCK 6.94% 2040                            1800.000    1800.000    0.000        104.40     1,87,920.00
+
+Page 2 of 3            CDSL CAS   30-09-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+INE542Z08X75  7.70% UNION BANK OF INDIA PERPETUAL                  8.000       8.000    0.000     97,900.00     7,83,200.00
+              BOND BASEL III AT1 SR 1
+INE632R07E67  8.4 HUDCO NCD 20SP34                               207.000     207.000    0.000        986.00     2,04,102.00
+
+MUTUAL FUND UNITS HELD AS ON 30-09-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

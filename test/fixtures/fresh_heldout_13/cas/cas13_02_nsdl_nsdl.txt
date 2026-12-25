@@ -1,0 +1,25 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+Consolidated Account Statement
+For the period 1 Oct 2026 to 31 Oct 2026
+
+Pooja Saxena
+97 LINKING ROAD
+
+Summary of value of holdings as on October 31, 2026
+NSDL Demat Account
+DP Name: KOTAK SECURITIES LTD DP ID: IN302524 Client ID: 86300111
+
+Equities (E)
+ISIN          Company Name                        No. of Shares   Market Price     Value (Rs.)
+INE800C011H5  NTPC LIMITED                                  166       1,712.84     2,84,331.44
+INE754V01CD7  AVENUE SUPERMARTS LIMITED                      49       1,154.04       56,547.96
+INE164K01277  TITAN COMPANY LIMITED                         482         811.35     3,91,070.70
+Sub Total                                                                                   7,31,950.10
+
+Government Securities (G)
+ISIN          ISIN Description                               Coupon Rate  Maturity Date    Face Value  No. of Bonds  Market Price     Value (Rs.)
+IN0025454200  6.59% GS 2054                                         6.59    11-Apr-2054        100.00          4300        104.10     4,47,630.00
+IN0022788512  182 DTB 26JAN27                                          -    26-Jan-2027        100.00          1100         97.60     1,07,360.00
+
+
+About NSDL: ... This statement is generated for the holdings in your NSDL and CDSL accounts.

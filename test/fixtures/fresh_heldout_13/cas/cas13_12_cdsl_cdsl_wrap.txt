@@ -1,0 +1,38 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-10-2026 to 31-10-2026
+
+CAS ID: PZ05998421
+KARTHIK MENON
+PAN: XRWNDXXXXW
+FLAT 105, SUNRISE APTS, KOCHI 682024
+
+Portfolio value as on 31-Oct-2026: Rs. 2,33,10,289.30
+
+DP Name : HDFC SECURITIES LIMITED
+BO ID : 1208619027942336
+
+HOLDING STATEMENT AS ON 31-10-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0023242707  GOI FRB 2032                                      1200.000    1200.000    0.000        100.60     1,20,720.00
+INE133Q01PF8  ITC LIMITED                                        359.000     359.000    0.000      2,228.60     8,00,067.40
+INE164J012K0  AVENUE SUPERMARTS LIMITED                          871.000     871.000    0.000      3,640.10    31,70,527.10
+INE172S08G28  NABARD 8.80% 2027 SR-5                              14.000      14.000    0.000     96,100.00    13,45,400.00
+INE611P01BJ6  INFOSYS LIMITED                                    798.000     798.000    0.000      2,806.90    22,39,906.20
+
+Page 2 of 3            CDSL CAS   31-10-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+INE642F01E70  TITAN COMPANY LIMITED                              361.000     361.000    0.000      3,227.32    11,65,062.52
+INE797B08YT2  9.30% UNION BANK OF INDIA PERPETUAL                  3.000       3.000    0.000   1,00,100.00     3,00,300.00
+              BOND BASEL III AT1 SR 1
+INE813Z01R21  HDFC BANK LIMITED                                  713.000     713.000    0.000      3,512.65    25,04,519.45
+INE848Q016L0  NTPC LIMITED                                       887.000     887.000    0.000      2,392.20    21,21,881.40
+
+MUTUAL FUND UNITS HELD AS ON 31-10-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+SBI SMALL CAP FUND - DIRECT PLAN - GROWTH       INF225N01HM3  12486959/60               3069.183    2,266.84    69,57,346.79
+BHARAT BOND ETF - APRIL 2030                    INF150L01YK0  33869301/94               5126.058      504.20    25,84,558.44
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

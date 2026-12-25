@@ -1,0 +1,32 @@
+          CENTRAL DEPOSITORY SERVICES (INDIA) LIMITED
+           CONSOLIDATED ACCOUNT STATEMENT (CAS)
+   Statement for the period from 01-11-2026 to 30-11-2026
+
+CAS ID: AT39658721
+LAKSHMI MATHEW
+PAN: FEVEMXXXXN
+FLAT 272, LAKE VIEW TOWERS, KOCHI 682024
+
+Portfolio value as on 30-Nov-2026: Rs. 78,84,011.42
+
+DP Name : HDFC SECURITIES LIMITED
+BO ID : 1208702738396630
+
+HOLDING STATEMENT AS ON 30-11-2026
+ISIN          Security                                       Current Bal    Free Bal  Pledged  Market Price     Value (Rs.)
+---------------------------------------------------------------------------------------------------------------------------
+IN0020214865  2.50% SOVEREIGN GOLD BOND 2029 SR IV                42.000      42.000    0.000     12,693.49     5,33,126.58
+IN2338413819  7.47% KARNATAKA SDL 2038                          2200.000    2200.000    0.000         98.50     2,16,700.00
+INE040S01DS3  AVENUE SUPERMARTS LIMITED                          453.000     453.000    0.000      1,015.87     4,60,189.11
+INE398X01EL5  LARSEN AND TOUBRO LIMITED                          380.000     380.000    0.000      3,625.91    13,77,845.80
+INE560M01MW9  COAL INDIA LTD                                     269.000     269.000    0.000      2,700.62     7,26,466.78
+INE664J01GC4  POLYCAB INDIA LIMITED                              319.000     319.000    0.000      3,905.75    12,45,934.25
+INE691M01DR0  BHARTI AIRTEL LIMITED                               47.000      47.000    0.000        701.14       32,953.58
+INE708A07JC7  9.6 MUTHOOT NCD 05NV35                             136.000     136.000    0.000     10,100.00    13,73,600.00
+INE865J078C2  10.05 IRFC NCD 15AP28                                9.000       9.000    0.000   1,03,600.00     9,32,400.00
+
+MUTUAL FUND UNITS HELD AS ON 30-11-2026
+Scheme Name                                     ISIN          Folio No       Closing Bal (Units)         NAV     Value (Rs.)
+NIPPON INDIA ETF GOLD BEES                      INF075T01EK6  58762537/42               1904.495      517.09     9,84,795.32
+
+Note: Market value is based on the closing price on the last trading day. Debt securities without a traded price are valued at face value.

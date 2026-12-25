@@ -1,0 +1,33 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+Consolidated Account Statement
+For the period 1 Nov 2026 to 30 Nov 2026
+
+Karthik Ahluwalia
+83 PANAMPILLY NAGAR
+
+Summary of value of holdings as on November 30, 2026
+NSDL Demat Account
+DP Name: SBICAP SECURITIES DP ID: IN309531 Client ID: 76947399
+
+Equities (E)
+ISIN          Company Name                        No. of Shares   Market Price     Value (Rs.)
+INE849R01KJ9  POLYCAB INDIA LIMITED                         733       1,850.40    13,56,343.20
+INE232J01RR8  COAL INDIA LTD                                380       3,270.44    12,42,767.20
+Sub Total                                                                                  25,99,110.40
+
+Corporate Bonds (B)
+ISIN          ISIN Description                               Coupon Rate  Maturity Date    Face Value  No. of Bonds  Market Price     Value (Rs.)
+INE179D08G35  8.70% BANK OF BARODA PERPETUAL BOND BASEL III         8.70      Perpetual   1,00,000.00             3     99,700.00     2,99,100.00
+INE922M07SF7  TATA CAPITAL LIMITED SR K30 NCD TAXABLE               8.60    20-Jul-2031   1,00,000.00            10     97,600.00     9,76,000.00
+INE681A08TC7  7.55 REC NCD 28DC36                                   7.55    28-Dec-2036   1,00,000.00             3     97,500.00     2,92,500.00
+
+Government Securities (G)
+ISIN          ISIN Description                               Coupon Rate  Maturity Date    Face Value  No. of Bonds  Market Price     Value (Rs.)
+IN2437564859  7.17% KARNATAKA SDL 2037                              7.17    18-Nov-2037        100.00          1400        101.90     1,42,660.00
+
+Mutual Fund Folios (F)
+INF957C014C3  BHARAT BOND ETF - APRIL 2030  Folio 524614396  Units 2024.338  NAV 734.38  Value 14,86,633.34
+INF357L01QX0  HDFC INDEX FUND NIFTY 50 PLAN - DIRECT GROWTH  Folio 393737955  Units 2998.623  NAV 2,365.14  Value 70,92,163.20
+INF428R01TE1  NIPPON INDIA ETF GOLD BEES  Folio 339196031  Units 8588.264  NAV 2,363.41  Value 2,02,97,589.02
+
+About NSDL: ... This statement is generated for the holdings in your NSDL and CDSL accounts.

@@ -1,0 +1,30 @@
+NATIONAL SECURITIES DEPOSITORY LIMITED
+Consolidated Account Statement
+For the period 1 Oct 2026 to 31 Oct 2026
+
+Revathi Shetty
+2 MG ROAD
+
+Summary of value of holdings as on October 31, 2026
+NSDL Demat Account
+DP Name: KOTAK SECURITIES LTD DP ID: IN307944 Client ID: 49170796
+
+Equities (E)
+ISIN          Company Name                        No. of Shares   Market Price     Value (Rs.)
+INE565N010A5  BHARTI AIRTEL LIMITED                           8       1,968.97       15,751.76
+INE689Q01J68  TATA CONSULTANCY SERVICES LTD                 246       2,829.26     6,95,997.96
+INE163D01WZ6  LARSEN AND TOUBRO LIMITED                     376       2,057.63     7,73,668.88
+INE519G01N56  INFOSYS LIMITED                               297       2,705.82     8,03,628.54
+INE087G01KR8  AVENUE SUPERMARTS LIMITED                      33       2,043.93       67,449.69
+Sub Total                                                                                  23,56,496.83
+
+Corporate Bonds (B)
+ISIN          ISIN Description                               Coupon Rate  Maturity Date    Face Value  No. of Bonds  Market Price     Value (Rs.)
+INE488Z07NR0  NABARD SR W3 NCD TAXABLE                             10.35    15-Feb-2027   1,00,000.00            13     99,900.00    12,98,700.00
+
+Sovereign Gold Bonds (SGB)
+ISIN          ISIN Description                             Units (gm)  Market Price     Value (Rs.)
+IN0020203185  SGB SEP 2028 2.50%                                   21     12,218.38     2,56,585.98
+
+
+About NSDL: ... This statement is generated for the holdings in your NSDL and CDSL accounts.
