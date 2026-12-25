@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pulse/core/utils/app_clock.dart';
 import 'package:pulse/data/models.dart';
 import 'package:pulse/data/providers.dart';
+import 'package:pulse/features/voice/voice_launch.dart';
 import 'package:pulse/features/voice/voice_recognizer.dart';
+import 'package:pulse/features/voice/voice_sheet.dart';
 
 import '../qa/harness.dart';
 import 'flow_harness.dart' show dubai;
@@ -13,6 +15,8 @@ import '../support/quick_actions.dart';
 /// speak, "Recorded", and the payment is on the ledger. The microphone is a
 /// fake that "hears" the words; everything after it is the real app.
 void main() {
+  setUp(VoiceLaunch.debugReset);
+
   Future<(QaApp, FakeVoiceRecognizer)> open(WidgetTester tester) async {
     final prev = AppClock.source;
     AppClock.source = () => dubai(2026, 12, 5, 9);
@@ -169,16 +173,87 @@ void main() {
     },
   );
 
-  testWidgets('pulse://voice opens the same sheet, listening', (tester) async {
-    final (app, mic) = await open(tester);
+  // `pulse://voice` is an iPhone link (Android's manifest does not list it).
+  final iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+  testWidgets(
+    'pulse://voice opens the same sheet ready; the microphone waits for a tap',
+    (tester) async {
+      final (app, mic) = await open(tester);
+      await qaGuard(app, () async {
+        await app.go('pulse://voice');
+        await app.settle(8);
+        expect(find.byKey(const Key('voice_ready')), findsOneWidget);
+        expect(find.byKey(const Key('voice_listening')), findsNothing);
+        expect(mic.listens, 0, reason: 'a link never starts the microphone');
+
+        await tester.tap(find.byKey(const Key('voice_start')));
+        await app.settle(6);
+        expect(find.byKey(const Key('voice_listening')), findsOneWidget);
+        expect(mic.listens, 1);
+
+        mic.say('50 aed in carrefour');
+        await app.settle(8);
+        expect(find.byKey(const Key('voice_recorded')), findsOneWidget);
+        expect(await ledger(app), ['Carrefour|50.0|groceries']);
+      });
+      await shutDown(tester);
+    },
+    variant: iPhone,
+  );
+
+  testWidgets(
+    'the app icon menu or the iPhone action starts listening, also on a '
+    'sheet a link opened',
+    (tester) async {
+      final (app, mic) = await open(tester);
+      await qaGuard(app, () async {
+        await app.go('pulse://voice');
+        await app.settle(8);
+        expect(find.byKey(const Key('voice_ready')), findsOneWidget);
+        expect(mic.listens, 0);
+
+        // The quick action or "Log by voice" arriving for the same tap.
+        VoiceLaunch.request();
+        await app.settle(8);
+        expect(find.byKey(const Key('voice_listening')), findsOneWidget);
+        expect(find.byKey(const Key('voice_ready')), findsNothing);
+        expect(mic.listens, 1);
+        expect(find.byType(VoiceLogSheet), findsOneWidget, reason: 'one sheet');
+      });
+      await shutDown(tester);
+    },
+    variant: iPhone,
+  );
+
+  testWidgets('a ready sheet reads well to a screen reader and at 2x text', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final prev = AppClock.source;
+    AppClock.source = () => dubai(2026, 12, 5, 9);
+    addTearDown(() => AppClock.source = prev);
+    final mic = FakeVoiceRecognizer();
+    final app = await launchApp(
+      tester,
+      data: QaData.empty,
+      textScale: 2,
+      dark: true,
+      overrides: [voiceRecognizerProvider.overrideWithValue(mic)],
+    );
     await qaGuard(app, () async {
       await app.go('pulse://voice');
       await app.settle(8);
-      expect(find.byKey(const Key('voice_listening')), findsOneWidget);
-      expect(mic.listens, 1);
+      expect(find.bySemanticsLabel('Start listening'), findsOneWidget);
+      final size = tester.getSize(find.byKey(const Key('voice_start')));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+      expect(mic.listens, 0);
     });
     await shutDown(tester);
-  });
+    semantics.dispose();
+  }, variant: iPhone);
 
   testWidgets(
     'a place goes where it was filed before; "advance" is Vox (QA, 9 Dec)',

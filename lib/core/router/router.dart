@@ -203,9 +203,11 @@ GoRouter buildRouter({
           return session.signedIn ? Routes.home : Routes.signIn;
         }
         if (u.host == 'voice' || u.path == '/voice') {
-          // pulse://voice: Shortcuts, the Action button, Back Tap, the app
-          // icon's "Log by voice". Opens over Home and starts listening.
-          VoiceLaunch.request();
+          // pulse://voice (a Shortcut, Back Tap, any link): opens the voice
+          // sheet over Home, ready, and the microphone starts on the
+          // person's tap. The app icon's menu and the iPhone "Log by voice"
+          // action start listening at once (see VoiceLaunch).
+          VoiceLaunch.request(listen: false);
           return Routes.home;
         }
         // Shortcuts coming back from the capture guide's test run.
