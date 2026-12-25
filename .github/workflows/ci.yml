@@ -27,6 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Presence and shape of the release defines; never prints values.
+      # A missing CONFIG_PUBLIC_KEY is a warning for now
+      # (docs/SIGNED_CONTENT.md).
+      - name: Release defines
+        run: bash tool/ci/check_release_defines.sh
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
