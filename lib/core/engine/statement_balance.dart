@@ -9,6 +9,8 @@
 /// Pure Dart, no Flutter and no I/O.
 library;
 
+import 'dart:math' as math;
+
 import 'dates.dart';
 import 'types.dart';
 
@@ -77,7 +79,17 @@ List<BalancedRow>? rowsByRunningBalance(String text) =>
     // often than a row of its own.
     _read(text, undatedRows: false) ?? _read(text, undatedRows: true);
 
-List<BalancedRow>? _read(String text, {required bool undatedRows}) {
+/// Whether the rows carry a running balance that adds up, even where the
+/// first row could be money in or out.
+bool carriesRunningBalance(String text) =>
+    _read(text, undatedRows: false, any: true) != null ||
+    _read(text, undatedRows: true, any: true) != null;
+
+List<BalancedRow>? _read(
+  String text, {
+  required bool undatedRows,
+  bool any = false,
+}) {
   final clean = text
       .replaceAll('|', ' ')
       .replaceAllMapped(
@@ -87,6 +99,7 @@ List<BalancedRow>? _read(String text, {required bool undatedRows}) {
   final second = _valueFirst.hasMatch(clean);
   int? opening;
   var openingNext = false;
+  var summaryNext = false;
   final raws = <_Raw>[];
   for (final line in clean.split('\n')) {
     final t = line.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -104,6 +117,13 @@ List<BalancedRow>? _read(String text, {required bool undatedRows}) {
         continue;
       }
     }
+    if (summaryNext) {
+      summaryNext = false;
+      if (m == null && values.length > 1) {
+        opening ??= values.first;
+        continue;
+      }
+    }
     final o = _open.firstMatch(t);
     if (o != null && (m == null || figures.length == 1)) {
       final after = figures.where((f) => f.start >= o.end).firstOrNull;
@@ -111,6 +131,9 @@ List<BalancedRow>? _read(String text, {required bool undatedRows}) {
         opening ??= _signed(after);
       } else if (figures.isEmpty && m == null && raws.isEmpty) {
         openingNext = o.start < 4;
+      } else if (figures.isEmpty && m == null && o.start < 4) {
+        // The summary under the rows, with its figures on the next line.
+        summaryNext = true;
       }
       continue;
     }
@@ -126,6 +149,12 @@ List<BalancedRow>? _read(String text, {required bool undatedRows}) {
             ..ends = ends
             ..text = _words('${last.text} $t');
         } else if (undatedRows &&
+            // Far to the left of every amount: a foreign amount or a rate in
+            // the narration.
+            !(ends.isNotEmpty &&
+                raws.first.ends.isNotEmpty &&
+                ends.last + 20 <
+                    raws.map((r) => r.ends.lastOrNull ?? 0).reduce(math.max)) &&
             RegExp(r'[A-Za-z]{2}').hasMatch(t) &&
             line.startsWith(RegExp(r'\s'))) {
           // The date is printed once for all of a day's rows.
@@ -149,7 +178,8 @@ List<BalancedRow>? _read(String text, {required bool undatedRows}) {
   }
   if (raws.isNotEmpty && raws.last.figures.isEmpty) raws.removeLast();
   if (raws.length < 2) return null;
-  return _solve(raws, opening) ?? _solve(raws.reversed.toList(), opening);
+  return _solve(raws, opening, any: any) ??
+      _solve(raws.reversed.toList(), opening, any: any);
 }
 
 String _words(String s) => s
@@ -160,7 +190,7 @@ String _words(String s) => s
 /// Rows that add up are right, so all that is left to settle is a first row
 /// with no opening balance: the same two figures fit money in and money out. The columns of the other rows, then its words, say
 /// which; with neither, it is left unread.
-List<BalancedRow>? _solve(List<_Raw> rows, int? opening) {
+List<BalancedRow>? _solve(List<_Raw> rows, int? opening, {bool any = false}) {
   if (opening != null) {
     final r = _walk(rows, opening);
     if (r != null) return r;
@@ -183,6 +213,7 @@ List<BalancedRow>? _solve(List<_Raw> rows, int? opening) {
     if (answers.isNotEmpty) break;
   }
   if (answers.isEmpty) return null;
+  if (any && rows.length > 2) return answers.first;
   if (opening != null) return null;
   final asIn = answers
       .where((a) => a.first.direction == Direction.credit)

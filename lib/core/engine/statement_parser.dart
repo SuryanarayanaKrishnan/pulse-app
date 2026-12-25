@@ -126,7 +126,7 @@ final _otherAccount = RegExp(
   caseSensitive: false,
 );
 final _iban = RegExp(
-  r'\bIBAN[:\s]*(AE\d{2}(?:\s?\d{4}){4}\s?\d{3})',
+  r'\bIBAN[:\s]*(AE\d{2}(?:\s?[\dXx*]{4}){4}\s?[\dXx*]{3})',
   caseSensitive: false,
 );
 final _ccyLabel = RegExp(
@@ -317,7 +317,7 @@ final _openingLine = RegExp(
 StatementKind detectKind(String text) =>
     (_accountTable.hasMatch(text) && _openingLine.hasMatch(text)) ||
         // A row for a card bill names a card number too.
-        (!_printsMinimum.hasMatch(text) && rowsByRunningBalance(text) != null)
+        (!_printsMinimum.hasMatch(text) && carriesRunningBalance(text))
     ? StatementKind.bankAccount
     : RegExp(
         r'credit card statement|credit card\s*-?\s*statement|minimum due|card number|minimum (?:payment|amount)|'
@@ -1517,7 +1517,7 @@ String? _headingDigits(String text) {
   );
   // A masked number on a line of its own, or the first thing under its label.
   final masked = RegExp(
-    r'^\s*(?:\d{4,6}[xX*•]{4,}|(?:\d{4}|[xX*•]{4})(?:[ \-]+[xX*•\d]{4}){2}[ \-]+)(\d{4})(?!\d)',
+    r'^\s*(?:\d{4,6}[xX*•]{4,}|(?:\d{4}|[xX*•]{4})(?:[ \-]+[xX*•\d]{4}){2}[ \-]+[xX*•]{0,2})(\d{4})(?!\d)',
   );
   for (final l in text.split('\n').take(25)) {
     if (RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false).hasMatch(l)) {
@@ -1646,6 +1646,11 @@ String _creditColumn(String text) {
 /// Card rows that end in "D" or "C" ("3,066.25 D", SBI Card): spelled out so
 /// the usual markers read them.
 String _spellMarkers(String text) {
+  // "- 12.00": the sign belongs to the figure.
+  text = text.replaceAllMapped(
+    RegExp(r'(\s)- (?=[\d,]+\.\d{2}\s*$)', multiLine: true),
+    (m) => '${m[1]}-',
+  );
   final re = RegExp(r'(\d\.\d{2}) ([DC])[ \t]*$', multiLine: true);
   if (re.allMatches(text).length < 2) return text;
   return text.replaceAllMapped(re, (m) => '${m[1]} ${m[2]}R');
