@@ -9,36 +9,53 @@ import 'voice_sheet.dart';
 
 /// Every door into voice logging that is not the in-app mic button:
 ///  * the app icon's long-press menu ("Log by voice", iPhone and Android),
-///  * `pulse://voice` (a Shortcut, Back Tap),
+///  * `pulse://voice` (a Shortcut, Back Tap): the sheet opens ready and the
+///    microphone starts when the person taps it,
 ///  * on iPhone, the "Log by voice" action Pulse gives Siri, Spotlight and
 ///    the Action button (`ios/Runner/ShortcutCapture.swift`).
-/// All of them open the same sheet, once.
+/// All of them open the same sheet, once. The app icon's menu and the
+/// iPhone action start listening at once.
 class VoiceLaunch {
   const VoiceLaunch._();
 
   static const _channel = MethodChannel('pulse/voice');
   static const shortcutType = 'voice';
   static DateTime? _last;
+  static bool _lastListened = false;
   static bool _started = false;
 
   /// Opens the voice sheet as soon as the app can show it. Repeats within a
-  /// couple of seconds (a link and a shortcut for the same tap) are one.
-  static void request() {
+  /// couple of seconds (a link and a shortcut for the same tap) are one,
+  /// unless the later one starts listening and the first did not.
+  ///
+  /// [listen] false opens the sheet ready, with the microphone off until
+  /// the person taps it: for `pulse://voice`, which any link can open.
+  static void request({bool listen = true}) {
     final now = DateTime.now(); // instant
-    if (_last != null && now.difference(_last!) < const Duration(seconds: 2)) {
+    if (_last != null &&
+        now.difference(_last!) < const Duration(seconds: 2) &&
+        (_lastListened || !listen)) {
       return;
     }
     _last = now;
-    _openWhenReady(0);
+    _lastListened = listen;
+    _openWhenReady(0, listen);
   }
 
-  static void _openWhenReady(int tries) {
+  /// Forgets the last request, so each test starts with no repeat window.
+  @visibleForTesting
+  static void debugReset() {
+    _last = null;
+    _lastListened = false;
+  }
+
+  static void _openWhenReady(int tries, bool listen) {
     Timer(const Duration(milliseconds: 300), () {
       if (rootNavigatorKey.currentContext != null) {
-        unawaited(showVoiceLog());
+        unawaited(showVoiceLog(null, listen));
       } else if (tries < 60) {
         // A cold start from the shortcut: the app is still opening.
-        _openWhenReady(tries + 1);
+        _openWhenReady(tries + 1, listen);
       }
     });
   }
