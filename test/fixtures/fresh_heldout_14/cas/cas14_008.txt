@@ -1,0 +1,28 @@
+CDSL - Consolidated Account Statement (CAS)
+Holding statement as on 30-Nov-2026
+BO ID: 1212640906031145   Name: NEIL SIDDIQUI
+
+Summary of holdings
+Total portfolio value (Rs.) 1,24,41,055.12
+
+Corporate Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+INE530B07EW9  IIFL FINANCE LIMITED SR XXV OPT IV NCD       8.30   11/03/2031     1,00,000.00              6    1,04,119.54      6,24,717.24
+INE028A08UF5  BANK OF BARODA SR IV 7.90% BASEL III AT1 PERPETUAL BONDS   7.90   Perpetual     10,00,000.00             10   10,60,580.64   1,06,05,806.40
+
+Government Securities
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN1920216166  STATE DEVELOPMENT LOAN KARNATAKA             7.49   22/03/2036          100.00           2500         102.41      2,56,025.00
+
+Sovereign Gold Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020243732  SOVEREIGN GOLD BOND IX 2.50%                 2.50   -                        -             27      11,695.76      3,15,785.52
+
+Mutual Fund Units held in Demat
+ISIN          Scheme Name                                   Units        NAV        Value (in Rs.)
+INF7Z470A8N1  PARAG PARIKH FLEXI CAP FUND DIRECT GROWTH          132.000     265.28      35,016.96
+INFGEAS1C5U0  ICICI PRUDENTIAL NIFTY NEXT 50 ETF                2300.000     262.48    6,03,704.00
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

@@ -1,0 +1,25 @@
+National Securities Depository Limited
+Statement for the period from 01-Sep-2026 to 30-Sep-2026
+CAS ID: F43143025   PAN: XXXXX0517E
+
+Summary of holdings
+Total portfolio value (Rs.) 80,19,488.95
+
+IN0020247469 GOI FLOATING RATE BOND 2035 | Qty: 500 | Price: 106.77 | Value: 53,385.00 | Mat 20 Mar 2035
+INES2GI01F08 TITAN COMPANY LIMITED | Qty: 29 | Price: 3,731.65 | Value: 1,08,217.85
+INEDHXH01AU1 RELIANCE INDUSTRIES LTD | Qty: 250 | Price: 1,331.19 | Value: 3,32,797.50
+INE476A08Y91 CANARA BANK SR III 8.50% BASEL III AT1 PERPETUAL BONDS CALL 2030 | Qty: 4 | Price: 1,07,822.67 | Value: 4,31,290.68 | Cpn 8.50%
+INFDCP81CY89 NIPPON INDIA ETF NIFTY BEES | Qty: 454 | Price: 134.98 | Value: 61,280.92
+IN1920216349 STATE DEVELOPMENT LOAN KARNATAKA | Qty: 5000 | Price: 100.39 | Value: 5,01,950.00 | Cpn 7.18% | Mat 25 Jan 2031
+INEFV3C012U3 HDFC BANK LIMITED | Qty: 32 | Price: 1,803.15 | Value: 57,700.80
+IN002026Y477 182 DTB 27MAR2027 | Qty: 2500 | Price: 98.58 | Value: 2,46,450.00 | Mat 27 Mar 2027
+INERSRI019B0 BHARTI AIRTEL LIMITED | Qty: 115 | Price: 1,899.46 | Value: 2,18,437.90
+INEJ1KG01YR8 ZOMATO LIMITED | Qty: 278 | Price: 297.02 | Value: 82,571.56
+INE296A07SC1 BAJAJ FINANCE LIMITED 10.05% SECURED NCD 2033 | Qty: 5 | Price: 10,27,398.04 | Value: 51,36,990.20 | Cpn 10.05% | Mat 24 May 2033
+INET26J01XE9 TATA MOTORS LIMITED | Qty: 65 | Price: 823.75 | Value: 53,543.75
+INEYD7G01VG2 HDFC BANK LIMITED | Qty: 267 | Price: 1,695.05 | Value: 4,52,578.35
+INFDGW801E09 UTI NIFTY 50 INDEX FUND - DIRECT GROWTH | Qty: 2160 | Price: 105.51 | Value: 2,27,901.60
+IN0020194364 SOVEREIGN GOLD BOND V 2.50% | Qty: 4 | Price: 13,598.21 | Value: 54,392.84 | Cpn 2.50%
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

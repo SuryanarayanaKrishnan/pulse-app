@@ -1,0 +1,43 @@
+NSDL Consolidated Account Statement
+Statement for the period from 1 September 2026 to 30 September 2026
+CAS ID: G60632961   PAN: XXXXX5205B
+
+Summary of holdings
+Total portfolio value (Rs.) 5,131,048.74
+
+Equity Shares
+ISIN          Company Name                         No. of Shares   Market Price   Value (in Rs.)
+INE2GZG01JX0  HDFC BANK LIMITED                               93       1,994.28       185,468.04
+INEWSAC01688  ZOMATO LIMITED                                 158         187.76        29,666.08
+INEVYPC01XD3  ASIAN PAINTS LIMITED                             6       2,752.60        16,515.60
+INESBXI01DN9  SUN PHARMACEUTICAL INDUSTRIES LTD              161       1,825.88       293,966.68
+INEHSAD01Y08  TATA MOTORS LIMITED                            253         773.16       195,609.48
+INE5UUD01LU4  TATA MOTORS LIMITED                            261         764.00       199,404.00
+INER25G01W26  ZOMATO LIMITED                                 243         317.14        77,065.02
+Sub Total                                                                      997,694.90
+
+Corporate Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+INE261F08FM8  5.80% NATIONAL BANK FOR AGRICULTURE AND      5.80   14/10/2033       10,000.00            193      10,759.71     2,076,624.03
+              RURAL DEVELOPMENT NCD 14.10.2033
+INE976I07BU9  TATA CAPITAL LIMITED SR XXV OPT IV TAX       7.75   26/09/2036       10,000.00            106      10,779.57     1,142,634.42
+              FREE NCD
+
+Government Securities
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020218049  GOI FLOATING RATE BOND                          -   23/03/2035          100.00           1000         101.72       101,720.00
+IN0020235290  GOI 7.11% 01-FEB-2032                        7.11   01/02/2032          100.00           1000          95.80        95,800.00
+IN002026Z342  364 DAY TREASURY BILL                           -   16/10/2026          100.00           1000          96.64        96,640.00
+
+Sovereign Gold Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020199413  SOVEREIGN GOLD BOND IX 2.50%                 2.50   -                        -             36      12,217.63       439,834.68
+
+Mutual Fund Units held in Demat
+ISIN          Scheme Name                                   Units        NAV        Value (in Rs.)
+INF0PRJ1CNW9  BHARAT BOND ETF APRIL 2030                         706.000     106.68      75,316.08
+INFY7KL1BBH1  UTI NIFTY 50 INDEX FUND - DIRECT GROWTH           1297.000      80.79     104,784.63
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

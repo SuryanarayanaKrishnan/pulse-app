@@ -1,0 +1,30 @@
+Central Depository Services (India) Limited
+Holding statement as on 31 October 2026
+BO ID: 1206563911691156   Name: IMRAN JOSHI
+
+Summary of holdings
+Total portfolio value (Rs.) 784,217.93
+
+Equity Shares
+ISIN          Company Name                         No. of Shares   Market Price   Value (in Rs.)
+INEP4GJ01XE6  ITC LIMITED                                     10         499.73         4,997.30
+INE0XVC01VB8  INFOSYS LIMITED                                  7       1,726.81        12,087.67
+INE8WTE01NQ8  COAL INDIA LTD                                 135         470.12        63,466.20
+Sub Total                                                                       80,551.17
+
+Government Securities
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN002026Y899  182 DAY TREASURY BILL                           -   27/12/2026          100.00            500          98.33        49,165.00
+
+Sovereign Gold Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020205335  SOVEREIGN GOLD BOND VIII 2.50%               2.50   -                        -             25      11,506.49       287,662.25
+
+Mutual Fund Units held in Demat
+ISIN          Scheme Name                                   Units        NAV        Value (in Rs.)
+INF1YCD1CXQ1  HDFC MUTUAL FUND - HDFC FLEXI CAP FUND - DIR      2251.000     135.72     305,505.72
+INFAAJJ1CM33  ICICI PRUDENTIAL NIFTY NEXT 50 ETF                 259.000     236.81      61,333.79
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

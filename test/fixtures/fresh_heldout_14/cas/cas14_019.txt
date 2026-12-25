@@ -1,0 +1,29 @@
+CDSL Consolidated Account Statement
+Holding statement as on 30 September 2026
+BO ID: 1217574424980970   Name: MEERA SINHA
+
+Summary of holdings
+Total portfolio value (Rs.) 1,58,06,484.79
+
+ISIN           Security Name                                  Balance      Price          Value
+INE34AA01V62   HDFC BANK LIMITED                                   114.000     1,963.27    2,23,812.78
+INELS9C011A5   INFOSYS LIMITED                                     108.000     1,854.30    2,00,264.40
+INEPLSI01Q75   ITC LIMITED                                          18.000       387.52       6,975.36
+INES84C01W50   TATA MOTORS LIMITED                                  80.000       952.38      76,190.40
+INE721A08265   SHRIRAM FINANCE LIMITED SR B-14 OPT IV NCD           12.000  9,80,925.27 1,17,71,103.24
+
+CDSL Consolidated Account Statement
+Page 1 of 2
+
+CDSL Consolidated Account Statement
+Page 2 of 2
+ISIN           Security Name                                  Balance      Price          Value (contd.)
+INE062A076N0   STATE BANK OF INDIA SR III 7.20% BASEL III            1.000 10,50,355.25   10,50,355.25
+               AT1 PERPETUAL BONDS CALL 2029
+IN3120181430   SDL TAMIL NADU 7.71% 2030                           500.000       101.29      50,645.00
+IN0020196872   GOI FLOATING RATE BOND 2034                        5000.000       102.16    5,10,800.00
+INE0KF008BT3   9.65% KERALA INFRASTRUCTURE INVESTMENT FUND           2.000  9,58,169.18   19,16,338.36
+               BOARD NCD 24.06.2031
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

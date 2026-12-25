@@ -1,0 +1,122 @@
+CDSL Consolidated Account Statement
+Holding statement as on 30 November 2026
+BO ID: 1246335045142301   Name: ANJALI KAPOOR
+
+Summary of holdings
+Total portfolio value (Rs.) 2860031.44
+
+ISIN            : INE4LZG01LD4
+Security Name   : RELIANCE INDUSTRIES LTD
+Current Balance : 47.000
+Free Balance    : 47.000
+Pledged         : 0.000
+Market Price    : 1352.45
+Value (Rs.)     : 63565.15
+
+ISIN            : INFME3X010P1
+Security Name   : ICICI PRUDENTIAL NIFTY NEXT 50 ETF
+Current Balance : 1365.000
+Free Balance    : 1365.000
+Pledged         : 0.000
+Market Price    : 48.84
+Value (Rs.)     : 66666.60
+
+ISIN            : INEBUXA01LG9
+Security Name   : ZOMATO LIMITED
+Current Balance : 99.000
+Free Balance    : 99.000
+Pledged         : 0.000
+Market Price    : 180.07
+Value (Rs.)     : 17826.93
+
+ISIN            : IN2020221643
+Security Name   : SDL KERALA 7.36% 2033
+Current Balance : 1000.000
+Free Balance    : 1000.000
+Pledged         : 0.000
+Market Price    : 109.00
+Value (Rs.)     : 109000.00
+
+ISIN            : INF6PJ10A1R3
+Security Name   : HDFC MUTUAL FUND - HDFC FLEXI CAP FUND - DIRECT PLAN GROWTH
+Current Balance : 143.000
+Free Balance    : 143.000
+Pledged         : 0.000
+Market Price    : 175.15
+Value (Rs.)     : 25046.45
+
+ISIN            : IN0020213040
+Security Name   : GOI 6.34% 04-NOV-2031
+Current Balance : 2500.000
+Free Balance    : 2500.000
+Pledged         : 0.000
+Market Price    : 100.38
+Value (Rs.)     : 250950.00
+
+ISIN            : IN0020198761
+Security Name   : GOI FLOATING RATE BOND 2033
+Current Balance : 1000.000
+Free Balance    : 1000.000
+Pledged         : 0.000
+Market Price    : 104.80
+Value (Rs.)     : 104800.00
+
+ISIN            : INE88BE01GZ8
+Security Name   : ITC LIMITED
+Current Balance : 240.000
+Free Balance    : 240.000
+Pledged         : 0.000
+Market Price    : 421.03
+Value (Rs.)     : 101047.20
+
+ISIN            : INE7RVH01PM3
+Security Name   : LARSEN AND TOUBRO LTD
+Current Balance : 131.000
+Free Balance    : 131.000
+Pledged         : 0.000
+Market Price    : 3508.38
+Value (Rs.)     : 459597.78
+
+ISIN            : INE414G08EQ5
+Security Name   : MUTHOOT FINANCE LIMITED 7.20% TAX FREE SECURED NCD 2032
+Current Balance : 333.000
+Free Balance    : 333.000
+Pledged         : 0.000
+Market Price    : 972.31
+Value (Rs.)     : 323779.23
+
+ISIN            : INE031A08BF9
+Security Name   : HOUSING AND URBAN DEVELOPMENT CORPORATION LTD SR XXXI OPT II NCD
+Current Balance : 120.000
+Free Balance    : 120.000
+Pledged         : 0.000
+Market Price    : 9669.62
+Value (Rs.)     : 1160354.40
+
+ISIN            : INE9R3H01F50
+Security Name   : ZOMATO LIMITED
+Current Balance : 42.000
+Free Balance    : 42.000
+Pledged         : 0.000
+Market Price    : 268.24
+Value (Rs.)     : 11266.08
+
+ISIN            : INF7QEE1CH46
+Security Name   : PARAG PARIKH FLEXI CAP FUND DIRECT GROWTH
+Current Balance : 107.000
+Free Balance    : 107.000
+Pledged         : 0.000
+Market Price    : 70.60
+Value (Rs.)     : 7554.20
+
+ISIN            : INEPMVA01V70
+Security Name   : RELIANCE INDUSTRIES LTD
+Current Balance : 114.000
+Free Balance    : 114.000
+Pledged         : 0.000
+Market Price    : 1391.03
+Value (Rs.)     : 158577.42
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

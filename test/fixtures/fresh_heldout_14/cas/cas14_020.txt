@@ -1,0 +1,24 @@
+NSDL Consolidated Account Statement
+Statement for the period from 01-SEP-2026 to 30-SEP-2026
+CAS ID: F12261400   PAN: XXXXX4895D
+
+Summary of holdings
+Total portfolio value (Rs.) 10698306.20
+
+INE062A08BC1 STATE BANK OF INDIA SR II 7.60% BASEL III AT1 PERPETUAL BONDS | Qty: 5 | Price: 949097.47 | Value: 4745487.35 | Cpn 7.60%
+INET7GE01343 ASIAN PAINTS LIMITED | Qty: 208 | Price: 2453.47 | Value: 510321.76
+INE9GNB01LY6 HDFC BANK LIMITED | Qty: 272 | Price: 1913.64 | Value: 520510.08
+INFRMQ91BBN9 MIRAE ASSET NYSE FANG+ ETF | Qty: 2530 | Price: 53.47 | Value: 135279.10
+INFHBD41BW74 SBI ETF GOLD | Qty: 725 | Price: 174.05 | Value: 126186.25
+IN002026Y337 182 DAY TREASURY BILL | Qty: 500 | Price: 96.34 | Value: 48170.00 | Mat 13 Mar 2027
+INF0M3G1BP11 MIRAE ASSET NYSE FANG+ ETF | Qty: 984 | Price: 95.71 | Value: 94178.64
+INE7Z4H01H05 ITC LIMITED | Qty: 285 | Price: 478.88 | Value: 136480.80
+IN0020202654 SOVEREIGN GOLD BOND II 2.50% | Qty: 47 | Price: 12347.95 | Value: 580353.65 | Cpn 2.50%
+INF76KH1B4N4 ICICI PRUDENTIAL NIFTY NEXT 50 ETF | Qty: 1574 | Price: 30.45 | Value: 47928.30
+INESYMJ01QH6 BHARTI AIRTEL LIMITED | Qty: 222 | Price: 1803.11 | Value: 400290.42
+IN0020235894 GOVERNMENT OF INDIA DATED SECURITY | Qty: 1720 | Price: 108.83 | Value: 187187.60 | Cpn 6.16% | Mat 21 Sep 2064
+INE053F07LK3 INDIAN RAILWAY FINANCE CORPORATION LTD SR B-14 OPT IV NCD | Qty: 5 | Price: 100246.77 | Value: 501233.85 | Cpn 8.25% | Mat 15 Aug 2035
+INE020B08310 REC LIMITED SR IX OPT II TAX FREE NCD | Qty: 249 | Price: 10701.60 | Value: 2664698.40 | Cpn 8.55% | Mat 19 Jan 2031
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

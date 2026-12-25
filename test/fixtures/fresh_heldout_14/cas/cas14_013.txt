@@ -1,0 +1,15 @@
+CDSL Consolidated Account Statement
+Holding statement as on 30/11/2026
+BO ID: 1242228135238486   Name: FARHAN AL MANSOORI
+
+Summary of holdings
+Total portfolio value (Rs.) 97,81,565.13
+
+IN002026Y261 364 DTB 03APR2027 | Qty: 1090 | Price: 98.02 | Value: 1,06,841.80 | Mat 3 Apr 2027
+IN0020177831 GOVERNMENT OF INDIA DATED SECURITY | Qty: 5000 | Price: 102.72 | Value: 5,13,600.00 | Cpn 6.42% | Mat 20 Nov 2060
+INE296A08LC4 BAJAJ FINANCE LIMITED SR IX OPT IV NCD | Qty: 9 | Price: 9,78,098.50 | Value: 88,02,886.50 | Cpn 9.35% | Mat 4 Apr 2035
+INE66GD01UM4 RELIANCE INDUSTRIES LTD | Qty: 199 | Price: 1,457.27 | Value: 2,89,996.73
+IN0020229335 SOVEREIGN GOLD BOND X 2.50% | Qty: 5 | Price: 13,648.02 | Value: 68,240.10 | Cpn 2.50%
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

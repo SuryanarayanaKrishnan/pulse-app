@@ -1,0 +1,1984 @@
+{
+ "ins14_003": {
+  "policy_kind": "car",
+  "policy_last4": "P1328419426"
+ },
+ "ins14_004": {
+  "policy_kind": "Health Insurance",
+  "policy_last4": "11804851",
+  "start_on": "22-Oct-2026",
+  "renews_on": "21-Oct-2027"
+ },
+ "ins14_005": {
+  "claim_amount_minor": "₹25,235",
+  "currency": "₹25,235"
+ },
+ "ins14_006": {
+  "policy_kind": "motor",
+  "premium_minor": "Dhs. 1,831.00",
+  "currency": "Dhs. 1,831.00",
+  "policy_last4": "MED-01-343871",
+  "start_on": "November 6, 2026",
+  "renews_on": "November 5, 2027"
+ },
+ "ins14_008": {
+  "policy_kind": "car insurance",
+  "renews_on": "25th Oct 2026",
+  "policy_last4": "6960",
+  "premium_minor": "₹6,614",
+  "currency": "₹6,614"
+ },
+ "ins14_010": {
+  "policy_kind": "Car",
+  "policy_last4": "******8446",
+  "renews_on": "30-11-2026",
+  "premium_minor": "Rs 2406",
+  "currency": "Rs 2406"
+ },
+ "ins14_011": {
+  "policy_kind": "Home Contents",
+  "policy_last4": "464506060",
+  "sum_insured_minor": "AED 63,000",
+  "renews_on": "17/12/2026",
+  "premium_minor": "Dhs. 1,587.50",
+  "currency": "Dhs. 1,587.50"
+ },
+ "ins14_012": {
+  "policy_kind": "MOTOR",
+  "policy_last4": "PMV/2025/7519314",
+  "start_on": "26-NOV-2026",
+  "renews_on": "25-NOV-2027",
+  "sum_insured_minor": "AED 154,000.00",
+  "premium_minor": "AED 1,687.18",
+  "currency": "AED 1,687.18"
+ },
+ "ins14_013": {
+  "policy_kind": "term insurance",
+  "sum_insured_minor": "Rs 1 Crore",
+  "policy_last4": "63680279",
+  "premium_minor": "INR 13,750.00",
+  "currency": "INR 13,750.00",
+  "start_on": "16-Nov-2026",
+  "renews_on": "16-Nov-2027"
+ },
+ "ins14_014": {
+  "policy_kind": "Medical",
+  "premium_minor": "Rs 18274",
+  "currency": "Rs 18274",
+  "policy_last4": "P/179704/01/2026/003920",
+  "paid_on": "December 11, 2026"
+ },
+ "ins14_015": {
+  "policy_kind": "Medical",
+  "premium_minor": "AED5,578.50",
+  "currency": "AED5,578.50",
+  "policy_last4": "MOT/2026/4352396",
+  "paid_on": "November 12, 2026"
+ },
+ "ins14_016": {
+  "policy_last4": "74-6161-1631035352",
+  "claim_amount_minor": "Rs.2,18,787/-",
+  "currency": "Rs.2,18,787/-"
+ },
+ "ins14_017": {
+  "policy_last4": "22414576"
+ },
+ "ins14_018": {
+  "policy_kind": "Bike Insurance",
+  "premium_minor": "₹3,044",
+  "currency": "₹3,044",
+  "paid_on": "28th Oct 2026"
+ },
+ "ins14_021": {
+  "policy_kind": "Unit Linked Insurance Plan",
+  "premium_minor": "INR 14,650.00",
+  "currency": "INR 14,650.00",
+  "policy_last4": "41447854",
+  "renews_on": "25-Oct-2026"
+ },
+ "ins14_022": {
+  "premium_minor": "₹3,454",
+  "currency": "₹3,454",
+  "paid_on": "19-Oct-2026",
+  "policy_last4": "2804760985",
+  "renews_on": "19-Nov-2026"
+ },
+ "ins14_023": {
+  "policy_last4": "MV/2026/2924765",
+  "policy_kind": "Motor Comprehensive (Agency Repair)",
+  "renews_on": "31-Dec-2026",
+  "sum_insured_minor": "AED 115,000.00",
+  "premium_minor": "AED 2,012.00",
+  "currency": "AED 2,012.00"
+ },
+ "ins14_025": {
+  "policy_kind": "car",
+  "claim_amount_minor": "AED2,477.00",
+  "currency": "AED2,477.00",
+  "policy_last4": "95-956-3428830"
+ },
+ "ins14_028": {
+  "policy_kind": "Private Car",
+  "paid_on": "12/11/2026",
+  "policy_last4": "OG-25-3118-6393-29633934",
+  "start_on": "15/11/2026",
+  "renews_on": "14/11/2027",
+  "premium_minor": "22,276.00",
+  "currency": "Rs."
+ },
+ "ins14_032": {
+  "policy_kind": "Term Plan",
+  "sum_insured_minor": "₹1.5 crore",
+  "policy_last4": "48936807",
+  "premium_minor": "INR 28,987.00",
+  "currency": "INR 28,987.00",
+  "start_on": "20-Sep-2026",
+  "renews_on": "20-Sep-2027"
+ },
+ "ins14_034": {
+  "policy_last4": "MV/2026/1330065",
+  "policy_kind": "Comprehensive Motor",
+  "renews_on": "19/12/2026",
+  "sum_insured_minor": "AED 156,000.00",
+  "premium_minor": "AED 3,261.00",
+  "currency": "AED 3,261.00"
+ },
+ "ins14_035": {
+  "policy_last4": "44678422"
+ },
+ "ins14_036": {
+  "sum_insured_minor": "₹10,00,000",
+  "policy_kind": "health insurance",
+  "policy_last4": "92682008",
+  "start_on": "30th September 2026",
+  "renews_on": "29th September 2027",
+  "premium_minor": "₹39,020",
+  "currency": "₹39,020"
+ },
+ "ins14_037": {
+  "policy_last4": "C2916C430662",
+  "claim_amount_minor": "Rs. 1,35,847.00",
+  "currency": "Rs. 1,35,847.00"
+ },
+ "ins14_038": {
+  "policy_kind": "Health Insurance",
+  "policy_last4": "P/018916/01/2026/000194",
+  "claim_amount_minor": "Rs. 3,47,986.00",
+  "currency": "Rs. 3,47,986.00"
+ },
+ "ins14_039": {
+  "policy_last4": "28272221"
+ },
+ "ins14_040": {
+  "policy_kind": "home insurance",
+  "sum_insured_minor": "₹60 Lac",
+  "policy_last4": "3195/44219/55/55/2970785",
+  "start_on": "26/09/2026",
+  "renews_on": "25/09/2027",
+  "premium_minor": "Rs. 2,034.00",
+  "currency": "Rs. 2,034.00"
+ },
+ "ins14_041": {
+  "policy_kind": "motor",
+  "premium_minor": "₹ 14,613.00",
+  "currency": "₹ 14,613.00",
+  "policy_last4": "44-4832-2204548503",
+  "start_on": "30/09/2026",
+  "renews_on": "29/09/2027"
+ },
+ "ins14_042": {
+  "policy_kind": "Critical Illness",
+  "sum_insured_minor": "Rs 25 Lakhs",
+  "policy_last4": "8726364725",
+  "renews_on": "01.01.2027",
+  "premium_minor": "Rs. 4,214.00",
+  "currency": "Rs. 4,214.00"
+ },
+ "ins14_043": {
+  "policy_kind": "Term",
+  "policy_last4": "594973537",
+  "renews_on": "11/12/2026",
+  "premium_minor": "Rs. 19,520.69",
+  "currency": "Rs. 19,520.69"
+ },
+ "ins14_044": {
+  "policy_kind": "Endowment",
+  "policy_last4": "472644859"
+ },
+ "ins14_046": {
+  "policy_kind": "Overseas Travel",
+  "policy_last4": "54-3964-3366463923",
+  "start_on": "9 Dec 2026",
+  "renews_on": "27 Dec 2026",
+  "sum_insured_minor": "USD 100,000.00",
+  "premium_minor": "₹4,640",
+  "currency": "₹4,640"
+ },
+ "ins14_047": {
+  "policy_kind": "motor",
+  "claim_amount_minor": "Rs 109707",
+  "currency": "Rs 109707",
+  "policy_last4": "OG-25-9442-2249-96195119"
+ },
+ "ins14_048": {
+  "policy_last4": "66-3811-0779391498",
+  "claim_amount_minor": "₹7,723",
+  "currency": "₹7,723"
+ },
+ "ins14_051": {
+  "policy_kind": "Two Wheeler",
+  "policy_last4": "38-5129-0435737297",
+  "start_on": "15 Oct 2026",
+  "renews_on": "14 Oct 2027"
+ },
+ "ins14_052": {
+  "policy_kind": "Home Contents Insurance",
+  "policy_last4": "599545496",
+  "start_on": "29/09/2026",
+  "renews_on": "28/09/2027",
+  "premium_minor": "AED1,351.50",
+  "currency": "AED1,351.50"
+ },
+ "ins14_054": {
+  "sum_insured_minor": "₹50,00,000",
+  "policy_kind": "Health Insurance",
+  "policy_last4": "58330780",
+  "renews_on": "29/11/2026",
+  "premium_minor": "Rs. 15,957.00",
+  "currency": "Rs. 15,957.00"
+ },
+ "ins14_057": {
+  "policy_kind": "Health",
+  "policy_last4": "P/582966/01/2026/006861",
+  "claim_amount_minor": "Rs. 2,73,796.00",
+  "currency": "Rs. 2,73,796.00"
+ },
+ "ins14_058": {
+  "sum_insured_minor": "₹20,00,000",
+  "policy_kind": "health insurance",
+  "policy_last4": "OG-27-0602-1794-78539090",
+  "start_on": "1st November 2026",
+  "renews_on": "31st October 2027",
+  "premium_minor": "Rs. 58,275.00",
+  "currency": "Rs. 58,275.00"
+ },
+ "ins14_059": {
+  "claim_amount_minor": "AED 1,707.50",
+  "currency": "AED 1,707.50"
+ },
+ "ins14_061": {
+  "claim_amount_minor": "₹15,962",
+  "currency": "₹15,962"
+ },
+ "ins14_062": {
+  "policy_kind": "Motor",
+  "policy_last4": "810269180"
+ },
+ "ins14_063": {
+  "policy_last4": "624083355",
+  "premium_minor": "INR 43,305.50",
+  "currency": "INR 43,305.50",
+  "paid_on": "30-Oct-2026",
+  "renews_on": "28-Apr-2027"
+ },
+ "ins14_066": {
+  "policy_kind": "Two Wheeler",
+  "policy_last4": "63852967",
+  "start_on": "28-11-2026",
+  "renews_on": "27-11-2027"
+ },
+ "ins14_067": {
+  "sum_insured_minor": "₹15,00,000",
+  "policy_kind": "Health Insurance",
+  "policy_last4": "OG-25-5755-4948-62532188",
+  "renews_on": "03/01/2027",
+  "premium_minor": "Rs. 12,143.00",
+  "currency": "Rs. 12,143.00"
+ },
+ "ins14_068": {
+  "policy_kind": "Endowment",
+  "policy_last4": "391165940",
+  "renews_on": "10/01/2027",
+  "premium_minor": "Rs. 40,066.34",
+  "currency": "Rs. 40,066.34"
+ },
+ "ins14_069": {
+  "sum_insured_minor": "Rs 3 Lakh",
+  "policy_kind": "health policy",
+  "policy_last4": "89-8114-2418598406",
+  "renews_on": "02-Dec-2026",
+  "premium_minor": "Rs. 24,535.00",
+  "currency": "Rs. 24,535.00"
+ },
+ "ins14_070": {
+  "policy_kind": "medical insurance",
+  "policy_last4": "IND-31-995937"
+ },
+ "ins14_071": {
+  "policy_kind": "travel",
+  "policy_last4": "2969273859",
+  "claim_amount_minor": "USD 2,274.50",
+  "currency": "USD 2,274.50"
+ },
+ "ins14_072": {
+  "policy_last4": "387051040"
+ },
+ "ins14_073": {
+  "policy_kind": "Travel (Annual Multi Trip)",
+  "policy_last4": "36-704-0121516",
+  "renews_on": "18 November 2026",
+  "premium_minor": "Dhs. 973.50",
+  "currency": "Dhs. 973.50"
+ },
+ "ins14_074": {
+  "paid_on": "29-11-2026",
+  "premium_minor": "INR 23,176.00",
+  "currency": "INR 23,176.00",
+  "policy_last4": "7880741410"
+ },
+ "ins14_075": {
+  "policy_kind": "motor",
+  "policy_last4": "739440323"
+ },
+ "ins14_076": {
+  "policy_last4": "646537982"
+ },
+ "ins14_077": {
+  "policy_kind": "medical insurance",
+  "policy_last4": "IND-75-425853"
+ },
+ "ins14_078": {
+  "policy_kind": "car insurance",
+  "premium_minor": "AED3,056.19",
+  "currency": "AED3,056.19",
+  "paid_on": "08/10/2026"
+ },
+ "ins14_079": {
+  "policy_kind": "Motor",
+  "policy_last4": "P2224151998",
+  "paid_on": "24 Nov 2026",
+  "premium_minor": "AED 5,190.15",
+  "currency": "AED 5,190.15"
+ },
+ "ins14_080": {
+  "policy_kind": "car insurance",
+  "premium_minor": "AED3,788.00",
+  "currency": "AED3,788.00",
+  "paid_on": "1 Nov 2026"
+ },
+ "ins14_081": {
+  "policy_kind": "Endowment",
+  "policy_last4": "361946639"
+ },
+ "ins14_083": {
+  "policy_kind": "medical insurance",
+  "premium_minor": "AED 13363.00",
+  "currency": "AED 13363.00",
+  "policy_last4": "18-023-4878691",
+  "start_on": "19/12/2026",
+  "renews_on": "18/12/2027"
+ },
+ "ins14_086": {
+  "policy_kind": "Personal Accident",
+  "sum_insured_minor": "Rs 20 lakh",
+  "policy_last4": "40199739",
+  "premium_minor": "Rs.2,000/-",
+  "currency": "Rs.2,000/-",
+  "start_on": "18-Oct-2026",
+  "renews_on": "17-Oct-2027"
+ },
+ "ins14_087": {
+  "paid_on": "09/10/26",
+  "premium_minor": "Rs. 13,447.00",
+  "currency": "Rs. 13,447.00",
+  "policy_last4": "XXXX5212"
+ },
+ "ins14_088": {
+  "policy_kind": "Health Insurance",
+  "policy_last4": "P1134176333",
+  "renews_on": "29-Dec-2026",
+  "premium_minor": "AED 7,130.00",
+  "currency": "AED 7,130.00"
+ },
+ "ins14_089": {
+  "renews_on": "28/10/2026",
+  "policy_kind": "health takaful",
+  "premium_minor": "3,846.00 AED",
+  "currency": "3,846.00 AED",
+  "policy_last4": "HC-68-045943"
+ },
+ "ins14_090": {
+  "policy_last4": "10046560",
+  "claim_amount_minor": "INR 1,05,779.00",
+  "currency": "INR 1,05,779.00"
+ },
+ "ins14_091": {
+  "policy_kind": "term plan",
+  "sum_insured_minor": "₹1.5 Cr",
+  "policy_last4": "53104975",
+  "premium_minor": "Rs. 29,240.00",
+  "currency": "Rs. 29,240.00",
+  "start_on": "14/12/2026",
+  "renews_on": "14/12/2027"
+ },
+ "ins14_094": {
+  "policy_kind": "PRIVATE CAR",
+  "policy_last4": "C2244F945446",
+  "start_on": "19/11/2026",
+  "renews_on": "18/11/2027",
+  "sum_insured_minor": "11,33,00,000.00",
+  "premium_minor": "12,490.00",
+  "currency": "Rs."
+ },
+ "ins14_095": {
+  "policy_kind": "Savings Plan",
+  "policy_last4": "ZIL0371630",
+  "premium_minor": "USD 2,783.00",
+  "currency": "USD 2,783.00",
+  "paid_on": "5 October 2026",
+  "renews_on": "5 January 2027"
+ },
+ "ins14_096": {
+  "policy_kind": "Private Car",
+  "policy_last4": "XXXXXXXX6844",
+  "renews_on": "23/11/26",
+  "premium_minor": "Rs.7,507/-",
+  "currency": "Rs.7,507/-"
+ },
+ "ins14_097": {
+  "policy_kind": "travel",
+  "policy_last4": "40-1173-8057220143",
+  "renews_on": "16/11/2026"
+ },
+ "ins14_100": {
+  "claim_amount_minor": "Rs. 74,359.00",
+  "currency": "Rs. 74,359.00",
+  "policy_last4": "4248844819"
+ },
+ "ins14_101": {
+  "policy_kind": "bike",
+  "policy_last4": "60-8325-1368679958",
+  "renews_on": "22-Sep-2026"
+ },
+ "ins14_102": {
+  "policy_kind": "Health",
+  "paid_on": "25.11.2026",
+  "policy_last4": "09-3364-0887410296",
+  "start_on": "26.11.2026",
+  "renews_on": "25.11.2027",
+  "premium_minor": "24,347.00",
+  "currency": "Rs."
+ },
+ "ins14_103": {
+  "policy_kind": "Car Insurance",
+  "renews_on": "24 Dec 2026",
+  "policy_last4": "7281",
+  "premium_minor": "₹17,664",
+  "currency": "₹17,664"
+ },
+ "ins14_104": {
+  "policy_kind": "Endowment",
+  "policy_last4": "ZIL1644739"
+ },
+ "ins14_105": {
+  "policy_kind": "Overseas Travel",
+  "policy_last4": "52579761",
+  "start_on": "16/12/2026",
+  "renews_on": "07/01/2027",
+  "sum_insured_minor": "USD 250,000.00",
+  "premium_minor": "Rs. 3,603.00",
+  "currency": "Rs. 3,603.00"
+ },
+ "ins14_106": {
+  "policy_kind": "Personal Accident",
+  "sum_insured_minor": "Rs 10 lakh",
+  "policy_last4": "07-0745-0485842851",
+  "premium_minor": "Rs.2,000/-",
+  "currency": "Rs.2,000/-",
+  "start_on": "09/12/2026",
+  "renews_on": "08/12/2027"
+ },
+ "ins14_107": {
+  "policy_kind": "Health Insurance",
+  "policy_last4": "P8139060020",
+  "start_on": "20 Sep 2026",
+  "renews_on": "19 Sep 2027",
+  "premium_minor": "AED 2,054.00",
+  "currency": "AED 2,054.00"
+ },
+ "ins14_108": {
+  "claim_amount_minor": "AED 939.50",
+  "currency": "AED 939.50"
+ },
+ "ins14_109": {
+  "policy_last4": "PMV/2026/2425039",
+  "policy_kind": "Motor Comprehensive (Agency Repair)",
+  "renews_on": "14/11/2026",
+  "sum_insured_minor": "AED 156,000.00",
+  "premium_minor": "AED 4,740.50",
+  "currency": "AED 4,740.50"
+ },
+ "ins14_111": {
+  "claim_amount_minor": "AED 978.50",
+  "currency": "AED 978.50"
+ },
+ "ins14_112": {
+  "policy_last4": "558957158",
+  "premium_minor": "Rs. 54,007.00",
+  "currency": "Rs. 54,007.00",
+  "paid_on": "21-Nov-2026",
+  "renews_on": "21-May-2027"
+ },
+ "ins14_113": {
+  "policy_kind": "Motor",
+  "policy_last4": "P0145586957",
+  "start_on": "24-SEP-2026",
+  "renews_on": "23-SEP-2027",
+  "sum_insured_minor": "AED 199,000.00",
+  "premium_minor": "AED 5,342.00",
+  "currency": "AED 5,342.00"
+ },
+ "ins14_115": {
+  "policy_kind": "Motor",
+  "policy_last4": "MTR/2026/3062387",
+  "claim_amount_minor": "AED 8,004.00",
+  "currency": "AED 8,004.00"
+ },
+ "ins14_116": {
+  "policy_kind": "health insurance",
+  "policy_last4": "HC-89-160560"
+ },
+ "ins14_117": {
+  "policy_kind": "Health Insurance",
+  "policy_last4": "MOT/2026/6144099",
+  "renews_on": "11th October 2026",
+  "premium_minor": "Dhs. 2,566.27",
+  "currency": "Dhs. 2,566.27"
+ },
+ "ins14_118": {
+  "policy_last4": "89-3162-9105565772",
+  "claim_amount_minor": "Rs. 33,019.00",
+  "currency": "Rs. 33,019.00"
+ },
+ "ins14_119": {
+  "policy_kind": "travel",
+  "policy_last4": "P/439384/01/2026/004457",
+  "claim_amount_minor": "EUR 652,00",
+  "currency": "EUR 652,00"
+ },
+ "ins14_120": {
+  "policy_kind": "Home Insurance",
+  "policy_last4": "191177073",
+  "sum_insured_minor": "AED 245,000",
+  "renews_on": "14/10/2026",
+  "premium_minor": "Dhs. 494.50",
+  "currency": "Dhs. 494.50"
+ },
+ "ins14_122": {
+  "policy_kind": "Motor",
+  "policy_last4": "MV/2026/8994863",
+  "claim_amount_minor": "AED 9,672.50",
+  "currency": "AED 9,672.50"
+ },
+ "ins14_126": {
+  "policy_kind": "Bharat Griha Raksha",
+  "sum_insured_minor": "INR 60 Lakh",
+  "policy_last4": "7873206887",
+  "start_on": "28-Sep-2026",
+  "renews_on": "27-Sep-2031",
+  "premium_minor": "Rs. 6,069.00",
+  "currency": "Rs. 6,069.00"
+ },
+ "ins14_128": {
+  "policy_kind": "health insurance",
+  "premium_minor": "AED 12429.76",
+  "currency": "AED 12429.76",
+  "policy_last4": "21-309-5338115",
+  "start_on": "15/11/2026",
+  "renews_on": "14/11/2027"
+ },
+ "ins14_129": {
+  "policy_kind": "Travel Insurance",
+  "policy_last4": "OG-27-8109-1023-20081434",
+  "start_on": "14/10/2026",
+  "renews_on": "26/10/2026",
+  "sum_insured_minor": "USD 100,000.00",
+  "premium_minor": "₹3,474",
+  "currency": "₹3,474"
+ },
+ "ins14_130": {
+  "claim_amount_minor": "Rs. 1,48,319.00",
+  "currency": "Rs. 1,48,319.00",
+  "policy_last4": "P/567951/01/2026/001047"
+ },
+ "ins14_131": {
+  "renews_on": "08/11/2026",
+  "policy_kind": "health takaful",
+  "premium_minor": "7,998.93 AED",
+  "currency": "7,998.93 AED",
+  "policy_last4": "HC-80-359398"
+ },
+ "ins14_132": {
+  "policy_kind": "Private Car",
+  "paid_on": "19.11.2026",
+  "policy_last4": "6971614308",
+  "start_on": "24.11.2026",
+  "renews_on": "23.11.2027",
+  "premium_minor": "17,926.00",
+  "currency": "Rs."
+ },
+ "ins14_134": {
+  "policy_kind": "Mediclaim",
+  "policy_last4": "P/643501/01/2026/002310",
+  "claim_amount_minor": "Rs. 91,684.00",
+  "currency": "Rs. 91,684.00"
+ },
+ "ins14_135": {
+  "policy_last4": "P/398883/01/2026/005037",
+  "claim_amount_minor": "Rs.71,794/-",
+  "currency": "Rs.71,794/-"
+ },
+ "ins14_138": {
+  "premium_minor": "₹1,678",
+  "currency": "₹1,678",
+  "paid_on": "25 Nov 2026",
+  "policy_last4": "72332505",
+  "renews_on": "25 Dec 2026"
+ },
+ "ins14_139": {
+  "paid_on": "04/10/2026",
+  "premium_minor": "Rs.17,046.00",
+  "currency": "Rs.17,046.00",
+  "policy_last4": "55237533766295"
+ },
+ "ins14_141": {
+  "policy_kind": "Unit Linked Insurance Plan",
+  "premium_minor": "Rs. 10,219.00",
+  "currency": "Rs. 10,219.00",
+  "policy_last4": "66733342",
+  "renews_on": "15/10/2026"
+ },
+ "ins14_142": {
+  "policy_last4": "89060665"
+ },
+ "ins14_143": {
+  "policy_kind": "Critical Illness",
+  "sum_insured_minor": "Rs 25 lakhs",
+  "policy_last4": "25-5586-0153173544",
+  "renews_on": "23rd October 2026",
+  "premium_minor": "INR 5,236.00",
+  "currency": "INR 5,236.00"
+ },
+ "ins14_144": {
+  "paid_on": "14-12-2026",
+  "premium_minor": "Rs.25,808.00",
+  "currency": "Rs.25,808.00",
+  "policy_last4": "51058890"
+ },
+ "ins14_146": {
+  "policy_kind": "Private Car",
+  "policy_last4": "OG-26-3428-5031-64801926",
+  "start_on": "22/11/2026",
+  "renews_on": "21/11/2027",
+  "sum_insured_minor": "7,10,00,000.00",
+  "premium_minor": "13,996.00",
+  "currency": "Rs."
+ },
+ "ins14_147": {
+  "policy_last4": "3488/39328/36/02/9509746",
+  "claim_amount_minor": "INR 1,18,823.00",
+  "currency": "INR 1,18,823.00"
+ },
+ "ins14_148": {
+  "policy_last4": "246836705",
+  "claim_amount_minor": "Dhs. 7,516.86",
+  "currency": "Dhs. 7,516.86"
+ },
+ "ins14_149": {
+  "policy_last4": "19643525"
+ },
+ "ins14_150": {
+  "policy_kind": "savings plan",
+  "policy_last4": "VST9065282",
+  "premium_minor": "US$ 2,691.00",
+  "currency": "US$ 2,691.00",
+  "paid_on": "30-Oct-2026",
+  "renews_on": "30 January 2027"
+ },
+ "ins14_153": {
+  "policy_kind": "Home",
+  "policy_last4": "316374370",
+  "paid_on": "23/11/2026",
+  "premium_minor": "AED 4,211.55",
+  "currency": "AED 4,211.55"
+ },
+ "ins14_154": {
+  "policy_kind": "Motor",
+  "policy_last4": "P0941147175",
+  "start_on": "29-SEP-2026",
+  "renews_on": "28-SEP-2027",
+  "sum_insured_minor": "AED 94,000.00",
+  "premium_minor": "AED 5,408.42",
+  "currency": "AED 5,408.42"
+ },
+ "ins14_156": {
+  "policy_kind": "Travel (Annual Multi Trip)",
+  "policy_last4": "257690437",
+  "renews_on": "01-Jan-2027",
+  "premium_minor": "AED573.00",
+  "currency": "AED573.00"
+ },
+ "ins14_157": {
+  "policy_kind": "car",
+  "policy_last4": "MV/2025/6282887"
+ },
+ "ins14_158": {
+  "policy_kind": "Home Insurance",
+  "policy_last4": "P1968331855",
+  "start_on": "28 Nov 2026",
+  "renews_on": "27 Nov 2027",
+  "premium_minor": "AED1,748.68",
+  "currency": "AED1,748.68"
+ },
+ "ins14_159": {
+  "policy_kind": "Bike Insurance",
+  "premium_minor": "₹3,097",
+  "currency": "₹3,097",
+  "paid_on": "13 Nov 2026"
+ },
+ "ins14_161": {
+  "policy_kind": "Bike policy",
+  "policy_last4": "••••6399",
+  "renews_on": "Oct 14, 2026",
+  "premium_minor": "₹10,638",
+  "currency": "₹10,638"
+ },
+ "ins14_162": {
+  "policy_kind": "Car policy",
+  "policy_last4": "••••0260",
+  "renews_on": "26 Dec 2026",
+  "premium_minor": "AED 1,372.00",
+  "currency": "AED 1,372.00"
+ },
+ "ins14_163": {
+  "paid_on": "25/09/26",
+  "premium_minor": "Rs. 13,743.00",
+  "currency": "Rs. 13,743.00",
+  "policy_last4": "...7766"
+ },
+ "ins14_164": {
+  "sum_insured_minor": "INR 10 Lakhs",
+  "policy_kind": "health insurance",
+  "policy_last4": "84390838",
+  "start_on": "18-Dec-2026",
+  "renews_on": "17-Dec-2028",
+  "premium_minor": "Rs. 14,096.00",
+  "currency": "Rs. 14,096.00"
+ },
+ "ins14_165": {
+  "policy_last4": "M4648M166864",
+  "claim_amount_minor": "Rs. 31,708.00",
+  "currency": "Rs. 31,708.00"
+ },
+ "fd14_001": {
+  "principal_minor": "AED 10,000.00",
+  "currency": "AED 10,000.00",
+  "last4": "5260956170209",
+  "start_on": "16 Nov 2026",
+  "matures_on": "16 Nov 2027",
+  "rate_bps": "2.50%"
+ },
+ "fd14_003": {
+  "last4": "XX8863",
+  "maturity_amount_minor": "Rs.6,83,014.17",
+  "currency": "Rs.6,83,014.17",
+  "matures_on": "22/12/26"
+ },
+ "fd14_004": {
+  "principal_minor": "Rs. 3,00,000.00",
+  "currency": "Rs. 3,00,000.00",
+  "last4": "5144540529",
+  "rate_bps": "7.5%",
+  "start_on": "20/09/2026",
+  "matures_on": "20/09/2031"
+ },
+ "fd14_005": {
+  "principal_minor": "2,00,000.00",
+  "currency": "Rs.",
+  "last4": "8916477879",
+  "rate_bps": "7.40%",
+  "start_on": "10/11/2026",
+  "matures_on": "10/11/2027",
+  "maturity_amount_minor": "2,15,215.79"
+ },
+ "fd14_006": {
+  "principal_minor": "Rs. 2,00,000.00",
+  "currency": "Rs. 2,00,000.00",
+  "last4": "7963387513021126",
+  "rate_bps": "6.70%",
+  "matures_on": "01-Dec-2026"
+ },
+ "fd14_007": {
+  "maturity_amount_minor": "Rs. 79,995.12",
+  "currency": "Rs. 79,995.12",
+  "matures_on": "12-11-2026",
+  "last4": "XX6022"
+ },
+ "fd14_008": {
+  "principal_minor": "AED 50,000.00",
+  "currency": "AED 50,000.00",
+  "start_on": "19/10/2026",
+  "matures_on": "19/01/2027",
+  "last4": "***6134",
+  "rate_bps": "3.50%"
+ },
+ "fd14_009": {
+  "principal_minor": "Rs. 3,00,000.00",
+  "currency": "Rs. 3,00,000.00",
+  "last4": "429475425587",
+  "rate_bps": "8.25%",
+  "start_on": "20.09.2026",
+  "matures_on": "20.09.2029"
+ },
+ "fd14_011": {
+  "principal_minor": "INR 25,000.00",
+  "currency": "INR 25,000.00",
+  "last4": "602756401169154",
+  "start_on": "03-Dec-2025",
+  "matures_on": "03-Dec-2026",
+  "rate_bps": "6.45%",
+  "maturity_amount_minor": "INR 26,651.92"
+ },
+ "fd14_012": {
+  "principal_minor": "2,00,000.00",
+  "currency": "(in Rs.)",
+  "last4": "42828815729",
+  "start_on": "15/11/2026",
+  "rate_bps": "7.20%",
+  "matures_on": "20/12/2027",
+  "maturity_amount_minor": "2,16,268.30"
+ },
+ "fd14_013": {
+  "principal_minor": "Rs. 1,50,000.00",
+  "currency": "Rs. 1,50,000.00",
+  "matures_on": "13-10-2028",
+  "rate_bps": "7.5%",
+  "last4": "XXXX9967"
+ },
+ "fd14_014": {
+  "principal_minor": "AED 500,000.00",
+  "currency": "AED 500,000.00",
+  "rate_bps": "4.20%",
+  "matures_on": "08/03/2027",
+  "last4": "XXX0698"
+ },
+ "fd14_015": {
+  "principal_minor": "1,50,000.00",
+  "currency": "(in Rs.)",
+  "last4": "90983756151",
+  "start_on": "23/09/2026",
+  "rate_bps": "6.25%",
+  "matures_on": "23/12/2026",
+  "maturity_amount_minor": "1,52,337.33"
+ },
+ "fd14_016": {
+  "principal_minor": "Rs. 25,000.00",
+  "currency": "Rs. 25,000.00",
+  "last4": "8937920832",
+  "start_on": "25 Nov 2026",
+  "rate_bps": "6.85%",
+  "matures_on": "10 Jan 2029"
+ },
+ "fd14_017": {
+  "principal_minor": "Rs. 75,000.00",
+  "currency": "Rs. 75,000.00",
+  "matures_on": "10-12-2027",
+  "rate_bps": "6.55%",
+  "last4": "XX9586"
+ },
+ "fd14_018": {
+  "principal_minor": "₹ 10,78,193.00",
+  "currency": "₹ 10,78,193.00",
+  "last4": "128526055889729",
+  "start_on": "07/10/2026",
+  "rate_bps": "6.95%",
+  "matures_on": "07/10/2027"
+ },
+ "fd14_020": {
+  "principal_minor": "INR 2,00,000.00",
+  "currency": "INR 2,00,000.00",
+  "last4": "85728228669115",
+  "rate_bps": "6.70%",
+  "start_on": "01/11/2026",
+  "matures_on": "01/11/2029"
+ },
+ "fd14_021": {
+  "principal_minor": "Rs. 1,00,000.00",
+  "currency": "Rs. 1,00,000.00",
+  "matures_on": "12-11-2027",
+  "rate_bps": "6.3%",
+  "last4": "XX6718"
+ },
+ "fd14_022": {
+  "principal_minor": "₹50,000",
+  "currency": "₹50,000",
+  "rate_bps": "7.4%",
+  "matures_on": "30th Sep 2027",
+  "maturity_amount_minor": "₹ 53,803.95",
+  "last4": "****1928"
+ },
+ "fd14_023": {
+  "principal_minor": "AED 500,000.00",
+  "currency": "AED 500,000.00",
+  "last4": "92504322066024",
+  "rate_bps": "4.25%",
+  "start_on": "18/12/2026",
+  "matures_on": "18/03/2027"
+ },
+ "fd14_024": {
+  "principal_minor": "250,000.00 AED",
+  "currency": "250,000.00 AED",
+  "last4": "35794380758900",
+  "rate_bps": "4.30%",
+  "start_on": "1 November 2026",
+  "matures_on": "1 November 2027"
+ },
+ "fd14_025": {
+  "principal_minor": "AED 250,000.00",
+  "currency": "AED 250,000.00",
+  "last4": "94520950833605",
+  "maturity_amount_minor": "AED 260,625.00",
+  "start_on": "9 Nov 2025",
+  "matures_on": "9 Nov 2026",
+  "rate_bps": "4.25%"
+ },
+ "fd14_027": {
+  "principal_minor": "₹ 3,18,565.00",
+  "currency": "₹ 3,18,565.00",
+  "last4": "734249500860570",
+  "start_on": "07-Oct-2026",
+  "rate_bps": "7.05%",
+  "matures_on": "07-Oct-2028"
+ },
+ "fd14_028": {
+  "principal_minor": "INR 10,00,000.00",
+  "currency": "INR 10,00,000.00",
+  "last4": "68224689945007",
+  "start_on": "10-Jul-2026",
+  "rate_bps": "6.80%",
+  "matures_on": "10-Jul-2028"
+ },
+ "fd14_029": {
+  "last4": "*0150",
+  "principal_minor": "AED75,000.00",
+  "currency": "AED75,000.00",
+  "rate_bps": "4.20%",
+  "matures_on": "11-Apr-27"
+ },
+ "fd14_030": {
+  "principal_minor": "USD 5,000.00",
+  "currency": "USD 5,000.00",
+  "last4": "79769675490284",
+  "rate_bps": "5.20%",
+  "start_on": "11-Dec-2026",
+  "matures_on": "11-Dec-2029"
+ },
+ "fd14_034": {
+  "principal_minor": "Rs. 50,000.00",
+  "currency": "Rs. 50,000.00",
+  "last4": "790933042038",
+  "rate_bps": "8.10%",
+  "start_on": "30.10.2026",
+  "matures_on": "30.10.2029"
+ },
+ "fd14_035": {
+  "last4": "******7961",
+  "principal_minor": "Rs.25,000.00",
+  "currency": "Rs.25,000.00",
+  "rate_bps": "6.05%",
+  "matures_on": "18/09/27"
+ },
+ "fd14_036": {
+  "principal_minor": "AED 100,000.00",
+  "currency": "AED 100,000.00",
+  "last4": "5552257028831742",
+  "rate_bps": "2.95%",
+  "start_on": "21-Oct-2026",
+  "matures_on": "21-Apr-2027"
+ },
+ "fd14_037": {
+  "principal_minor": "AED 25,000.00",
+  "currency": "AED 25,000.00",
+  "last4": "47387622415301",
+  "maturity_amount_minor": "AED 26,075.00",
+  "start_on": "September 26, 2025",
+  "matures_on": "September 26, 2026",
+  "rate_bps": "4.30%"
+ },
+ "fd14_038": {
+  "principal_minor": "Dhs. 25,000.00",
+  "currency": "Dhs. 25,000.00",
+  "last4": "137953169398",
+  "start_on": "19/10/2026"
+ },
+ "fd14_039": {
+  "principal_minor": "INR 1,50,000.00",
+  "currency": "INR 1,50,000.00",
+  "maturity_amount_minor": "INR 1,60,778.85",
+  "last4": "XXXXXXXX4298",
+  "matures_on": "2nd November 2026"
+ },
+ "fd14_040": {
+  "maturity_amount_minor": "Rs. 26,730.70",
+  "currency": "Rs. 26,730.70",
+  "matures_on": "21-11-2026",
+  "last4": "XX0368"
+ },
+ "fd14_041": {
+  "principal_minor": "Rs.75,000/-",
+  "currency": "Rs.75,000/-",
+  "last4": "696112433775436",
+  "rate_bps": "7.20%",
+  "start_on": "21.09.2026",
+  "matures_on": "21.12.2026"
+ },
+ "fd14_042": {
+  "last4": "XX1352"
+ },
+ "fd14_043": {
+  "principal_minor": "Rs. 2,00,000.00",
+  "currency": "Rs. 2,00,000.00",
+  "last4": "760347524934718",
+  "rate_bps": "6.40%",
+  "matures_on": "19-Nov-2026"
+ },
+ "fd14_045": {
+  "principal_minor": "INR 75,000.00",
+  "currency": "INR 75,000.00",
+  "last4": "874508307501",
+  "start_on": "24/04/2026",
+  "rate_bps": "7.25%"
+ },
+ "fd14_046": {
+  "principal_minor": "AED 50,000.00",
+  "currency": "AED 50,000.00",
+  "last4": "5459909571220",
+  "rate_bps": "3.00%",
+  "start_on": "10-Nov-2026",
+  "matures_on": "10-Feb-2027",
+  "maturity_amount_minor": "AED 50,378.08"
+ },
+ "fd14_048": {
+  "principal_minor": "$10,000.00",
+  "currency": "$10,000.00",
+  "last4": "6759425582881",
+  "start_on": "9 Oct 2026",
+  "matures_on": "9 Nov 2026",
+  "rate_bps": "3.35%"
+ },
+ "fd14_049": {
+  "last4": "*0813",
+  "principal_minor": "Rs. 1,01,563.00",
+  "currency": "Rs. 1,01,563.00",
+  "rate_bps": "6.05%",
+  "matures_on": "29-09-2027"
+ },
+ "fd14_050": {
+  "principal_minor": "₹10,000",
+  "currency": "₹10,000",
+  "rate_bps": "8.60%",
+  "start_on": "4 Dec 2026",
+  "matures_on": "4 Dec 2029",
+  "maturity_amount_minor": "₹ 12,911.05"
+ },
+ "fd14_051": {
+  "principal_minor": "Rs. 1,00,000.00",
+  "currency": "Rs. 1,00,000.00",
+  "last4": "6671752619",
+  "rate_bps": "7.1%",
+  "start_on": "14/12/2026",
+  "matures_on": "14/12/2029"
+ },
+ "fd14_053": {
+  "principal_minor": "₹25,000",
+  "currency": "₹25,000",
+  "rate_bps": "8.75%",
+  "matures_on": "28 Oct 2028",
+  "maturity_amount_minor": "₹ 29,732.07",
+  "last4": "****2080"
+ },
+ "fd14_054": {
+  "last4": "XX0324"
+ },
+ "fd14_055": {
+  "last4": "XXXX9393",
+  "principal_minor": "Rs. 6,72,000.00",
+  "currency": "Rs. 6,72,000.00",
+  "rate_bps": "6.10%",
+  "matures_on": "05-10-2027"
+ },
+ "fd14_057": {
+  "principal_minor": "Rs. 1,00,000.00",
+  "currency": "Rs. 1,00,000.00",
+  "last4": "7119411599635142",
+  "start_on": "22-Dec-2026",
+  "rate_bps": "7.65%",
+  "matures_on": "22-Dec-2027",
+  "maturity_amount_minor": "INR 1,07,872.27"
+ },
+ "fd14_058": {
+  "last4": "XXXXXX1848"
+ },
+ "fd14_059": {
+  "principal_minor": "Rs.2,00,000/-",
+  "currency": "Rs.2,00,000/-",
+  "last4": "7224508481",
+  "matures_on": "29-10-2026",
+  "maturity_amount_minor": "Rs. 2,47,062.63"
+ },
+ "fd14_061": {
+  "principal_minor": "AED 100,000.00",
+  "currency": "AED 100,000.00",
+  "last4": "28492169048698",
+  "maturity_amount_minor": "AED 101,058.63",
+  "start_on": "30/06/2026",
+  "matures_on": "30/09/2026",
+  "rate_bps": "4.20%"
+ },
+ "fd14_062": {
+  "last4": "XXXXXX5961"
+ },
+ "fd14_064": {
+  "principal_minor": "Rs. 2,00,000.00",
+  "currency": "Rs. 2,00,000.00",
+  "last4": "4712933927296247",
+  "start_on": "17-Jun-2026",
+  "rate_bps": "6.55%"
+ },
+ "fd14_065": {
+  "principal_minor": "₹20,000",
+  "currency": "₹20,000"
+ },
+ "fd14_066": {
+  "principal_minor": "2,00,000.00",
+  "currency": "Rs.",
+  "last4": "FD7148330804",
+  "rate_bps": "7.70%",
+  "start_on": "02/10/2026",
+  "matures_on": "02/10/2029",
+  "maturity_amount_minor": "2,51,471.85"
+ },
+ "fd14_067": {
+  "principal_minor": "Rs. 3,19,823.00",
+  "currency": "Rs. 3,19,823.00",
+  "last4": "152358426420",
+  "rate_bps": "7.80%",
+  "start_on": "30.09.2026",
+  "matures_on": "30.09.2027"
+ },
+ "fd14_070": {
+  "principal_minor": "AED 50,000.00",
+  "currency": "AED 50,000.00",
+  "start_on": "21/09/2026",
+  "matures_on": "21/03/2027",
+  "last4": "***0927",
+  "rate_bps": "3.30%"
+ },
+ "fd14_072": {
+  "principal_minor": "₹50,000",
+  "currency": "₹50,000"
+ },
+ "fd14_073": {
+  "principal_minor": "AED 200,000.00",
+  "currency": "AED 200,000.00",
+  "start_on": "26/09/2026",
+  "matures_on": "26/09/2027",
+  "last4": "***5769",
+  "rate_bps": "3.20%"
+ },
+ "fd14_074": {
+  "last4": "ending 6601",
+  "principal_minor": "Rs. 5,00,000.00",
+  "currency": "Rs. 5,00,000.00",
+  "rate_bps": "7.70%",
+  "start_on": "07-Nov-2026"
+ },
+ "fd14_076": {
+  "last4": "XXXXXX4107"
+ },
+ "fd14_078": {
+  "principal_minor": "Rs. 25,000.00",
+  "currency": "Rs. 25,000.00",
+  "matures_on": "31-10-2028",
+  "rate_bps": "7.75%",
+  "last4": "XXXX8985"
+ },
+ "fd14_079": {
+  "last4": "8738",
+  "matures_on": "3 Nov 2026",
+  "maturity_amount_minor": "AED 513,382.25",
+  "currency": "AED 513,382.25"
+ },
+ "fd14_081": {
+  "principal_minor": "AED 144,000.00",
+  "currency": "AED 144,000.00",
+  "last4": "2568324698003",
+  "start_on": "3 Nov 2026",
+  "matures_on": "3 May 2027",
+  "rate_bps": "4.10%"
+ },
+ "fd14_082": {
+  "principal_minor": "Rs. 2,00,000.00",
+  "currency": "Rs. 2,00,000.00",
+  "last4": "438146117616",
+  "start_on": "2026-12-10",
+  "rate_bps": "7.65%",
+  "matures_on": "2028-01-10"
+ },
+ "fd14_084": {
+  "last4": "XX6104",
+  "maturity_amount_minor": "Rs. 2,67,438.43",
+  "currency": "Rs. 2,67,438.43",
+  "matures_on": "07/10/26"
+ },
+ "fd14_087": {
+  "principal_minor": "Rs.50,000/-",
+  "currency": "Rs.50,000/-",
+  "last4": "741667511687555",
+  "rate_bps": "6.70%",
+  "start_on": "10.11.2026",
+  "matures_on": "10.02.2028"
+ },
+ "fd14_088": {
+  "principal_minor": "INR 2,50,000.00",
+  "currency": "INR 2,50,000.00",
+  "last4": "478075560481",
+  "start_on": "24-OCT-2026",
+  "rate_bps": "7.55%",
+  "matures_on": "24-OCT-2027"
+ },
+ "fd14_091": {
+  "last4": "1737",
+  "matures_on": "18 Dec 2026",
+  "maturity_amount_minor": "₹ 3,26,803.95",
+  "currency": "₹ 3,26,803.95"
+ },
+ "fd14_096": {
+  "principal_minor": "INR 1,00,000.00",
+  "currency": "INR 1,00,000.00",
+  "maturity_amount_minor": "INR 1,07,238.58",
+  "last4": "XXXXXXXX3828",
+  "matures_on": "30-Sep-2026"
+ },
+ "fd14_097": {
+  "principal_minor": "Rs.2,00,000/-",
+  "currency": "Rs.2,00,000/-",
+  "last4": "2799159885",
+  "matures_on": "04-12-2026",
+  "maturity_amount_minor": "Rs. 2,14,161.20"
+ },
+ "fd14_098": {
+  "principal_minor": "Dhs. 10,000.00",
+  "currency": "Dhs. 10,000.00",
+  "last4": "103801690987",
+  "start_on": "02/10/2026"
+ },
+ "fd14_099": {
+  "principal_minor": "AED 150,000.00",
+  "currency": "AED 150,000.00",
+  "rate_bps": "3.15%",
+  "matures_on": "22/12/2027",
+  "last4": "XXX2539"
+ },
+ "fd14_103": {
+  "principal_minor": "Dhs. 111,000.00",
+  "currency": "Dhs. 111,000.00",
+  "last4": "957084948671",
+  "start_on": "08/11/2026"
+ },
+ "fd14_104": {
+  "principal_minor": "₹50,000",
+  "currency": "₹50,000",
+  "rate_bps": "7.40%",
+  "start_on": "21-Nov-2026",
+  "matures_on": "21 May 2028",
+  "maturity_amount_minor": "₹ 55,807.50"
+ },
+ "fd14_105": {
+  "last4": "ending 4879",
+  "maturity_amount_minor": "Rs.3,19,823.08",
+  "currency": "Rs.3,19,823.08",
+  "matures_on": "29-Sep-26"
+ },
+ "fd14_108": {
+  "principal_minor": "₹20,000",
+  "currency": "₹20,000"
+ },
+ "fd14_109": {
+  "principal_minor": "₹ 2,15,215.00",
+  "currency": "₹ 2,15,215.00",
+  "last4": "9946116293354776",
+  "start_on": "4 November 2026",
+  "rate_bps": "6.70%",
+  "matures_on": "4 November 2027"
+ },
+ "fd14_110": {
+  "principal_minor": "Rs.1,00,000/-",
+  "currency": "Rs.1,00,000/-",
+  "last4": "9603875881",
+  "matures_on": "18-10-2026",
+  "maturity_amount_minor": "Rs. 1,45,024.32"
+ },
+ "fd14_112": {
+  "principal_minor": "Rs. 1,50,000.00",
+  "currency": "Rs. 1,50,000.00",
+  "last4": "808834573131",
+  "start_on": "28-Oct-2023",
+  "matures_on": "28-Oct-2026",
+  "rate_bps": "6.35%",
+  "maturity_amount_minor": "Rs. 1,81,238.10"
+ },
+ "fd14_114": {
+  "principal_minor": "INR 2,00,000.00",
+  "currency": "INR 2,00,000.00",
+  "maturity_amount_minor": "INR 2,13,740.45",
+  "last4": "XXXXXXXX5665",
+  "matures_on": "16 November 2026"
+ },
+ "fd14_115": {
+  "principal_minor": "INR 1,00,000.00",
+  "currency": "INR 1,00,000.00",
+  "last4": "1935376623",
+  "start_on": "14-Nov-2025",
+  "matures_on": "14-Nov-2026",
+  "rate_bps": "6.75%",
+  "maturity_amount_minor": "INR 1,06,922.79"
+ },
+ "cas14_001": {
+  "INE414G07QX7": {
+   "isin": "INE414G07QX7",
+   "value_minor": "3,51,778.14",
+   "coupon_bps": "9.90",
+   "matures_on": "10/07/2030",
+   "face_value_minor": "1,000.00"
+  },
+  "INE028A08KN0": {
+   "isin": "INE028A08KN0",
+   "value_minor": "1,02,34,046.35",
+   "coupon_bps": "8.65",
+   "perpetual": "Perpetual",
+   "face_value_minor": "10,00,000.00"
+  },
+  "IN3620184215": {
+   "isin": "IN3620184215",
+   "value_minor": "1,07,050.00",
+   "coupon_bps": "7.56",
+   "matures_on": "16/02/2033",
+   "face_value_minor": "100.00"
+  },
+  "IN0020216431": {
+   "isin": "IN0020216431",
+   "value_minor": "19,152.00",
+   "matures_on": "01/08/2034",
+   "face_value_minor": "100.00"
+  },
+  "_statement_date": "31-OCT-2026"
+ },
+ "cas14_002": {
+  "INE906B08Z99": {
+   "isin": "INE906B08Z99",
+   "value_minor": "98,729.26",
+   "coupon_bps": "6.80",
+   "matures_on": "25/12/2031",
+   "face_value_minor": "1,00,000.00"
+  },
+  "IN0020219286": {
+   "isin": "IN0020219286",
+   "value_minor": "1,08,050.00",
+   "coupon_bps": "6.86",
+   "matures_on": "11/02/2037",
+   "face_value_minor": "100.00"
+  },
+  "IN002026Z110": {
+   "isin": "IN002026Z110",
+   "value_minor": "48,960.00",
+   "matures_on": "02/11/2027",
+   "face_value_minor": "100.00"
+  },
+  "IN0020234970": {
+   "isin": "IN0020234970",
+   "value_minor": "11,905.10",
+   "coupon_bps": "2.50"
+  },
+  "INE498L07855": {
+   "isin": "INE498L07855",
+   "value_minor": "38,94,316.60",
+   "coupon_bps": "9.20",
+   "matures_on": "04/10/2036",
+   "face_value_minor": "10,00,000.00"
+  },
+  "INE062A07ZQ2": {
+   "isin": "INE062A07ZQ2",
+   "value_minor": "3,11,362.17",
+   "coupon_bps": "7.45",
+   "perpetual": "Perpetual",
+   "face_value_minor": "1,00,000.00"
+  },
+  "_statement_date": "30-Nov-2026"
+ },
+ "cas14_003": {
+  "INE028A083H1": {
+   "isin": "INE028A083H1",
+   "value_minor": "386079.56",
+   "coupon_bps": "7.25",
+   "perpetual": "PERPETUAL"
+  },
+  "IN1520215907": {
+   "isin": "IN1520215907",
+   "value_minor": "257400.00",
+   "coupon_bps": "7.62",
+   "matures_on": "2030-08-20"
+  },
+  "IN0020233568": {
+   "isin": "IN0020233568",
+   "value_minor": "484100.00",
+   "matures_on": "2030-11-07"
+  },
+  "INE530B072S1": {
+   "isin": "INE530B072S1",
+   "value_minor": "572547.24",
+   "coupon_bps": "8.35",
+   "matures_on": "2032-02-07",
+   "face_value_minor": "FVRS1LAC"
+  },
+  "INE261F08ZC7": {
+   "isin": "INE261F08ZC7",
+   "value_minor": "2902317.60",
+   "coupon_bps": "7.20",
+   "matures_on": "2029-10-01"
+  },
+  "_statement_date": "30 September 2026"
+ },
+ "cas14_004": {
+  "IN0020229954": {
+   "isin": "IN0020229954",
+   "value_minor": "545,000.00",
+   "coupon_bps": "6.97",
+   "maturity_year": "2063"
+  },
+  "IN002026Y949": {
+   "isin": "IN002026Y949",
+   "value_minor": "248,050.00",
+   "matures_on": "18DEC2026"
+  },
+  "IN0020193341": {
+   "isin": "IN0020193341",
+   "value_minor": "530,814.70",
+   "maturity_year": "2030",
+   "coupon_bps": "2.50"
+  },
+  "_statement_date": "30-Nov-2026"
+ },
+ "cas14_005": {
+  "IN3320201897": {
+   "isin": "IN3320201897",
+   "value_minor": "9,944.00",
+   "coupon_bps": "7.65",
+   "maturity_year": "2032"
+  },
+  "IN0020228089": {
+   "isin": "IN0020228089",
+   "value_minor": "5,41,550.00",
+   "maturity_year": "2036"
+  },
+  "INE031A08T21": {
+   "isin": "INE031A08T21",
+   "value_minor": "6,39,957.78"
+  },
+  "INE414G076R0": {
+   "isin": "INE414G076R0",
+   "value_minor": "23,62,461.78",
+   "coupon_bps": "8.50",
+   "matures_on": "10.03.2027"
+  },
+  "IN0020231091": {
+   "isin": "IN0020231091",
+   "value_minor": "19,346.00",
+   "coupon_bps": "7.54",
+   "matures_on": "24-JUN-2062"
+  },
+  "IN002026X123": {
+   "isin": "IN002026X123",
+   "value_minor": "1,00,111.20",
+   "matures_on": "23MAR2027"
+  },
+  "_statement_date": "31 October 2026"
+ },
+ "cas14_006": {
+  "IN002026Y477": {
+   "isin": "IN002026Y477",
+   "value_minor": "2,46,450.00",
+   "matures_on": "27 Mar 2027"
+  },
+  "IN0020194364": {
+   "isin": "IN0020194364",
+   "value_minor": "54,392.84",
+   "coupon_bps": "2.50"
+  },
+  "INE296A07SC1": {
+   "isin": "INE296A07SC1",
+   "value_minor": "51,36,990.20",
+   "coupon_bps": "10.05",
+   "matures_on": "24 May 2033"
+  },
+  "INE476A08Y91": {
+   "isin": "INE476A08Y91",
+   "value_minor": "4,31,290.68",
+   "coupon_bps": "8.50",
+   "perpetual": "PERPETUAL"
+  },
+  "IN1920216349": {
+   "isin": "IN1920216349",
+   "value_minor": "5,01,950.00",
+   "coupon_bps": "7.18",
+   "matures_on": "25 Jan 2031"
+  },
+  "IN0020247469": {
+   "isin": "IN0020247469",
+   "value_minor": "53,385.00",
+   "matures_on": "20 Mar 2035"
+  },
+  "_statement_date": "30-Sep-2026"
+ },
+ "cas14_007": {
+  "IN0020200393": {
+   "isin": "IN0020200393",
+   "value_minor": "105900.00",
+   "maturity_year": "2034"
+  },
+  "INE020B074Z9": {
+   "isin": "INE020B074Z9",
+   "value_minor": "930125.79",
+   "coupon_bps": "10.45",
+   "matures_on": "10.02.2031"
+  },
+  "INE721A08SJ1": {
+   "isin": "INE721A08SJ1",
+   "value_minor": "5256664.05"
+  },
+  "IN0020191402": {
+   "isin": "IN0020191402",
+   "value_minor": "470350.00",
+   "coupon_bps": "7.14",
+   "maturity_year": "2039"
+  },
+  "IN002026Y691": {
+   "isin": "IN002026Y691",
+   "value_minor": "49775.00",
+   "matures_on": "19DEC2026"
+  },
+  "IN0020242981": {
+   "isin": "IN0020242981",
+   "value_minor": "191774.56",
+   "maturity_year": "2029",
+   "coupon_bps": "2.50"
+  },
+  "_statement_date": "30 September 2026"
+ },
+ "cas14_008": {
+  "IN0020243732": {
+   "isin": "IN0020243732",
+   "value_minor": "3,15,785.52",
+   "coupon_bps": "2.50"
+  },
+  "INE530B07EW9": {
+   "isin": "INE530B07EW9",
+   "value_minor": "6,24,717.24",
+   "coupon_bps": "8.30",
+   "matures_on": "11/03/2031",
+   "face_value_minor": "1,00,000.00"
+  },
+  "INE028A08UF5": {
+   "isin": "INE028A08UF5",
+   "value_minor": "1,06,05,806.40",
+   "coupon_bps": "7.90",
+   "perpetual": "Perpetual",
+   "face_value_minor": "10,00,000.00"
+  },
+  "IN1920216166": {
+   "isin": "IN1920216166",
+   "value_minor": "2,56,025.00",
+   "coupon_bps": "7.49",
+   "matures_on": "22/03/2036",
+   "face_value_minor": "100.00"
+  },
+  "_statement_date": "30-Nov-2026"
+ },
+ "cas14_009": {
+  "INE414G07T80": {
+   "isin": "INE414G07T80",
+   "value_minor": "570,648.78",
+   "coupon_bps": "9.95",
+   "matures_on": "14/07/2030",
+   "face_value_minor": "100,000.00"
+  },
+  "INE733E072M6": {
+   "isin": "INE733E072M6",
+   "value_minor": "1,001,262.38",
+   "coupon_bps": "8.45",
+   "matures_on": "12/11/2032",
+   "face_value_minor": "1,000,000.00"
+  },
+  "IN0020253061": {
+   "isin": "IN0020253061",
+   "value_minor": "263,425.00",
+   "coupon_bps": "6.95",
+   "matures_on": "24/01/2059",
+   "face_value_minor": "100.00"
+  },
+  "IN002026Z839": {
+   "isin": "IN002026Z839",
+   "value_minor": "140,097.60",
+   "matures_on": "15/10/2026",
+   "face_value_minor": "100.00"
+  },
+  "IN0020248616": {
+   "isin": "IN0020248616",
+   "value_minor": "258,664.29",
+   "maturity_year": "2028",
+   "coupon_bps": "2.50"
+  },
+  "_statement_date": "30/09/2026"
+ },
+ "cas14_010": {
+  "INE261F08WJ9": {
+   "isin": "INE261F08WJ9",
+   "value_minor": "943246.85",
+   "coupon_bps": "10.45",
+   "matures_on": "2028-11-07"
+  },
+  "INE476A08811": {
+   "isin": "INE476A08811",
+   "value_minor": "7711229.76",
+   "coupon_bps": "7.90",
+   "perpetual": "PERPETUAL"
+  },
+  "_statement_date": "31/10/2026"
+ },
+ "cas14_011": {
+  "INE906B081U4": {
+   "isin": "INE906B081U4",
+   "value_minor": "262095.39",
+   "coupon_bps": "7.10",
+   "maturity_year": "2031"
+  },
+  "IN0020234772": {
+   "isin": "IN0020234772",
+   "value_minor": "10776.00",
+   "coupon_bps": "6.29",
+   "matures_on": "05-APR-2062"
+  },
+  "IN002026Z003": {
+   "isin": "IN002026Z003",
+   "value_minor": "97450.00",
+   "matures_on": "01DEC2026"
+  },
+  "IN0020240548": {
+   "isin": "IN0020240548",
+   "value_minor": "313489.50",
+   "maturity_year": "2030",
+   "coupon_bps": "2.50"
+  },
+  "INE0KF008RS1": {
+   "isin": "INE0KF008RS1",
+   "value_minor": "410484.44",
+   "coupon_bps": "5.75",
+   "matures_on": "08.03.2027"
+  },
+  "INE062A08TQ3": {
+   "isin": "INE062A08TQ3",
+   "value_minor": "715717.17",
+   "coupon_bps": "8.10",
+   "perpetual": "PERPETUAL"
+  },
+  "_statement_date": "31-Oct-2026"
+ },
+ "cas14_012": {
+  "INE476A07K49": {
+   "isin": "INE476A07K49",
+   "value_minor": "47,99,755.45",
+   "coupon_bps": "8.50",
+   "perpetual": "PERPETUAL"
+  },
+  "IN3320219915": {
+   "isin": "IN3320219915",
+   "value_minor": "2,68,425.00",
+   "coupon_bps": "7.70",
+   "maturity_year": "2032"
+  },
+  "IN0020206374": {
+   "isin": "IN0020206374",
+   "value_minor": "2,59,900.00",
+   "maturity_year": "2031"
+  },
+  "INE261F08WR2": {
+   "isin": "INE261F08WR2",
+   "value_minor": "18,63,313.74"
+  },
+  "INE053F08ZA2": {
+   "isin": "INE053F08ZA2",
+   "value_minor": "1,94,707.42"
+  },
+  "_statement_date": "31-OCT-2026"
+ },
+ "cas14_013": {
+  "IN0020177831": {
+   "isin": "IN0020177831",
+   "value_minor": "5,13,600.00",
+   "coupon_bps": "6.42",
+   "matures_on": "20 Nov 2060"
+  },
+  "IN002026Y261": {
+   "isin": "IN002026Y261",
+   "value_minor": "1,06,841.80",
+   "matures_on": "3 Apr 2027"
+  },
+  "IN0020229335": {
+   "isin": "IN0020229335",
+   "value_minor": "68,240.10",
+   "coupon_bps": "2.50"
+  },
+  "INE296A08LC4": {
+   "isin": "INE296A08LC4",
+   "value_minor": "88,02,886.50",
+   "coupon_bps": "9.35",
+   "matures_on": "4 Apr 2035"
+  },
+  "_statement_date": "30/11/2026"
+ },
+ "cas14_014": {
+  "IN2020221643": {
+   "isin": "IN2020221643",
+   "value_minor": "109000.00",
+   "coupon_bps": "7.36",
+   "maturity_year": "2033"
+  },
+  "IN0020198761": {
+   "isin": "IN0020198761",
+   "value_minor": "104800.00",
+   "maturity_year": "2033"
+  },
+  "INE031A08BF9": {
+   "isin": "INE031A08BF9",
+   "value_minor": "1160354.40"
+  },
+  "INE414G08EQ5": {
+   "isin": "INE414G08EQ5",
+   "value_minor": "323779.23",
+   "coupon_bps": "7.20",
+   "maturity_year": "2032"
+  },
+  "IN0020213040": {
+   "isin": "IN0020213040",
+   "value_minor": "250950.00",
+   "coupon_bps": "6.34",
+   "matures_on": "04-NOV-2031"
+  },
+  "_statement_date": "30 November 2026"
+ },
+ "cas14_015": {
+  "IN002026Y899": {
+   "isin": "IN002026Y899",
+   "value_minor": "49,165.00",
+   "matures_on": "27/12/2026",
+   "face_value_minor": "100.00"
+  },
+  "IN0020205335": {
+   "isin": "IN0020205335",
+   "value_minor": "287,662.25",
+   "coupon_bps": "2.50"
+  },
+  "_statement_date": "31 October 2026"
+ },
+ "cas14_016": {
+  "IN0020218049": {
+   "isin": "IN0020218049",
+   "value_minor": "101,720.00",
+   "matures_on": "23/03/2035",
+   "face_value_minor": "100.00"
+  },
+  "INE261F08FM8": {
+   "isin": "INE261F08FM8",
+   "value_minor": "2,076,624.03",
+   "coupon_bps": "5.80",
+   "matures_on": "14/10/2033",
+   "face_value_minor": "10,000.00"
+  },
+  "INE976I07BU9": {
+   "isin": "INE976I07BU9",
+   "value_minor": "1,142,634.42",
+   "coupon_bps": "7.75",
+   "matures_on": "26/09/2036",
+   "face_value_minor": "10,000.00"
+  },
+  "IN0020235290": {
+   "isin": "IN0020235290",
+   "value_minor": "95,800.00",
+   "coupon_bps": "7.11",
+   "matures_on": "01/02/2032",
+   "face_value_minor": "100.00"
+  },
+  "IN002026Z342": {
+   "isin": "IN002026Z342",
+   "value_minor": "96,640.00",
+   "matures_on": "16/10/2026",
+   "face_value_minor": "100.00"
+  },
+  "IN0020199413": {
+   "isin": "IN0020199413",
+   "value_minor": "439,834.68",
+   "coupon_bps": "2.50"
+  },
+  "_statement_date": "30 September 2026"
+ },
+ "cas14_017": {
+  "IN0020220508": {
+   "isin": "IN0020220508",
+   "value_minor": "393688.68",
+   "maturity_year": "2027",
+   "coupon_bps": "2.50"
+  },
+  "INE134E07TB6": {
+   "isin": "INE134E07TB6",
+   "value_minor": "961980.72",
+   "coupon_bps": "7.80",
+   "matures_on": "2033-09-21"
+  },
+  "INE062A07QV1": {
+   "isin": "INE062A07QV1",
+   "value_minor": "413982.76",
+   "coupon_bps": "7.40",
+   "perpetual": "PERPETUAL"
+  },
+  "IN1520244873": {
+   "isin": "IN1520244873",
+   "value_minor": "50960.00",
+   "coupon_bps": "7.72",
+   "matures_on": "2033-08-08"
+  },
+  "IN0020217991": {
+   "isin": "IN0020217991",
+   "value_minor": "280840.00",
+   "matures_on": "2036-09-21"
+  },
+  "INE134E07JH4": {
+   "isin": "INE134E07JH4",
+   "value_minor": "1354008.32",
+   "coupon_bps": "7.05",
+   "matures_on": "2032-10-02"
+  },
+  "_statement_date": "30-Sep-2026"
+ },
+ "cas14_018": {
+  "INE053F07DJ2": {
+   "isin": "INE053F07DJ2",
+   "value_minor": "35,283.16",
+   "coupon_bps": "10.30",
+   "matures_on": "28.02.2034"
+  },
+  "INE0KF007SQ5": {
+   "isin": "INE0KF007SQ5",
+   "value_minor": "63,60,482.52",
+   "coupon_bps": "8.25",
+   "maturity_year": "2034"
+  },
+  "IN0020242023": {
+   "isin": "IN0020242023",
+   "value_minor": "20,652.00",
+   "coupon_bps": "6.13",
+   "maturity_year": "2054"
+  },
+  "IN002026Z417": {
+   "isin": "IN002026Z417",
+   "value_minor": "48,715.00",
+   "matures_on": "11MAR2027"
+  },
+  "IN0020193754": {
+   "isin": "IN0020193754",
+   "value_minor": "2,73,745.50",
+   "coupon_bps": "2.50"
+  },
+  "INE148I08X76": {
+   "isin": "INE148I08X76",
+   "value_minor": "86,71,816.08"
+  },
+  "_statement_date": "30-SEP-2026"
+ },
+ "cas14_019": {
+  "INE721A08265": {
+   "isin": "INE721A08265",
+   "value_minor": "1,17,71,103.24"
+  },
+  "INE062A076N0": {
+   "isin": "INE062A076N0",
+   "value_minor": "10,50,355.25",
+   "coupon_bps": "7.20",
+   "perpetual": "PERPETUAL"
+  },
+  "IN3120181430": {
+   "isin": "IN3120181430",
+   "value_minor": "50,645.00",
+   "coupon_bps": "7.71",
+   "maturity_year": "2030"
+  },
+  "IN0020196872": {
+   "isin": "IN0020196872",
+   "value_minor": "5,10,800.00",
+   "maturity_year": "2034"
+  },
+  "INE0KF008BT3": {
+   "isin": "INE0KF008BT3",
+   "value_minor": "19,16,338.36",
+   "coupon_bps": "9.65",
+   "matures_on": "24.06.2031"
+  },
+  "_statement_date": "30 September 2026"
+ },
+ "cas14_020": {
+  "INE020B08310": {
+   "isin": "INE020B08310",
+   "value_minor": "2664698.40",
+   "coupon_bps": "8.55",
+   "matures_on": "19 Jan 2031"
+  },
+  "IN0020235894": {
+   "isin": "IN0020235894",
+   "value_minor": "187187.60",
+   "coupon_bps": "6.16",
+   "matures_on": "21 Sep 2064"
+  },
+  "IN002026Y337": {
+   "isin": "IN002026Y337",
+   "value_minor": "48170.00",
+   "matures_on": "13 Mar 2027"
+  },
+  "IN0020202654": {
+   "isin": "IN0020202654",
+   "value_minor": "580353.65",
+   "coupon_bps": "2.50"
+  },
+  "INE053F07LK3": {
+   "isin": "INE053F07LK3",
+   "value_minor": "501233.85",
+   "coupon_bps": "8.25",
+   "matures_on": "15 Aug 2035"
+  },
+  "INE062A08BC1": {
+   "isin": "INE062A08BC1",
+   "value_minor": "4745487.35",
+   "coupon_bps": "7.60",
+   "perpetual": "PERPETUAL"
+  },
+  "_statement_date": "30-SEP-2026"
+ }
+}

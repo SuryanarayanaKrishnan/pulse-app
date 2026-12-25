@@ -1,0 +1,16 @@
+Central Depository Services (India) Limited
+Holding statement as on 30-Nov-2026
+BO ID: 1275855466024154   Name: IMRAN CHATTERJEE
+
+Summary of holdings
+Total portfolio value (Rs.) 2,262,916.86
+
+Value (Rs)        Qty        Rate         ISIN            Description
+------------------------------------------------------------------------------------------
+      545,000.00      5000        109.00  IN0020229954    6.97% GS 2063
+      248,050.00      2500         99.22  IN002026Y949    91 DTB 18DEC2026
+      939,052.16       277      3,390.08  INE1TRI01VM6    LARSEN AND TOUBRO LTD
+      530,814.70        46     11,539.45  IN0020193341    SGB 2030 SR-VI 2.50%
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

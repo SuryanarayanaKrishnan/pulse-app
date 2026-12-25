@@ -1,0 +1,25 @@
+NSDL Consolidated Account Statement
+Statement for the period from 01-SEP-2026 to 30-SEP-2026
+CAS ID: B41386273   PAN: XXXXX5450D
+
+Summary of holdings
+Total portfolio value (Rs.) 1,63,58,731.40
+
+Value (Rs)        Qty        Rate         ISIN            Description
+------------------------------------------------------------------------------------------
+       20,652.00       200        103.26  IN0020242023    6.13% GS 2054
+    63,60,482.52         6  10,60,080.42  INE0KF007SQ5    KERALA INFRASTRUCTURE
+                                                          INVESTMENT FUND BOARD 8.25% TAX FREE SECURED NCD 2034
+     1,14,622.80        69      1,661.20  INEE3JB01C61    INFOSYS LIMITED
+     4,16,977.44      1812        230.12  INFZSB801BY7    BHARAT BOND ETF APRIL 2030
+       35,283.16        34      1,037.74  INE053F07DJ2    10.30% INDIAN RAILWAY FINANCE
+                                                          CORPORATION LTD NCD 28.02.2034
+     2,73,745.50        21     13,035.50  IN0020193754    SOVEREIGN GOLD BOND VI 2.50%
+     4,16,436.90       265      1,571.46  INE72DJ017U5    SUN PHARMACEUTICAL INDUSTRIES
+                                                          LTD
+       48,715.00       500         97.43  IN002026Z417    364 DTB 11MAR2027
+    86,71,816.08         9   9,63,535.12  INE148I08X76    INDIABULLS HOUSING FINANCE
+                                                          LTD SR XXV OPT II NCD
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

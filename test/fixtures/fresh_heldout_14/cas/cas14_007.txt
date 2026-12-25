@@ -1,0 +1,122 @@
+NSDL CAS
+Statement for the period from 1 September 2026 to 30 September 2026
+CAS ID: A76833146   PAN: XXXXX2211B
+
+Summary of holdings
+Total portfolio value (Rs.) 8505472.42
+
+ISIN            : INE1ALF01LY1
+Security Name   : TATA MOTORS LIMITED
+Current Balance : 94.000
+Free Balance    : 94.000
+Pledged         : 0.000
+Market Price    : 819.64
+Value (Rs.)     : 77046.16
+
+ISIN            : INEDKYJ01T78
+Security Name   : TITAN COMPANY LIMITED
+Current Balance : 161.000
+Free Balance    : 161.000
+Pledged         : 0.000
+Market Price    : 3753.62
+Value (Rs.)     : 604332.82
+
+ISIN            : INEL7SG01NQ9
+Security Name   : ZOMATO LIMITED
+Current Balance : 95.000
+Free Balance    : 95.000
+Pledged         : 0.000
+Market Price    : 258.18
+Value (Rs.)     : 24527.10
+
+ISIN            : IN0020200393
+Security Name   : GOI FLOATING RATE BOND 2034
+Current Balance : 1000.000
+Free Balance    : 1000.000
+Pledged         : 0.000
+Market Price    : 105.90
+Value (Rs.)     : 105900.00
+
+ISIN            : INEH48C017W5
+Security Name   : COAL INDIA LTD
+Current Balance : 79.000
+Free Balance    : 79.000
+Pledged         : 0.000
+Market Price    : 451.36
+Value (Rs.)     : 35657.44
+
+ISIN            : IN0020242981
+Security Name   : SGB 2029 SR-IX 2.50%
+Current Balance : 16.000
+Free Balance    : 16.000
+Pledged         : 0.000
+Market Price    : 11985.91
+Value (Rs.)     : 191774.56
+
+ISIN            : IN0020191402
+Security Name   : 7.14% GS 2039
+Current Balance : 5000.000
+Free Balance    : 5000.000
+Pledged         : 0.000
+Market Price    : 94.07
+Value (Rs.)     : 470350.00
+
+ISIN            : INE721A08SJ1
+Security Name   : SHRIRAM FINANCE LIMITED SR XXXI OPT II TAX FREE NCD
+Current Balance : 5.000
+Free Balance    : 5.000
+Pledged         : 0.000
+Market Price    : 1051332.81
+Value (Rs.)     : 5256664.05
+
+ISIN            : INE411I01HP7
+Security Name   : HDFC BANK LIMITED
+Current Balance : 121.000
+Free Balance    : 121.000
+Pledged         : 0.000
+Market Price    : 1960.23
+Value (Rs.)     : 237187.83
+
+ISIN            : INE0UUD01RP2
+Security Name   : INFOSYS LIMITED
+Current Balance : 176.000
+Free Balance    : 176.000
+Pledged         : 0.000
+Market Price    : 1843.92
+Value (Rs.)     : 324529.92
+
+ISIN            : INEPJSH018M2
+Security Name   : COAL INDIA LTD
+Current Balance : 195.000
+Free Balance    : 195.000
+Pledged         : 0.000
+Market Price    : 462.50
+Value (Rs.)     : 90187.50
+
+ISIN            : INE020B074Z9
+Security Name   : 10.45% REC LIMITED NCD 10.02.2031
+Current Balance : 99.000
+Free Balance    : 99.000
+Pledged         : 0.000
+Market Price    : 9395.21
+Value (Rs.)     : 930125.79
+
+ISIN            : INFET2W0A449
+Security Name   : UTI NIFTY 50 INDEX FUND - DIRECT GROWTH
+Current Balance : 2181.000
+Free Balance    : 2181.000
+Pledged         : 0.000
+Market Price    : 49.25
+Value (Rs.)     : 107414.25
+
+ISIN            : IN002026Y691
+Security Name   : 91 DTB 19DEC2026
+Current Balance : 500.000
+Free Balance    : 500.000
+Pledged         : 0.000
+Market Price    : 99.55
+Value (Rs.)     : 49775.00
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

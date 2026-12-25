@@ -1,0 +1,27 @@
+NSDL Consolidated Account Statement
+Statement for the period from 01-Nov-2026 to 30-Nov-2026
+CAS ID: B57123593   PAN: XXXXX3841D
+
+Summary of holdings
+Total portfolio value (Rs.) 44,73,323.13
+
+Corporate Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+INE906B08Z99  NATIONAL HIGHWAYS AUTHORITY OF INDIA SR      6.80   25/12/2031     1,00,000.00              1      98,729.26        98,729.26
+              IX OPT IV TAX FREE NCD
+INE498L07855  L&T FINANCE LIMITED SR B-14 OPT I NCD        9.20   04/10/2036    10,00,000.00              4    9,73,579.15     38,94,316.60
+INE062A07ZQ2  STATE BANK OF INDIA SR I 7.45% BASEL         7.45   Perpetual      1,00,000.00              3    1,03,787.39      3,11,362.17
+              III AT1 PERPETUAL BONDS
+
+Government Securities
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020219286  GOI 6.86% 11-FEB-2037                        6.86   11/02/2037          100.00           1000         108.05      1,08,050.00
+IN002026Z110  364 DAY TREASURY BILL                           -   02/11/2027          100.00            500          97.92        48,960.00
+
+Sovereign Gold Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020234970  SOVEREIGN GOLD BOND VII 2.50%                2.50   -                        -              1      11,905.10        11,905.10
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

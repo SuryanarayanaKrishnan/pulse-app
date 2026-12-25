@@ -1,0 +1,22 @@
+Central Depository Services (India) Limited
+Holding statement as on 31-Oct-2026
+BO ID: 1243590336404287   Name: KABIR VARGHESE
+
+Summary of holdings
+Total portfolio value (Rs.) 2033259.30
+
+Value (Rs)        Qty        Rate         ISIN            Description
+------------------------------------------------------------------------------------------
+       715717.17         7     102245.31  INE062A08TQ3    STATE BANK OF INDIA SR I
+                                                          8.10% BASEL III AT1 PERPETUAL BONDS
+       410484.44         4     102621.11  INE0KF008RS1    5.75% KERALA INFRASTRUCTURE
+                                                          INVESTMENT FUND BOARD NCD 08.03.2027
+       223246.80       840        265.77  INFH9SL1BD30    SBI ETF GOLD
+       313489.50        25      12539.58  IN0020240548    SGB 2030 SR-IV 2.50%
+        10776.00       100        107.76  IN0020234772    GOI 6.29% 05-APR-2062
+       262095.39       279        939.41  INE906B081U4    NATIONAL HIGHWAYS AUTHORITY
+                                                          OF INDIA 7.10% TAX FREE SECURED NCD 2031
+        97450.00      1000         97.45  IN002026Z003    91 DTB 01DEC2026
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

@@ -1,0 +1,30 @@
+NSDL CAS
+Statement for the period from 01-OCT-2026 to 31-OCT-2026
+CAS ID: D21435244   PAN: XXXXX8506E
+
+Summary of holdings
+Total portfolio value (Rs.) 1,19,75,622.41
+
+Equity Shares
+ISIN          Company Name                         No. of Shares   Market Price   Value (in Rs.)
+INE53EB017K6  HDFC BANK LIMITED                              211       1,931.30      4,07,504.30
+INEP7FF01DA9  HDFC BANK LIMITED                              226       1,665.49      3,76,400.74
+INEV2XA01F82  TATA MOTORS LIMITED                            272         896.36      2,43,809.92
+INE4M3I01TR1  LARSEN AND TOUBRO LTD                           37       3,683.84      1,36,302.08
+INEXDGI01T19  ZOMATO LIMITED                                 147         226.44        33,286.68
+INEQXYI010D0  INFOSYS LIMITED                                 45       1,473.16        66,292.20
+Sub Total                                                                    12,63,595.92
+
+Corporate Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+INE414G07QX7  MUTHOOT FINANCE LIMITED SR B-14 OPT II NCD   9.90   10/07/2030        1,000.00            378         930.63      3,51,778.14
+INE028A08KN0  BANK OF BARODA SR I 8.65% BASEL III AT1 PERPETUAL BONDS   8.65   Perpetual     10,00,000.00             11    9,30,367.85   1,02,34,046.35
+
+Government Securities
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN3620184215  STATE DEVELOPMENT LOAN TELANGANA             7.56   16/02/2033          100.00           1000         107.05      1,07,050.00
+IN0020216431  GOI FLOATING RATE BOND 2034                     -   01/08/2034          100.00            200          95.76        19,152.00
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

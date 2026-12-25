@@ -1,0 +1,34 @@
+Central Depository Services (India) Limited
+Holding statement as on 31-OCT-2026
+BO ID: 1283431976787386   Name: PRIYA IYER
+
+Summary of holdings
+Total portfolio value (Rs.) 98,23,950.54
+
+ISIN           Security Name                                  Balance      Price          Value
+INE5HPD01XJ9   ASIAN PAINTS LIMITED                                171.000     3,068.62    5,24,734.02
+INE6PEA01JD2   RELIANCE INDUSTRIES LTD                             274.000     1,333.16    3,65,285.84
+INEJXPG01TA5   SUN PHARMACEUTICAL INDUSTRIES LTD                   259.000     1,843.74    4,77,528.66
+INE55AH01EM5   ITC LIMITED                                         120.000       407.85      48,942.00
+INE476A07K49   CANARA BANK SR III 8.50% BASEL III AT1                5.000  9,59,951.09   47,99,755.45
+               PERPETUAL BONDS
+IN3320219915   7.70% UTTAR PRADESH SDL 2032                       2500.000       107.37    2,68,425.00
+IN0020206374   GOI FLOATING RATE BOND 2031                        2500.000       103.96    2,59,900.00
+
+Central Depository Services (India) Limited
+Page 1 of 2
+
+Central Depository Services (India) Limited
+Page 2 of 2
+ISIN           Security Name                                  Balance      Price          Value (contd.)
+INE261F08WR2   NATIONAL BANK FOR AGRICULTURE AND RURAL             194.000     9,604.71   18,63,313.74
+               DEVELOPMENT SR XXXI OPT IV NCD
+INE053F08ZA2   INDIAN RAILWAY FINANCE CORPORATION LTD SR             2.000    97,353.71    1,94,707.42
+               XXXI OPT I TAX FREE NCD
+INFSZRD013G6   NIPPON INDIA ETF NIFTY BEES                        2348.000       122.90    2,88,569.20
+INFMFX70A957   HDFC MUTUAL FUND - HDFC FLEXI CAP FUND -           2859.000       196.38    5,61,450.42
+               DIRECT PLAN GROWTH
+INF4UZJ0AP83   MIRAE ASSET NYSE FANG+ ETF                         1029.000       166.51    1,71,338.79
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.

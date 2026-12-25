@@ -1,0 +1,38 @@
+NSDL CAS
+Statement for the period from 01/09/2026 to 30/09/2026
+CAS ID: B66886959   PAN: XXXXX8083E
+
+Summary of holdings
+Total portfolio value (Rs.) 3,557,796.50
+
+Equity Shares
+ISIN          Company Name                         No. of Shares   Market Price   Value (in Rs.)
+INESNAH01NH5  ASIAN PAINTS LIMITED                           208       2,836.56       590,004.48
+INEM6PI01PW5  INFOSYS LIMITED                                 55       1,519.27        83,559.85
+INEDWUI01N34  BHARTI AIRTEL LIMITED                          186       1,621.79       301,652.94
+INE7H4G01EJ6  RELIANCE INDUSTRIES LTD                        140       1,444.41       202,217.40
+Sub Total                                                                    1,177,434.67
+
+Corporate Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+INE414G07T80  MUTHOOT FINANCE LIMITED SR XXV OPT IV        9.95   14/07/2030      100,000.00              6      95,108.13       570,648.78
+              NCD
+INE733E072M6  NTPC LIMITED 8.45% TAX FREE SECURED NCD      8.45   12/11/2032    1,000,000.00              1   1,001,262.38     1,001,262.38
+              2032
+
+Government Securities
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020253061  GOVERNMENT OF INDIA DATED SECURITY           6.95   24/01/2059          100.00           2500         105.37       263,425.00
+IN002026Z839  91 DAY TREASURY BILL                            -   15/10/2026          100.00           1410          99.36       140,097.60
+
+Sovereign Gold Bonds
+ISIN          Security                                   Coupon   Maturity       Face Value     No. of Bonds   Market Price    Value (in Rs.)
+IN0020248616  SGB 2028 SR-IX 2.50%                         2.50   -                        -             19      13,613.91       258,664.29
+
+Mutual Fund Units held in Demat
+ISIN          Scheme Name                                   Units        NAV        Value (in Rs.)
+INFX0MS1CMW5  HDFC MUTUAL FUND - HDFC FLEXI CAP FUND - DIR      1567.000      93.34     146,263.78
+
+
+Note: Market values are indicative, based on the last available price. Bonds with no recent trade are valued at face value or the last traded price.
+Please report discrepancies within 30 days. This is a computer generated statement.
