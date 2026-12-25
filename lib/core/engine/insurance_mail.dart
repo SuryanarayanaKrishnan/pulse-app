@@ -3230,13 +3230,22 @@ final _renewalStrongRe = RegExp(
   // a charge the insurer will make (#696).
   r'\b(is|are) (set|scheduled|due) to (be )?(auto[- ]?)?renew(ed)?\b|'
   r'\bauto[- ]?renewal (is |has been )?(scheduled|due|coming up)\b|'
+  r'تجديد|ينتهي',
+);
+
+/// A cover that renews by itself (#741), read as a renewal coming up only
+/// when the mail speaks of insurance: a gym's or a streaming plan's
+/// membership renews on a date too.
+final _selfRenewRe = RegExp(
   // "Your annual multi-trip travel insurance renews on 9 December 2026",
   // "Luna's cover renews soon", "Auto renewal on 10.11.2026", "Next
   // year's premium: Dhs. 760.81" (#741): a cover that renews by itself
   // is still a renewal coming up.
   r"\brenews? (automatically |itself )?(on|soon|in \d+ days|this (week|month))\b|\bauto[- ]?renew(al|s)? (on|from)\b|"
-  r"\bnext (year'?s?|annual|renewal|term'?s?) premium\b|"
-  r'تجديد|ينتهي',
+  r"\bnext (year'?s?|annual|renewal|term'?s?) premium\b",
+);
+final _coverWordRe = RegExp(
+  r'insur|takaful|assuranc|\bpolic(y|ies)\b|\bcover\b|\bpremium\b(?! (plan|membership|subscription|account|tier|member))',
 );
 
 /// Renewal words a schedule or receipt prints too ("expiry date").
@@ -3470,7 +3479,9 @@ InsuranceMailKind? _kindOf(
               )
         : t,
   );
-  final renewalStrong = _renewalStrongRe.hasMatch(t);
+  final renewalStrong =
+      _renewalStrongRe.hasMatch(t) ||
+      (_selfRenewRe.hasMatch(t) && _coverWordRe.hasMatch(t));
   // A service notice ("your request has been processed") is a payment
   // only when a line of its own states the premium received with its sum.
   final paid =
@@ -4896,6 +4907,16 @@ PolicyKind _policyKindOf(
       }
     }
     if (s > 0) score[e.key] = s;
+  }
+  // A pet's cover (#741): its vet and treatment words are the animal's,
+  // not a health policy's, and no other kind fits it.
+  if (RegExp(
+        r'\bpet (insurance|cover|policy|plan|care)\b|\bveterinar\w*|\bvet (limit|bills?|fees?|cover|visits?|treatment)\b|\b(cat|dog|puppy|kitten)s? (insurance|cover|policy)\b',
+      ).hasMatch('$subject\n$text') &&
+      !products.any(
+        (p) => RegExp(r'motor|travel|home|health|life').hasMatch(p),
+      )) {
+    return PolicyKind.other;
   }
   // "Life" alone does not say term or savings, so it stays unsure.
   final def = _byName(insurer)?.defaultKind;
