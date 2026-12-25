@@ -123,8 +123,11 @@ class AutoBackup {
       final env = await BackupEngine.readEnvelope(c);
       if (env == null) {
         // The account has never been backed up: start now.
+        // A phrase that can't be read just now is not replaced: this step
+        // fails and runs again later instead.
         final phrase =
-            await _validStoredPhrase() ?? RecoveryPhrase.generate().join(' ');
+            await _validStoredPhrase(strict: true) ??
+            RecoveryPhrase.generate().join(' ');
         await backup.enable(
           secret: phrase,
           secretKind: 'phrase',
@@ -177,8 +180,10 @@ class AutoBackup {
     }
   }
 
-  Future<String?> _validStoredPhrase() async {
-    final p = await _safe(secrets.load);
+  /// With [strict], a phrase store that can't be read throws instead of
+  /// looking empty.
+  Future<String?> _validStoredPhrase({bool strict = false}) async {
+    final p = strict ? await secrets.load() : await _safe(secrets.load);
     return p != null && RecoveryPhrase.isValid(p)
         ? RecoveryPhrase.normalize(p)
         : null;

@@ -412,9 +412,12 @@ class _Enabled extends ConsumerWidget {
       return;
     }
     String? phrase;
+    var unreadable = false;
     try {
       phrase = await ref.read(recoverySecretStoreProvider).load();
-    } catch (_) {}
+    } catch (_) {
+      unreadable = true;
+    }
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
@@ -423,7 +426,9 @@ class _Enabled extends ConsumerWidget {
           key: const Key('recovery-phrase-dialog'),
           title: const Text('Your recovery phrase'),
           content: Text(
-            phrase == null
+            unreadable
+                ? "This phone's secure storage could not be read just now. Nothing was deleted. Unlock the phone, then try again."
+                : phrase == null
                 ? 'This phone does not keep your phrase. Use the one you wrote down when you turned backup on.'
                 : '$phrase\n\nOn this phone you never need it: your data comes back by itself after a reinstall. '
                       'On a new phone, sign in and type these 12 words. Keep them private.',
