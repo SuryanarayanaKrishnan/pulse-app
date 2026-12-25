@@ -33,7 +33,12 @@ class Env {
   static const configPublicKey = String.fromEnvironment('CONFIG_PUBLIC_KEY');
 
   /// Dev convenience: skip onboarding, sign-in and connect steps.
-  static const devSkipOnboarding = bool.fromEnvironment('DEV_SKIP_ONBOARDING');
+  /// `--dart-define=DEV_SKIP_ONBOARDING=true`, debug and profile builds only;
+  /// release builds ignore it (see [devOnly]).
+  static bool get devSkipOnboarding => devOnly(_devSkipOnboardingDefine);
+  static const _devSkipOnboardingDefine = bool.fromEnvironment(
+    'DEV_SKIP_ONBOARDING',
+  );
 
   /// Local dev only: fetch a token from the local backend's `POST /v1/dev/token`
   /// (needs ALLOW_DEV_AUTH=true there). Ignored in release builds; see
@@ -41,7 +46,15 @@ class Env {
   static const devAuth = bool.fromEnvironment('DEV_AUTH');
 
   /// [devAuth], but never in a release build.
-  static bool get devAuthEnabled => devAuth && !kReleaseMode && useApi;
+  static bool get devAuthEnabled => devOnly(devAuth) && useApi;
+
+  /// True when this is a release build ([kReleaseMode]), or when a test
+  /// pretends to be one through [debugReleaseOverride].
+  static bool get isRelease => debugReleaseOverride ?? kReleaseMode;
+
+  /// A developer switch passed with `--dart-define`: honoured in debug and
+  /// profile builds, always off in a release build, whatever was passed.
+  static bool devOnly(bool define) => define && !isRelease;
 
   /// Public iCloud share links of the four prebuilt Shortcuts (Shortcuts >
   /// share > Copy iCloud Link). Empty until built: the setup screen then shows
@@ -73,17 +86,39 @@ class Env {
       ? !debugReleaseOverride!
       : (demoData || !kReleaseMode);
 
-  /// Tests only: pretend to be a release build (true) so the guard that keeps
-  /// sample data out of release builds can be exercised. Null in production.
+  /// Tests only: pretend to be a release build (true) or not (false) so the
+  /// release-only guards can be exercised. Null in production.
   @visibleForTesting
   static bool? debugReleaseOverride;
 
-  /// Beta builds enable shake-to-report by default. Pass
-  /// `--dart-define=BETA_BUILD=false` for a store build.
-  static const betaBuild = bool.fromEnvironment(
-    'BETA_BUILD',
-    defaultValue: true,
-  );
+  /// Beta tools (Settings > Beta tools, shake to report a bug, learning
+  /// stats). On in debug and profile builds. In release builds they are on
+  /// only with `--dart-define=BETA_BUILD=true`, which the tester builds get
+  /// from `deploy/app.defines.json`. A store build passes
+  /// `--dart-define=STORE_BUILD=true`, which turns them off whatever else is
+  /// set (docs/RELEASE_BUILDS.md).
+  static bool get betaBuild => debugBetaOverride ?? resolveBetaBuild();
+
+  static const _betaDefined = bool.hasEnvironment('BETA_BUILD');
+  static const _betaDefine = bool.fromEnvironment('BETA_BUILD');
+  static const _storeDefine = bool.fromEnvironment('STORE_BUILD');
+
+  /// The rule behind [betaBuild], with each input replaceable for tests.
+  @visibleForTesting
+  static bool resolveBetaBuild({
+    bool? release,
+    bool? betaDefined,
+    bool? betaDefine,
+    bool? storeBuild,
+  }) {
+    if (storeBuild ?? _storeDefine) return false;
+    if (betaDefined ?? _betaDefined) return betaDefine ?? _betaDefine;
+    return !(release ?? isRelease);
+  }
+
+  /// Tests only: force [betaBuild]. Null in production.
+  @visibleForTesting
+  static bool? debugBetaOverride;
 
   /// Optional bug-report endpoint (docs/BUG_REPORTS.md). Empty: reports go
   /// through the system share sheet only. Never put a token here.
