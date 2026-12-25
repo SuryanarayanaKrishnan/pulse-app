@@ -37,7 +37,7 @@ final _homeBeside = RegExp(
 );
 
 final _dirhams = RegExp(
-  r'\b(?:AED|Dhs?)[.:]?\s?(?:equivalent\s*:?\s?(?:of )?)?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
+  r'\b(?:AED|Dhs?)\s?[.:]?\s?(?:equivalent\s*:?\s?(?:of )?)?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
   caseSensitive: false,
 );
 final _otherDirhams = RegExp(
@@ -46,7 +46,7 @@ final _otherDirhams = RegExp(
 );
 
 final _billed = RegExp(
-  r'\b(?:this is|that is|equals|equal to|equivalent(?: to)?|billed|charged)\s*:?\s+(?:AED|Dhs?)\.?\s?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
+  r'\b(?:on your statement is|equivalent billed[^.]{0,70}? is|this is|that is|equals|equal to|equivalent(?: to)?|billed|charged)\s*:?\s+(?:AED|Dhs?)\.?\s?(?<n>\d[\d,]*(?:\.\d{1,2})?)',
   caseSensitive: false,
 );
 

@@ -37,13 +37,15 @@ final _row = RegExp(
   caseSensitive: false,
 );
 
+final _purchaseNote = RegExp('^$_date\\s+[\\d,]+\\.\\d{2}\\s?,\\s?[A-Z]{3}\$');
+
 /// A figure with two decimals: references and counts have none.
 final _figure = RegExp(
   r'(?<![\w.,/+\-])(?<s>[+\-]?)(?<n>\d[\d,]*\.\d{2})(?!\d)\s*(?<m>(?:cr|dr|c|d)(?![\w.]))?(?![\d])\.?',
   caseSensitive: false,
 );
 final _open = RegExp(
-  r'\b(?:opening balance|balance (?:brought forward|b/?f|as on|forward)|brought forward|b/f)\b',
+  r'\b(?:opening balance|balance (?:brought forward|b/?f|as on|on(?= \d)|forward)|brought forward|b/f)\b',
   caseSensitive: false,
 );
 final _close = RegExp(
@@ -99,6 +101,7 @@ List<BalancedRow>? _read(
   final second = _valueFirst.hasMatch(clean);
   int? opening;
   var openingNext = false;
+  int? rowIndent;
   var summaryNext = false;
   final raws = <_Raw>[];
   for (final line in clean.split('\n')) {
@@ -107,8 +110,22 @@ List<BalancedRow>? _read(
     final figures = _figure.allMatches(t).toList();
     final values = [for (final f in figures) ?_signed(f)];
     // Column positions come from the line as printed.
-    final ends = [for (final f in _figure.allMatches(line)) f.end];
-    final m = _row.firstMatch(t);
+    // Where the digits end, not the spaces after them.
+    final ends = [
+      for (final f in _figure.allMatches(line))
+        f.start + f.namedGroup('s')!.length + f.namedGroup('n')!.length,
+    ];
+    var m = _row.firstMatch(t);
+    if (m != null) {
+      // "   02-09-2026 126.75,AED" under a purchase: when and what the shop
+      // took, set in from the rows' own dates.
+      final indent = line.length - line.trimLeft().length;
+      if (_purchaseNote.hasMatch(t) ||
+          (rowIndent != null && indent > rowIndent + 5)) {
+        continue;
+      }
+      rowIndent ??= indent;
+    }
     if (openingNext) {
       // "Opening Balance   Total Debit   ..." with the figures under it.
       openingNext = false;

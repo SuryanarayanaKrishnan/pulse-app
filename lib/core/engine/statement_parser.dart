@@ -328,6 +328,9 @@ StatementKind detectKind(String text) =>
     : StatementKind.bankAccount;
 
 String? _last4(String num) {
+  // "001-520-XXXX4417-01": the figures after the mask, not the branch code.
+  final masked = RegExp(r'[xX*]{3,}(\d{4})(?:-\d{2,3})?\s*$').firstMatch(num);
+  if (masked != null) return masked[1];
   final tail = num.length > 8 ? num.substring(num.length - 8) : num;
   final digits = tail.replaceAll(RegExp(r'\D'), '');
   return digits.length >= 4 ? digits.substring(digits.length - 4) : null;
@@ -1415,7 +1418,8 @@ List<ParsedStatement> parseStatements(
   String? institution,
   StatementKind? kind,
 }) {
-  text = _withYears(text);
+  if (_isSchedule(text)) return const [];
+  text = _withYears(withoutSideTables(text));
   if (kind != StatementKind.creditCard && isHsbcAccountText(text)) {
     final h = parseHsbcAccount(text);
     if (h != null) return [h];
@@ -1486,6 +1490,61 @@ ParsedStatement? parseStatement(
   return all.isEmpty ? null : all.first;
 }
 
+/// A loan's repayment table: instalments with their principal and interest,
+/// none of them paid. Not a statement, whatever the page is called.
+bool _isSchedule(String text) =>
+    RegExp(
+      r'^(?=[^\n]*\bprincipal\b)(?=[^\n]*\binterest\b)(?=[^\n]*\b(?:emi|instal?l?ment|repayments?|due date|opening|closing|outstanding|remaining)\b)[^\n]*$',
+      caseSensitive: false,
+      multiLine: true,
+    ).hasMatch(text) &&
+    !RegExp(
+      r'\b(?:card statement|statement of account|account statement|closing balance|total amount due|minimum (?:amount |payment )?due)\b',
+      caseSensitive: false,
+    ).hasMatch(text);
+
+/// The title of a table that lists no payments: instalments still to come,
+/// deposits held, cheques in clearing, points.
+final _sideTitle = RegExp(
+  r'\b(?:instal?l?ments? (?:yet|not yet|to be|still|due|remaining|schedule)|amorti[sz]ation|repayment schedule|upcoming|reminders?|due to run|to be billed|(?:fixed|time|term|recurring|wakala) deposits?|deposits? (?:held|summary|as on)|subject to (?:realisation|clearance)|cheques? (?:status|deposited|in clearing|issued)|uncleared|unposted|pending|not yet (?:posted|billed|cleared)|points|rewards?|miles|(?:rate|fee|charge|tariff)s? (?:change|revision)s?|revised (?:rates?|fees?|charges)|future|scheduled)\b',
+  caseSensitive: false,
+);
+
+/// The header of a table of payments.
+final _paymentsHeader = RegExp(
+  r'^(?=.*\bdate\b)(?=.*\b(?:description|narration|details?|particulars|transactions?|remarks)\b)(?=.*\b(?:amount|balance|debit|credit|withdrawals?|deposits?)\b)',
+  caseSensitive: false,
+);
+
+/// [text] without the tables that hold no payments, title and all.
+String withoutSideTables(String text) {
+  final money = RegExp(r'\d\.\d{2}\b');
+  final date = RegExp('^\\s*(?:$lineDate)', caseSensitive: false);
+  final out = <String>[];
+  var skipping = false;
+  for (final l in text.split('\n')) {
+    if (skipping) {
+      if (!_paymentsHeader.hasMatch(l) || _sideTitle.hasMatch(l)) continue;
+      skipping = false;
+    } else if (_sideTitle.hasMatch(l) &&
+        !money.hasMatch(l) &&
+        !date.hasMatch(l) &&
+        !_paymentsHeader.hasMatch(l) &&
+        // The second line of a header ("Reward / Points") is part of it.
+        !out.reversed
+            .where((x) => x.trim().isNotEmpty)
+            .take(2)
+            .any(_paymentsHeader.hasMatch) &&
+        l.trim().length < 110) {
+      // Only when dated lines follow at once; "Pending" alone is a word.
+      skipping = true;
+      continue;
+    }
+    out.add(l);
+  }
+  return out.join('\n');
+}
+
 final _rupeeColumn = RegExp(
   r'\(\s*(?:in )?(?:rs\.?|inr|₹|`)\s*\)',
   caseSensitive: false,
@@ -1524,7 +1583,9 @@ String? _headingDigits(String text) {
   final masked = RegExp(
     r'^\s*(?:\d{4,6}[xX*•]{4,}|(?:\d{4}|[xX*•]{4})(?:[ \-]+[xX*•\d]{4}){2}[ \-]+[xX*•]{0,2})(\d{4})(?!\d)',
   );
-  final last = RegExp(r'(?:^|[\s\-])[xX*•]{4,}(\d{4})\s*$');
+  final last = RegExp(
+    r'(?:^|[\s\-]|\b\d{4,6})[xX*•]{4,}(\d{4})(?:-\d{2,3})?\s*$',
+  );
   String? alone;
   for (final l in text.split('\n').take(25)) {
     if (RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false).hasMatch(l)) {

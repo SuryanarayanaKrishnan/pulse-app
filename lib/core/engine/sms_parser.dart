@@ -102,7 +102,7 @@ final _placeholders = <String, String>{
 };
 
 final _otp = RegExp(
-  r'\b(otp|one[- ]?time (?:password|pin|code)|verification code|do not share|never share|cvv)\b',
+  r'\b(enter \d{4,8} (?:to|and)|this code|otp|one[- ]?time (?:password|pin|code)|verification code|do not share|never share|cvv)\b',
   caseSensitive: false,
 );
 final _otpLoose = RegExp(
@@ -257,7 +257,7 @@ bool _isOffer(String s) =>
 
 /// A line banks put under a real alert: a warning, a tip, an invitation.
 final _footerLine = RegExp(
-  r'^\s*(?:(?:never|please never|please do not|pls do not|do not|don.?t|kindly do not) (?:ever )?(?:share|disclose|reveal)|[a-z ]{2,24} will never|protect your|stay (?:safe|alert)|be alert|beware|did you know|tip\s*:|you (?:can|could|may) (?:also )?(?:set up|now|view|track|manage|earn|convert|get|pay)|(?:win|enjoy|earn|convert|invite|refer|download|set up|shop|spend|use|get|save|try|explore|discover|upgrade) )',
+  r'^\s*(?:(?:never|please never|please do not|pls do not|do not|don.?t|kindly do not) (?:ever )?(?:share|disclose|reveal)|[a-z ]{2,24} will never|protect your|stay (?:safe|alert)|be alert|beware|we(?:[\x27’]ll| will)? never|please (?:keep|call|contact|report)|[a-z]{2,10} offers |transfer your|did you know|tip\s*:|you (?:can|could|may) (?:also )?(?:set up|now|view|track|manage|earn|convert|get|pay)|(?:win|enjoy|earn|convert|invite|refer|download|set up|shop|spend|use|get|save|try|explore|discover|upgrade) )',
   caseSensitive: false,
 );
 
@@ -314,7 +314,7 @@ String withoutFooter(String text) {
 }
 
 final _warningStart = RegExp(
-  r'([\w)])\s+(?=(?:(?:[A-Z][A-Za-z]* ){1,3}will never|Please do not|Please never|Never|Do not|Did you know)\b)',
+  r'([\w)])\s+(?=(?:(?:[A-Z][A-Za-z]* ){1,3}will never|Please (?:do not|never|keep|call|contact|report)|Beware of|Beware|We never|We.ll never|Never|Do not|Did you know)\b)',
 );
 
 /// A verb of a movement, not only a word about one.
@@ -333,7 +333,7 @@ final _cameToYou = RegExp(
 
 /// An offer that follows the alert's last field with no full stop between.
 final _offerStart = RegExp(
-  r'([\w)])\s+(?=(?:(?:Convert|Enjoy|Win|Earn|Split|Turn|Get|Redeem|Refer)\s(?:[a-z]|\d+ ?[%x]|AED)|(?:Shop|Pay|Spend|Save) (?:your|any|\d)|You (?:can|could|may) (?:earn|convert|get|also|now|view|pay)))',
+  r'([\w)])\s+(?=(?:(?:Convert|Enjoy|Win|Earn|Split|Turn|Get|Redeem|Refer|Transfer your|Upgrade)\s(?:[a-z]|\d+ ?[%x]|AED)|(?:Shop|Pay|Spend|Save) (?:your|any|\d)|[A-Z]{2,10} offers |You (?:can|could|may) (?:earn|convert|get|also|now|view|pay)))',
 );
 
 String? withoutOfferSentences(String text) {
@@ -1236,6 +1236,23 @@ class ParserRegistry {
         }
       }
     }
+    // "Executed today, 01/12/2026. The next execution is on 01/01/2027": a
+    // payment is never later than its own message.
+    if (parsed?.postedAt != null && receivedAt != null) {
+      final sentOn = toDubaiDate(receivedAt);
+      if (toDubaiDate(parsed!.postedAt!) > sentOn.addDays(1)) {
+        CalDate? past;
+        for (final m in _aDate.allMatches(text)) {
+          final d = parseDate(m[0]!);
+          if (d == null || d > sentOn || sentOn.daysSince(d) > 5) continue;
+          past ??= d;
+        }
+        parsed = parsed.copyWith(
+          postedAt: past == null ? receivedAt : atDate(past, receivedAt),
+          dateOnly: true,
+        );
+      }
+    }
     // The person's own account, when no wording caught it ("XXX052001",
     // "XXX618") or the text names both ends of a transfer and the reader took
     // the other one (#699).
@@ -1267,6 +1284,7 @@ final _byTransfer = RegExp(
   r'\b(?:transfer|remittance|remit|beneficiary)\b',
   caseSensitive: false,
 );
+final _aDate = RegExp('(?<![\\d])$dateRe(?!\\d)', caseSensitive: false);
 final _longMask = RegExp(r'\b\d{4}[ \-](?:[xX*•]{4}[ \-]){2}(\d{4})\b');
 
 /// Words of a movement that took place, as a bank says it.
@@ -1282,7 +1300,7 @@ final _notYet = RegExp(
   // Later, or only if something else happens.
   r'\b(?:will|would|could|should|may|might|if|unless|until|before|please|make sure|tomorrow|upcoming|scheduled|goes out|to be|due|matures?|maturing|renews?|renewal|expires?|effective|avoid|keep|applies|fell|average balance|beyond|update (?:it|your|them))\b'
   // Not done, or held.
-  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into|must|kindly|to pay on your|temporary hold|not a charge|a month on|request to pay|approve in|or more|get a loan|set to go|coming up|investigat(?:e|ing)|telling us|attempt|locked|new payee|max(?:imum)?|fraud(?:sters?)?|scams?|fake|beware|phishing|points|voucher|up to (?:aed|usd|dhs?)|no (?:payment|money|amount)|paused|by courier|nothing|asked us|stopped|over \d+ months|returned (?:by the paying|unpaid)|payable|applications?|once|under clearing|invite|refer|any purchase|no interest|partner stores|balance transfer|outstanding balances?|new beneficiar(?:y|ies)|capped|(?:received|have) your request|request for)\b|n[\x27’]t\b'
+  r'|\b(?:unable|not|no funds|on hold|held|stopped|stop payment|pending|awaiting|unsuccessful|failed|declined|rejected|dispute[ds]?|complaint|case number|looking into|must|kindly|for (?:clearing|collection)|waived?|if you apply|upgrade to|miles|pre-?authori[sz]ation|top category|month in review|now gets you|rates change|to pay on your|temporary hold|not a charge|a month on|request to pay|approve in|or more|get a loan|set to go|coming up|investigat(?:e|ing)|telling us|attempt|locked|new payee|max(?:imum)?|fraud(?:sters?)?|scams?|fake|beware|phishing|points|voucher|up to (?:aed|usd|dhs?)|no (?:payment|money|amount)|paused|by courier|nothing|asked us|stopped|over \d+ months|returned (?:by the paying|unpaid)|payable|applications?|once|under clearing|invite|refer|any purchase|no interest|partner stores|balance transfer|outstanding balances?|new beneficiar(?:y|ies)|capped|(?:received|have) your request|request for)\b|n[\x27’]t\b'
   // A setting, an authority, a document, a price list.
   r'|\b(?:limit (?:on|for|of|is|has)|limit\b[^.]{0,60}? is now|mandate|authority|standing (?:order|instruction)|set up|registered|schedule of (?:charges|fees)|on record|kyc|emirates id|membership)\b'
   // Someone is asking, or something is for sale.
@@ -1382,7 +1400,7 @@ final _condition = RegExp(r'\b(?:if|unless|when)\b', caseSensitive: false);
 
 /// A subject line of a mail in which nothing moved.
 final _aboutNoMove = RegExp(
-  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|is this you|instead|card bill(?=\W*$)|card balance|balance transfer|authori[sz]ation hold|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|link request|money request|payment request)\b',
+  r'\b(?:created|set ?up|registered|amended|future|scheduled|upcoming|reminder|unpaid|bounced|stop(?:ped)?|low balance|minimum balance|delivered|cheque ?book|code|otp|did you|was this you|is this you|instead|cheque returned|returned cheque|for collection|pre-?authori[sz]ation|month in review|summary|survey|feedback|maintenance|points|miles|rate alert|upgrade|invitation|certificate|welcome|card (?:is )?(?:out for delivery|on its way|dispatched)|replacement card|card bill(?=\W*$)|card balance|balance transfer|authori[sz]ation hold|coming up|locked|blocked|your query|your enquiry|attempt|action (?:needed|required)|security advice|spread the cost|instal?l?ments? plan|split|offer|limit|beneficiary added|new beneficiary|dispute|maturing|maturity|statement|kyc|update your|declined|failed|unsuccessful|on hold|paused|request received|link request|money request|payment request)\b',
   caseSensitive: false,
 );
 
