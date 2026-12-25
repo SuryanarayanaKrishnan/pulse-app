@@ -42,10 +42,11 @@ VoiceCommand understandVoice(
   final p = math.max(scores.of(top), top == ranked.first ? 0.0 : .55);
   final cmd = reader.read(top, p);
   if (cmd.ask == null && reader.doubtful(top, p)) {
+    final other = _intentOf(ranked[ranked.first == top ? 1 : 0]);
     return _withAsk(
       cmd,
       VoiceAsk.intent,
-      maybe: [cmd.intent, VoiceIntent.none],
+      maybe: [cmd.intent, other == cmd.intent ? VoiceIntent.none : other],
     );
   }
   if (cmd.ask != null || p >= _sure || !_acts(cmd.intent)) return cmd;
@@ -289,7 +290,14 @@ VoiceCommand _filled(
       final who = d.splitWith.isNotEmpty
           ? null
           : first(
-              (x) => x.drafts.length == 1 && x.drafts.first.splitWith.isNotEmpty
+              (x) =>
+                  x.drafts.length == 1 &&
+                      x.drafts.first.splitWith.isNotEmpty &&
+                      x.drafts.first.splitWith.every(
+                        (n) =>
+                            ctx.people.contains(n) ||
+                            voiceFirstName(voiceKey(n)),
+                      )
                   ? x.drafts.first.splitWith
                   : null,
             );
@@ -1117,8 +1125,20 @@ class _Reader {
 
   /// Whether to ask before saving: little in the words says it is a payment.
   bool doubtful(VoiceSense top, double p) {
-    if (top != VoiceSense.expense && top != VoiceSense.income) return false;
     if (scores == null || scores!.category.isEmpty) return false;
+    if (!_acts(_intentOf(top))) return false;
+    // Another meaning is nearly as likely.
+    if (p < .7 &&
+        VoiceSense.values.any(
+          (x) =>
+              x != top &&
+              _intentOf(x) != VoiceIntent.none &&
+              scores!.of(x) >= _rival &&
+              scores!.of(x) < p,
+        )) {
+      return true;
+    }
+    if (top != VoiceSense.expense && top != VoiceSense.income) return false;
     final known = units.any(
       (u) =>
           u.kind == VoiceUnitKind.shop ||
@@ -1136,7 +1156,7 @@ class _Reader {
     return p < _sureUnknown;
   }
 
-  static const _sureKnown = .6, _sureUnknown = .75;
+  static const _rival = .38, _sureKnown = .6, _sureUnknown = .75;
 
   // ---- amounts ----
 
