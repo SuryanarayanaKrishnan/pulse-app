@@ -3272,6 +3272,31 @@ class LocalPulseRepository
     return _aed(total);
   }
 
+  /// [_cash], or infinity when it is not known (#728): no balance was ever
+  /// entered, and no income Pulse saw is left. Accounts made from alerts and
+  /// the pot for payments typed by hand start at 0, which says nothing about
+  /// how much money there is.
+  Future<double> _knownCash() async {
+    final accounts = await _liquidAccounts();
+    final cash = await _cash();
+    if (accounts.any((a) => a.balanceAnchorAt != null)) return cash;
+    if (cash <= 0) return double.infinity;
+    final cats = await _categoryMap();
+    final income =
+        await (db.select(db.transactions)..where(
+              (t) =>
+                  t.accountId.isIn([for (final a in accounts) a.id]) &
+                  t.direction.equals('credit') &
+                  t.deletedAt.isNull(),
+            ))
+            .get();
+    return income.any(
+          (t) => _spendCategory(cats[t.categoryId], income: true).isIncome,
+        )
+        ? cash
+        : double.infinity;
+  }
+
   Future<List<CreditCard>> _dueBefore(DateTime end) async => [
     for (final c in await myCards())
       if (c.totalDue > 0 && !c.dueDate.isAfter(end)) c,
@@ -3428,7 +3453,7 @@ class LocalPulseRepository
     final since = DateTime.utc(today.year - 1, today.month, 1);
     final (budget, cash, dues, rows, goals) = await (
       budgetOverview(),
-      _cash(),
+      _knownCash(),
       _dueBefore(end),
       _txRows(since: since),
       _goalReserve(),

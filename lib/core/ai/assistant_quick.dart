@@ -18,6 +18,7 @@ export 'answer_builders.dart';
 import '../source/payment_source.dart' show cardLabelOf;
 import '../../data/card_ranking.dart' show CardStanding, cardStandings;
 import '../../data/models.dart';
+import '../../data/safe_reason.dart';
 import '../../data/splits_util.dart' show peopleBalances;
 import '../engine/benefits_wallet.dart';
 import '../engine/dates.dart';
@@ -31,6 +32,13 @@ import 'assistant_tools.dart';
 
 /// A step to show while working, like "Looking at your payments".
 typedef AssistantStep = void Function(String step);
+
+/// No balance and no budget: say what is missing, never "AED 0" (#728).
+const _notKnownYet = AssistantTurn(
+  'I cannot work that out yet: there is no bank balance or budget to go on. '
+  'Add your salary on Home, or build a budget, and I can.',
+  [],
+);
 
 String _money(double v) {
   final neg = v < 0;
@@ -479,6 +487,7 @@ Future<AssistantTurn?> quickAnswer(
   if (afford != null && amount != null && amount > 0) {
     q.step('Checking your budget and bills');
     final s = await env.repo.safeToSpend();
+    if (!s.known) return _notKnownYet;
     final until = s.nextPayday == null ? 'month end' : 'payday';
     final days = '${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} away';
     final String verdict;
@@ -644,17 +653,19 @@ Future<AssistantTurn?> quickAnswer(
   ).hasMatch(t)) {
     q.step('Checking your budget and bills');
     final s = await env.repo.safeToSpend();
+    if (!s.known) return _notKnownYet;
     if (s.available <= 0 || s.today <= 0) {
       return AssistantTurn(
-        'Nothing is free to spend right now: bills and card dues coming '
-        'before payday (${s.daysLeft} days away) already take what is left. '
+        'Nothing is free to spend right now. ${safeUsedUpLine(s) ?? ''} '
         'Open Budget to see where it goes.',
         const [],
       );
     }
     return AssistantTurn(
       'You can spend about ${_money(s.today)} today. '
-      '${_money(s.available)} is free until payday, ${s.daysLeft} days away, '
+      '${_money(s.available)} is free until '
+      '${s.nextPayday == null ? 'month end' : 'payday'}, '
+      '${s.daysLeft} ${s.daysLeft == 1 ? 'day' : 'days'} away, '
       'after bills and card dues.',
       const [],
       card: safeToSpendCard(s, q.now),
@@ -909,9 +920,12 @@ Future<AssistantTurn?> quickAnswer(
   ).hasMatch(t)) {
     q.step('Checking your pay cycle');
     final s = await env.repo.safeToSpend();
-    final left = s.available > 0
+    final used = safeUsedUpLine(s);
+    final left = !s.known
+        ? 'I cannot say what is free: there is no bank balance or budget yet'
+        : used == null
         ? 'you have ${_money(s.available)} free after bills and card dues'
-        : 'bills and card dues already take what is left';
+        : 'nothing is free. ${used.substring(0, used.length - 1)}';
     if (s.nextPayday == null) {
       // Budgets run on the calendar month until a payday is known.
       final when = s.daysLeft == 1 ? 'tomorrow' : 'in ${s.daysLeft} days';

@@ -793,6 +793,31 @@ void main() {
       );
     });
 
+    test('a balance never given is unknown, not zero (#728)', () async {
+      final r = await rig();
+      expect((await r.repo.safeToSpend()).known, isFalse);
+      // A payment by hand makes the Cash pot, which says nothing about how
+      // much money there is.
+      await r.repo.addManualTransaction(
+        merchant: 'Cafe',
+        amount: 20,
+        category: SpendCategory.dining,
+      );
+      var s = await r.repo.safeToSpend();
+      expect(s.known, isFalse);
+      expect(s.available, 0);
+      await r.repo.setBudget(SpendCategory.dining, 1000);
+      s = await r.repo.safeToSpend();
+      expect(s.known, isTrue);
+      expect(s.available, 980, reason: 'the budget alone');
+      // A balance of 0 that was typed in is known.
+      final pot = (await r.repo.bankAccounts()).single;
+      await r.repo.updateAsset('account:${pot.id}', name: 'Cash', value: 0);
+      s = await r.repo.safeToSpend();
+      expect(s.cash, 0);
+      expect(s.available, 0);
+    });
+
     test('safe to spend is limited by cash and by budget', () async {
       final r = await withCard();
       var s = await r.repo.safeToSpend();

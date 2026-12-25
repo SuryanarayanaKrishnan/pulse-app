@@ -298,6 +298,11 @@ final List<AssistantTool> assistantTools = [
     [],
     (a, e) async {
       final s = await e.repo.safeToSpend();
+      if (!s.known) {
+        return const ReadResult(
+          'not known yet: no bank balance and no budget entered',
+        );
+      }
       return ReadResult(
         'today ${_aed(s.today)}, available ${_aed(s.available)}, ${s.daysLeft} days left',
       );

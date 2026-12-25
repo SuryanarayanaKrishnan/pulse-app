@@ -14,6 +14,7 @@ import '../../../data/insights.dart' show SafeToSpend;
 import '../../../data/models.dart';
 import '../../../core/utils/app_clock.dart';
 import '../../../data/providers.dart';
+import '../../../data/safe_reason.dart';
 import '../../../data/splits_util.dart';
 import '../../cards/card_glance_section.dart';
 import '../../transactions/tx_detail_sheet.dart';
@@ -27,6 +28,8 @@ import '../../budgets/overrun_section.dart';
 import '../../cards/best_moves_strip.dart';
 import '../../cards/cap_watch_card.dart';
 import '../../net_worth/wealth_screen.dart' show showNetWorthWhy;
+import '../../onboarding/setup_screen.dart' show openSetupStep;
+import '../../onboarding/setup_steps.dart' show SetupStep;
 import '../../why/why_sheet.dart';
 import '../../../data/why_number.dart';
 import '../home_extras.dart';
@@ -162,6 +165,15 @@ class SafeToSpendTile extends ConsumerWidget {
         final none = v.available <= 0;
         void open() =>
             showPulseSheet<void>(context, builder: (_) => SafeToSpendSheet(v));
+        if (!v.known) {
+          return CoachTarget(
+            id: 'safe',
+            child: TabTip(
+              tab: TipTab.home,
+              child: _SafeNotKnown(compact: compact),
+            ),
+          );
+        }
         return CoachTarget(
           id: 'safe',
           child: TabTip(
@@ -201,6 +213,79 @@ class SafeToSpendTile extends ConsumerWidget {
       },
     );
   }
+}
+
+/// No balance and no budget: the number is not known, so Home asks for what
+/// is missing instead of showing AED 0 (#728). One line and one button.
+class _SafeNotKnown extends ConsumerWidget {
+  const _SafeNotKnown({required this.compact});
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // With the salary in, the budget is what is missing.
+    final salary = ref.watch(manualSalaryProvider).value != null;
+    final line = salary
+        ? 'Build a budget to see a daily amount'
+        : 'Add your salary to see a daily amount';
+    void open() => openSetupStep(
+      context,
+      ref,
+      salary ? SetupStep.budget : SetupStep.salary,
+    );
+    if (compact) {
+      return RowGroup(
+        children: [
+          ListRow(
+            key: const Key('safe_add_salary'),
+            title: line,
+            chevron: true,
+            onTap: open,
+          ),
+        ],
+      );
+    }
+    return ForestCard(
+      key: const Key('safe_hero'),
+      radius: HomePocket.radius,
+      margin: const EdgeInsets.symmetric(horizontal: HomePocket.margin),
+      padding: const EdgeInsets.all(Space.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            line,
+            style: context.tt.titleMedium?.copyWith(
+              color: context.pc.onBand.textPrimary,
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          PrimaryButton(
+            key: const Key('safe_add_salary'),
+            label: salary ? 'Build my budget' : 'Add my salary',
+            onPressed: open,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line under the number: what today has taken, what used the number up,
+/// or that today is untouched. Null while today's spending is not read yet.
+/// "The full amount is yours" only ever sits next to an amount (#728).
+String? heroLine(SafeToSpend v, BudgetOverview? budget) {
+  final spent = spentTodayLine(budget);
+  final gone = safeUsedUpLine(v);
+  if (gone != null) return spent == null ? gone : '$spent $gone';
+  if (v.today < 0.5) {
+    const little = 'Less than AED 1 a day is free.';
+    return spent == null ? little : '$spent $little';
+  }
+  if (spent != null) return spent;
+  return budget == null
+      ? null
+      : 'Nothing spent yet today. The full amount is yours.';
 }
 
 /// How much of today's allowance is already used, 0..1. [remainingToday] is
@@ -316,16 +401,17 @@ class _SafeHero extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: Space.xs),
-              Text(
-                spentTodayLine(budget) ??
-                    'Nothing spent yet today — the full amount is yours.',
-                key: const Key('hero_spent_today'),
-                style: context.tt.bodyMedium?.copyWith(
-                  color: on.textSecondary,
-                  fontSize: 14,
+              if (heroLine(v, budget) case final line?) ...[
+                const SizedBox(height: Space.xs),
+                Text(
+                  line,
+                  key: const Key('hero_spent_today'),
+                  style: context.tt.bodyMedium?.copyWith(
+                    color: on.textSecondary,
+                    fontSize: 14,
+                  ),
                 ),
-              ),
+              ],
               if (days != null) ...[
                 const SizedBox(height: Space.md),
                 SpendBars(
@@ -494,7 +580,8 @@ class _HeroFooter extends ConsumerWidget {
         else ...[
           if (none)
             Text(
-              'Bills, card dues and goals take what is left until $end.',
+              // Why there is nothing left is on the card above.
+              'Still to come off before $end:',
               style: style,
             )
           else

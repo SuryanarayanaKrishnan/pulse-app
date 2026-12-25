@@ -27,7 +27,7 @@ class WidgetSnapshot {
   /// "Safe pace per day".
   final String headline;
 
-  /// "AED 412", or "" when hidden.
+  /// "AED 412", or "" when hidden or not known yet.
   final String amount;
 
   /// "18 days to payday" / "Open Pulse to see today's number".
@@ -82,6 +82,10 @@ WidgetSnapshot buildWidgetSnapshot({
   if (safe == null) {
     amount = '';
     caption = 'Open Pulse to work out today’s number';
+  } else if (!safe.known) {
+    // No balance and no budget yet: not known is not AED 0 (#728).
+    amount = '';
+    caption = 'Open Pulse to set up today’s number';
   } else {
     amount = Money.aed(safe.today < 0 ? 0 : safe.today, decimals: false);
     final d = safe.daysLeft;

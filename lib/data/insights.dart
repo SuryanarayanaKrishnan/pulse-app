@@ -76,12 +76,17 @@ class SafeToSpend {
   /// calendar month. [daysLeft] counts down to it.
   final DateTime? nextPayday;
 
-  /// Cash in the bank, used for the cash limit.
+  /// Cash in the bank, used for the cash limit (infinity when Pulse was never
+  /// told a balance: unknown is not zero, #728).
   final double cash;
 
   /// What the budget has left before bills and goals come off
   /// (infinity when no budget is set).
   final double budgetLeft;
+
+  /// False when there is neither a balance nor a budget to work from: the
+  /// number is not 0, it is not known, so screens ask for the salary instead.
+  bool get known => cash.isFinite || budgetLeft.isFinite || available > 0;
 
   /// Which budget [budgetLeft] was read from.
   final SafeBasis basis;
@@ -145,7 +150,9 @@ SafeToSpend computeSafeToSpend({
 }) {
   final byBudget = budgetLeft - bills - goals;
   final byCash = cash - bills - cardDues - goals;
-  final available = math.max(0.0, math.min(byBudget, byCash));
+  final limit = math.min(byBudget, byCash);
+  // Neither limit known: nothing to say ([SafeToSpend.known]), never infinity.
+  final available = limit.isFinite ? math.max(0.0, limit) : 0.0;
   final days = math.max(1, daysLeft);
   return SafeToSpend(
     today: available / days,
