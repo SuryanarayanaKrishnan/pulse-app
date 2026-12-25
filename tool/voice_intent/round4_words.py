@@ -20,6 +20,7 @@ dining|boba,burger,burgers,site lunch,clinic lunch,client lunch,office lunch,sch
 transport|autowala,auto wala,auto wale,auto rickshaw,rickshaw,abra,car service,car wash,غسيل الموتر,غسلت الموتر,غسيل السياره,غسلت السياره,ऑटो वाला
 fixed_expenses|اجار,اجار البيت,اجار المحل,اجار الشقه
 education|hostel fee,hostel fees,college fee,driving lessons,driving classes,quran teacher,quran classes,kitaab,kitaben,किताब,किताबें
+dining|red bull
 groceries|fish,vegetable,laundry powder,bleach,kele,santare,santra,sabzi masala,indomie,coconut"""
 SHOPS = """Al Meera|groceries|al meera,almeera,al meerah
 Burjeel|health|burjeel,burjeel hospital,burgeel,bergeal,burgel
@@ -45,6 +46,7 @@ def add(L):
     for d, v in WEEKDAYS.items():
         for w in v.split(): L.WEEKDAYS.setdefault(w, d)
     L.THINGS_RAW += '\n' + THINGS
+    L.SHOPS_RAW = '\n'.join(l + ',ubered' if l.startswith('Uber|') else l + ',careemed' if l.startswith('Careem|') else l for l in L.SHOPS_RAW.strip().splitlines())
     have = {l.split('|')[0].lower() for l in L.SHOPS_RAW.strip().splitlines()}
     L.SHOPS_RAW = L.SHOPS_RAW.strip() + '\n' + '\n'.join(l for l in SHOPS.splitlines() if l.split('|')[0].lower() not in have)
 FIRST = '''arnel arlene tanvi zayd zaid faizal faisal ken jincy eilidh karim rashida moza mouza shaikha sheikha latifa salem khalid khaled omar youssef yusuf ayesha aisha fatima zainab bilal imran usman asad salman junaid nadeem rohan neha riya anita sunita deepa meera kiran vikas nikhil tarun jose ramon rodel jhun maricel rowena marlon ahmed mohamed hassan hussein layla noura mariam sana hiba dina lina tamer kareem mostafa ivan olga elena marco luca pierre chloe oliver callum fiona aileen moira hamish kwabena kofi ama abena chinedu amaka tolu bola arnold tom

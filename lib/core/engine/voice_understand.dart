@@ -153,7 +153,18 @@ VoiceCommand bestVoiceReading(
           x.w >= best.w * .3)
         x,
   ];
-  return _agreed(_filled(best.c, peers, ctx), best.w, peers);
+  final out = _agreed(_filled(best.c, peers, ctx), best.w, peers);
+  // Mostly noise: do not save what a few chance words seem to say.
+  if (out.ask == null &&
+      _acts(out.intent) &&
+      _realWords(out.transcript, names, model) < _noise) {
+    return _withAsk(
+      out,
+      VoiceAsk.intent,
+      maybe: [out.intent, VoiceIntent.none],
+    );
+  }
+  return out;
 }
 
 bool _capitals(String t) => t == t.toUpperCase() && t != t.toLowerCase();
@@ -240,6 +251,9 @@ VoiceCommand _agreed(
     ],
   );
 }
+
+/// Below this share of real words a reading is mostly noise.
+const _noise = .55;
 
 /// How near the second amount's weight may come to the first's.
 const _split = .75;
@@ -808,7 +822,7 @@ final _stop = <String>{
     'came come took take spend spending again already yet too very '
     'literally obviously honestly basically probably finally shes hes its '
     'thats theyre were im ive ill site wee fresh regrets obsessed robbery '
-    'renewed fly khalas yalla habibi inshallah oya abeg waale waala waali vala '
+    'renewed eat ate visited ads changing needs fly khalas yalla habibi inshallah oya abeg waale waala waali vala '
     'vale vali cup cups plate plates darzi pichle pichla pichli pichlay '
     'पिछली पिछले पिछला प्रविष्टि एंट्री lighter urgent quickly '
     'chetta chechi bhaiya didi aunty uncle boss bro dude mate '
@@ -940,6 +954,24 @@ class _Reader {
     if (!saves) return top;
     if (_wasIt.hasMatch(_said)) return VoiceSense.ask;
     if (_notForMe()) return null;
+    // "Priya's was forty-one, KP's was twenty".
+    final named = s.of(VoiceUnitKind.person).length;
+    if (top == VoiceSense.expense &&
+        ctx.hasLast &&
+        named > 1 &&
+        named == s.of(VoiceUnitKind.number).length &&
+        !units.any(
+          (u) => u.has(VoiceUnitKind.thing) || u.has(VoiceUnitKind.shop),
+        )) {
+      return VoiceSense.split;
+    }
+    // "The noon card, I cleared all its debt".
+    if (top == VoiceSense.settleOut &&
+        named == 0 &&
+        s.of(VoiceUnitKind.cardWord).isNotEmpty &&
+        cardIn(units, bare: true).fits.isNotEmpty) {
+      return VoiceSense.bill;
+    }
     if (top == VoiceSense.expense && _cardPaid.hasMatch(_said)) {
       return VoiceSense.bill;
     }
@@ -1097,14 +1129,14 @@ class _Reader {
           u.has(VoiceUnitKind.cardWord),
     );
     if (known || s.cue('spent') || s.cue('log') || s.cue('incomen')) {
-      return p < _sureKnown;
+      return p < _sureKnown && scores!.of(VoiceSense.none) > .15;
     }
     // "Blah, 60": a word nobody knows and a number.
     if (units.length == 2) return true;
     return p < _sureUnknown;
   }
 
-  static const _sureKnown = .5, _sureUnknown = .75;
+  static const _sureKnown = .6, _sureUnknown = .75;
 
   // ---- amounts ----
 
@@ -1793,12 +1825,14 @@ class _Reader {
     for (var i = 0; i < us.length; i++) {
       if (!name(i)) continue;
       final t = us[i].text;
-      final before = at(i - 1), after = at(i + 1);
+      final before = at(i - 1);
+      final ji = const {'ji', 'जी'}.contains(at(i + 1)) ? 1 : 0;
+      final after = at(i + 1 + ji);
       final joinedBefore = _and.contains(before),
           joinedAfter = _and.contains(after);
       final sure =
           joinedBefore && _mine.contains(at(i - 2)) ||
-          joinedAfter && _mine.contains(at(i + 2)) ||
+          joinedAfter && _mine.contains(at(i + 2 + ji)) ||
           _pays.contains(after) && _pays2.contains(at(i + 2)) ||
           const {
             'owes',
@@ -1950,6 +1984,8 @@ class _Reader {
           return us[b].str(VoiceUnitKind.shop);
         }
       }
+      final venue = _venue(us);
+      if (venue != null) return venue;
       final seen = _seenShop(us);
       if (seen != null) return seen;
     }
@@ -2050,6 +2086,64 @@ class _Reader {
     return null;
   }
 
+  /// "Murugan Idli Shop", "Kerala Hypermarket", "Anjaneya Temple": a name
+  /// that ends in what the place is. "A yarn shop" is no name.
+  String? _venue(List<VoiceUnit> us) {
+    if (s.after || s.arabic) return null;
+    for (var i = 1; i < us.length; i++) {
+      final end = us[i].text.split(' ').last;
+      if (!_venueEnds.contains(end)) continue;
+      var j = i;
+      while (j > 0 &&
+          i - j < 3 &&
+          us[j - 1].number == null &&
+          us[j - 1].kind != VoiceUnitKind.currency &&
+          us[j - 1].kind != VoiceUnitKind.person &&
+          !_shopBefore.contains(us[j - 1].text) &&
+          !_stop.contains(us[j - 1].text) &&
+          !_pausedAfter(us[j - 1])) {
+        j--;
+      }
+      if (j == i || j > 0 && _article.contains(us[j - 1].text)) continue;
+      final strong = _bigVenue.contains(end);
+      final named = us
+          .sublist(j, i)
+          .any(
+            (u) =>
+                u.kind == VoiceUnitKind.shop ||
+                u.kind == VoiceUnitKind.maybeShop ||
+                u.text
+                    .split(' ')
+                    .any(
+                      (w) =>
+                          !_thingWords.contains(w) &&
+                          !_kindOfShop.contains(w) &&
+                          (strong || !_anyPlace.contains(w)),
+                    ),
+          );
+      if (!named) continue;
+      final name = us.sublist(j, i + 1).map((u) => u.text).join(' ');
+      final known = voiceKnownShop(name);
+      return known ?? voiceTitle(name);
+    }
+    return null;
+  }
+
+  static const _venueEnds = {
+    'shop', 'store', 'hypermarket', 'supermarket', 'temple', 'opera', //
+    'barbers', 'house', 'restaurant', 'cafeteria', 'bakery', 'textiles',
+    'garments', 'pharmacy', 'clinic', 'salon', 'room',
+  };
+  static const _bigVenue = {'hypermarket', 'supermarket', 'opera'};
+  static const _article = {'a', 'an', 'that', 'this', 'some', 'my', 'our'};
+  static final _kindOfShop = _words(
+    'corner coffee gift yarn barber pet book toy phone shoe medicine flower '
+    'big small old local nearby same hardware furniture mobile guest full '
+    'open boat tree ware green hotel meeting living class waiting changing '
+    'full bed fresh trim nice good best nearest indian pakistani arabic '
+    'chinese thai italian lebanese dinner lunch breakfast clean paid week',
+  );
+
   /// The spans of one kind that begin among [us].
   Iterable<VoiceSpan> _spans(VoiceSpanKind k, List<VoiceUnit> us) => us.isEmpty
       ? const []
@@ -2121,8 +2215,11 @@ class _Reader {
             ))) {
       return known.first.str(VoiceUnitKind.shop);
     }
-    if (w.every((u) => u.text.split(' ').every(_anyPlace.contains)) ||
-        w.every((u) => _stop.contains(u.text)) ||
+    if (w.every(
+          (u) => u.text
+              .split(' ')
+              .every((t) => _anyPlace.contains(t) || _stop.contains(t)),
+        ) ||
         w.length == 1 && w.first.kind != VoiceUnitKind.word) {
       return null;
     }
@@ -2566,7 +2663,7 @@ class _Reader {
   }
 
   static final _halves = _words(
-    'half aadha aadhe adha आधा आधे نص النص نصه نصها',
+    'والنص ونص ونصها half aadha aadhe adha आधा आधे نص النص نصه نصها',
   );
   static final _theirs = _words(
     'theirs hers his uska uske uski unka unke unki उसका उसके उनका उनके عليه '
@@ -2615,6 +2712,24 @@ class _Reader {
     ];
   }
 
+  /// "Nails, 160, and lashes, 220", "900 home, and the fee is 22": each with
+  /// words of its own.
+  bool _twoThings(List<_Money> all) {
+    if (all.length != 2 || all[1].end < units.length) return false;
+    bool own(VoiceUnit u) =>
+        (u.kind == VoiceUnitKind.word || u.has(VoiceUnitKind.thing)) &&
+            !_stop.contains(u.text) ||
+        const {'bhi', 'भी'}.contains(u.text);
+    final a = units.sublist(0, all[0].at);
+    final b = units.sublist(all[0].end, all[1].at);
+    return a.any(own) &&
+        b.length < 7 &&
+        b.any(own) &&
+        !b.any((u) => _oops.contains(u.text) || _about.contains(u.text)) &&
+        (_joinWords.contains(b.first.text) ||
+            const {'bhi', 'भी'}.contains(b.last.text));
+  }
+
   /// "50 at Carrefour and 30 at VOX": the units of each payment, or null when
   /// it is one.
   List<(List<VoiceUnit>, _Money)>? _parts(List<_Money> all) {
@@ -2629,7 +2744,7 @@ class _Reader {
         u.has(VoiceUnitKind.shop) ||
         u.has(VoiceUnitKind.thing) ||
         u.has(VoiceUnitKind.categoryName);
-    final many = scores?.several ?? 0;
+    final many = _twoThings(all) ? .8 : scores?.several ?? 0;
     // Shopkeepers' lists aside, one payment can hold two numbers.
     if (scores != null && scores!.category.isNotEmpty && many < .08) {
       return null;
@@ -2974,7 +3089,7 @@ class _Reader {
     'pension': 'pension|पेंशन|تقاعد',
     'tips': 'tip|tips|baksheesh|bakshish|बख्शीश|बख़्शीश|بقشيش|اكراميه',
     'incentive': 'incentive|incentives|इंसेंटिव',
-    'sale': 'sold|selling|sale|offloaded|becha|bech|bechi|bechke|bik|bika|biki|बेचा|बेच|बेची|बेचके|बिक|بعت|بيع|بعته|بعتها',
+    'sale': 'sold|bikri|takings|बिक्री|selling|sale|offloaded|becha|bech|bechi|bechke|bik|bika|biki|बेचा|बेच|बेची|बेचके|बिक|بعت|بيع|بعته|بعتها',
     'overtime': 'overtime|over time|ओवरटाइम|اوفرتايم',
     'expenses': 'expenses|reimbursement|reimbursed|reimburse|تعويض',
     'commission': 'commission|कमीशन|عموله|كوميشن',
@@ -3160,7 +3275,7 @@ class _Reader {
   }
 
   static final _allOfIt = _words(
-    'all everything lot rest settled squared square even clear cleared owed '
+    'पूरे पूरी all everything lot rest settled squared square even clear cleared owed '
     'owe hisaab hisab poora pura saara sara sab barabar jitna udhaar udhar '
     'सारा सब हिसाब पूरा बराबर उधार जितना كل كله كلها الكل الحساب حسابه '
     'حسابها الدين دينه دينها الباقي خالصين',
@@ -3552,6 +3667,11 @@ class _Reader {
 
   // ---- questions, screens, settings ----
 
+  static const _weekdayNames = [
+    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', //
+    'sunday',
+  ];
+
   VoiceCommand _ask(double p) {
     String? period, merchant, category;
     for (final u in units) {
@@ -3576,6 +3696,8 @@ class _Reader {
         } else if (u.has(VoiceUnitKind.day)) {
           final d = u.can[VoiceUnitKind.day]! as int;
           if (d < 2) period ??= d == 0 ? 'today' : 'yesterday';
+        } else if (u.has(VoiceUnitKind.weekday)) {
+          period ??= _weekdayNames[(u.can[VoiceUnitKind.weekday]! as int) - 1];
         }
       }
     }

@@ -758,7 +758,7 @@ final _common =
             'में से पर ने लिए इस उस एक दो है हैं था थे थी मैं मेरा मेरे मेरी '
             'हम तो भी ही कर करो किया दिया दी लिया कितना कितने क्या वापस खर्च '
             'ولا او الا ال هل شو كم من في مع عن اعطي امس يوم انا ما لا هو هي '
-            'अलू आलू पूरे पूरा पूरी पोता पोते पोती बेटा बेटे बेटी पति पिता माता भाई '
+            'फार्मेसी अलू आलू पूरे पूरा पूरी पोता पोते पोती बेटा बेटे बेटी पति पिता माता भाई '
             'هذا هذي هذه كان بعد قبل عند عندي اليوم حق وش ايش بس يا'
         .split(' ')
         .map(voiceKey)
@@ -799,7 +799,7 @@ class VoiceNames {
       if (t.isEmpty) continue;
       _put(table, p, VoiceUnitKind.person, p);
       // "Omar's share", the mark dropped.
-      if (!_nonLatin(t.last) && !t.last.endsWith('s') && t.last.length > 2) {
+      if (!_nonLatin(t.last) && !t.last.endsWith('s') && t.last.length > 1) {
         _put(table, '${p}s', VoiceUnitKind.person, p);
       }
       if (t.length > 1) {
