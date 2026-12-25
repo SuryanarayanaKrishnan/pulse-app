@@ -1486,6 +1486,11 @@ ParsedStatement? parseStatement(
   return all.isEmpty ? null : all.first;
 }
 
+final _rupeeColumn = RegExp(
+  r'\(\s*(?:in )?(?:rs\.?|inr|₹|`)\s*\)',
+  caseSensitive: false,
+);
+
 final _printsMinimum = RegExp(
   r'\bminimum (?:amount |payment )?due\b|\bcredit card (?:monthly )?statement\b',
   caseSensitive: false,
@@ -1519,14 +1524,18 @@ String? _headingDigits(String text) {
   final masked = RegExp(
     r'^\s*(?:\d{4,6}[xX*•]{4,}|(?:\d{4}|[xX*•]{4})(?:[ \-]+[xX*•\d]{4}){2}[ \-]+[xX*•]{0,2})(\d{4})(?!\d)',
   );
+  final last = RegExp(r'(?:^|[\s\-])[xX*•]{4,}(\d{4})\s*$');
+  String? alone;
   for (final l in text.split('\n').take(25)) {
     if (RegExp('^\\s*(?:$lineDate)\\s', caseSensitive: false).hasMatch(l)) {
       break;
     }
     final m = re.firstMatch(l) ?? masked.firstMatch(l);
     if (m != null) return m[1];
+    // "Transactions List - A NAME (INR) - XXXXXXXX7053", "021-XXXX4320".
+    alone ??= last.firstMatch(l)?[1];
   }
-  return null;
+  return alone;
 }
 
 final _dayMonthRow = RegExp(
@@ -1742,7 +1751,15 @@ ParsedStatement? _parseOne(
   stmt.last4 ??= _headingDigits(text);
   stmt.institution = institution;
   // No "Currency:" label, and the heading is an Indian bank's: rupees (#699).
-  if (institution == null && !_ccyLabel.hasMatch(text)) {
+  // "FOREIGN CURRENCY TXN" is no label.
+  final labelled = _ccyLabel
+      .allMatches(text)
+      .any((m) => _knownCcy.contains(m[1]!.toUpperCase()));
+  if (institution == null && !labelled) {
+    // "Amount (Rs.)" over the rows, and dirhams nowhere.
+    if (_rupeeColumn.hasMatch(text) && !RegExp(r'\bAED\b').hasMatch(text)) {
+      stmt.currency = 'INR';
+    }
     final h = indianStatementHeading(text);
     if (h.isIndian) {
       stmt
