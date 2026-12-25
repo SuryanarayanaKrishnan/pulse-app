@@ -540,6 +540,11 @@ abstract final class AnalyticsSchema {
       "A payment said out loud was heard by Pulse's own on-phone model.",
     ),
     EventSpec(
+      'voice_heard_by_own_hindi',
+      'Voice logging',
+      'A payment said out loud was heard by the Hindi and Hinglish voice the person downloaded, on the phone.',
+    ),
+    EventSpec(
       'voice_heard_by_backup',
       'Voice logging',
       "A payment said out loud was heard by the phone's own recogniser.",
