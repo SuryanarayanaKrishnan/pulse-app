@@ -14,6 +14,7 @@ import '../../core/entitlement/entitlement.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/widgets.dart';
+import '../voice/voice_language_section.dart';
 
 /// The on-device AI: the off switch, the model download and a place to try a
 /// bank message. Everything runs on this phone; nothing is sent anywhere.
@@ -89,6 +90,8 @@ class AiScreen extends ConsumerWidget {
             const SectionHeader('Model'),
             _ModelSection(state: model, tier: tier),
           ],
+          const SectionHeader('Voice'),
+          const VoiceLanguageSection(),
           const SectionHeader('Payment check'),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: Space.gutter),

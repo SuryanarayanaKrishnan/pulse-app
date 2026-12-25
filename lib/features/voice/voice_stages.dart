@@ -1040,12 +1040,16 @@ class VoiceNoteView extends StatelessWidget {
     required this.title,
     required this.heard,
     this.examples = const [],
+    this.offer,
     required this.onRetry,
     required this.onType,
   });
   final String title;
   final String heard;
   final List<String> examples;
+
+  /// Something worth knowing, under the buttons.
+  final Widget? offer;
   final VoidCallback onRetry;
   final VoidCallback onType;
 
@@ -1090,6 +1094,7 @@ class VoiceNoteView extends StatelessWidget {
         ),
         const SizedBox(height: Space.sm),
         PrimaryButton(label: 'Type it', secondary: true, onPressed: onType),
+        ?offer,
       ],
     );
   }

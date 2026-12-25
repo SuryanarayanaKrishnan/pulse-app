@@ -32,6 +32,7 @@ import 'offline_voice_recognizer.dart';
 import 'voice_actions.dart';
 import 'voice_ask.dart';
 import 'voice_context.dart';
+import 'voice_language_section.dart';
 import 'voice_logger.dart';
 import 'voice_recognizer.dart';
 import 'voice_stages.dart';
@@ -991,6 +992,10 @@ class _VoiceLogSheetState extends ConsumerState<VoiceLogSheet> {
         title: _note,
         heard: heard,
         examples: _showExamples ? voiceExamples : const [],
+        offer: VoiceLanguageOffer(
+          onOpen: () =>
+              unawaited(_leave((root) => openAppRoute(root, Routes.ai))),
+        ),
         onRetry: _listen,
         onType: _typeIt,
       ),
