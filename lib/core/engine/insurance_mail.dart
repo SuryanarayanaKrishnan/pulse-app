@@ -196,7 +196,11 @@ InsuranceMailResult? detectInsuranceMail({
   final sender = fwd.from ?? from;
   // A bank's mail is read only when it is about a policy the bank sold for
   // a named insurer (#688); see [_bankSoldInsurer].
-  final bankSender = _isBankSender(sender) || _isBankSender(from);
+  final bankSender =
+      _isBankSender(sender) ||
+      _isBankSender(from) ||
+      _bankDebitSms(sender, body) ||
+      _bankDebitSms(from, body);
 
   final lines = fwd.lines;
   final history = {
@@ -990,6 +994,7 @@ final _labelHeadRe = RegExp(
 /// a table drawn with bars between its cells but none at its edges, written
 /// with edge bars so the pipe table reader takes it.
 List<String> _markPipeTables(List<String> raw) {
+  raw = _pipePairs(raw);
   final out = [...raw];
   final rule = RegExp(r'^\s*[\-=]{2,}[\-=+|]*[+|][\-=+|]*$');
   int bars(String l) => '|'.allMatches(l.trim()).length;
@@ -1036,6 +1041,50 @@ List<String> _markPipeTables(List<String> raw) {
       j++;
     }
     i = j - 1;
+  }
+  return out;
+}
+
+/// "Policy No. | 33345468471" over "Policy issuance date | 24-Nov-26" in
+/// a welcome kit (#741): a run of two or more rows, each one label, a bar
+/// and its value, is a list of fields, read as "Policy No.: 33345468471".
+List<String> _pipePairs(List<String> raw) {
+  final pairRe = RegExp(
+    r"^\s*([A-Za-z\u0600-\u06ff][A-Za-z\u0600-\u06ff .()/&'\-]{1,44}?)\s*\|\s*([^|]*\S)\s*$",
+  );
+  final rule = RegExp(r'^\s*[\-=_+|:~\s]{3,}$');
+  bool pair(int i) =>
+      i >= 0 &&
+      i < raw.length &&
+      !raw[i].trim().startsWith('|') &&
+      pairRe.hasMatch(raw[i]);
+  final out = [...raw];
+  var i = 0;
+  while (i < raw.length) {
+    if (!pair(i)) {
+      i++;
+      continue;
+    }
+    var j = i;
+    while (pair(j + 1)) {
+      j++;
+    }
+    final run = [for (var k = i; k <= j; k++) pairRe.firstMatch(raw[k])!];
+    // Rows under a rule, or under a header of two column names ("Plan |
+    // Premium"), are a table's rows, not fields.
+    final underRule = i > 0 && rule.hasMatch(raw[i - 1]);
+    final header =
+        !_digitRe.hasMatch(run.first.group(2)!) &&
+        _headerCellish(run.first.group(1)!) &&
+        _headerCellish(run.first.group(2)!) &&
+        run.skip(1).every((m) => _digitRe.hasMatch(m.group(2)!));
+    if (j > i && !underRule && !header) {
+      for (var k = i; k <= j; k++) {
+        out[k] =
+            '${run[k - i].group(1)!.trim()}: ${run[k - i].group(2)!.trim()}';
+      }
+    }
+    i = j + 1;
   }
   return out;
 }
@@ -1639,6 +1688,22 @@ String _domainOf(String from) {
       .trim()
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9.\-]'), '');
+}
+
+/// A bank's own text message about a debit or credit on the person's
+/// account, signed by the bank (#741): "Rs 15,654.46 has been debited
+/// from your A/c XX9060 ... towards premium payment to STAR HEALTH
+/// INSURANCE ... -ICICI Bank". Its header ("VK-ICICI") may look like an
+/// insurer of the same group; the payee it names is the insurer.
+bool _bankDebitSms(String from, String body) {
+  if (_domainOf(from).isNotEmpty || !_smsHeaderRe.hasMatch(from)) return false;
+  final t = body.toLowerCase();
+  return RegExp(
+        r'\b(a/c|acct|account|card)\b[^.\n]{0,40}\b(debited|credited|charged)\b|'
+        r'\b(debited|credited|charged|deducted)\b[^.\n]{0,20}\b(from|to|on|in) (your )?(a/c|acct|account|card)\b',
+      ).hasMatch(t) &&
+      RegExp(r'[\-\s]\s*([a-z]+ ){0,3}bank( ltd| limited)?\.?\s*$')
+          .hasMatch(t.trim());
 }
 
 bool _isBankSender(String from) {
@@ -2624,7 +2689,15 @@ final _claimCueRe = RegExp(
   r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been |is |was |stands |been )?(registered|approved|settled|rejected|repudiated|declined|sanctioned)\b|'
   // "Your claim for treatment abroad has been paid": paid only with its
   // verb, so "to claim, the premium must be paid" is no claim news.
-  r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been|was|stands|have been) (paid|credited|reimbursed|remitted)\b',
+  r'(?<!no )(?<!no-)\bclaim\b(?:[^.\n]|\.(?=\d)){1,100}?\b(has been|was|stands|have been) (paid|credited|reimbursed|remitted)\b|'
+  // A claim decision letter (#741): "Sub: Repudiation of claim 70588514Y",
+  // "Claim CLM1: repudiation letter", "the claim is not payable", "we
+  // regret that your claim is not admissible".
+  // A rule about claims ("claims during the grace period are not
+  // payable") is no decision on one.
+  r'\brepudiat\w*\b[^.\n]{0,40}\bclaim\b(?! (form|process|procedure|rules?|polic))|(?<!no )(?<!no-)\bclaim\b[^.\n]{0,60}\brepudiat(ed|ion)\b|'
+  r'\b(your|the|this|said|above|subject|above[- ]mentioned) ((reimbursement|cashless|health|motor|medical|hospitali[sz]ation|travel|home|death|maturity) )?claim\b(?:[^.\n]|(?<=\b(rs|no|dhs?))\.|(?<=\d)\.(?=\d)){0,100}?\b(is|was|has been|stands) (not payable|not admissible|inadmissible|not tenable|not maintainable)\b|'
+  r'\bregret\w*\b[^.\n]{0,80}\b(your|the|this) claim\b|\b(your|the|this) claim\b[^.\n]{0,80}\bregret',
 );
 
 /// A claims administrator's (TPA's) or insurer's decision on a hospital
@@ -2730,6 +2803,13 @@ final _issuedStrongRe = RegExp(
   r'\b(your |the )?((?!(quote|quotation|offer|booking|order|payment|request|claim|refund|application|proposal)\b)[a-z\-]+ ){0,2}(insurance|takaful|policy|cover)( policy| cover| plan)? (is|has been) (now )?confirmed\b|'
   r'\b(takaful|insurance) certificate\b(?: (no\.?|number)\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*)?\s*(has been |is |was )?(successfully )?(issued|generated)\b|'
   r'\b(certificate|policy|insurance|takaful)\b[^.\n]{0,60}\b(has|have) been (uploaded|updated|linked|registered) (to|with|on|in) (the )?(rta|traffic|police|moi|mulkiya)\b|'
+  // "Your two wheeler policy 7313872775 for TN-41-FV-2801 is issued",
+  // "Your two-wheeler insurance 1894 for KL50KQ5480 is issued", "Your
+  // travel insurance policy for Georgia is confirmed" (#741): the cover's
+  // vehicle, trip or person named between the cover and its verb.
+  r'\b(policy|insurance|cover|plan|certificate|takaful)\b( (no\.?|number|#))?\s*[:#]?\s*([a-z0-9/\-]*\d[a-z0-9/\-]*\s)?(for|of|on|covering) (?!(renewal|payment|the premium|premium)\b)[^.\n]{1,40}? (has been|is|was) (successfully |now )?(issued|generated|renewed|confirmed)\b(?! (soon|shortly|later|once|after|on payment))|'
+  r'\b(insurance|cover|policy|takaful)( no\.?| number)?\s*[:#]?\s*[a-z0-9/\-]*\d[a-z0-9/\-]*\s(has been |is |was )(successfully )?(issued|generated|renewed)\b(?! (soon|shortly|later|once|after|on payment))|'
+  r'\bcertificate of (travel )?insurance\b[^.\n]{0,40}\b(for|covering) (your |the )?(trip|travel|journey|visit|holiday|tour)\b|'
   r'تم إصدار|تم تجديد',
 );
 
@@ -2825,7 +2905,11 @@ final _statementRe = RegExp(
 /// on our customer portal", "download it from the app").
 final _docPointerRe = RegExp(
   r'\b(is|are) (now )?available\b|\b(can|may) be (downloaded|viewed|accessed|obtained|generated)\b|\bdownload\b|'
-  r'\bportal\b|\bwebsite\b|\bmobile app\b|\blog ?in\b|\bvisit\b',
+  r'\bportal\b|\bwebsite\b|\bmobile app\b|\blog ?in\b|\bvisit\b|'
+  // "Your annual statement shows the full history" under a premium
+  // receipt (#741): a statement the mail refers to, not the mail itself.
+  r'\b(shows|will show|lists|will list|includes|will include|contains|will contain|gives|will give|details|will detail)\b (the |all |your )?(full |complete |entire |whole )?(history|details|breakdown|transactions|movements)\b|'
+  r'\b(your|the) (next |coming |upcoming )(annual |yearly |quarterly )?statement\b',
 );
 
 /// A quote, not a policy or a payment.
@@ -3146,6 +3230,12 @@ final _renewalStrongRe = RegExp(
   // a charge the insurer will make (#696).
   r'\b(is|are) (set|scheduled|due) to (be )?(auto[- ]?)?renew(ed)?\b|'
   r'\bauto[- ]?renewal (is |has been )?(scheduled|due|coming up)\b|'
+  // "Your annual multi-trip travel insurance renews on 9 December 2026",
+  // "Luna's cover renews soon", "Auto renewal on 10.11.2026", "Next
+  // year's premium: Dhs. 760.81" (#741): a cover that renews by itself
+  // is still a renewal coming up.
+  r"\brenews? (automatically |itself )?(on|soon|in \d+ days|this (week|month))\b|\bauto[- ]?renew(al|s)? (on|from)\b|"
+  r"\bnext (year'?s?|annual|renewal|term'?s?) premium\b|"
   r'تجديد|ينتهي',
 );
 
@@ -3910,6 +4000,29 @@ List<_Money> _money(List<String> lines) {
     noteLine = i;
     noteCur = c;
   }
+  // "Amount in words: Rupees as above only", "(Rupees Twenty Six Thousand
+  // ... only)" under a receipt's bare figures (#741): the sum written out
+  // names their currency when no figure carries one.
+  if (noteLine == null && curs.isEmpty && bareNoCur.isNotEmpty) {
+    for (var i = 0; i < lines.length && noteLine == null; i++) {
+      final m = RegExp(
+        r'\b(?:amount|sum|total|premium)s? in words\b[^a-z]*(?:[a-z]+ ){0,2}?(rupees|dirhams?|us dollars|dollars|euros?)\b|'
+        r'^\W*(rupees|dirhams?)\b[a-z ,\-]{0,120}\bonly\b',
+        caseSensitive: false,
+      ).firstMatch(lines[i]);
+      if (m == null) continue;
+      final w = (m.group(1) ?? m.group(2))!.toLowerCase();
+      noteCur = w.startsWith('rupee')
+          ? 'INR'
+          : w.startsWith('dirham')
+          ? 'AED'
+          : w.contains('dollar')
+          ? 'USD'
+          : 'EUR';
+      // Read as a footer: it speaks for the figures above it.
+      noteLine = lines.length;
+    }
+  }
   // A note with no figures of its own under it is a footer.
   final noteHasFiguresUnder =
       noteLine != null && bareNoCur.any((b) => b.line > noteLine!);
@@ -3939,6 +4052,8 @@ final _sumInsuredRe = RegExp(
   r'\bcover(age)? (of|worth)\s*$|\binsured for\s*$|'
   r'cover(age)? (amount|limit)|basic sum|sum covered|vehicle value|value of (the )?vehicle|'
   r'annual (limit|benefit)|aggregate limit|death benefit|life cover\b|'
+  // "Annual vet limit: AED 25,000.00" on a pet cover (#741).
+  r'\bannual (vet|veterinary|treatment|medical|benefit|overall|policy|cover) (limit|benefit|cover)\b|'
   // "Plan: Health Plus Floater | Cover: Rs. 15 Lakhs": a field named only
   // "Cover" is the amount the plan covers.
   r'^[\-•*►▪·\s]*cover(age)?\s*$',
@@ -4000,7 +4115,7 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   // In prose: "Pay AED 465 before then", "Renew it for Dhs 272".
   if (RegExp(
     // "renew for another year at INR 9,067.00" (#696).
-    r'\b(please |kindly )?pay\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)?( (now|today|online|instantly))?( for (another|one more|a further|the next|one|a) (year|term|period|12 months))? (for|at)( just| only)?\s*$|'
+    r'\b(please |kindly )?pay\s*$|\brenew\w*( (it|this|your|the) ?(policy|cover|plan|insurance)?)?( (now|today|online|instantly))?( in (\d+|a few|few|two|three|a couple of) (mins?|minutes|secs?|seconds|clicks|steps|taps))?( for (another|one more|a further|the next|one|a) (year|term|period|12 months))? (for|at)( just| only)?\s*$|'
     // "A/c XX4410 debited with INR 6,120.00" (#740).
     r'(debited|deducted|charged|collected)( for| with| by)?\s*$|'
     // "We will charge Rs. 29,076.78 to your card ending 3192" (#696).
@@ -4010,7 +4125,9 @@ int _premiumScore(String label, InsuranceMailKind kind) {
   }
   if (RegExp(
     r'amount (to be )?(due|payable|paid|received|debited|deducted|collected|charged)|total (amount|payable|due|paid)|'
-    r'amount\s*[:\-]?\s*$|\b(an|the) amount of\s*$|you paid|paid\s*[:\-]?\s*$|received\s*[:\-]?\s*$|payable\s*[:\-]?\s*$|'
+    r'amount\s*[:\-]?\s*$|\b(an|the) amount of\s*$|you paid|paid\s*[:\-]?\s*$|payable\s*[:\-]?\s*$|'
+    // "Recd Rs.45356.00 towards Pol 9171" in a text message (#741).
+    r"\b(received|recd|rcvd|rec'd|reced)( with thanks)?( (a |the )?(sum|amount) of)?\s*[:\-]?\s*$|"
     r'renewal (amount|price)|total\s*[:\-]?\s*$|قسط|المبلغ',
   ).hasMatch(label)) {
     s += 2;
@@ -4070,6 +4187,12 @@ int _premiumScore(String label, InsuranceMailKind kind) {
       } else if (kind == InsuranceMailKind.renewalDue &&
           RegExp(r'^(is |will be |falls |becomes )?(due|payable)\b')
               .hasMatch(after)) {
+        s = 2;
+      } else if (RegExp(
+        // "Reminder: ₹3,783.00 premium for your policy falls due" (#741):
+        // the word after the figure names it.
+        r'^((annual|yearly|renewal|monthly|quarterly|half[- ]yearly|next|due|regular|policy|modal|instal+ment|total) ){0,2}(premium|contribution)\b(?! (holiday|waiver|refund|discount|saving))',
+      ).hasMatch(after)) {
         s = 2;
       }
     }
@@ -4643,7 +4766,12 @@ final _kindWords = <PolicyKind, RegExp>{
     r'plate (no|number)|chassis|\bidv\b|no claim (bonus|discount)|\bncb\b|own damage|سيارة|مركبة|'
     // "the driver did not hold a valid licence at the time of the
     // accident" (#740): a claim refused over a driving licence.
-    r'\bdriv(er|ing)\b[^.\n]{0,50}\blicen[cs]e|\blicen[cs]ed driver',
+    r'\bdriv(er|ing)\b[^.\n]{0,50}\blicen[cs]e|\blicen[cs]ed driver|'
+    // "Your scooter insurance ... for GJ-31-ZM-2186" (#741): a scooter,
+    // moped or motorcycle is a two wheeler's motor cover, and an Indian
+    // number plate names the vehicle.
+    r'\b(scooter|scooty|moped|motorcycle|motor ?bike|motor ?cycle|two ?wheeler|2[- ]?wheeler)\b|'
+    r'\bfor [a-z]{2}[- ]?\d{1,2}[- ]?[a-z]{1,3}[- ]?\d{4}\b',
   ),
   PolicyKind.health: RegExp(
     // "a declaration of good health" in a life policy's revival letter is
@@ -4670,7 +4798,9 @@ final _kindWords = <PolicyKind, RegExp>{
     r'\b(regular|lifetime|flexible) savings\b|\ballocat\w* to (your )?(chosen |selected )?funds\b|\b(chosen|selected|underlying) funds\b',
   ),
   PolicyKind.home: RegExp(
-    r'home (insurance|contents|cover|shield|policy|protect|renewal|plan|premium)|household|contents|\bbuilding\b|'
+    r'home (insurance|contents|cover|shield|policy|protect|renewal|plan|premium|takaful)|household|contents|\bbuilding\b|'
+    // "Plan: Home Takaful", "Property Takaful" (#741).
+    r'\b(house|property|building|contents|householder)s? (takaful|insurance)\b|'
     r'householder|property insurance|home & contents|منزل',
   ),
   PolicyKind.travel: RegExp(
@@ -4721,8 +4851,21 @@ PolicyKind _policyKindOf(
   final named = [
     for (final l in lines)
       for (final m in _productInProseRe.allMatches(l.toLowerCase()))
-        (m.group(1) ?? m.group(3))!,
+        // With its noun: "your home insurance claim" names home cover
+        // (#741), which "home" alone does not say.
+        m.group(1) != null ? '${m.group(1)} ${m.group(2)}' : m.group(3)!,
   ];
+  // The insurer's own name ("Star Health Insurance" signing a home
+  // claim, #741) says no more than its default kind, which is counted
+  // below.
+  final own = _byName(insurer);
+  if (own != null) {
+    for (final a in own.aliases) {
+      final re = RegExp('(?<![a-z0-9])${RegExp.escape(a)}(?![a-z0-9])');
+      subject = subject.replaceAll(re, ' ');
+      text = text.replaceAll(re, ' ');
+    }
+  }
   final score = <PolicyKind, int>{};
   for (final e in _kindWords.entries) {
     var s =
@@ -4807,7 +4950,7 @@ ClaimStatus _claimStatusOf(String text) {
     'will be paid out',
   );
   if (RegExp(
-    r'rejected|repudiated|declined|not admissible|inadmissible|denied|regret to inform|'
+    r'rejected|repudiat(ed|ion)|declined|not admissible|inadmissible|denied|regret to inform|'
     // "We regret that we are unable to accept your claim" (#715).
     r'\b(unable|not able|not in a position) to (accept|admit|entertain|honou?r|approve|settle|pay|consider) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
     r'\b(cannot|can ?not|could not|will not|shall not) (accept|admit|entertain|honou?r|approve|settle|pay) (your |the |this )?claim\b(?![^.\n]{0,60}\b(until|unless|till|pending|without|before)\b)|'
