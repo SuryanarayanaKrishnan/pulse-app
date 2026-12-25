@@ -1008,8 +1008,13 @@ String? _dropFooter(String line) {
 /// ones; null when none is left.
 String? _depositSentences(String line) {
   final kept = [
+    // "renewed for AED 51,613.00 at 4.60% p.a. until 14-Nov-2026" (#741):
+    // "p.a." before a lower case word ends no sentence.
     for (final s in line.split(
-      RegExp(r'(?<=[.!?;])\s+(?=[A-Za-z(])|\s+(?=\()'),
+      RegExp(
+        r'(?<=[.!?;])(?<!\b[pP]\.\s?[aA]\.)\s+(?=[A-Za-z(])|'
+        r'(?<=\b[pP]\.\s?[aA]\.)\s+(?=[A-Z(])|\s+(?=\()',
+      ),
     ))
       // Only a sentence about the deposit itself survives: the rest of a
       // marketing line ("offer valid till 31 Dec") could pass for a date.
@@ -1081,8 +1086,26 @@ final _depositWordRe = _ci(
   r'\bFCNR\s*(\(\s*B\s*\)|-?B\b)?\s*(fixed |term )?deposits?\b|'
   // A digital bank's locked saving pot: "Fixed Saving Space" (amount
   // locked, interest at maturity, start and maturity dates).
-  '$_fixedSpaceRe',
+  '$_fixedSpaceRe|'
+  // A bilingual alert's own words for a fixed deposit (#741): Hindi,
+  // Malayalam, Arabic.
+  '$_nativeFixedRe',
 );
+
+/// A fixed or term deposit named in Hindi ("सावधि जमा", "फिक्स्ड
+/// डिपॉजिट"), Malayalam ("സ്ഥിരനിക്ഷേപം") or Arabic ("وديعة ثابتة",
+/// "وديعة لأجل"), as a bilingual SMS prints it (#741).
+const _nativeFixedRe =
+    r'सावधि जमा|फिक्स्ड डिपॉजिट|स्थायी जमा|സ്ഥിരനിക്ഷേപ|ഫിക്സഡ് ഡെപ്പോസിറ്റ്|'
+    r'(?:ال)?وديع(?:ة|تك|تكم)\s+(?:ال)?(?:ثابتة|لأجل)';
+
+/// A bilingual alert's verb for a deposit opened (#741): Hindi "खोली
+/// गई", "बुक की गई", Malayalam "ആരംഭിച്ചു", "തുറന്നു", Arabic "تم فتح",
+/// "تم حجز". Read only with a deposit named in the same line.
+const _nativeOpenedRe =
+    r'(?:खोली|खोला|खोले|खुल|बुक की|बुक किया|बुक हो|शुरू की|शुरू हो)\s*'
+    r'(?:गई|गयी|गया|गए|है)|ആരംഭിച്ചു|തുറന്നു|ബുക്ക് ചെയ്തു|'
+    r'تم\s+(?:فتح|حجز|إنشاء|ربط)';
 
 /// A digital bank's fixed saving pot ("Fixed Saving Space", "Fixed Savings
 /// Pot"): a fixed deposit by another name. A flexible "Saving Space" is not.
@@ -1106,7 +1129,7 @@ final _fixedWordRe = _ci(
   r'\b(mudaraba(h)?|wakala)\s+(term\s+)?investments?\b|'
   r'(?<!\b(long|short|medium|mid)[ \-])\bterm\s+investments?\b|'
   r'\bFCNR\b|'
-  '$_fixedSpaceRe',
+  '$_fixedSpaceRe|$_nativeFixedRe',
 );
 
 final _rejectSubjectRe = _ci(
@@ -1189,7 +1212,7 @@ final _bookedRe = _ci(
   r'\b(booked|opened|created|placed) successfully|'
   // Never "thank you for placing a fixed deposit request".
   r'thank you for (opening|booking|placing)(?![^.\n]{0,40}\brequest\b)|'
-  r'\bconfirm(ing)? the (placement|opening|booking)\b|'
+  r'\bconfirm(ing)? (the )?(placement|opening|booking)\b|'
   r'booking (confirmation|advice)',
 );
 
@@ -1426,8 +1449,30 @@ final _openedRe = _ci(
   r'(booked|opened|placed)\b|'
   // "We are pleased to confirm the placement of your term deposit",
   // "We confirm the opening of your Fixed Deposit".
-  r'\bconfirm(ing)? the (placement|opening|booking) of\b|'
+  // "We confirm placement of Term Deposit No. ..." (#741): "the" left out.
+  r'\bconfirm(ing)? (the )?(placement|opening|booking) of\b|'
   r'\b(placement|opening) (confirmation|advice)\b|'
+  // A company deposit's acceptance letter (#741): "We have accepted your
+  // deposit", a "Deposit acceptance letter" subject. Never a request or an
+  // application that was accepted for processing.
+  r"\b(we have|we've|we)\s+(duly\s+)?accepted\s+your\s+(fixed |term |"
+  r"company |corporate |public )?deposit\b(?!\s+(request|application|form|"
+  r"slip|instruction))|"
+  r'^(?:(?:fwd?|fw|re)\s*:\s*)*(fixed |term |company |corporate |public )?'
+  r'deposit acceptance (letter|advice)\b|'
+  // A bilingual alert in its own language only (#741): "आपकी FD XX1234
+  // Rs. 50,000.00 @ 7.10% पर खोली गई", "تم فتح وديعة ثابتة رقم XXXX1234".
+  '(?:\\b(?:FD|TD)\\b|$_nativeFixedRe)[^\\n]{0,80}?(?:$_nativeOpenedRe)|'
+  '(?:$_nativeOpenedRe)[^\\n]{0,30}?(?:\\b(?:FD|TD)\\b|$_nativeFixedRe)|'
+  // A one-line alert that ends the fact with the verb (#741): "Your FD
+  // XX6912 for Rs. 3,41,000.00 at 7.05% opened, maturity 18/04/2027", "FD
+  // of ₹2,20,000 booked. Rate 7.80%". Never "can be opened.", "will be
+  // booked.", "not opened".
+  r'\b(FD|TD|e-?TDR|S?TDR|FDR|fixed deposit|term deposit)\b'
+  r'(?:[^\n.]|\.(?=\d)|(?<=\b(?:no|a/c|rs|inr))\.){0,60}?'
+  r'(?<!\bbe )(?<!\bto )(?<!\bget )(?<!\bcan )(?<!\bnot )(?<!\bbeen )'
+  r'(?<!\bif )(?<!\bonce )(?<!\bwhen )'
+  r'\b(opened|booked|placed)(?=\s*[,.;!]|\s*$)|'
   // "the advice for deposit XXXX6397 opened today".
   r'\bdeposit\b[^\n.]{0,40}(?<!\bbe )\bopened (today|on\b)|'
   // "Your fixed deposit is open", "Tax Saver Fixed Deposit opened", "FD A/C
@@ -1897,7 +1942,10 @@ final _labels = <_F, RegExp>{
     r'^(amount|sum|value) of (the )?(fixed |term |time )?(deposit|investment)$|'
     r'^(deposited|invested|placed) (amount|sum)$|'
     // A fixed saving pot: "Amount locked", "Locked amount".
-    r'^(amount locked|locked amount)$',
+    r'^(amount locked|locked amount)$|'
+    // An app's booking card (#741): "Invested" over "₹9,00,000.00".
+    r'^(invested|you invested|amount you invested|total invested|'
+    r'your investment)$',
   ),
   // Any rate but a penalty, tax or exchange rate: "Anticipated Profit Rate",
   // "Rate of Interest", "Renewal Rate", "ROI".
@@ -2571,6 +2619,21 @@ _Pairs _pairs(List<String> lines, {bool notice = false, bool paidOut = true}) {
         out.used
           ..add(i)
           ..add(i + 1);
+        // An app's booking card (#741): "You will get" over "₹10,69,306.21"
+        // over "on 21 Oct 2028": the day the amount is due is the maturity.
+        if (i + 2 < lines.length &&
+            _fieldOf(line, notice: notice) == _F.matAmount &&
+            !paidOut) {
+          final on = _ci(
+            r'^(?:on|by|at maturity on|on maturity,? on|due on|payable on)'
+            r'\s+(.{6,40})$',
+          ).firstMatch(lines[i + 2]);
+          if (on != null && _date(on[1]!) != null) {
+            out.map.putIfAbsent(_F.maturity, () => on[1]!);
+            out.used.add(i + 2);
+            i++;
+          }
+        }
         i++;
         continue;
       }
@@ -2683,8 +2746,11 @@ final _otherAccountRe = _ci(
 int? _proseRate(String l) {
   final re = _ci(
     r'(?:\bat|\brate(?: of (?:interest|profit))?(?: of)?|\broi(?: of)?|@|'
-    r'interest of|profit of)\s*:?\s*(\d{1,2}(?:\.\d{1,3})?)\s*%|'
-    r'(\d{1,2}(?:\.\d{1,3})?)\s*%\s*(?:p\.?\s*a\b|per annum)',
+    r'interest of|profit of|بنسبة|بفائدة|ब्याज दर)\s*:?\s*'
+    r'(\d{1,2}(?:\.\d{1,3})?)\s*%|'
+    // "7.00% पर", "7.25% പലിശയിൽ", "4.00% سنوياً" (#741).
+    r'(\d{1,2}(?:\.\d{1,3})?)\s*%\s*(?:p\.?\s*a\b|per annum|पर|ब्याज|'
+    r'വാർഷിക|പലിശ|سنوي)',
   );
   for (final m in re.allMatches(l)) {
     final before = l.substring(0, m.start).toLowerCase();
@@ -2966,6 +3032,15 @@ DepositAdvice? detectDepositAdvice({
       if (rate != null) break;
     }
   }
+  // An app's booking card prints the rate on a short line of its own
+  // ("Growing at 8.10% p.a.", #741): a line no label claimed.
+  if (rate == null) {
+    for (var i = 0; i < lines.length && rate == null; i++) {
+      if (pr.used.contains(i) || lines[i].length > 30) continue;
+      final r = _proseRate(lines[i]);
+      if (r != null && r >= 10 && r <= 2000) rate = r;
+    }
+  }
 
   CalDate? start = p[_F.start] == null ? null : _date(p[_F.start]!);
   CalDate? maturity = p[_F.maturity] == null ? null : _date(p[_F.maturity]!);
@@ -2989,7 +3064,11 @@ DepositAdvice? detectDepositAdvice({
     // 09/03/2028" (a date must follow right away, see [_dateAfter]).
     r'\bup ?to\s+|'
     // "paid along with the principal on maturity, that is on 15/03/2028".
-    r'\bon maturity,?\s+(that is|i\.e\.?|viz\.?)?,?\s*(on\s+)?',
+    r'\bon maturity,?\s+(that is|i\.e\.?|viz\.?)?,?\s*(on\s+)?|'
+    // A bilingual alert's own word for maturity (#741): Hindi
+    // "परिपक्वता तिथि", Malayalam "കാലാവധി", Arabic "تاريخ الاستحقاق".
+    r'परिपक्वता(\s*(तिथि|तारीख|दिनांक))?\s*[:\-]?\s*|'
+    r'കാലാവധി\s*[:\-]?\s*|(تاريخ\s+)?الاستحقاق\s*[:\-]?\s*',
   );
   final startCue = _ci(
     // "Auto sweep FD XX0600 ... created from your Savings A/c on
@@ -3016,7 +3095,8 @@ DepositAdvice? detectDepositAdvice({
     r'(with effect\s+)?(on|from)\s+|'
     r'\bwith effect from\s+|\bw\.\s?e\.\s?f\.?\s*|'
     // "for 12 months at 4.5% p.a., starting 28-Nov-2026 and maturing on".
-    r'\b(starting|commencing|beginning)\s+|'
+    // "Started 3 Sep 2026" on an app's booking card (#741).
+    r'\b(starting|started|commencing|beginning)\s+(on\s+)?|'
     r'\bfrom\s+|\bvalue date\s*(?:is|of|:)?\s*',
   );
   // A renewal names the day the old term matured and the new term's end:
@@ -3162,9 +3242,18 @@ DepositAdvice? detectDepositAdvice({
     if (mask != null) return mask[1] ?? mask[2];
     for (final m in numberCue.allMatches(own)) {
       // "Fixed Deposit (Quarterly Interest Payout) 5614/01372135".
+      // "Time Deposit (5 Year TD) account 2278703539 has been opened"
+      // (#741): the scheme's term in brackets, then the word "account".
       final rest = own
           .substring(m.end)
-          .replaceFirst(RegExp(r'^\s*\(?[^()\d]{1,40}\)\s*'), '');
+          .replaceFirst(RegExp(r'^\s*\(?[^()\d]{1,40}\)\s*'), '')
+          .replaceFirst(
+            _ci(
+              r'^\s*\(?\s*\d{1,2}[ \-]*(years?|yrs?|months?|days?)\b[^()\d]{0,20}'
+              r'\)\s*((account|a/c)\b\.?\s*(no\b\.?|number)?\s*[:#.\-]?\s*)?',
+            ),
+            '',
+          );
       final n = RegExp(r'^\(?\s*(\d[\d\-/ ]{4,24}\d)').firstMatch(rest);
       if (n != null) {
         final got = _lastFourOfFull(n[1]!);
@@ -3172,7 +3261,8 @@ DepositAdvice? detectDepositAdvice({
       }
       // A company deposit's number with a branch prefix: "deposit no.
       // MDU89629074", "Deposit No: CHN68339545".
-      final alnum = RegExp(r'^\(?\s*[A-Z]{1,5}(\d{6,20})\b').firstMatch(rest);
+      // "Receipt no. SFL-88231945" (#741): a dash after the prefix.
+      final alnum = RegExp(r'^\(?\s*[A-Z]{1,5}-?(\d{6,20})\b').firstMatch(rest);
       if (alnum != null) {
         final d = alnum[1]!;
         return d.substring(d.length - 4);

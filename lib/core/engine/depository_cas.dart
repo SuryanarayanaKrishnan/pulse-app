@@ -189,12 +189,21 @@ final _dateWordRe = RegExp(
   return null;
 }
 
+/// "2031-03-09": a pipe export's ISO date (#741), year first.
+final _dateIsoRe = RegExp(r'(?<![\d\-/.])(\d{4})-(\d{2})-(\d{2})(?![\d\-/])');
+
 CalDate? _dateIn(String s) {
-  final n = _firstValid(
+  final iso = _firstValid(
+    _dateIsoRe,
+    s,
+    (m) => _mk(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)),
+  );
+  final n0 = _firstValid(
     _dateNumRe,
     s,
     (m) => _mk(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!)),
   );
+  final n = iso == null || (n0 != null && n0.$1 < iso.$1) ? n0 : iso;
   final w = _firstValid(_dateWordRe, s, (m) {
     final mo = _months[m[2]!.toLowerCase()];
     return mo == null ? null : _mk(int.parse(m[3]!), mo, int.parse(m[1]!));
@@ -206,6 +215,7 @@ CalDate? _dateIn(String s) {
 
 bool _isDateTok(String t) =>
     RegExp(r'^\d{1,2}[-/.]\d{1,2}[-/.]\d{4}$').hasMatch(t) ||
+    RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(t) ||
     RegExp(r'^\d{1,2}-[A-Za-z]{3}-\d{2,4}$').hasMatch(t);
 
 // ---- classification ------------------------------------------------------------
@@ -603,6 +613,21 @@ List<String> _pipeCells(String line) => [
     if (c.trim().isNotEmpty) c.trim(),
 ];
 
+/// A pipe row's cells for a heading of [n] columns. An export that leaves a
+/// cell empty ("GSEC||2031-03-09|100.00", #741) keeps its place: the cells
+/// are read by position when the row has exactly [n] of them, else with
+/// the empty ones left out.
+List<String> _pipeRowCells(String line, int n) {
+  final raw = [for (final c in line.split('|')) c.trim()];
+  while (raw.isNotEmpty && raw.first.isEmpty) {
+    raw.removeAt(0);
+  }
+  while (raw.isNotEmpty && raw.last.isEmpty) {
+    raw.removeLast();
+  }
+  return raw.length == n ? raw : _pipeCells(line);
+}
+
 final _pageNoiseRe = RegExp(
   r'^(page \d+ of \d+|sub ?total\b|total\b|portfolio value\b|grand total\b)',
   caseSensitive: false,
@@ -873,6 +898,24 @@ int? _bondYearFromName(String name) {
   return m == null ? null : int.parse(m[1]!);
 }
 
+/// The maturity year printed right after a corporate bond's coupon, the
+/// way a government security names it (#741): "L&T FINANCE LIMITED 10.20%
+/// 2030 SR-6", "ISSUER 8.95% 2030 SR-3", with only a series after it.
+/// Never a year with a bond word between it and the coupon ("9.75% NCD
+/// 2023 SR-IV"), an issue year ("2024-25"), or a year before the
+/// statement's ([asOf]): a bond still held has not matured.
+int? _couponYearFromName(String name, CalDate? asOf) {
+  final m = RegExp(
+    r'\d\s*%\s+(20\d\d)(?![\d\-/])'
+    r'(?:\s+(?:SR|SER|SERIES|TR|TRANCHE)\b[\s\-.]*[A-Z0-9]{1,5})?\s*$',
+    caseSensitive: false,
+  ).firstMatch(name.trim());
+  if (m == null) return null;
+  final y = int.parse(m[1]!);
+  if (asOf != null && y < asOf.year) return null;
+  return y;
+}
+
 /// "FV 1000", "FV RS 1000", "FV 1 CR" (one crore), "FV 10 L" (ten lakh).
 int? _faceFromName(String name) {
   final m = RegExp(
@@ -968,15 +1011,16 @@ DepositoryCas parseDepositoryCas(String text) {
     }
     // "Consolidated Account Statement as on 15-12-2026".
     final stAsOn = RegExp(
-      r'\b(?:statement|cas)\b.{0,40}?\bas (?:on|of|at)\s+(.+)$',
+      r'\b(?:statement|cas)\b.{0,40}?\bas (?:on|of|at)\s*:?\s+(.+)$',
       caseSensitive: false,
     ).firstMatch(l);
     if (stAsOn != null) stated ??= _dateIn(stAsOn[1]!);
     // "Summary of value of holdings as on 30-Nov-2026": the date the
     // holdings were valued, used when nothing else dates the statement.
     final valued = RegExp(
+      // "Holdings as on: 30-Nov-2026" (#741): a colon after "as on".
       r'\b(holdings?|value|valuation|portfolio|balances?)\b.{0,40}?'
-      r'\bas (?:on|of|at)\s+(.+)$',
+      r'\bas (?:on|of|at)\s*:?\s*(.+)$',
       caseSensitive: false,
     ).firstMatch(l);
     if (valued != null) valuedOn ??= _dateIn(valued[2]!);
@@ -996,7 +1040,7 @@ DepositoryCas parseDepositoryCas(String text) {
     ).firstMatch(l);
     if (range != null) periodEnd ??= _dateIn(range[1]!);
     final a = RegExp(
-      r'HOLDING STATEMENT AS ON\s+(.+)$',
+      r'HOLDING STATEMENT AS ON\s*:?\s*(.+)$',
       caseSensitive: false,
     ).firstMatch(l);
     if (a != null) asOn ??= _dateIn(a[1]!);
@@ -1023,7 +1067,7 @@ DepositoryCas parseDepositoryCas(String text) {
     }
     // "Summary (as on 31-Oct-2026)".
     final summary = RegExp(
-      r'^summary\b.{0,40}?\bas (?:on|of|at)\s+(.+)$',
+      r'^summary\b.{0,40}?\bas (?:on|of|at)\s*:?\s*(.+)$',
       caseSensitive: false,
     ).firstMatch(l);
     if (summary != null) valuedOn ??= _dateIn(summary[1]!);
@@ -1092,7 +1136,7 @@ DepositoryCas parseDepositoryCas(String text) {
     // ("SCHEME | INF... | folio | units | ..."): a skipped fund holding.
     if (isin == null && layout.layout == _Layout.pipe) {
       final at = layout.cols.indexOf(_Col.isin);
-      final cells = _pipeCells(line);
+      final cells = _pipeRowCells(line, layout.cols.length);
       if (at > 0 &&
           at < cells.length &&
           RegExp(r'^INF[A-Z0-9]{9}$').hasMatch(cells[at])) {
@@ -1251,7 +1295,9 @@ DepositoryCas parseDepositoryCas(String text) {
         maturity == null &&
         !perpetual &&
         kind == DebtSecurity.corporateBond) {
-      year = _bondYearFromName(_afterCoupon(name));
+      year =
+          _bondYearFromName(_afterCoupon(name)) ??
+          _couponYearFromName(name, asOn ?? stated ?? periodEnd ?? valuedOn);
     }
     if (maturity == null && year == null && kind == DebtSecurity.goldBond) {
       // A gold bond runs eight years from issue; the series names the
@@ -1536,7 +1582,8 @@ _Trailing _splitTrailing(String rest) {
 
 bool _needsMore(_Row r, _Header lay) {
   if (lay.layout == _Layout.pipe) {
-    return _pipeCells('${r.isin} ${r.rest}').length < lay.cols.length;
+    return _pipeRowCells('${r.isin} ${r.rest}', lay.cols.length).length <
+        lay.cols.length;
   }
   if (lay.layout == _Layout.cols) {
     return r.joined < 2 &&
@@ -1606,7 +1653,7 @@ bool _isPerpetualTok(String t) =>
 
 /// A pipe table row, read by the header's column names.
 _Parsed? _parsePipe(_Row row, _Header h) {
-  final cells = _pipeCells('${row.isin} ${row.rest}');
+  final cells = _pipeRowCells('${row.isin} ${row.rest}', h.cols.length);
   String? cell(_Col c) {
     final i = h.cols.indexOf(c);
     return i < 0 || i >= cells.length ? null : cells[i];

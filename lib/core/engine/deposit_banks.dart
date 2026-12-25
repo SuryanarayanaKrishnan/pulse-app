@@ -499,7 +499,46 @@ DepositBank? depositBankForName(String text) {
       if (t == a) return b;
     }
   }
-  return null;
+  return _bankForShortBrand(t);
+}
+
+/// A small finance or co-operative bank signed with its brand and a short
+/// kind (#741): "Unity Bank", "Suryoday SFB", "Saraswat Co-op Bank" for the
+/// listed "Unity Small Finance Bank", "Saraswat Co-operative Bank". Only a
+/// brand that exactly one listed bank of that kind has, three letters or
+/// more, so "India Bank" or "City Bank" names nothing.
+final _shortKindRe = RegExp(
+  r'^(.+?) (bank|sfb|small finance bank|co ?op(erative)? bank|'
+  r'co ?operative bank|cooperative bank|co op bank|coop bank)( ltd)?$',
+);
+final _longKindRe = RegExp(
+  r'^(the )?(.+?) (small finance bank|co ?operative bank|cooperative bank|'
+  r'co ?op bank|urban co ?operative bank)( ltd| limited)?$',
+);
+DepositBank? _bankForShortBrand(String t) {
+  final m = _shortKindRe.firstMatch(t);
+  if (m == null) return null;
+  final brand = m[1]!.trim();
+  if (brand.length < 3 ||
+      RegExp(
+        r'^(the|my|your|our|india|indian|city|state|national|'
+        r'central|first|union|new|co|the bank)$',
+      ).hasMatch(brand)) {
+    return null;
+  }
+  DepositBank? hit;
+  for (final b in depositBanks) {
+    final n = b.name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9& ]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final k = _longKindRe.firstMatch(n);
+    if (k == null || k[2] != brand) continue;
+    if (hit != null) return null;
+    hit = b;
+  }
+  return hit;
 }
 
 /// Mailbox providers people forward mail from: their domain never names a
