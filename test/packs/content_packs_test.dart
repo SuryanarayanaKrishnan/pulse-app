@@ -49,8 +49,10 @@ void main() {
 
   setUp(() {
     kv = MemoryKvStore();
+    // Development mode: unsigned envelopes, as a local backend serves them.
     cfg = RemoteConfigService(
       kv: kv,
+      mode: SignedContentMode.development,
       bundled: () async => '{"version":1}',
       randomId: () => 'x',
     );
@@ -107,6 +109,26 @@ void main() {
     final s = svc(routes, bundledTips: '{"version":1,"items":[]}');
     await s.load(['tips']);
     expect(await s.refresh(), isEmpty);
+  });
+
+  test('a pack older than the copy in use is not taken, whatever the list '
+      'says', () async {
+    final routes = <String, Object>{
+      '/v1/packs': env({
+        'packs': {
+          'tips': {'version': 5},
+        },
+      }),
+      '/v1/packs/tips': env({
+        'version': 1,
+        'items': ['old'],
+      }),
+    };
+    final s = svc(routes, bundledTips: '{"version":2,"items":[]}');
+    await s.load(['tips']);
+    expect(await s.refresh(), isEmpty);
+    expect(s.pack('tips')!['version'], 2);
+    expect(await kv.read('pack.tips'), isNull);
   });
 
   test('a failing server leaves the pack alone', () async {

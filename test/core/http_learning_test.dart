@@ -7,6 +7,7 @@ import 'package:pulse/capture/kv_store.dart';
 import 'package:pulse/core/learning/contribution.dart';
 import 'package:pulse/core/learning/global_merchant_map.dart';
 import 'package:pulse/core/learning/http_learning.dart';
+import 'package:pulse/core/remote_config/signed_content.dart';
 
 class _Fake implements HttpClientAdapter {
   _Fake(this.status, [this.body = '']);
@@ -65,6 +66,11 @@ void main() {
 
   test('a newer valid map is stored, an older one is not', () async {
     final kv = MemoryKvStore();
+    // Development mode: a bare unsigned map, as a local backend serves it.
+    final dev = SignedContentVerifier(
+      publicKeyB64: '',
+      mode: SignedContentMode.development,
+    );
     final current = GlobalMerchantMap.parse(
       jsonEncode({
         'version': 2,
@@ -79,7 +85,10 @@ void main() {
     });
     var dio = anonymousClient('https://x.test')
       ..httpClientAdapter = _Fake(200, newer);
-    expect(await refreshMerchantMap(dio, kv: kv, current: current), isTrue);
+    expect(
+      await refreshMerchantMap(dio, kv: kv, current: current, verifier: dev),
+      isTrue,
+    );
     dio = anonymousClient('https://x.test')
       ..httpClientAdapter = _Fake(
         200,
@@ -89,9 +98,15 @@ void main() {
           'entries': {'a b': 'dining'},
         }),
       );
-    expect(await refreshMerchantMap(dio, kv: kv, current: current), isFalse);
+    expect(
+      await refreshMerchantMap(dio, kv: kv, current: current, verifier: dev),
+      isFalse,
+    );
     dio = anonymousClient('https://x.test')
       ..httpClientAdapter = _Fake(500, 'nope');
-    expect(await refreshMerchantMap(dio, kv: kv, current: current), isFalse);
+    expect(
+      await refreshMerchantMap(dio, kv: kv, current: current, verifier: dev),
+      isFalse,
+    );
   });
 }

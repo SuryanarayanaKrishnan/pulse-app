@@ -25,8 +25,11 @@ class Env {
   /// initials mark, so nothing is fetched (docs in lib/core/logos/).
   static const logoDevKey = String.fromEnvironment('LOGO_DEV_KEY');
 
-  /// Base64 Ed25519 public key that verifies `/v1/config`. Empty means
-  /// unsigned configs are accepted (dev only; release builds need a key).
+  /// Base64 Ed25519 public key that verifies `/v1/config`, content packs and
+  /// the shared merchant map. Release builds accept downloads signed by this
+  /// key only; empty means they run on the bundled copies. Debug builds can
+  /// accept unsigned content with `--dart-define=ALLOW_UNSIGNED_CONTENT=true`
+  /// (see `SignedContentMode`, docs/SIGNED_CONTENT.md).
   static const configPublicKey = String.fromEnvironment('CONFIG_PUBLIC_KEY');
 
   /// Dev convenience: skip onboarding, sign-in and connect steps.
