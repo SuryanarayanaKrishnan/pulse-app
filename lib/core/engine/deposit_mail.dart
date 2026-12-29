@@ -17,7 +17,13 @@ library;
 import 'dates.dart';
 import 'deposit_banks.dart';
 import 'holdings/holding_meta.dart';
-import 'mail_noise.dart' show isAutoReplyMail, isOneTimeCodeMail;
+import 'mail_noise.dart'
+    show
+        cleanHtmlShell,
+        isAutoReplyMail,
+        isOneTimeCodeMail,
+        plainChannelText,
+        splitBarFields;
 
 /// What happened to the deposit.
 enum DepositAdviceKind {
@@ -921,14 +927,142 @@ String? _fileNameNumber(String name) {
   return d.replaceAll('*', 'X');
 }
 
-List<String> _lines(String body) {
-  final isHtml = _ci(r'<(html|body|div|table|p|br|td)\b').hasMatch(body);
+/// An HTML mail as a mail app shows it (#752): without its shell (comments,
+/// head, styles, a hidden preheader such as "Your policy update inside",
+/// which is no fact of the advice), with its source line breaks as plain
+/// spaces (a browser lays a mail out by its tags alone, so a header row
+/// written one cell per source line is still one row), and with a
+/// definition list's terms beside their values ("<dt>Deposit No.</dt>
+/// <dd>5301...</dd>" reads "Deposit No.: 5301...").
+String _normaliseHtml(String html) {
+  var s = cleanHtmlShell(html);
+  if (!_ci(r'<pre\b').hasMatch(s)) {
+    s = s.replaceAll(RegExp(r'[ \t]*\r?\n[ \t\r\n]*'), ' ');
+  }
+  s = s.replaceAllMapped(
+    _ci(r'<dt\b[^>]*>(.*?)</dt\s*>\s*<dd\b[^>]*>(.*?)</dd\s*>'),
+    (m) {
+      final label = m[1]!.replaceAll(RegExp(r'<[^>]+>'), ' ').trim();
+      final colon = RegExp(r'[:\-–]\s*$').hasMatch(label) ? '' : ':';
+      return '<p>$label$colon ${m[2]}</p>';
+    },
+  );
+  return s;
+}
+
+/// A footer phrase glued to the end of a text message's last field
+/// ("Maturity On 15-DEC-2026 T&C apply", "Matures On 09-SEP-2029 Call
+/// 18008786805"): put on a line of its own, so it never takes the field
+/// with it.
+final _smsTailRe = _ci(
+  r'[ \t]+(?=(?:T\s?&\s?Cs?|terms)\s+apply\b|call\s+(?:us\s+)?(?:on\s+|at\s+)?'
+  r'\+?\d[\d \-]{6,}|for (?:help|queries|assistance),?\s+call\b)',
+);
+
+/// "Principal Amount Dh 345,000", "Expected Profit Rate 3.50 %", "Matures
+/// On 09-SEP-2029": a known label and a value that fits it, split by a
+/// space only, as "Label: value". Null for anything else.
+String? _labelSpaceValue(String piece) {
+  final p = piece.trim();
+  if (_split(p) case (final l, final v) when _knownLabel(l) && v.isNotEmpty) {
+    return p;
+  }
+  final words = p.split(RegExp(r'\s+'));
+  for (var k = words.length - 1 < 6 ? words.length - 1 : 6; k >= 1; k--) {
+    final label = words.take(k).join(' ');
+    final value = words.skip(k).join(' ');
+    final f = _fieldOf(label);
+    if (f == null) continue;
+    final ok = switch (f) {
+      _F.ignored || _F.payout => true,
+      _F.rate =>
+        _rate(value) != null ||
+            RegExp(r'^\d{1,2}(\.\d{1,3})?$').hasMatch(value),
+      _ => _fits(f, value),
+    };
+    if (ok) return '$label: $value';
+  }
+  return null;
+}
+
+/// A text message's fields joined by spaced bars on one line (#752):
+/// "We are pleased to confirm the booking of your Wakala Deposit. FD A/c
+/// No. ****9699 | Principal Amount Dh 345,000 | Expected Profit Rate 3.50
+/// % | Matures On 09-SEP-2029" reads one "Label: value" per line, after
+/// the message's own sentences. Only when every part is a field the reader
+/// knows: a row of bare cells ("Deposit XX4371 | Dhs. 100,000.00 | ...")
+/// stays one line, for the readers' table and prose rules.
+List<String> _barFields(String line) {
+  final parts = splitBarFields(line).split('\n');
+  if (parts.length < 3) return [line];
+  final out = <String>[];
+  for (var i = 0; i < parts.length; i++) {
+    var part = parts[i].trim();
+    if (i == 0) {
+      // The message's own sentences, then its first field.
+      final ends = RegExp(r'[.!?]\s+(?=[A-Z])').allMatches(part).toList();
+      if (_labelSpaceValue(part) == null && ends.isNotEmpty) {
+        final head = part.substring(0, ends.last.start + 1);
+        final tail = part.substring(ends.last.end);
+        final lv = _labelSpaceValue(tail);
+        if (lv == null) return [line];
+        out
+          ..add(head)
+          ..add(lv);
+        continue;
+      }
+    }
+    final lv = _labelSpaceValue(part);
+    if (lv == null) return [line];
+    out.add(lv);
+  }
+  return out;
+}
+
+/// A message's text in one way of writing (#752): a chat message's bold
+/// and italic marks and emoji go (see [plainChannelText]), a text message's
+/// bar-joined fields go one to a line (see [splitBarFields]) and a footer
+/// glued to the last field goes to a line of its own.
+String _channelText(String text) {
+  var t = plainChannelText(text);
+  if (t.contains('|') || t.contains('¦')) {
+    final ls = t.split('\n');
+    bool barred(int i) =>
+        i >= 0 && i < ls.length && RegExp(r'[|¦]').hasMatch(ls[i]);
+    t = [
+      for (var i = 0; i < ls.length; i++)
+        if (barred(i) && !barred(i - 1) && !barred(i + 1))
+          ..._barFields(ls[i])
+        else
+          ls[i],
+    ].join('\n');
+  }
+  if (_smsTailRe.hasMatch(t)) {
+    t = [
+      for (final l in t.split('\n'))
+        l.length > 300 || !_monies(l).isNotEmpty && _date(l) == null
+            ? l
+            : l.replaceAllMapped(_smsTailRe, (_) => '\n'),
+    ].join('\n');
+  }
+  return t;
+}
+
+List<String> _lines(String body0) {
+  final isHtml = _ci(r'<(html|body|div|table|p|br|td)\b').hasMatch(body0);
+  // One way of writing a mail, whatever channel brought it (#752): an HTML
+  // mail's shell, hidden preheader and source line breaks go and its
+  // definition lists read "Label: value"; a chat message's marks and an
+  // SMS's bar-joined fields read as a mail's lines.
+  final body = isHtml ? _normaliseHtml(body0) : body0;
   // A no-break space (a mail written with "&nbsp;" between words, a
   // narrow or figure space) is a space: column gaps and label breaks are
   // read from plain spaces.
-  final text = (isHtml ? _htmlToText(body) : _decodeEntities(body)).replaceAll(
-    RegExp('[\u00a0\u2007\u202f]'),
-    ' ',
+  final text = _channelText(
+    (isHtml ? _htmlToText(body) : _decodeEntities(body)).replaceAll(
+      RegExp('[\u00a0\u2007\u202f]'),
+      ' ',
+    ),
   );
   final out = <String>[];
   var raw = [
@@ -1028,7 +1162,10 @@ final _footerRe = _ci(
   r'\bup to (rs|inr|aed|₹)|rates? up to|'
   r'never share|system generated|auto-?generated|do not (reply|respond)|'
   r'helpline|call us|\bcall \d|book now|invest now|apply now|click here|'
-  r'form 15[gh]|\bTDS\b|for senior citizens|pre-?approved|credit card|'
+  // "TDS Deducted INR 27,210.75 Net Proceeds ..." is a field of the
+  // advice, not a tax footer (#752).
+  r'form 15[gh]|\bTDS\b(?!\s*(deducted|amount|deduction)?\s*(\([^)]*\))?'
+  r'\s*[:\-–]?\s*(INR|Rs\.?|₹|AED|USD|\d))|for senior citizens|pre-?approved|credit card|'
   r'instalments|\bearn up to|insured by DICGC|password protected|'
   // Company and legal lines: registration numbers, capital, regulator.
   r'\bCIN\b|©|\(c\) ?\d{4}|paid[- ]up capital|toll[- ]free|licensed by|'
@@ -1126,7 +1263,10 @@ bool _aboutTheDeposit(String s) {
 }
 
 final _depositWordRe = _ci(
-  r'\b(fixed|term|time|investment|wakala|mudaraba(h)?|cumulative)\s+deposits?\b|'
+  // An Islamic bank's term deposit by its contract (#752): "Murabaha
+  // Deposit", "Wakalah Deposit", "Tawarruq Deposit".
+  r'\b(fixed|term|time|investment|wakalah?|mudarabah?|murabahah?|tawarruq|'
+  r'cumulative)\s+(term\s+)?deposits?\b|'
   r'\bFDs?\b|\bFDR\b|\bdeposit\s+(number|no\b|account|reference|amount|value)|'
   // A public sector bank's "Deposit A/c ..7247 opened with Rs.6,75,000"
   // (#696): a deposit account by its own name.
@@ -1134,7 +1274,7 @@ final _depositWordRe = _ci(
   // An Islamic bank's term investment (#696): "Your term investment
   // 879006989605 has been renewed", "Mudaraba Term Investment booked",
   // never a "long term investment" plan.
-  r'\b(mudaraba(h)?|wakala|islamic)\s+(term\s+)?investments?\b|'
+  r'\b(mudarabah?|wakalah?|murabahah?|islamic)\s+(term\s+)?investments?\b|'
   r'(?<!\b(long|short|medium|mid)[ \-])\bterm\s+investments?\b|'
   // "e-TDR", "eTDR" and a plain "TDR A/c" (SBI's term deposit receipt);
   // "STDR" is a special (cumulative) term deposit receipt (#692).
@@ -1175,7 +1315,11 @@ const _nativeOpenedRe =
 
 /// A digital bank's fixed saving pot ("Fixed Saving Space", "Fixed Savings
 /// Pot"): a fixed deposit by another name. A flexible "Saving Space" is not.
-const _fixedSpaceRe = r'\bfixed sav(ing|ings|er) (space|pot|vault|jar|box)s?\b';
+const _fixedSpaceRe =
+    r'\bfixed sav(ing|ings|er) (space|pot|vault|jar|box)s?\b|'
+    // A bank's fixed term savings product by its own name (#752): "Your
+    // Fixed Saver is booked".
+    r'\bfixed savers?\b';
 
 // Mail that talks about a deposit but is not an advice.
 /// Small savings schemes and other accounts that take a "deposit" but are
@@ -1190,9 +1334,10 @@ final _notFixedDepositRe = _ci(
 
 /// Words that name a fixed or term deposit itself.
 final _fixedWordRe = _ci(
-  r'\b(fixed|term|time|wakala|mudaraba(h)?|tax[ \-]sav(er|ing)) '
-  r'(investment )?deposits?\b|\bFDR?s?\b|\b(S?TDR|TD)\b|\be-?TDR\b|'
-  r'\b(mudaraba(h)?|wakala)\s+(term\s+)?investments?\b|'
+  r'\b(fixed|term|time|wakalah?|mudarabah?|murabahah?|tawarruq|'
+  r'tax[ \-]sav(er|ing)) '
+  r'(investment |term )?deposits?\b|\bFDR?s?\b|\b(S?TDR|TD)\b|\be-?TDR\b|'
+  r'\b(mudarabah?|wakalah?|murabahah?)\s+(term\s+)?investments?\b|'
   r'(?<!\b(long|short|medium|mid)[ \-])\bterm\s+investments?\b|'
   r'\bFCNR\b|'
   '$_fixedSpaceRe|$_nativeFixedRe',
@@ -2014,7 +2159,9 @@ String? _lastFourOfFull(String s) {
 /// A deposit number written with a branch code and a product code between
 /// slashes or dashes ("089/TDR/90699", "0123-FD-004417"): its last group.
 final _slashedNumberRe = RegExp(
-  r'(?<![\w/\-])(?:\d{1,6}[/\-])?[A-Za-z]{2,6}[/\-](\d{4,14})(?![\w/\-])',
+  // "TD/1234/5678" (#752): a product code, a branch, then the number.
+  r'(?<![\w/\-])(?:\d{1,6}[/\-])?[A-Za-z]{2,6}[/\-](?:\d{1,8}[/\-])?'
+  r'(\d{4,14})(?![\w/\-])',
 );
 
 String? _last4(String s) {
@@ -2048,9 +2195,13 @@ enum _F {
 final _labels = <_F, RegExp>{
   _F.number: _ci(
     r'^(new |renewed |rolled over )?'
+    // A treasury deal's own number (#752): "Deal Reference", "Contract
+    // No.", "Contract Reference", "Deal No.".
+    r'(deal |contract )?'
     r'(fixed |term |time |investment |e-?)?(deposit |fd |td )?'
     r'(deposit|fd|td|tdr|fdr|account|a/?c|reference|ref|receipt|certificate)'
     r'( account| receipt)?( number| no| num| #| id)?$|'
+    r'^(deal|contract)( number| no| num| #| id)$|'
     // A digital bank's fixed saving pot: "Space ID", "Pot number".
     r'^(fixed )?(saving |savings )?(space|pot|vault)( id| number| no)$',
   ),
@@ -2198,6 +2349,15 @@ String _normLabel(String label) => label
     )
     .replaceAll(RegExp(r'\([^)]*\)'), '')
     .replaceAll(RegExp(r'\s%(\s*p\.?\s*a\.?)?\s*$', caseSensitive: false), '')
+    // "Interest rate p.a.", "Profit rate per annum" (#752): the unit is no
+    // part of the label.
+    .replaceAll(
+      RegExp(
+        r'(?<=\brate)\s+(p\.?\s?a\.?|per annum|annual(ly)?|yearly)\s*$',
+        caseSensitive: false,
+      ),
+      '',
+    )
     .replaceAll(RegExp(r'\bamt\b', caseSensitive: false), 'amount')
     .replaceAll(RegExp(r'[*_]'), '')
     .replaceAll(RegExp(r'[.:\-–#]+$'), '')
@@ -2936,7 +3096,7 @@ DepositAdvice? detectDepositAdvice({
   if (isAutoReplyMail(subj, all) ||
       isAutoReplyMail(subject, const []) ||
       isOneTimeCodeMail(subj, all)) {
-    return null;
+    return _no(1);
   }
   final text = lines.join('\n');
   final both = '$subj\n$text';
@@ -2964,15 +3124,15 @@ DepositAdvice? detectDepositAdvice({
   if (!_depositWordRe.hasMatch(depositWordText) &&
       !termOnly &&
       !(listedSender && _advanceIntimationRe.hasMatch(both))) {
-    return null;
+    return _no(2);
   }
   if (_rejectSubjectRe.hasMatch(subj.replaceAll(_payoutProductRe, ''))) {
-    return null;
+    return _no(3);
   }
   // PPF, NSC, KVP, Sukanya, senior citizens' savings, a recurring deposit
   // or a savings account: never a fixed deposit, even with "deposit" in it.
   if (_notFixedDepositRe.hasMatch(both) && !_fixedWordRe.hasMatch(both)) {
-    return null;
+    return _no(4);
   }
   // An advance notice that the deposit will renew by itself: it is about
   // to mature, nothing has renewed yet, and it is no booking, closure or
@@ -3020,7 +3180,7 @@ DepositAdvice? detectDepositAdvice({
   if (_rejectBodyRe.hasMatch(
     notice || payoutNotice ? both.replaceAll(_maturingWordsRe, ' ') : both,
   )) {
-    return null;
+    return _no(5);
   }
   final autoRenewNotice =
       _autoRenewRe.hasMatch(text) && _autoRenewNoticeRe.hasMatch(both);
@@ -3028,7 +3188,7 @@ DepositAdvice? detectDepositAdvice({
       !autoRenewNotice &&
       !notice &&
       !payoutNotice) {
-    return null;
+    return _no(6);
   }
 
   final uncertain = !notice && _openedOrRenewedRe.hasMatch(both);
@@ -3069,13 +3229,13 @@ DepositAdvice? detectDepositAdvice({
       : _acknowledgedRe.hasMatch(both)
       ? DepositAdviceKind.opened
       : null;
-  if (kind == null) return null;
+  if (kind == null) return _no(7);
   // "Your Fixed Deposit request is received ... will be booked once the
   // funds are realised" (#696): a request, no deposit yet.
   if (kind == DepositAdviceKind.opened &&
       _pendingBookingRe.hasMatch(decide) &&
       !_bookedRe.hasMatch(decide.replaceAll(_pendingBookingRe, ' '))) {
-    return null;
+    return _no(8);
   }
   final acknowledgedOnly =
       kind == DepositAdviceKind.opened &&
@@ -3086,7 +3246,7 @@ DepositAdvice? detectDepositAdvice({
   if (kind == DepositAdviceKind.matured &&
       !payoutNotice &&
       !_maturedPastRe.hasMatch(both)) {
-    return null;
+    return _no(9);
   }
   final paidOut =
       kind == DepositAdviceKind.matured || kind == DepositAdviceKind.closed;
@@ -3228,7 +3388,7 @@ DepositAdvice? detectDepositAdvice({
     // Rs.4,85,633.00 and will be auto renewed"): read for its dates and
     // number; it changes no holding (see mail_wealth.dart).
     final noticeOnly = notice && matAmount != null;
-    if (!payoutOnly && !noMoney && !noticeOnly) return null;
+    if (!payoutOnly && !noMoney && !noticeOnly) return _no(10);
   }
 
   // Rate: the labelled one, else in the advice's own sentences. A deposit
@@ -3445,7 +3605,7 @@ DepositAdvice? detectDepositAdvice({
     // An Islamic term investment's own number (#696).
     r'(?<=\bterm )investment|(?<=\bmudaraba )investment|'
     r'(?<=\bmudarabah )investment|(?<=\bwakala )investment)\b'
-    r'(?:\s+(?:account|a/c|ac))?|(?:account|a/?c)\.? ?(?=no\b|number\b|#)|'
+    r'(?:\s+(?:account|a/c|ac))?|(?:account|a/?c|contract|deal)\.? ?(?=no\b|number\b|#)|'
     r'reference)\.?\s*(?:no\.?|number|num|#)?\s*[:#.\-]?\s*'
     r'(?:is\s+)?\(?',
   );
@@ -3497,7 +3657,7 @@ DepositAdvice? detectDepositAdvice({
     // "has been opened (0754217873360576)": a bare number in brackets.
     final br = RegExp(r'\((\d[\d\- ]{4,24}\d)\)').firstMatch(own);
     if (br != null) return _lastFourOfFull(br[1]!);
-    return null;
+    return _no(11);
   }
 
   if (last4 == null) {
@@ -3517,10 +3677,10 @@ DepositAdvice? detectDepositAdvice({
   }
 
   final closedOn = p[_F.closedOn] == null ? null : _date(p[_F.closedOn]!);
-  if (principal == null && last4 == null) return null;
+  if (principal == null && last4 == null) return _no(12);
   // An acknowledgement names a new deposit only with its term: a maturity
   // date or a tenure.
-  if (acknowledgedOnly && maturity == null && tenure == null) return null;
+  if (acknowledgedOnly && maturity == null && tenure == null) return _no(13);
   // A fintech app's notice that "your Federal Bank FD of ₹20,000 has been
   // withdrawn early" (#745) names no deposit number or date: the deposit
   // the user holds there, closed, by its bank and amount.
@@ -3541,7 +3701,7 @@ DepositAdvice? detectDepositAdvice({
       closedOn == null &&
       !uncertain &&
       !appClosure) {
-    return null;
+    return _no(14);
   }
 
   // "Currency : USD" above a bare "Principal : 157,000.00": the labelled
@@ -3565,7 +3725,7 @@ DepositAdvice? detectDepositAdvice({
       matAmount?.currency ??
       labelledCurrency ??
       (country == 'IN' ? 'INR' : (country == 'AE' ? 'AED' : null));
-  if (currency == null) return null;
+  if (currency == null) return _no(15);
   // Rupees are only placed with Indian banks, dirhams with UAE banks.
   // A global bank's country stays what its mail says.
   if (country.isEmpty &&
@@ -3616,4 +3776,15 @@ DepositAdvice? detectDepositAdvice({
     openedOrRenewed: uncertain,
     renewalNotice: notice,
   );
+}
+
+/// The lines the reader reads from a mail body, after its channel's
+/// normalising (for tests).
+List<String> depositMailLinesForTest(String body) => _lines(body);
+
+/// The last place the detector gave up (for tests).
+int? depositMailLastNoForTest;
+Null _no(int at) {
+  depositMailLastNoForTest = at;
+  return null;
 }
