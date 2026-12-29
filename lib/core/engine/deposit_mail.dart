@@ -1360,6 +1360,9 @@ final _depositWordRe = _ci(
   r'\b(premature|pre-mature|rollover|renewal|closure|new)\b[^\n]{0,30}\bdeposit\b|'
   // "Maturity of deposit XXXXXX2946: ₹2,17,084.34 paid to your account".
   r'\bmaturity (of|for) (your )?deposit\b|'
+  // "maturity proceeds of 38,319.48 USD of your deposit credited" (#760).
+  r'\bmaturity (proceeds|amount|value)\b[^\n]{0,60}\b(of|from|on) '
+  r'(your|the) deposit\b|'
   // "Deposit ******2425 of Rs. 150000.00 opened", "your deposit advice".
   r'\bdeposit\s+[Xx*•]{2,}\d{2,4}\b|\bdeposit\s+(advice|receipt|confirmation)\b|'
   // An FCNR(B) deposit is a term deposit by law: "FCNR(B) deposit opened".
@@ -1921,6 +1924,230 @@ final _openedOrRenewedRe = _ci(
   r'(renewed|rolled over)\s*/\s*opened|(renewed|rolled over) or opened',
 );
 
+// ---- the kind as one scored decision (#760) ------------------------------------
+
+/// What a deposit mail says happened, as [depositKindVote] calls it.
+enum DepositKindCall { opened, renewed, renewalNotice, matured, closed }
+
+/// One fact a mail's words can state about its deposit, and how much it
+/// counts towards each kind. Each signal is about what happened (a verb in
+/// the past or a bank's standing notice), never about one bank's phrasing.
+class DepositKindSignal {
+  const DepositKindSignal(this.name, this.re, this.weights);
+  final String name;
+  final RegExp re;
+  final Map<DepositKindCall, int> weights;
+}
+
+/// The signals (#760), table driven: each is checked on the mail's words
+/// without its conditional and disclaimer sentences.
+final depositKindSignals = <DepositKindSignal>[
+  // "has matured on 27-DEC-2026", "matured on 8 Dec 2026", "was matured",
+  // "reached maturity": the full term ran out.
+  DepositKindSignal(
+    'matured_past',
+    _ci(
+      r'(?<!\b(would|could|should|might|may|must) )\b(has|have|had) (now )?'
+      r'matured\b|'
+      r'(?<!would )(?<!would have )(?<!will have )\bmatured (on|today|and|'
+      r'yesterday)\b|'
+      r'\b(was|got|is) matured\b|'
+      r'(?<!would have )(?<!before )(?<!to )\breached (its |the )?maturity\b',
+    ),
+    {DepositKindCall.matured: 3},
+  ),
+  // "maturity proceeds of INR 18,34,650.40 ... credited to your savings
+  // a/c", "the proceeds have been credited": the payout happened. Never
+  // "will be credited" (a notice) or an interest payout.
+  DepositKindSignal(
+    'proceeds_credited',
+    _ci(
+      r'\b(maturity )?proceeds\b(?:[^.\n]|\.(?=[\d*xX•])|'
+      r'(?<=\b(?:no|rs|inr|aed|usd|a/c|dhs?))\.){0,100}?'
+      r'(?<!\bwill be )(?<!\bshall be )(?<!\bto be )(?<!\bwould be )'
+      r'(?<!\bwill )(?<!\bshall )(?<!\bcan be )(?<!\bmay be )'
+      r'\b(credited|paid|transferred|remitted|moved)\b',
+    ),
+    {DepositKindCall.matured: 3},
+  ),
+  // "has been renewed", "is auto renewed", "was rolled over", "renewed on
+  // 11-Dec-26": the new term started. Never "will be renewed".
+  DepositKindSignal(
+    'renewed_past',
+    _ci(
+      r'\b(has|have) been (auto(matically)?[ \-]?)?(renewed|rolled over)\b|'
+      r'\b(is|was|got|stands) (now )?(auto(matically)?[ \-]?)?'
+      r'(renewed|rolled over)\b(?! (on|upon|at) (its |the )?maturity)|'
+      r'(?<!\bbe )(?<!\bto )(?<!\bget )\bauto[ \-]?renewed\b(?! (on|upon|at) '
+      r'(its |the )?maturity)|'
+      r'(?<!\bbe )(?<!\bto )\b(renewed|rolled over) (on|w\.?e\.?f\.?|with effect)'
+      r'\b(?! (the )?(maturity|due date))|'
+      r'\brenewal (advice|confirmation)\b|\brenewed deposit details\b',
+    ),
+    {DepositKindCall.renewed: 4},
+  ),
+  // "due for maturity on 3 Jan 2027", "will mature on", "is maturing":
+  // said before the day.
+  DepositKindSignal(
+    'due_future',
+    _ci(
+      r'\bdue for (maturity|renewal)\b|'
+      r'\b(will|shall) (mature|reach (its )?maturity)\b|'
+      r'\b(is|are) maturing\b|\b(about|going|due|set|scheduled) to mature\b',
+    ),
+    {DepositKindCall.renewalNotice: 2},
+  ),
+  // "To change renewal instruction visit net banking": the bank will act
+  // on the standing instruction unless told otherwise.
+  DepositKindSignal(
+    'instruction',
+    _ci(
+      // "Kindly submit your maturity instructions" asks for one: a
+      // reminder, no standing instruction (see [_askInstructionRe]).
+      r'\b(change|modify|update|revise|amend|cancel|alter|stop)\b'
+      r'[^.\n]{0,30}\b(renewal|maturity|roll ?over)\s+instructions?\b|'
+      r'\b(renewal|roll ?over) instructions? (is|are) (set|registered|on '
+      r'record)\b',
+    ),
+    {DepositKindCall.renewalNotice: 2},
+  ),
+  // "has been opened", "FD opened for Rs.17,85,000.00": a new deposit.
+  DepositKindSignal(
+    'opened_past',
+    _ci(
+      r'\b(has been|have been|was|is) (successfully )?(opened|booked|placed|'
+      r'created)\b|'
+      r'\b(FD|TD|deposit)\s+(opened|booked|placed)\s+(for|with|on|at|from|@)',
+    ),
+    {DepositKindCall.opened: 3},
+  ),
+  DepositKindSignal('closed_early', _closedEarlyRe, {
+    DepositKindCall.closed: 5,
+  }),
+];
+
+/// The scores [depositKindVote] gave, and the signals that fired.
+class DepositKindVote {
+  const DepositKindVote(this.scores, this.fired);
+  final Map<DepositKindCall, int> scores;
+  final Set<String> fired;
+
+  int scoreOf(DepositKindCall k) => scores[k] ?? 0;
+
+  /// The kind the words call, or null when they call none. A past event
+  /// (closed, renewed, matured, opened: highest score wins) beats a
+  /// notice; a notice needs both its signals ("due for maturity" and the
+  /// renewal instruction) and no past event.
+  DepositKindCall? get call {
+    const past = [
+      DepositKindCall.closed,
+      DepositKindCall.renewed,
+      DepositKindCall.matured,
+      DepositKindCall.opened,
+    ];
+    DepositKindCall? best;
+    for (final k in past) {
+      if (scoreOf(k) >= 3 && (best == null || scoreOf(k) > scoreOf(best))) {
+        best = k;
+      }
+    }
+    if (best != null) return best;
+    if (fired.contains('due_future') && fired.contains('instruction')) {
+      return DepositKindCall.renewalNotice;
+    }
+    return null;
+  }
+}
+
+/// The kind a deposit mail's [text] states, scored over
+/// [depositKindSignals] (#760).
+DepositKindVote depositKindVote(String text) {
+  final scores = <DepositKindCall, int>{};
+  final fired = <String>{};
+  final t = _withoutConditionals(text);
+  for (final s in depositKindSignals) {
+    if (!s.re.hasMatch(t)) continue;
+    fired.add(s.name);
+    s.weights.forEach((k, w) => scores[k] = (scores[k] ?? 0) + w);
+  }
+  return DepositKindVote(scores, fired);
+}
+
+// ---- app notification digests (#760) -----------------------------------------
+
+/// One item of an app's notification digest: "[17:05] IDFC FIRST Bank:
+/// Your deposit ...", "• Shriram Finance: Dear Customer, ... (14:56)",
+/// "4. RBL Bank: FD opened ...". The time stamp, bullet or number comes
+/// first, then the app or sender and a colon.
+final _digestItemRe = RegExp(
+  r'^\s*(?:\[\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?\]\s*|[•·▪◦‣\-*]\s+|'
+  r'\d{1,2}[.)]\s+)'
+  r"([A-Za-z0-9][A-Za-z0-9&.'’\- ]{0,48}?):\s+(\S.*?)"
+  r'(?:\s*\(\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?\))?\s*$',
+);
+
+final _digestTimeRe = RegExp(
+  r'^\s*\[\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?\]|'
+  r'\(\d{1,2}:\d{2}(?:\s?[AaPp][Mm])?\)\s*$',
+);
+
+/// A digest's own head or foot: "You have 3 new notifications",
+/// "notification summary for 02 Dec 2026", "Manage notification settings".
+final _digestHeadRe = _ci(
+  r'\b(\d+\s+new\s+notifications?|notification (summary|digest)|'
+  r'manage notification settings|your (daily )?(notification )?digest)\b',
+);
+
+/// An app's notification digest split into its items (#760): read only
+/// when two or more lines are such items and the digest shows itself as
+/// one, by two time stamped items or its own head line. A field list of
+/// bullets ("• Deposit Account: 74115447756", "• Product: FD") is none.
+/// Null for anything else.
+List<(String, String)>? _digestItems(String body) {
+  if (_ci(r'<(html|body|div|table|p|br|td|span)\b').hasMatch(body)) {
+    return null;
+  }
+  final items = <(String, String)>[];
+  var timed = 0;
+  for (final l in body.split('\n')) {
+    final m = _digestItemRe.firstMatch(l);
+    if (m == null) continue;
+    items.add((m[1]!.trim(), m[2]!.trim()));
+    if (_digestTimeRe.hasMatch(l)) timed++;
+  }
+  if (items.length < 2) return null;
+  return timed >= 2 || _digestHeadRe.hasMatch(body) ? items : null;
+}
+
+/// The one digest item about a fixed deposit (its sender and its text):
+/// the first item whose own words name a deposit. Null when the body is no
+/// digest or no item names one.
+(String, String)? _digestNotification(String body) {
+  final items = _digestItems(body);
+  if (items == null) return null;
+  for (final it in items) {
+    if (_depositWordRe.hasMatch(it.$2) || _fixedWordRe.hasMatch(it.$2)) {
+      return it;
+    }
+  }
+  return null;
+}
+
+/// The bank a digest item names (#760): its own sign-off at the end
+/// ("... Maturity dt 30-Nov-2031. IDFC FIRST Bank", "-RBL Bank"), else
+/// the item's sender when that is a listed bank.
+DepositBank? _digestItemBank(String sender, String text) {
+  final t = text.trim();
+  final tail = RegExp(
+    r'(?:[.!]\s+|\s[-–—]\s*|^)([A-Za-z][A-Za-z&.()\- ]{1,48}?)\s*\.?$',
+  ).firstMatch(t);
+  if (tail != null) {
+    final b = depositBankForName(tail[1]!) ?? depositBankForSignature(t);
+    if (b != null) return b;
+  }
+  return depositBankForSignature(t) ?? depositBankForName(sender);
+}
+
 // ---- money ----------------------------------------------------------------------
 
 // "INR. 43,061.00", "AED. 5,000", "Rs. 12,345/-": a dot after the code is
@@ -2357,7 +2584,7 @@ final _labels = <_F, RegExp>{
   _F.maturity: _ci(
     r'^(new |revised |original |expected |updated |next )?'
     r'(maturity date|date of maturity|due date|matures on|maturing on|'
-    r'matured on|maturity on|maturity due date)$|'
+    r'matured on|maturity on|maturity due date|due on)$|'
     // "Next Maturity: 05 Dec 2029", "Maturity: 12-Dec-2027".
     r'^(next |new )?maturity$|'
     // "Matures: Mar 20, 2027".
@@ -3181,6 +3408,9 @@ int? _proseRate(String l) {
 /// "A/c" "Account", "w.e.f." "with effect from", "MD" "Maturity Date",
 /// "TD" and "FD" the deposit's own words.
 final _smsShortWords = <(RegExp, String)>[
+  // "Start 30-Nov-2026", "Start dt 05-Dec-2024" (#760): a short label
+  // right before its date.
+  (_ci(r'\bstart\b(?:\s+(?:dt|date)\b\.?)?(?=\s*[:\-]?\s*\d)'), 'Start Date'),
   (_ci(r'\bw\.\s?e\.\s?f\b\.?'), 'with effect from'),
   (_ci(r'\bmat(?:urity)?\.?\s+val(?:ue)?\b\.?'), 'Maturity Value'),
   (_ci(r'\bmat\b\.?(?=\s*(?:dt|date|amt|amount|val|value|on)\b)'), 'Maturity'),
@@ -3209,7 +3439,7 @@ String _smsWords(String s) {
 /// own words ("FD", "TD", "A/c") stay: every rule knows them.
 String _smsLabelWords(String s) {
   var t = s;
-  for (final (re, w) in _smsShortWords.take(10)) {
+  for (final (re, w) in _smsShortWords.take(11)) {
     if (w == 'Account') continue;
     t = t.replaceAll(re, w);
   }
@@ -3364,8 +3594,17 @@ _SmsFields _smsFields(String body, DepositAdviceKind kind) {
     matEnd = m.end + end;
     break;
   }
-  // "Maturity Date X. Amount Y" / "Maturity Date X, Amount Y".
-  if (matEnd >= 0) {
+  // "Maturity Date X. Amount Y" / "Maturity Date X, Amount Y". Only
+  // after the maturity date's own label: in "deposit due for maturity on
+  // 3 Jan 2027. Amount ₹ 9,27,000.00" (a bank's advance notice, #760) the
+  // amount is the deposit's, and so it is where the message prints the
+  // maturity amount under its own label ("Maturity value Rs. ...").
+  final matLabelled =
+      matEnd >= 0 &&
+      !_ci(r'\bdue for maturity on\s+\S[^\n]{0,28}$')
+          .hasMatch(t.substring(0, matEnd)) &&
+      !_ci(r'\bmaturity (amount|value|proceeds)\b').hasMatch(t);
+  if (matLabelled) {
     final a = _ci(r'^[\s.,;]*\bamount\b\s*').firstMatch(t.substring(matEnd));
     if (a != null) f.matAmount = _moneyAt(t, matEnd + a.end, monies);
   }
@@ -3420,7 +3659,13 @@ DepositAdvice? detectDepositAdvice({
   final nb = RegExp('[\u00a0\u2007\u202f]');
   // A text message's short label words are written out once, and its
   // run-together fields read by where their labels stand (#758).
-  final body1 = plainChatText(body.replaceAll(nb, ' '));
+  final body0 = plainChatText(body.replaceAll(nb, ' '));
+  // An app's notification digest (#760): its items are split first, and
+  // only the one that names the deposit is read, as the one-line alert it
+  // is. A figure or number in another item ("You received ₹250", "card
+  // ending 4417") is never the deposit's.
+  final digestItem = _digestNotification(body0);
+  final body1 = digestItem?.$2 ?? body0;
   final smsBody = _smsShaped(body1) ? body1 : null;
   final mail = _unwrap(
     from.replaceAll(nb, ' '),
@@ -3530,30 +3775,41 @@ DepositAdvice? detectDepositAdvice({
           !_doneOpenRe.hasMatch(decide) &&
           !_selfRenewRe.hasMatch(decide) &&
           !_closedEarlyRe.hasMatch(decide));
-  final notice =
-      ((_selfRenewRe.hasMatch(both) &&
-              (_upcomingRe.hasMatch(both) ||
-                  _autoRenewNoticeRe.hasMatch(both))) ||
-          _advanceIntimationRe.hasMatch(both)) &&
-      !_renewedPastRe.hasMatch(both) &&
-      // "If we don't hear from you, it will be rolled over": a renewal by
-      // default is still the bank's notice, unless the subject itself calls
-      // the mail a reminder ("maturing soon"). A reminder subject over the
-      // deposit's labelled field block (number, amount, rate, dates) that
-      // asks for nothing is the bank's advance notice all the same (#752):
-      // "maturing soon and will be renewed automatically ... unless you
-      // instruct us otherwise" over "TD Account No / Investment Amount /
-      // Interest Rate / Due Date".
-      !(_conditionalRenewRe.hasMatch(both) &&
-          _reminderSubjectRe.hasMatch(subj) &&
-          (_askInstructionRe.hasMatch(both) ||
-              !_automaticRenewRe.hasMatch(both) ||
-              _pairs(lines).map.length < 3)) &&
+  // The kind as one scored decision over what the words state (#760):
+  // "due for maturity" with a renewal instruction to change is the bank's
+  // advance notice; "maturity proceeds ... credited" is a payout; a past
+  // "renewed" is a renewal even with no start date.
+  final vote = depositKindVote(both);
+  final voteNotice =
+      vote.call == DepositKindCall.renewalNotice &&
       !_bookedRe.hasMatch(both) &&
-      !_closedEarlyRe.hasMatch(decide) &&
       !_closedRe.hasMatch(decide) &&
-      !_maturedPastRe.hasMatch(both) &&
       !_openedOrRenewedRe.hasMatch(both);
+  final notice =
+      voteNotice ||
+      ((_selfRenewRe.hasMatch(both) &&
+                  (_upcomingRe.hasMatch(both) ||
+                      _autoRenewNoticeRe.hasMatch(both))) ||
+              _advanceIntimationRe.hasMatch(both)) &&
+          !_renewedPastRe.hasMatch(both) &&
+          // "If we don't hear from you, it will be rolled over": a renewal by
+          // default is still the bank's notice, unless the subject itself calls
+          // the mail a reminder ("maturing soon"). A reminder subject over the
+          // deposit's labelled field block (number, amount, rate, dates) that
+          // asks for nothing is the bank's advance notice all the same (#752):
+          // "maturing soon and will be renewed automatically ... unless you
+          // instruct us otherwise" over "TD Account No / Investment Amount /
+          // Interest Rate / Due Date".
+          !(_conditionalRenewRe.hasMatch(both) &&
+              _reminderSubjectRe.hasMatch(subj) &&
+              (_askInstructionRe.hasMatch(both) ||
+                  !_automaticRenewRe.hasMatch(both) ||
+                  _pairs(lines).map.length < 3)) &&
+          !_bookedRe.hasMatch(both) &&
+          !_closedEarlyRe.hasMatch(decide) &&
+          !_closedRe.hasMatch(decide) &&
+          !_maturedPastRe.hasMatch(both) &&
+          !_openedOrRenewedRe.hasMatch(both);
   if (_rejectBodyRe.hasMatch(
     notice || payoutNotice ? both.replaceAll(_maturingWordsRe, ' ') : both,
   )) {
@@ -3605,7 +3861,11 @@ DepositAdvice? detectDepositAdvice({
       ? DepositAdviceKind.renewed
       : _acknowledgedRe.hasMatch(both)
       ? DepositAdviceKind.opened
-      : null;
+      : switch (vote.call) {
+          DepositKindCall.renewed => DepositAdviceKind.renewed,
+          DepositKindCall.matured => DepositAdviceKind.matured,
+          _ => null,
+        };
   if (kind == null) return null;
   // "Your Fixed Deposit request is received ... will be booked once the
   // funds are realised" (#696): a request, no deposit yet.
@@ -3620,8 +3880,12 @@ DepositAdvice? detectDepositAdvice({
       !uncertain;
   // "Maturity proceeds will be credited on ..." is a reminder: a matured
   // advice says it has happened.
+  final votedMatured =
+      vote.fired.contains('matured_past') ||
+      vote.fired.contains('proceeds_credited');
   if (kind == DepositAdviceKind.matured &&
       !payoutNotice &&
+      !votedMatured &&
       !_maturedPastRe.hasMatch(both)) {
     return null;
   }
@@ -3629,6 +3893,15 @@ DepositAdvice? detectDepositAdvice({
       kind == DepositAdviceKind.matured || kind == DepositAdviceKind.closed;
 
   var (bank, country) = _sender(mail.from, all);
+  // A digest item's own sign-off or sender names the bank (#760), over the
+  // app that sent the digest.
+  if (digestItem != null) {
+    final b = _digestItemBank(digestItem.$1, digestItem.$2);
+    if (b != null) {
+      bank = b.name;
+      if (b.country.isNotEmpty) country = b.country;
+    }
+  }
   // A deposit booked through a fintech platform (#749): "booked with our
   // partner bank Unity Small Finance Bank", "The deposit sits in your name
   // at AU Small Finance Bank; Groww is only the platform". The bank that
@@ -3793,10 +4066,29 @@ DepositAdvice? detectDepositAdvice({
         (kind == DepositAdviceKind.opened ||
             kind == DepositAdviceKind.renewed) &&
         (smsMatBound ||
-            (kind == DepositAdviceKind.opened &&
+            // A renewal advice's field block with the new term's maturity
+            // amount but not the amount placed (#760): "Contract Number /
+            // New rate of interest / Period / Maturity Date / Maturity
+            // amount" under "your Fixed Deposit Receipt has been renewed".
+            ((kind == DepositAdviceKind.opened ||
+                    (kind == DepositAdviceKind.renewed &&
+                        vote.fired.contains('renewed_past'))) &&
                 p[_F.matAmount] != null &&
                 p.length >= 4));
-    if (!payoutOnly && !noMoney && !noticeOnly && !openingNoAmount) {
+    // A maturity advice that prints no money at all (#760): "Your Wakala
+    // Deposit has matured on 22 Nov, 2026 and the proceeds have been
+    // credited" over the deposit's number and dates. It can only close a
+    // deposit already saved under that number (checked below).
+    final maturedNoMoney =
+        kind == DepositAdviceKind.matured &&
+        votedMatured &&
+        matAmount == null &&
+        _monies(text).isEmpty;
+    if (!payoutOnly &&
+        !noMoney &&
+        !noticeOnly &&
+        !openingNoAmount &&
+        !maturedNoMoney) {
       return null;
     }
   }
@@ -3880,7 +4172,10 @@ DepositAdvice? detectDepositAdvice({
     // "for 12 months at 4.5% p.a., starting 28-Nov-2026 and maturing on".
     // "Started 3 Sep 2026" on an app's booking card (#741).
     r'\b(starting|started|commencing|beginning)\s+(on\s+)?|'
-    r'\bfrom\s+|\bvalue date\s*(?:is|of|:)?\s*',
+    r'\bfrom\s+|\bvalue date\s*(?:is|of|:)?\s*|'
+    // "Start Date 02-Nov-2024" in a text message (#760; "Start dt" is
+    // written out first).
+    r'\bstart date\s*(?:is|of|:|-)?\s*',
   );
   // A renewal names the day the old term matured and the new term's end:
   // "matured on 13-12-2026 is renewed ... till 13/12/2027" (#696). The
@@ -4085,6 +4380,14 @@ DepositAdvice? detectDepositAdvice({
       last4 = fromText(lines[i]);
     }
   }
+  // A text message's run-together fields (#760): "Maturity proceeds Rs
+  // 2,10,400.50 of deposit no 5012338841 credited ..." became a label line
+  // whose value still names the deposit's own number.
+  if (last4 == null && smsBody != null) {
+    for (var i = 0; i < lines.length && last4 == null; i++) {
+      if (pr.used.contains(i)) last4 = fromText(lines[i]);
+    }
+  }
   last4 ??= fromText(subj);
   // A forwarded advice: the subject the user kept may name it too.
   final outerSubj = subject.replaceAll(_ci(r'^\s*((fwd?|fw|re)\s*:\s*)+'), '');
@@ -4096,7 +4399,19 @@ DepositAdvice? detectDepositAdvice({
   }
 
   final closedOn = p[_F.closedOn] == null ? null : _date(p[_F.closedOn]!);
-  if (principal == null && last4 == null) return null;
+  // A maturity payout that names no deposit number (#760): "Your
+  // Corporate Fixed Deposit has matured on 27-DEC-2026 and the proceeds
+  // have been credited", "maturity proceeds of 38,319.48 USD of your
+  // deposit credited ... Start dt 02-Nov-2024". Still the bank's advice of
+  // a deposit paid out, read when it names its bank, the amount paid and a
+  // date of the deposit; it can't be matched to a saved deposit by number.
+  final payoutAdvice =
+      kind == DepositAdviceKind.matured &&
+      votedMatured &&
+      matAmount != null &&
+      bank.isNotEmpty &&
+      (maturity != null || start != null);
+  if (principal == null && last4 == null && !payoutAdvice) return null;
   // An acknowledgement names a new deposit only with its term: a maturity
   // date or a tenure.
   if (acknowledgedOnly && maturity == null && tenure == null) return null;
