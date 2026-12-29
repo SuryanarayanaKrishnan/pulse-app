@@ -1,0 +1,2164 @@
+{
+ "cases": [
+  {
+   "id": "b37_mail_aed_001",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Your fixed deposit matures soon",
+   "text": "Dear Client,\n\nYour fixed deposit of AED 50,000.00 will mature on 22-Dec-2026. If we do not hear from you, it will be renewed for a further 12 months at the rate on that day.\n\nStandard Chartered Bank, UAE\nHere for good",
+   "received_at": "2026-12-15T08:10:23Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_002",
+   "source": "mail_aed",
+   "sender": "alerts@adib.com",
+   "subject": "Booking.com offer for ADIB cardholders",
+   "text": "Dear Customer,\n\nSave 12% on hotels when you book with your ADIB Visa card before 15 January 2027. Minimum booking value is AED 600. Maximum discount is AED 200 per stay.\n\nThank you for choosing ADIB.\n\nAbu Dhabi Islamic Bank PJSC\nCall 600 54 3216",
+   "received_at": "2026-12-10T07:02:46Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_003",
+   "source": "mail_aed",
+   "sender": "noreply@rakbank.ae",
+   "subject": "E-statement for your card ending 7742",
+   "text": "Dear Customer,\n\nPlease find attached the monthly statement for your RAKBANK Credit Card ending with 7742.\n\nStatement Balance: AED 2,731.60\nMinimum Payment: AED 136.58\nDue Date: 31-Dec-26\n\nSimply Better,\nRAKBANK",
+   "received_at": "2026-12-06T09:22:17Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_004",
+   "source": "mail_aed",
+   "sender": "alerts@nbf.ae",
+   "subject": "NBF Credit Card purchase notification",
+   "text": "Dear Customer,\n\nPlease be informed that AED 1,034.99 was charged to your NBF Credit Card xxxx4682 on 10 Dec 2026 at JUMBO ELECTRONICS FUJAIRAH.\n\nAvailable credit: AED 13,965.01\n\nRegards,\nNational Bank of Fujairah PJSC\n8008NBF (623)",
+   "received_at": "2026-12-10T08:53:20Z",
+   "expect": {
+    "amount_minor": 103499,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-10",
+    "last": "4682"
+   }
+  },
+  {
+   "id": "b37_mail_aed_005",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Your DEWA bill is paid",
+   "text": "Dear Nadia,\n\nYour DEWA bill payment of AED 351.40 has gone through. The amount was debited from your CBD account ending 3847 on 22/12/2026.\n\nDEWA account: 2031187745\nPayment reference: CBDP2235561902\n\nCommercial Bank of Dubai\n\nYou are receiving this email because you are a CBD customer. Call 600 575 556.",
+   "received_at": "2026-12-22T12:34:24Z",
+   "expect": {
+    "amount_minor": 35140,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-22",
+    "last": "3847"
+   }
+  },
+  {
+   "id": "b37_mail_aed_006",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Card dispute received",
+   "text": "Dear Customer,\n\nWe have registered your dispute.\n\nCard: ending 8806\nMerchant: GLOWFIT ONLINE\nAmount in dispute: AED 299.00\nCase number: D-20261221-5582\n\nOur team will review it within 30 working days. No provisional credit has been applied at this stage.\n\nThank you for choosing ADCB.\n\nPrivacy | Terms | adcb.com",
+   "received_at": "2026-12-21T06:40:42Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_007",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Standard Chartered Credit Card Transaction",
+   "text": "Dear Client,\n\nA transaction of AED 520.10 was made on your Standard Chartered Credit Card ending 7368 at ACE HARDWARE FESTIVAL CITY on 04-Dec-2026. If this was not you, please call our 24-hour client centre.\n\nYours sincerely,\nStandard Chartered Bank\n\nPlease do not reply to this email. Call 600 5222 88 for help.",
+   "received_at": "2026-12-04T05:05:38Z",
+   "expect": {
+    "amount_minor": 52010,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-04",
+    "last": "7368"
+   }
+  },
+  {
+   "id": "b37_mail_aed_008",
+   "source": "mail_aed",
+   "sender": "hsbc@notifications.hsbc.ae",
+   "subject": "Your credit card statement is ready to view",
+   "text": "Dear Customer\n\nYour latest statement for the credit card ending 0273 is now available in online banking.\n\nStatement balance: AED 4,120.55\nMinimum payment: AED 206.03\nPayment due by: 1 January 2027\n\nThank you for banking with us.\n\nHSBC\n\nPlease don't reply to this email. The mailbox isn't monitored.",
+   "received_at": "2026-12-07T05:33:29Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_009",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "Finance statement and next instalment",
+   "text": "Dear Customer,\n\nHome Finance number: HF-204418\nRemaining balance: AED 612,440.00\nNext instalment: AED 4,310.00\nNext instalment date: 05/01/2027\n\nThank you for banking with Sharjah Islamic Bank.\n\nThank you for banking with SIB.\n\nsib.ae",
+   "received_at": "2026-12-13T12:36:35Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_010",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesnbd.com",
+   "subject": "Beneficiary added",
+   "text": "Dear Customer,\n\nLINA HOSKINS (account ending 8814) has been added to your list of beneficiaries on 13/12/2026 at 10:05.\n\nFor your security, transfers to this beneficiary are limited to AED 10,000 in the first 24 hours.\n\nThank you for banking with Emirates NBD.\n\nDownload ENBD X from the App Store or Google Play.",
+   "received_at": "2026-12-13T06:06:02Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_011",
+   "source": "mail_aed",
+   "sender": "nbfdirect@nbf.ae",
+   "subject": "Exchange rates of the week",
+   "text": "Dear Customer,\n\nIndicative rates for 26 Dec 2026\n\nUSD 3.6725 buy, 3.6765 sell\nEUR 4.2810 buy, 4.3650 sell\nGBP 4.8920 buy, 4.9880 sell\n\nRates change during the day.\n\nNBF\n\nThis email was sent from an unattended mailbox.",
+   "received_at": "2026-12-26T05:33:49Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_012",
+   "source": "mail_aed",
+   "sender": "noreply@dib.ae",
+   "subject": "Wala'a rewards about to expire",
+   "text": "Dear Customer,\n\n2,150 Wala'a points will expire on 31-12-2026. Convert them into a AED 50 grocery voucher in the app before they are gone.\n\nBest Regards,\nDubai Islamic Bank\n\nThis is a computer generated message and needs no signature.",
+   "received_at": "2026-12-26T05:05:37Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_013",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Your CBD bank statement",
+   "text": "Dear Nadia,\n\nThe November 2026 statement for your current account ending 3847 is ready.\n\nClosing balance on 30/11/2026: AED 9,227.63\n\nYou will find it in the CBD app under Documents.\n\nCommercial Bank of Dubai\n\nYou are receiving this email because you are a CBD customer. Call 600 575 556.",
+   "received_at": "2026-12-11T15:00:57Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_014",
+   "source": "mail_aed",
+   "sender": "noreply@dib.ae",
+   "subject": "DIB statement notification",
+   "text": "Dear Customer,\n\nThe e-statement for your Covered Card ending 6217 dated 02-12-2026 is attached. The total outstanding is AED 2,330.45 and the minimum payment of AED 116.52 is due by 27-12-2026.\n\nThank you for banking with DIB.\n\nDubai Islamic Bank PJSC | 04 609 2222",
+   "received_at": "2026-12-02T13:01:54Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_015",
+   "source": "mail_aed",
+   "sender": "noreply@adib.com",
+   "subject": "Salary Transfer Notification",
+   "text": "Dear Customer,\n\nYour salary has been transferred to your ADIB account.\n\nAmount: AED 12,400.00\nAccount: XXXXXX5304\nDate: 23/12/2026\nEmployer: BLUE FALCON FACILITIES LLC\n\nADIB\nPlease do not reply to this message.",
+   "received_at": "2026-12-23T14:00:32Z",
+   "expect": {
+    "amount_minor": 1240000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-23",
+    "last": "5304"
+   }
+  },
+  {
+   "id": "b37_mail_aed_016",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Your eStatement is ready",
+   "text": "Dear Client,\n\nYour credit card eStatement dated 02-Dec-2026 is ready.\n\nCard number: ending 7368\nNew balance: AED 5,633.08\nMinimum payment due: AED 281.65\nPayment due date: 27-Dec-2026\n\nYours sincerely,\nStandard Chartered Bank\n\nPlease do not reply to this email. Call 600 5222 88 for help.",
+   "received_at": "2026-12-02T06:59:13Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_017",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "Your week with Wio",
+   "text": "Hi Yasmin,\n\nYou spent AED 842.10 last week, AED 65 more than the week before.\n\nTop places\nCommon Grounds AED 136.00\nKibsons AED 311.40\nCareem AED 94.75\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-07T13:22:41Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_018",
+   "source": "mail_aed",
+   "sender": "alerts@nbf.ae",
+   "subject": "NBF Direct: transfer executed",
+   "text": "Dear Customer,\n\nThe following transaction was executed through NBF Direct.\n\nTransaction type: Within UAE transfer\nDebit account: xxxxxxxx7759\nBeneficiary: AL SAHEL MARINE WORKSHOP\nAmount: AED 2,300.00\nDate: 18 Dec 2026\nReference: NBFD182612007\n\nRegards,\nNational Bank of Fujairah PJSC\n8008NBF (623)",
+   "received_at": "2026-12-18T04:37:35Z",
+   "expect": {
+    "amount_minor": 230000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-18",
+    "last": "7759"
+   }
+  },
+  {
+   "id": "b37_mail_aed_019",
+   "source": "mail_aed",
+   "sender": "alerts@hsbc.ae",
+   "subject": "Recurring payment set up",
+   "text": "Dear Ms Okafor\n\nYou've set up a new recurring payment.\n\nTo: GRACE IFEOMA\nAmount: AED 750.00\nFirst payment: 5 January 2027\nRepeats: every month until further notice\nFrom: Current account ***-***6135\n\nThank you for banking with us.\n\nHSBC\n\nPlease don't reply to this email. The mailbox isn't monitored.",
+   "received_at": "2026-12-15T15:49:29Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_020",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "We value your opinion",
+   "text": "Dear Customer,\n\nYou recently visited our Al Warqa branch. Tell us how we did. The survey takes 2 minutes, and 10 participants will each win a gift voucher worth AED 500.\n\nThe survey is open until 05/01/2027.\n\nBest regards,\nEmirates Islamic\n\nCall centre 600 599 995\nEmirates Islamic Bank PJSC, licensed by the Central Bank of the UAE",
+   "received_at": "2026-12-28T08:16:38Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_021",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Your December digest",
+   "text": "Dear Customer,\n\nWhat happened on your accounts this month\n\n15/12 ADDC bill paid AED 734.18\n19/12 NOTION LABS INC AED 73.86\n08/12 Remittance received AED 5,000.00\n\nYou already received an alert for each of these. This digest is for your information only.\n\nThank you for banking with FAB.\n\nPlease do not reply to this email. For help call 600 52 5500.",
+   "received_at": "2026-12-29T12:34:13Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_022",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Your new credit card is on its way",
+   "text": "Dear Customer,\n\nYour renewed FAB credit card ending 6047 has been handed to our courier and will be delivered by 27/12/2026. Please keep your Emirates ID ready.\n\nYour current card ending 3398 works until you activate the new one.\n\nFirst Abu Dhabi Bank PJSC\nPO Box 6316, Abu Dhabi, UAE\nLicensed by the Central Bank of the UAE",
+   "received_at": "2026-12-22T14:13:28Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_023",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Failed login attempts",
+   "text": "Dear Customer,\n\nThere were 3 unsuccessful attempts to log in to your DIB alt mobile account on 17-12-2026. Your access has been locked for 30 minutes to protect you.\n\nBest Regards,\nDubai Islamic Bank\n\nThis is a computer generated message and needs no signature.",
+   "received_at": "2026-12-17T15:13:17Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_024",
+   "source": "mail_aed",
+   "sender": "hsbc@notifications.hsbc.ae",
+   "subject": "Your transfer is on hold",
+   "text": "Dear Ms Okafor\n\nWe've paused your transfer of AED 12,500.00 to VERIDIAN YACHTS LLC while we carry out a security check. The money is still in your account ***-***6135.\n\nWe'll call you within 1 working day.\n\nYours sincerely\n\nHSBC UAE\n\nHSBC Bank Middle East Limited, UAE Branch, is regulated by the Central Bank of the UAE.",
+   "received_at": "2026-12-22T14:42:35Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_025",
+   "source": "mail_aed",
+   "sender": "noreply@adib.com",
+   "subject": "Covered Card payment overdue",
+   "text": "Dear Customer,\n\nWe have not yet received the minimum payment of AED 138.25 on your ADIB Covered Card ending 1186, which was due on 25/12/2026. Your total outstanding balance is AED 2,765.10.\n\nPlease pay as soon as possible to keep your card active.\n\nADIB\nPlease do not reply to this message.",
+   "received_at": "2026-12-27T09:58:33Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_026",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "You're close to your savings goal",
+   "text": "Hi Priyanka,\n\nYour goal \"Kerala trip\" is 82% complete.\n\nSaved so far: AED 4,920.00\nGoal: AED 6,000.00\n\nAdd AED 270.00 a week and you will be there by 17 January 2027.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-20T12:30:59Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_027",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Your card limit was changed",
+   "text": "Dear Customer,\n\nAs requested, the daily online purchase limit on your debit card ending 2288 was changed from AED 5,000 to AED 15,000 on 16-Dec-2026 at 09:47.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-16T05:48:39Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_028",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "FAB One Time Passcode",
+   "text": "Dear Customer,\n\nYour one time passcode is 208654 to add beneficiary ending 3310 on FAB Mobile. Do not share it with anyone.\n\nTime: 02/12/2026 15:21\n\nFirst Abu Dhabi Bank PJSC\nPO Box 6316, Abu Dhabi, UAE\nLicensed by the Central Bank of the UAE",
+   "received_at": "2026-12-02T12:58:45Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_029",
+   "source": "mail_aed",
+   "sender": "info@sib.ae",
+   "subject": "Sharjah Islamic Bank - Card Transaction",
+   "text": "Dear Customer,\n\nTrx. of AED 143.25 on your SIB Smiles Titanium Card ending 2864 at SHARJAH CO-OP SOCIETY HALWAN dated 06/12/2026 12:09. Available limit AED 6,356.75.\n\nSharjah Islamic Bank\nFor enquiries call 600 599 999",
+   "received_at": "2026-12-06T08:10:37Z",
+   "expect": {
+    "amount_minor": 14325,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-06",
+    "last": "2864"
+   }
+  },
+  {
+   "id": "b37_mail_aed_030",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "Don't forget your Paris space",
+   "text": "Hi Yasmin,\n\nYou've put AED 3,150.00 of AED 8,000.00 into your Paris space. If you still want to leave in May, try setting aside AED 970.00 a month.\n\nNeed help? Chat with us in the app.\n\nWio Bank PJSC",
+   "received_at": "2026-12-25T14:41:25Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_031",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "DIB Covered Card Notification",
+   "text": "Dear Customer,\n\nYour DIB Covered Card ending 6217 has been used for a transaction of AED 330.45 at UNION COOP AL BARSHA on 01-12-2026 at 17:20. Remaining limit AED 7,669.55.\n\nThank you for banking with DIB.\n\nDubai Islamic Bank PJSC | 04 609 2222",
+   "received_at": "2026-12-01T13:21:40Z",
+   "expect": {
+    "amount_minor": 33045,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-01",
+    "last": "6217"
+   }
+  },
+  {
+   "id": "b37_mail_aed_032",
+   "source": "mail_aed",
+   "sender": "alerts@hsbc.ae",
+   "subject": "Your HSBC security code",
+   "text": "Dear Customer\n\nYour security code is 441 826. Enter it to log on to online banking.\n\nWe'll never call, text or email you to ask for this code.\n\nYours sincerely\n\nHSBC UAE\n\nHSBC Bank Middle East Limited, UAE Branch, is regulated by the Central Bank of the UAE.",
+   "received_at": "2026-12-03T14:00:58Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_033",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesislamic.ae",
+   "subject": "Your card payment has been received",
+   "text": "Dear Customer,\n\nThank you. We have received your payment of AED 1,200.00 towards Emirates Islamic Credit Card ending with 5583 on 10/12/2026. Please allow up to one working day for your available limit to be updated.\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-10T13:19:52Z",
+   "expect": {
+    "amount_minor": 120000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-10",
+    "last": "5583"
+   }
+  },
+  {
+   "id": "b37_mail_aed_034",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Time to renew your Emirates ID",
+   "text": "Hey Arjun,\n\nThe Emirates ID we have for you runs out on 8 January 2027. Scan your new one in the app so that we don't have to limit your account.\n\nCheers,\nTeam Liv\n\nLiv is brought to you by Emirates NBD.",
+   "received_at": "2026-12-23T09:16:26Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_035",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "ADCB Credit Card transaction",
+   "text": "Dear Customer,\n\nYour Cr.Card XXX8806 was used for AED412.30 on 02/12/2026 13:27:55 at LULU HYPERMARKET AL WAHDA,ABU DHABI-AE. Available Credit Limit is AED18,762.11.\n\nIf you did not perform this transaction, please call us immediately.\n\nYours sincerely,\nAbu Dhabi Commercial Bank PJSC\n\nThis is a system generated message. Contact Centre 600 50 2030",
+   "received_at": "2026-12-02T09:28:01Z",
+   "expect": {
+    "amount_minor": 41230,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-02",
+    "last": "8806"
+   }
+  },
+  {
+   "id": "b37_mail_aed_036",
+   "source": "mail_aed",
+   "sender": "alerts@citi.com",
+   "subject": "Weekend read: small ways to save in 2027",
+   "text": "Dear Customer,\n\nIn this issue\n\nA reader writes: \"I paid AED 1,150.00 for gym classes in January and went twice.\"\nHow one couple cut AED 600 from their monthly bills\nFive questions to ask before you book a holiday\n\nThank you,\nCitibank N.A., UAE\n\nPlease do not reply. Call CitiPhone on 04 311 4000.",
+   "received_at": "2026-12-28T14:53:42Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_037",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Liv Personal Loan, zero paperwork",
+   "text": "Hey Arjun,\n\nYou could borrow up to AED 45,000 right now. Pay it back over 36 months at AED 1,366 a month. The offer is only for you and ends on 10 January 2027.\n\nLater,\nLiv\n\nUnsubscribe | Help | liv.me",
+   "received_at": "2026-12-27T06:17:43Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_038",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "Rate update on Saving Spaces",
+   "text": "Hi Yasmin,\n\nFrom 1 January 2027 the interest rate on AED Saving Spaces will be 3.25% a year. It is 3.50% today. On AED 10,000 that is about AED 27 a month.\n\nNeed help? Chat with us in the app.\n\nWio Bank PJSC",
+   "received_at": "2026-12-12T10:49:32Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_039",
+   "source": "mail_aed",
+   "sender": "citialerts.uae@citi.com",
+   "subject": "Citi Alerts: Debit from your account",
+   "text": "Dear Customer,\n\nYour Citibank account ending with 2947 was debited with AED 820.00 on 22/12/2026.\n\nDescription: FUNDS TRANSFER TO JOANNA PEREIRA\n\nThank you,\nCitibank N.A., UAE\n\nPlease do not reply. Call CitiPhone on 04 311 4000.",
+   "received_at": "2026-12-22T13:56:19Z",
+   "expect": {
+    "amount_minor": 82000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-22",
+    "last": "2947"
+   }
+  },
+  {
+   "id": "b37_mail_aed_040",
+   "source": "mail_aed",
+   "sender": "alerts@nbf.ae",
+   "subject": "Year-end offer: 0% on electronics",
+   "text": "Dear Customer,\n\nBuy electronics worth AED 1,000 or more at partner stores with your NBF Credit Card and pay in 12 easy instalments at 0% interest. Valid until 31 Dec 2026.\n\nRegards,\nNational Bank of Fujairah PJSC\n8008NBF (623)",
+   "received_at": "2026-12-01T05:19:48Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_041",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Password changed",
+   "text": "Dear Customer,\n\nThe password of your Ajman Bank online banking was changed on 04-12-2026 at 16:28. If you did not make this change, please contact us immediately.\n\nAjman Bank\n\nThis is an automated email.",
+   "received_at": "2026-12-04T12:29:52Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_042",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Payment Advice",
+   "text": "Dear Client,\n\nWe have debited your account and paid the beneficiary below as instructed by you via Online Banking.\n\nDebit Account: xxxxxxx4906\nBeneficiary Name: WESTBROOK NURSERY FZE\nPayment Amount: AED 1,875.00\nPayment Date: 12-Dec-2026\nBank Reference: AEL2612120914\nYour Reference: TERM 2 DEPOSIT\n\nYours sincerely,\nStandard Chartered Bank\n\nPlease do not reply to this email. Call 600 5222 88 for help.",
+   "received_at": "2026-12-12T11:02:20Z",
+   "expect": {
+    "amount_minor": 187500,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-12",
+    "last": "4906"
+   }
+  },
+  {
+   "id": "b37_mail_aed_043",
+   "source": "mail_aed",
+   "sender": "customerservice@dubaifirst.com",
+   "subject": "Dubai First Credit Card: Transaction Alert",
+   "text": "Dear Cardmember,\n\nAED 389.00 has been charged on your Dubai First Credit Card ending 3450 at NAMSHI.COM on 08/12/2026. Your available limit is AED 8,410.00.\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-08T04:50:57Z",
+   "expect": {
+    "amount_minor": 38900,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-08",
+    "last": "3450"
+   }
+  },
+  {
+   "id": "b37_mail_aed_044",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "You asked for a callback",
+   "text": "Dear Customer,\n\nThank you for your interest in a AED 25,000 personal finance. One of our advisers will call you on 31/12/2026 between 10:00 and 12:00.\n\nThank you,\nAl Hilal\n\nA member of the ADCB Group",
+   "received_at": "2026-12-30T09:18:47Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_045",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Scheduled payment for tomorrow",
+   "text": "Dear Customer,\n\nA payment is scheduled on your account.\n\nBiller: ADDC\nAmount: AED 734.18\nDate: 15/12/2026\nAccount: XXXX7120\n\nPlease make sure there is enough balance in your account.\n\nFirst Abu Dhabi Bank PJSC\nPO Box 6316, Abu Dhabi, UAE\nLicensed by the Central Bank of the UAE",
+   "received_at": "2026-12-14T13:45:09Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_046",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "Smiles points transferred",
+   "text": "Dear Customer,\n\n3,600 Smiles points earned with your SIB card in November have been added to your Smiles account. You can use them for bills, groceries and dining vouchers from AED 25.\n\nSharjah Islamic Bank\nFor enquiries call 600 599 999",
+   "received_at": "2026-12-23T06:05:29Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_047",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Account Credit Notification",
+   "text": "Dear Customer,\n\nYour account ending with 3362 is credited with AED 5,600.00 on 22-12-2026 being SALARY DEC 2026.\nCurrent balance is AED 5,934.15.\n\nThank you for banking with us.\nAjman Bank PJSC\n800 22",
+   "received_at": "2026-12-22T09:02:42Z",
+   "expect": {
+    "amount_minor": 560000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-22",
+    "last": "3362"
+   }
+  },
+  {
+   "id": "b37_mail_aed_048",
+   "source": "mail_aed",
+   "sender": "noreply@alhilalbank.ae",
+   "subject": "Welcome gift: AED 50",
+   "text": "Dear Customer,\n\nInvite a friend to Al Hilal and you both get AED 50 when they make their first card purchase of AED 100 or more. You can invite up to 10 friends.\n\nThank you,\nAl Hilal\n\nA member of the ADCB Group",
+   "received_at": "2026-12-03T12:34:01Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_049",
+   "source": "mail_aed",
+   "sender": "alerts@citi.com",
+   "subject": "Citi Alerts: International transaction",
+   "text": "Dear Customer,\n\nA transaction of USD 129.00 was made on your Citibank Credit Card ending with 5816 at UNITED AIRLINES HOUSTON US on 13/12/2026.\n\nThank you,\nCitibank N.A., UAE\n\nPlease do not reply. Call CitiPhone on 04 311 4000.",
+   "received_at": "2026-12-13T07:42:01Z",
+   "expect": {
+    "amount_minor": 12900,
+    "currency": "USD",
+    "direction": "debit",
+    "date": "2026-12-13",
+    "last": "5816"
+   }
+  },
+  {
+   "id": "b37_mail_aed_050",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesnbd.com",
+   "subject": "Transfer could not be completed",
+   "text": "Dear Tariq Mansoor,\n\nWe could not process your transfer of AED 2,100.00 to MIRA CASTELLAN on 20/12/2026 because the beneficiary IBAN is not valid. No amount has been debited from your account ending 6602.\n\nPlease check the IBAN and try again.\n\nRegards,\nEmirates NBD\n\nThis is an automatically generated email. Please do not reply.\nFor assistance call 600 54 0000.\nEmirates NBD Bank PJSC is licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-20T13:27:43Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_051",
+   "source": "mail_aed",
+   "sender": "alerts@hsbc.ae",
+   "subject": "We need some information from you",
+   "text": "Dear Ms Okafor\n\nTo keep your account safe we need to check that the details we hold about you are up to date. Please log on and confirm your occupation, employer and source of income by 15 January 2027.\n\nThank you for banking with us.\n\nHSBC\n\nPlease don't reply to this email. The mailbox isn't monitored.",
+   "received_at": "2026-12-12T13:10:49Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_052",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "New sign-in to ADCB Personal Internet Banking",
+   "text": "Dear Customer,\n\nYour ADCB Internet Banking was accessed on 01/12/2026 at 07:58 from Chrome on Windows, Abu Dhabi.\n\nIf this was you, no action is needed.\n\nYours sincerely,\nAbu Dhabi Commercial Bank PJSC\n\nThis is a system generated message. Contact Centre 600 50 2030",
+   "received_at": "2026-12-01T03:59:40Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_053",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Card payment due reminder",
+   "text": "Dear Customer,\n\nThe payment for your Ajman Bank Card ending 5037 is due on 20-12-2026. Minimum amount AED 100.00. Outstanding amount AED 1,218.60.\n\nAjman Bank\n\nThis is an automated email.",
+   "received_at": "2026-12-12T12:48:41Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_054",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Your transfer is on its way",
+   "text": "Hi Priyanka,\n\nYou sent AED 2,850.00 to Omar Belhaj.\n\nFrom: Mashreq NEO account ending 3071\nTo: Omar Belhaj, Commercial Bank of Dubai, account ending 6648\nWhen: 11 December 2026, 10:02 AM\nPurpose: Rent share\nReference: NEO2612110088213\n\nWarm regards,\nMashreq\n\nThis is an auto-generated email. Questions? Call +971 4 424 4444.",
+   "received_at": "2026-12-11T06:03:30Z",
+   "expect": {
+    "amount_minor": 285000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-11",
+    "last": "3071"
+   }
+  },
+  {
+   "id": "b37_mail_aed_055",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "Your funds transfer is awaiting approval",
+   "text": "Dear Mr. Haddad,\n\nTransfer request 1053OTT2634200455 for AED 7,000.00 to ELENA KOVACS has been received and is awaiting your approval in the ADCB app.\n\nThe request will expire at 18:00 on 09/12/2026 if it is not approved.\n\nYours sincerely,\nAbu Dhabi Commercial Bank PJSC\n\nThis is a system generated message. Contact Centre 600 50 2030",
+   "received_at": "2026-12-08T14:01:27Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_056",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesnbd.com",
+   "subject": "Your credit limit has been increased",
+   "text": "Dear Customer,\n\nCongratulations! The credit limit on your card ending 4471 has been increased from AED 25,000 to AED 32,000 with effect from 27/12/2026.\n\nRegards,\nEmirates NBD\n\nThis is an automatically generated email. Please do not reply.\nFor assistance call 600 54 0000.\nEmirates NBD Bank PJSC is licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-27T06:57:39Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_057",
+   "source": "mail_aed",
+   "sender": "alerts@mashreq.com",
+   "subject": "Aani payment request from Omar Belhaj",
+   "text": "Hi Priyanka,\n\nOmar Belhaj is requesting AED 180.00 from you.\n\nNote: Dinner on Thursday\nExpires: 06 December 2026\n\nOpen the Mashreq app to pay or decline this request.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-04T14:38:28Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_058",
+   "source": "mail_aed",
+   "sender": "noreply@adib.com",
+   "subject": "Update your mobile number",
+   "text": "Dear Customer,\n\nWe have received a request to change the mobile number registered with your account to 05XXXXXX61. If you did not ask for this change, please call us at once.\n\nThank you for choosing ADIB.\n\nAbu Dhabi Islamic Bank PJSC\nCall 600 54 3216",
+   "received_at": "2026-12-19T07:26:04Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_059",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Easy Cash: AED 20,000 in minutes",
+   "text": "Dear Customer,\n\nTurn part of your unused credit card limit into cash. You are eligible for up to AED 20,000 on your card ending 9154 at a flat rate of 0.75% per month over 24 months.\n\nEstimated instalment: AED 983.33 a month\n\nWarm regards,\nMashreq\n\nThis is an auto-generated email. Questions? Call +971 4 424 4444.",
+   "received_at": "2026-12-23T09:32:43Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_060",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesnbd.com",
+   "subject": "Salary credited to your account",
+   "text": "Dear Customer,\n\nWe are pleased to inform you that your salary of AED 18,250.00 has been credited to your account 101XXXXXXX6602 on 24-12-2026. Your available balance is AED 23,907.18.\n\nThank you for banking with Emirates NBD.\n\nDownload ENBD X from the App Store or Google Play.",
+   "received_at": "2026-12-24T13:01:43Z",
+   "expect": {
+    "amount_minor": 1825000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-24",
+    "last": "6602"
+   }
+  },
+  {
+   "id": "b37_mail_aed_061",
+   "source": "mail_aed",
+   "sender": "customerservice@dubaifirst.com",
+   "subject": "Payment confirmation",
+   "text": "Dear Cardmember,\n\nYour payment of AED 950.00 has been credited to your Dubai First Credit Card ending 3450 on 16/12/2026. Thank you for your prompt payment.\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-16T11:10:08Z",
+   "expect": {
+    "amount_minor": 95000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-16",
+    "last": "3450"
+   }
+  },
+  {
+   "id": "b37_mail_aed_062",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "SEWA bill payment",
+   "text": "Dear Customer,\n\nPayment of AED 600.00 to SEWA has been completed successfully from your account number XXXXXXXXX9071.\n\nDate: 19/12/2026\nReceipt no.: SIB55102983\n\nSharjah Islamic Bank\nFor enquiries call 600 599 999",
+   "received_at": "2026-12-19T07:53:20Z",
+   "expect": {
+    "amount_minor": 60000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-19",
+    "last": "9071"
+   }
+  },
+  {
+   "id": "b37_mail_aed_063",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "Get AED 1,000 when you move your salary",
+   "text": "Dear Customer,\n\nTransfer a monthly salary of AED 10,000 or more to your Mashreq NEO account and receive a welcome bonus of AED 1,000. The bonus is paid after your second salary credit.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-08T10:14:08Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_064",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "ATM cash withdrawal",
+   "text": "Dear Customer,\n\nCash withdrawal of AED 2,000.00 was made from your account XXXXXXXXX2039 at EI ATM AL WARQA CITY MALL on 14-Dec-2026 21:06.\nAvailable balance: AED 6,418.92\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-14T17:07:28Z",
+   "expect": {
+    "amount_minor": 200000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-14",
+    "last": "2039"
+   }
+  },
+  {
+   "id": "b37_mail_aed_065",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Protect yourself from investment scams",
+   "text": "Dear Client,\n\nDid someone promise to turn AED 1,000 into AED 10,000 in a week? It is a scam. Standard Chartered never asks you to move money to a safe account or to install remote access software.\n\nStandard Chartered Bank, UAE\nHere for good",
+   "received_at": "2026-12-20T14:51:46Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_066",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "Transfer sent",
+   "text": "Hi Yasmin,\n\nYour transfer of AED 1,450.00 to Dimitri Volkov was sent.\n\nFrom\nCurrent account ••6380\nTo\nDimitri Volkov, Emirates NBD ••9917\nDate\n14 Dec 2026\nReference\nWIO-8F31C2\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-14T06:22:10Z",
+   "expect": {
+    "amount_minor": 145000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-14",
+    "last": "6380"
+   }
+  },
+  {
+   "id": "b37_mail_aed_067",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "Your financing instalment calendar",
+   "text": "Dear Customer,\n\nUpcoming instalments on your goods financing\n\n10/01/2027 AED 416.00\n10/02/2027 AED 416.00\n10/03/2027 AED 416.00\n\nPay on time and get a discount on your last instalment.\n\nAl Hilal Bank\n600 52 2229",
+   "received_at": "2026-12-11T08:12:06Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_068",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "0% balance transfer for 6 months",
+   "text": "Dear Customer,\n\nMove outstanding balances from your other bank cards to your FAB credit card and pay 0% interest for 6 months.\n\nTransfer from AED 2,000 up to AED 40,000\nOne-time processing fee of 2.99%\n\nFor example, a transfer of AED 10,000 would cost AED 1,716.50 per month.\n\nFirst Abu Dhabi Bank PJSC\nPO Box 6316, Abu Dhabi, UAE\nLicensed by the Central Bank of the UAE",
+   "received_at": "2026-12-07T10:20:46Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_069",
+   "source": "mail_aed",
+   "sender": "customerservice@dubaifirst.com",
+   "subject": "Overseas transaction on your card",
+   "text": "Dear Cardmember,\n\nYour Dubai First Credit Card ending 3450 was used overseas for GBP 42.50 at WHSMITH HEATHROW T3 on 20/12/2026.\n\nThe amount will be converted to AED when the transaction is billed to your account.\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-20T07:59:37Z",
+   "expect": {
+    "amount_minor": 4250,
+    "currency": "GBP",
+    "direction": "debit",
+    "date": "2026-12-20",
+    "last": "3450"
+   }
+  },
+  {
+   "id": "b37_mail_aed_070",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Fund transfer",
+   "text": "Dear Customer,\n\nFund transfer of AED 800.00 to MOHSIN RAFIQ has been done successfully from account ending with 3362 on 13-12-2026. Ref no. AJB4410297735.\n\nAjman Bank\n\nThis is an automated email.",
+   "received_at": "2026-12-13T05:22:51Z",
+   "expect": {
+    "amount_minor": 80000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-13",
+    "last": "3362"
+   }
+  },
+  {
+   "id": "b37_mail_aed_071",
+   "source": "mail_aed",
+   "sender": "noreply@alhilalbank.ae",
+   "subject": "Cash withdrawal",
+   "text": "Dear Customer,\n\nYou withdrew AED 700.00 from your account ending 6928 at ADCB ATM ABU DHABI MALL.\n\n15/12/2026 18:40\nBalance: AED 1,955.05\n\nAl Hilal Bank\n600 52 2229",
+   "received_at": "2026-12-15T14:41:19Z",
+   "expect": {
+    "amount_minor": 70000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-15",
+    "last": "6928"
+   }
+  },
+  {
+   "id": "b37_mail_aed_072",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "FAB: Credit card purchase",
+   "text": "Dear Customer,\n\nCredit Card Purchase\nCard No XXXX3398\nAED 156.20\nCARREFOUR AL JIMI MALL AL AIN ARE\n04/12/26 19:35\nAvailable Balance AED 9,844.05\n\nFirst Abu Dhabi Bank PJSC\nPO Box 6316, Abu Dhabi, UAE\nLicensed by the Central Bank of the UAE",
+   "received_at": "2026-12-04T15:36:39Z",
+   "expect": {
+    "amount_minor": 15620,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-04",
+    "last": "3398"
+   }
+  },
+  {
+   "id": "b37_mail_aed_073",
+   "source": "mail_aed",
+   "sender": "alerts@hsbc.ae",
+   "subject": "Your payment has been sent",
+   "text": "Dear Ms Okafor\n\nWe've sent your payment.\n\nAmount: AED 9,000.00\nFrom: Current account ***-***6135\nTo: GRACE IFEOMA\nDate: 10 Dec 2026\nPayment reference: DXB10126HX44\n\nIf you don't recognise this payment, contact us immediately.\n\nYours sincerely\n\nHSBC UAE\n\nHSBC Bank Middle East Limited, UAE Branch, is regulated by the Central Bank of the UAE.",
+   "received_at": "2026-12-10T05:15:24Z",
+   "expect": {
+    "amount_minor": 900000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-10",
+    "last": "6135"
+   }
+  },
+  {
+   "id": "b37_mail_aed_074",
+   "source": "mail_aed",
+   "sender": "notifications@mashreq.com",
+   "subject": "November and December: your money at a glance",
+   "text": "Hi Priyanka,\n\nMoney in this month: AED 14,500.00\nMoney out this month: AED 11,236.40\n\nYour three largest payments were rent AED 2,850.00, card payment AED 4,300.00 and school fees AED 1,600.00.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-29T11:52:32Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_075",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesislamic.ae",
+   "subject": "Pre-approved Personal Finance up to AED 150,000",
+   "text": "Dear Customer,\n\nYou are pre-approved for Emirates Islamic Personal Finance of up to AED 150,000 at a profit rate starting from 5.49% p.a. on reducing balance.\n\nFinance tenor up to 48 months\nFirst instalment after 120 days\nNo salary transfer needed for existing customers\n\nSharia compliant. Subject to approval.\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-03T14:38:09Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_076",
+   "source": "mail_aed",
+   "sender": "alerts@dubaifirst.com",
+   "subject": "Card transaction not authorised",
+   "text": "Dear Cardmember,\n\nA transaction of AED 2,150.00 at EMAX DEIRA on 12/12/2026 was not authorised on your card ending 3450 as it would exceed your credit limit.\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-12T13:27:31Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_077",
+   "source": "mail_aed",
+   "sender": "noreply@dib.ae",
+   "subject": "Your cheque book is ready",
+   "text": "Dear Customer,\n\nYour cheque book of 25 leaves (cheque numbers 000201 to 000225) for account ending 0948 is ready for collection at DIB DEIRA BRANCH. Please collect it within 30 days.\n\nBest Regards,\nDubai Islamic Bank\n\nThis is a computer generated message and needs no signature.",
+   "received_at": "2026-12-13T14:58:11Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_078",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Late payment fee: please read",
+   "text": "Dear Customer,\n\nIf we do not receive at least the minimum payment by 31-Dec-26, a late payment fee of AED 241.50 will be added to your next statement for card ending 7742.\n\nSincerely,\nRAKBANK\n\nThe National Bank of Ras Al Khaimah (P.S.C.)\nContact Centre 04 213 0000",
+   "received_at": "2026-12-14T14:39:24Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_079",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "Your Goal Account needs you",
+   "text": "Hey Arjun,\n\nYou planned to put AED 200.00 a week into \"New MacBook\" but nothing went in last week. You have AED 2,600.00 and need AED 5,499.00.\n\nCheers,\nTeam Liv\n\nLiv is brought to you by Emirates NBD.",
+   "received_at": "2026-12-14T08:01:19Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_080",
+   "source": "mail_aed",
+   "sender": "hsbc@notifications.hsbc.ae",
+   "subject": "We've received your credit card payment",
+   "text": "Dear Customer\n\nThank you for your payment of AED 4,120.55 to your HSBC credit card ending 0273. We received it on 16 Dec 2026.\n\nYours sincerely\n\nHSBC UAE\n\nHSBC Bank Middle East Limited, UAE Branch, is regulated by the Central Bank of the UAE.",
+   "received_at": "2026-12-16T15:26:00Z",
+   "expect": {
+    "amount_minor": 412055,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-16",
+    "last": "0273"
+   }
+  },
+  {
+   "id": "b37_mail_aed_081",
+   "source": "mail_aed",
+   "sender": "noreply@ajmanbank.ae",
+   "subject": "Pending transfer needs second approval",
+   "text": "Dear Customer,\n\nFund transfer of AED 15,000.00 to GOLDEN DUNES CONTRACTING initiated on 08-12-2026 is pending approval by the joint account holder. Your account will be debited after approval.\n\nThank you for banking with us.\nAjman Bank PJSC\n800 22",
+   "received_at": "2026-12-08T15:52:47Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_082",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "You added a new payee",
+   "text": "Dear Nadia,\n\nBRIGHT MINDS TUTORING (Emirates Islamic, account ending 0076) was added as a payee on 02/12/2026.\n\nIf you did not do this, call us immediately.\n\nThank you,\nCBD\n\ncbd.ae",
+   "received_at": "2026-12-02T10:18:55Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_083",
+   "source": "mail_aed",
+   "sender": "noreply@ajmanbank.ae",
+   "subject": "New debit card dispatched",
+   "text": "Dear Customer,\n\nYour new Ajman Bank debit card ending 7704 was dispatched with Aramex on 27-12-2026. Shipment number 44810926375. Activate it at any Ajman Bank ATM.\n\nAjman Bank\n\nThis is an automated email.",
+   "received_at": "2026-12-27T06:32:03Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_084",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Investment deposit: 4.10% expected profit",
+   "text": "Dear Customer,\n\nOpen a Wakala deposit from AED 25,000 for 12 months and earn an expected profit of 4.10% p.a. On AED 25,000 this is AED 1,025 at maturity.\n\nThank you for banking with us.\nAjman Bank PJSC\n800 22",
+   "received_at": "2026-12-17T06:04:41Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_085",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "Payment unsuccessful",
+   "text": "Dear Customer,\n\nYour bill payment of AED 210.00 to ETISALAT was unsuccessful on 07/12/2026 because the account number was not recognised. You have not been charged.\n\nAl Hilal Bank\n600 52 2229",
+   "received_at": "2026-12-07T15:00:02Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_086",
+   "source": "mail_aed",
+   "sender": "noreply@rakbank.ae",
+   "subject": "RAKBANK Credit Card Alert",
+   "text": "Dear Customer,\n\nYour RAKBANK Credit Card ending with 7742 has been charged AED 199.00 at DU ONLINE PAYMENT on 08-Dec-26. Your available credit limit is AED 26,115.80.\n\nNot you? Call us right away.\n\nSimply Better,\nRAKBANK",
+   "received_at": "2026-12-08T15:39:43Z",
+   "expect": {
+    "amount_minor": 19900,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-08",
+    "last": "7742"
+   }
+  },
+  {
+   "id": "b37_mail_aed_087",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Your 2026 year in review",
+   "text": "Dear Customer,\n\nWhat a year!\n\nYou used your card ending 8806 in 6 countries\nYour biggest purchase was AED 7,349.00 at EMIRATES AIRLINE in March\nYou earned 58,210 TouchPoints\n\nThank you for choosing ADCB.\n\nPrivacy | Terms | adcb.com",
+   "received_at": "2026-12-30T08:22:43Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_088",
+   "source": "mail_aed",
+   "sender": "citialerts.uae@citi.com",
+   "subject": "Citi Alerts: Payment received",
+   "text": "Dear Customer,\n\nWe have received a payment of AED 5,400.00 on your Citibank Credit Card ending with 5816. It was posted on 19/12/2026.\n\nCitibank UAE\n\nThis alert was sent because of your Citi Alerts settings.",
+   "received_at": "2026-12-19T15:14:36Z",
+   "expect": {
+    "amount_minor": 540000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-19",
+    "last": "5816"
+   }
+  },
+  {
+   "id": "b37_mail_aed_089",
+   "source": "mail_aed",
+   "sender": "alerts@mashreq.com",
+   "subject": "New beneficiary activated",
+   "text": "Hi Priyanka,\n\nOmar Belhaj, Commercial Bank of Dubai, account ending 6648 is now active in your beneficiary list. You can send up to AED 50,000 a day.\n\nWarm regards,\nMashreq\n\nThis is an auto-generated email. Questions? Call +971 4 424 4444.",
+   "received_at": "2026-12-11T14:38:09Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_090",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Your weekly spending summary",
+   "text": "Dear Customer,\n\nHere is how you spent between 3 and 9 December 2026 on card XXXX3398.\n\nGroceries AED 612.45\nTransport AED 188.00\nDining AED 274.30\nTotal AED 1,074.75\n\nThat is 12% less than the week before.\n\nFirst Abu Dhabi Bank PJSC\nPO Box 6316, Abu Dhabi, UAE\nLicensed by the Central Bank of the UAE",
+   "received_at": "2026-12-10T06:40:39Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_091",
+   "source": "mail_aed",
+   "sender": "alerts@adib.com",
+   "subject": "Amount blocked on your card",
+   "text": "Dear Customer,\n\nROTANA HOTEL RECEPTION has placed a temporary hold of AED 1,000.00 on your ADIB Covered Card ending 1186 on 06/12/2026. This is not a charge. The hold will be released by the merchant or drop automatically within 15 days.\n\nADIB\nPlease do not reply to this message.",
+   "received_at": "2026-12-06T12:42:17Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_092",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "Verify your email address",
+   "text": "Dear Customer,\n\nPlease confirm this email address to receive your statements and alerts. Your confirmation code is 82930. It expires in 24 hours.\n\nThank you,\nAl Hilal\n\nA member of the ADCB Group",
+   "received_at": "2026-12-16T11:25:48Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_093",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "Salik top-up done",
+   "text": "Hey Arjun,\n\nYour Salik account has been topped up with AED 125.00 from your Liv account ending 8213. You're good to go.\n\nLater,\nLiv\n\nUnsubscribe | Help | liv.me",
+   "received_at": "2026-12-20T08:13:17Z",
+   "expect": {
+    "amount_minor": 12500,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-20",
+    "last": "8213"
+   }
+  },
+  {
+   "id": "b37_mail_aed_094",
+   "source": "mail_aed",
+   "sender": "noreply@dib.ae",
+   "subject": "Cash deposit received",
+   "text": "Dear Customer,\n\nAED 1,500.00 has been deposited in cash to your account no. ending 0948 through CDM at DIB DEIRA BRANCH on 12-12-2026. Balance: AED 4,861.30.\n\nBest Regards,\nDubai Islamic Bank\n\nThis is a computer generated message and needs no signature.",
+   "received_at": "2026-12-12T06:48:38Z",
+   "expect": {
+    "amount_minor": 150000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-12",
+    "last": "0948"
+   }
+  },
+  {
+   "id": "b37_mail_aed_095",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Your code is 660127",
+   "text": "Hey Arjun,\n\nUse 660127 to pay AED 47.90 at TALABAT.COM. It only works for the next 5 minutes, and only you should ever see it.\n\nLater,\nLiv\n\nUnsubscribe | Help | liv.me",
+   "received_at": "2026-12-11T12:01:47Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_096",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Win AED 50,000 with CBD Super Saver",
+   "text": "Dear Customer,\n\nEvery AED 1,000 you keep in your Super Saver account until 31 January gives you one entry in the draw for AED 50,000. Winners are announced on 10 February 2027.\n\nCommercial Bank of Dubai\n\nYou are receiving this email because you are a CBD customer. Call 600 575 556.",
+   "received_at": "2026-12-15T14:26:00Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_097",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Declined: ADCB Debit Card",
+   "text": "Dear Customer,\n\nYour attempt to withdraw AED 5,000.00 with Debit Card XXX1190 at ADCB ATM MARINA MALL on 18/12/2026 was not successful as it exceeds your daily ATM limit. No money was deducted.\n\nThank you for choosing ADCB.\n\nPrivacy | Terms | adcb.com",
+   "received_at": "2026-12-18T13:00:58Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_098",
+   "source": "mail_aed",
+   "sender": "alerts.uae@sc.com",
+   "subject": "360 Rewards summary",
+   "text": "Dear Client,\n\n360 Rewards points on 26-Dec-2026\n\nPoints brought forward 28,114\nPoints earned 2,095\nPoints redeemed 5,000\nPoints available 25,209\n\nStandard Chartered Bank, UAE\nHere for good",
+   "received_at": "2026-12-26T07:10:59Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_099",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Payment received - thank you",
+   "text": "Dear Customer,\n\nWe acknowledge receipt of your payment of AED 2,500.00 on 13-Dec-26 for your RAKBANK Credit Card ending with 7742.\n\nSincerely,\nRAKBANK\n\nThe National Bank of Ras Al Khaimah (P.S.C.)\nContact Centre 04 213 0000",
+   "received_at": "2026-12-13T12:58:46Z",
+   "expect": {
+    "amount_minor": 250000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-13",
+    "last": "7742"
+   }
+  },
+  {
+   "id": "b37_mail_aed_100",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "EasyPlan on your recent purchase",
+   "text": "Dear Client,\n\nYour purchase of AED 2,799.00 at IKEA FESTIVAL CITY qualifies for EasyPlan.\n\n6 months: AED 476.76 a month\n12 months: AED 244.50 a month\n\nConvert it in SC Mobile before your next statement date.\n\nYours sincerely,\nStandard Chartered Bank\n\nPlease do not reply to this email. Call 600 5222 88 for help.",
+   "received_at": "2026-12-10T11:44:57Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_101",
+   "source": "mail_aed",
+   "sender": "alerts@nbf.ae",
+   "subject": "NBF statement of account",
+   "text": "Dear Customer,\n\nAttached is the statement of your account xxxxxxxx7759 for November 2026.\n\nNumber of debits: 17\nNumber of credits: 3\nBalance as of 30 Nov 2026: AED 11,680.24\n\nNBF\n\nThis email was sent from an unattended mailbox.",
+   "received_at": "2026-12-09T08:39:50Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_102",
+   "source": "mail_aed",
+   "sender": "alerts@adib.com",
+   "subject": "ADIB card used",
+   "text": "Dear Customer,\n\nYour ADIB Covered Card ending 1186 was used for AED 58.50 at BASKIN ROBBINS KHALIDIYAH on 07/12/2026 21:15.\nAvailable limit: AED 11,041.00\n\nThank you for choosing ADIB.\n\nAbu Dhabi Islamic Bank PJSC\nCall 600 54 3216",
+   "received_at": "2026-12-07T17:16:30Z",
+   "expect": {
+    "amount_minor": 5850,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-07",
+    "last": "1186"
+   }
+  },
+  {
+   "id": "b37_mail_aed_103",
+   "source": "mail_aed",
+   "sender": "customerservice@dubaifirst.com",
+   "subject": "Your Dubai First statement",
+   "text": "Dear Cardmember,\n\nYour statement for the card ending 3450 dated 02/12/2026 is now available.\n\nCurrent balance: AED 1,902.37\nMinimum due: AED 100.00\nDue date: 27/12/2026\nCredit limit: AED 12,000\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-02T05:49:04Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_104",
+   "source": "mail_aed",
+   "sender": "info@sib.ae",
+   "subject": "Credit to your account",
+   "text": "Dear Customer,\n\nYour account number XXXXXXXXX9071 has been credited with AED 3,750.00 on 15/12/2026.\nNarration: TRANSFER FROM KHALID BIN SAQR\nAvailable balance: AED 8,112.46\n\nThank you for banking with SIB.\n\nsib.ae",
+   "received_at": "2026-12-15T07:20:51Z",
+   "expect": {
+    "amount_minor": 375000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-15",
+    "last": "9071"
+   }
+  },
+  {
+   "id": "b37_mail_aed_105",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesislamic.ae",
+   "subject": "Cheque returned unpaid",
+   "text": "Dear Customer,\n\nCheque number 000143 for AED 8,000.00 drawn on your account ending 2039 was presented on 22/12/2026 and has been returned unpaid due to insufficient funds.\n\nPlease arrange funds or settle with the payee directly.\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-22T04:04:41Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_106",
+   "source": "mail_aed",
+   "sender": "alerts@hsbc.ae",
+   "subject": "You've used your HSBC credit card",
+   "text": "Dear Customer\n\nYour HSBC credit card ending 0273 was used on 05 Dec 2026.\n\nMerchant: TIPS N TOES JUMEIRAH\nAmount: AED 486.00\n\nYou're receiving this because you've set up transaction alerts on your card.\n\nYours sincerely\n\nHSBC UAE\n\nHSBC Bank Middle East Limited, UAE Branch, is regulated by the Central Bank of the UAE.",
+   "received_at": "2026-12-05T11:45:09Z",
+   "expect": {
+    "amount_minor": 48600,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-05",
+    "last": "0273"
+   }
+  },
+  {
+   "id": "b37_mail_aed_107",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesnbd.com",
+   "subject": "Your Emirates NBD Credit Card e-Statement is ready",
+   "text": "Dear Customer,\n\nYour e-Statement for the card ending 4471 is now available.\n\nStatement date: 09/12/2026\nTotal amount due: AED 6,482.19\nMinimum amount due: AED 324.11\nPayment due date: 03/01/2027\n\nLog in to ENBD X to view your statement.\n\nRegards,\nEmirates NBD\n\nThis is an automatically generated email. Please do not reply.\nFor assistance call 600 54 0000.\nEmirates NBD Bank PJSC is licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-09T09:18:43Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_108",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Auto Finance from 2.29% flat",
+   "text": "Dear Customer,\n\nDrive home your new car with DIB Auto Finance.\n\nProfit rate from 2.29% flat\nFinance up to AED 500,000\nOn a AED 80,000 car over 60 months, you would pay about AED 1,486 per month\n\nVisit any DIB branch or partner showroom.\n\nThank you for banking with DIB.\n\nDubai Islamic Bank PJSC | 04 609 2222",
+   "received_at": "2026-12-05T04:58:35Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_109",
+   "source": "mail_aed",
+   "sender": "alerts@dib.ae",
+   "subject": "Direct debit processed",
+   "text": "Dear Customer,\n\nThis is to inform you that a direct debit of AED 418.00 in favour of TAKAFUL EMARAT INSURANCE was collected from your account ending 0948 on 20-12-2026.\n\nMandate reference: DDA00731846\n\nThank you for banking with DIB.\n\nDubai Islamic Bank PJSC | 04 609 2222",
+   "received_at": "2026-12-20T13:08:42Z",
+   "expect": {
+    "amount_minor": 41800,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-20",
+    "last": "0948"
+   }
+  },
+  {
+   "id": "b37_mail_aed_110",
+   "source": "mail_aed",
+   "sender": "noreply@dib.ae",
+   "subject": "Direct debit mandate registered",
+   "text": "Dear Customer,\n\nA direct debit authority has been registered on your account ending 0948.\n\nOriginator: TAKAFUL EMARAT INSURANCE\nMaximum amount: AED 500.00\nFrequency: Monthly\nFirst collection on or after: 20-12-2026\n\nBest Regards,\nDubai Islamic Bank\n\nThis is a computer generated message and needs no signature.",
+   "received_at": "2026-12-09T06:58:26Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_111",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "Dimitri asked you for AED 210.00",
+   "text": "Hi Yasmin,\n\nDimitri Volkov sent you a payment request for AED 210.00.\n\nMessage: Padel court x3\n\nYou can accept or ignore it in the app.\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-16T10:41:37Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_112",
+   "source": "mail_aed",
+   "sender": "noreply@rakbank.ae",
+   "subject": "Large purchase attempt: was this you?",
+   "text": "Dear Customer,\n\nWe stopped a payment of AED 3,870.00 at ELECTROHUB SG on 28-Dec-26 on your card ending 7742 because it looked unusual. The payment has not gone through.\n\nReply YES in the app if it was you and then try again.\n\nSimply Better,\nRAKBANK",
+   "received_at": "2026-12-28T11:10:48Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_113",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesnbd.com",
+   "subject": "Funds transfer confirmation",
+   "text": "Dear Tariq Mansoor,\n\nYour funds transfer has been processed.\n\nFrom Account\n101XXXXXXX6602\nBeneficiary Name\nLINA HOSKINS\nBeneficiary Account\nAE21 XXXX XXXX XXXX XXX8 814\nAmount\nAED 3,500.00\nTransfer Date\n07-Dec-2026\nReference\nFT26341QX7PL\n\nThank you for banking with Emirates NBD.\n\nDownload ENBD X from the App Store or Google Play.",
+   "received_at": "2026-12-07T11:54:15Z",
+   "expect": {
+    "amount_minor": 350000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-07",
+    "last": "6602"
+   }
+  },
+  {
+   "id": "b37_mail_aed_114",
+   "source": "mail_aed",
+   "sender": "noreply@ajmanbank.ae",
+   "subject": "Ajman Bank Card Alert",
+   "text": "Dear Customer,\n\nYour Ajman Bank Card ending 5037 was used for purchase of AED 218.60 at NESTO HYPERMARKET AJMAN on 07-12-2026 20:51.\nAvailable limit: AED 4,781.40\n\nThank you for banking with us.\nAjman Bank PJSC\n800 22",
+   "received_at": "2026-12-07T16:52:01Z",
+   "expect": {
+    "amount_minor": 21860,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-07",
+    "last": "5037"
+   }
+  },
+  {
+   "id": "b37_mail_aed_115",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Home loan rates from 3.79%",
+   "text": "Dear Valued Customer,\n\nFix your home loan rate for 3 years from 3.79% p.a. and move in sooner.\n\nLoans up to AED 15 million\nUp to 25 years to repay\nProcessing fee waived for applications before 31 January 2027\n\nThank you for banking with FAB.\n\nPlease do not reply to this email. For help call 600 52 5500.",
+   "received_at": "2026-12-28T04:21:06Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_116",
+   "source": "mail_aed",
+   "sender": "alerts@nbf.ae",
+   "subject": "Stop payment confirmed",
+   "text": "Dear Customer,\n\nAs instructed, payment of cheque number 000056 for AED 3,200.00 drawn on account xxxxxxxx7759 has been stopped with effect from 14 Dec 2026.\n\nRegards,\nNational Bank of Fujairah PJSC\n8008NBF (623)",
+   "received_at": "2026-12-14T14:34:17Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_117",
+   "source": "mail_aed",
+   "sender": "noreply@adib.com",
+   "subject": "ADIB verification code",
+   "text": "Dear Customer,\n\nYour verification code is 5517. Use it to confirm your transfer of AED 950.00 to SARA NOURI. The code expires in 3 minutes.\n\nADIB will never call you to ask for this code.\n\nADIB\nPlease do not reply to this message.",
+   "received_at": "2026-12-03T14:24:45Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_118",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "Branch working hours on New Year's Day",
+   "text": "Dear Customer,\n\nAll our branches will be closed on Friday, 1 January 2027 and will reopen on Monday, 4 January 2027. ATMs and SIB Digital are available at all times.\n\nSharjah Islamic Bank\nFor enquiries call 600 599 999",
+   "received_at": "2026-12-29T15:27:11Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_119",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "OTP for SIB Digital",
+   "text": "Dear Customer,\n\nUse OTP 903318 to complete your payment of AED 143.25 to SHARJAH CO-OP SOCIETY. Valid for 2 minutes. Do not disclose it to anybody.\n\nThank you for banking with SIB.\n\nsib.ae",
+   "received_at": "2026-12-09T05:07:50Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_120",
+   "source": "mail_aed",
+   "sender": "noreply@cbd.ae",
+   "subject": "Payment to TASJEEL VEHICLE TESTING declined",
+   "text": "Dear Nadia,\n\nYour payment of AED 170.00 at TASJEEL VEHICLE TESTING on 19/12/2026 was declined because an incorrect PIN was entered on card ending 6091.\n\nThank you,\nCBD\n\ncbd.ae",
+   "received_at": "2026-12-19T08:57:34Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_121",
+   "source": "mail_aed",
+   "sender": "info@sib.ae",
+   "subject": "Cheque deposit under clearing",
+   "text": "Dear Customer,\n\nWe have received your cheque number 000871 for AED 4,400.00 for deposit to account number XXXXXXXXX9071. It has been sent for clearing. The amount will be credited only after the cheque is honoured.\n\nThank you for banking with SIB.\n\nsib.ae",
+   "received_at": "2026-12-18T14:33:49Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_122",
+   "source": "mail_aed",
+   "sender": "alerts@bankfab.com",
+   "subject": "Bill payment successful",
+   "text": "Dear Customer,\n\nYour bill payment through FAB Mobile was successful.\n\nBiller: ADDC\nConsumer number: 0044719286\nAmount paid: AED 734.18\nPaid from: Account XXXX7120\nDate: 15/12/2026\nTransaction ID: BP61520094417\n\nThank you for banking with FAB.\n\nPlease do not reply to this email. For help call 600 52 5500.",
+   "received_at": "2026-12-15T15:40:16Z",
+   "expect": {
+    "amount_minor": 73418,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-15",
+    "last": "7120"
+   }
+  },
+  {
+   "id": "b37_mail_aed_123",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Money received in your account",
+   "text": "Dear Nadia,\n\nYou have received a transfer.\n\nAED 6,200.00\nFrom: PALM ORCHARD REAL ESTATE BROKERS\nInto: Current account ending 3847\nReceived: 09/12/2026\nReference: COMMISSION NOV\n\nCommercial Bank of Dubai\n\nYou are receiving this email because you are a CBD customer. Call 600 575 556.",
+   "received_at": "2026-12-09T08:01:29Z",
+   "expect": {
+    "amount_minor": 620000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-09",
+    "last": "3847"
+   }
+  },
+  {
+   "id": "b37_mail_aed_124",
+   "source": "mail_aed",
+   "sender": "alerts@nbf.ae",
+   "subject": "Transfer rejected",
+   "text": "Dear Customer,\n\nYour transfer of AED 2,300.00 to AL SAHEL MARINE WORKSHOP submitted on 05 Dec 2026 was rejected as the daily limit was exceeded. Account xxxxxxxx7759 was not debited.\n\nNBF\n\nThis email was sent from an unattended mailbox.",
+   "received_at": "2026-12-05T04:28:52Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_125",
+   "source": "mail_aed",
+   "sender": "nbfdirect@nbf.ae",
+   "subject": "Refund request received",
+   "text": "Dear Customer,\n\nWe have received your request to refund the annual fee of AED 210.00 on your NBF Credit Card xxxx4682. We will let you know the outcome within 5 working days.\n\nNBF\n\nThis email was sent from an unattended mailbox.",
+   "received_at": "2026-12-28T04:37:33Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_126",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Beware of fake delivery messages",
+   "text": "Dear Customer,\n\nFraudsters are sending messages asking for a small payment such as AED 9.50 to release a parcel. The links lead to fake payment pages that steal your card details.\n\nNever enter your card number or OTP on a page you reached from a message.\n\nThank you for banking with FAB.\n\nPlease do not reply to this email. For help call 600 52 5500.",
+   "received_at": "2026-12-18T10:06:47Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_127",
+   "source": "mail_aed",
+   "sender": "noreply@adib.com",
+   "subject": "Local transfer completed",
+   "text": "Dear Customer,\n\nWe would like to inform you that your local transfer has been executed.\n\nTransfer from: XXXXXX5304\nTransfer to: SARA NOURI / AE07XXXXXXXXXXXXXXX2290\nTransfer amount: AED 950.00\nExecution date: 16/12/2026\nTransaction no.: 7730182645\n\nADIB\nPlease do not reply to this message.",
+   "received_at": "2026-12-16T14:31:49Z",
+   "expect": {
+    "amount_minor": 95000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-16",
+    "last": "5304"
+   }
+  },
+  {
+   "id": "b37_mail_aed_128",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "Low balance alert",
+   "text": "Dear Customer,\n\nThe available balance in your account ending 2039 has fallen below AED 3,000. A fall below fee of AED 26.25 may apply if your average monthly balance stays below the minimum.\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-19T09:16:20Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_129",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "Your November wrap-up",
+   "text": "Hey Arjun,\n\nIn November you ordered food 14 times and spent AED 688.20 on it. You took 9 taxis for AED 251.00.\n\nDecember is still young. Want to set a budget?\n\nLater,\nLiv\n\nUnsubscribe | Help | liv.me",
+   "received_at": "2026-12-18T06:25:31Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_130",
+   "source": "mail_aed",
+   "sender": "alerts@ajmanbank.ae",
+   "subject": "Minimum balance requirement",
+   "text": "Dear Customer,\n\nYour average balance in account ending with 3362 was below AED 3,000 in November 2026. If the balance remains below this level in December, a fee of AED 26.25 will be charged in January.\n\nAjman Bank\n\nThis is an automated email.",
+   "received_at": "2026-12-21T10:27:56Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_131",
+   "source": "mail_aed",
+   "sender": "alerts@nbf.ae",
+   "subject": "Your loan application",
+   "text": "Dear Customer,\n\nThank you for applying for an NBF Personal Loan of AED 60,000. Your application PL-88217 is under review and we expect to give you a decision by 24 Dec 2026.\n\nNBF\n\nThis email was sent from an unattended mailbox.",
+   "received_at": "2026-12-19T12:19:05Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_132",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "You spent AED 34.00 at Common Grounds",
+   "text": "Hi Yasmin,\n\nYou spent AED 34.00 at Common Grounds\n2 Dec 2026, 09:14\nCard ending 1527\nCategory: Eating out\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-02T05:15:25Z",
+   "expect": {
+    "amount_minor": 3400,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-02",
+    "last": "1527"
+   }
+  },
+  {
+   "id": "b37_mail_aed_133",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Your standing instruction was amended",
+   "text": "Dear Client,\n\nAs requested, your monthly standing instruction to WESTBROOK NURSERY FZE has been changed from AED 1,875.00 to AED 1,950.00. The next payment will be made on 05-Jan-2027.\n\nStandard Chartered Bank, UAE\nHere for good",
+   "received_at": "2026-12-29T05:11:58Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_134",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Transaction declined on your credit card",
+   "text": "Dear Client,\n\nWe were unable to approve a transaction of EUR 88.00 at ZALANDO SE on 06-Dec-2026 on your credit card ending 7368, because the card is not enabled for overseas online use.\n\nStandard Chartered Bank, UAE\nHere for good",
+   "received_at": "2026-12-06T10:15:02Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_135",
+   "source": "mail_aed",
+   "sender": "citialerts.uae@citi.com",
+   "subject": "Citi Alerts: Payment due soon",
+   "text": "Dear Customer,\n\nA payment is due on your Citibank Credit Card ending with 5816.\n\nPayment due date: 13/12/2026\nMinimum amount due: AED 270.00\nStatement balance: AED 5,400.00\n\nCitibank UAE\n\nThis alert was sent because of your Citi Alerts settings.",
+   "received_at": "2026-12-08T11:00:06Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_136",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesnbd.com",
+   "subject": "Convert your purchase into instalments",
+   "text": "Dear Customer,\n\nYour recent purchase of AED 3,299.00 at SHARAF DG can be split into 12 monthly instalments of AED 274.92 at 0% interest.\n\nProcessing fee: AED 49 plus VAT\nOffer valid until: 24/12/2026\n\nReply to this offer in the ENBD X app under Cards.\n\nThank you for banking with Emirates NBD.\n\nDownload ENBD X from the App Store or Google Play.",
+   "received_at": "2026-12-17T13:31:51Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_137",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "December dining deals with RAKBANK",
+   "text": "Dear Customer,\n\nBuy 1 get 1 free on main courses at over 300 restaurants with your RAKBANK Titanium card.\n\nPick of the month: brunch for two at AED 299 instead of AED 598, every Saturday until 26 December.\n\nSimply Better,\nRAKBANK",
+   "received_at": "2026-12-01T05:58:09Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_138",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Ka-ching! AED 47.90 at Talabat",
+   "text": "Hey Arjun,\n\nYou just paid AED 47.90 at TALABAT.COM with your Liv debit card. The money came out of your Liv account ending 8213.\n\n9 Dec 2026, 1:22 PM\n\nLater,\nLiv\n\nUnsubscribe | Help | liv.me",
+   "received_at": "2026-12-09T09:23:54Z",
+   "expect": {
+    "amount_minor": 4790,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-09",
+    "last": "8213"
+   }
+  },
+  {
+   "id": "b37_mail_aed_139",
+   "source": "mail_aed",
+   "sender": "uae.estatement@sc.com",
+   "subject": "Reversal on your credit card",
+   "text": "Dear Client,\n\nA credit of AED 310.00 has been applied to your credit card ending 7368 following a merchant refund by CENTREPOINT MIRDIF on 18-Dec-2026.\n\nStandard Chartered Bank, UAE\nHere for good",
+   "received_at": "2026-12-18T07:44:51Z",
+   "expect": {
+    "amount_minor": 31000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-18",
+    "last": "7368"
+   }
+  },
+  {
+   "id": "b37_mail_aed_140",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesnbd.com",
+   "subject": "Get up to AED 750 cashback on your Emirates NBD Credit Card",
+   "text": "Dear Customer,\n\nSpend AED 5,000 or more on your Emirates NBD Credit Card between 1 and 31 December 2026 and get up to AED 750 cashback on dining, travel and online shopping.\n\nHow to take part\nSMS CASH followed by the last 4 digits of your card to 4456.\n\nCashback is credited within 60 days of the end of the campaign. Terms and conditions apply.\n\nRegards,\nEmirates NBD\n\nThis is an automatically generated email. Please do not reply.\nFor assistance call 600 54 0000.\nEmirates NBD Bank PJSC is licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-02T14:40:59Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_141",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "CBD Card Purchase",
+   "text": "Dear Customer,\n\nAED 275.00 was spent using your CBD Credit Card ending 6091 at SHARAF DG TIMES SQUARE on 03/12/2026. Available limit AED 9,905.20.\n\nCommercial Bank of Dubai\n\nYou are receiving this email because you are a CBD customer. Call 600 575 556.",
+   "received_at": "2026-12-03T13:25:53Z",
+   "expect": {
+    "amount_minor": 27500,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-03",
+    "last": "6091"
+   }
+  },
+  {
+   "id": "b37_mail_aed_142",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesnbd.com",
+   "subject": "Transaction alert on your Emirates NBD Credit Card",
+   "text": "Dear Customer,\n\nPurchase of AED 245.75 with Credit Card ending 4471 at SPINNEYS MARINA WALK, DUBAI on 03/12/2026 18:42. Avl Cr. Limit is AED 21,310.40.\n\nThank you for banking with Emirates NBD.\n\nDownload ENBD X from the App Store or Google Play.",
+   "received_at": "2026-12-03T14:43:55Z",
+   "expect": {
+    "amount_minor": 24575,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-03",
+    "last": "4471"
+   }
+  },
+  {
+   "id": "b37_mail_aed_143",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "TouchPoints: AED 100 voucher for 13,500 points",
+   "text": "Dear Customer,\n\nYour TouchPoints balance is 41,275.\n\nThis week only, redeem 13,500 TouchPoints for a AED 100 voucher at Lulu, Centrepoint or Home Centre.\n\nYours sincerely,\nAbu Dhabi Commercial Bank PJSC\n\nThis is a system generated message. Contact Centre 600 50 2030",
+   "received_at": "2026-12-05T14:30:01Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_144",
+   "source": "mail_aed",
+   "sender": "alerts@dubaifirst.com",
+   "subject": "Annual fee notice",
+   "text": "Dear Cardmember,\n\nThe annual fee of AED 315.00 including VAT for your Dubai First Credit Card ending 3450 will be charged on 18/01/2027. Spend AED 3,000 before that date and we will waive it.\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-18T13:51:45Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_145",
+   "source": "mail_aed",
+   "sender": "noreply@rakbank.ae",
+   "subject": "Cash withdrawal alert",
+   "text": "Dear Customer,\n\nAED 1,000.00 was withdrawn from your account ending 5519 at RAKBANK ATM RAK MALL on 21-Dec-26 at 14:33. Available balance AED 3,208.77.\n\nSincerely,\nRAKBANK\n\nThe National Bank of Ras Al Khaimah (P.S.C.)\nContact Centre 04 213 0000",
+   "received_at": "2026-12-21T10:34:23Z",
+   "expect": {
+    "amount_minor": 100000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-21",
+    "last": "5519"
+   }
+  },
+  {
+   "id": "b37_mail_aed_146",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "SIB offers: school fee instalments",
+   "text": "Dear Customer,\n\nPay school fees with your SIB card and convert the amount to 3, 6 or 9 months at 0% profit. The minimum is AED 1,000 and the maximum is AED 60,000.\n\nThank you for banking with SIB.\n\nsib.ae",
+   "received_at": "2026-12-01T05:10:23Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_147",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Your quote for a transfer to the UK",
+   "text": "Dear Nadia,\n\nHere is the quote you asked for.\n\nYou send: AED 5,000.00\nFee: AED 0.00\nRate: 1 GBP = 4.9410 AED\nThey get: GBP 1,011.94\n\nThe quote is valid for 30 minutes. Nothing has been sent yet.\n\nCommercial Bank of Dubai\n\nYou are receiving this email because you are a CBD customer. Call 600 575 556.",
+   "received_at": "2026-12-06T12:53:17Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_148",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "You received AED 2,200.00",
+   "text": "Hi Yasmin,\n\nGood news, AED 2,200.00 just landed in your Current account ••6380.\n\nFrom: Marta Lindqvist\nNote: Sofa and lamp\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-17T10:43:36Z",
+   "expect": {
+    "amount_minor": 220000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-17",
+    "last": "6380"
+   }
+  },
+  {
+   "id": "b37_mail_aed_149",
+   "source": "mail_aed",
+   "sender": "alerts@citi.com",
+   "subject": "Your Citi PayAll request is scheduled",
+   "text": "Dear Customer,\n\nYour rent payment of AED 6,500.00 to CEDAR HILLS PROPERTIES is scheduled for 02/01/2027. A service fee of 2% (AED 130.00) will be charged with it. You can cancel until 30/12/2026.\n\nThank you,\nCitibank N.A., UAE\n\nPlease do not reply. Call CitiPhone on 04 311 4000.",
+   "received_at": "2026-12-14T04:43:40Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_150",
+   "source": "mail_aed",
+   "sender": "alerts@adib.com",
+   "subject": "Savings profit rates for December 2026",
+   "text": "Dear Customer,\n\nThe expected profit rates on Ghina Savings accounts are as follows.\n\nUp to AED 49,999: 0.40% p.a.\nAED 50,000 to AED 249,999: 0.95% p.a.\nAED 250,000 and above: 1.60% p.a.\n\nProfit is calculated on the lowest monthly balance.\n\nThank you for choosing ADIB.\n\nAbu Dhabi Islamic Bank PJSC\nCall 600 54 3216",
+   "received_at": "2026-12-24T09:36:00Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_151",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesislamic.ae",
+   "subject": "Your SmartMiles summary",
+   "text": "Dear Customer,\n\nYou have earned 1,840 SmartMiles this month.\n\nOpening balance: 12,300\nEarned: 1,840\nRedeemed: 0\nClosing balance: 14,140\n\nYour SmartMiles are worth up to AED 141.40 when you redeem them for travel.\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-16T08:32:13Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_152",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Oops, that didn't go through",
+   "text": "Hey Arjun,\n\nYour transfer of AED 150.00 to Reem Al Suwaidi failed because her bank is not responding. Your money is safe in your Liv account ending 8213.\n\nCheers,\nTeam Liv\n\nLiv is brought to you by Emirates NBD.",
+   "received_at": "2026-12-06T15:18:17Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_153",
+   "source": "mail_aed",
+   "sender": "no-reply@wio.io",
+   "subject": "Transfer cancelled",
+   "text": "Hi Yasmin,\n\nYou cancelled your transfer of AED 700.00 to Marta Lindqvist before it was sent. The money never left your account.\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-21T08:50:48Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_154",
+   "source": "mail_aed",
+   "sender": "nbfdirect@nbf.ae",
+   "subject": "Refund to your NBF Credit Card",
+   "text": "Dear Customer,\n\nJUMBO ELECTRONICS FUJAIRAH has refunded AED 1,034.99 to your NBF Credit Card xxxx4682 on 21 Dec 2026.\n\nNBF\n\nThis email was sent from an unattended mailbox.",
+   "received_at": "2026-12-21T08:38:26Z",
+   "expect": {
+    "amount_minor": 103499,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-21",
+    "last": "4682"
+   }
+  },
+  {
+   "id": "b37_mail_aed_155",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "You have received money",
+   "text": "Dear Customer,\n\nAED 450.00 was added to your account ending 6928.\n\nSender: FARID QASIMI\n19/12/2026 11:16\n\nThank you,\nAl Hilal\n\nA member of the ADCB Group",
+   "received_at": "2026-12-19T07:17:16Z",
+   "expect": {
+    "amount_minor": 45000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-19",
+    "last": "6928"
+   }
+  },
+  {
+   "id": "b37_mail_aed_156",
+   "source": "mail_aed",
+   "sender": "noreply@dib.ae",
+   "subject": "Zakat calculator",
+   "text": "Dear Customer,\n\nWondering how much Zakat to pay? On savings of AED 100,000 held for one lunar year, Zakat is AED 2,577.50 on a solar calendar basis. Try our calculator to work out yours.\n\nBest Regards,\nDubai Islamic Bank\n\nThis is a computer generated message and needs no signature.",
+   "received_at": "2026-12-30T07:57:40Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_157",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Your credit card payment is due in 3 days",
+   "text": "Dear Customer,\n\nCard: XXXX3398\nTotal payment due: AED 3,417.92\nMinimum payment due: AED 170.90\nDue date: 27/12/2026\n\nA late payment fee of AED 241.50 applies if the minimum payment is not received by the due date.\n\nThank you for banking with FAB.\n\nPlease do not reply to this email. For help call 600 52 5500.",
+   "received_at": "2026-12-24T07:47:48Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_158",
+   "source": "mail_aed",
+   "sender": "noreply@ajmanbank.ae",
+   "subject": "Service charges on inactive accounts",
+   "text": "Dear Customer,\n\nAccounts with no customer transactions for 12 months are classified as dormant. To keep your account active, please make at least one transaction before 31-01-2027.\n\nAjman Bank\n\nThis is an automated email.",
+   "received_at": "2026-12-24T09:20:25Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_159",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Inward remittance received",
+   "text": "Dear Valued Customer,\n\nAn inward remittance has been credited to your account XXXX7120.\n\nCredit amount: AED 5,000.00\nRemitter: HAMDAN YOUSUF TRADING EST\nValue date: 08/12/2026\nOur reference: IR0082716634\n\nThank you for banking with FAB.\n\nPlease do not reply to this email. For help call 600 52 5500.",
+   "received_at": "2026-12-08T06:35:32Z",
+   "expect": {
+    "amount_minor": 500000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-08",
+    "last": "7120"
+   }
+  },
+  {
+   "id": "b37_mail_aed_160",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "Your card was declined at Deliveroo",
+   "text": "Hi Yasmin,\n\nWe couldn't approve AED 96.50 at Deliveroo because there isn't enough money in your Current account. Add money and try again.\n\n3 Dec 2026, 20:40\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-03T10:01:27Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_161",
+   "source": "mail_aed",
+   "sender": "hello@wio.io",
+   "subject": "New phone linked to your Wio account",
+   "text": "Hi Yasmin,\n\nAn iPhone 17 was linked to your Wio account on 28 Dec 2026 at 11:32 in Dubai. If it wasn't you, freeze your cards in the app and chat with us.\n\nTeam Wio\n\nWio Bank PJSC, Abu Dhabi. Licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-28T07:33:19Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_162",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "Standing order created",
+   "text": "Dear Customer,\n\nYour standing order has been set up.\n\nAmount: AED 1,250.00\nFrequency: Monthly\nFirst payment: 01/01/2027\nBeneficiary: HIDAYA QURAN CENTRE\nFrom account: ending 2039\n\nYou can change or stop it in the EI + app at any time.\n\nBest regards,\nEmirates Islamic\n\nCall centre 600 599 995\nEmirates Islamic Bank PJSC, licensed by the Central Bank of the UAE",
+   "received_at": "2026-12-11T08:47:21Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_163",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesnbd.com",
+   "subject": "Payment request reminder",
+   "text": "Dear Tariq Mansoor,\n\nYou have a pending Aani request of AED 95.00 from HASSAN IDRIS. It will expire on 31/12/2026.\n\nRegards,\nEmirates NBD\n\nThis is an automatically generated email. Please do not reply.\nFor assistance call 600 54 0000.\nEmirates NBD Bank PJSC is licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-29T12:59:40Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_164",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Card temporarily blocked",
+   "text": "Dear Customer,\n\nYou have temporarily blocked your RAKBANK Credit Card ending with 7742 on 18-Dec-26 at 22:14. Purchases and withdrawals will be declined until you unblock it in the app.\n\nSimply Better,\nRAKBANK",
+   "received_at": "2026-12-18T18:15:50Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_165",
+   "source": "mail_aed",
+   "sender": "alerts@mashreq.com",
+   "subject": "Transaction unsuccessful on your Mashreq Card",
+   "text": "Dear Customer,\n\nYour purchase of AED 540.00 at EMIRATES DRAW ONLINE on 01-DEC-2026 on card ending 9154 was not approved because this merchant category is blocked. No amount has been charged.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-01T13:48:57Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_166",
+   "source": "mail_aed",
+   "sender": "noreply@liv.me",
+   "subject": "Money in!",
+   "text": "Hey Arjun,\n\nReem Al Suwaidi sent you AED 300.00. It's already in your Liv account ending 8213.\n\n11 Dec 2026\n\nLater,\nLiv\n\nUnsubscribe | Help | liv.me",
+   "received_at": "2026-12-11T14:35:37Z",
+   "expect": {
+    "amount_minor": 30000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-11",
+    "last": "8213"
+   }
+  },
+  {
+   "id": "b37_mail_aed_167",
+   "source": "mail_aed",
+   "sender": "noreply@bankfab.com",
+   "subject": "Your international purchase",
+   "text": "Dear Customer,\n\nYour FAB credit card ending 3398 was used for an international purchase.\n\nMerchant: NOTION LABS INC\nTransaction amount: USD 19.50\nBilled amount: AED 73.86\nDate: 19/12/2026\n\nThe billed amount includes the foreign currency conversion fee.\n\nFirst Abu Dhabi Bank PJSC\nPO Box 6316, Abu Dhabi, UAE\nLicensed by the Central Bank of the UAE",
+   "received_at": "2026-12-19T12:02:01Z",
+   "expect": {
+    "amount_minor": 7386,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-19",
+    "last": "3398"
+   }
+  },
+  {
+   "id": "b37_mail_aed_168",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesnbd.com",
+   "subject": "Transaction declined",
+   "text": "Dear Customer,\n\nYour transaction of AED 1,249.00 at AMAZON.AE on 04/12/2026 with Credit Card ending 4471 was declined due to insufficient limit. Your available limit is AED 610.40.\n\nThank you for banking with Emirates NBD.\n\nDownload ENBD X from the App Store or Google Play.",
+   "received_at": "2026-12-04T08:47:57Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_169",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesislamic.ae",
+   "subject": "Emirates Islamic Card Transaction",
+   "text": "Dear Customer,\n\nAssalamu Alaikum.\n\nAED 89.00 has been spent on your Emirates Islamic Debit Card ending 7715 at ENOC SITE 1047, SHARJAH on 05-Dec-2026 at 08:11 AM. The amount has been debited from account ending 2039.\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-05T04:12:32Z",
+   "expect": {
+    "amount_minor": 8900,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-05",
+    "last": "2039"
+   }
+  },
+  {
+   "id": "b37_mail_aed_170",
+   "source": "mail_aed",
+   "sender": "noreply@emiratesislamic.ae",
+   "subject": "Funds received",
+   "text": "Dear Customer,\n\nAccount ending 2039 has been credited with AED 875.00 on 21-Dec-2026.\nDetails: IPP TRF FROM ROSHNI DSILVA\nAvailable balance: AED 7,293.92\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-21T07:50:51Z",
+   "expect": {
+    "amount_minor": 87500,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-21",
+    "last": "2039"
+   }
+  },
+  {
+   "id": "b37_mail_aed_171",
+   "source": "mail_aed",
+   "sender": "noreply@rakbank.ae",
+   "subject": "RMTPlus: today's rate for India",
+   "text": "Dear Customer,\n\nSend money to India with RAKMoneyTransfer.\n\nToday's rate: 1 AED = 24.31 INR\nSend AED 1,000 and your family receives INR 24,310.\nZero fees on transfers above AED 1,000 until 31-Dec-26.\n\nSincerely,\nRAKBANK\n\nThe National Bank of Ras Al Khaimah (P.S.C.)\nContact Centre 04 213 0000",
+   "received_at": "2026-12-10T14:19:35Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_172",
+   "source": "mail_aed",
+   "sender": "alerts@sib.ae",
+   "subject": "Failed transaction",
+   "text": "Dear Customer,\n\nYour SEWA payment of AED 600.00 on 05/12/2026 failed due to a technical error. Your account number XXXXXXXXX9071 has not been debited. We regret the inconvenience.\n\nThank you for banking with SIB.\n\nsib.ae",
+   "received_at": "2026-12-05T06:09:19Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_173",
+   "source": "mail_aed",
+   "sender": "noreply@dib.ae",
+   "subject": "Finance instalment due",
+   "text": "Dear Customer,\n\nYour Personal Finance instalment of AED 1,822.00 is due on 25-12-2026. Kindly keep sufficient balance in your account ending 0948 before the due date.\n\nBest Regards,\nDubai Islamic Bank\n\nThis is a computer generated message and needs no signature.",
+   "received_at": "2026-12-21T06:20:02Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_174",
+   "source": "mail_aed",
+   "sender": "hsbc@notifications.hsbc.ae",
+   "subject": "Your global money outlook",
+   "text": "Dear Customer\n\nIn this month's newsletter our investment team looks at what lower US rates may mean for savers in the Gulf.\n\nA fixed deposit of AED 100,000 opened a year ago at 4.25% earned AED 4,250. Today the same deposit would earn about AED 3,600.\n\nThank you for banking with us.\n\nHSBC\n\nPlease don't reply to this email. The mailbox isn't monitored.",
+   "received_at": "2026-12-27T04:11:49Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_175",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "Spending limit reached",
+   "text": "Dear Customer,\n\nYou have reached 90% of the AED 1,500.00 monthly limit you set for shopping. You have AED 150.00 left until 31/12/2026.\n\nAl Hilal Bank\n600 52 2229",
+   "received_at": "2026-12-20T09:55:48Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_176",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Outstanding documents: update your KYC",
+   "text": "Dear Customer,\n\nYour Emirates ID on our records expires on 02/01/2027. Please upload a copy of your renewed Emirates ID before this date to avoid restrictions on your account.\n\nYou can do this in the ADCB app under Profile > Update documents.\n\nYours sincerely,\nAbu Dhabi Commercial Bank PJSC\n\nThis is a system generated message. Contact Centre 600 50 2030",
+   "received_at": "2026-12-15T11:09:19Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_177",
+   "source": "mail_aed",
+   "sender": "alerts@dubaifirst.com",
+   "subject": "Never miss a payment again",
+   "text": "Dear Cardmember,\n\nSet up a direct debit for your Dubai First Credit Card and get AED 75 off your next statement. Choose to pay 100% or 5% of your balance each month.\n\nYours sincerely,\nDubai First\n\nDubai First PJSC is a FAB company. Call 04 506 8888.",
+   "received_at": "2026-12-06T14:06:43Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_178",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "Outward Telex Transfer advice",
+   "text": "Dear Mr. Haddad,\n\nWe confirm that your international transfer request has been processed.\n\nDebit account: 1053XXXXXX4420\nTransfer amount: AED 7,000.00\nCharges and VAT: AED 15.75\nTotal debited: AED 7,015.75\nBeneficiary: ELENA KOVACS\nBeneficiary bank: OTP BANK NYRT, BUDAPEST\nValue date: 09-Dec-2026\nReference: 1053OTT2634300871\n\nThank you for choosing ADCB.\n\nPrivacy | Terms | adcb.com",
+   "received_at": "2026-12-09T14:06:44Z",
+   "expect": {
+    "amount_minor": 701575,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-09",
+    "last": "4420"
+   }
+  },
+  {
+   "id": "b37_mail_aed_179",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesislamic.ae",
+   "subject": "Payment reminder for your Credit Card",
+   "text": "Dear Customer,\n\nThis is a reminder that the payment on your Emirates Islamic Credit Card ending 5583 is due on 11/12/2026.\n\nTotal due: AED 1,964.70\nMinimum due: AED 100.00\n\nKindly ignore this message if you have already paid.\n\nThank you,\nEmirates Islamic\n\nPlease do not reply to this email.",
+   "received_at": "2026-12-06T12:40:59Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_180",
+   "source": "mail_aed",
+   "sender": "alerts@mashreq.com",
+   "subject": "Credit card payment successful",
+   "text": "Dear Customer,\n\nYou have successfully paid AED 4,300.00 towards your Mashreq Credit Card ending 9154 from your account ending 3071 on 18-Dec-2026.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-18T08:14:45Z",
+   "expect": {
+    "amount_minor": 430000,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-18",
+    "last": "3071"
+   }
+  },
+  {
+   "id": "b37_mail_aed_181",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Changes to our Schedule of Fees",
+   "text": "Dear Customer,\n\nWith effect from 01 March 2027, the following charges will change.\n\nInternational transfer: AED 25 (currently AED 20)\nCheque book, 25 leaves: AED 30 (currently AED 25)\nBalance certificate: AED 60 (currently AED 50)\n\nAll charges are subject to 5% VAT.\n\nThank you for choosing ADCB.\n\nPrivacy | Terms | adcb.com",
+   "received_at": "2026-12-26T04:30:51Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_182",
+   "source": "mail_aed",
+   "sender": "alerts@rakbank.ae",
+   "subject": "Personal loan top-up of AED 35,000",
+   "text": "Dear Customer,\n\nBased on your repayment record you can top up your existing personal loan by AED 35,000.\n\nNew monthly instalment: AED 2,418\nRemaining term: 42 months\nInterest rate: 6.24% reducing\n\nThis offer is open until 15-Jan-27.\n\nSimply Better,\nRAKBANK",
+   "received_at": "2026-12-23T07:26:47Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_183",
+   "source": "mail_aed",
+   "sender": "customerservice@dubaifirst.com",
+   "subject": "Your dispute has been closed",
+   "text": "Dear Cardmember,\n\nWe have reviewed your dispute number 3450-1187 about AED 129.00 at STREAMBOX TV. The merchant has provided proof of the purchase and the charge stands. No adjustment will be made.\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-22T08:18:48Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_184",
+   "source": "mail_aed",
+   "sender": "alerts@cbd.ae",
+   "subject": "Loan instalment will be deferred",
+   "text": "Dear Nadia,\n\nYour request to postpone the loan instalment of AED 1,540.00 due on 01/01/2027 was approved. It will move to the end of your loan term. A deferral fee of AED 105.00 will be charged on 01/01/2027.\n\nCommercial Bank of Dubai\n\nYou are receiving this email because you are a CBD customer. Call 600 575 556.",
+   "received_at": "2026-12-28T14:07:10Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_185",
+   "source": "mail_aed",
+   "sender": "citialerts.uae@citi.com",
+   "subject": "Citi Alerts: Credit Card Transaction",
+   "text": "Dear Customer,\n\nYour Citibank Credit Card ending with 5816 was used for AED 675.00 at DAMAS JEWELLERY WAFI on 03/12/2026 16:55.\n\nAccount ending: 5816\nAlert type: Transaction exceeds AED 500\n\nThank you,\nCitibank N.A., UAE\n\nPlease do not reply. Call CitiPhone on 04 311 4000.",
+   "received_at": "2026-12-03T12:56:50Z",
+   "expect": {
+    "amount_minor": 67500,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-03",
+    "last": "5816"
+   }
+  },
+  {
+   "id": "b37_mail_aed_186",
+   "source": "mail_aed",
+   "sender": "noreply@adib.com",
+   "subject": "Your transfer has been cancelled",
+   "text": "Dear Customer,\n\nAs per your request, the scheduled transfer of AED 1,300.00 to PEARL GYM LLC dated 15/12/2026 has been cancelled. It will not be debited from your account XXXXXX5304.\n\nThank you for choosing ADIB.\n\nAbu Dhabi Islamic Bank PJSC\nCall 600 54 3216",
+   "received_at": "2026-12-14T10:52:57Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_187",
+   "source": "mail_aed",
+   "sender": "alerts@citi.com",
+   "subject": "ThankYou Points update",
+   "text": "Dear Customer,\n\nYou have 63,480 ThankYou Points. That is enough for a AED 158 statement credit or 21,160 airline miles.\n\nThank you,\nCitibank N.A., UAE\n\nPlease do not reply. Call CitiPhone on 04 311 4000.",
+   "received_at": "2026-12-17T13:43:51Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_188",
+   "source": "mail_aed",
+   "sender": "hello@liv.me",
+   "subject": "Swipe less, get more: 20% off at Noon Food",
+   "text": "Hey Arjun,\n\nUse code LIV20 with your Liv card and get 20% off your next 3 orders at Noon Food. Minimum order AED 40, maximum discount AED 25.\n\nHungry yet?\n\nCheers,\nTeam Liv\n\nLiv is brought to you by Emirates NBD.",
+   "received_at": "2026-12-02T14:09:51Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_189",
+   "source": "mail_aed",
+   "sender": "alerts@citi.com",
+   "subject": "Citi Alerts: Online sign on",
+   "text": "Dear Customer,\n\nThere was a successful sign on to Citibank Online on 04/12/2026 at 23:10. If you do not recognise it, please call CitiPhone.\n\nCitibank UAE\n\nThis alert was sent because of your Citi Alerts settings.",
+   "received_at": "2026-12-04T19:11:51Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_190",
+   "source": "mail_aed",
+   "sender": "alerts@emiratesnbd.com",
+   "subject": "Your One Time Password",
+   "text": "Dear Customer,\n\n734912 is your One Time Password for an online purchase of AED 389.00 at NOON.COM using card ending 4471. It is valid for 5 minutes.\n\nNever share this code with anyone. Emirates NBD staff will not ask for it.\n\nRegards,\nEmirates NBD\n\nThis is an automatically generated email. Please do not reply.\nFor assistance call 600 54 0000.\nEmirates NBD Bank PJSC is licensed by the Central Bank of the UAE.",
+   "received_at": "2026-12-05T15:23:35Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_191",
+   "source": "mail_aed",
+   "sender": "adcbalerts@adcb.com",
+   "subject": "Refund processed on your card",
+   "text": "Dear Customer,\n\nA refund of AED 640.00 from ADIDAS YAS MALL has been posted to your ADCB Credit Card ending 8806 on 17/12/2026. It will appear in your next statement.\n\nThank you for choosing ADCB.\n\nPrivacy | Terms | adcb.com",
+   "received_at": "2026-12-17T14:18:24Z",
+   "expect": {
+    "amount_minor": 64000,
+    "currency": "AED",
+    "direction": "credit",
+    "date": "2026-12-17",
+    "last": "8806"
+   }
+  },
+  {
+   "id": "b37_mail_aed_192",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "Gold price alert",
+   "text": "Dear Customer,\n\nThe gold price you asked us to watch has been reached.\n\n24K: AED 512.75 per gram\nYour alert: below AED 515.00\nTime: 26/12/2026 10:05\n\nPrices are indicative and may have changed.\n\nThank you,\nAl Hilal\n\nA member of the ADCB Group",
+   "received_at": "2026-12-26T12:15:29Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_193",
+   "source": "mail_aed",
+   "sender": "alerts@hsbc.ae",
+   "subject": "Changes to your credit card limit",
+   "text": "Dear Customer\n\nYou asked us to lower the limit on your credit card ending 0273 from AED 40,000 to AED 25,000. We've done this and it takes effect today.\n\nThank you for banking with us.\n\nHSBC\n\nPlease don't reply to this email. The mailbox isn't monitored.",
+   "received_at": "2026-12-30T12:24:04Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_194",
+   "source": "mail_aed",
+   "sender": "noreply@cbd.ae",
+   "subject": "Insurance on your mind?",
+   "text": "Dear Nadia,\n\nYour car insurance may be up for renewal soon. Compare comprehensive cover from AED 1,099 a year with our partner and pay in 4 instalments of AED 274.75.\n\nThank you,\nCBD\n\ncbd.ae",
+   "received_at": "2026-12-24T15:27:19Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_195",
+   "source": "mail_aed",
+   "sender": "alerts@mashreq.com",
+   "subject": "Mashreq Card Transaction Alert",
+   "text": "Dear Customer,\n\nThank you for using your Mashreq Credit Card ending 9154 for AED 62.00 at RTA TAXI DUBAI on 06-DEC-2026 11:48 PM. Available limit is AED 14,270.55.\n\nMashreqbank PSC. All rights reserved 2026.\nmashreq.com",
+   "received_at": "2026-12-06T19:49:42Z",
+   "expect": {
+    "amount_minor": 6200,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-06",
+    "last": "9154"
+   }
+  },
+  {
+   "id": "b37_mail_aed_196",
+   "source": "mail_aed",
+   "sender": "customerservice@dubaifirst.com",
+   "subject": "Cash advance up to AED 4,000",
+   "text": "Dear Cardmember,\n\nNeed extra cash for the New Year? You can withdraw up to AED 4,000 with your Dubai First card. A cash advance fee of 3.15% or AED 103.95, whichever is higher, applies.\n\nDubai First\n\nIf you are not the intended recipient, please delete this email.",
+   "received_at": "2026-12-27T11:29:08Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_197",
+   "source": "mail_aed",
+   "sender": "alerts@alhilalbank.ae",
+   "subject": "Card purchase",
+   "text": "Dear Customer,\n\nYou made a purchase of AED 76.25 at AL MAYA SUPERMARKET REEM ISLAND using your Al Hilal card linked to account ending 6928.\n\n05/12/2026 22:03\n\nThank you,\nAl Hilal\n\nA member of the ADCB Group",
+   "received_at": "2026-12-05T18:04:01Z",
+   "expect": {
+    "amount_minor": 7625,
+    "currency": "AED",
+    "direction": "debit",
+    "date": "2026-12-05",
+    "last": "6928"
+   }
+  },
+  {
+   "id": "b37_mail_aed_198",
+   "source": "mail_aed",
+   "sender": "alerts@adcb.com",
+   "subject": "Your ADCB account statement for November 2026",
+   "text": "Dear Customer,\n\nThe statement of your account ending 4420 for the period 01/11/2026 to 30/11/2026 is now available online.\n\nThe file is protected. Use the password described in the app to open it.\n\nThank you for choosing ADCB.\n\nPrivacy | Terms | adcb.com",
+   "received_at": "2026-12-12T05:31:01Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_199",
+   "source": "mail_aed",
+   "sender": "alerts@citi.com",
+   "subject": "Citi Alerts: Hold released",
+   "text": "Dear Customer,\n\nThe authorisation hold of AED 500.00 placed by HERTZ DXB AIRPORT on your Citibank Credit Card ending with 5816 has been released. No charge was made and your available credit has been restored.\n\nThank you,\nCitibank N.A., UAE\n\nPlease do not reply. Call CitiPhone on 04 311 4000.",
+   "received_at": "2026-12-23T10:38:23Z",
+   "expect": null
+  },
+  {
+   "id": "b37_mail_aed_200",
+   "source": "mail_aed",
+   "sender": "hsbc@notifications.hsbc.ae",
+   "subject": "Earn 40,000 Air Miles with HSBC",
+   "text": "Dear Customer\n\nApply for the HSBC Black Credit Card and spend AED 10,000 in the first 3 months to earn 40,000 Air Miles.\n\nAnnual fee AED 1,575 including VAT. Minimum monthly salary AED 50,000.\n\nThank you for banking with us.\n\nHSBC\n\nPlease don't reply to this email. The mailbox isn't monitored.",
+   "received_at": "2026-12-18T11:31:13Z",
+   "expect": null
+  }
+ ]
+}
